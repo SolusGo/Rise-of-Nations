@@ -233,7 +233,8 @@ public sealed partial class Simulation
                 continue;
             }
             bool underWay = vessel.Moving;
-            float budget = Step * rule.Speed;
+            float budget = Step * rule.Speed * SailingWeather(vessel.Position) *
+                NearbyMonument(vessel.Nation, vessel.Position, BuildingKind.HarbourBeacon, 1.18f);
             while (budget > .0001f && vessel.Moving)
             {
                 Point next = vessel.Path[vessel.Waypoint];

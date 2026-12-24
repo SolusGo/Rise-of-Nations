@@ -9,11 +9,13 @@ internal static class CampaignRunner
     {
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
         string[] parameters = ["seed", "size", "nations", "days", "controllers", "output", "checkpoint", "checkpoint-every", "resume",
-            "stress-citizens", "victory", "endurance-day", "geography"];
+            "stress-citizens", "victory", "endurance-day", "geography", "warmup-days"];
         for (int i = 0; i < args.Length; i++)
         {
             string key = args[i].TrimStart('-');
-            if (key is "all-ai" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start") options.Add(key, "true");
+            if (key is "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
+                or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated")
+                options.Add(key, "true");
             else if (parameters.Contains(key) && i + 1 < args.Length) options.Add(key, args[++i]);
             else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
         }
@@ -39,11 +41,14 @@ internal static class CampaignRunner
             rules.StartingStock[Resource.Food] = 84 * rules.StartingCitizens / 5f;
             rules.Buildings[BuildingKind.TownHall].Housing = rules.StartingCitizens + 4;
         }
-        var game = options.TryGetValue("resume", out string? resume)
+        var game = options.ContainsKey("frontier-scenario") ? Simulation.FrontierScenario(rules, allAi, options.ContainsKey("negotiated")) :
+            options.TryGetValue("resume", out string? resume)
             ? Simulation.Load(rules, File.ReadAllText(resume), options.ContainsKey("local-stores"))
             : Simulation.New(rules, seed, world: new WorldSettings(size, nations, options.ContainsKey("reconnaissance"),
                 options.ContainsKey("local-stores"), options.ContainsKey("diplomacy"), options.ContainsKey("hostile-start"),
-                Victory: victory, EnduranceDay: Number("endurance-day", 365), Geography: geography), allComputer: allAi);
+                Victory: victory, EnduranceDay: Number("endurance-day", 365), Geography: geography,
+                Seasons: options.ContainsKey("seasons") || options.ContainsKey("calm-weather"), CalmWeather: options.ContainsKey("calm-weather"),
+                MonetaryEconomy: options.ContainsKey("currency"), LivingPopulation: options.ContainsKey("communities")), allComputer: allAi);
         if (options.TryGetValue("controllers", out string? controllers))
         {
             string[] choices = controllers.Split(',', StringSplitOptions.TrimEntries);
@@ -53,17 +58,28 @@ internal static class CampaignRunner
                 nation.Computer = nation.ConstructionAutomation = choices[nation.Id] == "ai";
         }
 
-        Console.WriteLine($"Campaign seed {game.State.Seed}, {game.State.World.Size}, {game.State.Nations.Count} nations, {days} days.");
+        int warmup = Number("warmup-days", 0);
+        if (warmup < 0) throw new ArgumentException("Warm-up days cannot be negative.");
+        int firstMeasuredDay = game.Day + warmup;
+        while (game.Day < firstMeasuredDay) game.Advance();
+        if (options.ContainsKey("profile")) game.ProfileTicks = new SimulationProfile();
+
+        Console.WriteLine($"Campaign seed {game.State.Seed}, {game.State.World.Size}, {game.State.Nations.Count} nations, {days} measured days.");
         int startDay = game.Day;
         long startTick = game.Tick;
         int startPopulation = game.State.Citizens.Count;
         var results = new List<object>();
         var tickSamples = new List<double>();
+        var dayBoundaryTicks = new List<double>();
         var dailyTickCosts = new List<double>();
         var clock = Stopwatch.StartNew();
         long allocated = GC.GetTotalAllocatedBytes(precise: true);
+        int[] collections = Enumerable.Range(0, GC.MaxGeneration + 1).Select(GC.CollectionCount).ToArray();
         long peakMemory = GC.GetTotalMemory(false);
         int maxReplans = 0;
+        int minPopulation = startPopulation, maxPopulation = startPopulation;
+        double totalTickMs = 0;
+        bool sampleAllTicks = options.ContainsKey("all-ticks");
         string? firstSnapshot = options.ContainsKey("compare") ? game.Save() : null;
         var replica = firstSnapshot is not null ? Simulation.Load(rules, firstSnapshot) : null;
         long saveBytes = 0;
@@ -77,16 +93,20 @@ internal static class CampaignRunner
             long t0 = Stopwatch.GetTimestamp();
             game.Advance();
             double elapsed = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            totalTickMs += elapsed;
             dailyTickCosts.Add(elapsed);
             // Sample across all fixed-step phases, with bounded retention on very long runs.
-            if (game.Tick % 5 == 0)
+            if (sampleAllTicks || game.Tick % 5 == 0)
             {
                 if (tickSamples.Count == 100_000) tickSamples.RemoveRange(0, 20_000);
                 tickSamples.Add(elapsed);
             }
             maxReplans = Math.Max(maxReplans, game.PendingReplans);
+            minPopulation = Math.Min(minPopulation, game.State.Citizens.Count);
+            maxPopulation = Math.Max(maxPopulation, game.State.Citizens.Count);
             replica?.Advance();
             if (day == game.Day) continue;
+            dayBoundaryTicks.Add(elapsed);
 
             if (replica is not null)
             {
@@ -151,15 +171,28 @@ internal static class CampaignRunner
         var report = new
         {
             game.State.Seed, game.State.GenerationSeed, game.State.World, startDay, endDay = game.Day,
-            synthetic = synthetic > 0,
-            startPopulation, endPopulation = game.State.Citizens.Count, ticks = game.Tick - startTick, wallSeconds = clock.Elapsed.TotalSeconds,
+            synthetic = synthetic > 0, warmupDays = warmup,
+            startPopulation, endPopulation = game.State.Citizens.Count, minPopulation, maxPopulation,
+            ticks = game.Tick - startTick, wallSeconds = clock.Elapsed.TotalSeconds,
             machine = new { os = Environment.OSVersion.ToString(), logicalCores = Environment.ProcessorCount,
                 framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription },
-            performance = new { tickSamples = tickSamples.Count, medianTickMs = Percentile(tickSamples, .5),
-                p95TickMs = Percentile(tickSamples, .95), allocatedBytes = GC.GetTotalAllocatedBytes() - allocated, peakManagedBytes = peakMemory,
-                workingSetBytes = Environment.WorkingSet, maxReplans, game.FailedRoutes, saveBytes, saveMs },
+            performance = new { tickSampleStride = sampleAllTicks ? 1 : 5, tickSamples = tickSamples.Count,
+                medianTickMs = Percentile(tickSamples, .5), p95TickMs = Percentile(tickSamples, .95), p99TickMs = Percentile(tickSamples, .99),
+                dayBoundarySamples = dayBoundaryTicks.Count, worstDayBoundaryMs = dayBoundaryTicks.DefaultIfEmpty().Max(),
+                simulationSeconds = totalTickMs / 1000, headlessSpeed = (game.Tick - startTick) / rules.TickRate / clock.Elapsed.TotalSeconds,
+                allocatedBytes = GC.GetTotalAllocatedBytes() - allocated, peakManagedBytes = peakMemory,
+                collections = collections.Select((count, generation) => GC.CollectionCount(generation) - count).ToArray(),
+                workingSetBytes = Environment.WorkingSet, maxReplans, pendingReplansAtEnd = game.PendingReplans, game.FailedRoutes, saveBytes, saveMs,
+                routeRequests = game.ProfileTicks?.RouteRequests, routeFailures = game.ProfileTicks?.RouteFailures,
+                stageTiming = game.ProfileTicks?.Timing() },
             events = history.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => g.Count()),
             deaths = history.Where(e => e.Kind == HistoricalEventKind.Death).GroupBy(e => e.Cause).ToDictionary(g => g.Key, g => g.Count()),
+            wars = game.State.Wars.Values.ToArray(),
+            diplomacy = history.Where(e => e.Kind is HistoricalEventKind.Diplomacy or HistoricalEventKind.Organisation).ToArray(),
+            standings = game.State.Nations.Select(nation => new
+            {
+                nation.Id, nation.Name, standing = game.Standing(nation.Id), nation.Viability, nation.FinalViableCensus
+            }).ToArray(),
             game.State.VictoryOutcome, archive = new { mapFrames = archive.Count, events = game.State.History.Count,
                 retainedBiographies = game.State.CitizenArchive.Count,
                 borderBytes = archive.Sum(frame => (long)frame.Borders.Length + frame.KnownBorders.Values.Sum(map => (long)map.Length)),
@@ -175,12 +208,13 @@ internal static class CampaignRunner
 
     private static object Daily(Simulation game, Nation nation)
     {
-        var people = game.State.Citizens.Values.Where(p => p.Nation == nation.Id).ToArray();
-        var sites = game.State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Complete).ToArray();
+        var people = game.State.Citizens.Values.Where(p => p.Nation == nation.Id && p.Health > 0).ToArray();
+        var sites = game.State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Complete && b.Health > 0).ToArray();
         int eligible = people.Count(p => game.CanOrder(p, nation.Id));
         return new
         {
-            nation.Id, nation.Name, nation.Computer, population = people.Length, nation.MealCoverage, foodDays = game.FoodDays(nation.Id, people.Length),
+            nation.Id, nation.Name, nation.Computer, population = people.Length, standing = game.Standing(nation.Id),
+            nation.MealCoverage, foodDays = game.FoodDays(nation.Id, people.Length),
             workers = eligible, employed = people.Count(p => p.Workplace != 0 || p.WorkOrder == WorkerOrder.Gather),
             completedSites = sites.Length, staffedBarracks = sites.Count(b => b.Kind == BuildingKind.Barracks && game.Workers(b.Id) > 0),
             treasury = nation.Amount(Resource.Gold), soldiers = people.Count(p => p.Unit is not null), queued = sites.Sum(b => b.Queue.Count)

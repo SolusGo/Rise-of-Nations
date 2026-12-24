@@ -39,6 +39,7 @@ public sealed partial class Game : Node
     internal GatherSource? HoveredResource { get; private set; }
     internal Building? HoveredConstruction { get; private set; }
     internal bool Political { get; private set; }
+    internal PopulationMap DensityMode { get; private set; }
     internal bool AttackArmed { get; private set; }
     internal bool PatrolArmed { get; private set; }
     internal bool DrawingHousing { get; private set; }
@@ -58,13 +59,14 @@ public sealed partial class Game : Node
         _canvas.AddChild(_marquee);
         bool smoke = OS.GetCmdlineUserArgs().Contains("--smoke");
         bool renderCheck = OS.GetCmdlineUserArgs().Contains("--render-check");
-        if (!smoke)
+        bool frameBenchmark = OS.GetCmdlineUserArgs().Contains("--frame-benchmark");
+        if (!smoke && !frameBenchmark)
         {
             ReadSpeedKeys();
             ReadVisualSettings();
         }
-        ReadDisplaySettings(smoke || renderCheck);
-        ReadCampaignLibrary(smoke);
+        ReadDisplaySettings(smoke || renderCheck || frameBenchmark);
+        ReadCampaignLibrary(smoke || frameBenchmark);
         _presetPath = ProjectSettings.GlobalizePath(smoke ? $"user://nation-presets-smoke-{Guid.NewGuid():N}.json" : PresetFile);
         _music = new GameMusic(this);
         Mount(Simulation.New(_rules, DefaultSeed), false);
@@ -73,6 +75,8 @@ public sealed partial class Game : Node
             CallDeferred(MethodName.Smoke);
         if (renderCheck)
             CallDeferred(MethodName.RenderCheck);
+        if (frameBenchmark)
+            CallDeferred(MethodName.FrameBenchmark);
     }
 
     private void Mount(Simulation sim, bool live)
@@ -108,7 +112,7 @@ public sealed partial class Game : Node
         Camera.Focus(live ? sim.State.Nations[0].Capital : Point.Lerp(sim.State.Nations[0].Capital, new Point(0, 0), 0.58f), true);
         if (!live)
             Camera.Zoom(-4);
-        _view = new WorldView(_world, Sim);
+        _view = new WorldView(_world, Sim, Camera);
         Speed = _resumeSpeed = 1;
         _accumulator = 0;
         ResetInfrastructure();
@@ -117,6 +121,7 @@ public sealed partial class Game : Node
         Placement = null;
         PlacementMessage = null;
         Political = false;
+        DensityMode = PopulationMap.Off;
         AttackArmed = false;
         Formation = Formation.Line;
         _lastGroup = _lastIdleWorker = 0;
@@ -154,19 +159,19 @@ public sealed partial class Game : Node
             return;
         float dt = Math.Min(0.12f, (float)delta);
         bool active = _playing && _overlay is null;
-        if (_followCitizen != 0 && active)
+        var (pan, rotation) = CameraInput();
+        if (_followCitizen != 0 && !WorldInputBlocked)
         {
-            if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.S) ||
-                Input.IsPhysicalKeyPressed(Key.D) || !Sim.State.Citizens.TryGetValue(_followCitizen, out var tracked) ||
+            if (pan != Vector2.Zero || !Sim.State.Citizens.TryGetValue(_followCitizen, out var tracked) ||
                 !Sim.CanSeeCitizen(Sim.ObservationNation, tracked)) _followCitizen = 0;
             else Camera.Focus(tracked.Position);
         }
-        Camera.Animate(dt, active);
+        Camera.Animate(dt, pan, rotation);
         _audio?.Follow(Camera);
         if (active && Speed != 0)
         {
             bool unlimited = Speed < 0;
-            if (!unlimited) _accumulator += dt * Speed;
+            if (!unlimited) _accumulator += (float)delta * Speed;
             long batchStart = unlimited ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             int ticks = 0;
             while (ticks < 24 && (unlimited ? System.Diagnostics.Stopwatch.GetElapsedTime(batchStart).TotalMilliseconds < 12 : _accumulator >= Sim.Step))
@@ -253,11 +258,18 @@ public sealed partial class Game : Node
         _view.Render(renderDt, active ? Speed < 0 ? 1 : Speed : 0, Political, Soldiers, Workers, Person, Site, preview, Placement, PlacementMessage is null,
             HoveredResource, draft, InfrastructureDraft, InfrastructureOrigin, InvalidSegment,
             constantDaylight: _visualOptions.Daylight || !_playing, reducedEffects: _visualOptions.ReduceEffects);
+        _view.Density.Update(DensityMode);
         _refresh += dt;
         if (_refresh >= 0.19f)
         {
             _refresh = 0;
             _hud?.Refresh();
+            if (DensityMode != PopulationMap.Off)
+            {
+                var cursor = active && GetViewport().GuiGetHoveredControl() is null
+                    ? Camera.PickGround(GetViewport().GetMousePosition()) : null;
+                _hud?.ReadDensity(cursor is Point point ? _view.Density.CountNear(point) : null);
+            }
         }
     }
 
@@ -265,7 +277,9 @@ public sealed partial class Game : Node
     {
         if (input is InputEventKey { Pressed: true, Echo: false } key)
         {
-            if (key.PhysicalKeycode == Key.Escape)
+            if (EditingText) return;
+            var action = BoundAction(key.PhysicalKeycode);
+            if (action == WorldAction.Back)
             {
                 if (_playing && _overlay is null && (Placement is not null || AttackArmed || PatrolArmed || DrawingHousing || _coastalLanding != 0))
                 {
@@ -284,43 +298,44 @@ public sealed partial class Game : Node
                 GetViewport().SetInputAsHandled();
                 return;
             }
-            if (!_playing || _overlay is not null || GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit)
+            if (WorldInputBlocked)
                 return;
             if (!Spectating && HandleRtsShortcut(key))
             {
                 GetViewport().SetInputAsHandled();
                 return;
             }
-            switch (key.PhysicalKeycode)
+            if (key.CtrlPressed || key.AltPressed || key.MetaPressed) return;
+            switch (action)
             {
-                case Key.Space: SetSpeed(Speed == 0 ? _resumeSpeed : 0); break;
-                case Key.Key0: SetSpeed(0); break;
-                case Key.M: TogglePolitical(); break;
-                case Key.N: ShowNations(); break;
-                case Key.J: ShowSettlements(); break;
-                case Key.K when !Spectating: ShowCompanies(); break;
-                case Key.E when !Spectating && Sim.HasLocalInventories: ShowRailways(); break;
-                case Key.G when !Spectating: ShowFleet(); break;
-                case Key.O when !Spectating: ShowIndustry(); break;
-                case Key.Z: ShowCampaignResult(); break;
-                case Key.Y: ShowChronicle(); break;
-                case Key.R when !Spectating: ShowResearch(); break;
-                case Key.V when !Spectating: ShowCouncil(); break;
-                case Key.L when !Spectating && Sim.HasLocalInventories: ShowFreight(); break;
-                case Key.T when !Spectating: ToggleAttack(); break;
-                case Key.U when !Spectating && Sim.HasReconnaissance: Explore(); break;
-                case Key.P when !Spectating && Sim.HasReconnaissance: TogglePatrol(); break;
-                case Key.F when !Spectating: CycleFormation(); break;
-                case Key.H when !Spectating: Hold(); break;
-                case Key.X when !Spectating: ReleaseWorkers(); break;
-                case Key.B: _followCitizen = 0; Camera.Focus(Sim.State.Nations[Math.Max(0, Sim.ObservationNation)].Capital); break;
-                case Key.F5: QuickSave(); break;
+                case WorldAction.Pause: SetSpeed(Speed == 0 ? _resumeSpeed : 0); break;
+                case WorldAction.Stop: SetSpeed(0); break;
+                case WorldAction.Political: TogglePolitical(); break;
+                case WorldAction.Nations: ShowNations(); break;
+                case WorldAction.Towns: ShowSettlements(); break;
+                case WorldAction.Companies when !Spectating: ShowCompanies(); break;
+                case WorldAction.Railways when !Spectating && Sim.HasLocalInventories: ShowRailways(); break;
+                case WorldAction.Fleet when !Spectating: ShowFleet(); break;
+                case WorldAction.Industry when !Spectating: ShowIndustry(); break;
+                case WorldAction.Victory: ShowCampaignResult(); break;
+                case WorldAction.Chronicle: ShowChronicle(); break;
+                case WorldAction.Research when !Spectating: ShowResearch(); break;
+                case WorldAction.Council when !Spectating: ShowCouncil(); break;
+                case WorldAction.Freight when !Spectating && Sim.HasLocalInventories: ShowFreight(); break;
+                case WorldAction.Attack when !Spectating: ToggleAttack(); break;
+                case WorldAction.Explore when !Spectating && Sim.HasReconnaissance: Explore(); break;
+                case WorldAction.Patrol when !Spectating && Sim.HasReconnaissance: TogglePatrol(); break;
+                case WorldAction.Formation when !Spectating: CycleFormation(); break;
+                case WorldAction.Hold when !Spectating: Hold(); break;
+                case WorldAction.Release when !Spectating: ReleaseWorkers(); break;
+                case WorldAction.Capital: _followCitizen = 0; Camera.Focus(Sim.State.Nations[Math.Max(0, Sim.ObservationNation)].Capital); break;
+                case WorldAction.Save: QuickSave(); break;
                 default: return;
             }
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (!_playing || _overlay is not null)
+        if (WorldInputBlocked)
             return;
         if (input is InputEventMouseButton click)
             MouseButtonInput(click);
@@ -625,6 +640,7 @@ public sealed partial class Game : Node
     internal void SetSpeed(int speed)
     {
         if (!Spectating && (speed < 0 || speed > 4)) return;
+        if (Speed != speed) _accumulator = Math.Min(_accumulator, Sim.Step);
         Speed = speed;
         if (speed != 0) _resumeSpeed = speed;
         _hud?.Refresh();
@@ -632,7 +648,20 @@ public sealed partial class Game : Node
 
     internal void TogglePolitical()
     {
+        DensityMode = PopulationMap.Off;
         Political = !Political;
+        _hud?.Refresh();
+    }
+
+    internal void CyclePopulationMap()
+    {
+        Political = false;
+        DensityMode = DensityMode switch
+        {
+            PopulationMap.Off => PopulationMap.Residents,
+            PopulationMap.Residents => PopulationMap.Present,
+            _ => PopulationMap.Off
+        };
         _hud?.Refresh();
     }
 
@@ -779,6 +808,7 @@ public sealed partial class Game : Node
         Ui.Text(body, "SOVEREIGN", 51, Ui.Gold, true);
         Ui.Text(body, "A real-time nation-building strategy game", 17, Ui.Paper);
         Ui.Button(body, "New campaign", ShowDesigner, primary: true);
+        Ui.Button(body, "Frontier scenario", ShowFrontierScenario);
         var latest = _campaignSaves.List(_rules).FirstOrDefault(entry => entry.Slot is not null);
         if (latest is not null) Ui.Button(body, "Continue", () => OpenSlot(latest.Id));
         Ui.Button(body, "Load campaign", () => ShowCampaignLibrary());
@@ -799,6 +829,32 @@ public sealed partial class Game : Node
         _overlay = Ui.Layer(_canvas);
         AddScrim(_overlay, new Color("#0b131bc4"));
         _designer = new NationDesigner(_overlay, _rules.Nations, _presetPath, DefaultSeed, Begin, () => ShowFront());
+    }
+
+    private void ShowFrontierScenario()
+    {
+        var body = CampaignPanel("The frontier mine", 342, 172);
+        NationText.Paragraph(body, "Ironwood Works controls the mine that coastal Gullhaven wants to supply its economy. " +
+            "Briar Reach faces a tighter food reserve. Play as Ironwood Works or watch rival governments respond.");
+        var spectator = new CheckButton { Text = "All-AI spectator" };
+        body.AddChild(spectator);
+        var choices = Ui.Row(body, 7);
+        var notice = Ui.Text(body, "", 14, Ui.Red);
+        MenuButton(choices, "Open with an iron offer", () => BeginFrontier(negotiate: true), true);
+        MenuButton(choices, "Let the dispute develop", () => BeginFrontier(negotiate: false));
+        MenuButton(choices, "Back", () => ShowFront());
+
+        void BeginFrontier(bool negotiate)
+        {
+            try
+            {
+                var sim = Simulation.FrontierScenario(_rules, spectator.ButtonPressed, negotiate);
+                _campaignId = Guid.NewGuid();
+                _campaignName = "The frontier mine";
+                Mount(sim, true);
+            }
+            catch (InvalidOperationException error) { notice.Text = error.Message; }
+        }
     }
 
     private void Begin(string input, IReadOnlyList<NationProfile> profiles, WorldSettings world)
@@ -823,8 +879,6 @@ public sealed partial class Game : Node
     internal void ShowNations()
     {
         if (!_playing || _overlay is not null) return;
-        StopMarquee();
-        ResetInfrastructure();
         _overlay = Ui.Layer(_canvas);
         AddScrim(_overlay, new Color("#0b131bb4"));
         var panel = Ui.Card(_overlay, 0.5f, 0.5f, 0.5f, 0.5f, -587, -327, 587, 327);
@@ -835,6 +889,7 @@ public sealed partial class Game : Node
         var search = new LineEdit { PlaceholderText = "Find a nation, government or leader", CustomMinimumSize = new Vector2(292, 32) };
         heading.AddChild(search);
         Ui.Button(heading, "Return to campaign", CloseOverlay, primary: true);
+        if (Sim.HasDiplomacy) Ui.Button(heading, "Organisations", () => ShowOrganisations());
         var nationScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         body.AddChild(nationScroll);
@@ -912,10 +967,12 @@ public sealed partial class Game : Node
         Ui.Button(saves, "Quicksave [F5]", QuickSave).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         Ui.Button(body, "Load campaign", () => ShowCampaignLibrary());
         Ui.Button(body, "Autosave settings", ShowAutosaveOptions);
-        Ui.Button(body, "Speed keys", ShowSpeedKeys);
+        Ui.Button(body, "Keyboard shortcuts", ShowSpeedKeys);
+        if (Sim.HasMonetaryEconomy) Ui.Button(body, "Economy", () => ShowEconomy());
         var settings = Ui.Row(body, 8);
         Ui.Button(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         Ui.Button(settings, "Visual settings", VisualSettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        if (Sim.State.World.Seasons) Ui.Button(settings, "Weather", () => ShowWeather());
         MusicButton(body);
         Ui.Button(body, _soundMuted ? "Unmute sound effects" : "Mute sound effects", () =>
         {
@@ -952,6 +1009,7 @@ public sealed partial class Game : Node
 
     private void CloseOverlay()
     {
+        CancelWorldGestures();
         if (_overlay is null) return;
         _canvas.RemoveChild(_overlay);
         _overlay.QueueFree();
@@ -1194,6 +1252,7 @@ public sealed partial class Game : Node
             CloseOverlay();
             ShowIndustry();
             Press(_overlay!, "Return to campaign");
+            await VerifyRailInput();
             Mount(Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with
                 { Reconnaissance = true, Spectator = true }), true);
             if (!Spectating || !Sim.State.Nations.All(n => n.Computer) || Sim.ObservationNation != -1)
@@ -1258,6 +1317,82 @@ public sealed partial class Game : Node
                 return;
         }
         throw new InvalidOperationException(failure);
+    }
+
+    private async Task VerifyRailInput()
+    {
+        foreach (bool localStores in new[] { false, true })
+        {
+            Mount(Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with { LocalStores = localStores }), true);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (DisplayServer.GetName() != "headless")
+            {
+                SetSpeed(0);
+                float yaw = Camera.Rotation.Y;
+                try
+                {
+                    Rotate(true);
+                    _Process(.06);
+                    if (Mathf.IsEqualApprox(yaw, Camera.Rotation.Y))
+                        throw new InvalidOperationException("Polling E did not rotate the live camera.");
+                    yaw = Camera.Rotation.Y;
+                    ShowPause();
+                    _Process(.06);
+                    CloseOverlay();
+                    _Process(.06);
+                    if (!Mathf.IsEqualApprox(yaw, Camera.Rotation.Y))
+                        throw new InvalidOperationException("A key held through a modal panel rotated the camera.");
+                }
+                finally
+                {
+                    Rotate(false);
+                    _Process(.01);
+                }
+            }
+            _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.E, Pressed = true });
+            if (_overlay is not null || BoundAction(Key.E) != WorldAction.TurnRight)
+                throw new InvalidOperationException("Holding E for camera rotation opened a panel.");
+            _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.C, Pressed = true });
+            if ((_overlay is not null) != localStores)
+                throw new InvalidOperationException("The rail shortcut did not follow the local inventories setting.");
+            if (!localStores) continue;
+            var panel = _overlay;
+            _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.C, Pressed = true });
+            if (panel != _overlay) throw new InvalidOperationException("An open rail panel accepted a second world shortcut.");
+            Press(_overlay!, "Return to campaign");
+        }
+
+        ShowPause();
+        Press(_overlay!, "Keyboard shortcuts");
+        var picker = (OptionButton)_overlay!.FindChild("RailwaysKey", true, false);
+        picker.Select(picker.GetItemIndex((int)Key.Equal));
+        var preferences = _overlay;
+        Press(_overlay!, "Apply");
+        if (_overlay != preferences || _railwaysKey != Key.C)
+            throw new InvalidOperationException("A conflicting rail binding replaced a speed shortcut.");
+        picker.Select(picker.GetItemIndex((int)Key.F6));
+        Press(_overlay!, "Apply");
+        Press(_overlay!, "Resume");
+        _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.C, Pressed = true });
+        if (_overlay is not null) throw new InvalidOperationException("The old rail shortcut remained active.");
+        _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.F6, Pressed = true });
+        Press(_overlay!, "Return to campaign");
+        _railwaysKey = Key.C;
+
+        var entry = new LineEdit();
+        _hud!.Root.AddChild(entry);
+        entry.GrabFocus();
+        _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.C, Pressed = true });
+        if (_overlay is not null || !WorldInputBlocked || CameraInput() != default)
+            throw new InvalidOperationException("Typing focus did not block the world controls.");
+        entry.QueueFree();
+        GD.Print("Rail shortcut smoke verified mode gating, input isolation, remapping, and collision rejection.");
+
+        static void Rotate(bool pressed)
+        {
+            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.E, Keycode = Key.E, Pressed = pressed });
+            Input.FlushBufferedEvents();
+        }
     }
 
     private static void ChooseOption(OptionButton picker, int index)
@@ -1382,6 +1517,23 @@ public sealed partial class Game : Node
                 StageSettlement();
                 Press(_hud!.Root, "Defence");
                 Press(_hud.Root, "Barracks");
+            }
+            if (OS.GetCmdlineUserArgs().Contains("--density-demo"))
+            {
+                StageSettlement();
+                CyclePopulationMap();
+                CyclePopulationMap();
+            }
+            if (OS.GetCmdlineUserArgs().Contains("--standings-demo"))
+            {
+                Sim.SetObservationNation(-1);
+                ShowWorldStandings();
+            }
+            if (OS.GetCmdlineUserArgs().Contains("--negotiation-demo") || OS.GetCmdlineUserArgs().Contains("--economy-demo"))
+            {
+                Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: true), true);
+                if (OS.GetCmdlineUserArgs().Contains("--economy-demo")) ShowEconomy();
+                else ShowEmbassy(1);
             }
         }
         for (int i = 0; i < 24; i++)

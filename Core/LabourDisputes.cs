@@ -2,6 +2,8 @@ namespace Sovereign.Core;
 
 public enum LabourStage { Quiet, Petition, Strike, Settled }
 
+public sealed record AutonomyPetition(int Leader, string Name, int Day, float Support);
+
 public sealed class LabourDispute
 {
     public LabourStage Stage { get; set; }
@@ -10,6 +12,7 @@ public sealed class LabourDispute
     public float Pressure { get; set; }
     public int[] Signers { get; set; } = [];
     public string Grievance { get; set; } = "";
+    public AutonomyPetition? AutonomyRequest { get; set; }
 }
 
 public sealed partial class Simulation
@@ -21,6 +24,25 @@ public sealed partial class Simulation
         residence.Settlement == town.Id);
 
     public float ReliefCost(Settlement town) => Math.Max(8, town.Labour.Signers.Length * 2);
+
+    public string? GrantFoodCharter(int nation, int settlement)
+    {
+        if (!State.Settlements.TryGetValue(settlement, out var town) || town.Nation != nation || town.Capital ||
+            town.Governor is null || Occupant(town) is not null || town.Labour.AutonomyRequest is not AutonomyPetition petition)
+            return "The settlement has no eligible request for local food authority";
+        if (town.Labour.Stage is not (LabourStage.Petition or LabourStage.Strike) || petition.Support < .55f)
+            return "The current request does not have enough local support";
+        town.FoodCharterDay = Day;
+        town.Priority = LocalPriority.Food;
+        foreach (int signer in town.Labour.Signers)
+            if (State.Citizens.TryGetValue(signer, out var worker) && worker.Nation == nation)
+                worker.StrikeUntilDay = Math.Min(worker.StrikeUntilDay, Day);
+        town.Labour.Pressure = Math.Max(0, town.Labour.Pressure - 24);
+        town.Labour.AutonomyRequest = null;
+        if (town.Movement is RegionalMovement movement) town.Movement = movement with { Stage = MovementStage.Conceded };
+        MoveDispute(town, LabourStage.Settled, $"Food charter granted after a petition led by {petition.Name}.");
+        return null;
+    }
 
     public string? NegotiateLabourRelief(int nation, int settlement)
     {
@@ -42,6 +64,8 @@ public sealed partial class Simulation
             worker.Happiness = Math.Min(100, worker.Happiness + 7);
         }
         town.Labour.Pressure = Math.Max(0, town.Labour.Pressure - 24);
+        if (town.Movement is RegionalMovement movement && movement.Stage is not (MovementStage.Recognised or MovementStage.Seceded))
+            town.Movement = movement with { Stage = MovementStage.Conceded };
         MoveDispute(town, LabourStage.Settled, $"Negotiated relief transferred {cost:0} gold to {signers.Length} workers");
         return null;
     }
@@ -95,8 +119,28 @@ public sealed partial class Simulation
                     dispute.Signers = [];
                     break;
             }
-            if (faction.Computer && dispute.Stage is LabourStage.Petition or LabourStage.Strike && faction.Amount(Resource.Gold) >= ReliefCost(town) + 12)
-                NegotiateLabourRelief(faction.Id, town.Id);
+            bool active = dispute.Stage is LabourStage.Petition or LabourStage.Strike;
+            if (!town.Capital && town.FoodCharterDay == 0 && town.Governor is not null && active && rations >= 18)
+            {
+                var supporters = workers.Where(person => dispute.Signers.Contains(person.Id)).ToArray();
+                float support = (float)supporters.Length / Math.Max(1, workers.Length);
+                if (support >= .55f)
+                {
+                    var leader = supporters.OrderByDescending(person => person.Age).ThenBy(person => person.Id).First();
+                    var request = dispute.AutonomyRequest;
+                    dispute.AutonomyRequest = new AutonomyPetition(leader.Id, leader.PersonalName, request?.Day ?? Day, support);
+                    if (request is null)
+                        Record(HistoricalEventKind.Unrest, town.Nation, town.Id, town.Name, town.Center,
+                            $"{leader.PersonalName} led a request for local control over food policy", leader.Id, support);
+                }
+                else dispute.AutonomyRequest = null;
+            }
+            else dispute.AutonomyRequest = null;
+            if (faction.Computer && active)
+            {
+                if (faction.Amount(Resource.Gold) >= ReliefCost(town) + 12) NegotiateLabourRelief(faction.Id, town.Id);
+                else if (dispute.AutonomyRequest is not null && town.Loyalty < 55) GrantFoodCharter(faction.Id, town.Id);
+            }
         }
     }
 
@@ -104,6 +148,7 @@ public sealed partial class Simulation
     {
         town.Labour.Stage = stage;
         town.Labour.SinceDay = Day;
+        if (stage == LabourStage.Settled) town.Labour.AutonomyRequest = null;
         Record(HistoricalEventKind.Unrest, town.Nation, town.Id, town.Name, town.Center, reason);
         Tell(town.Nation, $"{town.Name} · {reason}.");
     }

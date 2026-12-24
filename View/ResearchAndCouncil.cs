@@ -28,7 +28,7 @@ public sealed partial class Game
         var buttons = Ui.Row(body, 8);
         MenuButton(buttons, "Return to campaign", CloseOverlay, true);
         MenuButton(buttons, "Research", () => ShowResearch());
-        if (Sim.HasLocalInventories) MenuButton(buttons, "Railways", () => ShowRailways());
+        if (Sim.HasLocalInventories) MenuButton(buttons, $"Railways [{RailwaysShortcut}]", () => ShowRailways());
     }
 
     internal void ShowResearch(string? message = null)

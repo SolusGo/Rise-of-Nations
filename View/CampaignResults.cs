@@ -13,7 +13,7 @@ public sealed partial class Game
     private int _rateTicks;
     internal float SpectatorRate => _spectatorRate;
     internal bool Spectating => _playing && (_observeAfterVictory || Sim.State.Nations.All(n => n.Computer));
-    private bool LocalNationEliminated => Sim.Population(0) == 0;
+    private bool LocalNationEliminated => Sim.Standing(0).Status is NationStatus.Absorbed or NationStatus.Eliminated or NationStatus.Extinct;
 
     internal void ShowCampaignResult()
     {
@@ -30,7 +30,11 @@ public sealed partial class Game
             Ui.Text(body, outcome.Reason, 14, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         }
         else if (!Spectating && LocalNationEliminated)
-            Ui.Text(body, "Your last citizen has died. You can continue observing the surviving nations.", 16, Ui.Gold);
+        {
+            var standing = Sim.Standing(0);
+            Ui.Text(body, standing.Status == NationStatus.Extinct ? $"The last recorded citizen died. Cause: {standing.LastLoss}." :
+                "Your nation no longer has a resident population. You can continue observing the campaign.", 16, Ui.Gold);
+        }
         if (Spectating)
         {
             var perspective = new OptionButton();
@@ -65,7 +69,20 @@ public sealed partial class Game
             NationFlags.Add(row, new Vector2(42, 27), _view.Nations.Flag(nation.Id));
             var text = Ui.Column(row, 3);
             text.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            Ui.Text(text, nation.Name, 16, Ui.Gold, true);
+            bool seePrivate = Sim.ObservationNation < 0 || nation.Id == Sim.ObservationNation;
+            var standing = seePrivate ? Sim.Standing(nation.Id) : null;
+            Ui.Text(text, standing is null ? nation.Name :
+                $"{nation.Name} · {standing.Status} · {standing.Population} citizens", 16, Ui.Gold, true);
+            if (seePrivate && nation.Strategy is StrategicPlan plan)
+            {
+                NationText.Paragraph(text, $"{Simulation.StrategicGoalName(plan.Goal)}. {plan.Evidence} " +
+                    $"Review on {new CampaignDate(plan.ReviewDay)}.", 13);
+                NationText.Paragraph(text, plan.ExitCondition, 13);
+            }
+            if (seePrivate && OS.GetCmdlineUserArgs().Contains("--strategy-debug") && Sim.WarAssessment(nation.Id) is ConflictAssessment decision)
+                NationText.Paragraph(text, $"{decision.Decision}. Mine #{decision.Mine}, " +
+                    $"strength {decision.OwnStrength:0.#} against {decision.Opposition:0.#}, " +
+                    $"food {decision.FoodDays:0.#} days and {decision.Treasury:0.#} gold.", 13);
             Ui.Text(text, progress.Status + (progress.RequiredDays > 0 ? $"\nSustained {progress.SustainedDays}/{progress.RequiredDays} days" : ""),
                 13, Ui.Paper).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         }
@@ -77,6 +94,7 @@ public sealed partial class Game
         }, true);
         MenuButton(buttons, "Historical atlas", ShowAtlas);
         MenuButton(buttons, "Statistics", ShowStatistics);
+        MenuButton(buttons, "World standings", ShowWorldStandings);
         if (outcome is not null || !Spectating && LocalNationEliminated)
         {
             if (!Spectating) MenuButton(buttons, "Spectate", () =>
@@ -103,7 +121,7 @@ public sealed partial class Game
         while (_observedHistory < Sim.State.History.Count)
         {
             var current = Sim.State.History[_observedHistory++];
-            bool significant = current.Kind is HistoricalEventKind.Battle or HistoricalEventKind.Unrest or
+            bool significant = current.Kind is HistoricalEventKind.Battle or HistoricalEventKind.Unrest or HistoricalEventKind.Independence or HistoricalEventKind.Weather or
                 HistoricalEventKind.SettlementFounded or HistoricalEventKind.SettlementAbandoned or HistoricalEventKind.Occupation ||
                 current.Kind == HistoricalEventKind.Diplomacy && current.Cause.StartsWith("War declared", StringComparison.Ordinal);
             if (!significant || Sim.ObservationNation >= 0 && current.Nation != Sim.ObservationNation &&
@@ -124,7 +142,7 @@ public sealed partial class Game
     private void ShowStatistics()
     {
         var body = CampaignPanel("Campaign statistics", 480, 268);
-        int viewer = Sim.State.VictoryOutcome is not null ? -1 : Sim.ObservationNation;
+        int viewer = Sim.ObservationNation;
         var rows = Sim.State.Atlas.SelectMany(frame => frame.Statistics.Where(s => viewer < 0 || s.Nation == viewer)
             .Select(stat => (frame.Day, Stat: stat))).ToArray();
         Ui.Text(body, $"Recorded every {Simulation.AtlasIntervalDays} days · {rows.Length} nation snapshots", 14, Ui.Muted);
@@ -135,7 +153,9 @@ public sealed partial class Game
         {
             ("Population", s => s.Population), ("Territory", s => s.Territory), ("Workforce", s => s.Workforce),
             ("Wealth", s => s.Wealth), ("Meal coverage (%)", s => s.FoodCoverage * 100), ("Military", s => s.Military),
-            ("Deaths in interval", s => s.DeathsInInterval), ("Industrial output", s => s.Manufactured), ("Technologies", s => s.Technologies)
+            ("Deaths in interval", s => s.DeathsInInterval), ("Industrial output", s => s.Manufactured), ("Technologies", s => s.Technologies),
+            ("Overall standings score", s => s.Living?.Overall ?? float.NaN), ("Food reserve days", s => s.Living?.FoodDays ?? float.NaN),
+            ("Wellbeing", s => s.Living?.Wellbeing ?? float.NaN), ("Goods per resident", s => s.Living?.GoodsPerPerson ?? float.NaN)
         };
         foreach (var key in series) statistic.AddItem(key.Name);
         statistic.Select(0);
@@ -166,7 +186,7 @@ public sealed partial class Game
             foreach (var nation in included) Ui.Text(legend, nation.Name, 12, _view.Nations.Color(nation.Id).Lightened(.1f));
             plot.Series = included.Select(n =>
                 (Color: _view.Nations.Color(n.Id), Points: rows.Where(row => row.Stat.Nation == n.Id)
-                    .Select(row => new Vector2(row.Day, (float)key.Value(row.Stat))).ToArray())).ToArray();
+                    .Select(row => new Vector2(row.Day, (float)key.Value(row.Stat))).Where(point => float.IsFinite(point.Y)).ToArray())).ToArray();
             var points = plot.Series.SelectMany(s => s.Points).ToArray();
             summary.Text = points.Length == 0 ? "No samples in this save" :
                 $"Days {points.Min(p => p.X):0}–{points.Max(p => p.X):0} · Peak {points.Max(p => p.Y):0.##}";
@@ -183,8 +203,8 @@ public sealed partial class Game
                 dialog.Hide();
                 try
                 {
-                    var data = csv ? "day,nation,population,territory,workforce,wealth,meal_coverage,military,deaths,manufactured,technologies,government\n" +
-                        string.Join('\n', rows.Select(row => FormattableString.Invariant($"{row.Day},{row.Stat.Nation},{row.Stat.Population},{row.Stat.Territory},{row.Stat.Workforce},{row.Stat.Wealth},{row.Stat.FoodCoverage},{row.Stat.Military},{row.Stat.DeathsInInterval},{row.Stat.Manufactured},{row.Stat.Technologies},{row.Stat.Government}"))) :
+                    var data = csv ? "day,nation,population,territory,workforce,wealth,meal_coverage,military,deaths,manufactured,technologies,government,goods_per_person,food_days,wellbeing,iron_traded,ready_forces,active_partners,overall\n" +
+                        string.Join('\n', rows.Select(row => FormattableString.Invariant($"{row.Day},{row.Stat.Nation},{row.Stat.Population},{row.Stat.Territory},{row.Stat.Workforce},{row.Stat.Wealth},{row.Stat.FoodCoverage},{row.Stat.Military},{row.Stat.DeathsInInterval},{row.Stat.Manufactured},{row.Stat.Technologies},{row.Stat.Government},{row.Stat.Living?.GoodsPerPerson},{row.Stat.Living?.FoodDays},{row.Stat.Living?.Wellbeing},{row.Stat.Living?.IronTraded},{row.Stat.Living?.ReadyForces},{row.Stat.Living?.ActivePartners},{row.Stat.Living?.Overall}"))) :
                         JsonSerializer.Serialize(new { Sim.State.Seed, IntervalDays = Simulation.AtlasIntervalDays,
                             Nations = nations.Select(n => new { n.Id, n.Name }), Result = Sim.State.VictoryOutcome,
                             Series = rows.Select(row => new { row.Day, row.Stat }) }, Balance.Json);

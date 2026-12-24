@@ -5,7 +5,10 @@ public enum MilitaryDoctrine { Fortress, Blitzkrieg, Attrition, Raider, Imperial
 public sealed record DoctrineRule(float Recruitment, float Mobility, float EconomicTargets, float Occupation,
     float Risk, int MinimumForce, int CommitmentDays, float HomeReserve);
 
-public sealed record CampaignOperation(int Target, Point Objective, int Started, int ReviewDay, float Confidence, string Reason);
+public sealed record CampaignOperation(int Target, Point Objective, int Started, int ReviewDay, float Confidence, string Reason)
+{
+    public int[]? Participants { get; init; }
+}
 
 public sealed partial class Simulation
 {
@@ -41,70 +44,102 @@ public sealed partial class Simulation
         return archers * bows <= roster.Length ? UnitKind.Archer : UnitKind.Infantry;
     }
 
-    private void StrategicOperation(Nation nation, Building hall, Citizen[] force, DoctrineRule doctrine)
+    private bool StrategicOperation(Nation nation, Building hall, int population, Citizen[] force, Citizen[] defenders, DoctrineRule doctrine)
     {
-        if (force.Length == 0) return;
-        var occupation = nation.Operation;
-        if (occupation is not null && (nation.MealCoverage < .98f || force.Average(Morale) < 36))
+        var operation = nation.Operation;
+        var expedition = operation is null ? [] : force.Where(p => operation.Participants?.Contains(p.Id) ??
+            p.OrderPoint.DistanceTo(operation.Objective) < 10).ToArray();
+        bool unsafeReserves = nation.MealCoverage < .98f || FoodDays(nation.Id, population) < 3;
+        bool noCapacity = unsafeReserves || expedition.Length > 0 && expedition.Average(Morale) < 36;
+        if (operation is not null && noCapacity)
         {
-            Retreat(nation.Id, force.Select(p => p.Id));
+            Retreat(nation.Id, expedition.Select(p => p.Id));
             nation.Operation = null;
             nation.PlanningNote = "Recalled due to low morale or unsafe food reserves";
-            return;
+            return false;
         }
 
-        if (occupation is not null && Day < occupation.ReviewDay && force.Any(p =>
-                p.Moving && p.OrderPoint.DistanceTo(occupation.Objective) < 10))
-            return;
+        bool stillKnown = operation is not null && KnownForeignStructure(nation.Id, operation.Target) is KnownStructure target &&
+            MayFight(nation.Id, target.Nation);
+        if (operation is not null && !stillKnown)
+        {
+            Retreat(nation.Id, expedition.Select(p => p.Id));
+            nation.Operation = null;
+            nation.PlanningNote = "Recalled after the objective was lost or hostilities ended";
+        }
+        if (noCapacity || operation is not null && stillKnown && Day < operation.ReviewDay && expedition.Length >= doctrine.MinimumForce ||
+            Day < nation.NextOperationDay)
+            return false;
+        nation.NextOperationDay = Day + 1 + nation.Id % 2;
 
-        int reserve = Math.Max(1, (int)MathF.Ceiling(force.Length * doctrine.HomeReserve));
         var candidates = force.Where(p => p.Health >= Rules.Units[p.Unit!.Value].Health * .45f && p.Fatigue < 72)
-            .OrderByDescending(p => p.Experience).ThenBy(p => p.Id).Skip(reserve).ToArray();
+            .Except(defenders).OrderByDescending(p => p.Experience).ThenBy(p => p.Id).ToArray();
         if (candidates.Length < doctrine.MinimumForce)
         {
-            nation.PlanningNote = $"Awaiting a force of {doctrine.MinimumForce} after assigning {reserve} defenders";
-            return;
+            if (nation.Operation is not null)
+            {
+                Retreat(nation.Id, expedition.Select(p => p.Id));
+                nation.Operation = null;
+            }
+            nation.PlanningNote = $"Awaiting a force of {doctrine.MinimumForce} after assigning {defenders.Length} defenders";
+            return true;
         }
 
-        var targets = nation.Intel.Structures.Values.Where(b => MayFight(nation.Id, b.Nation) && b.Complete &&
-                b.Kind is not (BuildingKind.Road or BuildingKind.Wall or BuildingKind.House or BuildingKind.Gate))
-            .OrderBy(b => hall.Position.DistanceTo(b.Position)).ThenBy(b => b.Id).Take(9);
+        var warObjectives = State.Wars.Values.Where(war => war.Ended is null && war.Declarer == nation.Id && war.ObjectiveSite != 0)
+            .Select(war => war.ObjectiveSite).ToHashSet();
+        var targets = KnownForeignStructures(nation.Id).Where(site => MayFight(nation.Id, site.Nation) && site.Complete && Day - site.SeenDay <= 12 &&
+                (warObjectives.Contains(site.Id) || site.Kind is not (BuildingKind.Road or BuildingKind.Wall or BuildingKind.House or BuildingKind.Gate)))
+            .OrderByDescending(site => Value(site) - hall.Position.DistanceTo(site.Position) * .15f)
+            .ThenBy(site => site.Id).Take(4);
         float high = float.NegativeInfinity;
         KnownStructure? best = null;
+        Point goal = default;
         string reason = "";
+        Point origin = BuildingEntrance(hall);
         foreach (var site in targets)
         {
             Point approach = AccessiblePoint(nation.Id, site.Position, 6, hall.Position);
-            var route = TravelRoute(BuildingEntrance(hall), approach, nation.Id);
+            var route = TravelRoute(origin, approach, nation.Id);
             if (route.Count == 0) continue;
-            float travel = TravelCost(BuildingEntrance(hall), route);
+            float travel = TravelCost(origin, route);
             float danger = _people.Around(site.Position, 20).Count(p => p.Nation == site.Nation && p.Unit is not null &&
                 p.Health > 0 && CanSeeCitizen(nation.Id, p) && p.Position.DistanceTo(site.Position) < 20);
-            float value = site.Kind switch
-            {
-                BuildingKind.TownHall or BuildingKind.CivicOffice => 28 * doctrine.Occupation,
-                BuildingKind.Warehouse or BuildingKind.Farmhouse or BuildingKind.Farm or BuildingKind.IronMine => 25 * doctrine.EconomicTargets,
-                BuildingKind.Barracks => 23, BuildingKind.Watchtower => 14, _ => 17
-            };
-            float score = value + candidates.Length * 2.4f - travel * .15f -
+            float score = Value(site) + candidates.Length * 2.4f - travel * .15f -
                 danger * (7 - doctrine.Risk * 3) - Math.Max(0, Day - site.SeenDay) * .6f;
             if (score <= high) continue;
             best = site;
+            goal = approach;
             high = score;
             reason = $"{Rules.Buildings[site.Kind].Name}, {travel:0} m-equivalent travel, {danger:0} observed defenders";
         }
         if (best is null || high < 10)
         {
+            if (nation.Operation is not null)
+            {
+                Retreat(nation.Id, expedition.Select(p => p.Id));
+                nation.Operation = null;
+            }
             nation.PlanningNote = "No observed target justifies the route and risk";
-            return;
+            return true;
         }
-        Point goal = AccessiblePoint(nation.Id, best.Position, 6, hall.Position);
-        if (Command(nation.Id, candidates.Select(p => p.Id), Order.AttackMove, goal,
+        var participants = candidates.Select(p => p.Id).ToArray();
+        if (Command(nation.Id, participants, Order.AttackMove, goal,
                 doctrine.Mobility > .24f ? Formation.Column : Formation.Wedge) == 0)
-            return;
-        nation.Operation = new CampaignOperation(best.Id, goal, Day, Day + doctrine.CommitmentDays, high, reason);
+            return true;
+        nation.Operation = new CampaignOperation(best.Id, goal, Day, Day + doctrine.CommitmentDays, high, reason)
+        {
+            Participants = participants
+        };
         nation.PlanningNote = reason;
-        if (occupation?.Target != best.Id)
+        if (operation?.Target != best.Id)
             Record(HistoricalEventKind.Raid, nation.Id, candidates[0].Id, nation.Name, goal, reason, best.Id, candidates.Length);
+        return true;
+
+        float Value(KnownStructure site) => (warObjectives.Contains(site.Id) ? 12 : 0) + (site.Kind switch
+        {
+            BuildingKind.TownHall or BuildingKind.CivicOffice => 28 * doctrine.Occupation,
+            BuildingKind.Warehouse or BuildingKind.Farmhouse or BuildingKind.Farm or BuildingKind.IronMine => 25 * doctrine.EconomicTargets,
+            BuildingKind.Barracks => 23, BuildingKind.Watchtower => 14, _ => 17
+        });
     }
 }

@@ -42,17 +42,14 @@ public sealed partial class StrategyCamera : Camera3D
         Pan(-movement.X * scale, -movement.Y * scale / 0.77f);
     }
 
-    public void Animate(float dt, bool keyboard)
+    public void Animate(float dt, Vector2 pan, float rotation)
     {
-        if (keyboard)
+        if (pan != Vector2.Zero)
         {
-            float x = (Input.IsPhysicalKeyPressed(Key.D) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.A) ? 1 : 0);
-            float z = (Input.IsPhysicalKeyPressed(Key.S) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.W) ? 1 : 0);
-            float length = MathF.Max(1, MathF.Sqrt(x * x + z * z));
-            Pan(x / length * Size * dt * 0.68f, z / length * Size * dt * 0.68f);
-            float rotation = (Input.IsPhysicalKeyPressed(Key.E) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.Q) ? 1 : 0);
-            _yaw += rotation * dt * 1.26f;
+            pan *= Size * dt * .68f / MathF.Max(1, pan.Length());
+            Pan(pan.X, pan.Y);
         }
+        _yaw += rotation * dt * 1.26f;
         float blend = 1 - MathF.Exp(-dt * 12);
         _focus = Point.Lerp(_focus, _target, blend);
         Size = Mathf.Lerp(Size, _zoom, blend);

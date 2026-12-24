@@ -129,6 +129,7 @@ public sealed partial class Simulation
 
     private void BuildAt(Citizen worker, Building site, float dt)
     {
+        if (UnsuccessfulMonument(site)) return;
         if (!BringSupplies(worker, site))
             return;
         if (!ReachWork(worker, site))
@@ -155,6 +156,7 @@ public sealed partial class Simulation
         if (!site.Complete)
             return;
         site.CropStock = Rules.Buildings[site.Kind].Crops;
+        CompleteMonument(site);
         if (!IsRouteSegment(site.Kind))
             Record(HistoricalEventKind.StructureCompleted, site.Nation, site.Id, rule.Name, site.Position, "Construction", worker.Id);
         if (site.FoundingPort) EstablishCoastalTown(site);
@@ -233,6 +235,7 @@ public sealed partial class Simulation
             var policy = Policy(nation.Id);
             MaintainStructures(nation);
             var population = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0).ToArray();
+            if (HasMonetaryEconomy) nation.Money.GrainVolume = nation.Money.GrainRevenue = 0;
             ReviewRetail(nation, population);
             bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);
             float sizeOfMeal = Rules.Meal * (rationed ? .86f : 1);
@@ -243,14 +246,16 @@ public sealed partial class Simulation
             if (HasLocalInventories)
             {
                 localMeals = new Dictionary<int, float>();
-                foreach (var local in population.Where(c => !UsesFieldRations(c)).GroupBy(c => c.Home))
+                foreach (var local in population.Where(c => !EatsProvisions(c)).GroupBy(c => c.Home))
                 {
                     Point source = State.Buildings.TryGetValue(local.Key, out var residence) ? BuildingEntrance(residence) :
                         AccessiblePoint(nation.Id, nation.Capital, 6, nation.Capital + new Point(0, 5));
                     float meals = local.Count() * sizeOfMeal;
-                    localMeals[local.Key] = SpendNear(nation.Id, Resource.Food, meals, source) / meals;
+                    float purchased = HasMonetaryEconomy ? local.GroupBy(person => person.Household).Sum(household =>
+                        PurchaseGrain(nation, household, source, household.Count() * sizeOfMeal * .30f)) : 0;
+                    localMeals[local.Key] = (purchased + SpendNear(nation.Id, Resource.Food, meals - purchased, source)) / meals;
                 }
-                availableFood = population.Length == 0 ? 1 : population.Average(c => UsesFieldRations(c)
+                availableFood = population.Length == 0 ? 1 : population.Average(c => EatsProvisions(c)
                     ? Math.Min(1, c.Rations / sizeOfMeal) : localMeals[c.Home]);
             }
             else nation.Spend(Resource.Food, population.Length * sizeOfMeal);
@@ -271,7 +276,7 @@ public sealed partial class Simulation
                     c.GatherTarget = null;
                 }
                 float meal = localMeals?.GetValueOrDefault(c.Home) ?? availableFood;
-                if (UsesFieldRations(c))
+                if (EatsProvisions(c))
                 {
                     float eaten = Math.Min(c.Rations, sizeOfMeal);
                     c.Rations -= eaten;
@@ -303,7 +308,8 @@ public sealed partial class Simulation
                 }
                 else if ((c.Workplace != 0 || c.WorkOrder == WorkerOrder.Gather) && !c.Reserved && c.StrikeUntilDay <= Day)
                 {
-                    float wage = Rules.DailyWage * (State.Buildings.TryGetValue(c.Workplace, out var worksite) &&
+                    float wage = Rules.DailyWage * (HasMonetaryEconomy ? nation.Money.PricePressure : 1) *
+                        (State.Buildings.TryGetValue(c.Workplace, out var worksite) &&
                         worksite.Factory is { LastWorkedDay: > 0 } factory && factory.LastWorkedDay >= Day - 1 ? 1.22f : 1);
                     float gross = Math.Min(nation.Amount(Resource.Gold), wage);
                     float tax = gross * nation.Tax;
@@ -337,6 +343,9 @@ public sealed partial class Simulation
             Array.Clear(nation.UsedToday);
 
             UpdatePopulation(nation, population, availableFood);
+            if (HasMonetaryEconomy) ReviewMoney(nation, population, availableFood);
         }
     }
+
+    private bool EatsProvisions(Citizen person) => UsesFieldRations(person) || person.Migration?.UsesProvisions == true;
 }

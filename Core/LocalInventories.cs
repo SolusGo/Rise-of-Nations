@@ -18,6 +18,7 @@ public sealed partial class Simulation
     {
         if (material == Resource.Gold || !store.Complete || store.Health <= 0) return 0;
         if (store.Kind == BuildingKind.Marketplace && material == Resource.Textiles) return 70;
+        if (HasMonetaryEconomy && store.Kind == BuildingKind.Marketplace && material == Resource.Food) return 60;
         var rule = Rules.Buildings[store.Kind];
         float dedicated = material == Resource.Food ? rule.FoodStorage : 0;
         if (rule.DropOff == material && dedicated == 0) dedicated = 120;

@@ -316,6 +316,40 @@ internal static partial class Art
                     Box(model, new(.13f, 2.10f, .13f), new(sign * 2.74f, 1.25f, 2.66f), Wood);
                 Flag(model, flag, new(2.65f, 2.64f, -.95f));
                 break;
+            case BuildingKind.TerracedReservoir:
+                for (int tier = 0; tier < 3; tier++)
+                    Box(model, new(9.1f - tier * 1.22f, .43f, 6.95f - tier * 1.05f), new(0, .21f + tier * .4f, 0),
+                        Stone.Lightened(tier * .09f));
+                Box(model, new(6.2f, .14f, 4.25f), new(0, 1.27f, -.21f), new Color("#428c9b"));
+                for (int pier = -2; pier <= 2; pier++)
+                    Box(model, new(.57f, 1.85f, .63f), new(pier * 1.5f, 1.12f, 2.52f), pale);
+                Flag(model, flag, new(3.25f, 1.65f, 2.41f));
+                break;
+            case BuildingKind.MeridianObservatory:
+                Cone(model, 3.85f, 3.58f, 3.9f, new(0, 1.95f, 0), pale);
+                Cone(model, 3.68f, 1.75f, 1.4f, new(0, 4.57f, 0), roof);
+                Cone(model, 1.75f, .45f, 1.1f, new(0, 5.81f, 0), roof.Lightened(.2f));
+                Box(model, new(.62f, .75f, 3.52f), new(0, 5.74f, .9f), new Color("#e2b46f"));
+                Box(model, new(1.2f, 2.18f, .37f), new(0, 1.22f, 3.65f), Dark);
+                Flag(model, flag, new(2.77f, 4.05f, -1.13f));
+                break;
+            case BuildingKind.HarbourBeacon:
+                Cone(model, 2.42f, 1.85f, 1.25f, new(0, .72f, 0), Stone);
+                Cone(model, 1.63f, .92f, 7.02f, new(0, 4.15f, 0), pale);
+                Cone(model, 1.43f, 1.43f, .57f, new(0, 7.65f, 0), Stone);
+                Cone(model, .96f, .84f, 1.2f, new(0, 8.45f, 0), new Color("#f7bd66"));
+                Cone(model, 1.38f, .1f, 1.45f, new(0, 9.56f, 0), roof);
+                Flag(model, flag, new(1.23f, 7.88f, -.52f));
+                break;
+            case BuildingKind.HallOfRecords:
+                Shed(model, 7.8f, 5.8f, 3.65f, pale, roof);
+                Box(model, new(8.5f, .48f, 7.1f), new(0, .24f, .5f), Stone);
+                Box(model, new(7.8f, .48f, 1.4f), new(0, 3.42f, 3.26f), pale.Lightened(.14f));
+                for (int pillar = -2; pillar <= 2; pillar++)
+                    Box(model, new(.53f, 3.32f, .61f), new(pillar * 1.44f, 1.82f, 3.33f), pale.Lightened(.19f));
+                Box(model, new(1.58f, 2.19f, .14f), new(0, 1.35f, 2.95f), Dark);
+                Flag(model, flag, new(3.22f, 3.6f, 2.19f));
+                break;
             case BuildingKind.Wall:
                 Box(model, new(1.45f, 2.3f, .91f), new(0, 1.18f, 0), Stone);
                 Box(model, new(1.56f, .22f, 1.04f), new(0, 2.28f, 0), Stone.Lightened(.16f));

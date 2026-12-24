@@ -20,6 +20,13 @@ if (args.Contains("--late-campaign"))
     return;
 }
 
+if (args.Contains("--living-world"))
+{
+    LivingWorldChecks.Run(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    return;
+}
+
 static void Require(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
@@ -48,6 +55,22 @@ var balanceText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balan
 var nationText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"));
 var rules = Balance.Read(balanceText, nationText);
 var opening = Simulation.New(rules, 42);
+var standingCheck = Simulation.New(rules, 42);
+var firstHall = standingCheck.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+Require(standingCheck.Standing(0) is { Status: NationStatus.Sovereign, Population: 5 }, "Opening government is sovereign");
+firstHall.Health = 0;
+Require(standingCheck.Standing(0) is { Status: NationStatus.Displaced, Population: 5 }, "Destroying a capital does not eliminate its people");
+foreach (var citizen in standingCheck.State.Citizens.Values.Where(c => c.Nation == 0))
+{
+    citizen.Health = 0;
+    standingCheck.State.History.Add(new HistoricalEvent(0, 1, HistoricalEventKind.Death,
+        0, citizen.Id, citizen.Name, citizen.Position, "Starvation"));
+}
+Require(Simulation.Load(rules, standingCheck.Save()).Standing(0) is { Status: NationStatus.Extinct, LastLoss: "Starvation" },
+    "A recorded terminal death is distinct from a lost capital and persists through reload");
+standingCheck.State.History.RemoveAll(entry => entry.Kind == HistoricalEventKind.Death);
+Require(standingCheck.Standing(0) is { Status: NationStatus.Eliminated, LastLoss: null },
+    "Historical records must establish extinction");
 Require(opening.State.Citizens.Count == 15 && opening.State.Nations.All(n => opening.Population(n.Id) == 5) &&
     opening.State.Citizens.Values.All(c => opening.CanOrder(c, c.Nation)), "Each nation starts with exactly five controllable workers");
 var faction = opening.State.Nations[0];
@@ -66,11 +89,10 @@ rules.StartingCitizens = 50;
 rules.StartingStock[Resource.Food] = 500;
 rules.Buildings[BuildingKind.TownHall].Housing = 32;
 var game = Simulation.New(rules, 2412);
-int playerStrikes = 0, raids = 0;
+int playerStrikes = 0;
 var deliveries = new List<Point>();
 game.Sound += (cue, point, nation) => { if (cue == GameCue.Delivery && nation == 0) deliveries.Add(point); };
 game.Strike += strike => { if (strike.Nation == 0) playerStrikes++; };
-game.Notified += notice => { if (notice.Text.Contains("raiding force")) raids++; };
 Require(game.State.Citizens.Count == 150 && game.State.Buildings.Count == 3, "Equal starting population and halls");
 Require(game.State.Nations.All(n => n.Amount(Resource.Food) == 500 && n.Amount(Resource.Gold) == 100 &&
     n.Amount(Resource.Wood) == 300 && n.Amount(Resource.Stone) == 200 && n.Amount(Resource.Iron) == 0), "Equal starting stock");
@@ -195,7 +217,6 @@ Run(game, 49);
 Require(playerStrikes > 0 || recruit.Health <= 0, "Combat makes contact");
 Require(game.State.Nations.Skip(1).All(n => game.State.Buildings.Values.Count(b => b.Nation == n.Id && b.Complete) > 4), "Both AIs develop");
 Require(game.State.Citizens.Values.Any(c => c.Nation != 0 && c.Unit is not null), "AI recruitment");
-Require(raids > 0, "Rival nations launch raids");
 
 string saved = game.Save();
 var resumed = Simulation.Load(rules, saved);
@@ -203,7 +224,8 @@ Require(resumed.Save() == saved, "Save/load round-trip restores all state");
 Run(game, 24);
 Run(resumed, 24);
 Require(resumed.Save() == game.Save(), "Deterministic continuation after load");
-Console.WriteLine("Territory, military and rivals: frontier expansion, four unit classes, automatic combat, AI raids and deterministic save continuation.");
+Console.WriteLine("Territory, military and rivals: frontier expansion, four unit classes, automatic combat, and deterministic save continuation.");
+LivingWorldChecks.Run(balanceText, nationText);
 
 var charter = rules.Nations.Defaults[0] with { Government = Government.Charter, Traits = [] };
 var builders = charter with { Name = "Lantern Republic", Government = Government.Monarchy, Traits = [NationTrait.Artisans, NationTrait.Granaries] };

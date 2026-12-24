@@ -8,7 +8,7 @@ public enum BuildingKind
 {
     TownHall, House, Farm, LumberCamp, Quarry, IronMine, Warehouse, Marketplace, Barracks, Watchtower, Road, Farmhouse, Wall, Gate,
     MeetingHouse, CivicOffice, Pasture, Windmill, School, University, Dock, Shipyard, CharcoalKiln, Foundry, Toolworks, TextileMill,
-    ResearchInstitute, FreightStation
+    ResearchInstitute, FreightStation, TerracedReservoir, MeridianObservatory, HarbourBeacon, HallOfRecords
 }
 public enum UnitKind { Infantry, Archer, Scout, FlagBearer }
 public enum Order { Move, AttackMove, Hold, Explore, Patrol }
@@ -40,6 +40,7 @@ public sealed class Balance
     public Dictionary<UnitKind, UnitRule> Units { get; set; } = [];
     public NationCatalog Nations { get; private set; } = null!;
     public VisionRules Vision { get; set; } = new();
+    public ConflictRules Conflict { get; set; } = new();
     public ServiceRules Service { get; set; } = new();
     public Dictionary<MilitaryDoctrine, DoctrineRule> Doctrines { get; set; } = [];
     public Dictionary<CivicPolicy, CivicRule> CivicPolicies { get; set; } = [];
@@ -155,11 +156,16 @@ public sealed class Nation
     public NationProfile? Profile { get; set; }
     public Office? Leader { get; set; }
     public Point Capital { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? OriginNation { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SeatBuilding { get; set; }
     public bool Computer { get; set; }
     public bool ConstructionAutomation { get; set; }
     public SortedDictionary<int, int[]> ControlGroups { get; set; } = [];
     public Intelligence Intel { get; set; } = new();
     public CampaignOperation? Operation { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StrategicPlan? Strategy { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public BorderDemand? Demand { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int NextOperationDay { get; set; }
     public string PlanningNote { get; set; } = "";
     public int LastNavalPlanDay { get; set; }
     public ResearchProgramme Research { get; set; } = new();
@@ -170,6 +176,9 @@ public sealed class Nation
     public float BirthProgress { get; set; }
     public int CrowdedDays { get; set; }
     public float MealCoverage { get; set; } = 1;
+    public MonetaryAccount Money { get; set; } = new();
+    public ViabilityReport? Viability { get; set; }
+    public ViabilityReport? FinalViableCensus { get; set; }
     public float[] Stock { get; set; } = new float[ResourceCount];
     public float[] LegacyReserve { get; set; } = new float[ResourceCount];
     public float[] ProducedToday { get; set; } = new float[ResourceCount];
@@ -228,6 +237,7 @@ public sealed class Building
     public FactoryOperation? Factory { get; set; }
     public RetailMarket? Retail { get; set; }
     public int LastStaffedDay { get; set; }
+    public int MonumentPaidDay { get; set; }
     public float[]? Inventory { get; set; }
     public float[]? SiteMaterials { get; set; }
     public List<Training> Queue { get; set; } = [];
@@ -247,6 +257,11 @@ public sealed class Citizen
     public int Nation { get; set; }
     public string Name { get; set; } = "";
     public string Family { get; set; } = "";
+    public int? BirthNation { get; set; }
+    public Culture Culture { get; set; }
+    public Culture? CommunityCulture { get; set; }
+    public float Integration { get; set; }
+    public Belief Belief { get; set; }
     public int Parent { get; set; }
     public int Household { get; set; }
     public int MaturesOn { get; set; }
@@ -255,6 +270,7 @@ public sealed class Citizen
     public float Fatigue { get; set; }
     public int Company { get; set; }
     public int Embarked { get; set; }
+    public int AgentMission { get; set; }
     public SoldierStance Stance { get; set; }
     public float Age { get; set; }
     public float Health { get; set; } = 100;
@@ -330,6 +346,12 @@ public sealed class GameState
     public SortedDictionary<int, TreatyOffer> DiplomaticOffers { get; set; } = [];
     public SortedDictionary<int, Treaty> Treaties { get; set; } = [];
     public SortedDictionary<int, War> Wars { get; set; } = [];
+    public SortedDictionary<int, WeatherIncident> Weather { get; set; } = [];
+    public SortedDictionary<BuildingKind, int> UniqueMonuments { get; set; } = [];
+    public int NextMissionId { get; set; } = 1;
+    public SortedDictionary<int, IntelligenceMission> Missions { get; set; } = [];
+    public int NextOrganisationId { get; set; } = 1;
+    public SortedDictionary<int, DiplomaticOrganization> Organisations { get; set; } = [];
     public List<AtlasFrame> Atlas { get; set; } = [];
     public SortedDictionary<string, byte[]> AtlasFlags { get; set; } = [];
     public int NextMotionId { get; set; } = 1;

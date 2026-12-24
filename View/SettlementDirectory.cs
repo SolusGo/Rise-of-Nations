@@ -79,6 +79,14 @@ public sealed partial class Game
         body.AddChild(scroll);
         var details = Ui.Column(scroll, 6);
         details.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        if (Sim.ObservationNation >= 0 && Sim.ObservationNation != town.Nation)
+        {
+            Ui.Text(details, $"{town.Tier} · {Sim.State.Nations[town.Nation].Name}", 16);
+            if (Sim.Occupant(town) is int occupyingNation && Sim.KnowsNation(Sim.ObservationNation, occupyingNation))
+                Ui.Text(details, $"Under occupation by {Sim.State.Nations[occupyingNation].Name}", 14, Ui.Red);
+            MenuButton(body, "Back", ShowSettlements, true);
+            return;
+        }
         Ui.Text(details, $"{town.Tier} · {town.Residents} residents · {town.ResidentsEmployed} working · {town.Wealth:0.#} gold saved", 16);
         if (Sim.Occupant(town) is int occupier)
             Ui.Text(details, $"Occupied by {Sim.State.Nations[occupier].Name} · Local production and trade are disrupted", 14, Ui.Red);
@@ -99,6 +107,9 @@ public sealed partial class Game
         {
             Ui.Text(details, $"Labour dispute · {town.Labour.Stage}", 18, Ui.Gold, true);
             Ui.Text(details, town.Labour.Grievance, 14, Ui.Muted);
+            if (town.Labour.AutonomyRequest is AutonomyPetition petition)
+                NationText.Paragraph(details, $"{petition.Name} asks to reserve this town's priority for food. " +
+                    $"Current support among working petitioners {petition.Support:P0}.", 14);
             if (!Spectating && town.Nation == 0 && town.Labour.Stage is LabourStage.Petition or LabourStage.Strike)
             {
                 var result = Ui.Text(details, "", 13, Ui.Muted);
@@ -108,13 +119,20 @@ public sealed partial class Game
                     if (error is null) ShowTownDetails(town);
                     else result.Text = error;
                 });
+                if (town.Labour.AutonomyRequest is not null)
+                    MenuButton(details, "Grant local food charter", () =>
+                    {
+                        string? error = Sim.GrantFoodCharter(0, town.Id);
+                        if (error is null) ShowTownDetails(town);
+                        else result.Text = error;
+                    });
             }
         }
         if (town.Governor is Office office)
         {
             Ui.Text(details, $"Governor {office.Name}", 19, Ui.Gold, true);
             Ui.Text(details, office.Reason + (office.NextDay == 0 ? "" : $" · Next term {new CampaignDate(office.NextDay)}"), 14);
-            var policy = new OptionButton { Disabled = Spectating || town.Nation != 0 };
+            var policy = new OptionButton { Disabled = Spectating || town.Nation != 0 || town.FoodCharterDay > 0 };
             foreach (var priority in Enum.GetValues<LocalPriority>())
                 policy.AddItem(priority == LocalPriority.PublicWorks ? "Public works" : priority.ToString());
             policy.Select((int)town.Priority);
@@ -135,6 +153,40 @@ public sealed partial class Game
         }
         else
             Ui.Text(details, $"A governor takes office after the settlement reaches the town tier.", 14, Ui.Muted);
+        if (town.FoodCharterDay > 0)
+            NationText.Paragraph(details, $"Local food charter since {new CampaignDate(town.FoodCharterDay)}. The town keeps its food priority.", 14, Ui.Gold);
+        if (town.Movement is RegionalMovement movement)
+        {
+            Ui.Text(details, $"Regional movement · {movement.Stage}", 18, Ui.Gold, true);
+            NationText.Paragraph(details, $"{movement.Name} represents {movement.VotesFor} of {movement.Electorate} residents of voting age.", 14);
+            if (movement.Stage == MovementStage.Referendum && town.Nation == 0 && !Spectating && Sim.HasDiplomacy)
+            {
+                var status = Ui.Text(details, "", 13, Ui.Red);
+                MenuButton(details, "Recognise independence", () =>
+                {
+                    string? problem = Sim.RecogniseIndependence(0, town.Id);
+                    if (problem is null) ShowTownDetails(town);
+                    else status.Text = problem;
+                });
+                MenuButton(details, "Reject the referendum", () =>
+                {
+                    if (Sim.RejectIndependence(0, town.Id)) ShowTownDetails(town);
+                });
+                NationText.Paragraph(details, "A rejection can escalate if support remains high and the local garrison sides with the movement.", 13);
+            }
+        }
+        if (Sim.State.World.LivingPopulation)
+        {
+            var locals = Sim.State.Citizens.Values.Where(person => person.Health > 0 && person.Nation == town.Nation &&
+                Sim.State.Buildings.TryGetValue(person.Home, out var home) && home.Settlement == town.Id).ToArray();
+            Ui.Text(details, "Community", 18, Ui.Gold, true);
+            NationText.Paragraph(details, $"Cultural origins · {string.Join(", ", locals.GroupBy(person => person.Culture)
+                .OrderBy(group => group.Key).Select(group => $"{group.Key} {group.Count()}"))}", 13);
+            NationText.Paragraph(details, $"Beliefs · {string.Join(", ", locals.GroupBy(person => person.Belief)
+                .OrderBy(group => group.Key).Select(group => $"{group.Key} {group.Count()}"))}", 13);
+            int plural = locals.Count(person => person.CommunityCulture is not null);
+            if (plural > 0) NationText.Paragraph(details, $"{plural} residents also identify with a local culture.", 13);
+        }
         MenuButton(body, "Back", ShowSettlements, true);
     }
 

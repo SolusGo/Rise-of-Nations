@@ -5,11 +5,19 @@ namespace Sovereign.View;
 
 internal sealed class NationVisuals(IReadOnlyList<Nation> nations)
 {
-    private readonly Color[] _colors = nations.Select(n => new Color(n.Profile!.Color)).ToArray();
-    private readonly Texture2D[] _flags = nations.Select(n => NationFlags.Texture(n.Profile!)).ToArray();
+    private readonly List<Texture2D> _flags = [];
+    private readonly List<Color> _colors = [];
 
-    public Color Color(int nation) => _colors[nation];
-    public Texture2D Flag(int nation) => _flags[nation];
+    public Color Color(int nation)
+    {
+        while (_colors.Count <= nation) _colors.Add(new Color(nations[_colors.Count].Profile!.Color));
+        return _colors[nation];
+    }
+    public Texture2D Flag(int nation)
+    {
+        while (_flags.Count <= nation) _flags.Add(NationFlags.Texture(nations[_flags.Count].Profile!));
+        return _flags[nation];
+    }
 }
 
 internal static class NationFlags

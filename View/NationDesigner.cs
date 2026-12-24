@@ -29,12 +29,14 @@ internal sealed class NationDesigner
     private bool _updating;
     private readonly OptionButton _mapSize, _victory, _geography;
     private readonly SpinBox _nationCount, _endurance;
-    private readonly CheckButton _spectator, _stores, _fog, _diplomacy;
+    private readonly CheckButton _spectator, _stores, _fog, _diplomacy, _seasons, _calmWeather, _money, _communities;
     private readonly Button _start;
     private int SeatCount => (int)_nationCount.Value;
     private WorldSettings World => new((MapSize)_mapSize.Selected, SeatCount, Reconnaissance: _fog.ButtonPressed,
         LocalStores: _stores.ButtonPressed, Diplomacy: _diplomacy.ButtonPressed, Spectator: _spectator.ButtonPressed,
-        Victory: (VictoryMode)_victory.Selected, EnduranceDay: (int)_endurance.Value, Geography: (Geography)_geography.Selected);
+        Victory: (VictoryMode)_victory.Selected, EnduranceDay: (int)_endurance.Value, Geography: (Geography)_geography.Selected,
+        Seasons: _seasons.ButtonPressed, CalmWeather: _calmWeather.ButtonPressed, MonetaryEconomy: _money.ButtonPressed,
+        LivingPopulation: _communities.ButtonPressed);
     internal LineEdit Seed { get; }
     private NationProfile Draft => _drafts[_seat];
     private static readonly GovernmentGroup[] GovernmentGroups = Enum.GetValues<GovernmentGroup>();
@@ -94,6 +96,16 @@ internal sealed class NationDesigner
         simulationOptions.AddChild(_fog);
         simulationOptions.AddChild(_stores);
         simulationOptions.AddChild(_diplomacy);
+        _seasons = new CheckButton { Text = "Seasons", TooltipText = "Enable seasonal harvests and geographic weather hazards" };
+        _calmWeather = new CheckButton { Text = "Calm weather", Disabled = true,
+            TooltipText = "Keep the seasonal harvest cycle and disable natural hazards" };
+        _money = new CheckButton { Text = "Currency", TooltipText = "Enable domestic currency, fiscal decisions and local staple purchases" };
+        _communities = new CheckButton { Text = "Communities", TooltipText = "Enable voluntary integration, belief communities and household relocation across borders" };
+        simulationOptions.AddChild(_seasons);
+        simulationOptions.AddChild(_calmWeather);
+        simulationOptions.AddChild(_money);
+        simulationOptions.AddChild(_communities);
+        _seasons.Toggled += enabled => _calmWeather.Disabled = !enabled;
         var seats = new ScrollContainer { CustomMinimumSize = new Vector2(0, 51),
             VerticalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
         body.AddChild(seats);

@@ -63,6 +63,17 @@ public sealed partial class Game
                 if (PersonalEvents.Contains(entry.Kind)) MenuButton(row, "Biography", () => ShowBiography(entry.Subject));
                 if (entry.Kind == HistoricalEventKind.Battle && Sim.BattleRecord(entry.Subject) is Engagement battle)
                     MenuButton(row, "Engagement", () => ShowEngagement(battle));
+                if ((entry.Kind is HistoricalEventKind.Unrest or HistoricalEventKind.Occupation or HistoricalEventKind.Independence) &&
+                    Sim.State.Settlements.TryGetValue(entry.Subject, out var town))
+                    MenuButton(row, "Settlement", () => ShowTownDetails(town));
+                if (entry.Kind == HistoricalEventKind.Diplomacy && !Spectating &&
+                    (entry.Nation == 0 || entry.Related == 0))
+                {
+                    int partner = entry.Nation == 0 ? entry.Related : entry.Nation;
+                    if (partner > 0 && partner < Sim.State.Nations.Count && Sim.KnowsNation(0, partner))
+                        MenuButton(row, "Embassy", () => ShowEmbassy(partner));
+                }
+                if (entry.Kind == HistoricalEventKind.Weather) MenuButton(row, "Forecast", () => ShowWeather());
                 MenuButton(row, "Locate", () =>
                 {
                     CloseOverlay();
@@ -79,7 +90,9 @@ public sealed partial class Game
         Refresh();
     }
 
-    private void ShowAtlas()
+    private void ShowAtlas() => ShowAtlas(-1);
+
+    private void ShowAtlas(int initialDay)
     {
         var body = CampaignPanel("Historical atlas", 486, 307);
         var options = Ui.Row(body, 8);
@@ -92,13 +105,15 @@ public sealed partial class Game
         var legend = Ui.Row(body, 9);
         var results = Ui.Text(body, "", 14, Ui.Paper);
         var frames = Sim.State.Atlas;
-        var seek = new HSlider { MinValue = 0, MaxValue = Math.Max(0, frames.Count - 1), Value = Math.Max(0, frames.Count - 1),
+        int initial = initialDay > 0 && frames.Count > 0
+            ? Enumerable.Range(0, frames.Count).MinBy(i => Math.Abs(frames[i].Day - initialDay)) : Math.Max(0, frames.Count - 1);
+        var seek = new HSlider { MinValue = 0, MaxValue = Math.Max(0, frames.Count - 1), Value = initial,
             Step = 1, Editable = frames.Count > 1 };
         body.AddChild(seek);
         if (!_atlasBookmarks.TryGetValue(_campaignId, out var savedDates))
             _atlasBookmarks[_campaignId] = savedDates = [];
         var dates = Ui.Row(body, 8);
-        var day = OptionNumber(dates, "Seek to day", frames.LastOrDefault()?.Day ?? 1, 1);
+        var day = OptionNumber(dates, "Seek to day", frames.ElementAtOrDefault(initial)?.Day ?? 1, 1);
         var bookmarks = new OptionButton();
         dates.AddChild(bookmarks);
         var bookmark = MenuButton(dates, "Bookmark date", () => { });
@@ -172,7 +187,7 @@ public sealed partial class Game
             bookmark.Text = savedDates.Contains(snapshot.Day) ? "Remove bookmark" : "Bookmark date";
             try
             {
-                int observer = Sim.State.VictoryOutcome is not null ? -1 : Sim.ObservationNation;
+                int observer = Sim.ObservationNation;
                 byte[] field = snapshot.Decode(observer);
                 byte[]? preceding = comparison.ButtonPressed && index > 0 ? frames[index - 1].Decode(observer) : null;
                 if (preceding?.Length != field.Length) preceding = null;

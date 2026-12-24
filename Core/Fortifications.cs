@@ -86,7 +86,7 @@ public sealed partial class Simulation
     {
         RefreshFootprints();
         CheckFortifications();
-        return InBuilding(p) || _barrierCount > 0 && BlockedAt(nation, p);
+        return InBuilding(p) || State.World.Seasons && FloodAt(p) || _barrierCount > 0 && BlockedAt(nation, p);
     }
 
     private bool BlockedAt(int nation, Point p)
@@ -117,8 +117,10 @@ public sealed partial class Simulation
         RefreshFootprints();
         CheckFortifications();
         if (!_travelBlocks.TryGetValue(nation, out var pointBlocked))
-            _travelBlocks[nation] = pointBlocked = p => InBuilding(p) || _barrierCount > 0 && BlockedAt(nation, p);
-        return new RouteObstacles(pointBlocked, _travelCrossesBuilding ??= CrossesBuilding, _barrierCount > 0);
+            _travelBlocks[nation] = pointBlocked = p => InBuilding(p) || State.World.Seasons && FloodAt(p) ||
+                _barrierCount > 0 && BlockedAt(nation, p);
+        if (State.World.Seasons && _floodDay != Day) FloodAt(default);
+        return new RouteObstacles(pointBlocked, _travelCrossesBuilding ??= CrossesBuilding, _barrierCount > 0 || _floods.Length > 0);
     }
 
     private readonly Dictionary<int, Func<Point, bool>> _travelBlocks = [];

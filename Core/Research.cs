@@ -72,7 +72,8 @@ public sealed partial class Simulation
 
     public int ResearchStaff(int nation, int required) =>
         State.Citizens.Values.Count(c => c.Nation == nation && c.Health > 0 && c.Unit is null && c.Activity == Activity.Working &&
-            State.Buildings.TryGetValue(c.Workplace, out var office) && office.Complete && office.Health > 0 && Facility(office.Kind) >= required);
+            State.Buildings.TryGetValue(c.Workplace, out var office) && office.Complete && office.Health > 0 && Facility(office.Kind) >= required &&
+            (!IsMonument(office.Kind) || ActiveMonument(office)));
 
     public string ResearchProblem(int nation, string id)
     {
@@ -93,7 +94,9 @@ public sealed partial class Simulation
     public float ResearchRate(int nation, string id)
     {
         if (ResearchProblem(nation, id).Length > 0) return 0;
-        return ResearchStaff(nation, Rules.Technologies[id].Facility) * (PolicyActive(nation, CivicPolicy.Education) ? 1.2f : 1);
+        float observatory = State.UniqueMonuments.TryGetValue(BuildingKind.MeridianObservatory, out int landmark) &&
+            State.Buildings.TryGetValue(landmark, out var site) && site.Nation == nation && ActiveMonument(site) ? 1.12f : 1;
+        return ResearchStaff(nation, Rules.Technologies[id].Facility) * (PolicyActive(nation, CivicPolicy.Education) ? 1.2f : 1) * observatory;
     }
 
     private void AdvanceResearch()
@@ -146,10 +149,11 @@ public sealed partial class Simulation
         return 0;
     }
 
-    private void PlanResearch(Nation nation)
+    private void PlanResearch(Nation nation, int population, StrategicPlan strategy)
     {
-        if (nation.Research.Queue.Count > 0 || nation.Amount(Resource.Gold) < 28 || ResearchStaff(nation.Id, 1) == 0) return;
-        ResearchField priority = nation.MealCoverage < .99f || FoodDays(nation.Id, Population(nation.Id)) < 5
+        if (nation.Research.Queue.Count > 0 || nation.Amount(Resource.Gold) < Math.Max(28, strategy.GoldReserve) ||
+            ResearchStaff(nation.Id, 1) == 0) return;
+        ResearchField priority = nation.MealCoverage < .99f || FoodDays(nation.Id, population) < 5
             ? ResearchField.Agriculture : Policy(nation.Id).Government.Focus switch
             {
                 AiFocus.Military => ResearchField.Military,
@@ -157,9 +161,16 @@ public sealed partial class Simulation
                 AiFocus.Frontier when HasReconnaissance => ResearchField.Navigation,
                 AiFocus.Frontier => ResearchField.Engineering, _ => ResearchField.Administration
             };
-        if (priority != ResearchField.Agriculture && Day >= 35 && Population(nation.Id) >= 24 &&
-            nation.Amount(Resource.Iron) >= 12 && ResearchStaff(nation.Id, 2) > 0 && !nation.Research.Completed.Contains("steelmaking"))
-            priority = ResearchField.Industry;
+        if (priority != ResearchField.Agriculture)
+            priority = strategy.Goal switch
+            {
+                StrategicGoal.Industrialisation => ResearchField.Industry,
+                StrategicGoal.MaritimeExpansion => ResearchField.Navigation,
+                StrategicGoal.Deterrence or StrategicGoal.RegionalDominance => ResearchField.Military,
+                StrategicGoal.Trade or StrategicGoal.AllianceBuilding => ResearchField.Commerce,
+                StrategicGoal.Rebuilding or StrategicGoal.FrontierSettlement => ResearchField.Engineering,
+                _ => priority
+            };
         var definition = Rules.Technologies.Where(candidate => !nation.Research.Completed.Contains(candidate.Key) &&
                 ResearchProblem(nation.Id, candidate.Key).Length == 0 &&
                 (candidate.Value.Field != ResearchField.Navigation || HasReconnaissance || candidate.Value.Capacity > 0))
@@ -171,13 +182,14 @@ public sealed partial class Simulation
     private Point ResearchLocation(int nation, int required)
     {
         var laboratory = State.Buildings.Values.FirstOrDefault(b => b.Nation == nation && b.Complete && b.Health > 0 &&
-            Facility(b.Kind) >= required && OnDuty(b));
+            Facility(b.Kind) >= required && OnDuty(b) && (!IsMonument(b.Kind) || ActiveMonument(b)));
         return laboratory is not null ? BuildingEntrance(laboratory) : State.Nations[nation].Capital;
     }
 
     private static int Facility(BuildingKind kind) => kind switch
     {
-        BuildingKind.University or BuildingKind.ResearchInstitute => 3, BuildingKind.School => 2, BuildingKind.CivicOffice => 1, _ => 0
+        BuildingKind.University or BuildingKind.ResearchInstitute or BuildingKind.MeridianObservatory => 3,
+        BuildingKind.School => 2, BuildingKind.CivicOffice or BuildingKind.HallOfRecords => 1, _ => 0
     };
 
     private float ResearchFactor(int nation, NationEffect effect)

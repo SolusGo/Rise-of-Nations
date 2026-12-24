@@ -1,0 +1,227 @@
+namespace Sovereign.Core;
+
+public enum MovementStage { Organising, Referendum, Conceded, Withdrawn, Recognised, Contested, Seceded }
+
+public sealed record RegionalMovement(int Leader, string Name, int StartedDay, int ReviewDay, int VotesFor, int Electorate,
+    MovementStage Stage, int? Successor = null, int WeakDays = 0);
+
+public sealed partial class Simulation
+{
+    private void ReviewRegionalMovements()
+    {
+        var residents = State.Citizens.Values.Where(person => person.Health > 0 && person.Adult &&
+                State.Buildings.ContainsKey(person.Home))
+            .ToLookup(person => State.Buildings[person.Home].Settlement);
+        foreach (var town in State.Settlements.Values.Where(town => !town.Capital && town.AbandonedDay is null))
+        {
+            if (town.Movement is { Stage: MovementStage.Recognised or MovementStage.Conceded or MovementStage.Seceded }) continue;
+            var adults = residents[town.Id].ToArray();
+            if (adults.Length < 5 || town.Governor is null) continue;
+            var support = adults.Where(person => town.Labour.Signers.Contains(person.Id) || person.Hunger >= 46 ||
+                person.Happiness < 38 && town.Loyalty < 50).ToArray();
+            if (town.Movement is null or { Stage: MovementStage.Withdrawn })
+            {
+                if (town.Labour.AutonomyRequest is not AutonomyPetition petition || town.Loyalty >= 60 ||
+                    support.Length * 5 < adults.Length * 3) continue;
+                town.Movement = new RegionalMovement(petition.Leader, petition.Name, Day, Day + 8, support.Length, adults.Length,
+                    MovementStage.Organising);
+                Record(HistoricalEventKind.Unrest, town.Nation, town.Id, town.Name, town.Center,
+                    $"{petition.Name} organised a regional movement. {town.Labour.Grievance}", petition.Leader);
+                continue;
+            }
+            var movement = town.Movement;
+            int weakness = support.Length * 5 < adults.Length * 3 ? movement.WeakDays + 1 : 0;
+            var stage = weakness >= 3 ? MovementStage.Withdrawn :
+                movement.Stage == MovementStage.Organising && Day >= movement.ReviewDay && weakness == 0
+                    ? MovementStage.Referendum : movement.Stage;
+            var leader = support.FirstOrDefault(person => person.Id == movement.Leader) ??
+                support.OrderByDescending(person => person.Age).ThenBy(person => person.Id).FirstOrDefault();
+            town.Movement = movement with { Leader = leader?.Id ?? movement.Leader, Name = leader?.PersonalName ?? movement.Name,
+                VotesFor = support.Length, Electorate = adults.Length, Stage = stage, WeakDays = weakness };
+            if (stage != movement.Stage)
+                Record(HistoricalEventKind.Unrest, town.Nation, town.Id, town.Name, town.Center,
+                    stage == MovementStage.Referendum ? $"Independence referendum passed {support.Length}–{adults.Length - support.Length}" :
+                        "The movement withdrew after losing local support", town.Movement.Leader);
+            if (stage == MovementStage.Referendum && State.Nations[town.Nation].Computer && town.Loyalty < 42)
+                RecogniseIndependence(town.Nation, town.Id);
+            if (stage == MovementStage.Contested && Day >= movement.ReviewDay && support.Length * 10 >= adults.Length * 7 &&
+                town.Loyalty < 38 && residents[town.Id].Count(person => person.Unit is not null && person.Embarked == 0 &&
+                    person.Position.DistanceTo(town.Center) < 22 && (person.Happiness < 50 ||
+                        support.Any(worker => worker.Household == person.Household))) >= 3)
+                EstablishSuccessor(town.Nation, town.Id, contested: true);
+        }
+    }
+
+    public bool RejectIndependence(int nation, int settlement)
+    {
+        if (!HasDiplomacy || !State.Settlements.TryGetValue(settlement, out var town) || town.Nation != nation ||
+            town.Movement is not { Stage: MovementStage.Referendum } movement)
+            return false;
+        town.Movement = movement with { Stage = MovementStage.Contested, ReviewDay = Day + 5 };
+        Record(HistoricalEventKind.Unrest, nation, town.Id, town.Name, town.Center,
+            "The government rejected the independence vote. The movement will review support and military allegiance.",
+            movement.Leader);
+        return true;
+    }
+
+    public string? RecogniseIndependence(int nation, int settlement) => EstablishSuccessor(nation, settlement, contested: false);
+
+    private string? EstablishSuccessor(int nation, int settlement, bool contested)
+    {
+        if (!HasDiplomacy) return "Enable diplomacy for peaceful recognition";
+        if (!State.Settlements.TryGetValue(settlement, out var town) || town.Nation != nation || town.Capital ||
+            town.AbandonedDay is not null || Occupant(town) is not null ||
+            town.Movement is not RegionalMovement movement || movement.Stage != (contested ? MovementStage.Contested : MovementStage.Referendum) ||
+            movement.Electorate < 5 ||
+            movement.VotesFor * 5 < movement.Electorate * 3)
+            return "A recognised vote and an unoccupied frontier settlement are required";
+        if (State.Nations.Count >= 254) return "The historical atlas has no free country identifiers";
+        var sites = State.Buildings.Values.Where(site => site.Nation == nation && site.Settlement == settlement && site.Health > 0).ToArray();
+        var seat = sites.FirstOrDefault(site => site.Complete && site.Kind is BuildingKind.TownHall or BuildingKind.CivicOffice);
+        if (seat is null || !sites.Any(site => site.Complete && Rules.Buildings[site.Kind].Storage > 0))
+            return "The settlement needs a completed seat and a general depot";
+        var local = sites.Select(site => site.Id).ToHashSet();
+        var parent = State.Nations[nation];
+        var parentCitizens = State.Citizens.Values.Where(person => person.Nation == nation && person.Health > 0).ToArray();
+        var people = parentCitizens.Where(person => local.Contains(person.Home)).Select(person => person.Id).ToHashSet();
+        var vessels = State.Vessels.Values.Where(ship => ship.Nation == nation && local.Contains(ship.HomePort)).ToArray();
+        var living = parentCitizens.Select(person => person.Id).ToHashSet();
+        foreach (var ship in State.Vessels.Values.Where(ship => ship.Nation == nation))
+            AssignPersonnel(ship.Crew, local.Contains(ship.HomePort));
+        foreach (var work in State.Buildings.Values.Where(site => site.Nation == nation && site.Health > 0))
+        {
+            AssignPersonnel(work.Queue.Select(recruit => recruit.Citizen), local.Contains(work.Id));
+            if (work.VesselWork is VesselProject hull) AssignPersonnel(hull.Crew, local.Contains(work.Id));
+        }
+        if (people.Count < 5 || people.Count == parentCitizens.Length)
+            return "Both the successor and the parent need a resident population";
+        float share = people.Count / (float)parentCitizens.Length;
+        int successor = State.Nations.Count;
+        string name = IndependentName(town.Name);
+        var profile = parent.Profile! with
+        {
+            Name = name, Motto = "", Color = $"#{(0x486050u | (unchecked((uint)town.Id * 2654435761u) & 0xBFBFBFu)):X6}",
+            FlagStyle = FlagStyle.Diagonal, FlagPng = null, Government = Government.Commonwealth, Traits = [NationTrait.CommunalCare]
+        };
+        var country = new Nation { Id = successor, Name = name, Profile = profile, OriginNation = nation,
+            Capital = seat.Position, SeatBuilding = seat.Id, Computer = true, ConstructionAutomation = true,
+            Tax = Math.Min(parent.Tax, Rules.Nations.Governments[profile.Government].MaxTax) };
+        country.Research.Completed.UnionWith(parent.Research.Completed);
+        if (_recon is not null) country.Intel.Explored = new byte[_recon.ByteCount];
+        country.Intel.Nations.Add(nation);
+        parent.Intel.Nations.Add(successor);
+        State.Nations.Add(country);
+        Array.Resize(ref _storage, State.Nations.Count);
+        Array.Resize(ref _foodStorage, State.Nations.Count);
+        Array.Resize(ref _beds, State.Nations.Count);
+        Array.Resize(ref _policies, State.Nations.Count);
+        _policies[successor] = new NationPolicy(Rules.Nations, profile);
+
+        foreach (var site in sites) site.Nation = successor;
+        foreach (var ship in vessels) ship.Nation = successor;
+        foreach (var person in parentCitizens)
+        {
+            bool crosses = people.Contains(person.Id);
+            if (crosses) person.Nation = successor;
+            if (person.Home != 0 && State.Buildings.TryGetValue(person.Home, out var home) && home.Nation != person.Nation)
+                person.Home = 0;
+            if (crosses || person.Workplace != 0 && State.Buildings.TryGetValue(person.Workplace, out var job) && job.Nation != person.Nation ||
+                person.Freight is not null || person.Supply is not null || person.Resupply is not null ||
+                person.Migration is not null)
+            {
+                Release(person);
+                person.Order = Order.Hold;
+                person.WorkOrder = WorkerOrder.Automatic;
+                person.Orders.Clear();
+                person.PatrolReturn = null;
+                person.Storehouse = 0;
+            }
+        }
+        foreach (var site in State.Buildings.Values.Where(site => site.Nation == nation || site.Nation == successor))
+        {
+            foreach (var recruit in site.Queue.Where(recruit => State.Citizens.TryGetValue(recruit.Citizen, out var person) &&
+                         person.Nation != site.Nation).ToArray())
+            {
+                State.Citizens[recruit.Citizen].Reserved = false;
+                site.Queue.Remove(recruit);
+            }
+            if (site.VesselWork is VesselProject hull && hull.Crew.Any(id => State.Citizens.TryGetValue(id, out var crew) && crew.Nation != site.Nation))
+            {
+                foreach (int id in hull.Crew)
+                    if (State.Citizens.TryGetValue(id, out var crew)) crew.Reserved = false;
+                site.VesselWork = null;
+            }
+        }
+        foreach (var company in State.Companies.Values.Where(company => company.Nation == nation))
+        {
+            int[] transferred = company.Members.Where(people.Contains).ToArray();
+            if (transferred.Length == company.Members.Length) company.Nation = successor;
+            else if (transferred.Length > 0)
+            {
+                company.Members = company.Members.Where(id => !people.Contains(id)).ToArray();
+                foreach (int id in transferred) State.Citizens[id].Company = 0;
+            }
+        }
+        foreach (var line in State.Railways.Values.Where(line => line.Nation == nation &&
+                     (local.Contains(line.From) || local.Contains(line.To))))
+        {
+            if (local.Contains(line.From)) line.Nation = successor;
+            if (local.Contains(line.From) != local.Contains(line.To)) line.Closed = true;
+        }
+        foreach (var resource in Enum.GetValues<Resource>())
+        {
+            int index = (int)resource;
+            if (resource == Resource.Gold || !HasLocalInventories)
+            {
+                country.Stock[index] = parent.Stock[index] * share;
+                parent.Stock[index] -= country.Stock[index];
+            }
+            else
+            {
+                country.LegacyReserve[index] = parent.LegacyReserve[index] * share;
+                parent.LegacyReserve[index] -= country.LegacyReserve[index];
+                country.Stock[index] = country.LegacyReserve[index] + sites.Sum(site => LocalStock(site, resource));
+                parent.Stock[index] = parent.LegacyReserve[index] + State.Buildings.Values
+                    .Where(site => site.Nation == nation && site.Health > 0).Sum(site => LocalStock(site, resource));
+            }
+        }
+
+        town.Nation = successor;
+        town.Capital = true;
+        town.AnchorBuilding = seat.Id;
+        town.Movement = movement with { Stage = contested ? MovementStage.Seceded : MovementStage.Recognised, Successor = successor };
+        SettlementRevision++;
+        if (parent.Leader is Office office && people.Contains(office.Citizen)) parent.Leader = null;
+        State.RoadRevision++;
+        RefreshAssignments();
+        RefreshPeople();
+        Borders.Update();
+        if (_recon is not null) PrepareReconnaissance();
+        Survey();
+        PruneControlGroups();
+        ReviewLeadership();
+        ReviewCompanies();
+        if (contested) DeclareWar(successor, nation, $"Defend the secession of {name}");
+        Record(HistoricalEventKind.Independence, successor, town.Id, name, town.Center, contested ?
+            $"Seceded after a rejected referendum and an organised local garrison joined the movement" :
+            $"Recognised by {parent.Name} after a {movement.VotesFor}–{movement.Electorate - movement.VotesFor} referendum",
+            nation, witnesses: [nation, successor]);
+        Tell(nation, $"{name} became independent after the regional referendum.");
+        return null;
+
+        void AssignPersonnel(IEnumerable<int> ids, bool transfer)
+        {
+            if (transfer) people.UnionWith(ids.Where(living.Contains));
+            else people.ExceptWith(ids);
+        }
+    }
+
+    private string IndependentName(string town)
+    {
+        string clean = town.Trim();
+        string name = clean[..Math.Min(clean.Length, NationProfile.NameLimit)];
+        if (!State.Nations.Any(nation => nation.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) return name;
+        string suffix = $" {State.Nations.Count + 1}";
+        return clean[..Math.Min(clean.Length, NationProfile.NameLimit - suffix.Length)] + suffix;
+    }
+}

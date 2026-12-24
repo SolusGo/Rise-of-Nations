@@ -6,7 +6,7 @@ namespace Sovereign.View;
 
 internal sealed class Hud
 {
-    private enum BuildTab { Civic, Food, Economy, Defence, Transport, Industry }
+    private enum BuildTab { Civic, Food, Economy, Defence, Transport, Industry, Monuments }
 
     private readonly Game _game;
     private readonly Dictionary<Resource, Label> _stocks = [], _flows = [];
@@ -35,8 +35,10 @@ internal sealed class Hud
     private readonly Label _watchRate;
     private readonly Dictionary<int, Button> _queueEntries = [];
     private readonly Minimap _minimap;
+    private readonly Button _density;
+    private readonly Label _densityLegend;
     private readonly HBoxContainer _legend;
-    private int _legendRevision = -1;
+    private int[] _legendNations = [];
     private readonly TextureRect _inspectedFlag;
     private readonly NationVisuals _visuals;
     private Label? _summary;
@@ -110,6 +112,8 @@ internal sealed class Hud
         var dispatchHeader = Ui.Row(reportsBody);
         NationFlags.Add(dispatchHeader, new Vector2(25, 15), visuals.Flag(0));
         Ui.Text(dispatchHeader, "DISPATCHES", 11, Ui.Gold);
+        Ui.Space(dispatchHeader);
+        Ui.Button(dispatchHeader, "Chronicle", game.ShowChronicle);
         _message = Ui.Text(reportsBody, "", 13, Ui.Paper);
         _message.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 
@@ -267,6 +271,14 @@ internal sealed class Hud
         _minimap.Bind(game.Sim, game.Camera, land, visuals);
         _minimap.Pan += p => game.Camera.Focus(p);
         _legend = Ui.Row(mapBody, 9);
+        var mapModes = Ui.Row(mapBody, 5);
+        _density = Ui.Button(mapModes, "Density", game.CyclePopulationMap, "Cycle residents, people present, and the normal map");
+        _density.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _density.ToggleMode = true;
+        Ui.Button(mapModes, "Towns", game.ShowSettlements, "Find and focus a settlement");
+        _densityLegend = Ui.Text(mapBody, "", 12, Ui.Paper);
+        _densityLegend.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _densityLegend.Visible = false;
 
         Log(game.Spectating ? "Double-click a citizen to follow them. Open Observe to change perspective." :
             $"{game.Sim.State.Nations[0].Name} founded. Select workers, then right-click trees, ore, berries or a completed farm.");
@@ -280,6 +292,7 @@ internal sealed class Hud
         BuildingKind.Barracks or BuildingKind.Watchtower or BuildingKind.Wall or BuildingKind.Gate => BuildTab.Defence,
         BuildingKind.Road or BuildingKind.Dock or BuildingKind.Shipyard or BuildingKind.FreightStation => BuildTab.Transport,
         BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.TextileMill => BuildTab.Industry,
+        BuildingKind.TerracedReservoir or BuildingKind.MeridianObservatory or BuildingKind.HarbourBeacon or BuildingKind.HallOfRecords => BuildTab.Monuments,
         _ => BuildTab.Civic
     };
 
@@ -302,6 +315,19 @@ internal sealed class Hud
         _messages.Enqueue(message);
         if (_messages.Count > 3) _messages.Dequeue();
         _message.Text = string.Join("\n", _messages.Reverse());
+    }
+
+    public void ReadDensity(int[]? count)
+    {
+        string scale = $"Day {_game.Sim.Day} · blue low, gold high";
+        if (count is null)
+            _densityLegend.Text = scale + "\nPoint at land to count nearby.";
+        else if (_game.DensityMode == PopulationMap.Residents)
+            _densityLegend.Text = scale + $"\nHomes within 12 m: {count[(int)PopulationPresence.Resident]} residents";
+        else
+            _densityLegend.Text = scale + $"\nPeople within 12 m: {count.Sum()}\n" +
+                $"{count[(int)PopulationPresence.Military]} military · {count[(int)PopulationPresence.Traveller]} travelling\n" +
+                $"{count[(int)PopulationPresence.Passenger]} sailing · {count[(int)PopulationPresence.DockedPassenger]} docked";
     }
 
     public void Refresh(bool selection = false)
@@ -363,6 +389,12 @@ internal sealed class Hud
         _clearArea.Visible = nation.HousingArea is not null;
         RefreshQueue();
         _mode.SetPressedNoSignal(_game.Political);
+        _density.Text = _game.DensityMode switch
+        {
+            PopulationMap.Residents => "Residents", PopulationMap.Present => "People present", _ => "Density"
+        };
+        _density.SetPressedNoSignal(_game.DensityMode != PopulationMap.Off);
+        _densityLegend.Visible = _game.DensityMode != PopulationMap.Off;
         _minimap.Political = _game.Political;
         _minimap.QueueRedraw();
         _dispatch.Visible = _game.Soldiers.Count > 0 || _game.Workers.Count > 0;
@@ -414,12 +446,11 @@ internal sealed class Hud
 
     private void RefreshMinimapLegend(Simulation sim)
     {
-        int key = sim.HasReconnaissance
-            ? sim.State.Nations.Where(n => sim.KnowsNation(sim.ObservationNation, n.Id)).Sum(n => 1 << n.Id) : sim.State.Nations.Count;
-        if (_legendRevision == key) return;
-        _legendRevision = key;
-        Ui.Clear(_legend);
         var known = sim.State.Nations.Where(n => sim.KnowsNation(sim.ObservationNation, n.Id)).ToArray();
+        var ids = known.Select(nation => nation.Id).ToArray();
+        if (_legendNations.SequenceEqual(ids)) return;
+        _legendNations = ids;
+        Ui.Clear(_legend);
         foreach (var nation in known.Take(4))
         {
             var flag = Ui.Button(_legend, "", () =>
@@ -524,7 +555,7 @@ internal sealed class Hud
             if (!_game.Spectating && site is { Nation: 0, Complete: true } && Simulation.IsPort(site.Kind))
                 Ui.Button(_details, "Fleet and shipbuilding", () => _game.ShowFleet(site.Id));
             if (!_game.Spectating && site is { Nation: 0, Complete: true, Kind: BuildingKind.FreightStation })
-                Ui.Button(_details, "Railways [E]", () => _game.ShowRailways());
+                Ui.Button(_details, $"Railways [{_game.RailwaysShortcut}]", () => _game.ShowRailways());
             if (!_game.Spectating && site is { Nation: 0, Complete: true })
             {
                 if (site.Improvement is not null)

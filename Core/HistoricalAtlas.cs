@@ -3,7 +3,13 @@ namespace Sovereign.Core;
 public sealed record NationAtDate(int Id, string Name, string Color, string Accent, FlagStyle Style, string? ImportedFlag);
 public sealed record TownAtDate(int Id, int Nation, string Name, Point Position, SettlementTier Tier, int Residents, int[] KnownBy);
 public sealed record NationStatistics(int Nation, int Population, float Territory, int Workforce, float Wealth, float FoodCoverage,
-    int Military, int DeathsInInterval, float Manufactured, int Technologies, Government Government);
+    int Military, int DeathsInInterval, float Manufactured, int Technologies, Government Government)
+{
+    public LivingStatistics? Living { get; init; }
+}
+
+public sealed record LivingStatistics(float GoodsPerPerson, float FoodDays, float Wellbeing, float IronTraded, int ReadyForces,
+    int ActivePartners, float Overall);
 
 public sealed class AtlasFrame
 {
@@ -121,7 +127,30 @@ public sealed partial class Simulation
         frame.Statistics = State.Nations.Select(n => new NationStatistics(n.Id, residents[n.Id].Count(), landCounts[n.Id] * step * step,
             residents[n.Id].Count(c => c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Freight),
             n.Amount(Resource.Gold) + residents[n.Id].Sum(c => c.Wealth), n.MealCoverage, residents[n.Id].Count(c => c.Unit is not null),
-            deaths[n.Id], n.Production.Skip((int)Resource.Fuel).Sum(), n.Research.Completed.Count, n.Profile!.Government)).ToArray();
+            deaths[n.Id], n.Production.Skip((int)Resource.Fuel).Sum(), n.Research.Completed.Count, n.Profile!.Government)
+        {
+            Living = MeasureLivingStatistics(n, residents[n.Id].ToArray())
+        }).ToArray();
         State.Atlas.Add(frame);
+    }
+
+    private LivingStatistics MeasureLivingStatistics(Nation nation, Citizen[] people)
+    {
+        if (people.Length == 0) return new LivingStatistics(0, 0, 0, 0, 0, 0, 0);
+        int id = nation.Id;
+        var agreements = State.Treaties.Values.Where(treaty => treaty.Proposer == id || treaty.Receiver == id).ToArray();
+        int partners = agreements.Where(treaty => treaty.Ended is null && Day < treaty.Expires && treaty.Kind != TreatyKind.WhitePeace)
+            .Select(treaty => treaty.Proposer == id ? treaty.Receiver : treaty.Proposer).Distinct().Count();
+        float ore = agreements.Where(treaty => treaty.Kind == TreatyKind.IronSupply).Sum(treaty => treaty.IronDelivered);
+        float goods = (nation.Production.Sum() - nation.Production[(int)Resource.Gold]) / people.Length;
+        float food = FoodDays(id, people.Length);
+        float wellbeing = people.Average(person => person.Happiness);
+        int ready = people.Count(person => person.Unit is UnitKind unit && unit != UnitKind.FlagBearer &&
+            person.Embarked == 0 && person.Health >= .65f * Rules.Units[unit].Health &&
+            person.Fatigue < 65 && person.Happiness >= 45 && (UsesFieldRations(person) ? person.Rations >= Rules.Meal : food >= 2));
+        float overall = wellbeing * .25f + 20 * Math.Clamp(food / 10, 0, 1) + 15 * Math.Clamp(goods / 3, 0, 1) +
+            15 * Math.Clamp(ready * 4f / people.Length, 0, 1) + 15f * nation.Research.Completed.Count / Math.Max(1, Rules.Technologies.Count) +
+            10 * Math.Clamp(partners / 5f, 0, 1);
+        return new LivingStatistics(goods, food, wellbeing, ore, ready, partners, overall);
     }
 }

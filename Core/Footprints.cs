@@ -56,13 +56,9 @@ public sealed partial class Simulation
         return false;
     }
 
-    private bool CrossesBuilding(Point a, Point b)
-    {
-        foreach (var footprint in _footprints.Over(a, b))
-            if (footprint.Intersects(a, b) && (!footprint.Contains(a) || footprint.Contains(b)))
-                return true;
-        return false;
-    }
+    private bool CrossesBuilding(Point a, Point b) => _footprints.AnyOver(a, b, (From: a, To: b),
+        static (footprint, segment) => footprint.Intersects(segment.From, segment.To) &&
+            (!footprint.Contains(segment.From) || footprint.Contains(segment.To)));
 
     private bool ChangesTravel(Building site) => AffectsPaving(site) || BuildingFootprint(site.Kind, site.Position) is not null;
 

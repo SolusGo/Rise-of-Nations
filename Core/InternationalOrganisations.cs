@@ -1,0 +1,191 @@
+namespace Sovereign.Core;
+
+public enum OrganisationKind { RegionalLeague, InternationalCongress }
+public enum OrganisationProposal { Admit, Relief, Corridor, Research, Mediate, Sanction, Defence }
+
+public sealed class DiplomaticOrganization
+{
+    public int Id { get; set; }
+    public int Founder { get; set; }
+    public string Name { get; set; } = "";
+    public OrganisationKind Kind { get; set; }
+    public int NextSession { get; set; }
+    public float Budget { get; set; }
+    public bool Dissolved { get; set; }
+    public SortedSet<int> Members { get; set; } = [];
+    public SortedDictionary<int, OrganisationMotion> Motions { get; set; } = [];
+    public SortedDictionary<int, int> Sanctions { get; set; } = [];
+}
+
+public sealed class OrganisationMotion
+{
+    public int Id { get; set; }
+    public int Proposer { get; set; }
+    public int Target { get; set; }
+    public OrganisationProposal Proposal { get; set; }
+    public SortedDictionary<int, bool> Votes { get; set; } = [];
+    public int? ResolvedDay { get; set; }
+    public bool Passed { get; set; }
+    public string Result { get; set; } = "";
+}
+
+public sealed partial class Simulation
+{
+    public const float LeagueOpeningCost = 12;
+
+    public DiplomaticOrganization? FoundOrganisation(int founder, OrganisationKind kind)
+    {
+        if (!HasDiplomacy || founder < 0 || founder >= State.Nations.Count || !Enum.IsDefined(kind) ||
+            State.Nations[founder].Leader is null || State.Nations[founder].Amount(Resource.Gold) < LeagueOpeningCost ||
+            State.Organisations.Values.Any(body => body.Kind == kind && !body.Dissolved &&
+                (body.Founder == founder || kind == OrganisationKind.InternationalCongress))) return null;
+        var nation = State.Nations[founder];
+        var body = new DiplomaticOrganization
+        {
+            Id = State.NextOrganisationId++, Founder = founder, Kind = kind,
+            Name = kind == OrganisationKind.InternationalCongress ? "International Congress" : $"{nation.Name} League",
+            NextSession = Day + 6, Members = [founder], Budget = LeagueOpeningCost
+        };
+        nation.Spend(Resource.Gold, LeagueOpeningCost);
+        State.Organisations.Add(body.Id, body);
+        RecordOrganisation(body, founder, "Organisation founded and its opening budget paid");
+        return body;
+    }
+
+    public bool FundOrganisation(int nation, int id, float amount)
+    {
+        if (!State.Organisations.TryGetValue(id, out var body) || body.Dissolved || !body.Members.Contains(nation) ||
+            !float.IsFinite(amount) || amount is < 1 or > 30 || State.Nations[nation].Amount(Resource.Gold) < amount) return false;
+        State.Nations[nation].Spend(Resource.Gold, amount);
+        body.Budget += amount;
+        return true;
+    }
+
+    public OrganisationMotion? SubmitOrganisationMotion(int nation, int id, OrganisationProposal proposal, int target)
+    {
+        if (!State.Organisations.TryGetValue(id, out var body) || body.Dissolved || !body.Members.Contains(nation) ||
+            !ValidParties(nation, target) || !KnowsNation(nation, target) || !Enum.IsDefined(proposal) ||
+            proposal == OrganisationProposal.Admit && body.Members.Contains(target) ||
+            proposal == OrganisationProposal.Sanction && body.Members.Contains(target) ||
+            body.Motions.Values.Any(motion => motion.ResolvedDay is null && motion.Proposal == proposal && motion.Target == target)) return null;
+        var motion = new OrganisationMotion { Id = State.NextOrganisationId++, Proposer = nation, Target = target, Proposal = proposal };
+        motion.Votes[nation] = true;
+        body.Motions.Add(motion.Id, motion);
+        return motion;
+    }
+
+    public bool CastOrganisationVote(int nation, int id, int motion, bool support)
+    {
+        if (!State.Organisations.TryGetValue(id, out var organisation) || organisation.Dissolved ||
+            !organisation.Members.Contains(nation) || !organisation.Motions.TryGetValue(motion, out var item) ||
+            item.ResolvedDay is not null || State.Nations[nation].Leader is null) return false;
+        item.Votes[nation] = support;
+        return true;
+    }
+
+    public bool LeaveOrganisation(int nation, int id)
+    {
+        if (!State.Organisations.TryGetValue(id, out var organisation) || organisation.Dissolved || !organisation.Members.Remove(nation))
+            return false;
+        RecordOrganisation(organisation, nation, "Membership withdrawn");
+        if (organisation.Members.Count == 0)
+        {
+            State.Nations[nation].Store(Resource.Gold, organisation.Budget, float.PositiveInfinity);
+            organisation.Budget = 0;
+            organisation.Dissolved = true;
+        }
+        return true;
+    }
+
+    public bool AcceptOrganisationInvitation(int nation, int id)
+    {
+        if (!State.Organisations.TryGetValue(id, out var body) || body.Dissolved || body.Members.Contains(nation) ||
+            !body.Motions.Values.Any(motion => motion.Proposal == OrganisationProposal.Admit && motion.Target == nation &&
+                motion.Passed && motion.ResolvedDay >= Day - 12) ||
+            body.Members.Any(member => MayFight(nation, member)) || State.Nations[nation].Leader is null)
+            return false;
+        body.Members.Add(nation);
+        RecordOrganisation(body, nation, "Admission accepted");
+        return true;
+    }
+
+    private bool TradeRestricted(int first, int second) => State.Organisations.Values.Any(body => !body.Dissolved &&
+        (body.Members.Contains(first) && body.Sanctions.GetValueOrDefault(second) > Day ||
+            body.Members.Contains(second) && body.Sanctions.GetValueOrDefault(first) > Day));
+
+    private void ReviewOrganisations()
+    {
+        if (!HasDiplomacy) return;
+        foreach (var body in State.Organisations.Values.Where(body => !body.Dissolved).ToArray())
+        {
+            foreach (int id in body.Members.Where(id => Population(id) == 0).ToArray()) LeaveOrganisation(id, body.Id);
+            if (body.Dissolved || body.NextSession > Day) continue;
+            body.NextSession = Day + 6;
+            foreach (var motion in body.Motions.Values.Where(motion => motion.ResolvedDay is null))
+            {
+                foreach (int member in body.Members)
+                {
+                    var nation = State.Nations[member];
+                    if (!nation.Computer || nation.Leader is null || motion.Votes.ContainsKey(member)) continue;
+                    var relation = Attitude(member, motion.Target);
+                    motion.Votes[member] = motion.Proposal == OrganisationProposal.Sanction
+                        ? relation.Grievance > 20 : !MayFight(member, motion.Target) && relation.Grievance < 30;
+                }
+                int yes = body.Members.Count(member => motion.Votes.GetValueOrDefault(member));
+                motion.Passed = body.Kind == OrganisationKind.InternationalCongress
+                    ? yes > 0 && yes * 3 >= body.Members.Count * 2 : yes * 2 > body.Members.Count;
+                motion.ResolvedDay = Day;
+                motion.Result = motion.Passed ? Enact(body, motion) : "Motion did not receive enough votes";
+                RecordOrganisation(body, motion.Proposer, $"{motion.Proposal}. {yes} of {body.Members.Count} supported. {motion.Result}", motion.Target);
+            }
+        }
+
+        foreach (var nation in State.Nations.Where(nation => nation.Computer && Day >= 25 && Day % 13 == nation.Id % 13 &&
+                     nation.Strategy is { Goal: StrategicGoal.AllianceBuilding, Partner: int }))
+        {
+            if (State.Organisations.Values.Any(body => !body.Dissolved && body.Members.Contains(nation.Id))) continue;
+            if (Attitude(nation.Id, nation.Strategy!.Partner!.Value).Trust < 25) continue;
+            var body = FoundOrganisation(nation.Id, OrganisationKind.RegionalLeague);
+            if (body is not null)
+                SubmitOrganisationMotion(nation.Id, body.Id, OrganisationProposal.Admit, nation.Strategy.Partner.Value);
+        }
+    }
+
+    private string Enact(DiplomaticOrganization body, OrganisationMotion motion)
+    {
+        int target = motion.Target;
+        switch (motion.Proposal)
+        {
+            case OrganisationProposal.Admit:
+                if (State.Nations[target].Computer && Attitude(target, motion.Proposer).Trust >= 8)
+                    return AcceptOrganisationInvitation(target, body.Id) ? "Invitation accepted" : "Admission terms could not be met";
+                Tell(target, $"{body.Name} offered membership.");
+                return "Invitation open for twelve days";
+            case OrganisationProposal.Relief:
+                if (body.Budget < 10 || Population(target) == 0) return "No funded recipient available";
+                body.Budget -= 10;
+                State.Nations[target].Store(Resource.Gold, 10, float.PositiveInfinity);
+                Tell(target, $"{body.Name} delivered 10 gold in relief.");
+                return "Relief paid";
+            case OrganisationProposal.Sanction:
+                if (body.Members.Contains(target)) return "A member must withdraw before the league can restrict trade";
+                body.Sanctions[target] = Day + 12;
+                return "Members suspended stockpile shipments with the target for twelve days";
+            default:
+                TreatyKind kind = motion.Proposal switch
+                {
+                    OrganisationProposal.Corridor => TreatyKind.MilitaryAccess,
+                    OrganisationProposal.Research => TreatyKind.ResearchPact,
+                    OrganisationProposal.Mediate => TreatyKind.WhitePeace,
+                    _ => TreatyKind.DefensiveAlliance
+                };
+                return ProposeTreaty(motion.Proposer, target, kind, 20).Problem ?? "A treaty offer was sent for separate acceptance";
+        }
+    }
+
+    private void RecordOrganisation(DiplomaticOrganization body, int nation, string cause, int related = -1)
+    {
+        Record(HistoricalEventKind.Organisation, nation, body.Id, body.Name, State.Nations[nation].Capital,
+            cause, related, witnesses: body.Members.Append(nation).Concat(related >= 0 ? [related] : []).Distinct().Order().ToArray());
+    }
+}

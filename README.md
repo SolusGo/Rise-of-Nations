@@ -49,7 +49,7 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Find queued construction | Click **Queue** beside the housing controls, then select a site or route to focus it |
 | Fortify a settlement | Drag walls, assign builders, and place gates for friendly traffic. Select a gate to lock or reopen it |
 | Cancel placement or open the pause menu | Esc |
-| Pause, resume, or change speed | Space pauses or resumes, 0 pauses, and minus/equal step through speeds. The pause menu has remapping and a classic 1–4 preset |
+| Pause, resume, or change speed | Space pauses or resumes, 0 pauses, and minus/equal step through speeds. **Keyboard shortcuts** in the pause menu has remapping and a classic 1–4 preset |
 | Select a company or work crew | Drag a box around units and workers. Shift adds to the selection |
 | Save or recall a control group | Ctrl+1–9 replaces a group. Shift+1–9 adds the selection. Press the number to recall and press it twice to centre |
 | Find idle workers | Press I or click **Idle workers** |
@@ -88,12 +88,21 @@ Workers and soldiers compare predicted travel time on normal ground and complete
 
 - In the nation designer, enable **Local inventories** for depot-to-depot logistics and rail freight. **Fog of war** and **Diplomacy** can also be enabled independently. Existing saves keep their campaign settings.
 - Press **R** to research charcoal production, steelmaking, steam engines and rail engineering. Charcoal uses ordinary wood, so older maps can supply fuel. Press **O** for national industrial totals and factory status. Factory jobs need working citizens and stop when inputs are missing or output space is full.
-- In local inventory campaigns, select workers and press **L** to supply a factory or freight station. Press **E** to survey a route between two stations, commission trains and repair track. Each trip uses fuel from the departure station. Trains carry up to 42 units and wait for shared track to clear. Stock at the receiving station can be carried onwards by workers.
+- In local inventory campaigns, select workers and press **L** to supply a factory or freight station. Press **C** to survey a route between two stations, commission trains and repair track. Remap it in **Keyboard shortcuts**. Each trip uses fuel from the departure station. Trains carry up to 42 units and wait for shared track to clear. Stock at the receiving station can be carried onwards by workers.
 - Send textiles to a staffed marketplace to sell them to nearby households. The site inspector shows the price and daily sales. For army supplies, select civilian workers, open **Companies** with **K**, and assign them to carry food from a depot to a company. Soldiers can also load food directly at a nearby depot.
 - Choose a victory condition in the nation designer. **Z** opens the required thresholds and campaign results. Diplomatic Union needs ratified federation charters. Preparations and later sustained progress are shown separately in the panel.
 - Enable **All-AI spectator** to start without commanding a nation. Use **Observe** or **Z** to switch viewpoints, review outcomes, open the atlas or export statistics. Double-click a citizen to follow them. The 5×, 10× and uncapped options preserve fixed-step simulation and show achieved speed. Historical charts and atlas maps are recorded at ten-day intervals.
 - Open **Towns** to inspect petitions and fund relief during a local strike. Open the **Chronicle** with **Y** to inspect named engagements, casualties and biographies. The atlas lets you jump to the nearest recorded day and bookmark dates for the current session. Spectators can focus on major events or pause when one occurs.
 - Select **Archipelago** in the designer to explore detached islands. Bring at least two civilian passengers, 49 wood and 16 stone aboard a cargo ship. Stop near an independent coast, press **G**, choose **Land expedition**, then click firm shore by the berth. The passengers use the cargo to build their new dock. Enemy warships can block an approach until they leave or peace is signed.
+
+## Living World
+
+- Open **Frontier scenario** from the title screen to play Ironwood Works or observe the AI. Start with an iron purchase offer or let the shortage develop. The Embassy shows demands, shipping terms, deadlines, war weariness, and peace payments. Iron supply agreements use national stockpiles.
+- Use **Density** below the minimap to cycle resident homes, people present, and the regular map. Hover over the terrain for the nearby count. Open **World standings** from the campaign overview. Unrestricted spectators can compare nations by date, and restricted viewers can chart their own figures.
+- Enable **Seasons** for six-day seasons and geographic hazards, or add **Calm weather** for the harvest cycle without hazards. **Weather** in the pause menu shows local forecasts. Enable **Currency** for fiscal choices and grain purchases at staffed local markets. The staple index requires recorded grain and textile transactions. Prices and balances display in domestic units and trade settles in common gold.
+- Enable **Communities** for voluntary local identities, belief communities and mutual aid. In local-inventory diplomacy campaigns, use an access agreement and **Resettle household** in the embassy to arrange an actual journey with food and housing reserved. A town facing a supported autonomy petition can receive a food charter. A sustained regional movement can reach a referendum which the parent government can recognise.
+- Open **Intelligence** in the embassy to select an available worker and a subject. Estimates describe the observed district, arrive after the agent returns and become stale after eight days. Open **Organisations** in Nations to fund a league or congress, admit members, or vote on relief, restrictions, and offers.
+- Open **Monuments** in Construction. The Terraced Reservoir and Meridian Observatory have one founding site worldwide. The Harbour Beacon and Hall of Records can be built once per nation. Staff monuments and cover their daily upkeep to use their special effects.
 
 ## Windows release builds
 
@@ -115,5 +124,7 @@ Launch `SOVEREIGN.exe` from the output directory. Keep the executable, PCK and .
 The headless runner accepts **--checkpoint** with a directory, **--checkpoint-every** with a day interval and **--resume** with a checkpoint file. **--controllers** accepts one comma-separated `ai` or `human` value per nation. **--stress-citizens** makes a separate synthetic test population. For new campaigns, choose **--geography ClassicIsland**, **Continent** or **Archipelago**, choose a victory with **--victory**, and set an Endurance date with **--endurance-day**. The JSON report includes births, deaths by cause, military activity, food, staffing, treasury, archive size and simulation timing.
 
 The headless runner also accepts **--reconnaissance**, **--local-stores**, **--diplomacy** and **--hostile-start**. The same development flags are available after Godot's `--` separator. **U** sends selected scouts to explore and **P** sets a patrol. Visit the embassy from the Nations screen in diplomacy mode.
+
+Use **--living-world** for focused expansion fixtures. The campaign runner supports **--frontier-scenario**, **--negotiated**, **--seasons**, **--calm-weather**, **--currency** and **--communities**. Use **--warmup-days 2 --all-ticks --profile** for performance measurements. Reserve **--compare** for deterministic save/reload checks because it advances a second simulation.
 
 The default regression suite covers 53 legacy world seeds and worlds with one through twenty starting nations. It also checks food and housing pressure, manual construction, navigation, gate access, the Flag Bearer aura, and save continuity. See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md) and [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for current scope and measured results.

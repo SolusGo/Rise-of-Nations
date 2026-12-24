@@ -19,3 +19,10 @@
 5. Implement discovery, maritime transport, industry, railways, victory and spectator campaigns. Measure endurance and verify Windows export.
 
 The milestone checklist, evidence and next implementation steps live in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+
+## Living World validation and follow-through
+
+1. Exercise strategic restraint and recovery across identical seed matrices, coastal campaigns, and hostile starts. Extend war motives and nonmilitary supply options beyond national-stockpile iron.
+2. Complete successor-state stress cases with divided rail service, embarking households, multi-party wars and repeated independence. Build on peaceful recognition and charters for contested political transitions.
+3. Extend physical trade, currencies and relief shipments between local-inventory economies. Test naval action, flood recovery and coordinated aid in the Frontier scenario.
+4. Repeat active-workload and rendered performance tests after each systems pass. Resume the recorded endurance checkpoint toward 24,000 elapsed days.

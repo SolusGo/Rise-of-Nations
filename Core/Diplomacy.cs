@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation, ResearchPact }
+public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation, ResearchPact, IronSupply, GrainSupply }
 public enum OfferState { Pending, Accepted, Rejected, Withdrawn, Expired }
 
 public sealed class Relation
@@ -39,6 +39,9 @@ public sealed class Treaty
     public int ReceiverYes { get; set; }
     public int ReceiverNo { get; set; }
     public float ResearchShared { get; set; }
+    public int LastDeliveryDay { get; set; }
+    public float IronDelivered { get; set; }
+    public float GrainDelivered { get; set; }
 }
 
 public sealed class War
@@ -49,6 +52,9 @@ public sealed class War
     public int Since { get; set; }
     public int? Ended { get; set; }
     public string Goal { get; set; } = "";
+    public int ObjectiveSite { get; set; }
+    public float AttackerExhaustion { get; set; }
+    public float DefenderExhaustion { get; set; }
     public SortedSet<int> Attackers { get; set; } = [];
     public SortedSet<int> Defenders { get; set; } = [];
 }
@@ -64,8 +70,12 @@ public sealed partial class Simulation
         TreatyKind.DefensiveAlliance => "Defensive alliance",
         TreatyKind.Federation => "Federation charter",
         TreatyKind.ResearchPact => "Research partnership",
+        TreatyKind.IronSupply => "Iron supply agreement",
+        TreatyKind.GrainSupply => "Grain supply agreement",
         TreatyKind.WhitePeace => "White peace", _ => kind.ToString()
     };
+
+    public static bool IsSupplyTreaty(TreatyKind kind) => kind is TreatyKind.IronSupply or TreatyKind.GrainSupply;
 
     public Relation Attitude(int viewer, int other) => State.Relations.GetValueOrDefault($"{viewer}/{other}") ?? new Relation();
 
@@ -88,6 +98,7 @@ public sealed partial class Simulation
             !KnowsNation(nation, target) && !(Tick == 0 && State.World.HostileStart))
             return "Make contact before declaring war";
         if (MayFight(nation, target)) return "Your nations are already at war";
+        if (ShareWarSide(nation, target)) return "Your nations have active commitments on the same side of a war";
         var pact = Agreements(nation, target).Where(t => t.Ended is null && Day < t.Expires &&
             t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation).ToArray();
         if (pact.Length > 0 && !acceptPactBreach) return "Declaring war would break a non-aggression pact";
@@ -99,8 +110,9 @@ public sealed partial class Simulation
         };
         foreach (var ally in State.Nations.Where(n => n.Id != nation && n.Id != target))
         {
-            if (LiveTreaties(target, ally.Id, TreatyKind.DefensiveAlliance).Any() &&
-                !LiveTreaties(nation, ally.Id, TreatyKind.NonAggression).Any())
+            if (LiveTreaties(target, ally.Id, TreatyKind.DefensiveAlliance).Any() && !MayFight(target, ally.Id) &&
+                !ShareWarSide(nation, ally.Id) && !LiveTreaties(nation, ally.Id, TreatyKind.NonAggression).Any() &&
+                !LiveTreaties(nation, ally.Id, TreatyKind.WhitePeace).Any())
                 war.Defenders.Add(ally.Id);
         }
         State.Wars.Add(war.Id, war);
@@ -118,8 +130,10 @@ public sealed partial class Simulation
     {
         if (!HasDiplomacy || !ValidParties(proposer, receiver) || !KnowsNation(proposer, receiver) ||
             !Enum.IsDefined(kind) || duration is < 1 or > 120 || !float.IsFinite(tribute) || tribute is < 0 or > 30 ||
-            kind == TreatyKind.Tribute && tribute <= 0)
+            (kind == TreatyKind.Tribute || IsSupplyTreaty(kind)) && tribute <= 0)
             return (null, "The parties or terms are invalid");
+        if (IsSupplyTreaty(kind) && HasLocalInventories)
+            return (null, "Supply agreements require national stockpiles");
         if (MayFight(proposer, receiver) != (kind == TreatyKind.WhitePeace))
             return (null, kind == TreatyKind.WhitePeace ? "There is no war to resolve" : "Sign peace before proposing this agreement");
         if (kind == TreatyKind.Federation && (duration < 24 || FederationMembers(proposer).Contains(receiver)))
@@ -129,7 +143,8 @@ public sealed partial class Simulation
             LiveTreaties(proposer, receiver, kind).Any(t => kind != TreatyKind.MilitaryAccess || t.Proposer == proposer))
             return (null, "The agreement already exists or awaits a reply");
         var offer = new TreatyOffer { Id = State.NextDiplomaticId++, Proposer = proposer, Receiver = receiver, Kind = kind,
-            Duration = duration, Tribute = kind == TreatyKind.Tribute ? tribute : 0, UntilDay = Day + 4 };
+            Duration = duration, Tribute = kind is TreatyKind.Tribute or TreatyKind.WhitePeace || IsSupplyTreaty(kind) ? tribute : 0,
+            UntilDay = Day + 4 };
         State.DiplomaticOffers.Add(offer.Id, offer);
         Tell(receiver, $"{State.Nations[proposer].Name} proposed {TreatyName(kind).ToLowerInvariant()}.");
         return (offer, null);
@@ -170,6 +185,13 @@ public sealed partial class Simulation
             var wars = State.Wars.Values.Where(w => w.Ended is null && OnOppositeSides(w, offer.Proposer, nation)).ToArray();
             if (wars.Any(war => !SameParties(offer.Proposer, nation, war.Declarer, war.Defender)))
                 return "Only the original parties can conclude this war";
+            if (State.Nations[offer.Proposer].Amount(Resource.Gold) < offer.Tribute)
+                return "The proposing treasury cannot cover the peace payment";
+            if (offer.Tribute > 0)
+            {
+                State.Nations[offer.Proposer].Spend(Resource.Gold, offer.Tribute);
+                State.Nations[nation].Store(Resource.Gold, offer.Tribute, float.PositiveInfinity);
+            }
             foreach (var war in wars)
             {
                 foreach (int side in war.Attackers.Concat(war.Defenders))
@@ -194,7 +216,8 @@ public sealed partial class Simulation
         State.RoadRevision++;
         ChangeRelation(offer.Proposer, nation, 8, -2);
         ChangeRelation(nation, offer.Proposer, 6, -2);
-        RecordDiplomacy(offer.Proposer, nation, id, $"{TreatyName(agreement.Kind)} signed");
+        string payment = offer.Kind == TreatyKind.WhitePeace && offer.Tribute > 0 ? $" with {offer.Tribute:0.#} gold in reparations" : "";
+        RecordDiplomacy(offer.Proposer, nation, id, $"{TreatyName(agreement.Kind)} signed{payment}");
         return null;
     }
 
@@ -234,12 +257,30 @@ public sealed partial class Simulation
     public float TreatyWillingness(TreatyOffer offer)
     {
         var relation = Attitude(offer.Receiver, offer.Proposer);
+        if (IsSupplyTreaty(offer.Kind))
+        {
+            bool saleable = offer.Kind == TreatyKind.IronSupply ? State.Nations[offer.Receiver].Amount(Resource.Iron) >= 6 :
+                FoodDays(offer.Receiver, Population(offer.Receiver)) >= 7;
+            if (HasLocalInventories || !saleable ||
+                State.Nations[offer.Proposer].Amount(Resource.Gold) < offer.Tribute) return 0;
+            return Math.Clamp(54 + relation.Trust * .4f - relation.Grievance * .5f + (offer.Tribute - 3) * 3, 0, 100);
+        }
         float support = 59 + relation.Trust * .56f - relation.Grievance * .38f + relation.Fear * .08f;
+        if (offer.Kind is TreatyKind.NonAggression or TreatyKind.Federation &&
+            State.Nations[offer.Receiver].Demand is BorderDemand demand && demand.Target == offer.Proposer) support -= 24;
         if (offer.Kind is TreatyKind.MilitaryAccess or TreatyKind.DefensiveAlliance) support -= 14;
         if (offer.Kind == TreatyKind.Federation) support -= 30;
         if (offer.Kind == TreatyKind.ResearchPact) support -= 8;
         if (offer.Kind == TreatyKind.Tribute) support -= offer.Tribute * 6;
         if (offer.Kind == TreatyKind.WhitePeace && State.Nations[offer.Receiver].MealCoverage < 1) support += 28;
+        if (offer.Kind == TreatyKind.WhitePeace)
+        {
+            if (State.Nations[offer.Proposer].Amount(Resource.Gold) < offer.Tribute) return 0;
+            support += State.Wars.Values.Where(war => war.Ended is null && OnOppositeSides(war, offer.Proposer, offer.Receiver))
+                .Select(war => war.Attackers.Contains(offer.Receiver) ? war.AttackerExhaustion : war.DefenderExhaustion)
+                .DefaultIfEmpty().Max() * .35f;
+            support += offer.Tribute * .5f;
+        }
         return Math.Clamp(support, 0, 100);
     }
 
@@ -265,7 +306,13 @@ public sealed partial class Simulation
                 RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id, $"{TreatyName(treaty.Kind)} expired");
                 continue;
             }
-            if (treaty.Kind != TreatyKind.Tribute || treaty.LastPaidDay == Day) continue;
+            if (treaty.LastPaidDay == Day) continue;
+            if (IsSupplyTreaty(treaty.Kind))
+            {
+                SettleSupply(treaty);
+                continue;
+            }
+            if (treaty.Kind != TreatyKind.Tribute) continue;
             treaty.LastPaidDay = Day;
             var payer = State.Nations[treaty.Receiver];
             var receiver = State.Nations[treaty.Proposer];
@@ -280,7 +327,20 @@ public sealed partial class Simulation
                 RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id, $"Tribute arrears {treaty.Arrears:0.##} gold");
             }
         }
-        foreach (var nation in State.Nations.Where(n => n.Computer && Day >= 4 && Day % 9 == n.Id % 9))
+        ReviewWarExhaustion();
+        ReviewStrategicWars();
+        if (!HasLocalInventories)
+        {
+            foreach (var buyer in State.Nations.Where(nation => nation.Computer && nation.MealCoverage < .99f &&
+                         nation.Amount(Resource.Gold) >= 12 && Day % 4 == nation.Id % 4))
+            {
+                var seller = State.Nations.Where(nation => nation.Id != buyer.Id && KnowsNation(buyer.Id, nation.Id) &&
+                        !MayFight(buyer.Id, nation.Id)).OrderByDescending(nation => Attitude(buyer.Id, nation.Id).Trust)
+                    .ThenBy(nation => nation.Capital.DistanceTo(buyer.Capital)).ThenBy(nation => nation.Id).FirstOrDefault();
+                if (seller is not null) ProposeTreaty(buyer.Id, seller.Id, TreatyKind.GrainSupply, 9, 4);
+            }
+        }
+        foreach (var nation in State.Nations.Where(n => n.Computer && n.Demand is null && Day >= 4 && Day % 9 == n.Id % 9))
         {
             var contact = State.Nations.Where(n => n.Id != nation.Id && KnowsNation(nation.Id, n.Id))
                 .OrderBy(n => n.Capital.DistanceTo(nation.Capital)).ThenBy(n => n.Id).FirstOrDefault();
@@ -292,8 +352,69 @@ public sealed partial class Simulation
             else if (State.World.Victory == VictoryMode.DiplomaticUnion && Ratified(FederationVote(nation.Id, contact.Id)) &&
                 Ratified(FederationVote(contact.Id, nation.Id)))
                 ProposeTreaty(nation.Id, contact.Id, TreatyKind.Federation, 60);
-            else if (nation.Amount(Resource.Gold) > 15) ProposeTreaty(nation.Id, contact.Id, TreatyKind.NonAggression, 24);
+            else if (nation.Strategy is { Goal: StrategicGoal.AllianceBuilding, Partner: int partner })
+                ProposeTreaty(nation.Id, partner, TreatyKind.DefensiveAlliance, 24);
+            else if (nation.Amount(Resource.Gold) > 15 && Attitude(nation.Id, contact.Id).Grievance < 18)
+                ProposeTreaty(nation.Id, contact.Id, TreatyKind.NonAggression, 24);
         }
+    }
+
+    private bool ShareWarSide(int first, int second) => State.Wars.Values.Any(war => war.Ended is null &&
+        (war.Attackers.Contains(first) && war.Attackers.Contains(second) || war.Defenders.Contains(first) && war.Defenders.Contains(second)));
+
+    private void SettleSupply(Treaty treaty)
+    {
+        treaty.LastPaidDay = Day;
+        if (HasLocalInventories || MayFight(treaty.Proposer, treaty.Receiver) || TradeRestricted(treaty.Proposer, treaty.Receiver)) return;
+        Resource material = treaty.Kind == TreatyKind.IronSupply ? Resource.Iron : Resource.Food;
+        float shipment = material == Resource.Iron ? 3 : 6;
+        var buyer = State.Nations[treaty.Proposer];
+        var seller = State.Nations[treaty.Receiver];
+        float capacity = Storage(buyer.Id, material);
+        if (buyer.Amount(Resource.Gold) < treaty.Tribute || seller.Amount(material) < 2 * shipment ||
+            capacity - buyer.Amount(material) < shipment ||
+            material == Resource.Food && FoodDays(seller.Id, Population(seller.Id)) < 5) return;
+        seller.Spend(material, shipment);
+        buyer.Store(material, shipment, capacity);
+        buyer.Spend(Resource.Gold, treaty.Tribute);
+        seller.Store(Resource.Gold, treaty.Tribute, float.PositiveInfinity);
+        treaty.LastDeliveryDay = Day;
+        if (material == Resource.Iron) treaty.IronDelivered += shipment;
+        else treaty.GrainDelivered += shipment;
+    }
+
+    private void ReviewWarExhaustion()
+    {
+        var wars = State.Wars.Values.Where(war => war.Ended is null).ToArray();
+        if (wars.Length == 0) return;
+        var deaths = new Dictionary<int, int>();
+        for (int i = State.History.Count - 1; i >= 0 && State.History[i].Day >= Day - 1; i--)
+        {
+            var entry = State.History[i];
+            if (entry.Day == Day - 1 && entry.Kind == HistoricalEventKind.Death)
+                deaths[entry.Nation] = deaths.GetValueOrDefault(entry.Nation) + 1;
+        }
+
+        foreach (var war in wars)
+        {
+            war.AttackerExhaustion = Accumulate(war.AttackerExhaustion, war.Attackers);
+            war.DefenderExhaustion = Accumulate(war.DefenderExhaustion, war.Defenders);
+            AssessPeace(war.Declarer, war.Defender, war.AttackerExhaustion);
+            AssessPeace(war.Defender, war.Declarer, war.DefenderExhaustion);
+
+            void AssessPeace(int nation, int partner, float exhaustion)
+            {
+                var state = State.Nations[nation];
+                bool aimMet = nation == war.Declarer && war.ObjectiveSite != 0 &&
+                    (!State.Buildings.TryGetValue(war.ObjectiveSite, out var mine) || mine.Nation == nation);
+                if (state.Computer && (exhaustion >= 45 || state.MealCoverage < .88f || aimMet))
+                    ProposeTreaty(nation, partner, TreatyKind.WhitePeace, 20);
+            }
+        }
+
+        float Accumulate(float current, SortedSet<int> side) => Math.Clamp(current + .8f + side.Average(id =>
+            2f * deaths.GetValueOrDefault(id) + 6 * (1 - State.Nations[id].MealCoverage) +
+            (State.Nations[id].Amount(Resource.Gold) < 10 ? 1.5f : 0)), 0, 100);
     }
 
     public (int Yes, int No) FederationVote(int nation, int partner)

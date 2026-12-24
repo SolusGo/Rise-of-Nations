@@ -6,11 +6,88 @@ namespace Sovereign.View;
 public sealed partial class Game
 {
     private const string SpeedSettingsFile = "user://speed-keys.json";
-    private Key _slowerKey = Key.Minus, _fasterKey = Key.Equal;
+    private Key _slowerKey = Key.Minus, _fasterKey = Key.Equal, _railwaysKey = Key.C;
     private bool _legacySpeedKeys;
     private int _lastGroup, _lastIdleWorker;
     private ulong _lastGroupTap;
-    private sealed record SpeedSettings(bool Legacy, Key Slower, Key Faster);
+    private sealed record SpeedSettings(bool Legacy, Key Slower, Key Faster, Key Railways = Key.C);
+
+    private enum WorldAction
+    {
+        PanLeft, PanRight, PanUp, PanDown, TurnLeft, TurnRight, Back, Pause, Stop, Political, Nations, Towns,
+        Companies, Railways, Fleet, Industry, Victory, Chronicle, Research, Council, Freight, Attack,
+        Explore, Patrol, Formation, Hold, Release, Capital, Save, Idle, Slower, Faster
+    }
+
+    private static readonly Dictionary<WorldAction, Key> FixedBindings = new()
+    {
+        [WorldAction.PanLeft] = Key.A, [WorldAction.PanRight] = Key.D, [WorldAction.PanUp] = Key.W, [WorldAction.PanDown] = Key.S,
+        [WorldAction.TurnLeft] = Key.Q, [WorldAction.TurnRight] = Key.E, [WorldAction.Back] = Key.Escape,
+        [WorldAction.Pause] = Key.Space, [WorldAction.Stop] = Key.Key0, [WorldAction.Political] = Key.M,
+        [WorldAction.Nations] = Key.N, [WorldAction.Towns] = Key.J, [WorldAction.Companies] = Key.K,
+        [WorldAction.Fleet] = Key.G, [WorldAction.Industry] = Key.O, [WorldAction.Victory] = Key.Z,
+        [WorldAction.Chronicle] = Key.Y, [WorldAction.Research] = Key.R, [WorldAction.Council] = Key.V,
+        [WorldAction.Freight] = Key.L, [WorldAction.Attack] = Key.T, [WorldAction.Explore] = Key.U,
+        [WorldAction.Patrol] = Key.P, [WorldAction.Formation] = Key.F, [WorldAction.Hold] = Key.H,
+        [WorldAction.Release] = Key.X, [WorldAction.Capital] = Key.B, [WorldAction.Save] = Key.F5, [WorldAction.Idle] = Key.I
+    };
+    private static readonly Key[] SpeedChoices = [Key.Minus, Key.Equal, Key.Bracketleft, Key.Bracketright, Key.Pageup, Key.Pagedown];
+    private static readonly Key[] RailChoices = [Key.C, Key.F6, Key.F7, Key.F8, ..SpeedChoices];
+    private readonly HashSet<Key> _suppressedCameraKeys = [];
+    private bool EditingText => GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit;
+    private bool WorldInputBlocked => !_playing || _overlay is not null || EditingText;
+    internal string RailwaysShortcut => OS.GetKeycodeString(_railwaysKey);
+
+    private WorldAction? BoundAction(Key key)
+    {
+        if (key == _railwaysKey) return WorldAction.Railways;
+        if (key == _slowerKey) return WorldAction.Slower;
+        if (key == _fasterKey) return WorldAction.Faster;
+        foreach (var (action, binding) in FixedBindings)
+            if (binding == key) return action;
+        return null;
+    }
+
+    private static bool ValidBindings(SpeedSettings keys) =>
+        SpeedChoices.Contains(keys.Slower) && SpeedChoices.Contains(keys.Faster) && RailChoices.Contains(keys.Railways) &&
+        new[] { keys.Slower, keys.Faster, keys.Railways }.Distinct().Count() == 3 &&
+        !FixedBindings.Values.Any(binding => binding == keys.Slower || binding == keys.Faster || binding == keys.Railways);
+
+    private void CancelWorldGestures()
+    {
+        _dragCamera = false;
+        if (_dragSelection) StopMarquee();
+        ResetInfrastructure();
+        _housingStart = null;
+        SuppressHeldCameraKeys();
+    }
+
+    private void SuppressHeldCameraKeys()
+    {
+        foreach (var (action, key) in FixedBindings)
+            if (action <= WorldAction.TurnRight && Input.IsPhysicalKeyPressed(key))
+                _suppressedCameraKeys.Add(key);
+    }
+
+    private (Vector2 Pan, float Rotation) CameraInput()
+    {
+        _suppressedCameraKeys.RemoveWhere(key => !Input.IsPhysicalKeyPressed(key));
+        if (WorldInputBlocked)
+        {
+            SuppressHeldCameraKeys();
+            return default;
+        }
+        if (Input.IsPhysicalKeyPressed(Key.Ctrl) || Input.IsPhysicalKeyPressed(Key.Alt) || Input.IsPhysicalKeyPressed(Key.Meta))
+            return default;
+        return (new Vector2(Held(WorldAction.PanRight) - Held(WorldAction.PanLeft), Held(WorldAction.PanDown) - Held(WorldAction.PanUp)),
+            Held(WorldAction.TurnRight) - Held(WorldAction.TurnLeft));
+
+        int Held(WorldAction action)
+        {
+            Key key = FixedBindings[action];
+            return !_suppressedCameraKeys.Contains(key) && Input.IsPhysicalKeyPressed(key) ? 1 : 0;
+        }
+    }
 
     private void ReadSpeedKeys()
     {
@@ -19,10 +96,11 @@ public sealed partial class Game
         try
         {
             var keys = System.Text.Json.JsonSerializer.Deserialize<SpeedSettings>(File.ReadAllText(path), Balance.Json);
-            if (keys is null) return;
+            if (keys is null || !ValidBindings(keys)) return;
             _legacySpeedKeys = keys.Legacy;
             _slowerKey = keys.Slower;
             _fasterKey = keys.Faster;
+            _railwaysKey = keys.Railways;
         }
         catch (Exception error) when (error is IOException or System.Text.Json.JsonException)
         {
@@ -36,6 +114,7 @@ public sealed partial class Game
         if (key is >= Key.Key1 and <= Key.Key9)
         {
             int group = 1 + (int)(key - Key.Key1);
+            if (input.AltPressed || input.MetaPressed) return false;
             if (input.CtrlPressed || input.ShiftPressed)
             {
                 if (Sim.AssignGroup(0, group, Workers.Concat(Soldiers), input.ShiftPressed && !input.CtrlPressed))
@@ -50,14 +129,15 @@ public sealed partial class Game
         }
         if (input.CtrlPressed || input.AltPressed || input.MetaPressed)
             return false;
-        if (key == _slowerKey || key == _fasterKey)
+        var action = BoundAction(key);
+        if (action is WorldAction.Slower or WorldAction.Faster)
         {
             int[] steps = [0, 1, 2, 4];
             int current = Array.IndexOf(steps, Speed);
-            SetSpeed(steps[Math.Clamp(current + (key == _fasterKey ? 1 : -1), 0, steps.Length - 1)]);
+            SetSpeed(steps[Math.Clamp(current + (action == WorldAction.Faster ? 1 : -1), 0, steps.Length - 1)]);
             return true;
         }
-        if (key == Key.I)
+        if (action == WorldAction.Idle)
         {
             CycleIdleWorker();
             return true;
@@ -111,38 +191,42 @@ public sealed partial class Game
         CloseOverlay();
         _overlay = Ui.Layer(_canvas);
         AddScrim(_overlay, new Color("#0b131bcc"));
-        var card = Ui.Card(_overlay, .5f, .5f, .5f, .5f, -228, -160, 228, 160);
+        var card = Ui.Card(_overlay, .5f, .5f, .5f, .5f, -228, -184, 228, 184);
         var body = Ui.Column(card, 8);
-        Ui.Text(body, "Simulation speed keys", 23, Ui.Gold, true);
+        Ui.Text(body, "Keyboard shortcuts", 23, Ui.Gold, true);
         Ui.Text(body, "Space pauses or resumes in both layouts.", 14, Ui.Muted);
         var layout = new OptionButton();
         layout.AddItem("Control groups on number keys");
         layout.AddItem("Classic speeds on 1–4");
         layout.Select(_legacySpeedKeys ? 1 : 0);
         body.AddChild(layout);
-        var slower = SpeedKeyOptions(body, "Slower", _slowerKey);
-        var faster = SpeedKeyOptions(body, "Faster", _fasterKey);
+        var slower = KeyOptions(body, "Slower", _slowerKey, SpeedChoices);
+        var faster = KeyOptions(body, "Faster", _fasterKey, SpeedChoices);
+        var railways = KeyOptions(body, "Railways", _railwaysKey, RailChoices);
+        railways.Name = "RailwaysKey";
         var status = Ui.Text(body, "", 13, Ui.Muted);
         Ui.Button(body, "Apply", () =>
         {
             Key slow = (Key)slower.GetSelectedId();
             Key fast = (Key)faster.GetSelectedId();
-            if (slow == fast)
+            var keys = new SpeedSettings(layout.Selected == 1, slow, fast, (Key)railways.GetSelectedId());
+            if (!ValidBindings(keys))
             {
-                status.Text = "Choose a different key for each direction.";
+                status.Text = "Each shortcut needs a different key.";
                 return;
             }
-            var keys = new SpeedSettings(layout.Selected == 1, slow, fast);
             try
             {
-                LocalJson.Write(ProjectSettings.GlobalizePath(SpeedSettingsFile),
-                    System.Text.Json.JsonSerializer.Serialize(keys, Balance.Json));
+                if (!OS.GetCmdlineUserArgs().Contains("--smoke"))
+                    LocalJson.Write(ProjectSettings.GlobalizePath(SpeedSettingsFile),
+                        System.Text.Json.JsonSerializer.Serialize(keys, Balance.Json));
                 _legacySpeedKeys = keys.Legacy;
                 _slowerKey = slow;
                 _fasterKey = fast;
+                _railwaysKey = keys.Railways;
                 ShowPause();
             }
-            catch (IOException error)
+            catch (Exception error) when (CampaignSaves.IsSaveError(error))
             {
                 status.Text = error.Message;
             }
@@ -150,14 +234,13 @@ public sealed partial class Game
         Ui.Button(body, "Back", () => ShowPause());
     }
 
-    private static OptionButton SpeedKeyOptions(Node parent, string label, Key selected)
+    private static OptionButton KeyOptions(Node parent, string label, Key selected, Key[] available)
     {
         var row = Ui.Row(parent, 8);
         Ui.Text(row, label, 14);
         Ui.Space(row);
         var options = new OptionButton();
         row.AddChild(options);
-        Key[] available = [Key.Minus, Key.Equal, Key.Bracketleft, Key.Bracketright, Key.Pageup, Key.Pagedown];
         foreach (var key in available)
         {
             options.AddItem(OS.GetKeycodeString(key), (int)key);

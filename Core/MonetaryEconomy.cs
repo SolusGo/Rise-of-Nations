@@ -1,0 +1,143 @@
+namespace Sovereign.Core;
+
+public sealed class MonetaryAccount
+{
+    public float UnitsPerGold { get; set; } = 1;
+    public float PricePressure { get; set; } = 1;
+    public float MoneySupply { get; set; }
+    public float Issued { get; set; }
+    public int LastIssueDay { get; set; }
+    public int? Creditor { get; set; }
+    public float Principal { get; set; }
+    public float UnpaidInterest { get; set; }
+    public float LastInterestPaid { get; set; }
+    public float GrainVolume { get; set; }
+    public float GrainRevenue { get; set; }
+    public float? BasketIndex { get; set; }
+    public float? PriceChange { get; set; }
+    public float LastImportCost { get; set; }
+}
+
+public sealed partial class Simulation
+{
+    public bool HasMonetaryEconomy => State.World.MonetaryEconomy;
+
+    public string? IssueEmergencyCurrency(int nation)
+    {
+        if (!HasMonetaryEconomy) return "This campaign uses the standard treasury";
+        var faction = State.Nations[nation];
+        var account = faction.Money;
+        int population = Population(nation);
+        if (population == 0 || account.LastIssueDay > 0 && Day - account.LastIssueDay < 12 || account.PricePressure >= 1.45f)
+            return "Issuance is unavailable while prices are under pressure or the previous issue is recent";
+        float amount = Math.Clamp(population * .75f, 8, 40);
+        float circulation = faction.Amount(Resource.Gold) + State.Citizens.Values.Where(person => person.Nation == nation).Sum(person => person.Wealth);
+        faction.Store(Resource.Gold, amount, float.PositiveInfinity);
+        account.LastIssueDay = Day;
+        account.Issued += amount;
+        account.PricePressure = Math.Min(2, account.PricePressure + amount / Math.Max(30, circulation) * .42f);
+        Record(HistoricalEventKind.Fiscal, nation, nation, faction.Name, faction.Capital,
+            $"Emergency currency issue expanded the treasury by {amount:0.#} gold-equivalent");
+        return null;
+    }
+
+    public string? RequestReserveLoan(int borrower, int lender)
+    {
+        if (!HasMonetaryEconomy || !HasDiplomacy || !ValidParties(borrower, lender) || !KnowsNation(borrower, lender) ||
+            MayFight(borrower, lender)) return "A reserve loan requires a known peaceful partner";
+        const float amount = 20;
+        var debtor = State.Nations[borrower];
+        var creditor = State.Nations[lender];
+        if (!creditor.Computer || debtor.Money.Principal + debtor.Money.UnpaidInterest > .001f ||
+            creditor.Amount(Resource.Gold) < 45 || Attitude(lender, borrower).Trust < 5 ||
+            creditor.Money.Creditor == borrower)
+            return "No willing AI lender can fund these terms";
+        creditor.Spend(Resource.Gold, amount);
+        debtor.Store(Resource.Gold, amount, float.PositiveInfinity);
+        debtor.Money.Creditor = lender;
+        debtor.Money.Principal = amount;
+        Record(HistoricalEventKind.Fiscal, borrower, borrower, debtor.Name, debtor.Capital,
+            $"Borrowed {amount:0} gold-equivalent from {creditor.Name} at 0.5% daily simple interest", lender,
+            witnesses: [borrower, lender]);
+        return null;
+    }
+
+    public string? RepayReserveLoan(int nation)
+    {
+        var debtor = State.Nations[nation];
+        var account = debtor.Money;
+        float due = account.Principal + account.UnpaidInterest;
+        if (!HasMonetaryEconomy || account.Creditor is not int lender || due <= 0)
+            return "There is no outstanding reserve loan";
+        if (debtor.Amount(Resource.Gold) < due) return "The treasury cannot repay the loan in full";
+        debtor.Spend(Resource.Gold, due);
+        State.Nations[lender].Store(Resource.Gold, due, float.PositiveInfinity);
+        account.Principal = account.UnpaidInterest = 0;
+        account.Creditor = null;
+        Record(HistoricalEventKind.Fiscal, nation, nation, debtor.Name, debtor.Capital, "Paid the reserve loan and accrued interest", lender,
+            witnesses: [nation, lender]);
+        return null;
+    }
+
+    private void ReviewMoney(Nation faction, Citizen[] people, float dinnerCoverage)
+    {
+        var account = faction.Money;
+        var retail = State.Buildings.Values.Where(site => site.Nation == faction.Id && site.Retail is not null)
+            .Select(site => site.Retail!).ToArray();
+        float textileUnits = retail.Sum(shop => shop.Sold);
+        float grainPrice = account.GrainVolume > .001f ? account.GrainRevenue / account.GrainVolume : 0;
+        float textilePrice = textileUnits > .001f ? retail.Sum(shop => shop.Revenue) / textileUnits : 0;
+        float? previous = account.BasketIndex;
+        account.BasketIndex = grainPrice > 0 && textilePrice > 0 ? 100 * (.8f * grainPrice / 1.5f + .2f * textilePrice / 2.2f) : null;
+        account.PriceChange = previous > 0 && account.BasketIndex.HasValue ? (account.BasketIndex.Value / previous.Value - 1) * 100 : null;
+        account.MoneySupply = faction.Amount(Resource.Gold) + people.Sum(person => person.Wealth);
+        float priceTarget = 1 + Math.Clamp((account.PricePressure - 1) * .7f - .015f, 0, 1);
+        account.PricePressure += (priceTarget - account.PricePressure) * .25f;
+        float exports = State.Treaties.Values.Where(treaty => IsSupplyTreaty(treaty.Kind) && treaty.Receiver == faction.Id &&
+            treaty.LastDeliveryDay == Day - 1).Sum(treaty => treaty.Tribute);
+        account.LastImportCost = State.Treaties.Values.Where(treaty => IsSupplyTreaty(treaty.Kind) && treaty.Proposer == faction.Id &&
+            treaty.LastDeliveryDay == Day - 1).Sum(treaty => treaty.Tribute);
+        float exchangeTarget = account.PricePressure + Math.Clamp((account.LastImportCost - exports) / 40, -.20f, .30f);
+        account.UnitsPerGold = Math.Clamp(account.UnitsPerGold + Math.Clamp(exchangeTarget - account.UnitsPerGold, -.025f, .025f), .5f, 3);
+        account.LastInterestPaid = 0;
+        if (account.Creditor is int lender)
+        {
+            float due = account.Principal * .005f + account.UnpaidInterest;
+            float payment = Math.Min(Math.Max(0, faction.Amount(Resource.Gold) - 4), due);
+            faction.Spend(Resource.Gold, payment);
+            State.Nations[lender].Store(Resource.Gold, payment, float.PositiveInfinity);
+            account.LastInterestPaid = payment;
+            account.UnpaidInterest = due - payment;
+        }
+        if (!faction.Computer || people.Length == 0) return;
+        if (account.Principal > 0 && faction.Amount(Resource.Gold) > account.Principal + account.UnpaidInterest + 35)
+            RepayReserveLoan(faction.Id);
+        if (faction.Amount(Resource.Gold) >= 8 || dinnerCoverage < .9f) return;
+        if (faction.Strategy?.Partner is int partner && RequestReserveLoan(faction.Id, partner) is null) return;
+        IssueEmergencyCurrency(faction.Id);
+    }
+
+    private float PurchaseGrain(Nation faction, IEnumerable<Citizen> household, Point home, float amount)
+    {
+        if (amount <= 0) return 0;
+        var buyer = household.Where(person => person.Adult && person.Wealth > .10f)
+            .OrderByDescending(person => person.Wealth).ThenBy(person => person.Id).FirstOrDefault();
+        if (buyer is null) return 0;
+        var market = _sites.Around(home, 24).Where(site => site.Nation == faction.Id && site.Kind == BuildingKind.Marketplace &&
+            site.Complete && site.Health > 0 && site.LastStaffedDay > 0 && site.LastStaffedDay >= Day - 1 &&
+            site.Position.DistanceTo(home) <= 24 && FactoryStock(site, Resource.Food) > .001f)
+            .OrderBy(site => site.Position.DistanceTo(home)).ThenBy(site => site.Id).FirstOrDefault();
+        if (market is null || TravelRoute(home, BuildingEntrance(market), faction.Id).Count == 0) return 0;
+        float stock = FactoryStock(market, Resource.Food);
+        float price = (stock < 3 ? 1.85f : 1.5f) * faction.Money.PricePressure;
+        float bought = Math.Min(amount, Math.Min(stock, buyer.Wealth / price));
+        float cost = bought * price;
+        buyer.Wealth = Math.Max(0, buyer.Wealth - cost);
+        market.Inventory![(int)Resource.Food] -= bought;
+        faction.Spend(Resource.Food, bought);
+        faction.Store(Resource.Gold, cost, float.PositiveInfinity);
+        faction.Money.GrainVolume += bought;
+        faction.Money.GrainRevenue += cost;
+        return bought;
+    }
+}

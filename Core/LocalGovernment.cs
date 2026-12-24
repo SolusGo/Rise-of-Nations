@@ -10,6 +10,7 @@ public sealed partial class Simulation
         if (!Enum.IsDefined(priority) || !State.Settlements.TryGetValue(id, out var town) || town.Nation != nation ||
             town.Governor is null || town.AbandonedDay is not null)
             return false;
+        if (town.FoodCharterDay > 0 && priority != LocalPriority.Food) return false;
         if (town.Priority == priority) return true;
         town.Priority = priority;
         Record(HistoricalEventKind.LocalPriority, nation, id, town.Name, town.Center, priority.ToString(), town.Governor.Citizen);
@@ -21,7 +22,7 @@ public sealed partial class Simulation
     private float LocalFactor(int settlement, NationEffect effect)
     {
         if (!State.Settlements.TryGetValue(settlement, out var town)) return 1;
-        float local = town.Governor is not null && Rules.Settlements.Priorities.TryGetValue(town.Priority, out var effects)
+        float local = (town.Governor is not null || town.FoodCharterDay > 0) && Rules.Settlements.Priorities.TryGetValue(town.Priority, out var effects)
             ? 1 + effects.GetValueOrDefault(effect) : 1;
         return Occupant(town) is not null && effect is NationEffect.Food or NationEffect.Materials or NationEffect.Trade or NationEffect.Construction
             ? local * .72f : local;
@@ -170,6 +171,9 @@ public sealed partial class Simulation
         town.LoyaltyFactors["Access to capital"] = town.CapitalAccess ? 4 : -14;
         town.LoyaltyFactors["Recent casualties"] = -Math.Min(18, combatDeaths * 2.5f);
         town.LoyaltyFactors["Occupation"] = Occupant(town) is null ? 0 : -18;
+        if (sites.Any(site => site.Kind == BuildingKind.HallOfRecords && ActiveMonument(site)))
+            town.LoyaltyFactors["Hall of Records"] = 8;
+        else town.LoyaltyFactors.Remove("Hall of Records");
         float target = Math.Clamp(65 + town.LoyaltyFactors.Values.Sum(), 0, 100);
         town.Loyalty += (target - town.Loyalty) * .24f;
         if (town.Loyalty < 45 && Day - town.LastLoyaltyNotice >= 7 && town.Residents > 0)

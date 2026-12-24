@@ -1,0 +1,171 @@
+namespace Sovereign.Core;
+
+public sealed class ConflictRules
+{
+    public float MineRange { get; set; } = 165;
+    public float IronReserve { get; set; } = 12;
+    public float FoodReserveDays { get; set; } = 7;
+    public float GoldReserve { get; set; } = 25;
+    public float MarshalRatio { get; set; } = 1.4f;
+    public int DemandDays { get; set; } = 4;
+    public int IntelligenceDays { get; set; } = 8;
+}
+
+public enum DemandPurpose { IronAccess, RestorePassage }
+public sealed record BorderDemand(int Target, int Mine, int Started, int Deadline, string Reason,
+    DemandPurpose Purpose = DemandPurpose.IronAccess);
+public sealed record ConflictAssessment(int? Target, int? Mine, float OwnStrength, float Opposition,
+    float FoodDays, float Treasury, string Decision);
+
+public sealed partial class Simulation
+{
+    private readonly Dictionary<int, ConflictAssessment> _conflictAssessments = [];
+    public ConflictAssessment? WarAssessment(int nation) => _conflictAssessments.GetValueOrDefault(nation);
+
+    private void ReviewStrategicWars()
+    {
+        var rules = Rules.Conflict;
+        var troops = State.Citizens.Values.Where(person => person.Health > 0 && person.Embarked == 0 &&
+            person.Unit is not (null or UnitKind.FlagBearer)).ToLookup(person => person.Nation);
+        foreach (var nation in State.Nations)
+        {
+            var demand = nation.Demand;
+            if (!nation.Computer || demand is null && Day % 3 != nation.Id % 3) continue;
+            int id = nation.Id;
+            float gold = nation.Amount(Resource.Gold);
+            float food = FoodDays(id, Population(id));
+            float own = troops[id].Sum(Strength);
+            float opposition = 0;
+            var purpose = demand?.Purpose ?? DemandPurpose.IronAccess;
+            KnownStructure? mine;
+            if (demand is null)
+            {
+                mine = KnownForeignStructures(id)
+                    .Where(site => site.Kind == BuildingKind.IronMine && site.Complete && KnowsNation(id, site.Nation) &&
+                        Day - site.SeenDay <= rules.IntelligenceDays && site.Position.DistanceTo(nation.Capital) <= rules.MineRange)
+                    .Where(site => !MayFight(id, site.Nation) && nation.Amount(Resource.Iron) < rules.IronReserve)
+                    .OrderBy(site => site.Position.DistanceTo(nation.Capital)).ThenBy(site => site.Id).FirstOrDefault();
+                if (mine is null && State.Settlements.Values.Any(town => town.Nation == id && !town.Capital &&
+                        town.Residents > 0 && !town.CapitalAccess))
+                {
+                    var lost = State.Treaties.Values.Where(treaty => treaty.Proposer == id && treaty.Kind == TreatyKind.MilitaryAccess &&
+                            treaty.Ended is int ended && ended > Day - 12 && ended < Day &&
+                            !LiveTreaties(id, treaty.Receiver, TreatyKind.MilitaryAccess).Any(other => other.Proposer == id))
+                        .OrderByDescending(treaty => treaty.Ended).ThenBy(treaty => treaty.Id).FirstOrDefault();
+                    if (lost is not null)
+                    {
+                        mine = KnownForeignStructures(id).Where(site => site.Nation == lost.Receiver &&
+                                site.Kind is BuildingKind.Gate or BuildingKind.Watchtower && site.Complete &&
+                                Day - site.SeenDay <= rules.IntelligenceDays && site.Position.DistanceTo(nation.Capital) <= rules.MineRange)
+                            .OrderBy(site => site.Position.DistanceTo(nation.Capital)).ThenBy(site => site.Id).FirstOrDefault();
+                        if (mine is not null) purpose = DemandPurpose.RestorePassage;
+                    }
+                }
+            }
+            else mine = KnownForeignStructure(id, demand.Mine);
+
+            bool alternativeIron = purpose == DemandPurpose.IronAccess && nation.Amount(Resource.Iron) >= rules.IronReserve;
+            if (mine is null || !mine.Complete || Day - mine.SeenDay > rules.IntelligenceDays || alternativeIron)
+            {
+                if (demand is not null) CloseDemand("Demand withdrawn. The objective is no longer a current strategic need.");
+                Assess("No current dispute supported by known local evidence");
+                continue;
+            }
+            int target = mine.Nation;
+            if (MayFight(id, target) || !KnowsNation(id, target) || demand is not null && demand.Target != target)
+            {
+                if (demand is not null) CloseDemand("Mine demand withdrawn after a change in relations.");
+                Assess("No neutral party eligible for a demand");
+                continue;
+            }
+            if (LiveTreaties(id, target, TreatyKind.IronSupply).Any(treaty => treaty.Proposer == id &&
+                treaty.LastDeliveryDay > 0 && Day - treaty.LastDeliveryDay < 3) && purpose == DemandPurpose.IronAccess)
+            {
+                if (demand is not null) CloseDemand("Mine dispute resolved by delivered iron.");
+                Assess("Purchased iron provides an alternative to war");
+                continue;
+            }
+            if (purpose == DemandPurpose.RestorePassage && LiveTreaties(id, target, TreatyKind.MilitaryAccess)
+                    .Any(treaty => treaty.Proposer == id))
+            {
+                if (demand is not null) CloseDemand("Passage restored by agreement.");
+                Assess("Renewed passage avoids a war");
+                continue;
+            }
+            if (Agreements(id, target).Any(treaty => treaty.Ended is null && Day < treaty.Expires &&
+                treaty.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation or TreatyKind.DefensiveAlliance))
+            {
+                if (demand is not null) CloseDemand("Mine demand withdrawn under an active treaty.");
+                Assess("Protected by an existing pact or ceasefire");
+                continue;
+            }
+
+            var allies = State.Treaties.Values.Where(treaty => treaty.Kind == TreatyKind.DefensiveAlliance &&
+                    treaty.Ended is null && Day < treaty.Expires && (treaty.Proposer == target || treaty.Receiver == target))
+                .Select(treaty => treaty.Proposer == target ? treaty.Receiver : treaty.Proposer)
+                .Where(ally => ally != id && !LiveTreaties(id, ally, TreatyKind.NonAggression).Any()).Distinct().Order().ToArray();
+            opposition = troops[target].Where(person => CanSeeCitizen(id, person)).Sum(Strength);
+            if (CurrentMilitaryReport(id, target) is IntelligenceReport estimate)
+                opposition = Math.Max(opposition, estimate.Upper * estimate.Confidence);
+            opposition += allies.Sum(ally => Math.Max(2, troops[ally].Where(person => CanSeeCitizen(id, person)).Sum(Strength)));
+            float projectedWages = Rules.DailyWage * Math.Min(8, Population(id));
+            if (food < rules.FoodReserveDays || gold < rules.GoldReserve + projectedWages || nation.MealCoverage < .98f ||
+                troops[id].Count() < 4 || own < Math.Max(4, opposition * rules.MarshalRatio))
+            {
+                if (demand is not null) CloseDemand("Mine demand withdrawn. Reserves or the military balance no longer support it.");
+                Assess("Reserves, force quality, or defensive allies rule out escalation");
+                continue;
+            }
+
+            Point approach = AccessiblePoint(id, mine.Position, 5, nation.Capital);
+            var route = TravelRoute(nation.Capital, approach, id);
+            if (route.Count == 0 || TravelCost(nation.Capital, route) > rules.MineRange * 1.4f)
+            {
+                if (demand is not null) CloseDemand("Mine demand withdrawn after losing a viable route.");
+                Assess("No verified land route for the force");
+                continue;
+            }
+            if (demand is null)
+            {
+                string reason = purpose == DemandPurpose.IronAccess ? $"Secure access to the iron mine held by {State.Nations[target].Name}" :
+                    $"Restore passage to an isolated settlement after {State.Nations[target].Name} ended access";
+                nation.Demand = new BorderDemand(target, mine.Id, Day, Day + rules.DemandDays, reason, purpose);
+                if (HasReconnaissance && State.Citizens.Values.FirstOrDefault(person => CanOrder(person, id) &&
+                    person.Workplace == 0 && person.Cargo == 0) is Citizen agent &&
+                    gold >= rules.GoldReserve + projectedWages + IntelligenceCost)
+                    SendIntelligenceMission(id, target, agent.Id, ReportSubject.Forces);
+                if (purpose == DemandPurpose.RestorePassage)
+                    ProposeTreaty(id, target, TreatyKind.MilitaryAccess, 20);
+                else if (!HasLocalInventories)
+                    ProposeTreaty(id, target, TreatyKind.IronSupply, 16, 3);
+                RecordDiplomacy(id, target, mine.Id, $"{reason}. Demand expires on day {nation.Demand.Deadline}.");
+                Tell(target, $"{nation.Name} requests {(purpose == DemandPurpose.IronAccess ? "iron supplies" : "renewed passage")} by day {nation.Demand.Deadline}.");
+                Assess("Seeking a negotiated supply agreement before escalation");
+            }
+            else if (Day >= demand.Deadline)
+            {
+                string? problem = DeclareWar(id, target, demand.Reason);
+                if (problem is null)
+                {
+                    var war = State.Wars.Values.Last();
+                    war.ObjectiveSite = demand.Mine;
+                    nation.Demand = null;
+                }
+                else CloseDemand("Mine demand withdrawn. The declaration was rejected.");
+                Assess(problem ?? "War declared after the negotiated option failed");
+            }
+            else Assess("Waiting for a response or a delivery before the deadline");
+
+            void Assess(string decision) => _conflictAssessments[id] =
+                new ConflictAssessment(mine?.Nation, mine?.Id, own, opposition, food, gold, decision);
+            void CloseDemand(string reason)
+            {
+                RecordDiplomacy(id, demand!.Target, demand.Mine, reason);
+                nation.Demand = null;
+            }
+        }
+
+        float Strength(Citizen person) => (.65f + person.Experience * .003f) *
+            Math.Clamp(person.Health / Rules.Units[person.Unit!.Value].Health, 0, 1) * Math.Clamp(Morale(person) / 60, .45f, 1.5f);
+    }
+}

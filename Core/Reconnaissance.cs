@@ -62,6 +62,15 @@ public sealed partial class Simulation
 
     public bool KnowsNation(int viewer, int nation) => _recon is null || viewer < 0 || viewer == nation || State.Nations[viewer].Intel.Nations.Contains(nation);
 
+    private IEnumerable<KnownStructure> KnownForeignStructures(int viewer) => _recon is null
+        ? State.Buildings.Values.Where(site => site.Nation != viewer && site.Health > 0).Select(Remember)
+        : State.Nations[viewer].Intel.Structures.Values;
+
+    private KnownStructure? KnownForeignStructure(int viewer, int site) => _recon is not null
+        ? State.Nations[viewer].Intel.Structures.GetValueOrDefault(site)
+        : State.Buildings.TryGetValue(site, out var building) && building.Nation != viewer && building.Health > 0
+            ? Remember(building) : null;
+
     public KnownStructure? KnownCapital(int viewer, int nation)
     {
         if (_recon is null || viewer < 0 || viewer == nation)
@@ -100,7 +109,7 @@ public sealed partial class Simulation
     private void PrepareReconnaissance()
     {
         if (!HasReconnaissance) return;
-        _recon = new ReconGrid(Terrain, Rules.Vision, State.World.Nations);
+        _recon = new ReconGrid(Terrain, Rules.Vision, Math.Max(State.World.Nations, State.Nations.Count));
         foreach (var nation in State.Nations)
         {
             if (nation.Intel.Explored.Length != _recon.ByteCount)
@@ -119,7 +128,7 @@ public sealed partial class Simulation
             var observers = new HashSet<SightObserver>();
             foreach (var person in citizens[viewer.Id])
             {
-                if (person.Embarked != 0) continue;
+                if (person.Embarked != 0 || person.AgentMission != 0) continue;
                 bool scout = person.Unit == UnitKind.Scout;
                 float range = scout ? Rules.Vision.ScoutRadius : person.Unit is null ? Rules.Vision.WorkerRadius : Rules.Vision.SoldierRadius;
                 if (scout) range += SurveyBonus(person.Nation);

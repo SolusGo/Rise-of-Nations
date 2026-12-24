@@ -5,7 +5,8 @@ public enum Geography { ClassicIsland, Continent, Archipelago }
 
 public sealed record WorldSettings(MapSize Size = MapSize.Standard, int Nations = 3, bool Reconnaissance = false,
     bool LocalStores = false, bool Diplomacy = false, bool HostileStart = false, bool Spectator = false,
-    VictoryMode Victory = VictoryMode.Sandbox, int EnduranceDay = 365, Geography Geography = Geography.ClassicIsland)
+    VictoryMode Victory = VictoryMode.Sandbox, int EnduranceDay = 365, Geography Geography = Geography.ClassicIsland,
+    bool Seasons = false, bool CalmWeather = false, bool MonetaryEconomy = false, bool LivingPopulation = false)
 {
     public const int MaximumNations = 20;
     public const int FoundingPresets = 3;

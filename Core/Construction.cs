@@ -10,6 +10,7 @@ public sealed partial class Simulation
         var replacing = kind == BuildingKind.Gate ? WallAt(nation, p) : null;
         if (replacing is not null) p = replacing.Position;
         var rule = Rules.Buildings[kind];
+        if (MonumentProblem(nation, kind, p) is string monumentProblem) return monumentProblem;
         if (kind == BuildingKind.FreightStation && !HasLocalInventories) return "Rail freight needs local inventories";
         if (rule.Technology is string technology && !State.Nations[nation].Research.Completed.Contains(technology))
             return $"Requires {Rules.Technologies[technology].Name}";
@@ -203,13 +204,16 @@ public sealed partial class Simulation
         {
             var sites = State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Health > 0).ToArray();
             var homes = sites.Where(b => b.Complete && Capacity(b) > 0).ToArray();
+            var citizens = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0).ToArray();
+            bool foodPressure = nation.Computer && (nation.MealCoverage < .97f || FoodDays(nation.Id, citizens.Length) < 4);
             var jobs = sites.Where(b => b.Complete
                 ? Workers(b.Id) < Rules.Buildings[b.Kind].Jobs &&
                     (nation.Computer || b.Kind is not (BuildingKind.Farm or BuildingKind.Pasture or BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine))
                 : CanAutoStaff(b) && Workers(b.Id) < Rules.Buildings[b.Kind].Builders)
-                .OrderByDescending(b => b.Priority).ThenBy(b => b.Complete).ThenBy(b => b.Id).ToList();
+                .OrderByDescending(b => foodPressure && FoodWork(b))
+                .ThenByDescending(b => b.Priority).ThenBy(b => b.Complete).ThenBy(b => b.Id).ToList();
 
-            foreach (var c in State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0))
+            foreach (var c in citizens)
             {
                 if (c.Migration is not null) continue;
                 if (c.Home == 0 || !State.Buildings.ContainsKey(c.Home))
@@ -231,10 +235,26 @@ public sealed partial class Simulation
                     jobs.RemoveAt(0);
             }
 
+            if (foodPressure && jobs.FirstOrDefault(FoodWork) is Building provision)
+            {
+                var worker = citizens.Where(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic &&
+                        c.Cargo <= .001f && c.Migration is null && c.StrikeUntilDay <= Day &&
+                        State.Buildings.TryGetValue(c.Workplace, out var current) && !FoodWork(current) &&
+                        (current.Kind != BuildingKind.LumberCamp || Workers(current.Id) > 1))
+                    .OrderBy(c => c.Position.DistanceTo(provision.Position)).ThenBy(c => c.Id).FirstOrDefault();
+                if (worker is not null)
+                {
+                    _assigned[worker.Workplace]--;
+                    Release(worker);
+                    Assign(worker, provision);
+                    continue;
+                }
+            }
+
             var urgent = jobs.FirstOrDefault(b => !b.Complete && (b.Priority > 0 || b.Kind == BuildingKind.House));
             if (urgent is null)
                 continue;
-            var available = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0 && c.Cargo == 0 &&
+            var available = citizens.Where(c => c.Cargo == 0 &&
                 !c.Moving && c.Activity == Activity.Working && State.Buildings.TryGetValue(c.Workplace, out var site) &&
                 site.Complete && Workers(site.Id) > 1 && (site.Kind != BuildingKind.Farm || nation.Amount(Resource.Food) > 160))
                 .MinBy(c => c.Position.DistanceTo(urgent.Position));
@@ -246,6 +266,9 @@ public sealed partial class Simulation
             }
         }
     }
+
+    private static bool FoodWork(Building site) => site.Kind is BuildingKind.Farm or BuildingKind.Pasture ||
+        !site.Complete && site.Kind == BuildingKind.Farmhouse;
 
     private void Assign(Citizen worker, Building job)
     {

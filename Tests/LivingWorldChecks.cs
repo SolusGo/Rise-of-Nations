@@ -1,0 +1,359 @@
+using Sovereign.Core;
+
+internal static class LivingWorldChecks
+{
+    internal static void Run(string balance, string nations)
+    {
+        foreach (bool fog in new[] { false, true })
+        foreach (bool diplomacy in new[] { false, true })
+        {
+            var rules = Balance.Read(balance, nations);
+            var game = Fixture(rules, WorldSettings.Standard with { Reconnaissance = fog, Diplomacy = diplomacy });
+            var warehouse = Place(game, 1, BuildingKind.Warehouse);
+            var observer = game.State.Nations[0];
+            if (fog)
+            {
+                observer.Intel.Nations.Add(1);
+                observer.Intel.Structures.Add(warehouse.Id, new KnownStructure(warehouse.Id, 1, warehouse.Kind,
+                    warehouse.Position, true, warehouse.Level, ArchitectureTheme.Mercantile, game.Tick, game.Day));
+            }
+            Advance(game, rules.TickRate * 5);
+            Check(diplomacy ? observer.Operation is null : observer.Operation is not null,
+                $"Strategic force respects fog={fog}, diplomacy={diplomacy}: {observer.PlanningNote}");
+            if (!diplomacy)
+            {
+                Check(observer.Operation!.Participants is { Length: > 0 } participants &&
+                    participants.Length < game.State.Citizens.Values.Count(c => c.Nation == observer.Id),
+                    "An expedition leaves a home reserve");
+                if (fog)
+                    Check(observer.Operation.Target == warehouse.Id, "An observed warehouse is actionable without discovering a hall");
+            }
+        }
+
+        foreach (string control in new[] { "dispute", "trade", "shortage", "truce", "coalition" })
+        {
+            var rules = Balance.Read(balance, nations);
+            rules.Conflict.MineRange = 380;
+            rules.Conflict.DemandDays = 3;
+            var game = Fixture(rules, WorldSettings.Standard with { Diplomacy = true });
+            var mine = Place(game, 1, BuildingKind.IronMine);
+            game.State.Nations[0].Stock[(int)Resource.Iron] = 0;
+            if (control == "shortage") game.State.Nations[0].Stock[(int)Resource.Food] = 3;
+            if (control == "truce") Sign(game, 0, 1, TreatyKind.NonAggression);
+            if (control == "coalition")
+            {
+                Arm(game, 2, 150);
+                Sign(game, 1, 2, TreatyKind.DefensiveAlliance);
+            }
+
+            int dayTicks = (int)(rules.SecondsPerDay * rules.TickRate);
+            Advance(game, dayTicks * 2);
+            if (control is "dispute" or "trade")
+                Check(game.State.Nations[0].Demand?.Mine == mine.Id,
+                    $"A known iron shortage leads to a specific demand. {game.WarAssessment(0)}");
+            if (control == "trade")
+            {
+                game.State.Nations[1].Stock[(int)Resource.Iron] = 30;
+                var offer = game.State.DiplomaticOffers.Values.Single(o => o.Kind == TreatyKind.IronSupply);
+                Check(game.AnswerTreaty(1, offer.Id, true) is null, "The seller can accept terms for iron");
+            }
+
+            Advance(game, dayTicks * 3 - 1);
+            var copy = Simulation.Load(rules, game.Save());
+            game.Advance();
+            copy.Advance();
+            Check(game.Save() == copy.Save(), $"A tick before the declaration deadline reloads identically in {control}");
+            Check(game.MayFight(0, 1) == (control == "dispute"), $"The conflict decision respected {control}. {game.WarAssessment(0)}");
+            if (control == "dispute")
+                Check(game.State.Wars.Values.Single().ObjectiveSite == mine.Id &&
+                    game.State.History.Count(entry => entry.Kind == HistoricalEventKind.Diplomacy &&
+                        entry.Cause.StartsWith("War declared", StringComparison.Ordinal)) == 1,
+                    "The AI declares a single war with a measurable mine objective through the treaty service");
+            if (control == "trade")
+                Check(game.State.Treaties.Values.Single(treaty => treaty.Kind == TreatyKind.IronSupply).IronDelivered >= 3 &&
+                    game.State.Nations[0].Amount(Resource.Iron) >= 3,
+                    "Actual iron delivery satisfies the demand");
+        }
+        Independence(balance, nations);
+        Weather(balance, nations);
+        Intelligence(balance, nations);
+        FiscalAndPassage(balance, nations);
+        Organisations(balance, nations);
+        MonumentRace(balance, nations);
+        var staged = Simulation.FrontierScenario(Balance.Read(balance, nations), spectator: true, negotiate: true);
+        Check(staged.State.DiplomaticOffers.Values.Any(offer => offer.Kind == TreatyKind.IronSupply && offer.Status == OfferState.Accepted) &&
+            staged.State.Buildings.Values.Any(site => site.Complete && site.Kind == BuildingKind.Dock),
+            "The playable scenario has a real coastal port and an accepted supply agreement");
+        Console.WriteLine("Living World: strategic disputes, independence, weather, intelligence, currencies, migration, monuments, organisations and scenario entry point.");
+    }
+
+    private static void FiscalAndPassage(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with
+        {
+            Diplomacy = true, LocalStores = true, MonetaryEconomy = true, LivingPopulation = true
+        });
+        var parent = world.State.Nations[0];
+        float offered = parent.Amount(Resource.Gold);
+        Check(world.IssueEmergencyCurrency(0) is null && parent.Amount(Resource.Gold) > offered &&
+            parent.Money.PricePressure > 1 && world.IssueEmergencyCurrency(0) is not null,
+            "Issuing money under fixed output raises price pressure and has a cooldown");
+        foreach (var nation in world.State.Nations) nation.Computer = false;
+        var home = Place(world, 1, BuildingKind.House);
+        home.HousingCapacity = 8;
+        Sign(world, 0, 1, TreatyKind.MilitaryAccess);
+        var moved = world.State.Citizens.Values.Select(person => person.Id).ToArray();
+        Check(world.ShelterHousehold(0, 1) is null, "A real household starts moving after passage and a housing reservation");
+        var migrants = world.State.Citizens.Values.Where(person => person.Migration?.AdmittedNation == 1).Select(person => person.Id).ToArray();
+        Check(migrants.Length > 0 && migrants.All(id => world.State.Citizens[id].Home == 0 &&
+            world.State.Citizens[id].Rations == world.RationCapacity), "Travellers hold the food removed from origin depots");
+        var resumed = Simulation.Load(rules, world.Save());
+        Advance(world, (int)(rules.TickRate * rules.SecondsPerDay * 4));
+        Advance(resumed, (int)(rules.TickRate * rules.SecondsPerDay * 4));
+        Check(world.Save() == resumed.Save() && moved.All(world.State.Citizens.ContainsKey) &&
+            migrants.All(id => world.State.Citizens[id] is { Nation: 1, BirthNation: 0, Migration: null } person &&
+                world.State.Buildings.TryGetValue(person.Home, out var residence) && residence.Nation == 1),
+            "Citizenship changes only at arrival and birth origins survive. " + string.Join(", ", migrants.Select(id =>
+                world.State.Citizens.TryGetValue(id, out var person) ? $"{id} nation {person.Nation}, home {person.Home}, " +
+                    $"moving to {person.Migration?.Destination}, health {person.Health:0.#}" : $"{id} absent")));
+    }
+
+    private static void Organisations(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        foreach (var nation in world.State.Nations) nation.Computer = false;
+        var body = world.FoundOrganisation(0, OrganisationKind.RegionalLeague)!;
+        Check(body is not null && body.Budget == Simulation.LeagueOpeningCost, "A league starts with contributed gold");
+        var admission = world.SubmitOrganisationMotion(0, body!.Id, OrganisationProposal.Admit, 1);
+        int dayTicks = (int)(rules.TickRate * rules.SecondsPerDay);
+        Advance(world, dayTicks * 6);
+        Check(admission?.Passed == true && world.AcceptOrganisationInvitation(1, body.Id), "Admission requires a session vote and consent");
+        world.State.Nations[2].Stock[(int)Resource.Iron] = 50;
+        Sign(world, 0, 2, TreatyKind.IronSupply, 20, 3);
+        var treaty = world.State.Treaties.Values.Single(treaty => treaty.Kind == TreatyKind.IronSupply);
+        var sanction = world.SubmitOrganisationMotion(0, body.Id, OrganisationProposal.Sanction, 2)!;
+        Check(sanction is not null && world.CastOrganisationVote(1, body.Id, sanction.Id, false), "A member can dissent");
+        Advance(world, dayTicks * 6);
+        Check(!sanction!.Passed && treaty.IronDelivered > 0, "A tied session leaves actual shipments running");
+        var approved = world.SubmitOrganisationMotion(0, body.Id, OrganisationProposal.Sanction, 2)!;
+        world.CastOrganisationVote(1, body.Id, approved.Id, true);
+        Advance(world, dayTicks * 6);
+        Check(approved.Passed && world.State.Treaties.Values.Single(treaty => treaty.Kind == TreatyKind.IronSupply).Ended is null,
+            "A sanctions vote suspends delivery without duplicating or destroying the treaty");
+        float sent = treaty.IronDelivered;
+        var replica = Simulation.Load(rules, world.Save());
+        Advance(world, dayTicks);
+        Advance(replica, dayTicks);
+        Check(treaty.IronDelivered == sent && world.Save() == replica.Save(), "The sanction stops shipment identically after reload");
+    }
+
+    private static void MonumentRace(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var world = Simulation.New(rules, 42);
+        foreach (var nation in world.State.Nations)
+        {
+            nation.Computer = false;
+            nation.Research.Completed.Add("crop-rotation");
+            nation.Stock[(int)Resource.Stone] = 400;
+            nation.Stock[(int)Resource.Iron] = 80;
+        }
+        var contenders = new[] { Place(world, 0, BuildingKind.TerracedReservoir), Place(world, 1, BuildingKind.TerracedReservoir) };
+        foreach (var site in contenders)
+        {
+            site.Progress = .9998f;
+            int[] builders = world.State.Citizens.Values.Where(person => person.Nation == site.Nation).Select(person => person.Id).ToArray();
+            Check(world.OrderConstruction(site.Nation, builders, site.Id) > 0, "Real builders accept the competing monument projects");
+        }
+        Advance(world, rules.TickRate * 14);
+        Check(world.State.UniqueMonuments.TryGetValue(BuildingKind.TerracedReservoir, out int winner) &&
+            world.State.Buildings.Values.Count(site => site.Kind == BuildingKind.TerracedReservoir && site.Health > 0) == 1 &&
+            world.State.History.Any(entry => entry.Kind == HistoricalEventKind.Monument && entry.Cause.Contains("returned")) &&
+            Simulation.Load(rules, world.Save()).State.UniqueMonuments[BuildingKind.TerracedReservoir] == winner,
+            "Only the first completion wins, the losing site is compensated, and the claim survives reload");
+    }
+
+    private static void Weather(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { Seasons = true });
+        int duration = (int)(rules.TickRate * rules.SecondsPerDay);
+        var hall = world.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var flood = hall.Position + new Point(13, 2);
+        world.State.Weather.Add(1, new WeatherIncident(1, 0, WeatherHazard.Flood, 1, 2, 4, flood, .2f, hall.Id));
+        var save = world.Save();
+        var replica = Simulation.Load(rules, save);
+        Check(!world.BlocksMovement(0, flood), "The forecast does not close a route before floodwater arrives");
+        Advance(world, duration);
+        Advance(replica, duration);
+        Check(world.BlocksMovement(0, flood) && world.Save() == replica.Save() && world.CropWeather(flood) < 1,
+            "The flood blocks a route and reduces crop growth identically after reload");
+        Advance(world, duration * 2);
+        Check(world.State.Weather.Count == 0 && !world.BlocksMovement(0, flood) &&
+            world.State.History.Count(e => e.Kind == HistoricalEventKind.Weather) == 2,
+            "Floodwaters recede and restore the route once");
+        Advance(world, duration * 3);
+        Check(world.CurrentSeason == Season.Summer && world.DaysToNextSeason == 6, "Seasons follow the 24-day public calendar");
+    }
+
+    private static void Intelligence(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        var agent = world.State.Citizens.Values.First(c => c.Nation == 0);
+        float treasury = world.State.Nations[0].Amount(Resource.Gold);
+        Check(world.SendIntelligenceMission(0, 1, agent.Id, ReportSubject.Forces) is null &&
+            world.State.Nations[0].Amount(Resource.Gold) == treasury - Simulation.IntelligenceCost &&
+            !world.CanOrder(agent, 0), "A mission uses real travel, money, and a civilian");
+        var replica = Simulation.Load(rules, world.Save());
+        int ticks = (int)(rules.TickRate * rules.SecondsPerDay * 12);
+        Advance(world, ticks);
+        Advance(replica, ticks);
+        var mission = world.State.Missions.Values.Single();
+        Check(world.Save() == replica.Save() && mission.Stage is MissionStage.Delivered or MissionStage.Detected &&
+            agent.AgentMission == 0 && !agent.Reserved && (mission.Report is null || mission.Report is { Confidence: < 1 }),
+            $"The agent returns and yields the same bounded outcome after reload. Stage {mission.Stage}");
+    }
+    private static void Independence(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        rules.StartingCitizens = 10;
+        var world = Simulation.New(rules, 2412, world: new WorldSettings(MapSize.Huge, 20, Reconnaissance: true,
+            LocalStores: true, Diplomacy: true));
+        var office = Place(world, 0, BuildingKind.CivicOffice);
+        var warehouse = Place(world, 0, BuildingKind.Warehouse);
+        var house = Place(world, 0, BuildingKind.House);
+        Point seat = world.State.Nations[0].Capital;
+        Point outpost = Enumerable.Range(0, 48).Select(i => seat + Point.Polar(i * 2.399963f, 54))
+            .First(point => world.Terrain.Walkable(point) && world.Terrain.Walkable(point + new Point(8, 0)) &&
+                world.Terrain.Walkable(point + new Point(-8, 0)));
+        office.Position = outpost;
+        house.Position = outpost + new Point(8, 0);
+        warehouse.Position = outpost + new Point(-8, 0);
+        house.HousingCapacity = 8;
+        var voters = world.State.Citizens.Values.Where(person => person.Nation == 0).TakeLast(5).ToArray();
+        var leader = voters[0];
+        int id = world.State.NextSettlementId++;
+        var town = new Settlement { Id = id, Name = "Frontier Commons", Nation = 0, Center = office.Position, AnchorBuilding = office.Id,
+            Residents = 5, Tier = SettlementTier.Town, Governor = new Office(leader.Id, leader.Name, 1, 0, 1, "Fixture governor"),
+            Movement = new RegionalMovement(leader.Id, leader.Name, 1, 1, 4, 5, MovementStage.Referendum),
+            Labour = new LabourDispute { Stage = LabourStage.Strike, Signers = voters.Select(worker => worker.Id).ToArray(),
+                AutonomyRequest = new AutonomyPetition(leader.Id, leader.Name, 1, .8f) } };
+        world.State.Settlements.Add(id, town);
+        foreach (var building in new[] { office, warehouse, house }) building.Settlement = id;
+        foreach (var person in voters) person.Home = house.Id;
+        warehouse.Inventory = new float[Nation.ResourceCount];
+        warehouse.Inventory[(int)Resource.Iron] = 11;
+        world.State.Nations[0].Stock[(int)Resource.Iron] += 11;
+        var baseline = world.Save();
+        var concession = Simulation.Load(rules, baseline);
+        Check(concession.GrantFoodCharter(0, id) is null && concession.State.Nations.Count == 20 &&
+            concession.State.Settlements[id].Movement?.Stage == MovementStage.Conceded &&
+            !concession.SetLocalPriority(0, id, LocalPriority.Defence), "The same dispute can end through a real local concession");
+
+        var separation = Simulation.Load(rules, baseline);
+        float gold = separation.State.Nations[0].Amount(Resource.Gold);
+        int people = separation.State.Citizens.Count;
+        Check(separation.RecogniseIndependence(0, id) is null && separation.State.Nations.Count == 21,
+            "A recognised referendum can found a 21st government");
+        var next = separation.State.Nations[20];
+        Check(next.OriginNation == 0 && next.Leader is not null && separation.State.Citizens.Count == people &&
+            separation.Population(20) == 5 && separation.State.Buildings[warehouse.Id].Nation == 20 &&
+            separation.LocalStock(separation.State.Buildings[warehouse.Id], Resource.Iron) == 11 &&
+            next.Amount(Resource.Iron) == 11 &&
+            Math.Abs(next.Amount(Resource.Gold) + separation.State.Nations[0].Amount(Resource.Gold) - gold) < .001f,
+            "The new state inherits real residents, property, inventory and its share of the treasury");
+        Check(separation.Standing(20).Status == NationStatus.Sovereign, "The completed civic seat serves as the successor's capital");
+        var saved = separation.Save();
+        var loaded = Simulation.Load(rules, saved);
+        Check(loaded.Save() == saved && loaded.State.Atlas[0].Nations.Length == 20 &&
+            loaded.State.Settlements[id].Movement?.Successor == 20, "Founder-era maps and IDs survive split reload");
+        Advance(separation, rules.TickRate * 5);
+        Advance(loaded, rules.TickRate * 5);
+        Check(separation.Save() == loaded.Save(), "A 21-nation campaign continues deterministically");
+        Check(loaded.PopulationSurvey(-1, PopulationMap.Present).Count() ==
+            loaded.State.Citizens.Values.Count(person => person.Health > 0) &&
+            loaded.PopulationSurvey(20, PopulationMap.Residents).Count() <= loaded.Population(20),
+            "The overlay counts each visible person once and never reveals foreign home assignments");
+
+        var contested = Simulation.Load(rules, baseline);
+        Check(contested.RejectIndependence(0, id), "A parent can refuse to recognise a referendum");
+        var disputed = contested.State.Settlements[id];
+        disputed.Loyalty = 23;
+        foreach (var resident in contested.State.Citizens.Values.Where(person => person.Nation == 0))
+        {
+            resident.Happiness = 20;
+            resident.Hunger = 67;
+        }
+        foreach (var voter in voters.Take(3))
+        {
+            var garrison = contested.State.Citizens[voter.Id];
+            garrison.Position = disputed.Center + Point.Polar(voter.Id, 5);
+            garrison.Unit = UnitKind.Infantry;
+            garrison.Health = rules.Units[UnitKind.Infantry].Health;
+        }
+        int decision = disputed.Movement!.ReviewDay;
+        contested.State.Tick = (long)((decision - 1) * rules.SecondsPerDay * rules.TickRate) - 1;
+        contested.State.LastDay = decision - 1;
+        contested.Advance();
+        Check(contested.State.Nations.Count == 21 && disputed.Movement.Stage == MovementStage.Seceded &&
+            contested.MayFight(0, 20), $"Refusal with sustained support and a committed garrison leads to a civil war. " +
+            $"Stage {disputed.Movement.Stage}, support {disputed.Movement.VotesFor}/{disputed.Movement.Electorate}, " +
+            $"loyalty {disputed.Loyalty:F1}, residents {disputed.Residents}, governor {disputed.Governor?.Citizen}.");
+    }
+    private static Simulation Fixture(Balance rules, WorldSettings world)
+    {
+        var profiles = rules.Nations.Defaults.ToArray();
+        profiles[0] = profiles[0] with { Doctrine = MilitaryDoctrine.Raider };
+        var game = Simulation.New(rules, 42, profiles, world);
+        foreach (var nation in game.State.Nations) nation.Computer = nation.Id == 0;
+        Arm(game, 0, 150);
+        return game;
+    }
+
+    private static void Arm(Simulation game, int nation, float experience)
+    {
+        foreach (var citizen in game.State.Citizens.Values.Where(person => person.Nation == nation))
+        {
+            citizen.Unit = UnitKind.Infantry;
+            citizen.Health = game.Rules.Units[UnitKind.Infantry].Health;
+            citizen.Happiness = 85;
+            citizen.Experience = experience;
+        }
+    }
+
+    private static Building Place(Simulation game, int nation, BuildingKind kind)
+    {
+        IEnumerable<Point> centres = kind == BuildingKind.IronMine
+            ? game.Terrain.Deposits.Where(node => node.Kind == DepositKind.Iron).Select(node => node.Position)
+            : [game.State.Nations[nation].Capital];
+        foreach (Point centre in centres)
+        for (int step = 0; step < 160; step++)
+        {
+            Point point = centre + Point.Polar(step * 2.399963f, MathF.Sqrt(step) * 1.6f);
+            if (!game.Place(nation, kind, point, out _)) continue;
+            var site = game.State.Buildings.Values.Last();
+            site.Progress = 1;
+            return site;
+        }
+        throw new InvalidOperationException($"No legal {kind} site for the fixture.");
+    }
+
+    private static void Sign(Simulation game, int buyer, int other, TreatyKind kind, int duration = 16, float tribute = 0)
+    {
+        var offer = game.ProposeTreaty(buyer, other, kind, duration, tribute).Offer;
+        Check(offer is not null && game.AnswerTreaty(other, offer.Id, true) is null, $"Sign {kind}");
+    }
+
+    private static void Advance(Simulation game, int ticks)
+    {
+        for (int i = 0; i < ticks; i++) game.Advance();
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}

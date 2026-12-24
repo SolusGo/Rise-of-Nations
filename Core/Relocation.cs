@@ -6,11 +6,13 @@ public sealed class ResidenceMove
     public int Destination { get; set; }
     public int BeganDay { get; set; }
     public string Reason { get; set; } = "";
+    public int? AdmittedNation { get; set; }
+    public bool UsesProvisions { get; set; }
 }
 
 public sealed partial class Simulation
 {
-    private int ReservedHousing(int id) => HasLocalInventories ? State.Citizens.Values.Count(c =>
+    private int ReservedHousing(int id) => HasLocalInventories || State.World.Seasons ? State.Citizens.Values.Count(c =>
         c.Health > 0 && c.Migration?.Destination == id) : 0;
 
     private Building? FindResidence(Citizen resident, Point prefer, int skip)
@@ -48,9 +50,17 @@ public sealed partial class Simulation
     private void ContinueRelocation(Citizen person)
     {
         var moving = person.Migration!;
-        if (!State.Buildings.TryGetValue(moving.Destination, out var home) || home.Nation != person.Nation ||
+        int origin = person.Nation;
+        if (moving.AdmittedNation is int receiving && (MayFight(origin, receiving) ||
+            !LiveTreaties(origin, receiving, TreatyKind.MilitaryAccess).Any(treaty => treaty.Proposer == origin)))
+        {
+            moving.AdmittedNation = null;
+            moving.Destination = moving.FormerHome;
+        }
+        if (!State.Buildings.TryGetValue(moving.Destination, out var home) || home.Nation != (moving.AdmittedNation ?? origin) ||
             home.Health <= 0 || Capacity(home) <= Residents(home.Id) || person.RouteFailures >= 3)
         {
+            moving.AdmittedNation = null;
             var replacement = FindResidence(person, person.Position, moving.Destination);
             if (replacement is null)
             {
@@ -70,13 +80,22 @@ public sealed partial class Simulation
             if (!Travel(person, at)) person.NextAction = Time + 2;
             return;
         }
+        if (moving.AdmittedNation.HasValue) person.Nation = home.Nation;
         person.Home = home.Id;
         person.Migration = null;
         person.Activity = Activity.Resting;
         person.RestedDay = Day;
         _residents[home.Id] = Residents(home.Id) + 1;
+        if (moving.UsesProvisions && person.Rations > 0)
+        {
+            person.Cargo = person.Rations;
+            person.CargoKind = Resource.Food;
+            person.CargoAlreadyCounted = true;
+            person.Rations = 0;
+        }
         Record(HistoricalEventKind.Relocation, person.Nation, person.Id, person.PersonalName, person.Position,
-            moving.Reason, home.Id, moving.FormerHome);
+            moving.Reason, home.Id, moving.FormerHome,
+            witnesses: person.Nation != origin ? [origin, person.Nation] : null);
         if (moving.Reason == "Overcrowding")
             Tell(person.Nation, $"{person.PersonalName} found a new home after overcrowding.");
     }

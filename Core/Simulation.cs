@@ -4,8 +4,9 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public const int SaveVersion = 22;
+    public const int SaveVersion = 23;
     public Balance Rules { get; }
+    public SimulationProfile? ProfileTicks { get; set; }
     public Terrain Terrain { get; }
     public Navigation Navigation { get; }
     public GameState State { get; }
@@ -20,10 +21,10 @@ public sealed partial class Simulation
     private readonly SpatialIndex<Citizen> _people = new(12);
     private readonly Dictionary<int, int> _assigned = [];
     private readonly Dictionary<int, int> _residents = [];
-    private readonly float[] _storage;
-    private readonly float[] _foodStorage;
-    private readonly int[] _beds;
-    private readonly NationPolicy[] _policies;
+    private float[] _storage;
+    private float[] _foodStorage;
+    private int[] _beds;
+    private NationPolicy[] _policies;
     private readonly Territory _territory;
     public Territory Borders => _territory;
 
@@ -132,8 +133,10 @@ public sealed partial class Simulation
     {
         var state = JsonSerializer.Deserialize<GameState>(data, Balance.Json);
         if (state is null || state.Version is < 1 or > SaveVersion || state.World is null || state.World.Problem is not null ||
-            state.Nations.Count != state.World.Nations ||
-            state.Nations.Where((nation, i) => nation.Id != i).Any())
+            state.Nations.Count < state.World.Nations || state.Nations.Count > 254 ||
+            state.Nations.Where((nation, i) => nation.Id != i ||
+                (i < state.World.Nations ? nation.OriginNation is not null :
+                    nation.OriginNation is null || nation.OriginNation < 0 || nation.OriginNation >= i)).Any())
             throw new InvalidDataException("This save version is unsupported.");
         foreach (var nation in state.Nations)
         {
@@ -193,6 +196,11 @@ public sealed partial class Simulation
         if (state.Version < 18) ExpandMaterialLedgers(state);
         state.Version = SaveVersion;
         var simulation = new Simulation(rules, state);
+        foreach (var person in state.Citizens.Values.Where(person => person.BirthNation is null))
+        {
+            person.BirthNation = person.Nation;
+            person.Culture = simulation.FoundingCulture(person.Nation);
+        }
         if (migrateLeaders) simulation.ReviewLeadership();
         if (addCapitals) simulation.EstablishCapitals(record: false);
         if (migrateInventory) simulation.SeedInventories(existingConstruction: true);
@@ -207,6 +215,7 @@ public sealed partial class Simulation
 
     public void Advance()
     {
+        long profile = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         State.Tick++;
         bool second = Tick % Rules.TickRate == 0;
         if (second)
@@ -214,20 +223,32 @@ public sealed partial class Simulation
             RefreshAssignments();
             AssignJobsAndHomes();
             foreach (var field in State.Buildings.Values.Where(b => Rules.Buildings[b.Kind].Crops > 0 && b.Complete && b.Health > 0))
-                field.CropStock = Math.Min(Rules.Buildings[BuildingKind.Farm].Crops, field.CropStock + Rules.CropRegrowth);
+                field.CropStock = Math.Min(Rules.Buildings[BuildingKind.Farm].Crops, field.CropStock + Rules.CropRegrowth *
+                    CropWeather(field.Position) * NearbyMonument(field.Nation, field.Position, BuildingKind.TerracedReservoir, 1.18f));
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Workforce, profile);
         }
 
         if (Day > State.LastDay)
         {
+            ReviewWeather();
             ReviewIndustrialAir();
             NewDay();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.DailyEconomy, profile);
             ReviewSettlements();
             ReviewOccupations();
+            ReviewDisplacedSeats();
             ReviewLabourDisputes();
+            ReviewRegionalMovements();
+            ReviewCommunities();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.LocalPolitics, profile);
             ReviewTreaties();
+            ReviewOrganisations();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Treaties, profile);
             ReviewCouncil();
             ReviewVictory();
+            ReviewCampaignViability();
             if ((Day - 1) % AtlasIntervalDays == 0) ArchiveAtlas();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.DailyHistory, profile);
         }
 
         bool combat = Tick % Math.Max(1, Rules.TickRate / 2) == 0;
@@ -235,10 +256,13 @@ public sealed partial class Simulation
         {
             RefreshPeople();
             Survey();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Visibility, profile);
             ResolveCombat();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Combat, profile);
         }
         AdvanceMovement();
         AdvanceVessels(combat);
+        if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Movement, profile);
         foreach (var citizen in State.Citizens.Values)
         {
             if (citizen.Health <= 0 || citizen.Embarked != 0)
@@ -247,28 +271,34 @@ public sealed partial class Simulation
             if (citizen.Unit is null && !citizen.Reserved && citizen.Id % batch == Tick % batch)
                 Civilian(citizen, Step * batch);
         }
+        if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.CivilianWork, profile);
 
         if (second)
         {
+            ResolveMonumentRaces();
             RemoveCasualties();
             CloseBattles();
             AdvanceTraining();
             ResupplyAtDepots();
             AdvanceResearch();
             AdvanceShipyards();
+            AdvanceIntelligenceMissions();
             AdvanceFactories();
             StaffMarkets();
             DispatchTrains();
             ReviewLeadership();
             ReviewCompanies();
             PruneControlGroups();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Services, profile);
         }
         if (Tick % (Rules.TickRate * 4) == 0)
         {
             Borders.Update();
             DevelopNations();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Strategy, profile);
         }
         AdvanceTrains();
+        ProfileTicks?.Record(TickStage.Rail, profile);
     }
 
     public float Storage(int nation, Resource resource) => resource == Resource.Gold ? float.PositiveInfinity :
@@ -332,6 +362,8 @@ public sealed partial class Simulation
         {
             Id = id, Nation = nation, Name = $"{given[RandomInt(id, given.Length)]} {surname} {id}",
             Family = surname, Parent = parent?.Id ?? 0, Household = parent?.Household ?? id,
+            BirthNation = nation, Culture = parent?.Culture ?? FoundingCulture(nation),
+            Belief = parent?.Belief ?? ((id % 3) == 0 ? Belief.Unaffiliated : (Belief)(1 + RandomInt(id + 413125, 3))),
             MaturesOn = age == 0 ? Day + Rules.ChildhoodDays : 0,
             Position = p, Destination = p, OrderPoint = p, Age = age, Wealth = (id % 9) * 0.6f,
             NextAction = Time + id % 7 * 0.23f

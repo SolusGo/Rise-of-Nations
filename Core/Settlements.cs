@@ -27,6 +27,8 @@ public sealed class Settlement
     public Point Center { get; set; }
     public int AnchorBuilding { get; set; }
     public bool Capital { get; set; }
+    public int FoodCharterDay { get; set; }
+    public RegionalMovement? Movement { get; set; }
     public int FoundedDay { get; set; }
     public int? AbandonedDay { get; set; }
     public int Residents { get; set; }

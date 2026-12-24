@@ -20,6 +20,8 @@ internal sealed class UnitView
     private sealed class Batch(Node3D root, Mesh mesh)
     {
         private readonly MultiMesh _mesh = Create(root, mesh);
+        private const int Stride = 16;
+        private float[] _buffer = [];
         private int _used;
 
         private static MultiMesh Create(Node3D root, Mesh mesh)
@@ -32,22 +34,47 @@ internal sealed class UnitView
             return instances;
         }
 
-        public void Begin(int capacity)
-        {
-            _used = 0;
-            if (_mesh.InstanceCount < capacity) _mesh.InstanceCount = Math.Max(16, capacity * 3 / 2);
-        }
+        public void Begin() => _used = 0;
 
         public void Put(Transform3D pose, Color color)
         {
-            _mesh.SetInstanceTransform(_used, pose);
-            _mesh.SetInstanceColor(_used++, color.SrgbToLinear());
+            int offset = _used++ * Stride;
+            if (offset == _buffer.Length) Array.Resize(ref _buffer, Math.Max(16 * Stride, _buffer.Length * 2));
+            Basis basis = pose.Basis;
+            Vector3 origin = pose.Origin;
+            _buffer[offset] = basis.X.X;
+            _buffer[offset + 1] = basis.Y.X;
+            _buffer[offset + 2] = basis.Z.X;
+            _buffer[offset + 3] = origin.X;
+            _buffer[offset + 4] = basis.X.Y;
+            _buffer[offset + 5] = basis.Y.Y;
+            _buffer[offset + 6] = basis.Z.Y;
+            _buffer[offset + 7] = origin.Y;
+            _buffer[offset + 8] = basis.X.Z;
+            _buffer[offset + 9] = basis.Y.Z;
+            _buffer[offset + 10] = basis.Z.Z;
+            _buffer[offset + 11] = origin.Z;
+            Color tint = color.SrgbToLinear();
+            _buffer[offset + 12] = tint.R;
+            _buffer[offset + 13] = tint.G;
+            _buffer[offset + 14] = tint.B;
+            _buffer[offset + 15] = tint.A;
         }
 
-        public void End() => _mesh.VisibleInstanceCount = _used;
+        public void End()
+        {
+            if (_used > 0)
+            {
+                if (_mesh.InstanceCount != _buffer.Length / Stride) _mesh.InstanceCount = _buffer.Length / Stride;
+                _mesh.Buffer = _buffer;
+            }
+            _mesh.VisibleInstanceCount = _used;
+        }
     }
 
-    private readonly MultiMesh[] _standards;
+    private readonly List<MultiMesh> _standards = [];
+    private readonly List<Citizen> _drawnCitizens = [];
+    private readonly Node3D _root;
 
     private readonly Dictionary<int, Motion> _motion = [];
     private readonly Simulation _sim;
@@ -65,7 +92,7 @@ internal sealed class UnitView
         _sim = sim;
         _land = land;
         _nations = nations;
-        _standards = new MultiMesh[sim.State.Nations.Count];
+        _root = root;
         _body = new(root, UnitModels.Tunic()); _head = new(root, UnitModels.Head()); _cap = new(root, UnitModels.Cap());
         _helmet = new(root, UnitModels.Helmet()); _hood = new(root, UnitModels.Hood()); _vest = new(root, UnitModels.Vest());
         _belt = new(root, UnitModels.Belt()); _apron = new(root, UnitModels.Apron()); _cloak = new(root, UnitModels.Cloak());
@@ -79,12 +106,16 @@ internal sealed class UnitView
         _timber = new(root, UnitModels.Timber()); _basket = new(root, UnitModels.Basket());
         _single = [_body, _head, _cap, _helmet, _hood, _vest, _belt, _apron, _cloak, _shield, _sword, _knife, _bow, _quiver,
             _axe, _pick, _hammer, _sickle, _bundle, _timber, _basket];
-        for (int i = 0; i < _standards.Length; i++)
+    }
+
+    private void EnsureStandards()
+    {
+        while (_standards.Count < _sim.State.Nations.Count)
         {
             var mesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = ClothFlags.Mesh };
-            _standards[i] = mesh;
-            root.AddChild(new MultiMeshInstance3D { Multimesh = mesh, MaterialOverride = ClothFlags.Material(nations.Flag(i)),
+            _root.AddChild(new MultiMeshInstance3D { Multimesh = mesh, MaterialOverride = ClothFlags.Material(_nations.Flag(_standards.Count)),
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            _standards.Add(mesh);
         }
     }
 
@@ -112,31 +143,41 @@ internal sealed class UnitView
             _motion.Remove(id);
     }
 
-    public void Render(float dt, int speed)
+    public void Render(float dt, int speed, StrategyCamera camera)
     {
-        int count = _sim.State.Citizens.Count;
-        foreach (var batch in _single) batch.Begin(count);
-        _limb.Begin(count * 10);
-        _hand.Begin(count * 2);
-        _boot.Begin(count * 2);
-        Span<int> standards = stackalloc int[_standards.Length];
-        foreach (var bearer in _sim.State.Citizens.Values.Where(c => c.Unit == UnitKind.FlagBearer))
-            standards[bearer.Nation]++;
-        for (int i = 0; i < _standards.Length; i++)
+        EnsureStandards();
+        var viewport = camera.GetViewport().GetVisibleRect().Size;
+        float reach = camera.Size * Math.Max(1.4f, viewport.X / Math.Max(1, viewport.Y)) + 16;
+        float reachSquared = reach * reach;
+        _drawnCitizens.Clear();
+        foreach (var citizen in _sim.State.Citizens.Values)
+        {
+            if (citizen.Embarked == 0 && (citizen.Position - camera.FocusPoint).LengthSquared <= reachSquared &&
+                _sim.CanSeeCitizen(_sim.ObservationNation, citizen))
+                _drawnCitizens.Add(citizen);
+            else _motion.Remove(citizen.Id);
+        }
+        foreach (var batch in _single) batch.Begin();
+        _limb.Begin();
+        _hand.Begin();
+        _boot.Begin();
+        Span<int> standards = stackalloc int[_standards.Count];
+        foreach (var bearer in _drawnCitizens)
+            if (bearer.Unit == UnitKind.FlagBearer) standards[bearer.Nation]++;
+        for (int i = 0; i < _standards.Count; i++)
         {
             if (_standards[i].InstanceCount < standards[i])
                 _standards[i].InstanceCount = Math.Max(12, standards[i] * 2);
             standards[i] = 0;
         }
         if (speed > 0) _time += dt * (1 + (speed - 1) * 0.35f);
-        foreach (var citizen in _sim.State.Citizens.Values)
+        foreach (var citizen in _drawnCitizens)
         {
-            if (citizen.Embarked != 0 || !_sim.CanSeeCitizen(_sim.ObservationNation, citizen)) continue;
             Figure(citizen, dt, speed);
             if (citizen.Unit == UnitKind.FlagBearer)
                 DrawStandard(citizen, standards[citizen.Nation]++);
         }
-        for (int i = 0; i < _standards.Length; i++)
+        for (int i = 0; i < _standards.Count; i++)
             _standards[i].VisibleInstanceCount = standards[i];
         foreach (var batch in _single) batch.End();
         _limb.End();

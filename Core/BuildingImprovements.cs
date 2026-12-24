@@ -110,12 +110,17 @@ public sealed partial class Simulation
     {
         foreach (var site in State.Buildings.Values)
         {
-            if (site.Nation != nation.Id || !site.Complete || site.Health <= 0 ||
-                LevelOf(site) is not { Maintenance: > 0 } tier) continue;
-            if (nation.Amount(Resource.Gold) >= tier.Maintenance)
-                nation.Spend(Resource.Gold, tier.Maintenance);
+            if (site.Nation != nation.Id || !site.Complete || site.Health <= 0) continue;
+            bool monument = IsMonument(site.Kind);
+            float upkeep = monument ? 2.5f : LevelOf(site)?.Maintenance ?? 0;
+            if (upkeep <= 0) continue;
+            if (nation.Amount(Resource.Gold) >= upkeep)
+            {
+                nation.Spend(Resource.Gold, upkeep);
+                if (monument) site.MonumentPaidDay = Day;
+            }
             else if (site.Health > MaxStructureHealth(site) * .5f)
-                site.Health = Math.Max(MaxStructureHealth(site) * .5f, site.Health - tier.Maintenance * 2);
+                site.Health = Math.Max(MaxStructureHealth(site) * .5f, site.Health - upkeep * 2);
         }
     }
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0
+
+- Added a shared strategic planner for fogged and open maps. AI nations assign home reserves, choose targets from permitted observations, and reconsider operations when supplies or morale fall. The campaign overview shows the observer's strategic plans.
+- Added a diplomatic mine dispute with a deadline, national-stockpile iron deliveries, coalition checks, war exhaustion and one-time reparations. The Frontier scenario offers a playable starting dispute.
+- Added negotiated local food charters and peaceful recognition of regional referendum results. Existing maps retain founder-era identities, and a twenty-nation opening can gain a twenty-first state.
+- Added resident and present population overlays, dated standings, revised charts and CSV/JSON statistics. Standings are separate from victory conditions.
+- Added optional seasons and natural hazards, domestic currencies, grain purchases and household communities. Embassies support travelling intelligence agents and licensed relocation. Diplomatic leagues and the congress can vote on aid, admission, trade restrictions and treaty proposals.
+- Added two world wonders and two national monuments with build costs, staffing, upkeep and functional effects.
+- Moved the railways shortcut to remappable **C**. **Q/E** rotate the camera, and text fields and panels suppress world input.
+- Reduced movement query allocations. Added optional stage and route profiling, population ranges, all-tick timing and headless throughput to the campaign runner. Campaigns use save schema 23.
+
 ## 0.10.6
 
 - Added 24 government types and 48 exclusive traits. Competitive options include Esport Organization, Football Club, Motorsport Team, and Boxing Gym. New business options include Restaurant, Car Brand, Clothing Store, Banking House, Railway Company, Shipwright Guild, Mining Syndicate, and Architects' Guild.

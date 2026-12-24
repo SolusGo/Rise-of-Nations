@@ -49,7 +49,7 @@ public sealed partial class Simulation
             var trade = store.Retail!;
             trade.Customers++;
             float amount = household.Count() * .20f;
-            float price = amount * trade.TextilePrice;
+            float price = amount * trade.TextilePrice * (HasMonetaryEconomy ? faction.Money.PricePressure : 1);
             if (buyers.Sum(c => c.Wealth) < price || FactoryStock(store, Resource.Textiles) < amount ||
                 TravelRoute(home, BuildingEntrance(store), faction.Id).Count == 0) continue;
             float remaining = price;

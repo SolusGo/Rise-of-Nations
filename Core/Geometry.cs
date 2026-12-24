@@ -76,4 +76,16 @@ public sealed class SpatialIndex<T>(float bucketSize)
                 foreach (var entry in entries)
                     yield return entry;
     }
+
+    public bool AnyOver<TState>(Point a, Point b, TState state, Func<T, TState, bool> matches)
+    {
+        var (x0, y0) = Cell(new Point(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y)));
+        var (x1, y1) = Cell(new Point(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)));
+        for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++)
+            if (_buckets.TryGetValue((x, y), out var entries))
+                for (int i = 0; i < entries.Count; i++)
+                    if (matches(entries[i], state)) return true;
+        return false;
+    }
 }

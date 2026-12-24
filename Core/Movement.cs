@@ -7,6 +7,7 @@ public sealed partial class Simulation
     private readonly SpatialIndex<Citizen> _traffic = new(3);
     private readonly List<Citizen> _movers = [];
     private const float BodySpacing = .45f;
+    private float _trafficSearchRadius;
 
     public int PendingReplans { get; private set; }
     public long FailedRoutes { get; private set; }
@@ -15,6 +16,9 @@ public sealed partial class Simulation
     {
         _traffic.Clear();
         _movers.Clear();
+        float maximumSpeed = Math.Max(Rules.WalkingSpeed, Rules.Units.Values.Max(rule => rule.Speed));
+        // The index contains start-of-tick positions. Include any step a neighbour may already have taken.
+        _trafficSearchRadius = Math.Min(2.8f, BodySpacing + maximumSpeed * Paving.Speed * Step + .02f);
         foreach (var person in State.Citizens.Values)
         {
             if (person.Health <= 0 || person.Embarked != 0) continue;
@@ -137,15 +141,13 @@ public sealed partial class Simulation
 
     private bool RoomToStep(Citizen traveler, Point next)
     {
-        foreach (var other in _traffic.Around(next, 2.8f))
+        var extent = new Point(_trafficSearchRadius, _trafficSearchRadius);
+        return !_traffic.AnyOver(next - extent, next + extent, (Traveler: traveler, Next: next), static (other, step) =>
         {
-            if (other.Id == traveler.Id || other.Nation != traveler.Nation || other.Health <= 0)
-                continue;
-            float gap = (other.Position - next).LengthSquared;
-            if (gap < BodySpacing * BodySpacing && gap <= (other.Position - traveler.Position).LengthSquared + .0001f)
-                return false;
-        }
-        return true;
+            if (other.Id == step.Traveler.Id || other.Nation != step.Traveler.Nation || other.Health <= 0) return false;
+            float gap = (other.Position - step.Next).LengthSquared;
+            return gap < BodySpacing * BodySpacing && gap <= (other.Position - step.Traveler.Position).LengthSquared + .0001f;
+        });
     }
 
     private void BypassTraffic(Citizen traveler, Point direction, RouteObstacles obstacle)

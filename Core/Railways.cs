@@ -87,6 +87,7 @@ public sealed partial class Simulation
     public bool ToggleRail(int nation, int id)
     {
         if (!State.Railways.TryGetValue(id, out var line) || line.Nation != nation) return false;
+        if (!RailStation(nation, line.From) || !RailStation(nation, line.To)) return false;
         line.Closed = !line.Closed;
         return true;
     }
@@ -144,20 +145,19 @@ public sealed partial class Simulation
         foreach (var train in State.Trains.Values.Where(t => !t.Moving).OrderBy(t => t.ReadySince).ThenBy(t => t.Id))
         {
             var line = State.Railways[train.Line];
-            if (!RailStation(line.Nation, line.From) || !RailStation(line.Nation, line.To)) { train.Status = "Station unavailable"; continue; }
+            if (!RailStation(line.Nation, line.From) || !RailStation(line.Nation, line.To))
+            {
+                if (line.Closed && train.Load > 0 && State.Buildings.TryGetValue(train.Returning ? line.To : line.From, out var platform) &&
+                    RailStation(platform.Nation, platform.Id) && OnDuty(platform))
+                    DischargeTrain(train, platform);
+                train.Status = train.Load > 0 ? "Route suspended · cargo held at platform" : "Station unavailable";
+                continue;
+            }
             var station = State.Buildings[train.Returning ? line.To : line.From];
             if (!OnDuty(station)) { train.Status = "Waiting for station staff"; continue; }
             if (train.Returning && train.Load > 0)
             {
-                float delivered = Math.Clamp(train.Load, 0, Math.Max(0, DepotCapacity(station, train.Material) - LocalStock(station, train.Material)));
-                if (delivered > 0)
-                {
-                    station.Inventory ??= new float[Nation.ResourceCount];
-                    station.Inventory[(int)train.Material] += delivered;
-                    State.Nations[line.Nation].Stock[(int)train.Material] += delivered;
-                    train.Load -= delivered;
-                    train.Delivered += delivered;
-                }
+                DischargeTrain(train, station);
                 if (train.Load > 0) { train.Status = "Destination stock is full"; continue; }
             }
             if (line.Closed || line.Health < 20) { train.Status = line.Closed ? "Track closed" : "Track needs repair"; continue; }
@@ -180,6 +180,17 @@ public sealed partial class Simulation
             train.Status = "Under way";
             occupied.Add(line);
         }
+    }
+
+    private void DischargeTrain(FreightTrain train, Building station)
+    {
+        float delivered = Math.Min(train.Load, Math.Max(0, DepotCapacity(station, train.Material) - LocalStock(station, train.Material)));
+        if (delivered <= 0) return;
+        station.Inventory ??= new float[Nation.ResourceCount];
+        station.Inventory[(int)train.Material] += delivered;
+        State.Nations[station.Nation].Stock[(int)train.Material] += delivered;
+        train.Load -= delivered;
+        train.Delivered += delivered;
     }
 
     private void AdvanceTrains()

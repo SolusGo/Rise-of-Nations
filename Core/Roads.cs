@@ -85,6 +85,17 @@ public sealed partial class Simulation
 
     public List<Point> TravelRoute(Point from, Point to, int nation = 0)
     {
+        var route = FindTravelRoute(from, to, nation);
+        if (ProfileTicks is not null)
+        {
+            ProfileTicks.RouteRequests++;
+            if (route.Count == 0) ProfileTicks.RouteFailures++;
+        }
+        return route;
+    }
+
+    private List<Point> FindTravelRoute(Point from, Point to, int nation)
+    {
         var obstacles = TravelBarrier(nation);
         var route = Navigation.Route(from, to, Paving, obstacles);
         if (route.Count == 1 || !obstacles.HasRamparts || obstacles.Blocks(to))

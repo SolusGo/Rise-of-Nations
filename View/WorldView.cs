@@ -7,6 +7,7 @@ internal sealed class WorldView
 {
     private readonly Simulation _sim;
     private readonly Node3D _root;
+    private readonly StrategyCamera _camera;
     private readonly RoadView _roads;
     private readonly SettlementOverlays _overlays;
     private readonly Dictionary<int, SiteModel> _sites = [];
@@ -26,21 +27,25 @@ internal sealed class WorldView
     private long _seenTick = -1;
     private int _siteCount = -1;
     private int _observer = -2;
+    private int _siteRevision = -1;
     private long _lastLights = -1;
     internal Landscape Land { get; }
     internal NationVisuals Nations { get; }
+    internal PopulationDensityView Density { get; }
 
     private sealed record SiteModel(Node3D Root, Node3D Structure, Node3D Stakes, Node3D Foundation, Node3D Frame, Node3D Scaffolding,
-        Node3D Damage, BuildingKind Kind, int Level);
+        Node3D Damage, BuildingKind Kind, int Level, int Nation);
     private readonly record struct Shot(CombatStrike Strike, float Start);
 
-    public WorldView(Node3D root, Simulation sim)
+    public WorldView(Node3D root, Simulation sim, StrategyCamera camera)
     {
         _root = root;
+        _camera = camera;
         _sim = sim;
         Nations = new NationVisuals(sim.State.Nations);
         Land = new Landscape(root, sim, Nations);
         Land.Create();
+        Density = new PopulationDensityView(root, sim);
         _roads = new RoadView(root, Land, sim);
         _overlays = new SettlementOverlays(root, Land, sim);
         _units = new UnitView(root, sim, Land, Nations);
@@ -64,17 +69,19 @@ internal sealed class WorldView
         BuildingKind? kind, bool valid, GatherSource? hover, HousingZone? housing = null, IReadOnlyList<Point>? line = null,
         Point? anchor = null, Point? gap = null, bool constantDaylight = false, bool reducedEffects = false)
     {
-        if (_seenTick != _sim.Tick || _siteCount != _sim.State.Buildings.Count || _observer != _sim.ObservationNation)
+        if (_seenTick != _sim.Tick || _siteCount != _sim.State.Buildings.Count || _observer != _sim.ObservationNation ||
+            _siteRevision != _sim.State.RoadRevision)
         {
             _observer = _sim.ObservationNation;
             _seenTick = _sim.Tick;
             _siteCount = _sim.State.Buildings.Count;
+            _siteRevision = _sim.State.RoadRevision;
             RenderSites();
         }
         if (speed > 0) _animation += dt;
         Land.UpdateLight(constantDaylight);
         RenderWindows();
-        _units.Render(dt, speed);
+        _units.Render(dt, speed, _camera);
         _overlays.Housing(housing ?? _sim.State.Nations[0].HousingArea);
         Land.ShowBorders(political);
         _settlements.Update();
@@ -101,7 +108,8 @@ internal sealed class WorldView
         {
             if (site.Kind == BuildingKind.Road)
                 continue;
-            if (_sites.TryGetValue(site.Id, out var previous) && (previous.Kind != site.Kind || previous.Level != site.Level))
+            if (_sites.TryGetValue(site.Id, out var previous) &&
+                (previous.Kind != site.Kind || previous.Level != site.Level || previous.Nation != site.Nation))
             {
                 previous.Root.QueueFree();
                 _sites.Remove(site.Id);
@@ -224,7 +232,7 @@ internal sealed class WorldView
                 Art.Box(damage, new Vector3(.38f + i * .14f, .17f, .35f),
                     new Vector3((i - 1) * .66f, .14f, extent.Y + .21f), Art.Stone.Darkened(.28f), i * .43f);
         }
-        return new SiteModel(root, structure, stakes, foundation, frame, scaffold, damage, site.Kind, site.Level);
+        return new SiteModel(root, structure, stakes, foundation, frame, scaffold, damage, site.Kind, site.Level, site.Nation);
     }
 
     private void AddPier(Node3D structure, Vector3 origin, Point shore, Point berth)
