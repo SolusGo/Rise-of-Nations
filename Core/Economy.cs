@@ -152,6 +152,7 @@ public sealed partial class Simulation
         site.CropStock = Rules.Buildings[site.Kind].Crops;
         if (!IsRouteSegment(site.Kind))
             Record(HistoricalEventKind.StructureCompleted, site.Nation, site.Id, rule.Name, site.Position, "Construction", worker.Id);
+        if (site.FoundingPort) EstablishCoastalTown(site);
         if (ChangesTravel(site)) State.RoadRevision++;
         ClearCompletedFootprint(site);
         _assigned.Remove(site.Id);

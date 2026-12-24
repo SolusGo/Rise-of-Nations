@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.2
+
+- Added Continent and Archipelago settings. Existing saves keep the classic terrain generator.
+- Cargo ships can carry settlers and dock supplies to an independent coast. The same passengers build a port and found a settlement.
+- Crewed enemy warships can blockade nearby loading, unloading and landings until the ships depart or the war ends.
+- Archipelago AI can build coastal docks, launch scout vessels and send them on exploration voyages.
+
 ## 0.10.1
 
 - Companies form single file through friendly gates and spread back into formation beyond the passage.

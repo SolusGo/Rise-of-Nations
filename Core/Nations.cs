@@ -19,6 +19,7 @@ public sealed partial class Simulation
             MaintainLocalWorks(nation, buildings, people);
             PlanResearch(nation);
             PlanIndustrialFreight(nation, buildings, people);
+            PlanNavalActivity(nation, buildings, people.Length);
 
             var focusPolicy = Policy(nation.Id).Government.Focus;
             var priority = new List<BuildingKind>();

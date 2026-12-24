@@ -2,7 +2,10 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public string? PlacementProblem(int nation, BuildingKind kind, Point p, bool checkFunds = true)
+    public string? PlacementProblem(int nation, BuildingKind kind, Point p, bool checkFunds = true) =>
+        PlacementProblem(nation, kind, p, checkFunds, overseas: false);
+
+    private string? PlacementProblem(int nation, BuildingKind kind, Point p, bool checkFunds, bool overseas)
     {
         var replacing = kind == BuildingKind.Gate ? WallAt(nation, p) : null;
         if (replacing is not null) p = replacing.Position;
@@ -33,7 +36,7 @@ public sealed partial class Simulation
             b.Health > 0 && b.Kind != BuildingKind.Road &&
             b.Position.DistanceTo(p) < MathF.Max(26, Rules.Buildings[b.Kind].Influence + 15))
             .MinBy(b => b.Position.DistanceTo(p));
-        if (foothold is null)
+        if (foothold is null && !overseas)
             return "Build closer to a completed settlement";
         if (kind is BuildingKind.Farm or BuildingKind.Pasture && Terrain.Fertility(p) < 0.31f)
             return "Farms require fertile ground";

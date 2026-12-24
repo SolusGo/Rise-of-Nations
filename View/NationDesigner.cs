@@ -27,14 +27,14 @@ internal sealed class NationDesigner
     private NationPreset? _pendingDelete;
     private int _seat;
     private bool _updating;
-    private readonly OptionButton _mapSize, _victory;
+    private readonly OptionButton _mapSize, _victory, _geography;
     private readonly SpinBox _nationCount, _endurance;
     private readonly CheckButton _spectator, _stores, _fog, _diplomacy;
     private readonly Button _start;
     private int SeatCount => (int)_nationCount.Value;
     private WorldSettings World => new((MapSize)_mapSize.Selected, SeatCount, Reconnaissance: _fog.ButtonPressed,
         LocalStores: _stores.ButtonPressed, Diplomacy: _diplomacy.ButtonPressed, Spectator: _spectator.ButtonPressed,
-        Victory: (VictoryMode)_victory.Selected, EnduranceDay: (int)_endurance.Value);
+        Victory: (VictoryMode)_victory.Selected, EnduranceDay: (int)_endurance.Value, Geography: (Geography)_geography.Selected);
     internal LineEdit Seed { get; }
     private NationProfile Draft => _drafts[_seat];
     private static readonly Government[] Governments = Enum.GetValues<Government>();
@@ -81,6 +81,9 @@ internal sealed class NationDesigner
         configuration.AddChild(_endurance);
         var limits = Ui.Text(configuration, "", 13, Ui.Muted);
         var simulationOptions = Ui.Row(body, 12);
+        Ui.Text(simulationOptions, "Geography", 14, Ui.Muted);
+        _geography = Picker(simulationOptions, ["Classic island", "Continent", "Archipelago"]);
+        _geography.Select(0);
         _fog = new CheckButton { Text = "Fog of war", TooltipText = "Scout to discover terrain, contacts and landmarks" };
         _stores = new CheckButton { Text = "Local inventories", TooltipText = "Goods stay in their depots. Enables railway freight" };
         _diplomacy = new CheckButton { Text = "Diplomacy", TooltipText = "Nations can negotiate treaties and begin at peace" };
@@ -232,6 +235,7 @@ internal sealed class NationDesigner
             UpdateConfiguration();
         };
         _diplomacy.Toggled += _ => UpdateConfiguration();
+        _geography.ItemSelected += _ => UpdateConfiguration();
         _endurance.ValueChanged += _ => UpdateConfiguration();
 
         _files = new FileDialog

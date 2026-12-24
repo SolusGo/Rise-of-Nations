@@ -76,8 +76,7 @@ public sealed partial class Simulation
 
     public bool Sail(int nation, int id, Point target)
     {
-        if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 ||
-            !ship.Crew.Any(id => State.Citizens.TryGetValue(id, out var sailor) && sailor.Health > 0)) return false;
+        if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 || !HasCrew(ship)) return false;
         var path = Water.Route(ship.Position, target);
         if (path.Count == 0) return false;
         ship.Path = path;
@@ -88,7 +87,14 @@ public sealed partial class Simulation
     private Building? Docked(Vessel vessel, int port) =>
         State.Buildings.TryGetValue(port, out var landing) && landing.Nation == vessel.Nation && IsPort(landing.Kind) &&
         landing.Complete && landing.Health > 0 && !vessel.Moving && Berth(landing.Position) is Point water &&
-        vessel.Position.DistanceTo(water) <= 3.8f ? landing : null;
+        vessel.Position.DistanceTo(water) <= 3.8f && !NavalBlockade(vessel.Nation, water) ? landing : null;
+
+    public bool NavalBlockade(int nation, Point at) => State.Vessels.Values.Any(enemy => enemy.Health > 0 && HasCrew(enemy) &&
+        MayFight(nation, enemy.Nation) && Rules.Vessels[enemy.Kind] is { Damage: > 0 } hull &&
+        enemy.Position.DistanceTo(at) <= hull.Range && Water.Clear(enemy.Position, at));
+
+    private bool HasCrew(Vessel ship) => ship.Crew.Any(id => State.Citizens.TryGetValue(id, out var sailor) &&
+        sailor.Health > 0 && sailor.Nation == ship.Nation && sailor.Embarked == ship.Id);
 
     public int Embark(int nation, int id, int port, IEnumerable<int> passengers)
     {
@@ -220,6 +226,13 @@ public sealed partial class Simulation
         {
             if (vessel.Health <= 0) continue;
             var rule = Rules.Vessels[vessel.Kind];
+            if (!HasCrew(vessel))
+            {
+                vessel.Path.Clear();
+                vessel.Waypoint = 0;
+                continue;
+            }
+            bool underWay = vessel.Moving;
             float budget = Step * rule.Speed;
             while (budget > .0001f && vessel.Moving)
             {
@@ -237,6 +250,8 @@ public sealed partial class Simulation
                     break;
                 }
             }
+            if (underWay && !vessel.Moving)
+                Record(HistoricalEventKind.Voyage, vessel.Nation, vessel.Id, rule.Name, vessel.Position, "Voyage completed");
             if (!combat || rule.Damage <= 0) continue;
             var enemy = State.Vessels.Values.FirstOrDefault(other => MayFight(vessel.Nation, other.Nation) && other.Health > 0 &&
                 vessel.Position.DistanceTo(other.Position) <= rule.Range && Water.Clear(vessel.Position, other.Position));

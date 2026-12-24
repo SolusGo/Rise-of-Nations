@@ -9,7 +9,7 @@ internal static class CampaignRunner
     {
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
         string[] parameters = ["seed", "size", "nations", "days", "controllers", "output", "checkpoint", "checkpoint-every", "resume",
-            "stress-citizens", "victory", "endurance-day"];
+            "stress-citizens", "victory", "endurance-day", "geography"];
         for (int i = 0; i < args.Length; i++)
         {
             string key = args[i].TrimStart('-');
@@ -22,6 +22,7 @@ internal static class CampaignRunner
             ? int.Parse(value, NumberStyles.Integer, CultureInfo.InvariantCulture) : fallback;
         int seed = Number("seed", 2412), days = Number("days", 100), nations = Number("nations", 3);
         var size = Enum.Parse<MapSize>(options.GetValueOrDefault("size", "Standard"), ignoreCase: true);
+        var geography = Enum.Parse<Geography>(options.GetValueOrDefault("geography", "ClassicIsland"), ignoreCase: true);
         var victory = Enum.Parse<VictoryMode>(options.GetValueOrDefault("victory", "Sandbox"), ignoreCase: true);
         if (days < 1) throw new ArgumentException("Days must be positive.");
         int interval = Number("checkpoint-every", 10);
@@ -42,7 +43,7 @@ internal static class CampaignRunner
             ? Simulation.Load(rules, File.ReadAllText(resume), options.ContainsKey("local-stores"))
             : Simulation.New(rules, seed, world: new WorldSettings(size, nations, options.ContainsKey("reconnaissance"),
                 options.ContainsKey("local-stores"), options.ContainsKey("diplomacy"), options.ContainsKey("hostile-start"),
-                Victory: victory, EnduranceDay: Number("endurance-day", 365)), allComputer: allAi);
+                Victory: victory, EnduranceDay: Number("endurance-day", 365), Geography: geography), allComputer: allAi);
         if (options.TryGetValue("controllers", out string? controllers))
         {
             string[] choices = controllers.Split(',', StringSplitOptions.TrimEntries);

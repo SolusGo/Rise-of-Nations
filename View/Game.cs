@@ -116,6 +116,7 @@ public sealed partial class Game : Node
         _lastGroup = _lastIdleWorker = 0;
         _followCitizen = 0;
         _selectedVessel = 0;
+        _coastalLanding = 0;
         ClearSelection();
         if (live)
         {
@@ -252,7 +253,7 @@ public sealed partial class Game : Node
         {
             if (key.PhysicalKeycode == Key.Escape)
             {
-                if (_playing && _overlay is null && (Placement is not null || AttackArmed || PatrolArmed || DrawingHousing))
+                if (_playing && _overlay is null && (Placement is not null || AttackArmed || PatrolArmed || DrawingHousing || _coastalLanding != 0))
                 {
                     Placement = null;
                     ResetInfrastructure();
@@ -260,6 +261,7 @@ public sealed partial class Game : Node
                     PatrolArmed = false;
                     DrawingHousing = false;
                     _housingStart = null;
+                    _coastalLanding = 0;
                 }
                 else if (_playing)
                     ToggleMenu();
@@ -348,7 +350,9 @@ public sealed partial class Game : Node
                 Camera.Zoom(-click.Factor);
                 break;
             case MouseButton.Right when click.Pressed && !Spectating:
-                if (Placement is not null)
+                if (_coastalLanding != 0)
+                    _coastalLanding = 0;
+                else if (Placement is not null)
                 {
                     Placement = null;
                     ResetInfrastructure();
@@ -382,7 +386,18 @@ public sealed partial class Game : Node
                         _followCitizen = tracked.Id;
                     break;
                 }
-                if (Placement is BuildingKind kind)
+                if (_coastalLanding != 0 && Camera.PickGround(click.Position) is Point shore)
+                {
+                    var landing = Sim.LandExpedition(0, _coastalLanding, shore);
+                    if (landing.Port is Building outpost)
+                    {
+                        _coastalLanding = 0;
+                        InspectSite(outpost);
+                        _hud?.Log("Settlers landed with materials and are building a dock.");
+                    }
+                    else _hud?.Log(landing.Problem ?? "Choose a different shore.");
+                }
+                else if (Placement is BuildingKind kind)
                 {
                     if (Camera.PickGround(click.Position) is Point position)
                     {
@@ -1191,7 +1206,8 @@ public sealed partial class Game : Node
             Mount(Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with
                 { Reconnaissance = OS.GetCmdlineUserArgs().Contains("--fog"),
                     Spectator = OS.GetCmdlineUserArgs().Contains("--spectator"),
-                    LocalStores = OS.GetCmdlineUserArgs().Contains("--rail") }), true);
+                    LocalStores = OS.GetCmdlineUserArgs().Contains("--rail"),
+                    Geography = OS.GetCmdlineUserArgs().Contains("--archipelago") ? Geography.Archipelago : Geography.ClassicIsland }), true);
             if (OS.GetCmdlineUserArgs().Contains("--nations")) ShowNations();
             if (OS.GetCmdlineUserArgs().Contains("--unit-detail")) StageUnitDetail();
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
@@ -1212,6 +1228,7 @@ public sealed partial class Game : Node
                 ShowStatistics();
             }
             if (OS.GetCmdlineUserArgs().Contains("--rail")) StageRailway();
+            if (OS.GetCmdlineUserArgs().Contains("--harbour")) StageHarbour();
         }
         for (int i = 0; i < 24; i++)
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -1223,6 +1240,27 @@ public sealed partial class Game : Node
         _music?.Stop();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GetTree().Quit(status == Error.Ok ? 0 : 1);
+    }
+
+    private void StageHarbour()
+    {
+        Point capital = Sim.State.Nations[0].Capital;
+        Point at = Enumerable.Range(0, 1200).Select(i => capital + Point.Polar(i * 2.399963f, 7 + MathF.Sqrt(i) * 1.9f))
+            .First(candidate => Sim.PlacementProblem(0, BuildingKind.Dock, candidate) is null);
+        if (!Sim.Place(0, BuildingKind.Dock, at, out _) || Sim.Berth(at) is not Point berth)
+            throw new InvalidOperationException("No berth for the harbour render fixture.");
+        var dock = Sim.At(at)!;
+        dock.Progress = 1;
+        Sim.State.RoadRevision++;
+        var crew = Sim.State.Citizens.Values.Where(c => c.Nation == 0).Take(2).ToArray();
+        var vessel = new Vessel { Id = Sim.State.NextId++, Nation = 0, Kind = VesselKind.CargoShip, Position = berth,
+            Health = Sim.Rules.Vessels[VesselKind.CargoShip].Health, HomePort = dock.Id, Crew = crew.Select(c => c.Id).ToArray() };
+        foreach (var sailor in crew) sailor.Embarked = vessel.Id;
+        Sim.State.Vessels.Add(vessel.Id, vessel);
+        Camera.Focus(Point.Lerp(at, berth, .42f), true);
+        Camera.Zoom(8);
+        SetSpeed(0);
+        _hud!.Root.Hide();
     }
 
     private void StageRailway()

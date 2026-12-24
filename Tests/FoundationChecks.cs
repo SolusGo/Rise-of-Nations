@@ -74,7 +74,66 @@ internal static class FoundationChecks
         CouncilAndResearch(marketRules);
         SharedResearch(marketRules);
         Fleet(marketRules);
+        OverseasExpedition(marketRules);
         LateCampaign(marketRules);
+    }
+
+    private static void OverseasExpedition(Balance rules)
+    {
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with
+        { LocalStores = true, Diplomacy = true, Geography = Geography.Archipelago });
+        Point capital = world.State.Nations[0].Capital;
+        var passengers = world.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var cargo = new Vessel { Id = world.State.NextId++, Nation = 0, Kind = VesselKind.CargoShip,
+            Health = rules.Vessels[VesselKind.CargoShip].Health, Crew = passengers.Take(2).Select(c => c.Id).ToArray(),
+            Passengers = passengers.Skip(2).Select(c => c.Id).ToArray() };
+        foreach (var citizen in passengers) citizen.Embarked = cargo.Id;
+        cargo.Hold[(int)Resource.Wood] = 49;
+        cargo.Hold[(int)Resource.Stone] = 16;
+        world.State.Vessels.Add(cargo.Id, cargo);
+        var landing = world.Terrain.OffshoreIslandCentres.OrderBy(point => point.DistanceTo(capital))
+            .SelectMany(centre => Enumerable.Range(0, 140).Select(i => centre + Point.Polar(i * 2.399963f, MathF.Sqrt(i) * 1.15f)))
+            .Select(point => (Shore: point, Berth: world.Berth(point))).First(site => site.Berth is Point berth &&
+            OpenLanding(site.Shore, berth) && world.Navigation.Route(capital, site.Shore).Count == 0);
+        Point destination = landing.Berth!.Value;
+        cargo.Position = Enumerable.Range(0, 64).Select(i => destination + Point.Polar(i * 2.399963f, 28 + i / 8 * 4))
+            .First(p => world.Water.Route(p, destination).Count > 0);
+        Check(world.Sail(0, cargo.Id, destination), "A loaded expedition can cross open water to a detached island");
+        world.Advance();
+        var loaded = Simulation.Load(rules, world.Save());
+        for (int i = 0; i < rules.TickRate * 40 && cargo.Moving; i++)
+        {
+            world.Advance();
+            loaded.Advance();
+        }
+        Check(!cargo.Moving && world.Save() == loaded.Save() && loaded.State.World.Geography == Geography.Archipelago,
+            "A loaded voyage and its nonlegacy map reload deterministically");
+        var blockader = new Vessel { Id = world.State.NextId++, Nation = 1, Kind = VesselKind.Escort, Position = destination,
+            Health = rules.Vessels[VesselKind.Escort].Health };
+        var rivalCrew = world.State.Citizens.Values.First(c => c.Nation == 1);
+        rivalCrew.Embarked = blockader.Id;
+        blockader.Crew = [rivalCrew.Id];
+        world.State.Vessels.Add(blockader.Id, blockader);
+        Check(world.DeclareWar(1, 0, "Blockade") is null && world.LandExpedition(0, cargo.Id, landing.Shore).Problem?.Contains("blockading") == true &&
+            cargo.Passengers.Length == 3 && cargo.Hold[(int)Resource.Wood] == 49, "A blockade halts landings without consuming cargo or people");
+        var peace = world.ProposeTreaty(1, 0, TreatyKind.WhitePeace);
+        Check(peace.Offer is not null && world.AnswerTreaty(0, peace.Offer.Id, true) is null, "Peace lifts the blockade");
+        var result = world.LandExpedition(0, cargo.Id, landing.Shore);
+        Check(result.Port is { FoundingPort: true } && cargo.Passengers.Length == 0 && cargo.Hold[(int)Resource.Wood] == 0 &&
+            passengers.Skip(2).All(p => p.Embarked == 0 && p.Workplace == result.Port.Id),
+            $"Existing colonists land with paid construction materials. {result.Problem}");
+        var port = result.Port!;
+        for (int i = 0; i < rules.TickRate * 65 && !port.Complete; i++) world.Advance();
+        Check(port.Complete && world.SettlementOf(port) is { Capital: false, AbandonedDay: null } &&
+            world.State.History.Any(e => e.Kind == HistoricalEventKind.SettlementFounded && e.Related == port.Id),
+            $"Settlers construct an operating port and establish a recorded overseas settlement. Progress {port.Progress:P0}.");
+        Console.WriteLine("Overseas expedition: detached islands, resumed loaded voyage, blockade lifted by treaty, and settlers founding a real port.");
+
+        bool OpenLanding(Point shore, Point berth)
+        {
+            cargo.Position = berth;
+            return world.LandingProblem(0, cargo.Id, shore) is null;
+        }
     }
 
     private static void RetailMarketChecks(Balance rules)
@@ -733,7 +792,8 @@ internal static class FoundationChecks
     private static void WorldSizes(Balance rules)
     {
         WorldSettings[] cases = [new(MapSize.Small, 1), new(MapSize.Small, 2), WorldSettings.Standard,
-            new(MapSize.Standard, 8), new(MapSize.Large, 12), new(MapSize.Huge, 20)];
+            new(MapSize.Standard, 8), new(MapSize.Large, 12), new(MapSize.Huge, 20),
+            new(MapSize.Large, 12, Geography: Geography.Continent), new(MapSize.Huge, 20, Geography: Geography.Archipelago)];
         foreach (var settings in cases)
         {
             var campaign = Simulation.New(rules, 2412, world: settings);

@@ -6,7 +6,7 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
-    private int _selectedVessel;
+    private int _selectedVessel, _coastalLanding;
 
     internal void ShowFleet(int preferredPort = 0, string? message = null)
     {
@@ -69,6 +69,7 @@ public sealed partial class Game
             Ui.Text(identity, $"{hull.Name} #{ship.Id}", 18, Ui.Gold, true);
             Ui.Text(identity, $"{ship.Health:0} integrity · {ship.Crew.Length} crew · {ship.Passengers.Length}/{hull.Seats} passengers", 13);
             Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{hull.Cargo:0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
+            if (Sim.NavalBlockade(0, ship.Position)) Ui.Text(identity, "Enemy blockade", 13, Ui.Red);
             MenuButton(row, "Sail", () =>
             {
                 ClearSelection();
@@ -87,6 +88,16 @@ public sealed partial class Game
                 Sim.TransferShipCargo(0, ship.Id, port.GetSelectedId(), (Resource)material.GetSelectedId(), (float)amount.Value, true), "units loaded")));
             MenuButton(row, "Unload", () => ShowFleet(port.GetSelectedId(), ShipNote(
                 Sim.TransferShipCargo(0, ship.Id, port.GetSelectedId(), (Resource)material.GetSelectedId(), (float)amount.Value, false), "units unloaded")));
+            if (hull.Seats >= 2 && hull.Cargo >= Sim.Rules.Buildings[BuildingKind.Dock].Cost.Values.Sum())
+                MenuButton(row, "Land expedition", () =>
+                {
+                    ClearSelection();
+                    _coastalLanding = ship.Id;
+                    Placement = null;
+                    Camera.Focus(ship.Position);
+                    CloseOverlay();
+                    _hud?.Log($"Choose an independent shore within reach of the ship. Bring two settlers and {Ui.Cost(Sim.Rules.Buildings[BuildingKind.Dock].Cost)}.");
+                });
         }
         MenuButton(body, "Return to campaign", CloseOverlay, true);
     }

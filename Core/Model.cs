@@ -161,6 +161,7 @@ public sealed class Nation
     public Intelligence Intel { get; set; } = new();
     public CampaignOperation? Operation { get; set; }
     public string PlanningNote { get; set; } = "";
+    public int LastNavalPlanDay { get; set; }
     public ResearchProgramme Research { get; set; } = new();
     public SortedDictionary<CivicPolicy, int> PolicyExpiry { get; set; } = [];
     public float Tax { get; set; }
@@ -223,6 +224,7 @@ public sealed class Building
     public BuildingImprovement? Improvement { get; set; }
     public ArchitectureTheme? Architecture { get; set; }
     public VesselProject? VesselWork { get; set; }
+    public bool FoundingPort { get; set; }
     public FactoryOperation? Factory { get; set; }
     public RetailMarket? Retail { get; set; }
     public int LastStaffedDay { get; set; }

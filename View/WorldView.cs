@@ -186,6 +186,8 @@ internal sealed class WorldView
         var stakes = new Node3D();
         root.AddChild(structure);
         root.AddChild(stakes);
+        if (Simulation.IsPort(site.Kind) && _sim.Berth(site.Position) is Point berth)
+            AddPier(structure, root.Position, site.Position, berth);
         var rule = _sim.Rules.Buildings[site.Kind];
         for (int i = 0; i < 4; i++)
         {
@@ -223,6 +225,31 @@ internal sealed class WorldView
                     new Vector3((i - 1) * .66f, .14f, extent.Y + .21f), Art.Stone.Darkened(.28f), i * .43f);
         }
         return new SiteModel(root, structure, stakes, foundation, frame, scaffold, damage, site.Kind, site.Level);
+    }
+
+    private void AddPier(Node3D structure, Vector3 origin, Point shore, Point berth)
+    {
+        Point span = berth - shore;
+        float length = span.Length;
+        Point forward = span * (1 / length);
+        Point side = new(-forward.Y, forward.X);
+        float yaw = Mathf.Atan2(forward.X, forward.Y);
+        for (float distance = 2.4f; distance < length - 1.3f; distance += .50f)
+        {
+            Point at = shore + forward * distance;
+            Vector3 ground = Land.Ground(at);
+            Vector3 deck = ground;
+            deck.Y = Math.Max(.44f, deck.Y + .19f);
+            Art.Box(structure, new(1.7f, .14f, .51f), deck - origin, Art.Wood.Lightened((int)(distance * 2) % 2 == 0 ? .18f : .10f), yaw);
+            if ((int)(distance * 2) % 4 != 0) continue;
+            float height = deck.Y - ground.Y + .38f;
+            for (int edge = -1; edge <= 1; edge += 2)
+            {
+                Point post = at + side * (.68f * edge);
+                var centre = new Vector3(post.X, deck.Y - height / 2 + .30f, post.Y);
+                Art.Box(structure, new(.15f, height, .16f), centre - origin, Art.Wood.Darkened(.19f));
+            }
+        }
     }
 
     private void RenderMarkers(HashSet<int> selected, HashSet<int> workers, int person, int site, Point? preview,

@@ -77,7 +77,8 @@ public sealed partial class Simulation
         UpdateSettlementTotals(advance: false);
     }
 
-    private Settlement AddSettlement(int nation, Point point, int anchor, string name, bool capital = false, bool record = true)
+    private Settlement AddSettlement(int nation, Point point, int anchor, string name, bool capital = false, bool record = true,
+        string? foundingReason = null)
     {
         int id = State.NextSettlementId++;
         var town = new Settlement
@@ -87,7 +88,8 @@ public sealed partial class Simulation
         };
         State.Settlements.Add(id, town);
         if (record)
-            Record(HistoricalEventKind.SettlementFounded, nation, id, name, point, capital ? "Founding capital" : "Sustained local homes and employment", anchor);
+            Record(HistoricalEventKind.SettlementFounded, nation, id, name, point,
+                foundingReason ?? (capital ? "Founding capital" : "Sustained local homes and employment"), anchor);
         return town;
     }
 
@@ -154,7 +156,7 @@ public sealed partial class Simulation
         string suffix = anchor.Kind switch
         {
             BuildingKind.IronMine => "forge", BuildingKind.Quarry => "stone", BuildingKind.LumberCamp => "wood",
-            BuildingKind.Marketplace => "market", _ => "field"
+            BuildingKind.Marketplace => "market", BuildingKind.Dock => "haven", _ => "field"
         };
         string stem = stems[RandomInt(anchor.Id * 101, stems.Length)] + suffix;
         string name = stem;

@@ -88,6 +88,7 @@ Workers and soldiers compare predicted travel time on normal ground and complete
 - Send textiles to a staffed marketplace to sell them to nearby households. The site inspector shows the price and daily sales. For army supplies, select civilian workers, open **Companies** with **K**, and assign them to carry food from a depot to a company. Soldiers can also load food directly at a nearby depot.
 - Choose a victory condition in the nation designer. **Z** opens the required thresholds and campaign results. Diplomatic Union needs ratified federation charters. Preparations and later sustained progress are shown separately in the panel.
 - Enable **All-AI spectator** to start without commanding a nation. Use **Observe** or **Z** to switch viewpoints, review outcomes, open the atlas or export statistics. Double-click a citizen to follow them. The 5×, 10× and uncapped options preserve fixed-step simulation and show achieved speed. Historical charts and atlas maps are recorded at ten-day intervals.
+- Select **Archipelago** in the designer to explore detached islands. Bring at least two civilian passengers, 49 wood and 16 stone aboard a cargo ship. Stop near an independent coast, press **G**, choose **Land expedition**, then click firm shore by the berth. The passengers use the cargo to build their new dock. Enemy warships can block an approach until they leave or peace is signed.
 
 ## Windows release builds
 
@@ -106,7 +107,7 @@ Launch `SOVEREIGN.exe` from the output directory. Keep the executable, PCK and .
     dotnet run --project .\Tests\SimulationChecks.csproj -- --late-campaign
     dotnet run --project .\Tests\SimulationChecks.csproj -- --campaign --seed 2412 --size Huge --nations 20 --days 15 --all-ai --compare --output campaign-report.json
 
-The headless runner accepts **--checkpoint** with a directory, **--checkpoint-every** with a day interval and **--resume** with a checkpoint file. **--controllers** accepts one comma-separated `ai` or `human` value per nation. **--stress-citizens** makes a separate synthetic test population. For new campaigns, choose a victory with **--victory** and set an Endurance date with **--endurance-day**. The JSON report includes births, deaths by cause, military activity, food, staffing, treasury, archive size and simulation timing.
+The headless runner accepts **--checkpoint** with a directory, **--checkpoint-every** with a day interval and **--resume** with a checkpoint file. **--controllers** accepts one comma-separated `ai` or `human` value per nation. **--stress-citizens** makes a separate synthetic test population. For new campaigns, choose **--geography ClassicIsland**, **Continent** or **Archipelago**, choose a victory with **--victory**, and set an Endurance date with **--endurance-day**. The JSON report includes births, deaths by cause, military activity, food, staffing, treasury, archive size and simulation timing.
 
 The headless runner also accepts **--reconnaissance**, **--local-stores**, **--diplomacy** and **--hostile-start**. The same development flags are available after Godot's `--` separator. **U** sends selected scouts to explore and **P** sets a patrol. Visit the embassy from the Nations screen in diplomacy mode.
 

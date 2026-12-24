@@ -9,6 +9,8 @@ public sealed class Terrain
     public const float Sea = 0;
     private readonly int _seed;
     private readonly Point[] _lakes;
+    private readonly Geography _geography;
+    private readonly (Point Centre, float Radius)[] _outerIslands;
     private readonly SpatialIndex<Point> _towns = new(44);
     public Point[] Capitals { get; }
     public List<Deposit> Deposits { get; } = [];
@@ -19,7 +21,10 @@ public sealed class Terrain
         if (settings.Problem is string problem) throw new ArgumentException(problem, nameof(settings));
         Half = settings.HalfExtent;
         _seed = seed;
+        _geography = settings.Geography;
         float turn = Noise(new Point(9, 14), 1) * MathF.Tau;
+        _outerIslands = _geography == Geography.Archipelago ? Enumerable.Range(0, 5).Select(i =>
+            (Point.Polar(turn + .31f + MathF.Tau * i / 5, Half * .91f), Half * (.105f + i % 3 * .008f))).ToArray() : [];
         bool original = settings.StandardGeometry;
         float scale = Half / 190;
         var seats = new (Point Position, float Bearing)[settings.Nations];
@@ -29,7 +34,8 @@ public sealed class Terrain
             bool outer = i >= inner;
             float angle = i < inner ? turn + (i + .5f) * MathF.Tau / inner :
                 turn + (i - inner) * MathF.Tau / (seats.Length - inner);
-            float radius = original ? 96 : outer ? Half * (inner > 0 ? .65f : .52f) : Half * .28f;
+            float radius = original ? 96 : _geography == Geography.Archipelago ? Half * (outer ? .47f : .22f) :
+                outer ? Half * (inner > 0 ? .65f : .52f) : Half * .28f;
             seats[i] = (Point.Polar(angle, radius), angle);
         }
         Capitals = seats.Select(s => s.Position).ToArray();
@@ -57,9 +63,17 @@ public sealed class Terrain
             var kind = random.Next(5) switch { 0 => DepositKind.Iron, 1 => DepositKind.Stone, _ => DepositKind.Forest };
             Deposits.Add(new(kind, p, random.Next(6, 13)));
         }
+        foreach (var (centre, radius) in _outerIslands)
+        {
+            Deposits.Add(new(DepositKind.Forest, centre + new Point(radius * .28f, 0), radius * .30f));
+            Deposits.Add(new(DepositKind.Stone, centre + new Point(-radius * .28f, 0), radius * .18f));
+            Deposits.Add(new(DepositKind.Forage, centre + new Point(0, radius * .28f), radius * .21f));
+        }
         for (int i = 0; i < Capitals.Length; i++)
             Deposits.Add(new(DepositKind.Forage, Capitals[i] + Point.Polar(seats[i].Bearing + 2.95f, 21), 6));
     }
+
+    public IEnumerable<Point> OffshoreIslandCentres => _outerIslands.Select(island => island.Centre);
 
     public float Height(Point p)
     {
@@ -67,6 +81,18 @@ public sealed class Terrain
         float coast = Half - 27 + 11 * MathF.Sin(angle * 5 + Noise(new Point(7, 12), 1) * 6)
             + (Noise(p, 26) - 0.5f) * 14;
         float land = coast - p.Length;
+        if (_geography == Geography.Continent)
+        {
+            var stretched = new Point(p.X * .95f, p.Y * 1.13f);
+            land = Half * .94f - stretched.Length + (Noise(p, 32) - .5f) * 23;
+        }
+        else if (_geography == Geography.Archipelago)
+        {
+            land = Half * .65f - p.Length + (Noise(p, 33) - .5f) * 14;
+            float shore = (Noise(p, 20) - .5f) * 5;
+            foreach (var (centre, radius) in _outerIslands)
+                land = Math.Max(land, radius - p.DistanceTo(centre) + shore);
+        }
         float gentle = 3.8f + Noise(p, 40) * 4 + Noise(p, 12) * 1.8f;
         float hills = MathF.Pow(Noise(p, 30), 3) * 16;
         float ridge = MathF.Max(0, 1 - p.DistanceTo(new Point(-9, 1)) / 63);
