@@ -111,6 +111,9 @@ public sealed partial class Game
         var summary = Ui.Text(filters, "", 14, Ui.Gold);
         var plot = new StatisticsPlot { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
         body.AddChild(plot);
+        var legend = new HFlowContainer();
+        legend.AddThemeConstantOverride("h_separation", 12);
+        body.AddChild(legend);
         var actions = Ui.Row(body, 8);
         MenuButton(actions, "Campaign overview", ShowCampaignResult);
         MenuButton(actions, "Historical atlas", ShowAtlas);
@@ -121,7 +124,10 @@ public sealed partial class Game
         {
             var key = series[statistic.Selected];
             int selected = nationFilter.Selected;
-            plot.Series = nations.Where((n, index) => selected == 0 || selected == index + 1).Select(n =>
+            var included = nations.Where((n, index) => selected == 0 || selected == index + 1).ToArray();
+            Ui.Clear(legend);
+            foreach (var nation in included) Ui.Text(legend, nation.Name, 12, _view.Nations.Color(nation.Id).Lightened(.1f));
+            plot.Series = included.Select(n =>
                 (Color: _view.Nations.Color(n.Id), Points: rows.Where(row => row.Stat.Nation == n.Id)
                     .Select(row => new Vector2(row.Day, (float)key.Value(row.Stat))).ToArray())).ToArray();
             var points = plot.Series.SelectMany(s => s.Points).ToArray();
@@ -137,6 +143,7 @@ public sealed partial class Game
             _overlay!.AddChild(dialog);
             dialog.FileSelected += path =>
             {
+                dialog.Hide();
                 try
                 {
                     var data = csv ? "day,nation,population,territory,workforce,wealth,meal_coverage,military,deaths,manufactured,technologies,government\n" +
@@ -174,13 +181,18 @@ internal sealed partial class StatisticsPlot : Control
         float first = points.Min(p => p.X);
         float duration = Math.Max(1, points.Max(p => p.X) - first);
         float peak = Math.Max(1, points.Max(p => p.Y));
-        Vector2 margin = new(16, 16);
-        Vector2 extent = Size - margin * 2;
+        Vector2 margin = new(48, 16);
+        Vector2 extent = Size - margin - new Vector2(15, 28);
+        var font = ThemeDB.FallbackFont;
         for (int i = 0; i <= 4; i++)
         {
             float y = margin.Y + extent.Y * i / 4;
             DrawLine(new Vector2(margin.X, y), new Vector2(Size.X - margin.X, y), new Color("#283942"));
+            DrawString(font, new Vector2(9, y + 4), $"{peak * (1 - i / 4f):0.#}", fontSize: 12, modulate: Ui.Muted);
         }
+        DrawString(font, new Vector2(margin.X, Size.Y - 8), $"Day {first:0}", fontSize: 12, modulate: Ui.Muted);
+        if (points.Max(p => p.X) > first)
+            DrawString(font, new Vector2(Size.X - 77, Size.Y - 8), $"Day {first + duration:0}", fontSize: 12, modulate: Ui.Muted);
         foreach (var series in Series)
         {
             var line = series.Points.Select(p => margin + new Vector2((p.X - first) / duration * extent.X,

@@ -29,6 +29,11 @@ public sealed partial class Simulation
             CarryFreight(c, freight);
             return;
         }
+        if (c.WorkOrder == WorkerOrder.Resupply && c.Resupply is { } resupply)
+        {
+            CarryRations(c, resupply);
+            return;
+        }
         if (c.Supply is not null && State.Buildings.TryGetValue(c.Workplace, out var supplied) &&
             NeedsConstruction(supplied) && supplied.Health > 0 && CanAutoStaff(supplied))
         {
@@ -222,6 +227,7 @@ public sealed partial class Simulation
             var policy = Policy(nation.Id);
             MaintainStructures(nation);
             var population = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0).ToArray();
+            ReviewRetail(nation, population);
             bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);
             float sizeOfMeal = Rules.Meal * (rationed ? .86f : 1);
             float congestion = Math.Max(0, population.Length - Beds(nation.Id)) / (float)Math.Max(1, Beds(nation.Id));
@@ -231,14 +237,15 @@ public sealed partial class Simulation
             if (HasLocalInventories)
             {
                 localMeals = new Dictionary<int, float>();
-                foreach (var local in population.GroupBy(c => c.Home))
+                foreach (var local in population.Where(c => !UsesFieldRations(c)).GroupBy(c => c.Home))
                 {
                     Point source = State.Buildings.TryGetValue(local.Key, out var residence) ? BuildingEntrance(residence) :
                         AccessiblePoint(nation.Id, nation.Capital, 6, nation.Capital + new Point(0, 5));
                     float meals = local.Count() * sizeOfMeal;
                     localMeals[local.Key] = SpendNear(nation.Id, Resource.Food, meals, source) / meals;
                 }
-                availableFood = population.Length == 0 ? 1 : population.Average(c => localMeals[c.Home]);
+                availableFood = population.Length == 0 ? 1 : population.Average(c => UsesFieldRations(c)
+                    ? Math.Min(1, c.Rations / sizeOfMeal) : localMeals[c.Home]);
             }
             else nation.Spend(Resource.Food, population.Length * sizeOfMeal);
             foreach (var c in population)
@@ -251,18 +258,27 @@ public sealed partial class Simulation
                 if (!wasAdult && c.Adult)
                     Record(HistoricalEventKind.Adulthood, nation.Id, c.Id, c.PersonalName, c.Position, "Reached working age");
                 if (c.Age >= Rules.RetirementAge && c.Unit is null && !c.Reserved &&
-                    (c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Build))
+                    (c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Build or WorkerOrder.Resupply))
                 {
                     Release(c);
                     c.WorkOrder = WorkerOrder.Automatic;
                     c.GatherTarget = null;
                 }
-                c.Hunger = Math.Clamp(c.Hunger + 22 - (localMeals?.GetValueOrDefault(c.Home) ?? availableFood) * (rationed ? 29 : 34), 0, 100);
+                float meal = localMeals?.GetValueOrDefault(c.Home) ?? availableFood;
+                if (UsesFieldRations(c))
+                {
+                    float eaten = Math.Min(c.Rations, sizeOfMeal);
+                    c.Rations -= eaten;
+                    nation.UsedToday[(int)Resource.Food] += eaten;
+                    meal = eaten / sizeOfMeal;
+                }
+                c.Hunger = Math.Clamp(c.Hunger + 22 - meal * (rationed ? 29 : 34), 0, 100);
                 float target = 79 + policy.Adjustment(NationEffect.Happiness) - c.Hunger * 0.65f -
                     (c.Home == 0 ? 21 : 0) - nation.Tax * 42 * policy.Factor(NationEffect.TaxDiscontent) - (rationed ? 6 : 0);
                 Point residenceAt = State.Buildings.TryGetValue(c.Home, out var home) ? home.Position : c.Position;
                 float exposure = IndustrialExposure(nearbyIndustry, residenceAt);
                 target -= Math.Min(20, exposure * 2.2f);
+                if (c.LastClothedDay > 0 && Day - c.LastClothedDay <= 4) target += 4;
                 if (congestion > 0)
                     target -= Math.Min(56, 13 + congestion * 72);
                 if (c.Unit is UnitKind unit)

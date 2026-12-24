@@ -1120,6 +1120,21 @@ public sealed partial class Game : Node
             if (Sim.ObservationNation != 1 || Sim.Save() != spectatorSave)
                 throw new InvalidOperationException("The chosen perspective changed campaign state.");
             Press(_overlay!, "Statistics");
+            foreach (string extension in new[] { "csv", "json" })
+            {
+                string report = Path.ChangeExtension(imagePath, extension);
+                try
+                {
+                    Press(_overlay!, $"Export {extension.ToUpperInvariant()}");
+                    var export = _overlay!.FindChildren("*", "FileDialog", true, false).OfType<FileDialog>().Last();
+                    export.EmitSignal(FileDialog.SignalName.FileSelected, report);
+                    string exported = File.ReadAllText(report);
+                    if (extension == "csv" && !exported.Contains("1,1,5,") ||
+                        extension == "json" && !exported.Contains("\"Population\": 5"))
+                        throw new InvalidOperationException($"Spectator statistics {extension} export did not contain the selected perspective.");
+                }
+                finally { File.Delete(report); }
+            }
             Press(_overlay!, "Historical atlas");
             Press(_overlay!, "Return to live map");
             SetSpeed(0);

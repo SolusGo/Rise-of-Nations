@@ -116,10 +116,13 @@ public sealed partial class Simulation
     {
         RefreshFootprints();
         CheckFortifications();
-        return new RouteObstacles(
-            p => InBuilding(p) || _barrierCount > 0 && BlockedAt(nation, p),
-            CrossesBuilding, _barrierCount > 0);
+        if (!_travelBlocks.TryGetValue(nation, out var pointBlocked))
+            _travelBlocks[nation] = pointBlocked = p => InBuilding(p) || _barrierCount > 0 && BlockedAt(nation, p);
+        return new RouteObstacles(pointBlocked, _travelCrossesBuilding ??= CrossesBuilding, _barrierCount > 0);
     }
+
+    private readonly Dictionary<int, Func<Point, bool>> _travelBlocks = [];
+    private Func<Point, Point, bool>? _travelCrossesBuilding;
 
     private bool StructureScreens(int nation, Point a, Point b)
     {

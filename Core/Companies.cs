@@ -99,6 +99,13 @@ public sealed partial class Simulation
             person.CombatAim = null;
             person.WorkOrder = WorkerOrder.Automatic;
             Release(person);
+            if (person.Rations > 0)
+            {
+                person.CargoKind = Resource.Food;
+                person.Cargo = person.Rations;
+                person.CargoAlreadyCounted = true;
+                person.Rations = 0;
+            }
             Record(HistoricalEventKind.Demobilisation, nation, person.Id, person.PersonalName, person.Position, UnitName(unit));
             released++;
         }

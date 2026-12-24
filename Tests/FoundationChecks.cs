@@ -67,11 +67,100 @@ internal static class FoundationChecks
         Reconnaissance(marketRules);
         Companies(marketRules);
         LocalInventory(marketRules);
+        RetailMarketChecks(marketRules);
+        FieldSupply(marketRules);
         Relocation(marketRules);
         Diplomacy(marketRules);
         CouncilAndResearch(marketRules);
+        SharedResearch(marketRules);
         Fleet(marketRules);
         LateCampaign(marketRules);
+    }
+
+    private static void RetailMarketChecks(Balance rules)
+    {
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true });
+        var nation = world.State.Nations[0];
+        Point site = nation.Capital + new Point(11, 0);
+        Check(world.Place(0, BuildingKind.Marketplace, site, out _), "A real marketplace supplies local households");
+        var market = world.At(site)!;
+        market.Progress = 1;
+        world.State.RoadRevision++;
+        market.Inventory = new float[Nation.ResourceCount];
+        market.Inventory[(int)Resource.Textiles] = nation.Stock[(int)Resource.Textiles] = 10;
+        foreach (var p in world.State.Citizens.Values.Where(c => c.Nation == 0)) p.Wealth = 7;
+        for (int i = 0; i < rules.TickRate * 9 && market.LastStaffedDay == 0; i++) world.Advance();
+        Check(market.LastStaffedDay == 1, "Merchants staff the retail market during the day");
+        var comparison = Simulation.Load(rules, world.Save());
+        comparison.State.Buildings[market.Id].Inventory![(int)Resource.Textiles] = 0;
+        comparison.State.Nations[0].Stock[(int)Resource.Textiles] = 0;
+        while (world.Day == 1)
+        {
+            world.Advance();
+            comparison.Advance();
+        }
+        Check(market.Retail is { Sold: > 0, Revenue: > 0 } && world.State.Citizens.Values.Any(p => p.Nation == 0 && p.LastClothedDay == 2),
+            "Delivering textiles lets households purchase them with actual savings");
+        float TreasuryAndSavings(Simulation sim) => sim.State.Nations[0].Amount(Resource.Gold) +
+            sim.State.Citizens.Values.Where(c => c.Nation == 0).Sum(c => c.Wealth);
+        Check(Math.Abs(TreasuryAndSavings(world) - TreasuryAndSavings(comparison)) < .01f &&
+            Math.Abs(nation.Amount(Resource.Textiles) + market.Retail!.Sold - 10) < .01f,
+            "Retail transfers gold to the treasury and accounts for the physical goods sold");
+        Console.WriteLine("Market retail: household textile purchases, conserved gold and real inventory.");
+    }
+
+    private static void SharedResearch(Balance rules)
+    {
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        foreach (var nation in world.State.Nations.Take(2))
+        {
+            nation.Computer = false;
+            nation.ConstructionAutomation = false;
+            Point site = Enumerable.Range(0, 24).Select(i => nation.Capital + Point.Polar(i * MathF.Tau / 24, 13))
+                .First(point => world.PlacementProblem(nation.Id, BuildingKind.CivicOffice, point) is null);
+            Check(world.Place(nation.Id, BuildingKind.CivicOffice, site, out _), "Each partner has a real civic research facility");
+            world.At(site)!.Progress = 1;
+            world.State.RoadRevision++;
+        }
+        world.State.Nations[1].Research.Completed.Add("surveying");
+        var offer = world.ProposeTreaty(0, 1, TreatyKind.ResearchPact, 16);
+        Check(offer.Offer is not null && world.AnswerTreaty(1, offer.Offer.Id, true) is null && world.QueueTechnology(0, "surveying") is null,
+            "Sign a research agreement and choose a shared technology");
+        var treaty = world.State.Treaties.Values.Single(t => t.Kind == TreatyKind.ResearchPact);
+        for (int tick = 0; tick < rules.TickRate * 26 && treaty.ResearchShared <= 0; tick++) world.Advance();
+        Check(treaty.ResearchShared is > 0 and <= .35f && world.State.Nations[0].Research.Progress.GetValueOrDefault("surveying") > treaty.ResearchShared,
+            "A staffed donor contributes bounded work while the recipient continues its own research");
+        float contribution = treaty.ResearchShared;
+        Check(world.RevokeTreaty(1, treaty.Id), "Either partner can end the research agreement");
+        for (int i = 0; i < rules.TickRate * 8; i++) world.Advance();
+        Check(treaty.ResearchShared == contribution, "Ending a treaty stops all subsequent work transfers");
+        Console.WriteLine("Research partnership: staffed bilateral contribution, bounded work and clean termination.");
+    }
+
+    private static void FieldSupply(Balance rules)
+    {
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true });
+        var unit = world.State.Citizens.Values.First(c => c.Nation == 0);
+        unit.Unit = UnitKind.Infantry;
+        var company = world.FormCompany(0, [unit.Id], "Field company")!;
+        var carrier = world.State.Citizens.Values.Last(c => c.Nation == 0);
+        var hall = world.State.Buildings.Values.First(b => b.Nation == 0);
+        unit.Position = Enumerable.Range(0, 20).Select(i => hall.Position + Point.Polar(i * .31f, 27))
+            .First(position => world.Terrain.Walkable(position) && world.TravelRoute(world.BuildingEntrance(hall), position, 0).Count > 0);
+        Check(world.AssignCompanySupply(0, [carrier.Id], hall.Id, company.Id) == 1, "An existing worker can carry food from a depot to the company");
+        for (int i = 0; i < rules.TickRate * 12 && carrier.Cargo <= .01f; i++) world.Advance();
+        Check(carrier.Cargo > .01f && unit.Rations == 0, "Physical food leaves the depot and must travel to the soldiers");
+        var loaded = Simulation.Load(rules, world.Save());
+        for (int i = 0; i < rules.TickRate * 24 && unit.Rations < .01f; i++)
+        {
+            world.Advance();
+            loaded.Advance();
+        }
+        Check(unit.Rations > 0 && unit.Rations <= world.RationCapacity && world.Save() == loaded.Save(),
+            "The same rations reach the field with or without a save during transit");
+        Check(world.Demobilise(0, [unit.Id]) == 1 && unit.Rations == 0 && unit.CargoKind == Resource.Food && unit.Cargo > 0,
+            "Demobilisation returns unused food as physical cargo");
+        Console.WriteLine("Field supply: actual worker delivery, carried rations, saved transit and return of unused packs.");
     }
 
     public static void LateCampaign(Balance rules)
@@ -571,6 +660,15 @@ internal static class FoundationChecks
         Check(people.Take(4).All(p => p.Position.DistanceTo(p.OrderPoint) < 1.1f),
             "Opposing groups pass through the same narrow gateway");
 
+        var drill = Simulation.Load(rules, world.Save());
+        var formation = drill.State.Citizens.Values.Where(c => c.Nation == 0 && c.Unit is not null).ToArray();
+        for (int i = 0; i < formation.Length; i++) formation[i].Position = inside + new Point((i - 1.5f) * 1.25f, 0);
+        Check(drill.Command(0, formation.Select(c => c.Id), Order.Move, outside, Formation.Line) == formation.Length &&
+            formation.All(c => c.Path.Contains(crossing)), "A line formation compresses through a shared gate waypoint");
+        for (int t = 0; t < rules.TickRate * 25; t++) drill.Advance();
+        Check(formation.All(p => p.Position.DistanceTo(p.OrderPoint) < 1.1f) && formation.Select(p => p.OrderPoint).Distinct().Count() == formation.Length,
+            "The formation spreads to its separate destinations after the gate");
+
         var hauler = people[4];
         hauler.Position = outside + new Point(.1f, .8f);
         hauler.Cargo = 3;
@@ -588,7 +686,7 @@ internal static class FoundationChecks
             Check(!world.BlocksMovement(0, hauler.Position), "The in-flight delivery never tunnels across locked walls");
         }
         Check(hauler.Cargo == 0 && hauler.RouteRoadRevision == world.State.RoadRevision, "The delivery arrives using a valid detour");
-        Console.WriteLine("Gate navigation: opposing traffic passed a shared opening and a loaded worker detoured after locking it.");
+        Console.WriteLine("Gate navigation: opposing traffic, compressed line and reforming, plus a loaded worker detouring after a gate lock.");
     }
 
     private static void RemoteSettlement(Balance rules)

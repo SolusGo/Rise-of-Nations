@@ -15,7 +15,7 @@ public sealed partial class Simulation
     }
 
     public float Morale(Citizen soldier) => Math.Clamp(soldier.Happiness + (StandardNear(soldier)?.StandardMorale ?? 0) +
-        CommandMorale(soldier) + (int)Rank(soldier) * 3 - soldier.Fatigue * .16f, 0, 100);
+        CommandMorale(soldier) + (int)Rank(soldier) * 3 - soldier.Fatigue * .16f - (UsesFieldRations(soldier) ? soldier.Hunger * .20f : 0), 0, 100);
     public static string UnitName(UnitKind unit) => unit == UnitKind.FlagBearer ? "Flag Bearer" : unit.ToString();
 
     public string? Recruit(int nation, int site, UnitKind kind)
@@ -103,6 +103,8 @@ public sealed partial class Simulation
         Point forward = target - center;
         forward = forward.Length > 0.3f ? forward * (1 / forward.Length) : new Point(0, 1);
         Point side = new(-forward.Y, forward.X);
+        var crossing = soldiers.Length >= 3 && order is Order.Move or Order.AttackMove or Order.Patrol
+            ? FormationPassage(nation, center, target) : null;
         int issued = 0;
         for (int i = 0; i < soldiers.Length; i++)
         {
@@ -120,7 +122,7 @@ public sealed partial class Simulation
                 c.Path.Clear();
                 c.Waypoint = 0;
             }
-            else if (!Travel(c, destination))
+            else if (!(crossing is { } passage && FormThroughPassage(c, passage, destination)) && !Travel(c, destination))
             {
                 destination = AccessiblePoint(nation, target, 5.5f, c.Position);
                 if (!Travel(c, destination))
@@ -136,6 +138,49 @@ public sealed partial class Simulation
         }
         return issued;
     }
+
+    private (Point Entry, Point Gate, Point Exit)? FormationPassage(int nation, Point start, Point end)
+    {
+        CheckFortifications();
+        if (_barrierCount == 0) return null;
+        float firstCrossing = float.PositiveInfinity;
+        (Point Entry, Point Gate, Point Exit)? result = null;
+        var barrier = TravelBarrier(nation);
+        Point min = new(Math.Min(start.X, end.X) - 3, Math.Min(start.Y, end.Y) - 3);
+        Point max = new(Math.Max(start.X, end.X) + 3, Math.Max(start.Y, end.Y) + 3);
+        foreach (var gate in _sites.Over(min, max)
+                     .Where(site => site.Kind == BuildingKind.Gate && site.Complete && !site.GateClosed && site.Health > 0 && MayUseGate(nation, site.Nation)))
+        {
+            if (DefenseAxis(gate.Nation, gate.Position) is not Point axis || axis.Length < .01f) continue;
+            Point normal = new Point(-axis.Y, axis.X) * (1 / axis.Length);
+            float from = Dot(start - gate.Position, normal), to = Dot(end - gate.Position, normal);
+            if (from * to >= 0 || Math.Abs(from) < 2.6f || Math.Abs(to) < 2.6f) continue;
+            float crossing = from / (from - to);
+            if (crossing >= firstCrossing || Point.Lerp(start, end, crossing).DistanceTo(gate.Position) > 2.75f) continue;
+            Point entry = gate.Position + normal * MathF.CopySign(2.3f, from), exit = gate.Position - (entry - gate.Position);
+            if (!Navigation.Clear(entry, exit, barrier)) continue;
+            firstCrossing = crossing;
+            result = (entry, gate.Position, exit);
+        }
+        return result;
+    }
+
+    private bool FormThroughPassage(Citizen soldier, (Point Entry, Point Gate, Point Exit) passage, Point destination)
+    {
+        Point approach = passage.Entry - passage.Gate;
+        if (Dot(soldier.Position - passage.Gate, approach) < 0 || Dot(destination - passage.Gate, approach) > 0) return false;
+        var before = TravelRoute(soldier.Position, passage.Entry, soldier.Nation);
+        if (before.Count == 0) return false;
+        var after = TravelRoute(passage.Exit, destination, soldier.Nation);
+        if (after.Count == 0) return false;
+        before.Add(passage.Gate);
+        before.Add(passage.Exit);
+        before.AddRange(after);
+        FollowRoute(soldier, destination, before);
+        return true;
+    }
+
+    private static float Dot(Point a, Point b) => a.X * b.X + a.Y * b.Y;
 
     private void ResolveCombat()
     {

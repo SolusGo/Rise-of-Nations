@@ -224,6 +224,7 @@ public sealed class Building
     public ArchitectureTheme? Architecture { get; set; }
     public VesselProject? VesselWork { get; set; }
     public FactoryOperation? Factory { get; set; }
+    public RetailMarket? Retail { get; set; }
     public int LastStaffedDay { get; set; }
     public float[]? Inventory { get; set; }
     public float[]? SiteMaterials { get; set; }
@@ -279,6 +280,9 @@ public sealed class Citizen
     public float Worked { get; set; }
     public float Cargo { get; set; }
     public bool CargoAlreadyCounted { get; set; }
+    public float Rations { get; set; }
+    public CompanySupply? Resupply { get; set; }
+    public int LastClothedDay { get; set; }
     public SupplyAssignment? Supply { get; set; }
     public FreightOrder? Freight { get; set; }
     public ResidenceMove? Migration { get; set; }

@@ -477,12 +477,15 @@ internal sealed class Hud
                 $"Wealth  {person.Wealth:0.0} gold" + (person.Cargo > 0 ? $"\nCarrying  {person.Cargo:0.0} {person.CargoKind}" : "");
             if (person.Freight is FreightOrder route)
                 _summary.Text += $"\nFreight {route.Origin} → {route.Destination} · {route.Delivered:0.#} delivered";
+            if (person.Resupply is { } supply && sim.State.Companies.TryGetValue(supply.Company, out var supported))
+                _summary.Text += $"\nSupply route · Depot #{supply.Depot} → {supported.Name}";
             if (person.Unit is UnitKind militaryUnit)
                 _summary.Text += militaryUnit == UnitKind.FlagBearer
                     ? $"\nStandard radius {sim.Rules.Units[militaryUnit].StandardRadius:0} m · {sim.Rules.Units[militaryUnit].StandardDamage:+0%} nearby damage"
                     : $"\nCombat morale {sim.Morale(person):0}%";
             if (person.Unit is not null)
                 _summary.Text += $"\n{sim.Rank(person)} · {person.Experience:0.#} experience\nFatigue {person.Fatigue:0}% · {person.Stance} stance" +
+                    (sim.HasLocalInventories ? $"\nField rations {person.Rations / sim.Rules.Meal:0.0} days" : "") +
                     (sim.State.Companies.TryGetValue(person.Company, out var company) ? $"\n{company.Name}" : "") +
                     (person.Orders.Count > 0 ? $"\nQueued orders  {person.Orders.Count}" : "");
         }
@@ -513,6 +516,8 @@ internal sealed class Hud
                 work += $"\n{project.Kind} {project.Progress:P0} · Right-click to assign a crew";
             if (site.VesselWork is VesselProject hull)
                 work += $"\n{sim.Rules.Vessels[hull.Kind].Name} · {hull.Progress / sim.Rules.Vessels[hull.Kind].Work:P0} built";
+            if (site.Retail is RetailMarket retail)
+                work += $"\nTextiles {retail.TextilePrice:0.00} gold per unit · {retail.Sold:0.0} sold · {retail.Revenue:0.0} gold received last day";
             if (rule.Recipe is { } recipe)
             {
                 work += $"\n{Ui.Cost(recipe.Inputs)} → {recipe.Output:0.#} {recipe.Product.ToString().ToLowerInvariant()}";

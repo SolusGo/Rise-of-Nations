@@ -144,6 +144,7 @@ public sealed partial class Simulation
         if (c.Age >= Rules.RetirementAge) return "Retired";
         if (c.GatherTarget is GatherSource source) return $"{source.Resource} gatherer";
         if (c.Freight is not null) return "Freight carrier";
+        if (c.Resupply is not null) return "Company supply carrier";
         if (c.WorkOrder == WorkerOrder.Hold) return "Directed worker";
         if (!State.Buildings.TryGetValue(c.Workplace, out var site)) return "Unemployed";
         if (!site.Complete) return "Builder";
@@ -188,6 +189,7 @@ public sealed partial class Simulation
         c.Activity = Activity.Idle;
         c.Supply = null;
         c.Freight = null;
+        c.Resupply = null;
         c.Migration = null;
         if (c.WorkOrder == WorkerOrder.Build) c.WorkOrder = c.Cargo > 0 ? WorkerOrder.Automatic : WorkerOrder.Hold;
     }

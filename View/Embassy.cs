@@ -39,6 +39,8 @@ public sealed partial class Game
                 ? $" · {agreement.Tribute:0.#} gold/day · {agreement.Arrears:0.#} overdue" : "";
             if (agreement.Kind == TreatyKind.Federation)
                 payment = $" · Ratified {agreement.ProposerYes}–{agreement.ProposerNo} and {agreement.ReceiverYes}–{agreement.ReceiverNo}";
+            if (agreement.Kind == TreatyKind.ResearchPact)
+                payment = $" · {agreement.ResearchShared:0.0} work contributed";
             Ui.Text(line, $"{Simulation.TreatyName(agreement.Kind)} · Until {new CampaignDate(agreement.Expires)}{payment}", 14)
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             MenuButton(line, "Revoke", () => ShowEmbassy(nation, Sim.RevokeTreaty(0, agreement.Id) ? "Agreement revoked." : "Agreement unavailable."));
@@ -84,6 +86,8 @@ public sealed partial class Game
                 var theirs = Sim.FederationVote(nation, 0);
                 forecast.Text = $"Ratification at 60% each · Votes {ours.Yes}–{ours.No} and {theirs.Yes}–{theirs.No} · Minimum 24 days";
             }
+            if (kind == TreatyKind.ResearchPact)
+                forecast.Text = "Spare scholars can teach known technologies. Partners fund their contributions from the treasury.";
             ((Control)tribute.GetParent()).Visible = kind == TreatyKind.Tribute;
         }
         kinds.ItemSelected += _ => Refresh();

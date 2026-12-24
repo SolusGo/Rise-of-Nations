@@ -8,6 +8,12 @@ public sealed partial class Navigation
     private readonly float Spacing;
     private readonly Terrain _terrain;
     private readonly bool[] _open;
+    private readonly Point[] _positions;
+    private readonly int[] _previous;
+    private readonly float[] _distance;
+    private readonly uint[] _discovered, _closed;
+    private readonly PriorityQueue<int, float> _front = new();
+    private uint _search;
     private static readonly (int X, int Y)[] Offsets =
         [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)];
 
@@ -17,8 +23,17 @@ public sealed partial class Navigation
         Size = 1 + (int)MathF.Round(terrain.Half * 2 / 4);
         Spacing = 2 * terrain.Half / (Size - 1);
         _open = new bool[Size * Size];
+        _positions = new Point[_open.Length];
+        _previous = new int[_open.Length];
+        _distance = new float[_open.Length];
+        _discovered = new uint[_open.Length];
+        _closed = new uint[_open.Length];
         for (int i = 0; i < _open.Length; i++)
-            _open[i] = terrain.Walkable(Position(i));
+        {
+            Point point = new(i % Size * Spacing - terrain.Half, i / Size * Spacing - terrain.Half);
+            _positions[i] = point;
+            _open[i] = terrain.Walkable(point);
+        }
     }
 
     public List<Point> Route(Point from, Point target, RouteObstacles? blocked = null)
@@ -31,19 +46,27 @@ public sealed partial class Navigation
         int start = Anchor(from, blocked), end = Anchor(target, blocked);
         if (start < 0 || end < 0)
             return [];
-        var front = new PriorityQueue<int, float>();
-        var previous = new Dictionary<int, int> { [start] = -1 };
-        var cost = new Dictionary<int, float> { [start] = 0 };
-        var closed = new HashSet<int>();
-        front.Enqueue(start, 0);
-        while (front.TryDequeue(out int cell, out _))
+        // Searches run in series on the simulation thread. A generation marks the cells used by each search.
+        if (++_search == 0)
         {
-            if (!closed.Add(cell))
+            Array.Clear(_discovered);
+            Array.Clear(_closed);
+            _search = 1;
+        }
+        _front.Clear();
+        _previous[start] = -1;
+        _distance[start] = 0;
+        _discovered[start] = _search;
+        _front.Enqueue(start, 0);
+        while (_front.TryDequeue(out int cell, out _))
+        {
+            if (_closed[cell] == _search)
                 continue;
+            _closed[cell] = _search;
             if (cell == end)
             {
                 var route = new List<Point> { target };
-                for (int at = end; at >= 0; at = previous[at])
+                for (int at = end; at >= 0; at = _previous[at])
                     route.Add(Position(at));
                 route.Reverse();
                 return Smooth(from, route, blocked);
@@ -54,14 +77,14 @@ public sealed partial class Navigation
                 if (!Open(x + dx, y + dy) || !Open(x + dx, y) || !Open(x, y + dy))
                     continue;
                 int next = (y + dy) * Size + x + dx;
-                if (closed.Contains(next) || !Clear(Position(cell), Position(next), blocked))
+                float distance = _distance[cell] + (dx != 0 && dy != 0 ? 1.414214f : 1);
+                if (_closed[next] == _search || _discovered[next] == _search && distance >= _distance[next] ||
+                    !Clear(Position(cell), Position(next), blocked))
                     continue;
-                float distance = cost[cell] + (dx != 0 && dy != 0 ? 1.414214f : 1);
-                if (cost.TryGetValue(next, out float old) && distance >= old)
-                    continue;
-                cost[next] = distance;
-                previous[next] = cell;
-                front.Enqueue(next, distance + Position(next).DistanceTo(Position(end)) / Spacing);
+                _discovered[next] = _search;
+                _distance[next] = distance;
+                _previous[next] = cell;
+                _front.Enqueue(next, distance + Position(next).DistanceTo(Position(end)) / Spacing);
             }
         }
         return [];
@@ -82,7 +105,7 @@ public sealed partial class Navigation
         return smooth;
     }
 
-    private Point Position(int i) => new(i % Size * Spacing - _terrain.Half, i / Size * Spacing - _terrain.Half);
+    private Point Position(int i) => _positions[i];
     private bool Open(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && _open[y * Size + x];
 
     private int Anchor(Point p, RouteObstacles? blocked)

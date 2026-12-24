@@ -102,13 +102,17 @@ public sealed partial class Simulation
                 State.Nations.Where(n => n.Id == s.Nation || VisibilityAt(n.Id, s.Center) == Sight.Visible).Select(n => n.Id).ToArray()))
             .ToArray();
         long previousTick = State.Atlas.LastOrDefault()?.Tick ?? -1;
-        var deaths = State.History.AsEnumerable().Reverse().TakeWhile(e => e.Tick > previousTick)
-            .Where(e => e.Kind == HistoricalEventKind.Death).ToLookup(e => e.Nation);
+        var deaths = new int[State.Nations.Count];
+        for (int i = State.History.Count - 1; i >= 0 && State.History[i].Tick > previousTick; i--)
+        {
+            var entry = State.History[i];
+            if (entry.Kind == HistoricalEventKind.Death) deaths[entry.Nation]++;
+        }
         var residents = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
         frame.Statistics = State.Nations.Select(n => new NationStatistics(n.Id, residents[n.Id].Count(), landCounts[n.Id] * step * step,
             residents[n.Id].Count(c => c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Freight),
             n.Amount(Resource.Gold) + residents[n.Id].Sum(c => c.Wealth), n.MealCoverage, residents[n.Id].Count(c => c.Unit is not null),
-            deaths[n.Id].Count(), n.Production.Skip((int)Resource.Fuel).Sum(), n.Research.Completed.Count, n.Profile!.Government)).ToArray();
+            deaths[n.Id], n.Production.Skip((int)Resource.Fuel).Sum(), n.Research.Completed.Count, n.Profile!.Government)).ToArray();
         State.Atlas.Add(frame);
     }
 }

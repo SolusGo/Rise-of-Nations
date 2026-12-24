@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum WorkerOrder { Automatic, Hold, Gather, Build, Freight }
+public enum WorkerOrder { Automatic, Hold, Gather, Build, Freight, Resupply }
 public readonly record struct GatherSource(Resource Resource, Point Position, float Radius, int Farm = 0);
 public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer }
 

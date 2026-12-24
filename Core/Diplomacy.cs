@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation }
+public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation, ResearchPact }
 public enum OfferState { Pending, Accepted, Rejected, Withdrawn, Expired }
 
 public sealed class Relation
@@ -38,6 +38,7 @@ public sealed class Treaty
     public int ProposerNo { get; set; }
     public int ReceiverYes { get; set; }
     public int ReceiverNo { get; set; }
+    public float ResearchShared { get; set; }
 }
 
 public sealed class War
@@ -62,6 +63,7 @@ public sealed partial class Simulation
         TreatyKind.MilitaryAccess => "Military access",
         TreatyKind.DefensiveAlliance => "Defensive alliance",
         TreatyKind.Federation => "Federation charter",
+        TreatyKind.ResearchPact => "Research partnership",
         TreatyKind.WhitePeace => "White peace", _ => kind.ToString()
     };
 
@@ -235,6 +237,7 @@ public sealed partial class Simulation
         float support = 59 + relation.Trust * .56f - relation.Grievance * .38f + relation.Fear * .08f;
         if (offer.Kind is TreatyKind.MilitaryAccess or TreatyKind.DefensiveAlliance) support -= 14;
         if (offer.Kind == TreatyKind.Federation) support -= 30;
+        if (offer.Kind == TreatyKind.ResearchPact) support -= 8;
         if (offer.Kind == TreatyKind.Tribute) support -= offer.Tribute * 6;
         if (offer.Kind == TreatyKind.WhitePeace && State.Nations[offer.Receiver].MealCoverage < 1) support += 28;
         return Math.Clamp(support, 0, 100);

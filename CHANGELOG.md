@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1
+
+- Companies form single file through friendly gates and spread back into formation beyond the passage.
+- In local inventory campaigns, soldiers carry meals. Nearby depots supply them or you can assign workers to carry rations into the field.
+- Households buy delivered textiles at staffed markets, using their savings. Market receipts go to the treasury.
+- Research partnerships let staffed scholars share work on known technology and pay for contributions through their treasury.
+- Reduced allocation during navigation and added labels to historical graphs. Statistics exports now have graphical smoke coverage.
+
 ## 0.10.0
 
 - Added charcoal fuel, steel, tools and textiles. Workers run factories with real inputs, storage limits and local pollution. Clean air standards reduce emissions.

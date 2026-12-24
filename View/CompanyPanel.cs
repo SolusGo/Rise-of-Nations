@@ -1,5 +1,6 @@
 using Godot;
 using Sovereign.Core;
+using Resource = Sovereign.Core.Resource;
 
 namespace Sovereign.View;
 
@@ -14,6 +15,9 @@ public sealed partial class Game
         var rows = Ui.Column(scroll, 9);
         rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         var companies = Sim.State.Companies.Values.Where(force => force.Nation == 0 && force.Members.Length > 0).ToArray();
+        if (Sim.HasLocalInventories)
+            Ui.Text(rows, "Select civilians, then assign them to carry rations to a company. Soldiers also refill when near a food depot.", 14,
+                Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         if (companies.Length == 0)
             Ui.Text(rows, "Select soldiers to form your first company.", 15, Ui.Muted);
         foreach (var force in companies)
@@ -25,6 +29,12 @@ public sealed partial class Game
             Ui.Text(identity, force.Name, 20, Ui.Paper, true);
             string commander = Sim.State.Citizens.TryGetValue(force.Commander, out var officer) ? officer.PersonalName : "No commander";
             Ui.Text(identity, $"{force.Members.Length} soldiers · {commander} · {force.Casualties} casualties", 14, Ui.Muted);
+            if (Sim.HasLocalInventories)
+            {
+                float rations = force.Members.Sum(id => Sim.State.Citizens.GetValueOrDefault(id)?.Rations ?? 0);
+                Ui.Text(identity, $"{rations / Math.Max(1, force.Members.Length) / Sim.Rules.Meal:0.0} days of rations per soldier", 13, Ui.Muted);
+                if (Workers.Count > 0) MenuButton(row, "Assign supply carriers", () => ShowCompanySupply(force));
+            }
             MenuButton(row, "Select", () => SelectCompany(force), true);
             MenuButton(row, "Rally at camera", () =>
             {
@@ -40,6 +50,23 @@ public sealed partial class Game
             MenuButton(action, "Demobilise selected", ConfirmDemobilisation);
         }
         MenuButton(action, "Return to campaign", CloseOverlay);
+    }
+
+    private void ShowCompanySupply(Company company)
+    {
+        var body = CampaignPanel($"Supply {company.Name}", 315, 126);
+        var depots = FreightPicker(body, "Food depot");
+        foreach (var building in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && Sim.DepotCapacity(b, Resource.Food) > 0))
+            depots.AddItem($"{Sim.Rules.Buildings[building.Kind].Name} #{building.Id} · {Sim.LocalStock(building, Resource.Food):0.#} food", building.Id);
+        if (depots.ItemCount > 0) depots.Select(0);
+        var status = Ui.Text(body, $"{Workers.Count} selected workers", 14, Ui.Muted);
+        var buttons = Ui.Row(body, 7);
+        MenuButton(buttons, "Start supply runs", () =>
+        {
+            int count = Sim.AssignCompanySupply(0, Workers, depots.GetSelectedId(), company.Id);
+            status.Text = count > 0 ? $"{count} carriers assigned to {company.Name}." : "Choose a reachable food depot and workers with empty hands.";
+        }, true).Disabled = depots.ItemCount == 0;
+        MenuButton(buttons, "Back", ShowCompanies);
     }
 
     private void FormSelectedCompany()

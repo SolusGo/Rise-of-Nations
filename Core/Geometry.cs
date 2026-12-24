@@ -17,9 +17,19 @@ public readonly record struct Point(float X, float Y)
 public sealed class SpatialIndex<T>(float bucketSize)
 {
     private readonly Dictionary<(int, int), List<T>> _buckets = new();
+    private readonly Stack<List<T>> _spareBuckets = new();
     private (int, int) Cell(Point p) => ((int)MathF.Floor(p.X / bucketSize), (int)MathF.Floor(p.Y / bucketSize));
 
-    public void Clear() => _buckets.Clear();
+    public void Clear()
+    {
+        foreach (var bucket in _buckets.Values)
+        {
+            if (_spareBuckets.Count >= 2048) break;
+            bucket.Clear();
+            _spareBuckets.Push(bucket);
+        }
+        _buckets.Clear();
+    }
 
     public void Add(Point p, T item)
     {
@@ -30,7 +40,7 @@ public sealed class SpatialIndex<T>(float bucketSize)
     private void Add((int, int) cell, T item)
     {
         if (!_buckets.TryGetValue(cell, out var entries))
-            _buckets[cell] = entries = [];
+            _buckets[cell] = entries = _spareBuckets.Count > 0 ? _spareBuckets.Pop() : [];
         entries.Add(item);
     }
 

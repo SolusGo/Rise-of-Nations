@@ -100,6 +100,8 @@ public sealed partial class Simulation
     {
         foreach (var institute in State.Buildings.Values.Where(b => b.Kind == BuildingKind.ResearchInstitute && b.Complete && b.Health > 0))
             if (OnDuty(institute)) institute.LastStaffedDay = Day;
+        var agreements = State.Treaties.Values.Where(t => t.Kind == TreatyKind.ResearchPact && t.Ended is null && Day < t.Expires).ToArray();
+        var contributed = agreements.Length > 0 ? new HashSet<int>() : null;
         foreach (var nation in State.Nations)
         {
             var programme = nation.Research;
@@ -113,6 +115,9 @@ public sealed partial class Simulation
                 Point location = ResearchLocation(nation.Id, definition.Facility);
                 foreach (var (material, amount) in definition.Cost) SpendNear(nation.Id, material, amount, location);
             }
+            float remaining = definition.Work - programme.Progress.GetValueOrDefault(id);
+            if (remaining > rate && contributed is not null)
+                rate += ReceiveResearch(nation.Id, id, definition.Facility, remaining - rate, agreements, contributed);
             programme.Progress[id] = Math.Min(definition.Work, programme.Progress.GetValueOrDefault(id) + rate);
             if (programme.Progress[id] < definition.Work) continue;
             programme.Completed.Add(id);
@@ -120,6 +125,25 @@ public sealed partial class Simulation
             Record(HistoricalEventKind.Technology, nation.Id, 0, definition.Name, nation.Capital, "Research completed");
             Tell(nation.Id, $"{definition.Name} researched.");
         }
+    }
+
+    private float ReceiveResearch(int recipient, string id, int facility, float remaining, Treaty[] agreements, HashSet<int> contributed)
+    {
+        foreach (var treaty in agreements)
+        {
+            int partner = treaty.Proposer == recipient ? treaty.Receiver : treaty.Receiver == recipient ? treaty.Proposer : -1;
+            if (partner < 0 || contributed.Contains(partner) || MayFight(recipient, partner)) continue;
+            var donor = State.Nations[partner];
+            if (!donor.Research.Completed.Contains(id) || donor.Research.Queue.Count > 0 && !donor.Research.Paused ||
+                ResearchStaff(partner, facility) == 0) continue;
+            float work = Math.Min(Math.Min(remaining, .35f), donor.Amount(Resource.Gold) / .30f);
+            if (work < .001f) continue;
+            donor.Spend(Resource.Gold, work * .30f);
+            contributed.Add(partner);
+            treaty.ResearchShared += work;
+            return work;
+        }
+        return 0;
     }
 
     private void PlanResearch(Nation nation)
