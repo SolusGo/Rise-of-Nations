@@ -4,7 +4,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public const int SaveVersion = 17;
+    public const int SaveVersion = 19;
     public Balance Rules { get; }
     public Terrain Terrain { get; }
     public Navigation Navigation { get; }
@@ -79,7 +79,7 @@ public sealed partial class Simulation
             var nation = new Nation
             {
                 Id = i, Capital = capital, Name = profile.Name, Profile = profile,
-                Computer = allComputer || i > 0, ConstructionAutomation = allComputer || i > 0,
+                Computer = allComputer || world.Spectator || i > 0, ConstructionAutomation = allComputer || world.Spectator || i > 0,
                 Tax = Math.Clamp(policy.Government.StartingTax ?? balance.BaseTax, 0, policy.Government.MaxTax)
             };
             foreach (var (resource, amount) in balance.StartingStock)
@@ -190,6 +190,7 @@ public sealed partial class Simulation
             foreach (var person in state.Citizens.Values)
                 person.Household = person.Parent != 0 && state.Citizens.TryGetValue(person.Parent, out var kin) && kin.Household != 0
                     ? kin.Household : person.Parent != 0 ? person.Parent : person.Id;
+        if (state.Version < 18) ExpandMaterialLedgers(state);
         state.Version = SaveVersion;
         var simulation = new Simulation(rules, state);
         if (migrateLeaders) simulation.ReviewLeadership();
@@ -218,10 +219,12 @@ public sealed partial class Simulation
 
         if (Day > State.LastDay)
         {
+            ReviewIndustrialAir();
             NewDay();
             ReviewSettlements();
             ReviewTreaties();
             ReviewCouncil();
+            ReviewVictory();
             if ((Day - 1) % AtlasIntervalDays == 0) ArchiveAtlas();
         }
 
@@ -249,6 +252,8 @@ public sealed partial class Simulation
             AdvanceTraining();
             AdvanceResearch();
             AdvanceShipyards();
+            AdvanceFactories();
+            DispatchTrains();
             ReviewLeadership();
             ReviewCompanies();
             PruneControlGroups();
@@ -258,6 +263,7 @@ public sealed partial class Simulation
             Borders.Update();
             DevelopNations();
         }
+        AdvanceTrains();
     }
 
     public float Storage(int nation, Resource resource) => resource == Resource.Gold ? float.PositiveInfinity :

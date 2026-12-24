@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum CivicPolicy { Rationing, PublicWorks, LocalRepresentation, Education }
+public enum CivicPolicy { Rationing, PublicWorks, LocalRepresentation, Education, CleanAir }
 public enum PoliticalInterest { Labour, Commerce, Scholarship, Officers, Clergy, Property, Regional }
 public enum MotionStatus { Pending, Enacted, Rejected, Unfunded, Lapsed }
 
@@ -53,9 +53,8 @@ public sealed partial class Simulation
         return (motion, null);
     }
 
-    public (int Yes, int No) CouncilForecast(CouncilMotion proposal)
+    private IEnumerable<Citizen> CouncilVoters(int nation)
     {
-        int nation = proposal.Nation;
         var adults = State.Citizens.Values.Where(p => p.Nation == nation && p.Adult && p.Health > 0);
         SuccessionMode process = Policy(nation).Government.Succession;
         if (process is SuccessionMode.Hereditary or SuccessionMode.Appointment)
@@ -68,9 +67,14 @@ public sealed partial class Simulation
             adults = adults.Where(p => p.Unit is not null || p.Id == State.Nations[nation].Leader?.Citizen);
         else if (process == SuccessionMode.Synod)
             adults = adults.Where(p => Interest(p) == PoliticalInterest.Clergy || p.Age >= 47);
+        return adults;
+    }
 
+    public (int Yes, int No) CouncilForecast(CouncilMotion proposal)
+    {
+        int nation = proposal.Nation;
         int support = 0, oppose = 0;
-        foreach (var voter in adults)
+        foreach (var voter in CouncilVoters(nation))
         {
             var interest = Interest(voter);
             float score = proposal.Policy switch
@@ -79,6 +83,7 @@ public sealed partial class Simulation
                 CivicPolicy.PublicWorks => 56 + (interest is PoliticalInterest.Labour or PoliticalInterest.Property ? 14 : 0),
                 CivicPolicy.LocalRepresentation => 54 + (interest is PoliticalInterest.Regional or PoliticalInterest.Labour ? 16 : -9),
                 CivicPolicy.Education => 56 + (interest is PoliticalInterest.Scholarship or PoliticalInterest.Commerce ? 15 : -5),
+                CivicPolicy.CleanAir => 53 + (interest is PoliticalInterest.Labour or PoliticalInterest.Regional ? 12 : -7),
                 _ => 0
             };
             score += (voter.Happiness - 60) * .20f;

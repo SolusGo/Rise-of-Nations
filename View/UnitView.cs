@@ -131,7 +131,7 @@ internal sealed class UnitView
         if (speed > 0) _time += dt * (1 + (speed - 1) * 0.35f);
         foreach (var citizen in _sim.State.Citizens.Values)
         {
-            if (citizen.Embarked != 0 || !_sim.CanSeeCitizen(0, citizen)) continue;
+            if (citizen.Embarked != 0 || !_sim.CanSeeCitizen(_sim.ObservationNation, citizen)) continue;
             Figure(citizen, dt, speed);
             if (citizen.Unit == UnitKind.FlagBearer)
                 DrawStandard(citizen, standards[citizen.Nation]++);

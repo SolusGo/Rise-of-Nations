@@ -91,6 +91,10 @@ public sealed partial class Game : Node
         _audio = null;
         Sim = sim;
         _playing = live;
+        _observeAfterVictory = false;
+        _spectatorRate = _rateWindow = _renderWindow = 0;
+        _rateTicks = 0;
+        if (Spectating) sim.SetObservationNation(-1);
         _world = new Node3D();
         AddChild(_world);
         Camera = new StrategyCamera { Terrain = sim.Terrain };
@@ -121,12 +125,12 @@ public sealed partial class Game : Node
             audio.SetMuted(_soundMuted);
             Sim.Sound += (cue, point, nation) =>
             {
-                if (nation == 0 || Sim.VisibilityAt(0, point) == Sight.Visible) audio.Play(cue, point, nation);
+                if (nation == Sim.ObservationNation || Sim.VisibilityAt(Sim.ObservationNation, point) == Sight.Visible) audio.Play(cue, point, nation);
             };
             _hud = new Hud(_canvas, this, _view.Land, _view.Nations);
             Sim.Notified += notice =>
             {
-                if (notice.Nation == 0) _hud?.Log(notice.Text);
+                if (notice.Nation == Sim.ObservationNation) _hud?.Log(notice.Text);
             };
         }
     }
@@ -147,30 +151,52 @@ public sealed partial class Game : Node
         {
             if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.S) ||
                 Input.IsPhysicalKeyPressed(Key.D) || !Sim.State.Citizens.TryGetValue(_followCitizen, out var tracked) ||
-                !Sim.CanSeeCitizen(0, tracked)) _followCitizen = 0;
+                !Sim.CanSeeCitizen(Sim.ObservationNation, tracked)) _followCitizen = 0;
             else Camera.Focus(tracked.Position);
         }
         Camera.Animate(dt, active);
         _audio?.Follow(Camera);
-        if (active && Speed > 0)
+        if (active && Speed != 0)
         {
-            _accumulator += dt * Speed;
+            bool unlimited = Speed < 0;
+            if (!unlimited) _accumulator += dt * Speed;
+            long batchStart = unlimited ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             int ticks = 0;
-            while (_accumulator >= Sim.Step && ticks++ < 24)
+            while (ticks < 24 && (unlimited ? System.Diagnostics.Stopwatch.GetElapsedTime(batchStart).TotalMilliseconds < 12 : _accumulator >= Sim.Step))
             {
                 int day = Sim.Day;
+                bool concluded = Sim.State.VictoryOutcome is not null;
                 Sim.Advance();
+                ticks++;
                 if (Sim.Day != day) Autosave();
-                _accumulator -= Sim.Step;
+                if (!unlimited) _accumulator -= Sim.Step;
+                if (!concluded && Sim.State.VictoryOutcome is not null)
+                {
+                    SetSpeed(0);
+                    ShowCampaignResult();
+                    break;
+                }
             }
+            _rateTicks += ticks;
         }
+        _rateWindow += (float)delta;
+        if (_rateWindow >= 1)
+        {
+            _spectatorRate = _rateTicks / _rateWindow;
+            _rateWindow = 0;
+            _rateTicks = 0;
+        }
+        _renderWindow += dt;
+        if (active && Speed < 0 && _renderWindow < .13f) return;
+        float renderDt = _renderWindow;
+        _renderWindow = 0;
 
         Soldiers.RemoveWhere(id => !Sim.State.Citizens.ContainsKey(id));
         Workers.RemoveWhere(id => !Sim.State.Citizens.TryGetValue(id, out var worker) || !Sim.CanOrder(worker, 0));
         if (Person != 0 && !Sim.State.Citizens.ContainsKey(Person)) Person = 0;
         if (Site != 0 && !Sim.State.Buildings.ContainsKey(Site)) Site = 0;
-        if (Person != 0 && !Sim.CanSeeCitizen(0, Sim.State.Citizens[Person])) Person = 0;
-        if (Site != 0 && !Sim.CanSeeBuilding(0, Sim.State.Buildings[Site])) Site = 0;
+        if (Person != 0 && !Sim.CanSeeCitizen(Sim.ObservationNation, Sim.State.Citizens[Person])) Person = 0;
+        if (Site != 0 && !Sim.CanSeeBuilding(Sim.ObservationNation, Sim.State.Buildings[Site])) Site = 0;
         if (Soldiers.Count == 0) AttackArmed = PatrolArmed = false;
         if (_dragCamera && !Input.IsMouseButtonPressed(MouseButton.Middle)) _dragCamera = false;
         if (_dragSelection && !Input.IsMouseButtonPressed(MouseButton.Left)) StopMarquee();
@@ -203,13 +229,13 @@ public sealed partial class Game : Node
             GetViewport().GuiGetHoveredControl() is null && Camera.PickGround(GetViewport().GetMousePosition()) is Point hover)
         {
             HoveredConstruction = Sim.At(hover) is { Nation: 0 } site && Simulation.NeedsConstruction(site) ? site : null;
-            if (HoveredConstruction is null && Sim.VisibilityAt(0, hover) == Sight.Visible) HoveredResource = Sim.GatherAt(hover, 0);
+            if (HoveredConstruction is null && Sim.VisibilityAt(Sim.ObservationNation, hover) == Sight.Visible) HoveredResource = Sim.GatherAt(hover, 0);
         }
         HousingZone? draft = _housingStart is Point start && Camera.PickGround(GetViewport().GetMousePosition()) is Point end
             ? new HousingZone(new Point(Math.Min(start.X, end.X), Math.Min(start.Y, end.Y)),
                 new Point(Math.Max(start.X, end.X), Math.Max(start.Y, end.Y))) : null;
         PlacementPoint = preview;
-        _view.Render(dt, active ? Speed : 0, Political, Soldiers, Workers, Person, Site, preview, Placement, PlacementMessage is null,
+        _view.Render(renderDt, active ? Speed < 0 ? 1 : Speed : 0, Political, Soldiers, Workers, Person, Site, preview, Placement, PlacementMessage is null,
             HoveredResource, draft, InfrastructureDraft, InfrastructureOrigin, InvalidSegment,
             constantDaylight: _visualOptions.Daylight || !_playing, reducedEffects: _visualOptions.ReduceEffects);
         _refresh += dt;
@@ -244,7 +270,7 @@ public sealed partial class Game : Node
             }
             if (!_playing || _overlay is not null || GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit)
                 return;
-            if (HandleRtsShortcut(key))
+            if (!Spectating && HandleRtsShortcut(key))
             {
                 GetViewport().SetInputAsHandled();
                 return;
@@ -256,19 +282,22 @@ public sealed partial class Game : Node
                 case Key.M: TogglePolitical(); break;
                 case Key.N: ShowNations(); break;
                 case Key.J: ShowSettlements(); break;
-                case Key.K: ShowCompanies(); break;
-                case Key.G: ShowFleet(); break;
+                case Key.K when !Spectating: ShowCompanies(); break;
+                case Key.E when !Spectating && Sim.HasLocalInventories: ShowRailways(); break;
+                case Key.G when !Spectating: ShowFleet(); break;
+                case Key.O when !Spectating: ShowIndustry(); break;
+                case Key.Z: ShowCampaignResult(); break;
                 case Key.Y: ShowChronicle(); break;
-                case Key.R: ShowResearch(); break;
-                case Key.V: ShowCouncil(); break;
-                case Key.L when Sim.HasLocalInventories: ShowFreight(); break;
-                case Key.T: ToggleAttack(); break;
-                case Key.U when Sim.HasReconnaissance: Explore(); break;
-                case Key.P when Sim.HasReconnaissance: TogglePatrol(); break;
-                case Key.F: CycleFormation(); break;
-                case Key.H: Hold(); break;
-                case Key.X: ReleaseWorkers(); break;
-                case Key.B: _followCitizen = 0; Camera.Focus(Sim.State.Nations[0].Capital); break;
+                case Key.R when !Spectating: ShowResearch(); break;
+                case Key.V when !Spectating: ShowCouncil(); break;
+                case Key.L when !Spectating && Sim.HasLocalInventories: ShowFreight(); break;
+                case Key.T when !Spectating: ToggleAttack(); break;
+                case Key.U when !Spectating && Sim.HasReconnaissance: Explore(); break;
+                case Key.P when !Spectating && Sim.HasReconnaissance: TogglePatrol(); break;
+                case Key.F when !Spectating: CycleFormation(); break;
+                case Key.H when !Spectating: Hold(); break;
+                case Key.X when !Spectating: ReleaseWorkers(); break;
+                case Key.B: _followCitizen = 0; Camera.Focus(Sim.State.Nations[Math.Max(0, Sim.ObservationNation)].Capital); break;
                 case Key.F5: QuickSave(); break;
                 default: return;
             }
@@ -318,7 +347,7 @@ public sealed partial class Game : Node
             case MouseButton.WheelDown when click.Pressed:
                 Camera.Zoom(-click.Factor);
                 break;
-            case MouseButton.Right when click.Pressed:
+            case MouseButton.Right when click.Pressed && !Spectating:
                 if (Placement is not null)
                 {
                     Placement = null;
@@ -339,13 +368,20 @@ public sealed partial class Game : Node
                         SendBuilders(site);
                         break;
                     }
-                    var source = Workers.Count > 0 && !AttackArmed && Sim.VisibilityAt(0, where) == Sight.Visible
+                    var source = Workers.Count > 0 && !AttackArmed && Sim.VisibilityAt(Sim.ObservationNation, where) == Sight.Visible
                         ? Sim.GatherAt(where, 0) : null;
                     if (Workers.Count > 0 && !AttackArmed) OrderWorkers(where, source);
                     if (source is null) OrderAt(where, AttackArmed ? Order.AttackMove : Order.Move, click.ShiftPressed);
                 }
                 break;
             case MouseButton.Left when click.Pressed:
+                if (Spectating)
+                {
+                    ClickInspect(click.Position, false);
+                    if (click.DoubleClick && Person != 0 && Sim.State.Citizens.TryGetValue(Person, out var tracked))
+                        _followCitizen = tracked.Id;
+                    break;
+                }
                 if (Placement is BuildingKind kind)
                 {
                     if (Camera.PickGround(click.Position) is Point position)
@@ -427,7 +463,7 @@ public sealed partial class Game : Node
 
     private void ClickInspect(Vector2 screen, bool additive)
     {
-        Citizen? person = Sim.State.Citizens.Values.Where(c => c.Health > 0 && c.Embarked == 0 && Sim.CanSeeCitizen(0, c) &&
+        Citizen? person = Sim.State.Citizens.Values.Where(c => c.Health > 0 && c.Embarked == 0 && Sim.CanSeeCitizen(Sim.ObservationNation, c) &&
                 !Camera.IsPositionBehind(_view.PersonPoint(c)))
             .Select(c => (Citizen: c, Distance: Camera.UnprojectPosition(_view.PersonPoint(c)).DistanceTo(screen)))
             .Where(c => c.Distance <= 9).OrderBy(c => c.Distance).FirstOrDefault().Citizen;
@@ -435,14 +471,14 @@ public sealed partial class Game : Node
         {
             if (!additive) ClearSelection();
             Site = 0;
-            if (person.Nation == 0 && person.Unit is not null)
+            if (!Spectating && person.Nation == 0 && person.Unit is not null)
             {
                 Soldiers.Add(person.Id);
                 _audio?.Select();
                 _audio?.Voice("soldier-select");
                 Person = additive ? 0 : person.Id;
             }
-            else if (Sim.CanOrder(person, 0))
+            else if (!Spectating && Sim.CanOrder(person, 0))
             {
                 Workers.Add(person.Id);
                 _audio?.Select();
@@ -458,14 +494,14 @@ public sealed partial class Game : Node
         }
         else if (PickBuilding(screen) is Building building)
             InspectSite(building);
-        else if (Camera.PickGround(screen) is Point water && Sim.State.Vessels.Values.FirstOrDefault(ship => ship.Nation == 0 &&
+        else if (!Spectating && Camera.PickGround(screen) is Point water && Sim.State.Vessels.Values.FirstOrDefault(ship => ship.Nation == 0 &&
                      ship.Health > 0 && ship.Position.DistanceTo(water) < 3) is Vessel vessel)
         {
             ClearSelection();
             _selectedVessel = vessel.Id;
             _hud?.Log("Right-click navigable water to sail. Press G for fleet orders.");
         }
-        else if (Camera.PickGround(screen) is Point at && Sim.VisibilityAt(0, at) == Sight.Visible && Sim.RuinAt(at) is RuinedSite ruin)
+        else if (Camera.PickGround(screen) is Point at && Sim.VisibilityAt(Sim.ObservationNation, at) == Sight.Visible && Sim.RuinAt(at) is RuinedSite ruin)
             InspectRuin(ruin);
         else if (!additive)
             ClearSelection();
@@ -479,7 +515,7 @@ public sealed partial class Game : Node
         Ui.Text(body, $"{Sim.State.Nations[ruin.Nation].Name} · Lost {new CampaignDate(ruin.Day)}", 15, Ui.Muted);
         Ui.Text(body, $"Former level {ruin.Level} · {Art.ThemeName(ruin.Architecture)} architecture", 14);
         var buttons = Ui.Row(body);
-        if (ruin.Nation == 0)
+        if (!Spectating && ruin.Nation == 0)
             MenuButton(buttons, "Rebuild", () =>
             {
                 string? problem = Sim.Rebuild(0, ruin.Id);
@@ -494,10 +530,10 @@ public sealed partial class Game : Node
 
     private Building? PickBuilding(Vector2 screen)
     {
-        if (Camera.PickGround(screen) is Point p && Sim.At(p) is Building directly && Sim.CanSeeBuilding(0, directly))
+        if (Camera.PickGround(screen) is Point p && Sim.At(p) is Building directly && Sim.CanSeeBuilding(Sim.ObservationNation, directly))
             return directly;
         float pixels = GetViewport().GetVisibleRect().Size.Y / Camera.ViewSize;
-        return Sim.State.Buildings.Values.Where(b => b.Kind != BuildingKind.Road && Sim.CanSeeBuilding(0, b))
+        return Sim.State.Buildings.Values.Where(b => b.Kind != BuildingKind.Road && Sim.CanSeeBuilding(Sim.ObservationNation, b))
             .Select(b => (Site: b, Distance: Camera.UnprojectPosition(_view.Land.Ground(b.Position,
                 b.Kind is BuildingKind.TownHall or BuildingKind.Watchtower ? 3.8f : 1.3f)).DistanceTo(screen)))
             .Where(x => x.Distance <= pixels * Sim.Rules.Buildings[x.Site.Kind].Radius * 0.87f).OrderBy(x => x.Distance).FirstOrDefault().Site;
@@ -559,8 +595,9 @@ public sealed partial class Game : Node
 
     internal void SetSpeed(int speed)
     {
+        if (!Spectating && (speed < 0 || speed > 4)) return;
         Speed = speed;
-        if (speed > 0) _resumeSpeed = speed;
+        if (speed != 0) _resumeSpeed = speed;
         _hud?.Refresh();
     }
 
@@ -745,8 +782,9 @@ public sealed partial class Game : Node
         _campaignId = Guid.NewGuid();
         _campaignName = null;
         Mount(Simulation.New(_rules, seed, profiles,
-            world with { Reconnaissance = OS.GetCmdlineUserArgs().Contains("--reconnaissance"),
-                LocalStores = OS.GetCmdlineUserArgs().Contains("--local-stores"), Diplomacy = OS.GetCmdlineUserArgs().Contains("--diplomacy"),
+            world with { Reconnaissance = world.Reconnaissance || OS.GetCmdlineUserArgs().Contains("--reconnaissance"),
+                LocalStores = world.LocalStores || OS.GetCmdlineUserArgs().Contains("--local-stores"),
+                Diplomacy = world.Diplomacy || OS.GetCmdlineUserArgs().Contains("--diplomacy"),
                 HostileStart = OS.GetCmdlineUserArgs().Contains("--hostile-start") }), true);
     }
 
@@ -773,7 +811,7 @@ public sealed partial class Game : Node
         row.AddThemeConstantOverride("v_separation", 10);
         nationScroll.AddChild(row);
         var cards = new List<(Control Card, string Search)>();
-        foreach (var nation in Sim.State.Nations.Where(n => Sim.KnowsNation(0, n.Id)))
+        foreach (var nation in Sim.State.Nations.Where(n => Sim.KnowsNation(Sim.ObservationNation, n.Id)))
         {
             var profile = nation.Profile!;
             var policy = Sim.Policy(nation.Id);
@@ -797,11 +835,11 @@ public sealed partial class Game : Node
             Ui.Text(column, $"Wage tax {nation.Tax:0%}  ·  up to {policy.Government.MaxTax:0%}", 13, Ui.Muted);
             Ui.Button(column, "Locate capital", () =>
             {
-                if (Sim.KnownCapital(0, nation.Id) is not KnownStructure knownCapital) return;
+                if (Sim.KnownCapital(Sim.ObservationNation, nation.Id) is not KnownStructure knownCapital) return;
                 CloseOverlay();
                 Camera.Focus(knownCapital.Position);
-            }, "Discover the capital with a scout to make it locatable.").Disabled = Sim.KnownCapital(0, nation.Id) is null;
-            if (Sim.HasDiplomacy && nation.Id != 0)
+            }, "Discover the capital with a scout to make it locatable.").Disabled = Sim.KnownCapital(Sim.ObservationNation, nation.Id) is null;
+            if (!Spectating && Sim.HasDiplomacy && nation.Id != 0)
                 Ui.Button(column, "Embassy", () => ShowEmbassy(nation.Id));
         }
         search.TextChanged += query =>
@@ -1067,8 +1105,26 @@ public sealed partial class Game : Node
             Press(_overlay!, "Return to campaign");
             ShowResearch();
             Press(_overlay!, "Return to campaign");
+            ShowIndustry();
+            Press(_overlay!, "Return to campaign");
+            Mount(Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with
+                { Reconnaissance = true, Spectator = true }), true);
+            if (!Spectating || !Sim.State.Nations.All(n => n.Computer) || Sim.ObservationNation != -1)
+                throw new InvalidOperationException("All-AI setup did not activate unrestricted observation.");
+            Press(_hud!.Root, "10×");
+            if (Speed != 10) throw new InvalidOperationException("Spectator speed button did not activate.");
+            Press(_hud.Root, "Observe");
+            string spectatorSave = Sim.Save();
+            var perspective = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().Single();
+            perspective.EmitSignal(OptionButton.SignalName.ItemSelected, 2);
+            if (Sim.ObservationNation != 1 || Sim.Save() != spectatorSave)
+                throw new InvalidOperationException("The chosen perspective changed campaign state.");
+            Press(_overlay!, "Statistics");
+            Press(_overlay!, "Historical atlas");
+            Press(_overlay!, "Return to live map");
+            SetSpeed(0);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            GD.Print("Godot smoke passed: five workers, housing designation, preset reuse, control groups, speed keys, manual building, road snaps, voices and soundtrack.");
+            GD.Print("Godot smoke passed: preset reuse, construction, workers, road snaps, control groups, audio, spectator speed, perspective and historical panels.");
             _music?.Stop();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             GetTree().Quit();
@@ -1118,7 +1174,9 @@ public sealed partial class Game : Node
         else if (!menu)
         {
             Mount(Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with
-                { Reconnaissance = OS.GetCmdlineUserArgs().Contains("--fog") }), true);
+                { Reconnaissance = OS.GetCmdlineUserArgs().Contains("--fog"),
+                    Spectator = OS.GetCmdlineUserArgs().Contains("--spectator"),
+                    LocalStores = OS.GetCmdlineUserArgs().Contains("--rail") }), true);
             if (OS.GetCmdlineUserArgs().Contains("--nations")) ShowNations();
             if (OS.GetCmdlineUserArgs().Contains("--unit-detail")) StageUnitDetail();
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
@@ -1132,6 +1190,13 @@ public sealed partial class Game : Node
             else Sim.State.Tick = OS.GetCmdlineUserArgs().Contains("--night") ? 0 :
                     (int)(Sim.Rules.SecondsPerDay * Sim.Rules.TickRate * .53f);
             if (OS.GetCmdlineUserArgs().Contains("--research")) ShowResearch();
+            if (OS.GetCmdlineUserArgs().Contains("--spectator")) ShowCampaignResult();
+            if (OS.GetCmdlineUserArgs().Contains("--statistics"))
+            {
+                for (int i = 0; i < Sim.Rules.TickRate * Sim.Rules.SecondsPerDay * 11; i++) Sim.Advance();
+                ShowStatistics();
+            }
+            if (OS.GetCmdlineUserArgs().Contains("--rail")) StageRailway();
         }
         for (int i = 0; i < 24; i++)
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -1143,6 +1208,49 @@ public sealed partial class Game : Node
         _music?.Stop();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GetTree().Quit(status == Error.Ok ? 0 : 1);
+    }
+
+    private void StageRailway()
+    {
+        var nation = Sim.State.Nations[0];
+        var capital = nation.Capital;
+        nation.Stock[(int)Sovereign.Core.Resource.Gold] += 200;
+        nation.Research.Completed.UnionWith(["rail-engineering", "charcoal-ovens", "steelmaking"]);
+        var first = Stage(BuildingKind.FreightStation, capital + new Point(-17, 11));
+        var second = Stage(BuildingKind.FreightStation, capital + new Point(11, 11));
+        Stage(BuildingKind.CharcoalKiln, capital + new Point(-5, -10));
+        Stage(BuildingKind.Foundry, capital + new Point(9, -10));
+        first.Inventory = new float[Nation.ResourceCount];
+        foreach (var kind in new[] { Sovereign.Core.Resource.Tools, Sovereign.Core.Resource.Steel })
+        {
+            first.Inventory[(int)kind] = 100;
+            nation.Stock[(int)kind] += 100;
+        }
+        string? issue = Sim.BuildRail(0, first.Id, second.Id);
+        if (issue is not null) throw new InvalidOperationException($"Rail render fixture: {issue}");
+        var line = Sim.State.Railways.Values.Single();
+        line.Construction = 1;
+        Sim.CommissionTrain(0, line.Id, Sovereign.Core.Resource.Steel, 10);
+        var train = Sim.State.Trains.Values.Single();
+        train.Distance = line.Length * .55f;
+        Camera.Focus(capital + new Point(-1, 2), true);
+        Camera.Zoom(6);
+        SetSpeed(0);
+        _hud!.Root.Hide();
+
+        Building Stage(BuildingKind kind, Point near)
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                Point at = near + Point.Polar(i * 2.399963f, MathF.Sqrt(i) * .83f);
+                if (!Sim.Place(0, kind, at, out _)) continue;
+                var building = Sim.At(at)!;
+                building.Progress = 1;
+                Sim.State.RoadRevision++;
+                return building;
+            }
+            throw new InvalidOperationException($"No render position for {kind}.");
+        }
     }
 
     private void StageUnitDetail()

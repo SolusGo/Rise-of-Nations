@@ -2,6 +2,8 @@ namespace Sovereign.Core;
 
 public sealed record NationAtDate(int Id, string Name, string Color, string Accent, FlagStyle Style, string? ImportedFlag);
 public sealed record TownAtDate(int Id, int Nation, string Name, Point Position, SettlementTier Tier, int Residents, int[] KnownBy);
+public sealed record NationStatistics(int Nation, int Population, float Territory, int Workforce, float Wealth, float FoodCoverage,
+    int Military, int DeathsInInterval, float Manufactured, int Technologies, Government Government);
 
 public sealed class AtlasFrame
 {
@@ -13,10 +15,11 @@ public sealed class AtlasFrame
     public SortedDictionary<int, byte[]> KnownBorders { get; set; } = [];
     public NationAtDate[] Nations { get; set; } = [];
     public TownAtDate[] Settlements { get; set; } = [];
+    public NationStatistics[] Statistics { get; set; } = [];
 
     public byte[] Decode(int viewer)
     {
-        byte[] encoded = KnownBorders.Count == 0 ? Borders :
+        byte[] encoded = viewer < 0 || KnownBorders.Count == 0 ? Borders :
             KnownBorders.GetValueOrDefault(viewer) ?? throw new InvalidDataException("The viewer has no record for this date.");
         if (Resolution is < 1 or > 512 || encoded.Length % 3 != 0)
             throw new InvalidDataException("The historical map is damaged.");
@@ -55,7 +58,7 @@ public sealed partial class Simulation
     public const int AtlasIntervalDays = 10;
 
     public IEnumerable<HistoricalEvent> KnownHistory(int viewer) => State.History.Where(entry =>
-        entry.Nation == viewer || entry.Witnesses?.Contains(viewer) == true);
+        viewer < 0 || entry.Nation == viewer || entry.Witnesses?.Contains(viewer) == true);
 
     private void ArchiveAtlas()
     {
@@ -64,6 +67,7 @@ public sealed partial class Simulation
         var frame = new AtlasFrame { Day = Day, Tick = Tick, Resolution = resolution, HalfExtent = Terrain.Half };
         float step = Terrain.Half * 2 / resolution;
         var field = new byte[resolution * resolution];
+        var landCounts = new int[State.Nations.Count];
         var observed = new SortedDictionary<int, byte[]>();
         if (HasReconnaissance)
             foreach (var nation in State.Nations)
@@ -75,6 +79,7 @@ public sealed partial class Simulation
             int owner = Borders.OwnerAt(position);
             int index = y * resolution + x;
             field[index] = (byte)(owner + 1);
+            if (owner >= 0 && Terrain.Walkable(position)) landCounts[owner]++;
             foreach (var (viewer, map) in observed)
                 map[index] = VisibilityAt(viewer, position) == Sight.Visible ? field[index] : byte.MaxValue;
         }
@@ -96,6 +101,14 @@ public sealed partial class Simulation
             .Select(s => new TownAtDate(s.Id, s.Nation, s.Name, s.Center, s.Tier, s.Residents,
                 State.Nations.Where(n => n.Id == s.Nation || VisibilityAt(n.Id, s.Center) == Sight.Visible).Select(n => n.Id).ToArray()))
             .ToArray();
+        long previousTick = State.Atlas.LastOrDefault()?.Tick ?? -1;
+        var deaths = State.History.AsEnumerable().Reverse().TakeWhile(e => e.Tick > previousTick)
+            .Where(e => e.Kind == HistoricalEventKind.Death).ToLookup(e => e.Nation);
+        var residents = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
+        frame.Statistics = State.Nations.Select(n => new NationStatistics(n.Id, residents[n.Id].Count(), landCounts[n.Id] * step * step,
+            residents[n.Id].Count(c => c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Freight),
+            n.Amount(Resource.Gold) + residents[n.Id].Sum(c => c.Wealth), n.MealCoverage, residents[n.Id].Count(c => c.Unit is not null),
+            deaths[n.Id].Count(), n.Production.Skip((int)Resource.Fuel).Sum(), n.Research.Completed.Count, n.Profile!.Government)).ToArray();
         State.Atlas.Add(frame);
     }
 }

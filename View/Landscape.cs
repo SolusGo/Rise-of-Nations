@@ -350,7 +350,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
             for (int x = 0; x <= cells; x++)
             {
                 var point = new Point(x * step - Terrain.Half, y * step - Terrain.Half);
-                field[x, y] = game.VisibilityAt(0, point) == Sight.Visible ? game.Borders.Signed(nation, point) : -1;
+                field[x, y] = game.VisibilityAt(game.ObservationNation, point) == Sight.Visible ? game.Borders.Signed(nation, point) : -1;
             }
             Color edge = visuals.Color(nation).Lightened(0.15f);
             Color wash = new(edge, 0.25f);

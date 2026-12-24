@@ -1,0 +1,201 @@
+namespace Sovereign.Core;
+
+public sealed class RailLine
+{
+    public int Id { get; set; }
+    public int Nation { get; set; }
+    public int From { get; set; }
+    public int To { get; set; }
+    public Point[] Path { get; set; } = [];
+    public float Length { get; set; }
+    public float Construction { get; set; }
+    public float Health { get; set; } = 100;
+    public bool Closed { get; set; }
+}
+
+public sealed class FreightTrain
+{
+    public int Id { get; set; }
+    public int Line { get; set; }
+    public Resource Material { get; set; }
+    public float Reserve { get; set; }
+    public float Load { get; set; }
+    public float Delivered { get; set; }
+    public float Distance { get; set; }
+    public bool Returning { get; set; }
+    public bool Moving { get; set; }
+    public long ReadySince { get; set; }
+    public string Status { get; set; } = "Waiting for track";
+}
+
+public sealed record RailwayPlan(Point[] Path, float Length, Dictionary<Resource, float> Cost, string? Problem);
+
+public sealed partial class Simulation
+{
+    private readonly Dictionary<int, HashSet<(int, int)>> _railBlocks = [];
+
+    private bool RailStation(int nation, int id) => State.Buildings.TryGetValue(id, out var station) &&
+        station.Nation == nation && station.Kind == BuildingKind.FreightStation && station.Complete && station.Health > 0;
+
+    public RailwayPlan SurveyRail(int nation, int from, int to)
+    {
+        if (!HasLocalInventories || !State.Nations[nation].Research.Completed.Contains("rail-engineering"))
+            return new([], 0, [], "Railways need local inventories and rail engineering");
+        if (from == to || !RailStation(nation, from) || !RailStation(nation, to))
+            return new([], 0, [], "Select two distinct completed freight stations");
+        if (State.Railways.Values.Any(r => r.From == from && r.To == to || r.From == to && r.To == from))
+            return new([], 0, [], "The stations are already connected");
+        Point start = BuildingEntrance(State.Buildings[from]), end = BuildingEntrance(State.Buildings[to]);
+        Point[] path = [start, ..TravelRoute(start, end, nation)];
+        if (path.Length < 2 || path[^1].DistanceTo(end) > 1 || RailSamples(path).Any(p => Terrain.Slope(p) > .39f ||
+            !Terrain.Walkable(p) || (HasReconnaissance && VisibilityAt(nation, p) == Sight.Unexplored)))
+            return new([], 0, [], "No surveyed track route on gentle dry ground");
+        float length = 0;
+        for (int i = 1; i < path.Length; i++) length += path[i - 1].DistanceTo(path[i]);
+        if (length is < 12 or > 240) return new([], 0, [], "Track must be 12 to 240 metres long");
+        return new(path, length, new() { [Resource.Steel] = MathF.Ceiling(length * .31f), [Resource.Stone] = MathF.Ceiling(length * .45f),
+            [Resource.Wood] = MathF.Ceiling(length * .26f), [Resource.Tools] = MathF.Ceiling(length * .08f) }, null);
+    }
+
+    public string? BuildRail(int nation, int from, int to)
+    {
+        var survey = SurveyRail(nation, from, to);
+        if (survey.Problem is not null) return survey.Problem;
+        Point depot = survey.Path[0];
+        if (!CanPayNearby(nation, survey.Cost, depot)) return "Track materials must be near the origin station";
+        foreach (var (resource, quantity) in survey.Cost) SpendNear(nation, resource, quantity, depot);
+        var line = new RailLine { Id = State.NextId++, Nation = nation, From = from, To = to, Path = survey.Path, Length = survey.Length };
+        State.Railways.Add(line.Id, line);
+        return null;
+    }
+
+    public string? CommissionTrain(int nation, int id, Resource goods, float reserve)
+    {
+        if (!State.Railways.TryGetValue(id, out var line) || line.Nation != nation || line.Construction < 1 ||
+            !RailStation(nation, line.From) || !RailStation(nation, line.To) || goods == Resource.Gold || !Enum.IsDefined(goods) ||
+            !float.IsFinite(reserve) || reserve < 0)
+            return "Select a completed route and a freight material";
+        if (State.Trains.Values.Count(t => t.Line == id) >= 3) return "The station sidings are full";
+        var cost = new Dictionary<Resource, float> { [Resource.Steel] = 14, [Resource.Tools] = 6, [Resource.Wood] = 8, [Resource.Gold] = 16 };
+        if (!CanPayNearby(nation, cost, line.Path[0])) return "A locomotive needs 14 steel, 6 tools, 8 wood and 16 gold";
+        foreach (var (material, amount) in cost) SpendNear(nation, material, amount, line.Path[0]);
+        var train = new FreightTrain { Id = State.NextId++, Line = id, Material = goods, Reserve = reserve, ReadySince = Tick };
+        State.Trains.Add(train.Id, train);
+        return null;
+    }
+
+    public bool ToggleRail(int nation, int id)
+    {
+        if (!State.Railways.TryGetValue(id, out var line) || line.Nation != nation) return false;
+        line.Closed = !line.Closed;
+        return true;
+    }
+
+    public string? RepairRail(int nation, int id)
+    {
+        if (!State.Railways.TryGetValue(id, out var line) || line.Nation != nation || line.Construction < 1 || line.Health >= 100 ||
+            !RailStation(nation, line.From) || !OnDuty(State.Buildings[line.From]))
+            return "Repair needs finished track, damage and an on-duty origin crew";
+        float cost = MathF.Ceiling((100 - line.Health) * line.Length / 850);
+        var required = new Dictionary<Resource, float> { [Resource.Steel] = cost, [Resource.Tools] = MathF.Ceiling(cost / 2) };
+        if (!CanPayNearby(nation, required, line.Path[0])) return "Bring steel and tools to the origin station";
+        foreach (var (material, amount) in required) SpendNear(nation, material, amount, line.Path[0]);
+        line.Health = 100;
+        return null;
+    }
+
+    public Point TrainLocation(FreightTrain train)
+    {
+        var line = State.Railways[train.Line];
+        float offset = train.Returning ? line.Length - train.Distance : train.Distance;
+        for (int i = 1; i < line.Path.Length; i++)
+        {
+            float length = line.Path[i - 1].DistanceTo(line.Path[i]);
+            if (length > 0 && offset <= length) return Point.Lerp(line.Path[i - 1], line.Path[i], Math.Clamp(offset / length, 0, 1));
+            offset -= length;
+        }
+        return line.Path[^1];
+    }
+
+    private static IEnumerable<Point> RailSamples(Point[] path)
+    {
+        for (int i = 1; i < path.Length; i++)
+        {
+            int count = Math.Max(1, (int)MathF.Ceiling(path[i - 1].DistanceTo(path[i]) / .8f));
+            for (int step = 0; step <= count; step++) yield return Point.Lerp(path[i - 1], path[i], step / (float)count);
+        }
+    }
+
+    private HashSet<(int, int)> RailBlocks(RailLine line)
+    {
+        if (_railBlocks.TryGetValue(line.Id, out var existing)) return existing;
+        var blocks = RailSamples(line.Path).Select(p => ((int)MathF.Floor(p.X / 2), (int)MathF.Floor(p.Y / 2))).ToHashSet();
+        _railBlocks.Add(line.Id, blocks);
+        return blocks;
+    }
+
+    private void DispatchTrains()
+    {
+        foreach (var line in State.Railways.Values)
+            if (line.Construction < 1 && RailStation(line.Nation, line.From) && OnDuty(State.Buildings[line.From]))
+                line.Construction = Math.Min(1, line.Construction + 3f / line.Length);
+
+        var occupied = State.Trains.Values.Where(t => t.Moving).Select(t => State.Railways[t.Line]).ToList();
+        foreach (var train in State.Trains.Values.Where(t => !t.Moving).OrderBy(t => t.ReadySince).ThenBy(t => t.Id))
+        {
+            var line = State.Railways[train.Line];
+            if (!RailStation(line.Nation, line.From) || !RailStation(line.Nation, line.To)) { train.Status = "Station unavailable"; continue; }
+            var station = State.Buildings[train.Returning ? line.To : line.From];
+            if (!OnDuty(station)) { train.Status = "Waiting for station staff"; continue; }
+            if (train.Returning && train.Load > 0)
+            {
+                float delivered = Math.Clamp(train.Load, 0, Math.Max(0, DepotCapacity(station, train.Material) - LocalStock(station, train.Material)));
+                if (delivered > 0)
+                {
+                    station.Inventory ??= new float[Nation.ResourceCount];
+                    station.Inventory[(int)train.Material] += delivered;
+                    State.Nations[line.Nation].Stock[(int)train.Material] += delivered;
+                    train.Load -= delivered;
+                    train.Delivered += delivered;
+                }
+                if (train.Load > 0) { train.Status = "Destination stock is full"; continue; }
+            }
+            if (line.Closed || line.Health < 20) { train.Status = line.Closed ? "Track closed" : "Track needs repair"; continue; }
+            float entryFuel = MathF.Ceiling(line.Length / 35);
+            if (FactoryStock(station, Resource.Fuel) < entryFuel) { train.Status = "Waiting for locomotive fuel"; continue; }
+            var blocks = RailBlocks(line);
+            if (occupied.Any(other => RailBlocks(other).Overlaps(blocks))) { train.Status = "Signal red · shared block occupied"; continue; }
+            if (!train.Returning)
+            {
+                float local = FactoryStock(station, train.Material) - train.Reserve - (train.Material == Resource.Fuel ? entryFuel : 0);
+                train.Load = Math.Min(42, Math.Max(0, local));
+                if (train.Load <= .01f) { train.Load = 0; train.Status = "Waiting for scheduled freight"; continue; }
+                station.Inventory![(int)train.Material] -= train.Load;
+                State.Nations[line.Nation].Stock[(int)train.Material] -= train.Load;
+            }
+            station.Inventory![(int)Resource.Fuel] -= entryFuel;
+            State.Nations[line.Nation].Spend(Resource.Fuel, entryFuel);
+            train.Distance = 0;
+            train.Moving = true;
+            train.Status = "Under way";
+            occupied.Add(line);
+        }
+    }
+
+    private void AdvanceTrains()
+    {
+        foreach (var train in State.Trains.Values)
+        {
+            if (!train.Moving) continue;
+            var line = State.Railways[train.Line];
+            train.Distance += Step * (line.Health < 20 ? 5 : 13);
+            if (train.Distance < line.Length) continue;
+            line.Health = Math.Max(0, line.Health - line.Length * .013f);
+            train.Returning = !train.Returning;
+            train.Distance = 0;
+            train.Moving = false;
+            train.ReadySince = Tick;
+            train.Status = "Waiting at station";
+        }
+    }
+}

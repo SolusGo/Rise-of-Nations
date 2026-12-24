@@ -37,6 +37,8 @@ public sealed partial class Game
             var line = Ui.Row(records, 4);
             string payment = agreement.Kind == TreatyKind.Tribute
                 ? $" · {agreement.Tribute:0.#} gold/day · {agreement.Arrears:0.#} overdue" : "";
+            if (agreement.Kind == TreatyKind.Federation)
+                payment = $" · Ratified {agreement.ProposerYes}–{agreement.ProposerNo} and {agreement.ReceiverYes}–{agreement.ReceiverNo}";
             Ui.Text(line, $"{Simulation.TreatyName(agreement.Kind)} · Until {new CampaignDate(agreement.Expires)}{payment}", 14)
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             MenuButton(line, "Revoke", () => ShowEmbassy(nation, Sim.RevokeTreaty(0, agreement.Id) ? "Agreement revoked." : "Agreement unavailable."));
@@ -76,6 +78,12 @@ public sealed partial class Game
             int willingness = (int)Sim.TreatyWillingness(new TreatyOffer { Proposer = 0, Receiver = nation,
                 Kind = kind, Duration = (int)duration.Value, Tribute = kind == TreatyKind.Tribute ? (float)tribute.Value : 0 });
             forecast.Text = $"Estimated willingness {willingness}% · Trust, grievances and terms";
+            if (kind == TreatyKind.Federation)
+            {
+                var ours = Sim.FederationVote(0, nation);
+                var theirs = Sim.FederationVote(nation, 0);
+                forecast.Text = $"Ratification at 60% each · Votes {ours.Yes}–{ours.No} and {theirs.Yes}–{theirs.No} · Minimum 24 days";
+            }
             ((Control)tribute.GetParent()).Visible = kind == TreatyKind.Tribute;
         }
         kinds.ItemSelected += _ => Refresh();
@@ -94,7 +102,7 @@ public sealed partial class Game
     private void ConfirmWar(int nation)
     {
         var body = CampaignPanel($"Declare war on {Sim.State.Nations[nation].Name}?", 314, 130);
-        bool breach = Sim.Agreements(0, nation).Any(t => t.Kind == TreatyKind.NonAggression && t.Ended is null);
+        bool breach = Sim.Agreements(0, nation).Any(t => t.Kind is TreatyKind.NonAggression or TreatyKind.Federation or TreatyKind.WhitePeace && t.Ended is null);
         Ui.Text(body, breach ? "This breaks a non-aggression pact. Their defensive allies can enter the war." :
             "Their defensive allies can enter the war.", 15, breach ? Ui.Red : Ui.Paper)
             .AutowrapMode = TextServer.AutowrapMode.WordSmart;

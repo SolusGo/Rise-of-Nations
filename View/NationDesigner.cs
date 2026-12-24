@@ -27,11 +27,14 @@ internal sealed class NationDesigner
     private NationPreset? _pendingDelete;
     private int _seat;
     private bool _updating;
-    private readonly OptionButton _mapSize;
-    private readonly SpinBox _nationCount;
+    private readonly OptionButton _mapSize, _victory;
+    private readonly SpinBox _nationCount, _endurance;
+    private readonly CheckButton _spectator, _stores, _fog, _diplomacy;
     private readonly Button _start;
     private int SeatCount => (int)_nationCount.Value;
-    private WorldSettings World => new((MapSize)_mapSize.Selected, SeatCount);
+    private WorldSettings World => new((MapSize)_mapSize.Selected, SeatCount, Reconnaissance: _fog.ButtonPressed,
+        LocalStores: _stores.ButtonPressed, Diplomacy: _diplomacy.ButtonPressed, Spectator: _spectator.ButtonPressed,
+        Victory: (VictoryMode)_victory.Selected, EnduranceDay: (int)_endurance.Value);
     internal LineEdit Seed { get; }
     private NationProfile Draft => _drafts[_seat];
     private static readonly Government[] Governments = Enum.GetValues<Government>();
@@ -68,7 +71,22 @@ internal sealed class NationDesigner
         _nationCount = new SpinBox { MinValue = 1, MaxValue = WorldSettings.MaximumNations, Value = 3, Step = 1,
             TooltipText = "Choose one nation for a peaceful sandbox." };
         configuration.AddChild(_nationCount);
+        _spectator = new CheckButton { Text = "All-AI spectator" };
+        configuration.AddChild(_spectator);
+        Ui.Text(configuration, "Victory", 14, Ui.Muted);
+        _victory = Picker(configuration, ["Sandbox", "Dominion", "Prosperity", "Scientific leadership", "Endurance", "Diplomatic union"]);
+        _victory.Select(0);
+        _endurance = new SpinBox { MinValue = 30, MaxValue = 365000, Value = 365, Step = 1, Visible = false,
+            TooltipText = "Campaign day on which scores decide the winner", Prefix = "Day" };
+        configuration.AddChild(_endurance);
         var limits = Ui.Text(configuration, "", 13, Ui.Muted);
+        var simulationOptions = Ui.Row(body, 12);
+        _fog = new CheckButton { Text = "Fog of war", TooltipText = "Scout to discover terrain, contacts and landmarks" };
+        _stores = new CheckButton { Text = "Local inventories", TooltipText = "Goods stay in their depots. Enables railway freight" };
+        _diplomacy = new CheckButton { Text = "Diplomacy", TooltipText = "Nations can negotiate treaties and begin at peace" };
+        simulationOptions.AddChild(_fog);
+        simulationOptions.AddChild(_stores);
+        simulationOptions.AddChild(_diplomacy);
         var seats = new ScrollContainer { CustomMinimumSize = new Vector2(0, 51),
             VerticalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
         body.AddChild(seats);
@@ -206,6 +224,15 @@ internal sealed class NationDesigner
         }
         _mapSize.ItemSelected += _ => UpdateConfiguration();
         _nationCount.ValueChanged += _ => UpdateConfiguration();
+        _victory.ItemSelected += index =>
+        {
+            var mode = (VictoryMode)index;
+            _endurance.Visible = mode == VictoryMode.Endurance;
+            if (mode == VictoryMode.DiplomaticUnion) _diplomacy.SetPressedNoSignal(true);
+            UpdateConfiguration();
+        };
+        _diplomacy.Toggled += _ => UpdateConfiguration();
+        _endurance.ValueChanged += _ => UpdateConfiguration();
 
         _files = new FileDialog
         {

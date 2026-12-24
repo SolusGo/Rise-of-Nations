@@ -51,7 +51,7 @@ internal sealed partial class Minimap : Control
             for (int x = 0; x < Pixels; x++)
             {
                 Point p = World(new Vector2(x, y) / (Pixels - 1));
-                var sight = _sim.VisibilityAt(0, p);
+                var sight = _sim.VisibilityAt(_sim.ObservationNation, p);
                 if (sight == Sight.Unexplored) atlas.SetPixel(x, y, new Color("#1a2736"));
                 else if (sight == Sight.Remembered) atlas.SetPixel(x, y, atlas.GetPixel(x, y).Darkened(.47f));
                 else if (Political && _sim.Borders.OwnerAt(p) is int who && who >= 0)
@@ -62,7 +62,7 @@ internal sealed partial class Minimap : Control
         DrawTextureRect(Political || _sim.HasReconnaissance ? _map : _groundTexture(), new Rect2(Vector2.Zero, Size), false);
         foreach (var building in _sim.State.Buildings.Values)
         {
-            if (building.Kind == BuildingKind.Road || !_sim.CanSeeBuilding(0, building))
+            if (building.Kind == BuildingKind.Road || !_sim.CanSeeBuilding(_sim.ObservationNation, building))
                 continue;
             Vector2 mark = Pixel(building.Position);
             float r = building.Kind == BuildingKind.TownHall ? 3 : 1.25f;
@@ -70,7 +70,7 @@ internal sealed partial class Minimap : Control
             DrawCircle(mark, r, _nations.Color(building.Nation));
         }
         foreach (var c in _sim.State.Citizens.Values)
-            if (c.Unit is not null && _sim.CanSeeCitizen(0, c))
+            if (c.Unit is not null && _sim.CanSeeCitizen(_sim.ObservationNation, c))
                 DrawCircle(Pixel(c.Position), 1.75f, _nations.Color(c.Nation).Lightened(0.27f));
         var viewport = _camera.GetViewport().GetVisibleRect().Size;
         Vector2[]? footprint = new[] { Vector2.Zero, new Vector2(viewport.X, 0), viewport, new Vector2(0, viewport.Y) }

@@ -39,6 +39,9 @@ public sealed partial class Simulation
             BuildingKind.Windmill => 2.19f, BuildingKind.Pasture => 2.75f,
             BuildingKind.School => 2.14f, BuildingKind.University => 2.57f,
             BuildingKind.Dock => 2.48f, BuildingKind.Shipyard => 2.69f,
+            BuildingKind.CharcoalKiln => 2.00f, BuildingKind.Foundry => 2.33f,
+            BuildingKind.Toolworks or BuildingKind.TextileMill => 2.16f,
+            BuildingKind.ResearchInstitute => 3.05f, BuildingKind.FreightStation => 2.31f,
             _ => 0
         };
 

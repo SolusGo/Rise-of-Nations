@@ -18,6 +18,7 @@ public sealed partial class Simulation
                 continue;
             MaintainLocalWorks(nation, buildings, people);
             PlanResearch(nation);
+            PlanIndustrialFreight(nation, buildings, people);
 
             var focusPolicy = Policy(nation.Id).Government.Focus;
             var priority = new List<BuildingKind>();
@@ -50,6 +51,16 @@ public sealed partial class Simulation
                 priority.Add(BuildingKind.CivicOffice);
             if (Count(BuildingKind.School) == 0 && nation.Research.Completed.Count > 0 && people.Length >= 27)
                 priority.Add(BuildingKind.School);
+            if (Day >= 35 && people.Length >= 22 && FoodDays(nation.Id, people.Length) >= 5)
+            {
+                foreach (var kind in new[] { BuildingKind.CharcoalKiln, BuildingKind.Foundry, BuildingKind.Toolworks, BuildingKind.TextileMill })
+                    if (Count(kind) == 0 && Rules.Buildings[kind].Technology is string key && nation.Research.Completed.Contains(key))
+                        priority.Add(kind);
+                if (Count(BuildingKind.University) == 0 && people.Length >= 38 && nation.Research.Completed.Count >= 5)
+                    priority.Add(BuildingKind.University);
+                if (State.World.Victory == VictoryMode.Scientific && Count(BuildingKind.ResearchInstitute) == 0 &&
+                    nation.Research.Completed.Contains("steam-engines")) priority.Add(BuildingKind.ResearchInstitute);
+            }
 
             if (buildings.Count(b => !b.Complete && b.Kind != BuildingKind.House) < 2)
                 foreach (var kind in priority)

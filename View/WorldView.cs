@@ -16,6 +16,7 @@ internal sealed class WorldView
     private readonly SettlementMarkers _settlements;
     private readonly ReconView _recon;
     private readonly FleetView _fleet;
+    private readonly RailView _rail;
     private readonly MeshInstance3D _markers = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly MeshInstance3D _shots = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly MeshInstance3D _windows = new() { Visible = false, MaterialOverride = Art.VertexPaint(false, true),
@@ -24,6 +25,7 @@ internal sealed class WorldView
     private float _animation;
     private long _seenTick = -1;
     private int _siteCount = -1;
+    private int _observer = -2;
     private long _lastLights = -1;
     internal Landscape Land { get; }
     internal NationVisuals Nations { get; }
@@ -46,12 +48,13 @@ internal sealed class WorldView
         _settlements = new SettlementMarkers(root, Land, sim, Nations);
         _recon = new ReconView(root, sim, Land, Nations);
         _fleet = new FleetView(root, sim, Nations);
+        _rail = new RailView(root, sim, Land, Nations);
         root.AddChild(_markers);
         root.AddChild(_shots);
         root.AddChild(_windows);
         _sim.Strike += strike =>
         {
-            if (_sim.VisibilityAt(0, strike.From) != Sight.Visible && _sim.VisibilityAt(0, strike.To) != Sight.Visible) return;
+            if (_sim.VisibilityAt(_sim.ObservationNation, strike.From) != Sight.Visible && _sim.VisibilityAt(_sim.ObservationNation, strike.To) != Sight.Visible) return;
             _units.Strike(strike);
             _effects.Add(new Shot(strike, _animation));
         };
@@ -61,8 +64,9 @@ internal sealed class WorldView
         BuildingKind? kind, bool valid, GatherSource? hover, HousingZone? housing = null, IReadOnlyList<Point>? line = null,
         Point? anchor = null, Point? gap = null, bool constantDaylight = false, bool reducedEffects = false)
     {
-        if (_seenTick != _sim.Tick || _siteCount != _sim.State.Buildings.Count)
+        if (_seenTick != _sim.Tick || _siteCount != _sim.State.Buildings.Count || _observer != _sim.ObservationNation)
         {
+            _observer = _sim.ObservationNation;
             _seenTick = _sim.Tick;
             _siteCount = _sim.State.Buildings.Count;
             RenderSites();
@@ -76,6 +80,7 @@ internal sealed class WorldView
         _settlements.Update();
         _recon.Update();
         _fleet.Update();
+        _rail.Update();
         _ghost.Show(kind, preview, valid);
         RenderMarkers(soldiers, workers, person, site, preview, kind, valid, hover, line, anchor, gap);
         if (reducedEffects)
@@ -106,7 +111,7 @@ internal sealed class WorldView
                 view = DrawSite(site);
                 _sites.Add(site.Id, view);
             }
-            view.Root.Visible = _sim.CanSeeBuilding(0, site);
+            view.Root.Visible = _sim.CanSeeBuilding(_sim.ObservationNation, site);
             if (!view.Root.Visible) continue;
             bool staged = _sim.BuildingFootprint(site.Kind, site.Position) is not null;
             view.Stakes.Visible = !site.Complete && site.Progress < .2f;
@@ -153,7 +158,7 @@ internal sealed class WorldView
     {
         foreach (var ruin in _sim.State.Ruins.Values)
         {
-            if (ruin.RestoredBy != 0 || _sim.At(ruin.Position) is not null || _sim.VisibilityAt(0, ruin.Position) != Sight.Visible)
+            if (ruin.RestoredBy != 0 || _sim.At(ruin.Position) is not null || _sim.VisibilityAt(_sim.ObservationNation, ruin.Position) != Sight.Visible)
             {
                 if (_ruins.Remove(ruin.Id, out var covered)) covered.QueueFree();
                 continue;
@@ -305,7 +310,7 @@ internal sealed class WorldView
         windows.Begin(Mesh.PrimitiveType.Triangles);
         foreach (var site in _sim.State.Buildings.Values)
         {
-            if (!site.Complete || site.Health <= 0 || !_sim.CanSeeBuilding(0, site) ||
+            if (!site.Complete || site.Health <= 0 || !_sim.CanSeeBuilding(_sim.ObservationNation, site) ||
                 (_sim.Residents(site.Id) == 0 && _sim.Workers(site.Id) == 0) ||
                 _sim.BuildingFootprint(site.Kind, site.Position) is not Footprint plan) continue;
             float width = plan.HalfExtents.X;

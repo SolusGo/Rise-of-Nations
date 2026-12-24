@@ -216,6 +216,7 @@ public sealed partial class Simulation
     private void NewDay()
     {
         State.LastDay = Day;
+        var nearbyIndustry = State.Buildings.Values.Where(b => b.Factory is { Pollution: > .01f }).ToArray();
         foreach (var nation in State.Nations)
         {
             var policy = Policy(nation.Id);
@@ -259,6 +260,9 @@ public sealed partial class Simulation
                 c.Hunger = Math.Clamp(c.Hunger + 22 - (localMeals?.GetValueOrDefault(c.Home) ?? availableFood) * (rationed ? 29 : 34), 0, 100);
                 float target = 79 + policy.Adjustment(NationEffect.Happiness) - c.Hunger * 0.65f -
                     (c.Home == 0 ? 21 : 0) - nation.Tax * 42 * policy.Factor(NationEffect.TaxDiscontent) - (rationed ? 6 : 0);
+                Point residenceAt = State.Buildings.TryGetValue(c.Home, out var home) ? home.Position : c.Position;
+                float exposure = IndustrialExposure(nearbyIndustry, residenceAt);
+                target -= Math.Min(20, exposure * 2.2f);
                 if (congestion > 0)
                     target -= Math.Min(56, 13 + congestion * 72);
                 if (c.Unit is UnitKind unit)
@@ -277,7 +281,9 @@ public sealed partial class Simulation
                 }
                 else if ((c.Workplace != 0 || c.WorkOrder == WorkerOrder.Gather) && !c.Reserved)
                 {
-                    float gross = Math.Min(nation.Amount(Resource.Gold), Rules.DailyWage);
+                    float wage = Rules.DailyWage * (State.Buildings.TryGetValue(c.Workplace, out var worksite) &&
+                        worksite.Factory is { LastWorkedDay: > 0 } factory && factory.LastWorkedDay >= Day - 1 ? 1.22f : 1);
+                    float gross = Math.Min(nation.Amount(Resource.Gold), wage);
                     float tax = gross * nation.Tax;
                     nation.Spend(Resource.Gold, gross);
                     nation.Store(Resource.Gold, tax, float.PositiveInfinity);
@@ -297,6 +303,11 @@ public sealed partial class Simulation
                 }
                 else
                     c.Health = Math.Min(c.Unit is UnitKind type ? Rules.Units[type].Health : 100, c.Health + 2);
+                if (exposure > 3)
+                {
+                    c.Health -= Math.Min(5, (exposure - 3) * .6f);
+                    if (c.Health <= 0) c.DeathCause ??= "Industrial pollution";
+                }
             }
             Array.Copy(nation.ProducedToday, nation.Production, Nation.ResourceCount);
             Array.Copy(nation.UsedToday, nation.Consumption, Nation.ResourceCount);

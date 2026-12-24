@@ -20,7 +20,8 @@
     "Rationing": {"Name": "Emergency rationing", "Description": "Meals use 14% less food. Smaller portions recover less hunger and reduce the happiness target by 6 points.", "Cost": 9, "Duration": 7},
     "PublicWorks": {"Name": "Public works appropriation", "Description": "Funded tools increase construction labour speed by 16%. Workers must still deliver resources and perform the work.", "Cost": 24, "Duration": 10},
     "LocalRepresentation": {"Name": "Local representation", "Description": "Public assemblies add 7 points to the target loyalty of inhabited settlements.", "Cost": 20, "Duration": 12},
-    "Education": {"Name": "Education funding", "Description": "Fund scholars' supplies to improve staffed research by 20% while the policy lasts.", "Cost": 22, "Duration": 12}
+    "Education": {"Name": "Education funding", "Description": "Fund scholars' supplies to improve staffed research by 20% while the policy lasts.", "Cost": 22, "Duration": 12},
+    "CleanAir": {"Name": "Clean air standards", "Description": "Fund cleaner chimneys and filtration. New industrial pollution is reduced by 55%.", "Cost": 38, "Duration": 12}
   },
   "Technologies": {
     "crop-selection": {"Name":"Seed selection","Field":"Agriculture","Requires":[],"Cost":{"Gold":14,"Food":10},"Work":17,"Facility":1,"Effects":{"Food":0.10}},
@@ -43,7 +44,10 @@
     "tempered-arms": {"Name":"Tempered arms","Field":"Military","Requires":[],"Cost":{"Gold":24,"Iron":10},"Work":28,"Facility":2,"Effects":{"Damage":0.10}},
     "charcoal-ovens": {"Name":"Charcoal ovens","Field":"Industry","Requires":[],"Cost":{"Gold":27,"Wood":24},"Work":30,"Facility":2,"Effects":{"Materials":0.13}},
     "precision-tools": {"Name":"Precision tools","Field":"Industry","Requires":["charcoal-ovens","surveying"],"Cost":{"Gold":47,"Iron":16},"Work":44,"Facility":3,"Effects":{"Materials":0.10,"Construction":0.11}},
-    "mechanical-workshops": {"Name":"Mechanical workshops","Field":"Industry","Requires":["quarry-tools"],"Cost":{"Gold":35,"Wood":15,"Iron":11},"Work":35,"Facility":2,"Effects":{"Materials":0.16}}
+    "mechanical-workshops": {"Name":"Mechanical workshops","Field":"Industry","Requires":["quarry-tools"],"Cost":{"Gold":35,"Wood":15,"Iron":11},"Work":35,"Facility":2,"Effects":{"Materials":0.16}},
+    "steelmaking": {"Name":"Steelmaking","Field":"Industry","Requires":["charcoal-ovens","tempered-arms"],"Cost":{"Gold":48,"Iron":18,"Fuel":8},"Work":50,"Facility":2,"Effects":{"Materials":0.06}},
+    "steam-engines": {"Name":"Steam engines","Field":"Industry","Requires":["steelmaking","mechanical-workshops"],"Cost":{"Gold":64,"Steel":12,"Fuel":16},"Work":61,"Facility":3,"Effects":{"Materials":0.08}},
+    "rail-engineering": {"Name":"Rail engineering","Field":"Engineering","Requires":["steam-engines","surveying"],"Cost":{"Gold":76,"Tools":12,"Steel":18},"Work":72,"Facility":3,"Effects":{"Storage":0.07}}
   },
   "Vessels": {
     "CoastalScout": {"Name": "Coastal scout","Cost":{"Wood":24,"Gold":8},"Crew":1,"Seats":2,"Cargo":8,"Work":13,"Speed":10.1,"Health":80},
@@ -95,7 +99,13 @@
     "School": {"Name": "School", "Description": "Employs scholars and supports intermediate research.", "Cost": {"Wood": 48, "Stone": 26, "Gold": 13}, "Seconds": 26, "Builders": 3, "Radius": 3.35, "FootprintWidth": 4.65, "FootprintDepth": 3.52, "Jobs": 3, "Influence": 18},
     "University": {"Name": "University", "Description": "Employs scholars and supports advanced national research.", "Cost": {"Wood": 85, "Stone": 68, "Gold": 34}, "Seconds": 34, "Builders": 4, "Radius": 4.40, "FootprintWidth": 6.25, "FootprintDepth": 4.25, "Jobs": 5, "Influence": 22},
     "Dock": {"Name":"Dock","Description":"Coastal berth for scouting vessels, cargo ships and overseas shipments.","Cost":{"Wood":49,"Stone":16},"Seconds":25,"Builders":3,"Radius":3.1,"FootprintWidth":3.65,"FootprintDepth":3.30,"Jobs":2,"Storage":210,"Influence":21},
-    "Shipyard": {"Name":"Shipyard","Description":"A staffed coastal yard that builds transports, warships and escorts.","Cost":{"Wood":72,"Stone":27,"Iron":9,"Gold":14},"Seconds":33,"Builders":4,"Radius":4.15,"FootprintWidth":4.95,"FootprintDepth":3.85,"Jobs":3,"Storage":290,"Influence":24}
+    "Shipyard": {"Name":"Shipyard","Description":"A staffed coastal yard that builds transports, warships and escorts.","Cost":{"Wood":72,"Stone":27,"Iron":9,"Gold":14},"Seconds":33,"Builders":4,"Radius":4.15,"FootprintWidth":4.95,"FootprintDepth":3.85,"Jobs":3,"Storage":290,"Influence":24},
+    "CharcoalKiln": {"Name":"Charcoal Kiln","Description":"Burns wood to supply fuel without a new mineral deposit.","Technology":"charcoal-ovens","Cost":{"Wood":34,"Stone":28,"Gold":6},"Seconds":24,"Builders":3,"Radius":3.20,"FootprintWidth":4.1,"FootprintDepth":3.25,"Jobs":2,"Storage":65,"Influence":11,"Recipe":{"Inputs":{"Wood":6},"Product":"Fuel","Output":4,"Work":7,"Emissions":1.15}},
+    "Foundry": {"Name":"Steel Foundry","Description":"Smelts iron into steel. Needs steady shipments of iron and fuel.","Technology":"steelmaking","Cost":{"Wood":44,"Stone":55,"Iron":15,"Gold":22},"Seconds":32,"Builders":4,"Radius":3.95,"FootprintWidth":5.2,"FootprintDepth":3.90,"Jobs":3,"Storage":80,"Influence":17,"Health":320,"Recipe":{"Inputs":{"Iron":5,"Fuel":3},"Product":"Steel","Output":4,"Work":10,"Emissions":1.8}},
+    "Toolworks": {"Name":"Toolworks","Description":"Works steel and wood into precision tools for infrastructure.","Technology":"mechanical-workshops","Cost":{"Wood":40,"Stone":27,"Iron":9,"Gold":14},"Seconds":26,"Builders":3,"Radius":3.40,"FootprintWidth":4.5,"FootprintDepth":3.3,"Jobs":3,"Storage":75,"Influence":14,"Recipe":{"Inputs":{"Steel":3,"Wood":2},"Product":"Tools","Output":4,"Work":9,"Emissions":0.55}},
+    "TextileMill": {"Name":"Textile Mill","Description":"Processes wood fibre with charcoal heat into cloth.","Technology":"mechanical-workshops","Cost":{"Wood":43,"Stone":28,"Iron":7,"Gold":12},"Seconds":28,"Builders":3,"Radius":3.55,"FootprintWidth":4.65,"FootprintDepth":3.55,"Jobs":3,"Storage":75,"Influence":15,"Recipe":{"Inputs":{"Wood":5,"Fuel":2},"Product":"Textiles","Output":4,"Work":8,"Emissions":0.8}},
+    "ResearchInstitute": {"Name":"Research Institute","Description":"A national project built with industrial inputs. Keep it staffed to qualify for a scientific victory.","Technology":"steam-engines","Cost":{"Wood":87,"Stone":115,"Steel":36,"Tools":24,"Textiles":16,"Gold":90},"Seconds":68,"Builders":5,"Radius":5.25,"FootprintWidth":7.28,"FootprintDepth":5.3,"Jobs":5,"Influence":24,"Health":410},
+    "FreightStation": {"Name":"Freight Station","Description":"Stores incoming goods and dispatches trains. Use Railways [E] to connect staffed stations.","Technology":"rail-engineering","Cost":{"Wood":64,"Stone":47,"Steel":21,"Tools":8,"Gold":17},"Seconds":39,"Builders":4,"Radius":4.7,"FootprintWidth":6.1,"FootprintDepth":3.85,"Jobs":3,"Storage":150,"Influence":16,"Health":280}
   },
   "BuildingLevels": {
     "House": [

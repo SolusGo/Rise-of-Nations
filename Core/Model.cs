@@ -3,11 +3,12 @@ using System.Text.Json.Serialization;
 
 namespace Sovereign.Core;
 
-public enum Resource { Food, Wood, Stone, Iron, Gold }
+public enum Resource { Food, Wood, Stone, Iron, Gold, Fuel, Steel, Tools, Textiles }
 public enum BuildingKind
 {
     TownHall, House, Farm, LumberCamp, Quarry, IronMine, Warehouse, Marketplace, Barracks, Watchtower, Road, Farmhouse, Wall, Gate,
-    MeetingHouse, CivicOffice, Pasture, Windmill, School, University, Dock, Shipyard
+    MeetingHouse, CivicOffice, Pasture, Windmill, School, University, Dock, Shipyard, CharcoalKiln, Foundry, Toolworks, TextileMill,
+    ResearchInstitute, FreightStation
 }
 public enum UnitKind { Infantry, Archer, Scout, FlagBearer }
 public enum Order { Move, AttackMove, Hold, Explore, Patrol }
@@ -84,6 +85,12 @@ public sealed class Balance
             rule.Value.MinimumForce < 1 || rule.Value.CommitmentDays < 1))
             throw new InvalidDataException("Military doctrine values must describe a feasible force and commitment.");
         Simulation.VerifyTechnologies(balance.Technologies);
+        foreach (var (kind, rule) in balance.Buildings)
+            if (rule.Technology is string key && !balance.Technologies.ContainsKey(key) || rule.Recipe is { } recipe &&
+                (recipe.Work <= 0 || recipe.Output <= 0 || recipe.Emissions < 0 || recipe.Inputs.Count == 0 ||
+                 recipe.Inputs.Any(p => p.Value <= 0 || !Enum.IsDefined(p.Key) || p.Key == recipe.Product) ||
+                 !Enum.IsDefined(recipe.Product) || rule.Jobs <= 0 || rule.Storage <= 0))
+                throw new InvalidDataException($"Invalid research unlock or recipe for {kind}.");
         foreach (var (kind, hull) in balance.Vessels)
             if (!Enum.IsDefined(kind) || hull.Crew < 1 || hull.Seats < 0 || hull.Cargo < 0 || hull.Health <= 0 ||
                 hull.Speed <= 0 || hull.Work <= 0)
@@ -120,6 +127,8 @@ public sealed class BuildingRule
     public float Damage { get; set; }
     public float Health { get; set; } = 245;
     public float AttackSeconds { get; set; } = 1;
+    public string? Technology { get; set; }
+    public ProductionRecipe? Recipe { get; set; }
 }
 
 public sealed class UnitRule
@@ -140,7 +149,7 @@ public sealed class UnitRule
 
 public sealed class Nation
 {
-    public const int ResourceCount = 5;
+    public const int ResourceCount = (int)Resource.Textiles + 1;
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public NationProfile? Profile { get; set; }
@@ -214,6 +223,8 @@ public sealed class Building
     public BuildingImprovement? Improvement { get; set; }
     public ArchitectureTheme? Architecture { get; set; }
     public VesselProject? VesselWork { get; set; }
+    public FactoryOperation? Factory { get; set; }
+    public int LastStaffedDay { get; set; }
     public float[]? Inventory { get; set; }
     public float[]? SiteMaterials { get; set; }
     public List<Training> Queue { get; set; } = [];
@@ -316,6 +327,10 @@ public sealed class GameState
     public int NextMotionId { get; set; } = 1;
     public SortedDictionary<int, CouncilMotion> Motions { get; set; } = [];
     public SortedDictionary<int, Vessel> Vessels { get; set; } = [];
+    public SortedDictionary<int, int> VictoryStreak { get; set; } = [];
+    public VictoryOutcome? VictoryOutcome { get; set; }
+    public SortedDictionary<int, RailLine> Railways { get; set; } = [];
+    public SortedDictionary<int, FreightTrain> Trains { get; set; } = [];
 }
 
 public readonly record struct Notice(string Text, int Nation);

@@ -3,7 +3,8 @@ namespace Sovereign.Core;
 public enum MapSize { Small, Standard, Large, Huge }
 
 public sealed record WorldSettings(MapSize Size = MapSize.Standard, int Nations = 3, bool Reconnaissance = false,
-    bool LocalStores = false, bool Diplomacy = false, bool HostileStart = false)
+    bool LocalStores = false, bool Diplomacy = false, bool HostileStart = false, bool Spectator = false,
+    VictoryMode Victory = VictoryMode.Sandbox, int EnduranceDay = 365)
 {
     public const int MaximumNations = 20;
     public const int FoundingPresets = 3;
@@ -12,5 +13,9 @@ public sealed record WorldSettings(MapSize Size = MapSize.Standard, int Nations 
     public bool StandardGeometry => Size == MapSize.Standard && Nations == 3;
     public int MaxNations => Size switch { MapSize.Small => 4, MapSize.Large => 12, MapSize.Huge => MaximumNations, _ => 8 };
     public string? Problem => !Enum.IsDefined(Size) || Nations < 1 || Nations > MaxNations
-        ? $"{Size} supports 1–{MaxNations} nations. Choose a larger map or reduce the nation count." : null;
+        ? $"{Size} supports 1–{MaxNations} nations. Choose a larger map or reduce the nation count."
+        : !Enum.IsDefined(Victory) ? "Unknown victory condition."
+        : Victory == VictoryMode.Dominion && Nations < 2 ? "Dominion needs at least two nations."
+        : Victory == VictoryMode.DiplomaticUnion && (!Diplomacy || Nations < 2) ? "Diplomatic union needs diplomacy and at least two nations."
+        : Victory == VictoryMode.Endurance && EnduranceDay is < 30 or > 365000 ? "Endurance ends between days 30 and 365,000." : null;
 }

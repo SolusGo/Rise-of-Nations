@@ -7,6 +7,9 @@ public sealed partial class Simulation
         var replacing = kind == BuildingKind.Gate ? WallAt(nation, p) : null;
         if (replacing is not null) p = replacing.Position;
         var rule = Rules.Buildings[kind];
+        if (kind == BuildingKind.FreightStation && !HasLocalInventories) return "Rail freight needs local inventories";
+        if (rule.Technology is string technology && !State.Nations[nation].Research.Completed.Contains(technology))
+            return $"Requires {Rules.Technologies[technology].Name}";
         if (IsPort(kind) && Berth(p) is null)
             return "Choose firm coastal ground close to navigable water";
         if (checkFunds && (HasLocalInventories ? State.Nations[nation].Amount(Resource.Gold) < rule.Cost.GetValueOrDefault(Resource.Gold) :

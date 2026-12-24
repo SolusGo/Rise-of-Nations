@@ -4,3 +4,5 @@
 **/obj/
 .vs/
 *.user
+*.cs.uid
+Audio/*.wav.import

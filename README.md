@@ -80,15 +80,33 @@ Workers and soldiers compare predicted travel time on normal ground and complete
 - The three starting nations are always in **Saved nations**. Click **Use** to apply one or save your own design with **Save as preset**. The custom library lives in **nation-presets.json** beside the campaign save.
 - Presets and campaign saves embed imported flags. Version 1 campaigns reopen under the Neutral Charter with their original rates. Version 2 campaigns keep their chosen governments and traits and receive leaders on load.
 
+## Industry, outcomes and observation
+
+- In the nation designer, enable **Local inventories** for depot-to-depot logistics and rail freight. **Fog of war** and **Diplomacy** can also be enabled independently. Existing saves keep their campaign settings.
+- Press **R** to research charcoal production, steelmaking, steam engines and rail engineering. Charcoal uses ordinary wood, so older maps can supply fuel. Press **O** for national industrial totals and factory status. Factory jobs need working citizens and stop when inputs are missing or output space is full.
+- In local inventory campaigns, select workers and press **L** to supply a factory or freight station. Press **E** to survey a route between two stations, commission trains and repair track. Each trip uses fuel from the departure station. Trains carry up to 42 units and wait for shared track to clear. Stock at the receiving station can be carried onwards by workers.
+- Choose a victory condition in the nation designer. **Z** opens the required thresholds and campaign results. Diplomatic Union needs ratified federation charters. Preparations and later sustained progress are shown separately in the panel.
+- Enable **All-AI spectator** to start without commanding a nation. Use **Observe** or **Z** to switch viewpoints, review outcomes, open the atlas or export statistics. Double-click a citizen to follow them. The 5×, 10× and uncapped options preserve fixed-step simulation and show achieved speed. Historical charts and atlas maps are recorded at ten-day intervals.
+
+## Windows release builds
+
+Install the matching Godot **4.4.1 .NET** export templates before exporting. Run these from the project root with the verified Godot executable.
+
+    New-Item -ItemType Directory -Force .tools\windows-release
+    & $godot --headless --path . --export-release 'Windows Desktop' '.tools/windows-release/SOVEREIGN.exe'
+
+Launch `SOVEREIGN.exe` from the output directory. Keep the executable, PCK and .NET data directory together when copying the build.
+
 ## Verification
 
     dotnet run --project .\Tests\SimulationChecks.csproj
     dotnet build .\Sovereign.csproj
     & $godot --headless --path . -- --smoke
+    dotnet run --project .\Tests\SimulationChecks.csproj -- --late-campaign
     dotnet run --project .\Tests\SimulationChecks.csproj -- --campaign --seed 2412 --size Huge --nations 20 --days 15 --all-ai --compare --output campaign-report.json
 
-The headless runner accepts **--checkpoint** with a directory, **--checkpoint-every** with a day interval and **--resume** with a checkpoint file. **--controllers** accepts one comma-separated `ai` or `human` value per nation. **--stress-citizens** makes a separate synthetic test population. The JSON report includes births, deaths by cause, military activity, food, staffing, treasury and simulation timing.
+The headless runner accepts **--checkpoint** with a directory, **--checkpoint-every** with a day interval and **--resume** with a checkpoint file. **--controllers** accepts one comma-separated `ai` or `human` value per nation. **--stress-citizens** makes a separate synthetic test population. For new campaigns, choose a victory with **--victory** and set an Endurance date with **--endurance-day**. The JSON report includes births, deaths by cause, military activity, food, staffing, treasury, archive size and simulation timing.
 
-Pass **--reconnaissance**, **--local-stores** or **--diplomacy** after Godot's `--` separator to start a development campaign with those rules. U sends selected scouts to explore, P sets a patrol, and L opens freight when local stores are enabled. Visit the embassy from the Nations screen in diplomacy mode. Add **--hostile-start** with diplomacy for an opening war scenario. The ordinary campaign retains the original visibility, inventory and hostility defaults. The headless runner accepts these flags as well.
+The headless runner also accepts **--reconnaissance**, **--local-stores**, **--diplomacy** and **--hostile-start**. The same development flags are available after Godot's `--` separator. **U** sends selected scouts to explore and **P** sets a patrol. Visit the embassy from the Nations screen in diplomacy mode.
 
 The default regression suite covers 53 legacy world seeds and worlds with one through twenty starting nations. It also checks food and housing pressure, manual construction, navigation, gate access, the Flag Bearer aura, and save continuity. See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md) and [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for current scope and measured results.

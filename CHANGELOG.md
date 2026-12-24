@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0
+
+- Added charcoal fuel, steel, tools and textiles. Workers run factories with real inputs, storage limits and local pollution. Clean air standards reduce emissions.
+- Added freight stations, track surveys, repairs and scheduled trains with physical cargo and shared-block signals. Enable local inventories to build a freight railway.
+- Added sandbox, Dominion, Prosperity, Scientific Leadership, Diplomatic Union and Endurance campaign settings. Federation charters require ratification by each government's eligible voters.
+- Added all-AI spectator games, nation viewpoints, citizen follow, 5× and 10× speeds, and an uncapped option that displays achieved ticks per second.
+- Added historical statistics and JSON/CSV exports. The atlas and statistics display the latest recorded ten-day samples.
+- Added a Windows x64 export preset. Existing campaign saves preserve their original scenario settings and material balances.
+
 ## 0.9.0
 
 - Added military companies, experienced commanders, fatigue, stances, rally points, queued orders and demobilisation.

@@ -13,6 +13,13 @@ if (args.Contains("--foundations"))
     return;
 }
 
+if (args.Contains("--late-campaign"))
+{
+    FoundationChecks.LateCampaign(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 static void Require(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);

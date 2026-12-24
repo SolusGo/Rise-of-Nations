@@ -19,6 +19,8 @@ The Godot-independent **Core/** sources own campaign state and rules. Each call 
 | LocalInventories, Freight and Relocation | Physical depot accounts, staged supplies and reserved residential destinations |
 | Diplomacy and Council | Treaty terms and expiry, passage rights, war permissions and policy votes |
 | Research and Fleets | Staffed technology work, coastal shipbuilding, water navigation and conserved holds |
+| Industry and Railways | Staffed batches, factory pollution, freight schedules, shared-track reservations, wear and repair |
+| Victory | Sustained daily qualification, ratified federation membership, endurance scores and persistent results |
 | CampaignSaves | Slot metadata, integrity, legacy reads, atomic replacement and previous-copy recovery |
 | Fortifications | Adjacent wall and tower links, a spatial barrier index and friendly gate access |
 | Economy | Per-citizen schedules, cargo delivery, storage, meals, daily accounts, wages, taxation, retirement, births, and health |
@@ -43,7 +45,7 @@ The default campaign uses a national materials account with per-resource storage
 
 ## Persistence and tests
 
-Versioned JSON stores the seed, clock, nation profiles and accounts, offices, ordered entity IDs, construction and training progress, and citizen paths and orders. Version 7 invalidates pre-footprint paths, version 8 persists world settings, version 9 establishes settlement identities, and version 10 preserves existing cobblestone speed while adding building grades and architecture. Versions 11–17 add reconnaissance, companies, local stock, diplomacy, archives, institutions and fleets. Earlier transitions preserve manual orders, housing, imported flags and government rules. The preset library combines built-in profiles with editable custom profiles. The campaign library wraps a fixed-tick world snapshot in integrity-checked metadata and completes a temporary write before replacing the slot. A prior valid copy remains available for recovery.
+Versioned JSON stores the seed, clock, nation profiles and accounts, offices, ordered entity IDs, construction and training progress, and citizen paths and orders. Version 7 invalidates pre-footprint paths, version 8 persists world settings, version 9 establishes settlement identities, and version 10 preserves existing cobblestone speed while adding building grades and architecture. Versions 11–17 add reconnaissance, companies, local stock, diplomacy, archives, institutions and fleets. Version 18 expands resource ledgers by appending industrial materials after the five existing resources. Version 19 adds trains, sustained victory progress and historical metrics. Earlier transitions preserve manual orders, housing, imported flags and government rules. The preset library combines built-in profiles with editable custom profiles. The campaign library wraps a fixed-tick world snapshot in integrity-checked metadata and completes a temporary write before replacing the slot. A prior valid copy remains available for recovery.
 
 The standalone .NET test runner links the core sources and runs without Godot. The project also has a Godot headless smoke entry point for checking the application layer and a graphical render check for inspecting the actual 3D frame.
 

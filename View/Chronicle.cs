@@ -43,7 +43,7 @@ public sealed partial class Game
         {
             Ui.Clear(rows);
             string query = search.Text.Trim();
-            var data = Sim.KnownHistory(0).Where(entry =>
+            var data = Sim.KnownHistory(Sim.ObservationNation).Where(entry =>
                 (filter.Selected == 0 || filter.GetSelectedId() == (int)entry.Kind + 1) &&
                 $"{entry.Name} {entry.Cause} {EventLabel(entry.Kind)}".Contains(query, StringComparison.OrdinalIgnoreCase))
                 .Reverse().ToArray();
@@ -136,8 +136,9 @@ public sealed partial class Game
             date.Text = $"{new CampaignDate(snapshot.Day)} · Snapshot every {Simulation.AtlasIntervalDays} days";
             try
             {
-                byte[] field = snapshot.Decode(0);
-                byte[]? preceding = comparison.ButtonPressed && index > 0 ? frames[index - 1].Decode(0) : null;
+                int observer = Sim.State.VictoryOutcome is not null ? -1 : Sim.ObservationNation;
+                byte[] field = snapshot.Decode(observer);
+                byte[]? preceding = comparison.ButtonPressed && index > 0 ? frames[index - 1].Decode(observer) : null;
                 if (preceding?.Length != field.Length) preceding = null;
                 int size = snapshot.Resolution;
                 using var surface = Image.CreateEmpty(size, size, false, Image.Format.Rgb8);
@@ -157,7 +158,7 @@ public sealed partial class Game
                     }
                     surface.SetPixel(x, y, tint);
                 }
-                var settlements = snapshot.Settlements.Where(t => t.KnownBy.Contains(0)).ToArray();
+                var settlements = snapshot.Settlements.Where(t => observer < 0 || t.KnownBy.Contains(observer)).ToArray();
                 foreach (var town in settlements)
                 {
                     int x = Math.Clamp((int)((town.Position.X / snapshot.HalfExtent * .5f + .5f) * size), 0, size - 1);
@@ -167,7 +168,7 @@ public sealed partial class Game
                 atlas.Texture = ImageTexture.CreateFromImage(surface);
                 Ui.Clear(legend);
                 var visibleOwners = field.Where(cell => cell > 0 && cell < 255).Select(cell => cell - 1).ToHashSet();
-                foreach (var country in snapshot.Nations.Where(n => n.Id == 0 || visibleOwners.Contains(n.Id)).Take(6))
+                foreach (var country in snapshot.Nations.Where(n => n.Id == observer || visibleOwners.Contains(n.Id)).Take(6))
                 {
                     byte[]? png = country.ImportedFlag is string key ? Sim.State.AtlasFlags.GetValueOrDefault(key) : null;
                     var flag = NationFlags.Texture(new NationProfile
@@ -201,9 +202,9 @@ public sealed partial class Game
         var rows = Ui.Column(scroller, 5);
         rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         MenuButton(body, "Chronicle", ShowChronicle, true);
-        var records = Sim.KnownHistory(0).Where(e => PersonalEvents.Contains(e.Kind))
+        var records = Sim.KnownHistory(Sim.ObservationNation).Where(e => PersonalEvents.Contains(e.Kind))
             .GroupBy(e => e.Subject).ToDictionary(g => g.Key, g => g.Last().Name);
-        foreach (var citizen in Sim.State.Citizens.Values.Where(p => p.Nation == 0))
+        foreach (var citizen in Sim.State.Citizens.Values.Where(p => Sim.ObservationNation < 0 || p.Nation == Sim.ObservationNation))
             records[citizen.Id] = citizen.PersonalName;
         void Search()
         {
@@ -226,8 +227,8 @@ public sealed partial class Game
     private void ShowBiography(int id)
     {
         Sim.State.Citizens.TryGetValue(id, out var person);
-        var transitions = Sim.KnownHistory(0).Where(e => PersonalEvents.Contains(e.Kind) && e.Subject == id).ToArray();
-        if (person is not null && person.Nation != 0 && !Sim.CanSeeCitizen(0, person)) person = null;
+        var transitions = Sim.KnownHistory(Sim.ObservationNation).Where(e => PersonalEvents.Contains(e.Kind) && e.Subject == id).ToArray();
+        if (person is not null && !Sim.CanSeeCitizen(Sim.ObservationNation, person)) person = null;
         string name = person?.PersonalName ?? transitions.LastOrDefault()?.Name ?? $"Citizen {id}";
         var body = CampaignPanel(name, 422, 254);
         if (person is not null)
@@ -237,7 +238,7 @@ public sealed partial class Game
         var family = Ui.Row(body, 7);
         int parent = person?.Parent ?? transitions.FirstOrDefault(e => e.Kind == HistoricalEventKind.Birth)?.Related ?? 0;
         if (parent > 0) MenuButton(family, "Parent", () => ShowBiography(parent));
-        foreach (var child in Sim.KnownHistory(0).Where(e => e.Kind == HistoricalEventKind.Birth && e.Related == id).Take(5))
+        foreach (var child in Sim.KnownHistory(Sim.ObservationNation).Where(e => e.Kind == HistoricalEventKind.Birth && e.Related == id).Take(5))
             MenuButton(family, child.Name, () => ShowBiography(child.Subject));
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         body.AddChild(scroll);

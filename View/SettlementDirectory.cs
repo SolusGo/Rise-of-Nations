@@ -28,7 +28,7 @@ public sealed partial class Game
         void Refresh()
         {
             Ui.Clear(rows);
-            var towns = Sim.State.Settlements.Values.Where(t => t.Nation == 0 || Sim.VisibilityAt(0, t.Center) == Sight.Visible)
+            var towns = Sim.State.Settlements.Values.Where(t => t.Nation == Sim.ObservationNation || Sim.VisibilityAt(Sim.ObservationNation, t.Center) == Sight.Visible)
                 .Where(t => history.ButtonPressed || t.AbandonedDay is null)
                 .Where(t => $"{t.Name} {Sim.State.Nations[t.Nation].Name}".Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase));
             towns = sort.Selected switch
@@ -53,7 +53,7 @@ public sealed partial class Game
                     Ui.Text(identity, $"{town.Residents} residents · {Simulation.SpecialityName(town.Speciality)} · {town.Loyalty:0}% loyalty", 14);
                 Ui.Text(identity, $"Founded {new CampaignDate(town.FoundedDay)}", 12, Ui.Muted);
                 MenuButton(row, "Details", () => ShowTownDetails(town));
-                if (town.Nation == 0 && town.AbandonedDay is null)
+                if (!Spectating && town.Nation == 0 && town.AbandonedDay is null)
                     MenuButton(row, "Rename", () => ShowSettlementName(town));
                 MenuButton(row, "Locate", () =>
                 {
@@ -97,7 +97,7 @@ public sealed partial class Game
         {
             Ui.Text(details, $"Governor {office.Name}", 19, Ui.Gold, true);
             Ui.Text(details, office.Reason + (office.NextDay == 0 ? "" : $" · Next term {new CampaignDate(office.NextDay)}"), 14);
-            var policy = new OptionButton { Disabled = town.Nation != 0 };
+            var policy = new OptionButton { Disabled = Spectating || town.Nation != 0 };
             foreach (var priority in Enum.GetValues<LocalPriority>())
                 policy.AddItem(priority == LocalPriority.PublicWorks ? "Public works" : priority.ToString());
             policy.Select((int)town.Priority);
@@ -165,7 +165,7 @@ internal sealed class SettlementMarkers(Node3D root, Landscape land, Simulation 
                 root.AddChild(sign);
                 _signs.Add(town.Id, sign);
             }
-            sign.Visible = town.AbandonedDay is null && (town.Nation == 0 || simulation.VisibilityAt(0, town.Center) == Sight.Visible);
+            sign.Visible = town.AbandonedDay is null && (town.Nation == simulation.ObservationNation || simulation.VisibilityAt(simulation.ObservationNation, town.Center) == Sight.Visible);
             sign.Position = land.Ground(town.Center, town.Capital ? 10.5f : 4.2f + (int)town.Tier * .7f);
             sign.Modulate = visuals.Color(town.Nation);
             sign.Text = town.Capital ? town.Name.ToUpperInvariant() : $"{town.Name}  ·  {town.Tier}";

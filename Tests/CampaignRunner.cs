@@ -8,7 +8,8 @@ internal static class CampaignRunner
     public static void Run(string[] args)
     {
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
-        string[] parameters = ["seed", "size", "nations", "days", "controllers", "output", "checkpoint", "checkpoint-every", "resume", "stress-citizens"];
+        string[] parameters = ["seed", "size", "nations", "days", "controllers", "output", "checkpoint", "checkpoint-every", "resume",
+            "stress-citizens", "victory", "endurance-day"];
         for (int i = 0; i < args.Length; i++)
         {
             string key = args[i].TrimStart('-');
@@ -21,6 +22,7 @@ internal static class CampaignRunner
             ? int.Parse(value, NumberStyles.Integer, CultureInfo.InvariantCulture) : fallback;
         int seed = Number("seed", 2412), days = Number("days", 100), nations = Number("nations", 3);
         var size = Enum.Parse<MapSize>(options.GetValueOrDefault("size", "Standard"), ignoreCase: true);
+        var victory = Enum.Parse<VictoryMode>(options.GetValueOrDefault("victory", "Sandbox"), ignoreCase: true);
         if (days < 1) throw new ArgumentException("Days must be positive.");
         int interval = Number("checkpoint-every", 10);
         if (interval < 1) throw new ArgumentException("Checkpoint interval must be positive.");
@@ -39,7 +41,8 @@ internal static class CampaignRunner
         var game = options.TryGetValue("resume", out string? resume)
             ? Simulation.Load(rules, File.ReadAllText(resume), options.ContainsKey("local-stores"))
             : Simulation.New(rules, seed, world: new WorldSettings(size, nations, options.ContainsKey("reconnaissance"),
-                options.ContainsKey("local-stores"), options.ContainsKey("diplomacy"), options.ContainsKey("hostile-start")), allComputer: allAi);
+                options.ContainsKey("local-stores"), options.ContainsKey("diplomacy"), options.ContainsKey("hostile-start"),
+                Victory: victory, EnduranceDay: Number("endurance-day", 365)), allComputer: allAi);
         if (options.TryGetValue("controllers", out string? controllers))
         {
             string[] choices = controllers.Split(',', StringSplitOptions.TrimEntries);
@@ -146,6 +149,7 @@ internal static class CampaignRunner
                 workingSetBytes = Environment.WorkingSet, maxReplans, game.FailedRoutes, saveBytes, saveMs },
             events = history.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => g.Count()),
             deaths = history.Where(e => e.Kind == HistoricalEventKind.Death).GroupBy(e => e.Cause).ToDictionary(g => g.Key, g => g.Count()),
+            game.State.VictoryOutcome, archive = new { mapFrames = game.State.Atlas.Count, events = game.State.History.Count },
             comparedDailyReload = replica is not null, days = results
         };
         if (options.TryGetValue("output", out string? output))

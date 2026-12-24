@@ -98,6 +98,8 @@ public sealed partial class Simulation
 
     private void AdvanceResearch()
     {
+        foreach (var institute in State.Buildings.Values.Where(b => b.Kind == BuildingKind.ResearchInstitute && b.Complete && b.Health > 0))
+            if (OnDuty(institute)) institute.LastStaffedDay = Day;
         foreach (var nation in State.Nations)
         {
             var programme = nation.Research;
@@ -131,6 +133,9 @@ public sealed partial class Simulation
                 AiFocus.Frontier when HasReconnaissance => ResearchField.Navigation,
                 AiFocus.Frontier => ResearchField.Engineering, _ => ResearchField.Administration
             };
+        if (priority != ResearchField.Agriculture && Day >= 35 && Population(nation.Id) >= 24 &&
+            nation.Amount(Resource.Iron) >= 12 && ResearchStaff(nation.Id, 2) > 0 && !nation.Research.Completed.Contains("steelmaking"))
+            priority = ResearchField.Industry;
         var definition = Rules.Technologies.Where(candidate => !nation.Research.Completed.Contains(candidate.Key) &&
                 ResearchProblem(nation.Id, candidate.Key).Length == 0 &&
                 (candidate.Value.Field != ResearchField.Navigation || HasReconnaissance || candidate.Value.Capacity > 0))
@@ -148,7 +153,7 @@ public sealed partial class Simulation
 
     private static int Facility(BuildingKind kind) => kind switch
     {
-        BuildingKind.University => 3, BuildingKind.School => 2, BuildingKind.CivicOffice => 1, _ => 0
+        BuildingKind.University or BuildingKind.ResearchInstitute => 3, BuildingKind.School => 2, BuildingKind.CivicOffice => 1, _ => 0
     };
 
     private float ResearchFactor(int nation, NationEffect effect)

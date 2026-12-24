@@ -33,10 +33,18 @@ public sealed partial class Simulation
     public bool HasReconnaissance => State.World.Reconnaissance;
     public int SightResolution => _recon?.Size ?? 0;
     public int SightRevision { get; private set; }
+    public int ObservationNation { get; private set; }
+
+    public void SetObservationNation(int viewer)
+    {
+        if (viewer < -1 || viewer >= State.Nations.Count || viewer == ObservationNation) return;
+        ObservationNation = viewer;
+        SightRevision++;
+    }
 
     public Sight VisibilityAt(int nation, Point point)
     {
-        if (_recon is null) return Sight.Visible;
+        if (_recon is null || nation < 0) return Sight.Visible;
         int cell = _recon.Cell(point);
         if (cell < 0) return Sight.Unexplored;
         return _recon.At(nation, cell, State.Nations[nation].Intel.Explored);
@@ -44,7 +52,7 @@ public sealed partial class Simulation
 
     public bool CanSeeCitizen(int nation, Citizen person)
     {
-        if (_recon is null || person.Nation == nation) return true;
+        if (_recon is null || nation < 0 || person.Nation == nation) return true;
         int cell = _recon.Cell(person.Position);
         return cell >= 0 && _recon.CanDetect(nation, cell);
     }
@@ -52,11 +60,11 @@ public sealed partial class Simulation
     public bool CanSeeBuilding(int nation, Building building) => building.Nation == nation ||
         VisibilityAt(nation, building.Position) == Sight.Visible;
 
-    public bool KnowsNation(int viewer, int nation) => _recon is null || viewer == nation || State.Nations[viewer].Intel.Nations.Contains(nation);
+    public bool KnowsNation(int viewer, int nation) => _recon is null || viewer < 0 || viewer == nation || State.Nations[viewer].Intel.Nations.Contains(nation);
 
     public KnownStructure? KnownCapital(int viewer, int nation)
     {
-        if (_recon is null || viewer == nation)
+        if (_recon is null || viewer < 0 || viewer == nation)
         {
             var hall = State.Buildings.Values.FirstOrDefault(b => b.Nation == nation && b.Kind == BuildingKind.TownHall && b.Complete);
             return hall is null ? null : Remember(hall);

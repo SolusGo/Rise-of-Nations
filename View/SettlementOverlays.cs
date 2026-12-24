@@ -71,7 +71,7 @@ internal sealed class SettlementOverlays
     public void Fortifications()
     {
         var active = _sim.DefenseLinks().Where(link => link.A.Complete && link.B.Complete &&
-            _sim.CanSeeBuilding(0, link.A) && _sim.CanSeeBuilding(0, link.B)).ToArray();
+            _sim.CanSeeBuilding(_sim.ObservationNation, link.A) && _sim.CanSeeBuilding(_sim.ObservationNation, link.B)).ToArray();
         if (active.SequenceEqual(_linked)) return;
         _linked = active;
         var mesh = new SurfaceTool();

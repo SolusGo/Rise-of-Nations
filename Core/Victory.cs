@@ -1,0 +1,105 @@
+namespace Sovereign.Core;
+
+public enum VictoryMode { Sandbox, Dominion, Prosperity, Scientific, Endurance, DiplomaticUnion }
+
+public sealed record VictoryProgress(int Nation, bool Qualifies, string Status, int SustainedDays, int RequiredDays, float Score);
+public sealed record VictoryOutcome(VictoryMode Mode, long Tick, int Day, int[] Winners, string Reason);
+
+public sealed partial class Simulation
+{
+    public VictoryProgress CampaignProgress(int nation)
+    {
+        var faction = State.Nations[nation];
+        var citizens = State.Citizens.Values.Where(c => c.Nation == nation && c.Health > 0).ToArray();
+        var towns = State.Settlements.Values.Where(s => s.Nation == nation && s.AbandonedDay is null).ToArray();
+        int count = citizens.Length;
+        float meals = faction.MealCoverage;
+        float happiness = count > 0 ? citizens.Average(c => c.Happiness) : 0;
+        float housed = count > 0 ? citizens.Count(c => c.Home != 0) / (float)count : 0;
+        int adult = citizens.Count(c => c.Adult && c.Age < Rules.RetirementAge);
+        float employed = adult > 0 ? citizens.Count(c => c.Adult && c.Age < Rules.RetirementAge &&
+            (c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Freight)) / (float)adult : 0;
+        int research = faction.Research.Completed.Count;
+        bool alive = count > 0 && State.Buildings.Values.Any(b => b.Nation == nation && b.Complete && b.Health > 0 &&
+            b.Kind is BuildingKind.TownHall or BuildingKind.MeetingHouse);
+        int streak = State.VictoryStreak.GetValueOrDefault(nation);
+        var mode = State.World.Victory;
+        float survival = count * 2;
+        float wellbeing = happiness * .25f + employed * 12 + housed * 10 + meals * 12;
+        float science = research * 5;
+        float security = Math.Min(15, citizens.Count(c => c.Unit is not null)) * 1.5f;
+        float influence = towns.Length * 12;
+        float treaties = State.Treaties.Values.Count(t => t.Ended is null && Day < t.Expires && (t.Proposer == nation || t.Receiver == nation)) * 3;
+        float score = survival + wellbeing + science + security + influence + treaties;
+        switch (mode)
+        {
+            case VictoryMode.Dominion:
+                int population = State.Citizens.Values.Count(c => c.Health > 0);
+                int centres = State.Nations.Count(n => Borders.OwnerAt(n.Capital) == nation &&
+                    !State.Buildings.Values.Any(b => b.Nation != nation && b.Health > 0 && b.Complete &&
+                        b.Kind == BuildingKind.TownHall && b.Position.DistanceTo(n.Capital) < 10) &&
+                    State.Buildings.Values.Any(b => b.Nation == nation && b.Health > 0 && b.Complete &&
+                        b.Kind is BuildingKind.TownHall or BuildingKind.MeetingHouse && b.Position.DistanceTo(n.Capital) <= 20) &&
+                    citizens.Any(c => c.Home != 0 && State.Buildings.TryGetValue(c.Home, out var home) && home.Position.DistanceTo(n.Capital) <= 24));
+                int target = Math.Max(2, (int)Math.Ceiling(State.World.Nations * .6));
+                float share = count / (float)Math.Max(1, population);
+                return new(nation, alive && centres >= target && share >= .6f,
+                    $"Residents {share:P0}/60% · Strategic centres {centres}/{target}", streak, 10, score);
+            case VictoryMode.Prosperity:
+                int targetPopulation = 15 + (int)State.World.Size * 5 + State.World.Nations;
+                float harvest = faction.Production[(int)Resource.Food];
+                float need = count * Rules.Meal;
+                return new(nation, alive && count >= targetPopulation && happiness >= 73 && housed >= .95f && employed >= .7f &&
+                    meals >= .99f && harvest >= need && FoodDays(nation, count) >= 3,
+                    $"Residents {count}/{targetPopulation} · happiness {happiness:0}/73 · housed {housed:P0}/95%\n" +
+                    $"Employment {employed:P0}/70% · meals {meals:P0}/99% · food {harvest:0.#}/{need:0.#} per day · {FoodDays(nation, count):0.0}/3 reserve days",
+                    streak, 14, score);
+            case VictoryMode.Scientific:
+                int fields = faction.Research.Completed.Where(Rules.Technologies.ContainsKey)
+                    .Select(key => Rules.Technologies[key].Field).Distinct().Count();
+                bool institute = State.Buildings.Values.Any(b => b.Nation == nation && b.Kind == BuildingKind.ResearchInstitute &&
+                    b.Complete && b.Health >= Rules.Buildings[b.Kind].Health * .6f && b.LastStaffedDay > 0 && b.LastStaffedDay >= Day - 1);
+                return new(nation, alive && fields >= 5 && research >= 12 && institute,
+                    $"Research {research}/12 · fields {fields}/5 · Institute {(institute ? "operating" : "not operating")}", streak, 10, score);
+            case VictoryMode.Endurance:
+                return new(nation, alive, $"{score:0.0} points · day {Day}/{State.World.EnduranceDay}\n" +
+                    $"Survival {survival:0.#} · prosperity {wellbeing:0.#} · science {science:0.#} · security {security:0.#} · influence {influence:0.#} · diplomacy {treaties:0.#}",
+                    0, 0, score);
+            case VictoryMode.DiplomaticUnion:
+                var members = FederationMembers(nation);
+                var people = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
+                int signatories = members.Count(id => people[id].Any());
+                int targetMembers = Math.Max(2, (int)Math.Ceiling(State.World.Nations * .66));
+                float support = members.Sum(id => people[id].Count()) / (float)Math.Max(1, people.Sum(p => p.Count()));
+                bool internalPeace = members.All(a => members.All(b => !MayFight(a, b)));
+                return new(nation, alive && internalPeace && signatories >= targetMembers && support >= .6f,
+                    $"Ratified members {signatories}/{targetMembers} · Resident share {support:P0}/60% · {(internalPeace ? "Internal peace" : "Internal war")}",
+                    streak, 20, score);
+            default:
+                return new(nation, false, "Open-ended campaign", 0, 0, score);
+        }
+    }
+
+    private void ReviewVictory()
+    {
+        var mode = State.World.Victory;
+        if (mode == VictoryMode.Sandbox || State.VictoryOutcome is not null) return;
+        if (mode == VictoryMode.Endurance && Day < State.World.EnduranceDay) return;
+        var progress = State.Nations.Select(n => CampaignProgress(n.Id)).ToArray();
+        VictoryProgress[] winners;
+        if (mode == VictoryMode.Endurance)
+        {
+            var ranked = progress.Where(p => p.Qualifies).OrderByDescending(p => p.Score).ThenBy(p => p.Nation).ToArray();
+            winners = ranked.Length == 0 ? [] : ranked.Where(p => MathF.Abs(p.Score - ranked[0].Score) < .001f).ToArray();
+        }
+        else
+        {
+            foreach (var entry in progress)
+                State.VictoryStreak[entry.Nation] = entry.Qualifies ? entry.SustainedDays + 1 : 0;
+            winners = progress.Where(p => p.Qualifies && p.SustainedDays + 1 >= p.RequiredDays).ToArray();
+            if (winners.Length == 0 && State.Citizens.Values.Any(c => c.Health > 0)) return;
+        }
+        string reason = winners.Length == 0 ? "No surviving contenders" : winners[0].Status;
+        State.VictoryOutcome = new(mode, Tick, Day, winners.Select(p => p.Nation).ToArray(), reason);
+    }
+}

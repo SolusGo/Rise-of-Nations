@@ -71,6 +71,152 @@ internal static class FoundationChecks
         Diplomacy(marketRules);
         CouncilAndResearch(marketRules);
         Fleet(marketRules);
+        LateCampaign(marketRules);
+    }
+
+    public static void LateCampaign(Balance rules)
+    {
+        IndustryAndRail(rules);
+        Victory(rules);
+    }
+
+    private static void IndustryAndRail(Balance rules)
+    {
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true });
+        var faction = world.State.Nations[0];
+        var hall = world.State.Buildings.Values.First(b => b.Nation == 0);
+        Check(world.PlacementProblem(0, BuildingKind.Foundry, hall.Position, false)?.Contains("Steelmaking") == true,
+            "Foundry construction requires actual research");
+        faction.Research.Completed.UnionWith(["charcoal-ovens", "steelmaking", "mechanical-workshops", "rail-engineering"]);
+        faction.Stock[(int)Resource.Gold] += 500;
+        var kiln = Complete(BuildingKind.CharcoalKiln, hall.Position + new Point(9, 4));
+        var foundry = Complete(BuildingKind.Foundry, hall.Position + new Point(17, 4));
+        Supply(foundry, Resource.Iron, 15);
+        Supply(kiln, Resource.Wood, 30);
+        var workers = world.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+        int carrier = workers[^1].Id;
+        Check(world.AssignFreight(0, [carrier], kiln.Id, foundry.Id, Resource.Fuel, 0, 12) == 1,
+            "A worker can haul fuel from a kiln to the foundry");
+        for (int tick = 0; tick < rules.TickRate * 100 && world.LocalStock(foundry, Resource.Steel) < 4; tick++) world.Advance();
+        Check(world.LocalStock(foundry, Resource.Steel) >= 4 && world.LocalStock(foundry, Resource.Iron) < 15 &&
+            (foundry.Factory?.EmissionsToday ?? 0) + (foundry.Factory?.Pollution ?? 0) > 0,
+            $"Steel requires actual local fuel freight, iron and staff. {world.FactoryStatus(foundry)}. Kiln {world.FactoryStatus(kiln)}. " +
+            $"Fuel {world.LocalStock(kiln, Resource.Fuel):0.#}/{world.LocalStock(foundry, Resource.Fuel):0.#}, iron {world.LocalStock(foundry, Resource.Iron):0.#}.");
+
+        var legacy = System.Text.Json.Nodes.JsonNode.Parse(world.Save())!.AsObject();
+        legacy["Version"] = 17;
+        foreach (var node in legacy["Nations"]!.AsArray())
+        foreach (var key in new[] {"Stock", "ProducedToday", "UsedToday", "Production", "Consumption", "LegacyReserve"})
+        {
+            var amounts = node![key]!.AsArray();
+            while (amounts.Count > 5) amounts.RemoveAt(amounts.Count - 1);
+        }
+        var migrated = Simulation.Load(rules, legacy.ToJsonString());
+        Check(migrated.State.Nations[0].Amount(Resource.Wood) == faction.Amount(Resource.Wood) &&
+            migrated.State.Nations[0].Amount(Resource.Tools) == 0, "Industrial ledgers extend schema 17 without changing older balances");
+
+        var railRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+        world = Simulation.New(railRules, 42, world: WorldSettings.Standard with { LocalStores = true });
+        faction = world.State.Nations[0];
+        hall = world.State.Buildings.Values.First(b => b.Nation == 0);
+        faction.Research.Completed.Add("rail-engineering");
+        faction.Stock[(int)Resource.Gold] += 500;
+        var origin = Complete(BuildingKind.FreightStation, hall.Position + new Point(8, 9));
+        var destination = Complete(BuildingKind.FreightStation, hall.Position + new Point(30, 9),
+            p => world.Terrain.Slope(p) < .33f && world.Navigation.Clear(world.BuildingEntrance(origin), p));
+        Supply(origin, Resource.Steel, 130);
+        Supply(origin, Resource.Tools, 90);
+        Supply(origin, Resource.Fuel, 60);
+        Supply(destination, Resource.Fuel, 55);
+        var plan = world.SurveyRail(0, origin.Id, destination.Id);
+        Check(plan.Problem is null && world.BuildRail(0, origin.Id, destination.Id) is null, $"The freight corridor can be funded. {plan.Problem}");
+        var line = world.State.Railways.Values.Single();
+        for (int i = 0; i < railRules.TickRate * 44 && line.Construction < 1; i++) world.Advance();
+        Check(line.Construction >= 1, "An on-duty station crew completes the line");
+        Check(world.CommissionTrain(0, line.Id, Resource.Steel, 0) is null &&
+            world.CommissionTrain(0, line.Id, Resource.Steel, 0) is null, "Commission two physical trains for the same line");
+        for (int i = 0; i < railRules.TickRate * 50 && !world.State.Trains.Values.Any(t => t.Moving); i++) world.Advance();
+        Check(world.State.Trains.Values.Count(t => t.Moving) == 1 && world.State.Trains.Values.Any(t => t.Status.Contains("Signal red")),
+            "Only one train can reserve the shared block");
+        float tracked = faction.Amount(Resource.Steel) + world.State.Trains.Values.Sum(t => t.Load);
+        var loaded = Simulation.Load(railRules, world.Save());
+        for (int i = 0; i < railRules.TickRate * 45 && world.LocalStock(destination, Resource.Steel) < 4; i++)
+        {
+            world.Advance();
+            loaded.Advance();
+        }
+        Check(world.LocalStock(destination, Resource.Steel) >= 4 && world.Save() == loaded.Save() &&
+            MathF.Abs(faction.Amount(Resource.Steel) + world.State.Trains.Values.Sum(t => t.Load) - tracked) < .01f,
+            "Reload during a shipment preserves train movement and every unit of steel");
+        line.Health = 5;
+        Supply(origin, Resource.Steel, 12);
+        Check(world.RepairRail(0, line.Id) is null && line.Health == 100, "A staffed station uses stock to restore damaged track");
+        Console.WriteLine("Industry and railway: technology gates, physical fuel, steel, pollution, old ledgers, shared block, conserved cargo, repair and reload.");
+
+        Building Complete(BuildingKind kind, Point near, Func<Point, bool>? pick = null)
+        {
+            foreach (Point point in Enumerable.Range(0, 220).Select(i => near + Point.Polar(i * 2.399963f, MathF.Sqrt(i) * 1.15f)))
+            {
+                if (pick is not null && !pick(point) || !world.Place(0, kind, point, out _)) continue;
+                var building = world.At(point)!;
+                building.Progress = 1;
+                world.State.RoadRevision++;
+                return building;
+            }
+            throw new InvalidOperationException($"No test position for {kind}");
+        }
+
+        void Supply(Building site, Resource material, float amount)
+        {
+            site.Inventory ??= new float[Nation.ResourceCount];
+            site.Inventory[(int)material] += amount;
+            faction.Stock[(int)material] += amount;
+        }
+    }
+
+    private static void Victory(Balance rules)
+    {
+        Check((new WorldSettings(MapSize.Small, 1, Victory: VictoryMode.Dominion)).Problem is not null, "Solo dominion is rejected");
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with
+        { Spectator = true, Victory = VictoryMode.Endurance, EnduranceDay = 30 });
+        Check(world.State.Nations.All(n => n.Computer) && world.State.VictoryOutcome is null, "Spectator starts all seats as real AI");
+        string snapshot = world.Save();
+        world.SetObservationNation(-1);
+        Check(world.Save() == snapshot, "Changing observers does not modify authoritative state");
+        world.State.Tick = (long)rules.TickRate * (int)rules.SecondsPerDay * 29 - 1;
+        world.State.LastDay = 29;
+        world.Advance();
+        Check(world.State.VictoryOutcome is { Mode: VictoryMode.Endurance, Day: 30, Winners.Length: > 0 }, "Endurance resolves on the selected boundary");
+        var loaded = Simulation.Load(rules, world.Save());
+        long winningTick = loaded.State.VictoryOutcome!.Tick;
+        for (int i = 0; i < rules.TickRate * 20; i++) loaded.Advance();
+        Check(loaded.Tick > winningTick && loaded.State.VictoryOutcome.Tick == winningTick, "Continuing a loaded outcome does not award it twice");
+        var opening = Simulation.New(rules, 42, world: WorldSettings.Standard with { Victory = VictoryMode.Prosperity });
+        Check(!opening.CampaignProgress(0).Qualifies, "Opening savings alone cannot satisfy prosperity");
+        Check(opening.State.Atlas[0].Statistics.Length == 3 && opening.State.Atlas[0].Statistics.All(s => s.Population == 5),
+            "Historical statistics record actual population by nation");
+        var union = Simulation.New(rules, 42, world: new WorldSettings(MapSize.Standard, 2, Diplomacy: true, Victory: VictoryMode.DiplomaticUnion));
+        foreach (var faction in union.State.Nations)
+        {
+            faction.Stock[(int)Resource.Gold] += 220;
+            foreach (var citizen in union.State.Citizens.Values.Where(c => c.Nation == faction.Id))
+            {
+                citizen.Happiness = 88;
+                citizen.Wealth = 16;
+            }
+        }
+        Check(!union.CampaignProgress(0).Qualifies, "A peaceful opening has no ratified political union");
+        for (int i = 0; i < 2; i++)
+        {
+            Check(union.SendAid(0, 1, 64) && union.SendAid(1, 0, 64), "Both treasuries transfer actual diplomacy aid");
+        }
+        var offer = union.ProposeTreaty(0, 1, TreatyKind.Federation, 56);
+        string? answer = offer.Offer is not null ? union.AnswerTreaty(1, offer.Offer.Id, true) : offer.Problem;
+        Check(answer is null && union.CampaignProgress(0).Qualifies &&
+            union.State.VictoryOutcome is null && union.State.Treaties.Values.Any(t => t.ProposerYes > 0 && t.ReceiverYes > 0),
+            $"Federation requires two ratifications and sustained membership rather than an immediate win. {answer} {union.CampaignProgress(0).Status}");
+        Console.WriteLine("Campaign outcome: scenario validation, all-AI observation, recorded metrics, bilateral ratification, endurance and continuation after a reload.");
     }
 
     private static void Fleet(Balance rules)

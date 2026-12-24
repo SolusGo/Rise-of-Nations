@@ -275,7 +275,9 @@ internal static partial class Art
                 Flag(model, flag, new(2.13f, 1.8f, -.80f));
                 break;
             case BuildingKind.University:
-                Shed(model, 6.25f, 4.25f, 3.32f, pale, roof);
+            case BuildingKind.ResearchInstitute:
+                bool institute = kind == BuildingKind.ResearchInstitute;
+                Shed(model, institute ? 7.28f : 6.25f, institute ? 5.3f : 4.25f, institute ? 4.1f : 3.32f, pale, roof);
                 Box(model, new(3.15f, .15f, .92f), new(0, .2f, 2.11f), Stone);
                 CivicLevels(model, 4, banner, hall: false);
                 for (int side = -1; side <= 1; side += 2)
@@ -288,6 +290,31 @@ internal static partial class Art
                 for (int i = -2; i <= 2; i++)
                     Box(model, new(.62f, .15f, 1.52f), new(i * .64f, .19f, 2.06f), Wood.Lightened(.28f));
                 Flag(model, flag, new(1.51f, 2.81f, -.93f));
+                break;
+            case BuildingKind.CharcoalKiln:
+            case BuildingKind.Foundry:
+            case BuildingKind.Toolworks:
+            case BuildingKind.TextileMill:
+            {
+                bool foundry = kind == BuildingKind.Foundry;
+                bool kiln = kind == BuildingKind.CharcoalKiln;
+                Color brick = new Color(kiln ? "#765b4c" : "#946954");
+                Shed(model, foundry ? 5.2f : 4.25f, foundry ? 3.9f : 3.25f, foundry ? 3.2f : 2.2f, brick, roof.Darkened(.15f));
+                float stack = foundry ? 6.1f : kiln ? 4.2f : 3.65f;
+                Box(model, new(.77f, stack, .77f), new(-1.48f, stack / 2, -.91f), brick.Darkened(.20f));
+                Box(model, new(.92f, .21f, .90f), new(-1.48f, stack, -.91f), Stone.Darkened(.28f));
+                for (int bay = -1; bay <= 1; bay++)
+                    Box(model, new(.58f, .78f, .10f), new(bay * 1.22f, 1.47f, foundry ? 1.98f : 1.65f), Dark);
+                Flag(model, flag, new(1.84f, 1.58f, .36f));
+                break;
+            }
+            case BuildingKind.FreightStation:
+                Shed(model, 6.1f, 3.85f, 2.4f, pale, roof);
+                Box(model, new(6.7f, .25f, 1.25f), new(0, .28f, 2.36f), Stone);
+                Box(model, new(6.7f, .15f, 1.35f), new(0, 2.24f, 2.39f), roof);
+                for (int sign = -1; sign <= 1; sign += 2)
+                    Box(model, new(.13f, 2.10f, .13f), new(sign * 2.74f, 1.25f, 2.66f), Wood);
+                Flag(model, flag, new(2.65f, 2.64f, -.95f));
                 break;
             case BuildingKind.Wall:
                 Box(model, new(1.45f, 2.3f, .91f), new(0, 1.18f, 0), Stone);

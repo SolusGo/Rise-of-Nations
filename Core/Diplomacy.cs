@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace }
+public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation }
 public enum OfferState { Pending, Accepted, Rejected, Withdrawn, Expired }
 
 public sealed class Relation
@@ -34,6 +34,10 @@ public sealed class Treaty
     public float Tribute { get; set; }
     public float Arrears { get; set; }
     public int LastPaidDay { get; set; }
+    public int ProposerYes { get; set; }
+    public int ProposerNo { get; set; }
+    public int ReceiverYes { get; set; }
+    public int ReceiverNo { get; set; }
 }
 
 public sealed class War
@@ -57,6 +61,7 @@ public sealed partial class Simulation
         TreatyKind.NonAggression => "Non-aggression pact",
         TreatyKind.MilitaryAccess => "Military access",
         TreatyKind.DefensiveAlliance => "Defensive alliance",
+        TreatyKind.Federation => "Federation charter",
         TreatyKind.WhitePeace => "White peace", _ => kind.ToString()
     };
 
@@ -81,7 +86,8 @@ public sealed partial class Simulation
             !KnowsNation(nation, target) && !(Tick == 0 && State.World.HostileStart))
             return "Make contact before declaring war";
         if (MayFight(nation, target)) return "Your nations are already at war";
-        var pact = LiveTreaties(nation, target, TreatyKind.NonAggression).Concat(LiveTreaties(nation, target, TreatyKind.WhitePeace)).ToArray();
+        var pact = Agreements(nation, target).Where(t => t.Ended is null && Day < t.Expires &&
+            t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation).ToArray();
         if (pact.Length > 0 && !acceptPactBreach) return "Declaring war would break a non-aggression pact";
         var war = new War
         {
@@ -114,6 +120,8 @@ public sealed partial class Simulation
             return (null, "The parties or terms are invalid");
         if (MayFight(proposer, receiver) != (kind == TreatyKind.WhitePeace))
             return (null, kind == TreatyKind.WhitePeace ? "There is no war to resolve" : "Sign peace before proposing this agreement");
+        if (kind == TreatyKind.Federation && (duration < 24 || FederationMembers(proposer).Contains(receiver)))
+            return (null, "A charter needs at least 24 days and two separate federations or nations");
         if (State.DiplomaticOffers.Values.Any(o => o.Status == OfferState.Pending && o.Kind == kind &&
             SameParties(proposer, receiver, o.Proposer, o.Receiver)) ||
             LiveTreaties(proposer, receiver, kind).Any(t => kind != TreatyKind.MilitaryAccess || t.Proposer == proposer))
@@ -139,6 +147,21 @@ public sealed partial class Simulation
         }
         if (MayFight(offer.Proposer, nation) != (offer.Kind == TreatyKind.WhitePeace))
             return "The terms are incompatible with current relations";
+        (int Yes, int No) first = default, second = default;
+        if (offer.Kind == TreatyKind.Federation)
+        {
+            if (FederationMembers(offer.Proposer).Any(a => FederationMembers(nation).Any(b => MayFight(a, b))))
+                return "Resolve wars between prospective members before ratification";
+            first = FederationVote(offer.Proposer, nation);
+            second = FederationVote(nation, offer.Proposer);
+            if (!Ratified(first) || !Ratified(second))
+            {
+                offer.Status = OfferState.Rejected;
+                string result = $"Charter rejected · votes {first.Yes}–{first.No} and {second.Yes}–{second.No}";
+                RecordDiplomacy(offer.Proposer, nation, id, result);
+                return result;
+            }
+        }
 
         if (offer.Kind == TreatyKind.WhitePeace)
         {
@@ -162,7 +185,8 @@ public sealed partial class Simulation
         var agreement = new Treaty
         {
             Id = offer.Id, Proposer = offer.Proposer, Receiver = offer.Receiver, Kind = offer.Kind, Since = Day,
-            Expires = Day + offer.Duration, Tribute = offer.Tribute
+            Expires = Day + offer.Duration, Tribute = offer.Tribute,
+            ProposerYes = first.Yes, ProposerNo = first.No, ReceiverYes = second.Yes, ReceiverNo = second.No
         };
         State.Treaties.Add(id, agreement);
         State.RoadRevision++;
@@ -210,6 +234,7 @@ public sealed partial class Simulation
         var relation = Attitude(offer.Receiver, offer.Proposer);
         float support = 59 + relation.Trust * .56f - relation.Grievance * .38f + relation.Fear * .08f;
         if (offer.Kind is TreatyKind.MilitaryAccess or TreatyKind.DefensiveAlliance) support -= 14;
+        if (offer.Kind == TreatyKind.Federation) support -= 30;
         if (offer.Kind == TreatyKind.Tribute) support -= offer.Tribute * 6;
         if (offer.Kind == TreatyKind.WhitePeace && State.Nations[offer.Receiver].MealCoverage < 1) support += 28;
         return Math.Clamp(support, 0, 100);
@@ -222,7 +247,8 @@ public sealed partial class Simulation
         {
             if (Day >= offer.UntilDay) offer.Status = OfferState.Expired;
             else if (State.Nations[offer.Receiver].Computer)
-                AnswerTreaty(offer.Receiver, offer.Id, TreatyWillingness(offer) >= 50);
+                AnswerTreaty(offer.Receiver, offer.Id, TreatyWillingness(offer) >= 50 || offer.Kind == TreatyKind.Federation &&
+                    Ratified(FederationVote(offer.Receiver, offer.Proposer)));
         }
         foreach (var treaty in State.Treaties.Values)
         {
@@ -260,9 +286,45 @@ public sealed partial class Simulation
             {
                 if (nation.MealCoverage < .96f) ProposeTreaty(nation.Id, contact.Id, TreatyKind.WhitePeace);
             }
-            else if (nation.Amount(Resource.Gold) > 15)
-                ProposeTreaty(nation.Id, contact.Id, TreatyKind.NonAggression, 24);
+            else if (State.World.Victory == VictoryMode.DiplomaticUnion && Ratified(FederationVote(nation.Id, contact.Id)) &&
+                Ratified(FederationVote(contact.Id, nation.Id)))
+                ProposeTreaty(nation.Id, contact.Id, TreatyKind.Federation, 60);
+            else if (nation.Amount(Resource.Gold) > 15) ProposeTreaty(nation.Id, contact.Id, TreatyKind.NonAggression, 24);
         }
+    }
+
+    public (int Yes, int No) FederationVote(int nation, int partner)
+    {
+        var relation = Attitude(nation, partner);
+        float foundation = 48 + relation.Trust * .49f - relation.Grievance * .52f +
+            (LiveTreaties(nation, partner, TreatyKind.NonAggression).Any() ? 9 : 0) +
+            (LiveTreaties(nation, partner, TreatyKind.DefensiveAlliance).Any() ? 8 : 0);
+        int yes = 0, no = 0;
+        foreach (var citizen in CouncilVoters(nation))
+        {
+            float interest = Interest(citizen) is PoliticalInterest.Commerce or PoliticalInterest.Scholarship ? 7 : 0;
+            float sentiment = foundation + interest + (citizen.Happiness - 63) * .25f + RandomInt(citizen.Id + partner * 2917, 17) - 8;
+            if (sentiment >= 54) yes++;
+            else no++;
+        }
+        return (yes, no);
+    }
+
+    private static bool Ratified((int Yes, int No) vote) => vote.Yes > 0 && vote.Yes * 5 >= (vote.Yes + vote.No) * 3;
+
+    public HashSet<int> FederationMembers(int nation)
+    {
+        var charter = State.Treaties.Values.Where(t => t.Kind == TreatyKind.Federation && t.Ended is null && Day < t.Expires).ToArray();
+        var members = new HashSet<int> { nation };
+        var queue = new Queue<int>();
+        queue.Enqueue(nation);
+        while (queue.TryDequeue(out int signer))
+            foreach (var treaty in charter)
+            {
+                int partner = treaty.Proposer == signer ? treaty.Receiver : treaty.Receiver == signer ? treaty.Proposer : -1;
+                if (partner >= 0 && members.Add(partner)) queue.Enqueue(partner);
+            }
+        return members;
     }
 
     private void ChangeRelation(int viewer, int other, float trust, float grievance)

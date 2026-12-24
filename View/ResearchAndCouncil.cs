@@ -6,6 +6,31 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private void ShowIndustry()
+    {
+        if (!_playing || Spectating) return;
+        var body = CampaignPanel("Industry", 417, 236);
+        var nation = Sim.State.Nations[0];
+        foreach (var material in Enum.GetValues<Resource>().Where(r => r > Resource.Gold))
+            Ui.Text(body, $"{material} · {nation.Amount(material):0.#} in stock · +{nation.Production[(int)material]:0.#} / −{nation.Consumption[(int)material]:0.#} last day", 15);
+        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        body.AddChild(scroll);
+        var facilities = Ui.Column(scroll, 8);
+        facilities.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        foreach (var site in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && Sim.Rules.Buildings[b.Kind].Recipe is not null))
+        {
+            var row = Ui.Row(facilities, 8);
+            string status = Sim.FactoryStatus(site, findSource: true);
+            Ui.Text(row, $"{Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · {(status.Length == 0 ? "Operating" : status)}", 14)
+                .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            MenuButton(row, "Locate", () => { CloseOverlay(); FocusSite(site.Id); });
+        }
+        var buttons = Ui.Row(body, 8);
+        MenuButton(buttons, "Return to campaign", CloseOverlay, true);
+        MenuButton(buttons, "Research", () => ShowResearch());
+        if (Sim.HasLocalInventories) MenuButton(buttons, "Railways", () => ShowRailways());
+    }
+
     internal void ShowResearch(string? message = null)
     {
         if (!_playing) return;
@@ -56,6 +81,7 @@ public sealed partial class Game
                 var effects = definition.Effects.Select(e => $"{e.Key} {e.Value:+0%;-0%}").ToList();
                 if (definition.Sight > 0) effects.Add($"Scout vision +{definition.Sight:0} m");
                 if (definition.Capacity > 0) effects.Add($"Freight load +{definition.Capacity:0}");
+                effects.AddRange(Sim.Rules.Buildings.Values.Where(building => building.Technology == key).Select(b => $"Unlocks {b.Name}"));
                 Ui.Text(details, string.Join(" · ", effects), 14, Ui.Paper).AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 if (definition.Requires.Length > 0)
                     Ui.Text(details, "Requires " + string.Join(" and ", definition.Requires.Select(id => Sim.Rules.Technologies[id].Name)), 13, Ui.Muted);

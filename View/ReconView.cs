@@ -68,8 +68,11 @@ internal sealed class ReconView
     {
         if (_material is null || _revision == _world.SightRevision) return;
         _revision = _world.SightRevision;
+        int observer = _world.ObservationNation;
+        _screen!.Visible = _memory.Visible = observer >= 0;
+        if (observer < 0) return;
         int size = _world.SightResolution;
-        using var image = Image.CreateFromData(size, size, false, Image.Format.L8, _world.SightPixels(0));
+        using var image = Image.CreateFromData(size, size, false, Image.Format.L8, _world.SightPixels(observer));
         if (_mask is null)
         {
             _mask = ImageTexture.CreateFromImage(image);
@@ -78,8 +81,8 @@ internal sealed class ReconView
         }
         else _mask.Update(image);
 
-        var remembered = _world.State.Nations[0].Intel.Structures.Values.Where(site =>
-            _world.VisibilityAt(0, site.Position) == Sight.Remembered && site.Kind != BuildingKind.Road).ToDictionary(site => site.Id);
+        var remembered = _world.State.Nations[observer].Intel.Structures.Values.Where(site =>
+            _world.VisibilityAt(observer, site.Position) == Sight.Remembered && site.Kind != BuildingKind.Road).ToDictionary(site => site.Id);
         foreach (int id in _oldSites.Keys.ToArray())
         {
             if (remembered.TryGetValue(id, out var snapshot) && snapshot == _oldSites[id].Remembered) continue;

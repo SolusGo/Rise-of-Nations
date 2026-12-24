@@ -109,7 +109,7 @@ internal sealed class FleetView(Node3D root, Simulation game, NationVisuals nati
                 root.AddChild(model);
                 _models.Add(ship.Id, model);
             }
-            model.Visible = ship.Nation == 0 || game.VisibilityAt(0, ship.Position) == Sight.Visible;
+            model.Visible = ship.Nation == game.ObservationNation || game.VisibilityAt(game.ObservationNation, ship.Position) == Sight.Visible;
             if (!model.Visible) continue;
             var next = new Vector3(ship.Position.X, .16f + Mathf.Sin(game.Time * 2.2f + ship.Id) * .045f, ship.Position.Y);
             var delta = next - model.Position;
