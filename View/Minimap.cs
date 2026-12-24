@@ -23,7 +23,7 @@ internal sealed partial class Minimap : Control
         _camera = camera;
         _nations = nations;
         _ground = Image.CreateEmpty(Pixels, Pixels, false, Image.Format.Rgba8);
-        CustomMinimumSize = new Vector2(179, 164);
+        CustomMinimumSize = new Vector2(184, 184);
         MouseFilter = MouseFilterEnum.Stop;
         for (int y = 0; y < Pixels; y++)
         for (int x = 0; x < Pixels; x++)

@@ -27,7 +27,7 @@ To use the editor, run **& $godot --editor --path .** and press **F5** after the
 Choose **New campaign** to open the nation designer. Enter a seed and choose a map size and nation count. Small supports up to 4 nations, Standard up to 8, Large up to 12, and Huge up to 20. Choose one nation for a peaceful sandbox. The standard setup uses three nations and the original island geometry. **Shuffle presets** draws from the starting and saved nations, and **Generate nations** creates new identities. Each nation begins with five adult workers, a Town Hall with space for ten residents, 84 food, 300 wood, 200 stone, and 100 gold.
 
 1. Left-click a worker or drag a selection box around several. Right-click berries for food, trees for wood, pale rock for stone, or rust-coloured rock for iron. The crew gathers and repeats the harvest and delivery loop.
-2. Place a **Farm** for crops, a **Farmhouse** for food deliveries and extra food storage, and a marketplace for wages. Right-click unfinished construction with selected workers to build it. A completed farm can be harvested, and its crops regrow after picking. A lumber camp, quarry, and iron mine provide matching drop-offs near their deposits.
+2. Open the **Food** tab in the lower-left construction panel for a **Farm** and **Farmhouse**. Farm crops regrow after picking, and the Farmhouse receives deliveries and adds food storage. Use **Economy** for the Marketplace, Lumber Camp, Quarry, Iron Mine, and Warehouse. Place camps and mines near their deposits. Select a building and left-click suitable ground, then right-click the unfinished site with workers selected to build it.
 3. Keep the population fed and check the population and food figures in the HUD. Daily meals consume food. Reliable meals and spare beds support births, children mature into workers, and shortages can cause starvation. Unhappy residents can leave when the settlement stays overcrowded.
 4. Build houses to add beds. Toggle **Auto housing** to let citizens start houses themselves. Choose **Housing area** and drag on the terrain to direct that construction into a designated area. Buildings you place always wait for a manual crew.
 5. Build a Barracks to recruit, including a **Flag Bearer** that boosts nearby soldiers' morale and damage. Drag to place connected **Stone Walls** and assign workers to build the run. Walls can join nearby Watchtowers. Place a **Gate** in a gap or over a wall segment, then lock it from its inspection panel as needed.
@@ -42,10 +42,11 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Pan, rotate, zoom | WASD or middle-drag, Q/E, mouse wheel |
 | Focus a building or return to the capital | Double-click the building or press B |
 | Inspect a citizen or building | Left-click |
-| Place a building | Pick it in Construction, then click suitable ground |
+| Place a building | Open a construction tab and pick a building, then click suitable ground. Switching tabs cancels the current placement |
 | Place several copies or plan infrastructure | Shift-click for repeated buildings. Drag with Road or Stone Wall selected to preview cost and joins. Release to queue the route |
 | Pave a connected road route | Select workers and right-click one segment. They continue along connected queued sections and stop when the route is complete |
 | Designate a housing area | Click **Housing area** and drag a rectangle. Turn on **Auto housing** to let residents build within it |
+| Find queued construction | Click **Queue** beside the housing controls, then select a site or route to focus it |
 | Fortify a settlement | Drag walls, assign builders, and place gates for friendly traffic. Select a gate to lock or reopen it |
 | Cancel placement or open the pause menu | Esc |
 | Pause, resume, or change speed | Space pauses or resumes, 0 pauses, and minus/equal step through speeds. The pause menu has remapping and a classic 1–4 preset |
@@ -55,6 +56,7 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Order workers | Right-click an unfinished building to build, a resource to gather, or walkable ground to move. X releases manual orders |
 | Toggle sound effects | Use **Mute sound effects** or **Unmute sound effects** in the pause menu |
 | Toggle the soundtrack | Use **Mute music** or **Unmute music** in the title screen or pause menu |
+| Change resolution or window mode | Open **Display** from the title screen or pause menu, choose a mode and, in Windowed mode, a size, then click **Apply** |
 | Change lighting or effects | **Visual settings** offers constant daylight and reduced decorative motion or battlefield effects |
 | Move, attack-move, hold | Right-click to move. T then click for attack-move. H holds position |
 | Change formation | F cycles line, column, and wedge |
@@ -68,6 +70,8 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Save or load | F5 quicksaves. Use **Save as**, **Load campaign**, or **Autosave settings** in the pause menu |
 
 Save files live in **%APPDATA%\Godot\app_userdata\SOVEREIGN\campaigns**. The title screen continues the latest saved campaign or opens the library. Each campaign has a quicksave and five automatic slots by default. Autosaves rotate after every ten elapsed days. The library can rename and delete slots and recover a valid previous copy. The original **sovereign-campaign.json** remains loadable as **Original campaign**. The public calendar uses 24 simulation days per year.
+
+The map and HUD fill the available space on standard, widescreen, and ultrawide displays. Windowed mode lists presets that fit the current monitor, and you can drag the window edges for a custom size. Maximized and borderless fullscreen modes use the current monitor. Click **Apply** to remember your display settings between launches.
 
 Workers and soldiers compare predicted travel time on normal ground and completed pavement. They route around solid buildings and closed gates. Workers use perimeter work slots and approach a depot from its service side. A snapped connection adds a paved approach to a building's entrance.
 

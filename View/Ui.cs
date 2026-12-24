@@ -46,11 +46,17 @@ internal static class Ui
     public static PanelContainer Card(Control parent, float ax, float ay, float bx, float by,
         float left, float top, float right, float bottom, bool transparent = false)
     {
+        var panel = PanelCard(parent, transparent);
+        panel.AnchorLeft = ax; panel.AnchorTop = ay; panel.AnchorRight = bx; panel.AnchorBottom = by;
+        panel.OffsetLeft = left; panel.OffsetTop = top; panel.OffsetRight = right; panel.OffsetBottom = bottom;
+        return panel;
+    }
+
+    public static PanelContainer PanelCard(Control parent, bool transparent = false)
+    {
         var panel = new PanelContainer { MouseFilter = transparent ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop };
         panel.AddThemeStyleboxOverride("panel", Style(transparent ? new Color("#162025cf") : Panel, Border, 1, 13, 10));
         parent.AddChild(panel);
-        panel.AnchorLeft = ax; panel.AnchorTop = ay; panel.AnchorRight = bx; panel.AnchorBottom = by;
-        panel.OffsetLeft = left; panel.OffsetTop = top; panel.OffsetRight = right; panel.OffsetBottom = bottom;
         return panel;
     }
 

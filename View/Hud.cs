@@ -6,15 +6,19 @@ namespace Sovereign.View;
 
 internal sealed class Hud
 {
+    private enum BuildTab { Civic, Food, Economy, Defence, Transport, Industry }
+
     private readonly Game _game;
     private readonly Dictionary<Resource, Label> _stocks = [], _flows = [];
     private readonly Dictionary<BuildingKind, Button> _build = [];
+    private readonly Dictionary<BuildTab, (Button Tab, GridContainer Buildings)> _buildTabs = [];
     private readonly Dictionary<UnitKind, Button> _recruit = [];
     private readonly Dictionary<int, Button> _speeds = [];
     private readonly Queue<string> _messages = [];
-    private readonly PanelContainer _inspector, _dispatch, _queue;
+    private readonly PanelContainer _inspector, _queue;
+    private readonly HFlowContainer _dispatch;
     private readonly VBoxContainer _details, _queueItems;
-    private readonly Label _population, _calendar, _placement, _message, _tax, _title;
+    private readonly Label _population, _calendar, _message, _tax, _title;
     private readonly Button _mode, _attack, _hold, _formation, _queueButton;
     private readonly Button _autoHousing;
     private readonly Button _housingArea, _clearArea;
@@ -22,7 +26,7 @@ internal sealed class Hud
     private readonly ProgressBar _populationFill;
     private readonly Button _releaseWorkers;
     private readonly Button _company;
-    private readonly Button? _freight;
+    private readonly Button? _freight, _explore, _patrol;
     private readonly Button _idle;
     private readonly Button[] _groups = new Button[9];
     private readonly PanelContainer _sitePreview;
@@ -109,45 +113,125 @@ internal sealed class Hud
         _message = Ui.Text(reportsBody, "", 13, Ui.Paper);
         _message.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 
-        const int extraCatalogRow = 70;
-        var catalog = Ui.Card(Root, 0, 1, 0, 1, 18, -152 - extraCatalogRow, 795, -18);
-        catalog.Visible = !game.Spectating;
-        var catalogBody = Ui.Column(catalog, 5);
+        var bottom = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        Root.AddChild(bottom);
+        bottom.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        bottom.AddThemeConstantOverride("margin_left", 18);
+        bottom.AddThemeConstantOverride("margin_right", 18);
+        bottom.AddThemeConstantOverride("margin_bottom", 18);
+
+        var dock = Ui.Column(bottom, 6);
+        dock.CustomMinimumSize = new Vector2(610, 0);
+        dock.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        dock.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
+        dock.Visible = !game.Spectating;
+
+        _queue = Ui.PanelCard(dock);
+        _queue.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        _queue.CustomMinimumSize = new Vector2(375, 0);
+        var queueBody = Ui.Column(_queue, 6);
+        var queueHeader = Ui.Row(queueBody, 7);
+        Ui.Text(queueHeader, "Construction queue", 16, Ui.Gold, true);
+        Ui.Space(queueHeader);
+        Ui.Button(queueHeader, "Close", ToggleQueue);
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 124), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        queueBody.AddChild(scroll);
+        _queueItems = Ui.Column(scroll, 4);
+        _queueItems.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _queue.Visible = false;
+
+        _sitePreview = Ui.PanelCard(dock, transparent: true);
+        var preview = Ui.Column(_sitePreview, 4);
+        var previewHeader = Ui.Row(preview, 7);
+        _sitePreviewTitle = Ui.Text(previewHeader, "", 15, Ui.Paper);
+        Ui.Space(previewHeader);
+        Ui.Button(previewHeader, "Cancel", () =>
+        {
+            if (game.Placement is BuildingKind kind) game.ChooseBuild(kind);
+            else if (game.DrawingHousing) game.ToggleHousingArea();
+        }, "Cancel placement (Esc)");
+        _sitePreviewDetails = Ui.Text(preview, "", 13, Ui.Muted);
+        _sitePreviewDetails.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+
+        var controls = Ui.PanelCard(dock);
+        controls.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#162025f3"), new Color("#46504a"), 1, 10, 6));
+        var controlsBody = Ui.Column(controls, 5);
+        _dispatch = new HFlowContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _dispatch.AddThemeConstantOverride("h_separation", 4);
+        _dispatch.AddThemeConstantOverride("v_separation", 4);
+        controlsBody.AddChild(_dispatch);
+        NationFlags.Add(_dispatch, new Vector2(24, 16), visuals.Flag(0));
+        _ordersCaption = Ui.Text(_dispatch, "ORDERS", 11, Ui.Gold);
+        _attack = Ui.Button(_dispatch, "Attack-move [T]", game.ToggleAttack, "Arm attack-move, then click your destination");
+        _attack.ToggleMode = true;
+        _hold = Ui.Button(_dispatch, "Hold [H]", game.Hold);
+        _formation = Ui.Button(_dispatch, "Line [F]", game.CycleFormation, "Cycle line, column and wedge formations");
+        if (game.Sim.HasReconnaissance)
+        {
+            _explore = Ui.Button(_dispatch, "Explore [U]", game.Explore, "Send a scout to reachable unexplored ground");
+            _patrol = Ui.Button(_dispatch, "Patrol [P]", game.TogglePatrol, "Choose a patrol destination");
+        }
+        _company = Ui.Button(_dispatch, "Companies [K]", game.ShowCompanies);
+        _releaseWorkers = Ui.Button(_dispatch, "Release [X]", game.ReleaseWorkers, "Return selected workers to civic assignments");
+        if (game.Sim.HasLocalInventories)
+            _freight = Ui.Button(_dispatch, "Freight [L]", game.ShowFreight, "Assign selected workers to a depot-to-depot delivery route");
+        _dispatch.Visible = false;
+
+        var shortcuts = Ui.Row(controlsBody, 4);
+        _idle = Ui.Button(shortcuts, "Idle workers [I]", game.CycleIdleWorker, "Select and centre on the next idle worker");
+        Ui.Space(shortcuts);
+        for (int i = 0; i < _groups.Length; i++)
+        {
+            int number = i + 1;
+            _groups[i] = Ui.Button(shortcuts, number.ToString(), () => game.RecallGroup(number),
+                $"Recall group {number}. Ctrl+{number} replaces it, Shift+{number} adds the selection. Recall twice to centre.");
+            _groups[i].CustomMinimumSize = new Vector2(30, 27);
+        }
+
+        var catalog = Ui.PanelCard(dock);
+        var catalogBody = Ui.Column(catalog, 7);
         var catalogHeader = Ui.Row(catalogBody, 7);
-        NationFlags.Add(catalogHeader, new Vector2(27, 17), visuals.Flag(0));
-        Ui.Text(catalogHeader, "CONSTRUCTION", 12, Ui.Gold);
+        NationFlags.Add(catalogHeader, new Vector2(25, 16), visuals.Flag(0));
+        Ui.Text(catalogHeader, "Construction", 18, Ui.Gold, true);
         Ui.Space(catalogHeader);
-        _placement = Ui.Text(catalogHeader, "Select a building, then choose a site", 12, Ui.Muted);
         _autoHousing = Ui.Button(catalogHeader, "Auto housing: Off", game.ToggleConstructionAutomation,
             "Allow residents to plan and build their own houses. Sites you place always require a manual crew.");
         _autoHousing.ToggleMode = true;
         _housingArea = Ui.Button(catalogHeader, "Housing area", game.ToggleHousingArea, "Drag to designate where automatic housing is built");
         _housingArea.ToggleMode = true;
-        _clearArea = Ui.Button(catalogHeader, "Clear area", game.ClearHousingArea, "Remove the housing area designation");
+        _clearArea = Ui.Button(catalogHeader, "Clear", game.ClearHousingArea, "Remove the housing area designation");
         _queueButton = Ui.Button(catalogHeader, "Queue", ToggleQueue, "Show or hide your construction sites");
-        var grid = new GridContainer { Columns = 8, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        grid.AddThemeConstantOverride("h_separation", 5);
-        grid.AddThemeConstantOverride("v_separation", 5);
-        catalogBody.AddChild(grid);
+        _queueButton.ToggleMode = true;
+
+        var tabs = Ui.Row(catalogBody, 4);
+        foreach (var category in Enum.GetValues<BuildTab>())
+        {
+            var tab = Ui.Button(tabs, category.ToString(), () => OpenBuildTab(category));
+            tab.ToggleMode = true;
+            tab.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            tab.CustomMinimumSize = new Vector2(0, 29);
+            tab.AddThemeStyleboxOverride("normal", Ui.Style(new Color("#1c282e"), new Color("#42504b"), 1, 8, 4));
+            tab.AddThemeStyleboxOverride("pressed", Ui.Style(new Color("#37352b"), new Color("#b49865"), 1, 8, 4));
+            tab.AddThemeColorOverride("font_pressed_color", Ui.Gold);
+            var page = new GridContainer { Columns = 4, CustomMinimumSize = new Vector2(0, 67), Visible = false,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+            page.AddThemeConstantOverride("h_separation", 5);
+            page.AddThemeConstantOverride("v_separation", 5);
+            catalogBody.AddChild(page);
+            _buildTabs.Add(category, (tab, page));
+        }
         foreach (var kind in Enum.GetValues<BuildingKind>())
         {
             var rule = game.Sim.Rules.Buildings[kind];
             float time = rule.Seconds / game.Sim.Policy(0).Factor(NationEffect.Construction);
-            var button = Ui.Button(grid, rule.Name, () => game.ChooseBuild(kind),
+            var button = Ui.Button(_buildTabs[CategoryOf(kind)].Buildings, rule.Name, () => game.ChooseBuild(kind),
                 $"{rule.Description}\n{Ui.Cost(rule.Cost)} · {time:0.#}s with {rule.Builders} builders");
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            button.CustomMinimumSize = new Vector2(0, 31);
             button.ToggleMode = true;
             _build.Add(kind, button);
         }
-
-        _queue = Ui.Card(Root, 0, 1, 0, 1, 18, -468 - extraCatalogRow, 337, -259 - extraCatalogRow);
-        var queueBody = Ui.Column(_queue, 5);
-        Ui.Text(queueBody, "CONSTRUCTION QUEUE", 11, Ui.Gold);
-        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        queueBody.AddChild(scroll);
-        _queueItems = Ui.Column(scroll, 4);
-        _queueItems.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _queue.Visible = false;
+        OpenBuildTab(BuildTab.Civic);
 
         var treasury = Ui.Card(Root, 1, 0, 1, 0, -297, 106, -18, 174);
         treasury.Visible = !game.Spectating;
@@ -170,7 +254,9 @@ internal sealed class Hud
         _title = Ui.Text(inspected, "", 22, Ui.Paper, true);
         _inspector.Visible = false;
 
-        var mapCard = Ui.Card(Root, 1, 1, 1, 1, -228, -231, -18, -18);
+        var mapCard = Ui.PanelCard(bottom);
+        mapCard.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        mapCard.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         var mapBody = Ui.Column(mapCard, 6);
         var mapHead = Ui.Row(mapBody);
         Ui.Text(mapHead, "WORLD MAP", 11, Ui.Gold);
@@ -182,44 +268,31 @@ internal sealed class Hud
         _minimap.Pan += p => game.Camera.Focus(p);
         _legend = Ui.Row(mapBody, 9);
 
-        _dispatch = Ui.Card(Root, 0, 1, 0, 1, 18, -201 - extraCatalogRow, 568, -151 - extraCatalogRow);
-        var command = Ui.Row(_dispatch, 5);
-        NationFlags.Add(command, new Vector2(27, 17), visuals.Flag(0));
-        _ordersCaption = Ui.Text(command, "ORDERS", 11, Ui.Gold);
-        _attack = Ui.Button(command, "Attack-move [T]", game.ToggleAttack, "Arm attack-move, then click your destination");
-        _attack.ToggleMode = true;
-        _hold = Ui.Button(command, "Hold [H]", game.Hold);
-        _formation = Ui.Button(command, "Line [F]", game.CycleFormation, "Cycle line, column and wedge formations");
-        if (game.Sim.HasReconnaissance)
-        {
-            Ui.Button(command, "Explore [U]", game.Explore, "Send a scout to reachable unexplored ground");
-            Ui.Button(command, "Patrol [P]", game.TogglePatrol, "Choose a patrol destination");
-        }
-        _company = Ui.Button(command, "Companies [K]", game.ShowCompanies);
-        _releaseWorkers = Ui.Button(command, "Release workers [X]", game.ReleaseWorkers,
-            "Release selected workers from manual orders and return them to civic assignments.");
-        if (game.Sim.HasLocalInventories)
-            _freight = Ui.Button(command, "Freight [L]", game.ShowFreight, "Assign selected workers to a depot-to-depot delivery route");
-        _dispatch.Visible = false;
-        var shortcuts = Ui.Row(Ui.Card(Root, 0, 1, 0, 1, 18, -251 - extraCatalogRow, 571, -202 - extraCatalogRow), 4);
-        ((Control)shortcuts.GetParent()).Visible = !game.Spectating;
-        _idle = Ui.Button(shortcuts, "Idle workers [I]", game.CycleIdleWorker, "Select and centre on the next idle worker");
-        for (int i = 0; i < _groups.Length; i++)
-        {
-            int number = i + 1;
-            _groups[i] = Ui.Button(shortcuts, number.ToString(), () => game.RecallGroup(number),
-                $"Recall group {number}. Ctrl+{number} replaces it, Shift+{number} adds the selection. Recall twice to centre.");
-            _groups[i].CustomMinimumSize = new Vector2(32, 27);
-        }
-        _sitePreview = Ui.Card(Root, 0, 1, 0, 1, 18, -350 - extraCatalogRow, 334, -260 - extraCatalogRow, true);
-        _sitePreview.MouseFilter = Control.MouseFilterEnum.Ignore;
-        var preview = Ui.Column(_sitePreview, 4);
-        _sitePreviewTitle = Ui.Text(preview, "", 14, Ui.Paper);
-        _sitePreviewDetails = Ui.Text(preview, "", 13, Ui.Muted);
-        _sitePreviewDetails.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Log(game.Spectating ? "Double-click a citizen to follow them. Open Observe to change perspective." :
             $"{game.Sim.State.Nations[0].Name} founded. Select workers, then right-click trees, ore, berries or a completed farm.");
         Refresh(true);
+    }
+
+    private static BuildTab CategoryOf(BuildingKind kind) => kind switch
+    {
+        BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.Pasture or BuildingKind.Windmill => BuildTab.Food,
+        BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Warehouse or BuildingKind.Marketplace => BuildTab.Economy,
+        BuildingKind.Barracks or BuildingKind.Watchtower or BuildingKind.Wall or BuildingKind.Gate => BuildTab.Defence,
+        BuildingKind.Road or BuildingKind.Dock or BuildingKind.Shipyard or BuildingKind.FreightStation => BuildTab.Transport,
+        BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.TextileMill => BuildTab.Industry,
+        _ => BuildTab.Civic
+    };
+
+    private void OpenBuildTab(BuildTab selected)
+    {
+        foreach (var (category, (tab, buildings)) in _buildTabs)
+        {
+            tab.SetPressedNoSignal(category == selected);
+            buildings.Visible = category == selected;
+        }
+
+        if (_game.Placement is BuildingKind placement && CategoryOf(placement) != selected)
+            _game.ChooseBuild(placement);
     }
 
     public void Log(string message)
@@ -274,10 +347,15 @@ internal sealed class Hud
         {
             button.SetPressedNoSignal(type == _game.Placement);
             string? requirement = sim.Rules.Buildings[type].Technology;
-            button.Disabled = requirement is not null && !nation.Research.Completed.Contains(requirement);
-            if (button.Disabled && requirement is not null) button.TooltipText = $"Requires {sim.Rules.Technologies[requirement].Name}";
-            else if (requirement is not null)
-                button.TooltipText = $"{sim.Rules.Buildings[type].Description}\n{Ui.Cost(sim.Rules.Buildings[type].Cost)}";
+            string? lockReason = type == BuildingKind.FreightStation && !sim.HasLocalInventories ? "Requires local inventories" :
+                requirement is not null && !nation.Research.Completed.Contains(requirement) ? $"Requires {sim.Rules.Technologies[requirement].Name}" : null;
+            button.Disabled = lockReason is not null;
+            if (requirement is not null)
+            {
+                var rule = sim.Rules.Buildings[type];
+                button.TooltipText = lockReason is null ? $"{rule.Description}\n{Ui.Cost(rule.Cost)}" :
+                    $"{lockReason}\n{rule.Description}\n{Ui.Cost(rule.Cost)}";
+            }
         }
         _autoHousing.Text = nation.ConstructionAutomation ? "Auto housing: On" : "Auto housing: Off";
         _autoHousing.SetPressedNoSignal(nation.ConstructionAutomation);
@@ -295,19 +373,22 @@ internal sealed class Hud
         if (_freight is not null) _freight.Visible = _game.Workers.Count > 0;
         _attack.Visible = _hold.Visible = _formation.Visible = _game.Soldiers.Count > 0;
         _company.Visible = _game.Soldiers.Count > 0;
+        if (_patrol is not null) _patrol.Visible = _game.Soldiers.Count > 0;
+        if (_explore is not null)
+            _explore.Visible = _game.Soldiers.Any(id => sim.State.Citizens.GetValueOrDefault(id)?.Unit == UnitKind.Scout);
         _attack.SetPressedNoSignal(_game.AttackArmed);
         _hold.Disabled = _game.Soldiers.Count == 0;
         _formation.Text = $"{_game.Formation} [F]";
-        _sitePreview.Visible = !_queue.Visible && _game.Placement is not null;
+        _sitePreview.Visible = _game.Placement is not null || _game.DrawingHousing;
         if (_game.Placement is BuildingKind kind)
         {
             var rule = sim.Rules.Buildings[kind];
-            _placement.Text = kind is BuildingKind.Road or BuildingKind.Wall ? "Drag to plan" : "Esc to cancel";
             int queued = _game.InfrastructureDraft.Count;
             var cost = queued > 0 ? rule.Cost.ToDictionary(item => item.Key, item => item.Value * queued) : rule.Cost;
             _sitePreviewTitle.Text = $"{(queued > 0 ? $"{queued} × " : "")}{rule.Name} · {Ui.Cost(cost)}";
             bool valid = (_game.InfrastructureProblem ?? _game.PlacementMessage) is null;
-            string status = _game.PlacementPoint is null ? "Choose a site" : valid ? "✓  Site available" : $"×  {_game.PlacementMessage}";
+            string status = _game.PlacementPoint is null ? kind is BuildingKind.Road or BuildingKind.Wall ? "Drag on the map to plan a route" : "Click the map to place" :
+                valid ? "✓  Site available" : $"×  {_game.PlacementMessage}";
             if (_game.InfrastructureProblem is string obstruction) status = $"×  {obstruction}";
             else if (queued > 0) status = "✓  Release to queue the connected route";
             var details = new List<string> { status };
@@ -319,14 +400,14 @@ internal sealed class Hud
                 if (rule.DropOff is Resource drop) details.Add($"{drop} drop-off · 9 m preference in depot choice");
                 if (rule.Range > 0) details.Add($"Defence range {rule.Range:0.#} m");
             }
-            _sitePreviewDetails.Text = string.Join("\n", details);
+            _sitePreviewDetails.Text = string.Join("  ·  ", details);
             _sitePreviewDetails.AddThemeColorOverride("font_color", valid ? Ui.Paper : Ui.Red);
-            _placement.AddThemeColorOverride("font_color", valid ? Ui.Green : Ui.Red);
         }
-        else
+        else if (_game.DrawingHousing)
         {
-            _placement.Text = _game.DrawingHousing ? "Drag to designate housing" : "Right-click a site to build";
-            _placement.AddThemeColorOverride("font_color", Ui.Muted);
+            _sitePreviewTitle.Text = "Housing area";
+            _sitePreviewDetails.Text = "Drag on the map to designate an area for automatic housing.";
+            _sitePreviewDetails.AddThemeColorOverride("font_color", Ui.Muted);
         }
         Inspect(selection);
     }
@@ -384,6 +465,7 @@ internal sealed class Hud
             }
         }
         _queueButton.Text = $"Queue ({queued.Count})";
+        _queueButton.SetPressedNoSignal(_queue.Visible);
         if (!_queue.Visible) return;
         if (!_queueEntries.Keys.SequenceEqual(queued.Select(entry => entry.Site)) || _queueItems.GetChildCount() == 0)
         {

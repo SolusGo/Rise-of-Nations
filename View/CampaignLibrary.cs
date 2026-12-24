@@ -40,8 +40,11 @@ public sealed partial class Game
         if (_overlay is not null) return _pausedThumbnail;
         using var image = GetViewport().GetTexture().GetImage();
         if (image.IsEmpty()) return null;
-        image.Resize(288, 180, Image.Interpolation.Bilinear);
-        return image.SaveJpgToBuffer(.73f);
+        Vector2I size = image.GetSize();
+        Vector2I crop = new(Math.Min(size.X, Math.Max(1, size.Y * 8 / 5)), Math.Min(size.Y, Math.Max(1, size.X * 5 / 8)));
+        using var thumbnail = image.GetRegion(new Rect2I((size - crop) / 2, crop));
+        thumbnail.Resize(288, 180, Image.Interpolation.Bilinear);
+        return thumbnail.SaveJpgToBuffer(.73f);
     }
 
     private void QuickSave()

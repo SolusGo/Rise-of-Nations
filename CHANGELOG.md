@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.5
+
+- Split construction into Civic, Food, Economy, Defence, Transport, and Industry tabs.
+- Made the construction panel narrower and grouped it with worker orders, control groups, the queue, and placement feedback.
+- Anchored the square minimap and its flag shortcuts above the bottom edge so they stay on screen.
+- Expanded the HUD and map to fill the window across aspect ratios. The new Display menu saves windowed, maximized, and borderless fullscreen preferences.
+- Centred the nation designer at smaller window sizes and preserved the map's proportions in save thumbnails.
+
 ## 0.10.4
 
 - Campaign switches release their audio streams. The game only creates remembered-building scenes when fog of war is enabled.

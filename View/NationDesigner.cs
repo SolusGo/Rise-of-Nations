@@ -48,7 +48,11 @@ internal sealed class NationDesigner
         _host = overlay;
         _drafts = catalog.CampaignProfiles(WorldSettings.MaximumNations, seed);
         _textures = new Texture2D[WorldSettings.MaximumNations];
-        var panel = Ui.Card(overlay, 0.5f, 0.5f, 0.5f, 0.5f, -645, -365, 645, 365);
+        var centered = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        overlay.AddChild(centered);
+        centered.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var panel = Ui.PanelCard(centered);
+        panel.CustomMinimumSize = new Vector2(1290, 730);
         panel.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#152127fa"), Ui.Gold.Darkened(0.38f), 1, 23, 18));
         var body = Ui.Column(panel, 12);
         var header = Ui.Row(body, 10);

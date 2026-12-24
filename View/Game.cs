@@ -57,11 +57,13 @@ public sealed partial class Game : Node
         _marquee = new ColorRect { Color = new Color("#e5d29255"), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         _canvas.AddChild(_marquee);
         bool smoke = OS.GetCmdlineUserArgs().Contains("--smoke");
+        bool renderCheck = OS.GetCmdlineUserArgs().Contains("--render-check");
         if (!smoke)
         {
             ReadSpeedKeys();
             ReadVisualSettings();
         }
+        ReadDisplaySettings(smoke || renderCheck);
         ReadCampaignLibrary(smoke);
         _presetPath = ProjectSettings.GlobalizePath(smoke ? $"user://nation-presets-smoke-{Guid.NewGuid():N}.json" : PresetFile);
         _music = new GameMusic(this);
@@ -69,7 +71,7 @@ public sealed partial class Game : Node
         ShowFront();
         if (smoke)
             CallDeferred(MethodName.Smoke);
-        if (OS.GetCmdlineUserArgs().Contains("--render-check"))
+        if (renderCheck)
             CallDeferred(MethodName.RenderCheck);
     }
 
@@ -780,12 +782,15 @@ public sealed partial class Game : Node
         var latest = _campaignSaves.List(_rules).FirstOrDefault(entry => entry.Slot is not null);
         if (latest is not null) Ui.Button(body, "Continue", () => OpenSlot(latest.Id));
         Ui.Button(body, "Load campaign", () => ShowCampaignLibrary());
-        MusicButton(body);
+        var settings = Ui.Row(body, 8);
+        Ui.Button(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        MusicButton(settings);
         Ui.Button(body, "Quit", () => GetTree().Quit());
         if (error is not null) Ui.Text(body, error, 13, Ui.Red).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var note = Ui.Text(_overlay, "WASD  Pan     Q/E  Rotate     Wheel  Zoom     Space  Pause", 14, Ui.Paper);
         note.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft);
-        note.Position = new Vector2(50, GetViewport().GetVisibleRect().Size.Y - 46);
+        note.OffsetLeft = 50;
+        note.OffsetTop = -46;
     }
 
     private void ShowDesigner()
@@ -908,7 +913,9 @@ public sealed partial class Game : Node
         Ui.Button(body, "Load campaign", () => ShowCampaignLibrary());
         Ui.Button(body, "Autosave settings", ShowAutosaveOptions);
         Ui.Button(body, "Speed keys", ShowSpeedKeys);
-        Ui.Button(body, "Visual settings", VisualSettings);
+        var settings = Ui.Row(body, 8);
+        Ui.Button(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        Ui.Button(settings, "Visual settings", VisualSettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         MusicButton(body);
         Ui.Button(body, _soundMuted ? "Unmute sound effects" : "Mute sound effects", () =>
         {
@@ -967,6 +974,8 @@ public sealed partial class Game : Node
             Press(_overlay!, "Unmute music");
             if (_music.Muted) throw new InvalidOperationException("The soundtrack did not resume.");
             Press(_overlay!, "Mute music");
+            Press(_overlay!, "Display");
+            Press(_overlay!, "Back");
             Press(_overlay!, "New campaign");
             Press(_overlay!, "Restore slot defaults");
             var presets = (OptionButton)_overlay!.FindChild("NationPresetPicker", true, false);
@@ -1020,6 +1029,22 @@ public sealed partial class Game : Node
             Point capital = Sim.State.Nations[0].Capital;
             if (Sim.Population(0) != 5 || Sim.Beds(0) != 10)
                 throw new InvalidOperationException("The opening workforce or town hall capacity was incorrect.");
+
+            Press(_hud.Root, "House");
+            if (Placement != BuildingKind.House) throw new InvalidOperationException("The Civic tab did not select a house.");
+            Press(_hud.Root, "Economy");
+            if (Placement is not null || _hud.Root.FindChildren("*", "Button", true, false).OfType<Button>()
+                    .Any(button => button.Text == "House" && button.IsVisibleInTree()))
+                throw new InvalidOperationException("The construction tabs did not hide the previous category and clear placement.");
+            Press(_hud.Root, "Lumber Camp");
+            Press(_hud.Root, "Defence");
+            Press(_hud.Root, "Barracks");
+            Press(_hud.Root, "Industry");
+            var kiln = _hud.Root.FindChildren("*", "Button", true, false).OfType<Button>()
+                .Single(button => button.Text == "Charcoal Kiln");
+            if (!kiln.IsVisibleInTree() || !kiln.Disabled || Placement is not null)
+                throw new InvalidOperationException("The Industry tab did not show its research requirement.");
+            Press(_hud.Root, "Civic");
             Press(_hud!.Root, "Housing area");
             var areaStart = Camera.UnprojectPosition(_view.Land.Ground(capital + new Point(-24, -10)));
             var areaEnd = Camera.UnprojectPosition(_view.Land.Ground(capital + new Point(-10, 1)));
@@ -1027,6 +1052,7 @@ public sealed partial class Game : Node
             MouseButtonInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = areaEnd });
             if (Sim.State.Nations[0].HousingArea is null)
                 throw new InvalidOperationException("The housing designation control did not create an area.");
+            Press(_hud.Root, "Food");
             Press(_hud!.Root, "Farm");
             var farm = Sim.State.Nations[0].Capital + new Point(12, 1);
             MouseButtonInput(new InputEventMouseButton
@@ -1037,6 +1063,7 @@ public sealed partial class Game : Node
                 throw new InvalidOperationException("The placement control did not queue a farm.");
             Press(_hud.Root, "Queue (1)");
             Press(_hud.Root, $"Farm #{pending.Id} ", exact: false);
+            Press(_hud.Root, "Close");
             for (int i = 0; i < 40; i++) Sim.Advance();
             if (pending.Progress != 0 || Sim.Workers(pending.Id) != 0 || Sim.State.Nations[0].ConstructionAutomation)
                 throw new InvalidOperationException("Player construction did not stay unstaffed.");
@@ -1063,6 +1090,7 @@ public sealed partial class Game : Node
             });
             if (worker.WorkOrder != WorkerOrder.Build || worker.Workplace != pending.Id)
                 throw new InvalidOperationException("Worker right-click did not assign construction.");
+            Press(_hud.Root, "Transport");
             Press(_hud.Root, "Road");
             Point roadStart = Sim.State.Nations[0].Capital + new Point(-12, 2);
             MouseButtonInput(new InputEventMouseButton
@@ -1191,6 +1219,7 @@ public sealed partial class Game : Node
             Press(_overlay!, "Return to live map");
             SetSpeed(0);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (DisplayServer.GetName() != "headless") await VerifyDisplayModes();
             GD.Print("Godot smoke passed: preset reuse, construction, workers, road snaps, control groups, audio, spectator speed, perspective and historical panels.");
             _audio?.Stop();
             _music?.Stop();
@@ -1224,11 +1253,75 @@ public sealed partial class Game : Node
 
     private static void Press(Control root, string text, bool exact = true)
     {
-        var button = root.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(
-            candidate => exact ? candidate.Text == text : candidate.Text.StartsWith(text, StringComparison.Ordinal));
+        var button = root.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(candidate =>
+            candidate.IsVisibleInTree() && (exact ? candidate.Text == text : candidate.Text.StartsWith(text, StringComparison.Ordinal)));
         if (button is null || button.Disabled)
             throw new InvalidOperationException($"Unavailable interface button: {text}");
         button.EmitSignal(BaseButton.SignalName.Pressed);
+    }
+
+    private async Task VerifyDisplayModes()
+    {
+        var window = GetWindow();
+        var originalMode = window.Mode;
+        var originalSize = window.Size;
+        var originalPosition = window.Position;
+        try
+        {
+            VerifyViewportAspect();
+            ShowPause();
+            Press(_overlay!, "Display");
+            var pickers = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().ToArray();
+            var mode = pickers[0];
+            var size = pickers[1];
+            SelectMode(DisplayMode.Fullscreen);
+            if (!size.Disabled) throw new InvalidOperationException("Fullscreen should use the monitor's size.");
+            Press(_overlay!, "Apply");
+            await ToSignal(GetTree().CreateTimer(.25), SceneTreeTimer.SignalName.Timeout);
+            if (window.Mode != Window.ModeEnum.Fullscreen)
+                throw new InvalidOperationException("Borderless fullscreen did not activate.");
+            VerifyViewportAspect();
+
+            SelectMode(DisplayMode.Maximized);
+            Press(_overlay!, "Apply");
+            await ToSignal(GetTree().CreateTimer(.25), SceneTreeTimer.SignalName.Timeout);
+            if (window.Mode != Window.ModeEnum.Maximized)
+                throw new InvalidOperationException("Maximized mode did not activate.");
+
+            SelectMode(DisplayMode.Windowed);
+            if (size.Disabled) throw new InvalidOperationException("Windowed mode should allow size selection.");
+            size.Select(0);
+            Press(_overlay!, "Apply");
+            await ToSignal(GetTree().CreateTimer(.25), SceneTreeTimer.SignalName.Timeout);
+            if (window.Mode != Window.ModeEnum.Windowed || size.GetItemText(0) != $"{window.Size.X} × {window.Size.Y}")
+                throw new InvalidOperationException("The window did not resize to the selected preset.");
+            VerifyViewportAspect();
+            Press(_overlay!, "Back");
+            Press(_overlay!, "Resume");
+            GD.Print("Display settings verified borderless fullscreen, maximized mode, window presets, and viewport scaling.");
+
+            void SelectMode(DisplayMode choice)
+            {
+                mode.Select((int)choice);
+                mode.EmitSignal(OptionButton.SignalName.ItemSelected, (int)choice);
+            }
+
+            void VerifyViewportAspect()
+            {
+                Vector2 logical = GetViewport().GetVisibleRect().Size;
+                if (Math.Abs(logical.X / logical.Y - (float)window.Size.X / window.Size.Y) > .005)
+                    throw new InvalidOperationException($"Viewport {logical} does not fill the window {window.Size}.");
+            }
+        }
+        finally
+        {
+            window.Mode = originalMode;
+            if (originalMode == Window.ModeEnum.Windowed)
+            {
+                window.Size = originalSize;
+                window.Position = originalPosition;
+            }
+        }
     }
 
     private async void RenderCheck()
@@ -1268,6 +1361,12 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--rail")) StageRailway();
             if (OS.GetCmdlineUserArgs().Contains("--harbour")) StageHarbour();
             if (OS.GetCmdlineUserArgs().Contains("--battle-history")) StageBattleHistory();
+            if (OS.GetCmdlineUserArgs().Contains("--construction-demo"))
+            {
+                StageSettlement();
+                Press(_hud!.Root, "Defence");
+                Press(_hud.Root, "Barracks");
+            }
         }
         for (int i = 0; i < 24; i++)
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
