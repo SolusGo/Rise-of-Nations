@@ -7,7 +7,7 @@ public enum Resource { Food, Wood, Stone, Iron, Gold }
 public enum BuildingKind
 {
     TownHall, House, Farm, LumberCamp, Quarry, IronMine, Warehouse, Marketplace, Barracks, Watchtower, Road, Farmhouse, Wall, Gate,
-    MeetingHouse, CivicOffice
+    MeetingHouse, CivicOffice, Pasture, Windmill
 }
 public enum UnitKind { Infantry, Archer, Scout, FlagBearer }
 public enum Order { Move, AttackMove, Hold }
@@ -35,6 +35,7 @@ public sealed class Balance
     public SettlementRules Settlements { get; set; } = new();
     public Dictionary<Resource, float> StartingStock { get; set; } = [];
     public Dictionary<BuildingKind, BuildingRule> Buildings { get; set; } = [];
+    public Dictionary<BuildingKind, LevelRule[]> BuildingLevels { get; set; } = [];
     public Dictionary<UnitKind, UnitRule> Units { get; set; } = [];
     public NationCatalog Nations { get; private set; } = null!;
     public static readonly JsonSerializerOptions Json = new()
@@ -53,6 +54,10 @@ public sealed class Balance
         foreach (var (kind, rule) in balance.Buildings)
             if (rule.FootprintWidth < 0 || rule.FootprintDepth < 0 || (rule.FootprintWidth == 0) != (rule.FootprintDepth == 0))
                 throw new InvalidDataException($"Set both footprint dimensions for {kind}, or omit both for a traversable building.");
+        foreach (var (kind, levels) in balance.BuildingLevels)
+            if (!Enum.IsDefined(kind) || levels.Length != 5 || levels.Any(level => level.Seconds <= 0 ||
+                level.Wood < 0 || level.Stone < 0 || level.Gold < 0 || level.Maintenance < 0 || level.RoadBonus < 0))
+                throw new InvalidDataException($"{kind} requires five valid building levels with nonnegative costs.");
         var settlements = balance.Settlements;
         var tiers = settlements.ResidentsByTier;
         if (tiers.Length != Enum.GetValues<SettlementTier>().Length || tiers[0] < 1 ||
@@ -82,6 +87,8 @@ public sealed class BuildingRule
     public Resource? DropOff { get; set; }
     public int FoodStorage { get; set; }
     public float Crops { get; set; }
+    public float ProcessingRange { get; set; }
+    public float ProcessingBonus { get; set; }
     public float Yield { get; set; }
     public float Influence { get; set; }
     public DepositKind? Deposit { get; set; }
@@ -174,6 +181,9 @@ public sealed class Building
     public float CropStock { get; set; }
     public bool GateClosed { get; set; }
     public int Settlement { get; set; }
+    public int Level { get; set; } = 1;
+    public BuildingImprovement? Improvement { get; set; }
+    public ArchitectureTheme? Architecture { get; set; }
     public List<Training> Queue { get; set; } = [];
     [JsonIgnore] public bool Complete => Progress >= 1;
 }
@@ -249,6 +259,7 @@ public sealed class GameState
     public int NextSettlementId { get; set; } = 1;
     public SortedDictionary<int, Settlement> Settlements { get; set; } = [];
     public SortedDictionary<int, int> SettlementCandidates { get; set; } = [];
+    public SortedDictionary<int, RuinedSite> Ruins { get; set; } = [];
 }
 
 public readonly record struct Notice(string Text, int Nation);

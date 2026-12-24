@@ -287,6 +287,7 @@ for (int i = -12; i <= 12; i++)
     Point segment = hall.Position + new Point(i * Simulation.RoadSpacing, 8);
     Require(routing.Place(0, BuildingKind.Road, segment, out _), $"Create the paved route at segment {i}");
     routing.State.Buildings.Values.Last().Progress = 1;
+    routing.State.Buildings.Values.Last().Level = 3;
 }
 routing.State.RoadRevision++;
 Require(routing.EntranceLinks().Any(link => link.Building.Id == hall.Id && link.Road.Complete && link.Door == snapDoor),

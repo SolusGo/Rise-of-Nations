@@ -32,6 +32,7 @@ Choose **New campaign** to open the nation designer. Enter a seed and choose a m
 4. Build houses to add beds. Toggle **Auto housing** to let citizens start houses themselves. Choose **Housing area** and drag on the terrain to direct that construction into a designated area. Buildings you place always wait for a manual crew.
 5. Build a Barracks to recruit, including a **Flag Bearer** that boosts nearby soldiers' morale and damage. Drag to place connected **Stone Walls** and assign workers to build the run. Walls can join nearby Watchtowers. Place a **Gate** in a gap or over a wall segment, then lock it from its inspection panel as needed.
 6. Build housing near a remote workplace to support a new hamlet. Open **Towns** to inspect or rename settlements. Larger towns gain governors who can prioritise food, trade, public works or defence at a cost to another local activity.
+7. Inspect a house, road or civic building to see upgrade costs and requirements. Queue an upgrade or repair, then assign workers with a right-click. Inspect historic rubble to rebuild a lost structure. A staffed **Windmill** improves nearby crop harvests, and workers can gather renewable food in **Pastures**.
 
 The resource bar reports the last completed day's inflow and outflow. Treasury gold pays civilian wages and military upkeep. The wage tax returns a percentage of pay to the treasury and affects happiness.
 
@@ -53,6 +54,7 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Order workers | Right-click an unfinished building to build, a resource to gather, or walkable ground to move. X releases manual orders |
 | Toggle sound effects | Use **Mute sound effects** or **Unmute sound effects** in the pause menu |
 | Toggle the soundtrack | Use **Mute music** or **Unmute music** in the title screen or pause menu |
+| Change lighting or effects | **Visual settings** offers constant daylight and reduced decorative motion or battlefield effects |
 | Move, attack-move, hold | Right-click to move. T then click for attack-move. H holds position |
 | Change formation | F cycles line, column, and wedge |
 | Read territorial ownership | M toggles the political view. Click or drag the minimap to pan |
@@ -67,6 +69,7 @@ Workers and soldiers compare predicted travel time on normal ground and complete
 ## Custom nations
 
 - Select a nation slot. Set its name, motto, territorial colour, and flag. Choose from six flag patterns, set an accent colour, or use **Import flag…** to select a PNG, JPG, JPEG, or WebP image. Imports support files up to 16 MB and scale to a maximum of 480 pixels on the longest side.
+- Open **Architecture** to preview a house, civic hall and tower in any of seven cosmetic styles. Existing structures retain the style recorded when construction began.
 - Choose from 12 governments and up to two traits from its list. Each government has two exclusive traits and several compatible shared traits. The effects pane shows the combined economic, civic, and military adjustments.
 - A leader is selected from living citizens at campaign start. A monarchy passes to an eligible child, then a member of the ruling house. A parliamentary republic uses household delegates, a citizen assembly draws by lot, and other governments use rules such as guild elections, clan rotation, or officer appointment. The Nations screen shows who's in office and when the next term begins.
 - The three starting nations are always in **Saved nations**. Click **Use** to apply one or save your own design with **Save as preset**. The custom library lives in **nation-presets.json** beside the campaign save.

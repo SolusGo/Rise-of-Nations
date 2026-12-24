@@ -3,7 +3,7 @@ using Sovereign.Core;
 
 namespace Sovereign.View;
 
-internal static class Art
+internal static partial class Art
 {
     private static readonly Dictionary<(Color, bool), StandardMaterial3D> Materials = [];
     private static readonly Dictionary<(string, Vector3), Mesh> Shapes = [];
@@ -107,15 +107,16 @@ internal static class Art
         mesh.AddVertex(c);
     }
 
-    public static Node3D BuildingModel(BuildingKind kind, Color banner, Texture2D flag)
+    public static Node3D BuildingModel(BuildingKind kind, Color banner, Texture2D flag, int level = 1,
+        ArchitectureTheme theme = ArchitectureTheme.Mediterranean)
     {
         var model = new Node3D();
-        Color roof = new Color("#63463a").Lerp(banner, 0.25f), pale = Linen;
+        var (pale, roof) = ThemeColours(theme, banner);
         switch (kind)
         {
             case BuildingKind.TownHall:
                 Box(model, new(9, 0.55f, 6.8f), new(0, 0.18f, 0), Stone);
-                Box(model, new(7.5f, 3.5f, 5), new(0, 2, 0), pale);
+                Box(model, new(7.5f, 3.5f, 5), new(0, 2, 0), level == 1 ? pale.Darkened(.22f) : pale);
                 Roof(model, 8.3f, 5.8f, 2, new(0, 3.75f, 0), roof);
                 Box(model, new(2.4f, 5.25f, 2.5f), new(0, 2.7f, 0.85f), new("#c8af85"));
                 Cone(model, 2, 0, 2.3f, new(0, 6.4f, 0.85f), roof);
@@ -134,11 +135,10 @@ internal static class Art
                 Box(model, new(7.6f, 0.15f, 0.12f), new(0, 3.63f, -2.53f), Wood.Darkened(0.26f));
                 Box(model, new(1.65f, 0.14f, 0.55f), new(0, 0.3f, 3.55f), Stone.Lightened(0.12f));
                 Flag(model, flag, new(0, 7.5f, 0.85f));
+                if (level >= 2) CivicLevels(model, level, banner, hall: true);
                 break;
             case BuildingKind.House:
-                Shed(model, 3.35f, 2.8f, 2, pale, roof);
-                Box(model, new(0.52f, 2.35f, 0.52f), new(0.94f, 2, -0.5f), Stone);
-                Box(model, new(0.48f, 0.58f, 0.1f), new(-0.89f, 1.28f, 1.44f), Dark);
+                HouseModel(model, level, pale, roof, banner);
                 break;
             case BuildingKind.Farm:
                 var crops = new Node3D { Name = "Crops", Position = new Vector3(0, 0.22f, 0) };
@@ -229,6 +229,44 @@ internal static class Art
                     Box(model, new(.56f, .68f, .11f), new(i * 1.12f, 1.59f, 1.75f), Dark);
                 }
                 Flag(model, flag, new(1.58f, 2.89f, -.48f));
+                if (level >= 2) CivicLevels(model, level, banner, hall: false);
+                break;
+            case BuildingKind.Pasture:
+                Box(model, new(6.05f, .07f, 4.7f), new(0, .08f, 0), new Color("#718754"));
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Box(model, new(.12f, .43f, 4.55f), new(side * 3.01f, .24f, 0), Wood);
+                    for (int post = -2; post <= 2; post++)
+                        Box(model, new(.19f, .72f, .18f), new(side * 3.01f, .33f, post * 1.02f), Wood.Darkened(.22f));
+                }
+                Box(model, new(5.84f, .37f, .15f), new(0, .25f, -2.28f), Wood);
+                var herd = new Node3D { Name = "Herd" };
+                model.AddChild(herd);
+                for (int i = 0; i < 5; i++)
+                {
+                    var sheep = new Node3D();
+                    herd.AddChild(sheep);
+                    Box(sheep, new(.45f, .44f, .71f), new(0, .36f, 0), new Color("#e6d9bd"));
+                    Box(sheep, new(.26f, .24f, .28f), new(0, .35f, -.40f), Wood.Darkened(.12f));
+                    for (int x = -1; x <= 1; x += 2)
+                    for (int y = -1; y <= 1; y += 2)
+                        Box(sheep, new(.10f, .30f, .10f), new(x * .14f, .17f, y * .22f), new Color("#514038"));
+                }
+                break;
+            case BuildingKind.Windmill:
+                Shed(model, 3.35f, 3.55f, 2.65f, pale, roof);
+                Cone(model, 1.25f, .75f, 2.2f, new(0, 3.48f, -.23f), Stone);
+                Cone(model, 1.06f, 0, 1.2f, new(0, 5.07f, -.23f), roof);
+                var sails = new Node3D { Name = "Sails", Position = new Vector3(0, 3.68f, 1.97f) };
+                model.AddChild(sails);
+                for (int i = 0; i < 4; i++)
+                {
+                    var blade = new Node3D { Rotation = new Vector3(0, 0, i * Mathf.Pi / 2) };
+                    sails.AddChild(blade);
+                    Box(blade, new(.10f, 2.22f, .11f), new(0, 1.04f, 0), Wood);
+                    Box(blade, new(.38f, 1.14f, .075f), new(.17f, 1.50f, 0), Linen.Lightened(.21f));
+                }
+                Box(sails, new(.36f, .36f, .34f), new(0, 0, .08f), Wood);
                 break;
             case BuildingKind.Wall:
                 Box(model, new(1.45f, 2.3f, .91f), new(0, 1.18f, 0), Stone);
@@ -252,7 +290,54 @@ internal static class Art
                 Flag(model, flag, new(-1.02f, 3.3f, 0));
                 break;
         }
+        ArchitectureDetails(model, kind, level, theme, banner, pale, roof);
         return model;
+    }
+
+    private static void HouseModel(Node3D model, int level, Color walls, Color roof, Color banner)
+    {
+        float height = level >= 4 ? 3.55f : 2.0f;
+        Color siding = level switch { 1 => Wood.Lightened(.15f), 2 => walls, 3 => Stone.Lightened(.27f), _ => walls.Lightened(.24f) };
+        Shed(model, 3.35f, 2.8f, height, siding, level == 5 ? roof.Lightened(.24f) : roof);
+        Box(model, new(.52f, 2.35f, .52f), new(.94f, height, -.5f), Stone);
+        Box(model, new(.48f, .58f, .1f), new(-.89f, 1.28f, 1.44f), Dark);
+        if (level >= 2)
+            for (int side = -1; side <= 1; side += 2)
+                Box(model, new(.14f, height, .12f), new(side * 1.50f, height * .54f, 1.43f), Wood.Darkened(.18f));
+        if (level >= 3)
+            for (int course = 0; course < 4; course++)
+                Box(model, new(3.25f, .04f, .065f), new(0, .36f + course * .37f, 1.43f), Stone.Darkened(.2f));
+        if (level >= 4)
+        {
+            for (int side = -1; side <= 1; side += 2)
+                Box(model, new(.53f, .75f, .14f), new(side * .80f, 2.75f, 1.45f), Dark);
+            Box(model, new(3.42f, .12f, .14f), new(0, 2.13f, 1.46f), Wood);
+        }
+        if (level == 5)
+        {
+            Roof(model, 1.55f, 1.3f, .78f, new(0, height + .09f, 1.04f), roof.Lightened(.26f), Mathf.Pi / 2);
+            Box(model, new(.62f, .34f, .1f), new(0, 3.0f, 1.48f), banner);
+        }
+    }
+
+    private static void CivicLevels(Node3D model, int level, Color banner, bool hall)
+    {
+        float width = hall ? 5.9f : 3.4f, depth = hall ? 2.85f : 1.56f;
+        float height = hall ? 3.31f : 2.51f;
+        Box(model, new(width, .23f, .4f), new(0, height, depth), Linen.Lightened(.22f));
+        if (level >= 3)
+            for (int col = -3; col <= 3; col += 2)
+                Box(model, new(.22f, height, .24f), new(col * width / 8, height / 2, depth), Linen.Lightened(.29f));
+        if (level >= 4)
+            Roof(model, width + .25f, 1.08f, .91f, new(0, height + .24f, depth - .1f), banner.Darkened(.25f));
+        if (level == 5)
+        {
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Box(model, new(.83f, height * 1.55f, .84f), new(side * width * .44f, height * .77f, -.85f), Stone.Lightened(.30f));
+                Cone(model, .69f, 0, 1.8f, new(side * width * .44f, height * 1.55f + .9f, -.85f), banner.Darkened(.15f));
+            }
+        }
     }
 
     private static void Shed(Node3D model, float width, float depth, float height, Color walls, Color roof)

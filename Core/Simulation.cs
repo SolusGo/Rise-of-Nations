@@ -4,7 +4,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public const int SaveVersion = 9;
+    public const int SaveVersion = 10;
     public Balance Rules { get; }
     public Terrain Terrain { get; }
     public Navigation Navigation { get; }
@@ -167,6 +167,14 @@ public sealed partial class Simulation
         if (state.Version < 7) state.RoadRevision++;
         if (state.Version < 8) state.World = WorldSettings.Standard;
         bool addCapitals = state.Version < 9;
+        if (state.Version < 10)
+        {
+            foreach (var road in state.Buildings.Values.Where(site => site.Kind == BuildingKind.Road && site.Complete))
+                road.Level = 3;
+            foreach (var site in state.Buildings.Values)
+                site.Architecture = state.Nations[site.Nation].Profile!.Architecture;
+            state.RoadRevision++;
+        }
         state.Version = SaveVersion;
         var simulation = new Simulation(rules, state);
         if (migrateLeaders) simulation.ReviewLeadership();
@@ -187,7 +195,7 @@ public sealed partial class Simulation
         {
             RefreshAssignments();
             AssignJobsAndHomes();
-            foreach (var field in State.Buildings.Values.Where(b => b.Kind == BuildingKind.Farm && b.Complete && b.Health > 0))
+            foreach (var field in State.Buildings.Values.Where(b => Rules.Buildings[b.Kind].Crops > 0 && b.Complete && b.Health > 0))
                 field.CropStock = Math.Min(Rules.Buildings[BuildingKind.Farm].Crops, field.CropStock + Rules.CropRegrowth);
         }
 
@@ -231,7 +239,8 @@ public sealed partial class Simulation
     public int Beds(int nation) => _beds[nation];
     public int Workers(int building) => _assigned.GetValueOrDefault(building);
     public int Residents(int building) => _residents.GetValueOrDefault(building);
-    public int Capacity(Building building) => building.HousingCapacity ?? Rules.Buildings[building.Kind].Housing;
+    public int Capacity(Building building) =>
+        (building.HousingCapacity ?? Rules.Buildings[building.Kind].Housing) + (LevelOf(building)?.Beds ?? 0);
     public int Population(int nation) => State.Citizens.Values.Count(c => c.Nation == nation && c.Health > 0);
     public float FoodDays(int nation, int population) => population == 0 ? 0 : State.Nations[nation].Amount(Resource.Food) / (population * Rules.Meal);
     public float Wellbeing(int nation) => State.Citizens.Values.Where(c => c.Nation == nation).Select(c => c.Happiness)
@@ -260,7 +269,7 @@ public sealed partial class Simulation
             if (!site.Complete || site.Health <= 0)
                 continue;
             _beds[site.Nation] += Capacity(site);
-            _storage[site.Nation] += Rules.Buildings[site.Kind].Storage;
+            _storage[site.Nation] += Rules.Buildings[site.Kind].Storage + (LevelOf(site)?.Storage ?? 0);
             _foodStorage[site.Nation] += Rules.Buildings[site.Kind].FoodStorage;
         }
         foreach (var citizen in State.Citizens.Values)

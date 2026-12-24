@@ -41,7 +41,39 @@
     "Wall": {"Name": "Stone Wall", "Description": "A defensive barrier. Drag to plan linked sections and connect them to gates or watchtowers.", "Cost": {"Stone": 5}, "Seconds": 6, "Builders": 1, "Radius": 1.12, "Health": 320, "Influence": 4},
     "Gate": {"Name": "Gate", "Description": "A guarded passage in defensive walls. Allies may pass while open. Place on a wall or leave a gap for it.", "Cost": {"Stone": 15, "Wood": 12}, "Seconds": 12, "Builders": 2, "Radius": 1.24, "Health": 390, "Influence": 6},
     "MeetingHouse": {"Name": "Meeting House", "Description": "Staff support worship and community gatherings. Sustained use supports religious specialisation.", "Cost": {"Wood": 40, "Stone": 18}, "Seconds": 22, "Builders": 3, "Radius": 3.26, "FootprintWidth": 4.25, "FootprintDepth": 3.5, "Jobs": 4, "Influence": 17},
-    "CivicOffice": {"Name": "Civic Office", "Description": "Local clerks support an administrative centre and representation.", "Cost": {"Wood": 48, "Stone": 28}, "Seconds": 24, "Builders": 3, "Radius": 3.26, "FootprintWidth": 4.55, "FootprintDepth": 3.4, "Jobs": 4, "Influence": 21}
+    "CivicOffice": {"Name": "Civic Office", "Description": "Local clerks support an administrative centre and representation.", "Cost": {"Wood": 48, "Stone": 28}, "Seconds": 24, "Builders": 3, "Radius": 3.26, "FootprintWidth": 4.55, "FootprintDepth": 3.4, "Jobs": 4, "Influence": 21},
+    "Pasture": {"Name": "Pasture", "Description": "Herders gather renewable food from this livestock enclosure. Haul it to a farmhouse or general depot.", "Cost": {"Wood": 30, "Stone": 4}, "Seconds": 17, "Builders": 3, "Radius": 4.05, "Jobs": 4, "Influence": 17, "Crops": 70},
+    "Windmill": {"Name": "Windmill", "Description": "A staffed mill increases each crop worker's load from farms within 22 metres by 16%.", "Cost": {"Wood": 43, "Stone": 28}, "Seconds": 24, "Builders": 3, "Radius": 3.24, "FootprintWidth": 3.35, "FootprintDepth": 3.55, "Jobs": 2, "Influence": 15, "ProcessingRange": 22, "ProcessingBonus": 0.16}
+  },
+  "BuildingLevels": {
+    "House": [
+      {"Name": "Wooden hut"},
+      {"Name": "Framed cottage", "Beds": 2, "Residents": 5, "Wood": 12, "Stone": 4, "Seconds": 7},
+      {"Name": "Stone house", "Beds": 4, "Residents": 25, "Wood": 14, "Stone": 18, "Seconds": 10},
+      {"Name": "Townhouse", "Beds": 8, "Residents": 75, "Wood": 24, "Stone": 32, "Gold": 8, "Seconds": 13, "Maintenance": 0.13},
+      {"Name": "Luxury residence", "Beds": 12, "Residents": 200, "Wood": 36, "Stone": 52, "Gold": 20, "Seconds": 18, "Maintenance": 0.26}
+    ],
+    "Road": [
+      {"Name": "Dirt path", "RoadBonus": 0.23},
+      {"Name": "Gravel road", "RoadBonus": 0.35, "Residents": 5, "Stone": 2, "Seconds": 2},
+      {"Name": "Cobblestone", "RoadBonus": 0.50, "Residents": 25, "Stone": 3, "Seconds": 3},
+      {"Name": "Paved avenue", "RoadBonus": 0.65, "Residents": 75, "Stone": 4, "Gold": 1, "Seconds": 4, "Maintenance": 0.03},
+      {"Name": "Decorated boulevard", "RoadBonus": 0.80, "Residents": 200, "Stone": 6, "Gold": 2, "Seconds": 5, "Maintenance": 0.06}
+    ],
+    "TownHall": [
+      {"Name": "Timber hall"},
+      {"Name": "Civic manor", "Beds": 4, "Storage": 80, "Residents": 5, "Wood": 36, "Stone": 18, "Gold": 8, "Seconds": 12},
+      {"Name": "Government palace", "Beds": 9, "Storage": 160, "Residents": 25, "Wood": 52, "Stone": 38, "Gold": 20, "Seconds": 16},
+      {"Name": "Grand assembly", "Beds": 15, "Storage": 270, "Residents": 75, "Wood": 70, "Stone": 65, "Gold": 38, "Seconds": 22, "Maintenance": 0.45},
+      {"Name": "National monument", "Beds": 22, "Storage": 450, "Residents": 200, "Wood": 95, "Stone": 105, "Gold": 70, "Seconds": 30, "Maintenance": 0.85}
+    ],
+    "CivicOffice": [
+      {"Name": "Civic office"},
+      {"Name": "Magistrate house", "Residents": 5, "Wood": 16, "Stone": 8, "Seconds": 6},
+      {"Name": "Municipal court", "Residents": 25, "Wood": 22, "Stone": 24, "Seconds": 9},
+      {"Name": "Regional assembly", "Residents": 75, "Wood": 32, "Stone": 32, "Gold": 10, "Seconds": 14, "Maintenance": 0.18},
+      {"Name": "Civic complex", "Residents": 200, "Wood": 42, "Stone": 50, "Gold": 25, "Seconds": 20, "Maintenance": 0.34}
+    ]
   },
   "Units": {
     "Infantry": {"Cost": {"Food": 9, "Iron": 5, "Gold": 4}, "Seconds": 8, "Health": 115, "Damage": 21, "Range": 2.15, "Speed": 7, "Upkeep": 0.7, "Influence": 11},

@@ -10,6 +10,7 @@ public enum NationTrait
     CommitteeWorks, PartyDiscipline, TempleGranaries, PilgrimRoads, PatricianCredit, EstateManagers, KinLabour, ClanHosts, CivicService, OpenCommons, SurveyCorps, ExaminedOfficers
 }
 public enum FlagStyle { Sunburst, Chevron, Cross, Bicolor, Tricolor, Diagonal }
+public enum ArchitectureTheme { Mediterranean, Imperial, Nordic, EastAsian, Gothic, Frontier, Mercantile }
 public enum NationEffect { Construction, Food, Materials, Trade, Storage, Growth, Training, Damage, Upkeep, Influence, TaxDiscontent, Happiness }
 public enum AiFocus { Balanced, Commerce, Military, Frontier }
 
@@ -26,6 +27,7 @@ public sealed record NationProfile
     public Government Government { get; init; }
     public NationTrait[] Traits { get; init; } = [];
     public FlagStyle FlagStyle { get; init; }
+    public ArchitectureTheme Architecture { get; init; } = ArchitectureTheme.Mediterranean;
     public byte[]? FlagPng { get; init; }
 
     public NationProfile Clean(NationCatalog catalog)
@@ -36,8 +38,8 @@ public sealed record NationProfile
             throw new InvalidDataException($"Enter a nation name from 1 to {NameLimit} characters.");
         if (motto.Length > MottoLimit || motto.Any(char.IsControl))
             throw new InvalidDataException($"Enter a motto of up to {MottoLimit} characters.");
-        if (!catalog.Governments.ContainsKey(Government) || !Enum.IsDefined(FlagStyle))
-            throw new InvalidDataException("Unknown government or flag design.");
+        if (!catalog.Governments.ContainsKey(Government) || !Enum.IsDefined(FlagStyle) || !Enum.IsDefined(Architecture))
+            throw new InvalidDataException("Unknown government, flag design or architectural theme.");
         if (Traits is null || Traits.Length > TraitLimit || Traits.Distinct().Count() != Traits.Length ||
             Traits.Any(t => !catalog.Traits.ContainsKey(t)))
             throw new InvalidDataException($"Select up to {TraitLimit} distinct traits.");
@@ -119,6 +121,7 @@ public sealed class NationCatalog
             {
                 Name = names[index], Color = colors[index], Accent = index % 2 == 0 ? "#243042" : "#3B2946",
                 FlagStyle = (FlagStyle)(index % Enum.GetValues<FlagStyle>().Length),
+                Architecture = (ArchitectureTheme)(i % Enum.GetValues<ArchitectureTheme>().Length),
                 Government = government, Traits = [traits[first], traits[(first + 1) % traits.Length]]
             };
         }

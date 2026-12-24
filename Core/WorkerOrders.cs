@@ -13,7 +13,7 @@ public sealed partial class Simulation
 
     public GatherSource? GatherAt(Point p, int nation)
     {
-        if (At(p) is { Kind: BuildingKind.Farm, Complete: true, Health: > 0 } farm && farm.Nation == nation)
+        if (At(p) is { Complete: true, Health: > 0 } farm && farm.Nation == nation && Rules.Buildings[farm.Kind].Crops > 0)
             return SourceForBuilding(farm);
         Deposit? match = null;
         float nearest = float.PositiveInfinity;
@@ -59,9 +59,9 @@ public sealed partial class Simulation
     public int OrderConstruction(int nation, IEnumerable<int> ids, int siteId)
     {
         if (!State.Buildings.TryGetValue(siteId, out var site) || site.Nation != nation ||
-            site.Health <= 0 || (site.Complete && !IsRouteSegment(site.Kind)))
+            site.Health <= 0 || (!NeedsConstruction(site) && !IsRouteSegment(site.Kind)))
             return 0;
-        var sites = IsRouteSegment(site.Kind) ? RoadRoute(site).Where(road => !road.Complete).ToArray() : new[] { site };
+        var sites = IsRouteSegment(site.Kind) ? RoadRoute(site).Where(NeedsConstruction).ToArray() : new[] { site };
         var filled = State.Citizens.Values.Where(c => c.Workplace != 0 && CanOrder(c, nation))
             .GroupBy(c => c.Workplace).ToDictionary(group => group.Key, group => group.Count());
         int assigned = 0;
@@ -125,7 +125,7 @@ public sealed partial class Simulation
 
     private GatherSource? SourceForBuilding(Building building)
     {
-        if (building.Kind == BuildingKind.Farm)
+        if (Rules.Buildings[building.Kind].Crops > 0)
             return new(Resource.Food, building.Position, Rules.Buildings[building.Kind].Radius, building.Id);
         if (Rules.Buildings[building.Kind].Deposit is not DepositKind kind)
             return null;
@@ -167,6 +167,13 @@ public sealed partial class Simulation
         if (field is not null)
         {
             rate *= LocalFactor(field, NationEffect.Food);
+            if (field.Kind == BuildingKind.Farm && Rules.Buildings[BuildingKind.Windmill] is { ProcessingRange: > 0 } wind)
+            {
+                bool mill = _sites.Around(field.Position, wind.ProcessingRange).Any(site => site.Nation == field.Nation &&
+                    site.Kind == BuildingKind.Windmill && site.Complete && site.Health > 0 && Workers(site.Id) > 0 &&
+                    site.Position.DistanceTo(field.Position) <= wind.ProcessingRange);
+                if (mill) rate *= 1 + wind.ProcessingBonus;
+            }
             rate = Math.Min(rate, field.CropStock);
             if (rate < 0.25f)
             {

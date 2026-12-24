@@ -10,6 +10,10 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     private readonly MeshInstance3D _political = new() { MaterialOverride = Art.VertexPaint(true, true), Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private int _revision = -1;
     private readonly List<GroundCover> _groundCover = [];
+    private DirectionalLight3D _sun = null!;
+    private Godot.Environment _sky = null!;
+    private float _lastSun = -1;
+    public bool Night { get; private set; }
 
     private sealed record GroundCover(MultiMesh Mesh, List<Transform3D> Poses, SpatialIndex<int> ByPosition)
     {
@@ -45,28 +49,42 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
 
     public void Create()
     {
-        var light = new DirectionalLight3D
+        _sun = new DirectionalLight3D
         {
             RotationDegrees = new Vector3(-44, -31, 0), LightColor = new Color("#fff1db"), LightEnergy = 0.92f,
             ShadowEnabled = true, DirectionalShadowMaxDistance = 300
         };
-        root.AddChild(light);
-        root.AddChild(new WorldEnvironment
-        {
-            Environment = new Godot.Environment
+        root.AddChild(_sun);
+        _sky = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color("#183e50"),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color("#c2dfdb"),
                 AmbientLightEnergy = 0.60f, ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled,
                 FogEnabled = true, FogLightColor = new Color("#91abac"), FogDensity = 0.00034f,
                 FogSunScatter = 0.18f
-            }
-        });
+            };
+        root.AddChild(new WorldEnvironment { Environment = _sky });
         BuildTerrain();
         BuildWater();
         BuildVegetation();
         root.AddChild(_political);
         root.AddChild(_outlines);
+    }
+
+    public void UpdateLight(bool daylight)
+    {
+        float time = daylight ? .53f : game.Calendar % 1;
+        if (MathF.Abs(time - _lastSun) < .0025f) return;
+        _lastSun = time;
+        float height = MathF.Sin((time - .25f) * MathF.Tau);
+        float day = Mathf.SmoothStep(-.20f, .28f, height);
+        Night = day < .46f;
+        _sun.RotationDegrees = new Vector3(-20 - Math.Max(0, height) * 30, -147 + time * 215, 0);
+        _sun.LightEnergy = Mathf.Lerp(.27f, .95f, day);
+        _sun.LightColor = new Color("#b6cceb").Lerp(new Color("#fff1db"), day);
+        _sky.AmbientLightColor = new Color("#a3b5df").Lerp(new Color("#c2dfdb"), day);
+        _sky.AmbientLightEnergy = Mathf.Lerp(.49f, .65f, day);
+        _sky.BackgroundColor = new Color("#122632").Lerp(new Color("#183e50"), day);
     }
 
     private void BuildTerrain()

@@ -260,6 +260,7 @@ public sealed partial class Simulation
         foreach (var site in ruins)
         {
             State.Buildings.Remove(site.Id);
+            LeaveRuins(site);
             if (site.Complete && !IsRouteSegment(site.Kind))
                 Record(HistoricalEventKind.StructureDestroyed, site.Nation, site.Id, Rules.Buildings[site.Kind].Name,
                     site.Position, "Structure lost");

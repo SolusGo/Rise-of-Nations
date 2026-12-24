@@ -9,7 +9,7 @@ internal sealed class RoadView
     private readonly Simulation _game;
     private readonly MeshInstance3D _paving = new() { MaterialOverride = Art.VertexPaint(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly MeshInstance3D _survey = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-    private readonly Dictionary<int, bool> _rendered = [];
+    private readonly Dictionary<int, (bool Complete, int Level)> _rendered = [];
     private readonly Dictionary<(int Building, int Road), bool> _renderedEntrances = [];
     private static readonly Color Earth = new("#6e6250");
     private static readonly Color Gravel = new("#ae9e80");
@@ -28,7 +28,7 @@ internal sealed class RoadView
     {
         var roads = _game.State.Buildings.Values.Where(site => site.Kind == BuildingKind.Road && site.Health > 0).ToArray();
         var entrances = roads.Length == 0 ? [] : _game.EntranceLinks().ToArray();
-        if (_rendered.Count == roads.Length && roads.All(road => _rendered.TryGetValue(road.Id, out bool complete) && complete == road.Complete) &&
+        if (_rendered.Count == roads.Length && roads.All(road => _rendered.TryGetValue(road.Id, out var stamp) && stamp == (road.Complete, road.Level)) &&
             _renderedEntrances.Count == entrances.Length && entrances.All(link =>
                 _renderedEntrances.TryGetValue((link.Building.Id, link.Road.Id), out bool complete) && complete == (link.Building.Complete && link.Road.Complete)))
             return;
@@ -41,13 +41,13 @@ internal sealed class RoadView
         planned.Begin(Mesh.PrimitiveType.Triangles);
         foreach (var road in roads)
         {
-            _rendered.Add(road.Id, road.Complete);
+            _rendered.Add(road.Id, (road.Complete, road.Level));
             var neighbors = _game.RoadNeighbors(road).ToArray();
             if (road.Complete)
             {
                 cleared.Add(road.Position);
                 Cap(paved, road.Position, 1.03f, 0.23f, Earth);
-                Cap(paved, road.Position, 0.91f, 0.25f, Gravel);
+                Cap(paved, road.Position, 0.91f, 0.25f, Surface(road.Level));
             }
             else
             {
@@ -59,7 +59,7 @@ internal sealed class RoadView
             {
                 if (road.Complete && next.Complete)
                 {
-                    PaveLink(paved, road.Position, next.Position);
+                    PaveLink(paved, road.Position, next.Position, Math.Min(road.Level, next.Level));
                     cleared.Add(Point.Lerp(road.Position, next.Position, 0.5f));
                 }
                 else
@@ -72,7 +72,7 @@ internal sealed class RoadView
             _renderedEntrances.Add((link.Building.Id, link.Road.Id), ready);
             if (ready)
             {
-                PaveLink(paved, link.Road.Position, link.Door);
+                PaveLink(paved, link.Road.Position, link.Door, link.Road.Level);
                 for (int i = 1; i <= 4; i++)
                     cleared.Add(Point.Lerp(link.Road.Position, link.Door, i * 0.25f));
             }
@@ -95,8 +95,15 @@ internal sealed class RoadView
         }
     }
 
-    private void PaveLink(SurfaceTool mesh, Point a, Point b)
+    private static Color Surface(int level) => level switch
     {
+        1 => new Color("#887355"), 2 => new Color("#b6a183"), 3 => Gravel,
+        4 => new Color("#838e92"), _ => new Color("#a7a8a0")
+    };
+
+    private void PaveLink(SurfaceTool mesh, Point a, Point b, int level)
+    {
+        Color surface = Surface(level);
         var direction = b - a;
         var side = new Point(-direction.Y, direction.X) * (1 / direction.Length);
         for (int i = 0; i < 4; i++)
@@ -104,15 +111,17 @@ internal sealed class RoadView
             var start = Point.Lerp(a, b, i * 0.25f);
             var end = Point.Lerp(a, b, (i + 1) * 0.25f);
             _land.Ribbon(mesh, start, end, 2.04f, 0.27f, Earth);
-            _land.Ribbon(mesh, start, end, 1.82f, 0.30f, Gravel.Darkened((i % 2) * 0.035f));
+            _land.Ribbon(mesh, start, end, 1.82f, 0.30f, surface.Darkened((i % 2) * (level == 3 ? .10f : .035f)));
             for (int edge = -1; edge <= 1; edge += 2)
             {
                 var lip = side * (edge * 0.9f);
-                _land.Ribbon(mesh, start + lip, Point.Lerp(start, end, 0.88f) + lip, 0.13f, 0.34f,
-                    Kerb.Darkened((i % 3) * 0.045f));
+                if (level >= 3)
+                    _land.Ribbon(mesh, start + lip, Point.Lerp(start, end, 0.88f) + lip, 0.13f, 0.34f,
+                        (level == 5 ? new Color("#d2b481") : Kerb).Darkened((i % 3) * 0.045f));
                 var rut = side * (edge * 0.43f);
-                _land.Ribbon(mesh, start + rut, end + rut, 0.16f, 0.325f, Gravel.Darkened(0.13f));
+                if (level <= 3) _land.Ribbon(mesh, start + rut, end + rut, 0.16f, 0.325f, surface.Darkened(0.13f));
             }
+            if (level == 5) _land.Ribbon(mesh, start, Point.Lerp(start, end, .55f), .095f, .342f, new Color("#e2c494"));
         }
     }
 

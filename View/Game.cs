@@ -56,7 +56,11 @@ public sealed partial class Game : Node
         _marquee = new ColorRect { Color = new Color("#e5d29255"), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         _canvas.AddChild(_marquee);
         bool smoke = OS.GetCmdlineUserArgs().Contains("--smoke");
-        if (!smoke) ReadSpeedKeys();
+        if (!smoke)
+        {
+            ReadSpeedKeys();
+            ReadVisualSettings();
+        }
         ReadCampaignLibrary(smoke);
         _presetPath = ProjectSettings.GlobalizePath(smoke ? $"user://nation-presets-smoke-{Guid.NewGuid():N}.json" : PresetFile);
         _music = new GameMusic(this);
@@ -183,7 +187,7 @@ public sealed partial class Game : Node
         if (active && Placement is null && Workers.Count > 0 && !AttackArmed &&
             GetViewport().GuiGetHoveredControl() is null && Camera.PickGround(GetViewport().GetMousePosition()) is Point hover)
         {
-            HoveredConstruction = Sim.At(hover) is { Nation: 0, Complete: false } site ? site : null;
+            HoveredConstruction = Sim.At(hover) is { Nation: 0 } site && Simulation.NeedsConstruction(site) ? site : null;
             if (HoveredConstruction is null) HoveredResource = Sim.GatherAt(hover, 0);
         }
         HousingZone? draft = _housingStart is Point start && Camera.PickGround(GetViewport().GetMousePosition()) is Point end
@@ -191,7 +195,8 @@ public sealed partial class Game : Node
                 new Point(Math.Max(start.X, end.X), Math.Max(start.Y, end.Y))) : null;
         PlacementPoint = preview;
         _view.Render(dt, active ? Speed : 0, Political, Soldiers, Workers, Person, Site, preview, Placement, PlacementMessage is null,
-            HoveredResource, draft, InfrastructureDraft, InfrastructureOrigin, InvalidSegment);
+            HoveredResource, draft, InfrastructureDraft, InfrastructureOrigin, InvalidSegment,
+            constantDaylight: _visualOptions.Daylight || !_playing, reducedEffects: _visualOptions.ReduceEffects);
         _refresh += dt;
         if (_refresh >= 0.19f)
         {
@@ -297,7 +302,8 @@ public sealed partial class Game : Node
                 else if (Camera.PickGround(click.Position) is Point where)
                 {
                     if (Workers.Count > 0 && !AttackArmed && PickBuilding(click.Position) is { Nation: 0 } site &&
-                        (!site.Complete || Simulation.IsRouteSegment(site.Kind) && Sim.RoadRoute(site).Any(segment => !segment.Complete)))
+                        (Simulation.NeedsConstruction(site) || Simulation.IsRouteSegment(site.Kind) &&
+                            Sim.RoadRoute(site).Any(Simulation.NeedsConstruction)))
                     {
                         SendBuilders(site);
                         break;
@@ -414,9 +420,31 @@ public sealed partial class Game : Node
         }
         else if (PickBuilding(screen) is Building building)
             InspectSite(building);
+        else if (Camera.PickGround(screen) is Point at && Sim.RuinAt(at) is RuinedSite ruin)
+            InspectRuin(ruin);
         else if (!additive)
             ClearSelection();
         _hud?.Refresh();
+    }
+
+    private void InspectRuin(RuinedSite ruin)
+    {
+        ClearSelection();
+        var body = CampaignPanel($"{Sim.Rules.Buildings[ruin.Kind].Name} ruins", 272, 124);
+        Ui.Text(body, $"{Sim.State.Nations[ruin.Nation].Name} · Lost {new CampaignDate(ruin.Day)}", 15, Ui.Muted);
+        Ui.Text(body, $"Former level {ruin.Level} · {Art.ThemeName(ruin.Architecture)} architecture", 14);
+        var buttons = Ui.Row(body);
+        if (ruin.Nation == 0)
+            MenuButton(buttons, "Rebuild", () =>
+            {
+                string? problem = Sim.Rebuild(0, ruin.Id);
+                CloseOverlay();
+                if (problem is null && Sim.At(ruin.Position) is Building building)
+                    InspectSite(building);
+                _hud?.Log(problem ?? "Rebuilding queued. Assign workers to the site.");
+                _hud?.Refresh();
+            }, true);
+        MenuButton(buttons, "Return to map", CloseOverlay);
     }
 
     private Building? PickBuilding(Vector2 screen)
@@ -559,6 +587,13 @@ public sealed partial class Game : Node
             _hud?.Log(Sim.Workers(site.Id) >= Sim.Rules.Buildings[site.Kind].Builders
                 ? "That site already has a full crew." : "Workers could not reach the site.");
         }
+        _hud?.Refresh();
+    }
+
+    internal void ImproveBuilding(Building site, ImprovementKind kind)
+    {
+        string? problem = Sim.StartImprovement(0, site.Id, kind);
+        _hud?.Log(problem ?? $"{kind} queued. Select a crew and right-click the site.");
         _hud?.Refresh();
     }
 
@@ -732,6 +767,7 @@ public sealed partial class Game : Node
         Ui.Button(body, "Load campaign", () => ShowCampaignLibrary());
         Ui.Button(body, "Autosave settings", ShowAutosaveOptions);
         Ui.Button(body, "Speed keys", ShowSpeedKeys);
+        Ui.Button(body, "Visual settings", VisualSettings);
         MusicButton(body);
         Ui.Button(body, _soundMuted ? "Unmute sound effects" : "Mute sound effects", () =>
         {
@@ -804,6 +840,12 @@ public sealed partial class Game : Node
             government.Selected = Array.IndexOf(Enum.GetValues<Government>(), Government.Commonwealth);
             government.EmitSignal(OptionButton.SignalName.ItemSelected, government.Selected);
             Press(_overlay, "Communal Care");
+            Press(_overlay, "Architecture · ", exact: false);
+            var architecture = (ConfirmationDialog)_overlay.FindChild("ArchitectureDialog", true, false);
+            var theme = (OptionButton)architecture.FindChild("ArchitecturePicker", true, false);
+            theme.Select((int)ArchitectureTheme.EastAsian);
+            theme.EmitSignal(OptionButton.SignalName.ItemSelected, (int)ArchitectureTheme.EastAsian);
+            architecture.EmitSignal(ConfirmationDialog.SignalName.Confirmed);
 
             var sourceFlag = Image.CreateEmpty(620, 380, false, Image.Format.Rgba8);
             sourceFlag.Fill(new Color("#1c5289"));
@@ -826,6 +868,8 @@ public sealed partial class Game : Node
                 throw new InvalidOperationException("Campaign or camera initialization failed.");
             var profile = Sim.State.Nations[0].Profile!;
             if (profile.Name != "Lantern Commonwealth" || profile.Government != Government.Commonwealth ||
+                profile.Architecture != ArchitectureTheme.EastAsian ||
+                Sim.State.Buildings.Values.First(b => b.Nation == 0).Architecture != ArchitectureTheme.EastAsian ||
                 !profile.Traits.Contains(NationTrait.CommunalCare) || profile.FlagPng is null ||
                 _view.Nations.Flag(0).GetWidth() != 480 || Sim.State.Nations[0].Leader is null)
                 throw new InvalidOperationException("The saved custom nation or its imported flag did not load.");
@@ -985,7 +1029,10 @@ public sealed partial class Game : Node
     {
         bool menu = OS.GetCmdlineUserArgs().Contains("--menu");
         if (OS.GetCmdlineUserArgs().Contains("--designer"))
+        {
             ShowDesigner();
+            if (OS.GetCmdlineUserArgs().Contains("--architectural-preview")) _designer!.ShowArchitecture();
+        }
         else if (!menu)
         {
             Mount(Simulation.New(_rules, DefaultSeed), true);
@@ -993,6 +1040,9 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--unit-detail")) StageUnitDetail();
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
             if (OS.GetCmdlineUserArgs().Contains("--settlement")) StageSettlement();
+            if (OS.GetCmdlineUserArgs().Contains("--themes")) StageArchitecturalThemes();
+            Sim.State.Tick = OS.GetCmdlineUserArgs().Contains("--night") ? 0 :
+                (int)(Sim.Rules.SecondsPerDay * Sim.Rules.TickRate * .53f);
         }
         for (int i = 0; i < 24; i++)
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -1075,6 +1125,35 @@ public sealed partial class Game : Node
         Sim.State.RoadRevision++;
         Camera.Focus(capital + new Point(0, 2), true);
         Camera.Zoom(6);
+        SetSpeed(0);
+    }
+
+    private void StageArchitecturalThemes()
+    {
+        Point capital = Sim.State.Nations[0].Capital;
+        var themeRoot = new Node3D();
+        _world!.AddChild(themeRoot);
+        var themes = Enum.GetValues<ArchitectureTheme>();
+        for (int i = 0; i < themes.Length; i++)
+        {
+            var centre = capital + new Point(-27 + i % 4 * 17, -9 + i / 4 * 14);
+            var types = new[] { BuildingKind.House, BuildingKind.CivicOffice, BuildingKind.Watchtower };
+            for (int column = 0; column < types.Length; column++)
+            {
+                var model = Art.BuildingModel(types[column], _view.Nations.Color(0), _view.Nations.Flag(0), 2, themes[i]);
+                model.Position = _view.Land.Ground(centre + new Point((column - 1) * 4.4f, 0), .08f);
+                themeRoot.AddChild(model);
+            }
+            themeRoot.AddChild(new Label3D
+            {
+                Text = Art.ThemeName(themes[i]), Position = _view.Land.Ground(centre + new Point(0, 3.6f), 1.8f),
+                OutlineModulate = new Color("#142028"), OutlineSize = 9, FontSize = 32, PixelSize = .025f,
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true
+            });
+        }
+        Camera.Focus(capital + new Point(-3, 0), true);
+        Camera.Zoom(1.6f);
+        _hud!.Root.Hide();
         SetSpeed(0);
     }
 }

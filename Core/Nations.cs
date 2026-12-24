@@ -16,6 +16,7 @@ public sealed partial class Simulation
                 Plan(nation, BuildingKind.House, nation.HousingArea?.Center ?? nation.Capital, true);
             if (!nation.Computer)
                 continue;
+            MaintainLocalWorks(nation, buildings, people);
 
             var focusPolicy = Policy(nation.Id).Government.Focus;
             var priority = new List<BuildingKind>();
@@ -54,6 +55,29 @@ public sealed partial class Simulation
                         break;
                 }
             DirectTroops(nation, buildings, people);
+        }
+    }
+
+    private void MaintainLocalWorks(Nation nation, Building[] buildings, Citizen[] people)
+    {
+        if (nation.Amount(Resource.Food) < people.Length * 3 || people.Length < 8)
+            return;
+        var crew = people.Where(p => CanOrder(p, nation.Id) && p.WorkOrder == WorkerOrder.Automatic &&
+                p.Cargo == 0 && p.Workplace == 0 && !p.Moving)
+            .Select(p => p.Id).Take(4).ToArray();
+        if (crew.Length == 0) return;
+        var active = buildings.FirstOrDefault(b => b.Improvement is not null);
+        if (active is not null)
+        {
+            if (Workers(active.Id) == 0) OrderConstruction(nation.Id, crew, active.Id);
+            return;
+        }
+        var repair = buildings.FirstOrDefault(site => site.Complete && site.Health < MaxStructureHealth(site) * .64f &&
+            ImprovementProblem(nation.Id, site, ImprovementKind.Repair) is null);
+        if (repair is not null)
+        {
+            StartImprovement(nation.Id, repair.Id, ImprovementKind.Repair);
+            OrderConstruction(nation.Id, crew, repair.Id);
         }
     }
 

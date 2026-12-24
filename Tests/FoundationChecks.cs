@@ -62,6 +62,73 @@ internal static class FoundationChecks
         WorldSizes(marketRules);
         RemoteSettlement(marketRules);
         GateTraffic(marketRules);
+        Improvements(marketRules);
+        WorkingLandscape(marketRules);
+    }
+
+    private static void WorkingLandscape(Balance rules)
+    {
+        var world = Simulation.New(rules, 42);
+        Point capital = world.State.Nations[0].Capital;
+        var pastureAt = capital + new Point(12, 1);
+        Check(world.Place(0, BuildingKind.Pasture, pastureAt, out _), "Place a pasture in fertile land");
+        var pasture = world.At(pastureAt)!;
+        pasture.Progress = 1;
+        var herd = world.GatherAt(pastureAt, 0);
+        Check(herd is { Resource: Resource.Food } && herd.Value.Farm == pasture.Id, "Pastures provide a real gathering source");
+        var worker = world.State.Citizens.Values.First(p => p.Nation == 0);
+        Check(world.OrderWorkers(0, [worker.Id], pastureAt, herd) == 1, "Workers can harvest the pasture");
+        bool delivered = false;
+        world.Sound += (cue, _, nation) => delivered |= cue == GameCue.Delivery && nation == 0;
+        for (int i = 0; i < rules.TickRate * 18 && !delivered; i++) world.Advance();
+        Check(delivered, "Pasture food is delivered physically");
+        var officeAt = capital + new Point(14, -10);
+        Check(world.Place(0, BuildingKind.CivicOffice, officeAt, out _), "Place a future ruin");
+        var office = world.At(officeAt)!;
+        office.Progress = 1;
+        office.Health = 0;
+        for (int i = 0; i < rules.TickRate; i++) world.Advance();
+        Check(world.RuinAt(officeAt)?.Id == office.Id, "Destroyed buildings leave an inspectable ruin");
+        Check(world.Rebuild(0, office.Id) is null && world.At(officeAt) is { Complete: false },
+            "Rebuilding a ruin funds fresh construction at its original site");
+        Check(world.Cancel(0, world.At(officeAt)!.Id) && world.RuinAt(officeAt)?.Id == office.Id,
+            "Cancelling restoration puts the historical ruin back");
+        Console.WriteLine("Working landscape: pasture food is hauled and ruins remain recoverable across interrupted restoration.");
+    }
+
+    private static void Improvements(Balance rules)
+    {
+        var world = Simulation.New(rules, 42);
+        var hall = world.State.Buildings.Values.First(b => b.Nation == 0);
+        var crew = world.State.Citizens.Values.Where(p => p.Nation == 0).Select(p => p.Id).ToArray();
+        Check(world.StartImprovement(0, hall.Id, ImprovementKind.Upgrade) is null, "A funded early hall upgrade can start");
+        Check(world.OrderConstruction(0, crew, hall.Id) == 5, "Manual workers can improve a finished hall");
+        for (int i = 0; i < rules.TickRate * 5; i++) world.Advance();
+        Check(hall.Improvement is { Progress: > 0 and < 1 } && hall.Complete, "Occupied halls stay open during improvements");
+        var reload = Simulation.Load(rules, world.Save());
+        for (int i = 0; i < rules.TickRate * 19; i++)
+        {
+            world.Advance();
+            reload.Advance();
+        }
+        Check(hall.Level == 2 && world.Beds(0) == 14 && world.Save() == reload.Save(),
+            "A same-ID hall gains beds and survives a save midway through upgrading");
+        hall.Health -= 170;
+        Check(world.StartImprovement(0, hall.Id, ImprovementKind.Repair) is null && world.OrderConstruction(0, crew, hall.Id) == 5,
+            "A funded repair uses a manual crew");
+        for (int i = 0; i < rules.TickRate * 17; i++) world.Advance();
+        Check(hall.Health >= world.MaxStructureHealth(hall) - .01f && hall.Improvement is null && hall.Level == 2,
+            "Repair restores integrity and retains the original identity and level");
+        Point pavement = hall.Position + new Point(0, 9);
+        Check(world.Place(0, BuildingKind.Road, pavement, out _), "Place the paving migration fixture");
+        var road = world.At(pavement)!;
+        road.Progress = 1;
+        var old = System.Text.Json.Nodes.JsonNode.Parse(world.Save())!;
+        old["Version"] = 9;
+        var restored = Simulation.Load(rules, old.ToJsonString());
+        Check(restored.State.Buildings[road.Id].Level == 3 && restored.RoadBonus(restored.State.Buildings[road.Id]) == .5f,
+            "Existing paving retains its former speed bonus on migration");
+        Console.WriteLine("Improvements: visible work retains occupied sites, upgrades add beds, repairs restore integrity and legacy paving retains speed.");
     }
 
     private static void GateTraffic(Balance rules)

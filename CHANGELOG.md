@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1
+
+- Added five upgrade levels for houses, roads, Town Halls and Civic Offices. Workers can repair damage or rebuild historical ruins. Older paved roads retain their original speed.
+- Replaced scaling construction models with foundations, framing and scaffolding. Road surfaces show their current level.
+- Added seven cosmetic building styles with rotating previews in the nation designer. Architecture persists in presets, saves and individual structures.
+- Added day and night lighting, occupied windows, pastures and staffed windmills, plus constant daylight and reduced motion and effects settings.
+
 ## 0.8.0
 
 - Added solid building footprints, perimeter work positions, shared gate passages and rerouting when access changes.

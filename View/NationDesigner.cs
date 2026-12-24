@@ -16,6 +16,8 @@ internal sealed class NationDesigner
     private readonly ColorPickerButton _color, _accent;
     private readonly TextureRect _preview;
     private readonly Button _use, _save, _saveNew, _remove, _removeFlag;
+    private readonly Button _architecture;
+    private readonly Control _host;
     private readonly Label _notice, _governmentInfo, _traitsHeading;
     private readonly Label _succession;
     private readonly VBoxContainer _effects;
@@ -39,6 +41,7 @@ internal sealed class NationDesigner
         Action<string, IReadOnlyList<NationProfile>, WorldSettings> start, Action back)
     {
         _catalog = catalog;
+        _host = overlay;
         _drafts = catalog.CampaignProfiles(WorldSettings.MaximumNations, seed);
         _textures = new Texture2D[WorldSettings.MaximumNations];
         var panel = Ui.Card(overlay, 0.5f, 0.5f, 0.5f, 0.5f, -645, -365, 645, 365);
@@ -112,6 +115,7 @@ internal sealed class NationDesigner
         _accent = ColorField(palette, "Flag accent", "Secondary colour for the designed flag.");
         _color.ColorChanged += value => { if (!_updating) Edit(Draft with { Color = "#" + value.ToHtml(false) }, true); };
         _accent.ColorChanged += value => { if (!_updating) Edit(Draft with { Accent = "#" + value.ToHtml(false) }, true); };
+        _architecture = Ui.Button(identity, "", ShowArchitecture, "Preview and choose how this nation's buildings look");
 
         var rules = NationText.Section(columns, 412);
         Ui.Text(rules, "Government", 22, Ui.Paper, true);
@@ -259,6 +263,7 @@ internal sealed class NationDesigner
             _seats[i].SetPressedNoSignal(i == _seat);
         }
         _preview.Texture = _textures[_seat];
+        _architecture.Text = $"Architecture · {Art.ThemeName(Draft.Architecture)}";
         _removeFlag.Disabled = Draft.FlagPng is null;
         _style.Disabled = Draft.FlagPng is not null;
         _accent.Disabled = Draft.FlagPng is not null;
@@ -274,6 +279,35 @@ internal sealed class NationDesigner
         Ui.Clear(_effects);
         NationText.EffectList(_effects, policy);
         Ui.Text(_effects, $"Wage tax ceiling  {policy.Government.MaxTax:0%}", 14, Ui.Gold);
+    }
+
+    internal void ShowArchitecture()
+    {
+        var dialog = new ConfirmationDialog { Title = "Architectural theme", OkButtonText = "Use theme",
+            MinSize = new Vector2I(675, 365), Exclusive = true, Name = "ArchitectureDialog" };
+        _host.AddChild(dialog);
+        var content = Ui.Column(dialog, 8);
+        var styles = Enum.GetValues<ArchitectureTheme>();
+        var picker = Picker(content, styles.Select(Art.ThemeName));
+        picker.Name = "ArchitecturePicker";
+        picker.Select(Array.IndexOf(styles, Draft.Architecture));
+        var frame = new SubViewportContainer { Stretch = true, CustomMinimumSize = new Vector2(630, 255),
+            MouseFilter = Control.MouseFilterEnum.Ignore };
+        content.AddChild(frame);
+        var viewport = new SubViewport { Size = new Vector2I(630, 255), OwnWorld3D = true };
+        frame.AddChild(viewport);
+        var preview = new ArchitecturePreview();
+        viewport.AddChild(preview);
+        Ui.Text(content, "Home                              Civic hall                              Watchtower", 14, Ui.Muted);
+        picker.ItemSelected += index => preview.Set(Draft, styles[index], _textures[_seat]);
+        preview.Set(Draft, Draft.Architecture, _textures[_seat]);
+        dialog.Confirmed += () =>
+        {
+            Edit(Draft with { Architecture = styles[picker.Selected] });
+            dialog.QueueFree();
+        };
+        dialog.Canceled += dialog.QueueFree;
+        dialog.PopupCentered();
     }
 
     private void ToggleTrait(NationTrait trait)

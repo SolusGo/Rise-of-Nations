@@ -21,7 +21,8 @@ internal sealed class ConstructionGhost(Node3D parent, Landscape land, Simulatio
         }
         if (!_models.TryGetValue(building, out var model))
         {
-            model = Art.BuildingModel(building, nations.Color(0), nations.Flag(0));
+            model = Art.BuildingModel(building, nations.Color(0), nations.Flag(0),
+                theme: world.State.Nations[0].Profile!.Architecture);
             if (building == BuildingKind.Road)
                 Art.Box(model, new Vector3(1.94f, .1f, Simulation.RoadSpacing), new Vector3(0, .07f, 0), Art.Stone);
             parent.AddChild(model);

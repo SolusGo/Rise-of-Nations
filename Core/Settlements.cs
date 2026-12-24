@@ -103,7 +103,8 @@ public sealed partial class Simulation
         foreach (var anchor in State.Buildings.Values)
         {
             if (!anchor.Complete || anchor.Health <= 0 ||
-                anchor.Kind is not (BuildingKind.Farm or BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Marketplace))
+                anchor.Kind is not (BuildingKind.Farm or BuildingKind.Pasture or BuildingKind.Windmill or BuildingKind.LumberCamp or
+                    BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Marketplace))
                 continue;
             if (Workers(anchor.Id) == 0 && (SourceForBuilding(anchor) is not GatherSource resource ||
                 !manual.Contains((anchor.Nation, resource.Position))))

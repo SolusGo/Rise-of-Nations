@@ -10,19 +10,24 @@ internal sealed class WorldView
     private readonly RoadView _roads;
     private readonly SettlementOverlays _overlays;
     private readonly Dictionary<int, SiteModel> _sites = [];
+    private readonly Dictionary<int, Node3D> _ruins = [];
     private readonly UnitView _units;
     private readonly ConstructionGhost _ghost;
     private readonly SettlementMarkers _settlements;
     private readonly MeshInstance3D _markers = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly MeshInstance3D _shots = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+    private readonly MeshInstance3D _windows = new() { Visible = false, MaterialOverride = Art.VertexPaint(false, true),
+        CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly List<Shot> _effects = [];
     private float _animation;
     private long _seenTick = -1;
     private int _siteCount = -1;
+    private long _lastLights = -1;
     internal Landscape Land { get; }
     internal NationVisuals Nations { get; }
 
-    private sealed record SiteModel(Node3D Root, Node3D Structure, Node3D Stakes, BuildingKind Kind);
+    private sealed record SiteModel(Node3D Root, Node3D Structure, Node3D Stakes, Node3D Foundation, Node3D Frame, Node3D Scaffolding,
+        Node3D Damage, BuildingKind Kind, int Level);
     private readonly record struct Shot(CombatStrike Strike, float Start);
 
     public WorldView(Node3D root, Simulation sim)
@@ -39,6 +44,7 @@ internal sealed class WorldView
         _settlements = new SettlementMarkers(root, Land, sim, Nations);
         root.AddChild(_markers);
         root.AddChild(_shots);
+        root.AddChild(_windows);
         _sim.Strike += strike =>
         {
             _units.Strike(strike);
@@ -48,7 +54,7 @@ internal sealed class WorldView
 
     public void Render(float dt, int speed, bool political, HashSet<int> soldiers, HashSet<int> workers, int person, int site, Point? preview,
         BuildingKind? kind, bool valid, GatherSource? hover, HousingZone? housing = null, IReadOnlyList<Point>? line = null,
-        Point? anchor = null, Point? gap = null)
+        Point? anchor = null, Point? gap = null, bool constantDaylight = false, bool reducedEffects = false)
     {
         if (_seenTick != _sim.Tick || _siteCount != _sim.State.Buildings.Count)
         {
@@ -57,13 +63,20 @@ internal sealed class WorldView
             RenderSites();
         }
         if (speed > 0) _animation += dt;
+        Land.UpdateLight(constantDaylight);
+        RenderWindows();
         _units.Render(dt, speed);
         _overlays.Housing(housing ?? _sim.State.Nations[0].HousingArea);
         Land.ShowBorders(political);
         _settlements.Update();
         _ghost.Show(kind, preview, valid);
         RenderMarkers(soldiers, workers, person, site, preview, kind, valid, hover, line, anchor, gap);
-        RenderEffects();
+        if (reducedEffects)
+        {
+            _effects.Clear();
+            _shots.Hide();
+        }
+        else RenderEffects();
     }
 
     public Vector3 PersonPoint(Citizen citizen) => Land.Ground(_units.At(citizen), 1.16f);
@@ -76,7 +89,7 @@ internal sealed class WorldView
         {
             if (site.Kind == BuildingKind.Road)
                 continue;
-            if (_sites.TryGetValue(site.Id, out var previous) && previous.Kind != site.Kind)
+            if (_sites.TryGetValue(site.Id, out var previous) && (previous.Kind != site.Kind || previous.Level != site.Level))
             {
                 previous.Root.QueueFree();
                 _sites.Remove(site.Id);
@@ -86,11 +99,30 @@ internal sealed class WorldView
                 view = DrawSite(site);
                 _sites.Add(site.Id, view);
             }
-            view.Stakes.Visible = !site.Complete;
-            view.Structure.Visible = site.Complete || site.Progress > 0.12f;
-            view.Structure.Scale = new Vector3(1, Math.Max(0.13f, site.Progress), 1);
+            bool staged = _sim.BuildingFootprint(site.Kind, site.Position) is not null;
+            view.Stakes.Visible = !site.Complete && site.Progress < .2f;
+            view.Foundation.Visible = staged && !site.Complete && site.Progress is >= .12f and < .76f;
+            view.Frame.Visible = staged && !site.Complete && site.Progress is >= .32f and < .76f;
+            view.Scaffolding.Visible = staged && ((!site.Complete && site.Progress is >= .44f and < .97f) || site.Improvement is not null);
+            view.Damage.Visible = staged && site.Complete && site.Health < _sim.MaxStructureHealth(site) * .72f;
+            view.Structure.Visible = site.Complete || site.Progress >= (staged ? .76f : .43f);
             if (site.Kind == BuildingKind.Farm && view.Structure.GetNodeOrNull<Node3D>("Crops") is Node3D crops)
                 crops.Scale = new Vector3(1, Math.Max(.08f, site.CropStock / _sim.Rules.Buildings[site.Kind].Crops), 1);
+            if (site.Kind == BuildingKind.Windmill && view.Structure.GetNodeOrNull<Node3D>("Sails") is Node3D sails)
+                sails.Rotation = new Vector3(0, 0, _sim.Workers(site.Id) > 0 && !ClothFlags.ReducedMotion ? -_sim.Time * .75f : 0);
+            if (site.Kind == BuildingKind.Pasture && view.Structure.GetNodeOrNull<Node3D>("Herd") is Node3D herd)
+            {
+                float animation = ClothFlags.ReducedMotion ? 0 : _sim.Time;
+                int visible = Math.Clamp((int)MathF.Ceiling(site.CropStock / 14), 1, 5);
+                for (int i = 0; i < herd.GetChildCount(); i++)
+                {
+                    var animal = (Node3D)herd.GetChild(i);
+                    float phase = animation * (.11f + i * .03f) + i * 2.39996f + site.Id;
+                    animal.Visible = site.Complete && i < visible;
+                    animal.Position = new Vector3(MathF.Sin(phase) * (2.5f - i * .21f), .08f, MathF.Cos(phase) * 1.8f);
+                    animal.Rotation = new Vector3(0, -phase + i * .19f, 0);
+                }
+            }
             if (site.Kind == BuildingKind.Gate)
             {
                 view.Root.Rotation = _sim.DefenseAxis(site.Nation, site.Position) is Point facing
@@ -104,14 +136,39 @@ internal sealed class WorldView
             _sites[id].Root.QueueFree();
             _sites.Remove(id);
         }
+        RenderRuins();
         _units.RemoveCasualties();
+    }
+
+    private void RenderRuins()
+    {
+        foreach (var ruin in _sim.State.Ruins.Values)
+        {
+            if (ruin.RestoredBy != 0 || _sim.At(ruin.Position) is not null)
+            {
+                if (_ruins.Remove(ruin.Id, out var covered)) covered.QueueFree();
+                continue;
+            }
+            if (_ruins.ContainsKey(ruin.Id)) continue;
+            float size = Math.Min(3.3f, _sim.Rules.Buildings[ruin.Kind].Radius);
+            var rubble = new Node3D { Position = Land.Ground(ruin.Position, .05f) };
+            for (int i = 0; i < 6; i++)
+            {
+                var point = Point.Polar(i * 2.3999f, (.22f + i * .10f) * size);
+                Art.Box(rubble, new Vector3(size * .37f, .23f + (i % 3) * .20f, size * .28f),
+                    new Vector3(point.X, .19f, point.Y), (i % 2 == 0 ? Art.Stone : Art.Wood).Darkened(.26f), i * .46f);
+            }
+            _root.AddChild(rubble);
+            _ruins.Add(ruin.Id, rubble);
+        }
     }
 
     private SiteModel DrawSite(Building site)
     {
         var root = new Node3D { Position = Land.Ground(site.Position, 0.07f) };
         _root.AddChild(root);
-        var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation));
+        var architecture = site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture;
+        var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation), site.Level, architecture);
         var stakes = new Node3D();
         root.AddChild(structure);
         root.AddChild(stakes);
@@ -121,7 +178,37 @@ internal sealed class WorldView
             var p = Point.Polar((i + 0.5f) * MathF.PI / 2, rule.Radius * 0.83f);
             Art.Box(stakes, new Vector3(0.19f, 0.83f, 0.19f), new Vector3(p.X, 0.39f, p.Y), Art.Wood);
         }
-        return new SiteModel(root, structure, stakes, site.Kind);
+        var foundation = new Node3D { Visible = false };
+        var frame = new Node3D { Visible = false };
+        var scaffold = new Node3D { Visible = false };
+        var damage = new Node3D { Visible = false };
+        root.AddChild(foundation);
+        root.AddChild(frame);
+        root.AddChild(scaffold);
+        root.AddChild(damage);
+        if (_sim.BuildingFootprint(site.Kind, site.Position) is Footprint footprint)
+        {
+            var extent = footprint.HalfExtents * .92f;
+            float height = site.Kind is BuildingKind.Watchtower or BuildingKind.TownHall ? 3.9f : 2.65f;
+            Art.Box(foundation, new Vector3(extent.X * 2, .31f, extent.Y * 2), new Vector3(0, .12f, 0), Art.Stone);
+            for (int x = -1; x <= 1; x += 2)
+            for (int z = -1; z <= 1; z += 2)
+            {
+                Art.Box(frame, new Vector3(.18f, height, .18f), new Vector3(x * extent.X * .85f, height * .5f, z * extent.Y * .86f), Art.Wood);
+                Art.Box(scaffold, new Vector3(.10f, height + .2f, .11f), new Vector3(x * (extent.X + .35f), height * .52f, z * (extent.Y + .25f)),
+                    Art.Wood.Lightened(.31f));
+            }
+            for (int z = -1; z <= 1; z += 2)
+            {
+                Art.Box(frame, new Vector3(extent.X * 1.85f, .19f, .16f), new Vector3(0, height * .87f, z * extent.Y * .86f), Art.Wood);
+                Art.Box(scaffold, new Vector3(extent.X * 2 + .74f, .11f, .53f),
+                    new Vector3(0, height * .61f, z * (extent.Y + .23f)), Art.Wood.Lightened(.22f));
+            }
+            for (int i = 0; i < 3; i++)
+                Art.Box(damage, new Vector3(.38f + i * .14f, .17f, .35f),
+                    new Vector3((i - 1) * .66f, .14f, extent.Y + .21f), Art.Stone.Darkened(.28f), i * .43f);
+        }
+        return new SiteModel(root, structure, stakes, foundation, frame, scaffold, damage, site.Kind, site.Level);
     }
 
     private void RenderMarkers(HashSet<int> selected, HashSet<int> workers, int person, int site, Point? preview,
@@ -167,6 +254,8 @@ internal sealed class WorldView
             var rule = _sim.Rules.Buildings[type];
             if (rule.Range > 0)
                 Ring(mesh, at, rule.Range, .1f, new Color("#e3bd76"), 64);
+            if (rule.ProcessingRange > 0)
+                Ring(mesh, at, rule.ProcessingRange, .1f, Ui.Gold, 64);
             if (rule.DropOff is not null)
                 Ring(mesh, at, 9, .1f, new Color("#9bdaba"), 44);
         }
@@ -195,6 +284,38 @@ internal sealed class WorldView
         for (int i = 0; i < sides; i++)
             Land.Ribbon(mesh, p + Point.Polar(MathF.Tau * i / sides, radius),
                 p + Point.Polar(MathF.Tau * (i + 1) / sides, radius), width, 0.52f, color);
+    }
+
+    private void RenderWindows()
+    {
+        _windows.Visible = Land.Night;
+        long second = _sim.Tick / _sim.Rules.TickRate;
+        if (!_windows.Visible || _lastLights == second) return;
+        _lastLights = second;
+        var windows = new SurfaceTool();
+        windows.Begin(Mesh.PrimitiveType.Triangles);
+        foreach (var site in _sim.State.Buildings.Values)
+        {
+            if (!site.Complete || site.Health <= 0 ||
+                (_sim.Residents(site.Id) == 0 && _sim.Workers(site.Id) == 0) ||
+                _sim.BuildingFootprint(site.Kind, site.Position) is not Footprint plan) continue;
+            float width = plan.HalfExtents.X;
+            float depth = site.Kind == BuildingKind.TownHall ? 2.66f : plan.HalfExtents.Y - .13f;
+            float height = site.Kind is BuildingKind.TownHall or BuildingKind.Watchtower ? 2.84f : 1.31f;
+            if (site.Kind == BuildingKind.Watchtower) height = 5.55f;
+            foreach (int side in new[] { -1, 1 })
+            {
+                var at = new Vector3(site.Position.X + side * width * .52f, Land.Terrain.Height(site.Position) + height, site.Position.Y + depth);
+                var a = at - new Vector3(.19f, .23f, 0);
+                var b = at + new Vector3(.19f, -.23f, 0);
+                var c = at + new Vector3(.19f, .23f, 0);
+                var d = at + new Vector3(-.19f, .23f, 0);
+                var glow = new Color("#ffd696");
+                Art.Triangle(windows, a, b, c, glow);
+                Art.Triangle(windows, a, c, d, glow);
+            }
+        }
+        _windows.Mesh = windows.Commit();
     }
 
     private void RenderEffects()

@@ -13,7 +13,7 @@ public sealed partial class Simulation
         }
         if (c.WorkOrder == WorkerOrder.Build)
         {
-            if (State.Buildings.TryGetValue(c.Workplace, out var site) && !site.Complete && site.Health > 0)
+            if (State.Buildings.TryGetValue(c.Workplace, out var site) && NeedsConstruction(site) && site.Health > 0)
                 BuildAt(c, site, dt);
             else
                 Release(c);
@@ -113,6 +113,11 @@ public sealed partial class Simulation
         }
         var rule = Rules.Buildings[site.Kind];
         float speed = Policy(worker.Nation).Factor(NationEffect.Construction) * LocalFactor(site, NationEffect.Construction);
+        if (site.Improvement is BuildingImprovement improvement)
+        {
+            WorkOnImprovement(worker, site, improvement, dt * speed / rule.Builders);
+            return;
+        }
         site.Progress = Math.Min(1, site.Progress + dt * speed / (rule.Seconds * rule.Builders));
         if (!site.Complete)
             return;
@@ -184,6 +189,7 @@ public sealed partial class Simulation
         foreach (var nation in State.Nations)
         {
             var policy = Policy(nation.Id);
+            MaintainStructures(nation);
             var population = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0).ToArray();
             float congestion = Math.Max(0, population.Length - Beds(nation.Id)) / (float)Math.Max(1, Beds(nation.Id));
             float availableFood = population.Length == 0 ? 1 : Math.Clamp(nation.Amount(Resource.Food) /

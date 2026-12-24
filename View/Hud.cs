@@ -31,6 +31,7 @@ internal sealed class Hud
     private readonly TextureRect _inspectedFlag;
     private readonly NationVisuals _visuals;
     private Label? _summary;
+    private Button? _upgrade, _repair;
     private string _selection = "";
     public Control Root { get; }
 
@@ -116,7 +117,7 @@ internal sealed class Hud
         int index = 0;
         foreach (var kind in Enum.GetValues<BuildingKind>())
         {
-            if (index++ == 8)
+            if (index++ == 9)
                 row = Ui.Row(catalogBody, 5);
             var rule = game.Sim.Rules.Buildings[kind];
             float time = rule.Seconds / game.Sim.Policy(0).Factor(NationEffect.Construction);
@@ -288,7 +289,7 @@ internal sealed class Hud
             var details = new List<string> { status };
             if (_game.PlacementPoint is Point p)
             {
-                if (kind == BuildingKind.Farm) details.Add($"Fertility {sim.Terrain.Fertility(p):P0} · requires 31%");
+                if (kind is BuildingKind.Farm or BuildingKind.Pasture) details.Add($"Fertility {sim.Terrain.Fertility(p):P0} · requires 31%");
                 if (kind == BuildingKind.Road && sim.RoadSnap(0, p) is not null) details.Add("Snaps to an entrance");
                 if (rule.DropOff is Resource drop) details.Add($"{drop} drop-off · 9 m preference in depot choice");
                 if (rule.Range > 0) details.Add($"Defence range {rule.Range:0.#} m");
@@ -314,13 +315,15 @@ internal sealed class Hud
     private void RefreshQueue()
     {
         var sim = _game.Sim;
-        var sites = sim.State.Buildings.Values.Where(b => b.Nation == 0 && !b.Complete)
+        var sites = sim.State.Buildings.Values.Where(b => b.Nation == 0 && Simulation.NeedsConstruction(b))
             .OrderByDescending(b => b.Priority).ThenBy(b => b.Id).ToArray();
         var queued = new List<(int Site, string Label)>();
         var grouped = new HashSet<int>();
         foreach (var site in sites)
         {
-            if (!Simulation.IsRouteSegment(site.Kind))
+            if (site.Improvement is BuildingImprovement work)
+                queued.Add((site.Id, $"{work.Kind} {sim.Rules.Buildings[site.Kind].Name} · {work.Progress:P0}"));
+            else if (!Simulation.IsRouteSegment(site.Kind))
                 queued.Add((site.Id, $"{sim.Rules.Buildings[site.Kind].Name} #{site.Id}   {site.Progress:P0}" +
                     (site.Priority > 0 ? "   ↑" : "")));
             else if (!grouped.Contains(site.Id))
@@ -352,7 +355,7 @@ internal sealed class Hud
         sim.State.Citizens.TryGetValue(_game.Person, out var person);
         sim.State.Buildings.TryGetValue(_game.Site, out var site);
         string military = string.Join(",", _game.Soldiers.Order());
-        string key = $"{person?.Id}/{site?.Id}/{site?.Kind}/{site?.Complete}/{site?.GateClosed}/{site?.Priority}/{sim.State.Nations[0].ConstructionAutomation}/{military}";
+        string key = $"{person?.Id}/{site?.Id}/{site?.Kind}/{site?.Complete}/{site?.Level}/{site?.Improvement?.Kind}/{site?.GateClosed}/{site?.Priority}/{sim.State.Nations[0].ConstructionAutomation}/{military}";
         _inspector.Visible = person is not null || site is not null || _game.Soldiers.Count > 0 || _game.Workers.Count > 0;
         if (!_inspector.Visible)
             return;
@@ -366,6 +369,7 @@ internal sealed class Hud
                 child.QueueFree();
             }
             _recruit.Clear();
+            _upgrade = _repair = null;
             _summary = Ui.Text(_details, "", 14);
             _summary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             if (site is { Nation: 0, Complete: false })
@@ -386,6 +390,18 @@ internal sealed class Hud
             }
             if (site is { Nation: 0, Complete: true, Kind: BuildingKind.Gate })
                 Ui.Button(_details, site.GateClosed ? "Allow allies through" : "Lock gate", () => sim.ToggleGate(0, site.Id));
+            if (site is { Nation: 0, Complete: true })
+            {
+                if (site.Improvement is not null)
+                    Ui.Button(_details, "Cancel work", () => sim.Cancel(0, site.Id));
+                else
+                {
+                    var row = Ui.Row(_details, 5);
+                    if (sim.LevelOf(site, 1) is not null)
+                        _upgrade = Ui.Button(row, "Upgrade", () => _game.ImproveBuilding(site, ImprovementKind.Upgrade));
+                    _repair = Ui.Button(row, "Repair", () => _game.ImproveBuilding(site, ImprovementKind.Repair));
+                }
+            }
         }
         if (_summary is null)
             return;
@@ -420,9 +436,15 @@ internal sealed class Hud
                     "Assign a crew anywhere along the route. They'll continue to connected segments.";
             }
             if (site is { Complete: true, Kind: BuildingKind.Farm }) work = $"Crops ready  {site.CropStock:0} / {rule.Crops:0}";
+            if (site is { Complete: true, Kind: BuildingKind.Pasture }) work = $"Food ready  {site.CropStock:0} / {rule.Crops:0}";
             if (site is { Complete: true, Kind: BuildingKind.Gate }) work = site.GateClosed ? "Locked to all units" : "Opens for allied units";
             if (site is { Nation: 0, Complete: true, Kind: BuildingKind.Barracks } && sim.Workers(site.Id) == 0)
                 work += "\nRelease a worker with X to make them available as a trainer.";
+            if (sim.LevelOf(site) is LevelRule grade)
+                work += $"\nLevel {site.Level} · {grade.Name}" + (site.Kind == BuildingKind.Road ? $" · {grade.RoadBonus:P0} faster on foot" : "") +
+                    (grade.Maintenance > 0 ? $"\nDaily upkeep {grade.Maintenance:0.##} gold" : "");
+            if (site.Improvement is BuildingImprovement project)
+                work += $"\n{project.Kind} {project.Progress:P0} · Right-click to assign a crew";
             _summary.Text = $"{sim.State.Nations[site.Nation].Name} · {site.Health:0} integrity\n\n{rule.Description}\n\n{work}" +
                 (sim.SettlementOf(site) is Settlement town ? $"\nSettlement  {town.Name}" : "") +
                 (rule.Housing > 0 ? $"\nResidents {sim.Residents(site.Id)} / {sim.Capacity(site)}" : "") +
@@ -432,6 +454,8 @@ internal sealed class Hud
             foreach (var (unit, button) in _recruit)
                 button.Disabled = site.Queue.Count >= 6 || sim.Workers(site.Id) == 0 ||
                     !sim.State.Nations[0].CanAfford(sim.Rules.Units[unit].Cost);
+            RefreshProject(_upgrade, sim, site, ImprovementKind.Upgrade);
+            RefreshProject(_repair, sim, site, ImprovementKind.Repair);
         }
         else if (_game.Workers.Count > 0 && _game.Soldiers.Count == 0)
         {
@@ -446,6 +470,18 @@ internal sealed class Hud
                 .Select(g => $"{Simulation.UnitName(g.Key!.Value)}  ×{g.Count()}")) +
                 $"\n\nRight-click to move.\nFormation  {_game.Formation}";
         }
+    }
+
+    private static void RefreshProject(Button? button, Simulation game, Building site, ImprovementKind kind)
+    {
+        if (button is null) return;
+        string? issue = game.ImprovementProblem(0, site, kind);
+        button.Disabled = issue is not null;
+        var cost = game.ProjectCost(site, kind);
+        string funding = cost.Count > 0 ? Ui.Cost(cost) : "";
+        button.TooltipText = string.Join("\n", new[] { issue, funding }.Where(value => !string.IsNullOrEmpty(value)));
+        if (kind == ImprovementKind.Upgrade && game.LevelOf(site, 1) is LevelRule next)
+            button.Text = $"Upgrade to {next.Name}";
     }
 
     private static string ActivityText(Activity activity) => activity switch

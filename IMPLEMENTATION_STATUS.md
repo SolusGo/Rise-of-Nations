@@ -11,6 +11,10 @@ The first profiling runs used an Intel Core i7-12700KF. These measurements preda
 | Standard, seed 2412, 3 AI nations, 100 days | 11,200 ticks in 18.64 s. 15 to 47 residents. One AI staffed a barracks and fielded 11 units. Five raids were recorded. Sampled median 0.473 ms, p95 14.600 ms. Checkpoints in `.tools/m1-standard-checkpoints`. |
 | Huge, seed 2412, 20 AI nations, 15 days | 1,680 ticks in 11.91 s. 100 to 218 residents. Daily save/reload comparison matched. Sampled median 2.921 ms, p95 12.680 ms. Checkpoint in `.tools/m1-huge-checkpoints`. |
 | Huge with schema 9 settlements, seed 2412, 20 AI nations, 15 days | 1,680 ticks in 13.47 s. 100 to 218 residents. All daily reload comparisons matched. Median 2.506 ms, p95 9.581 ms across 336 samples. |
+| Standard with settlements, seeds 2412 and 58, 100 days each | 11,200 ticks per run. Final populations 52 and 62. Eight and twelve enlistments, five and three raids. Sampled p95 15.556 ms and 12.445 ms. |
+| Synthetic Huge, seed 2412, 20 AI nations starting at 5,000 residents, 2 days | 224 ticks in 13.31 s. Median 48.139 ms, p95 137.196 ms across 44 samples. The simulation exceeds the 4× tick budget at this scale. |
+
+The 0.8.1 checkpoint uses schema 10. Standalone checks passed for upgrading an occupied hall across a reload, paid repairs, legacy paving, pasture deliveries and interrupted ruin restoration. Godot graphical smoke passed with the audio mixer and a custom architecture preset. The staged seven-style and night renders were inspected at 1440×900.
 
 | Item | Dependencies | State and evidence | Next concrete change |
 | --- | --- | --- | --- |
@@ -21,9 +25,9 @@ The first profiling runs used an Intel Core i7-12700KF. These measurements preda
 | M1.5 Runner | M1.4 | Playable headless tool. One 100-day standard run and one 15-day Huge run with daily reload comparison measured. | Run the remaining long seeds, complete scale fixtures and record refreshed metrics after the settlement slice. |
 | M2.1 Settlements | M1 | Partial. Persistent capitals, commute-driven hamlets, catchments, renaming, promotion and abandonment. Seed 42 mine fixture passes. | Implement merging, splitting, town-tier service development and route-aware natural districts. |
 | M2.2 Local government | M2.1 | Partial. Governors, specialisation, local priority trade-offs, Meeting House and Civic Office, loyalty breakdown and directory. Builds and smoke pass. | Exercise governor replacement and specialisation shifts in fixtures. Local market activity and occupation factors depend on M4 and M5. |
-| M2.3 Upgrades | M2.1 | Static building appearances with scaled construction. | Add repair, upgrade levels and construction stages. |
-| M2.4 Architecture | M2.3 | Designer persists flags and colours. | Add cosmetic themes to presets and art generation. |
-| M2.5 Working landscape | M2.3, M4.1 | Real unit movement, harvest, carry and combat animation exist. | Tie lights, working scenery and traffic to authoritative activity. |
+| M2.3 Upgrades | M2.1 | Partial. Five grades for housing, roads and civic buildings, paid upgrades and repairs, visible stages, and rebuildable ruins. Tests cover occupation during an upgrade, reload, repair and preserved paving. | Connect later levels to M7/M8, verify all grade renders, and expose salvage. |
+| M2.4 Architecture | M2.3 | Playable. Seven persisted styles and rotating designer previews. Generated factions carry styles and buildings retain their recorded architecture. | Strengthen recognisable silhouettes at wide camera zoom and extend styles to ports and industry once available. |
+| M2.5 Working landscape | M2.3, M4.1 | Partial. Simulation-driven day/night, occupied windows, accessibility options, moving livestock and staffed mills. | Add chimney effects, commercial traffic, service animations and recovering battlefield effects. |
 | M3.1 Visibility | M1.4, M2.1 | World and rival positions are currently visible. | Persist explored ground, compute line of sight and filter all information surfaces. |
 | M3.2 Companies | M1.1, M3.1 | Four military units and basic formations and orders. | Add companies, service, officers, explicit orders and siege outcomes. |
 | M3.3 Military AI | M3.1, M3.2 | Fixed force cap and periodic raids. | Use observed threats, viable budgets and doctrine-driven campaigns. |

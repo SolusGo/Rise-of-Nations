@@ -48,8 +48,8 @@
     "ExaminedOfficers": {"Name":"Examined Officers","Effects":{"Training":0.18,"Upkeep":0.12}}
   },
   "Defaults": [
-    {"Name":"Aurelia","Motto":"From the soil, a crown.","Color":"#E9BA62","Accent":"#253342","Government":"Monarchy","Traits":["Artisans","Agrarian"],"FlagStyle":"Sunburst"},
-    {"Name":"Verdant League","Motto":"Many ports, one tide.","Color":"#50B7A0","Accent":"#203C42","Government":"MerchantRepublic","Traits":["TradeNetwork","Granaries"],"FlagStyle":"Chevron"},
-    {"Name":"Crimson March","Motto":"Hold the line.","Color":"#DD706B","Accent":"#382F42","Government":"Directorate","Traits":["ProfessionalArmy","Wardens"],"FlagStyle":"Cross"}
+    {"Name":"Aurelia","Motto":"From the soil, a crown.","Color":"#E9BA62","Accent":"#253342","Government":"Monarchy","Traits":["Artisans","Agrarian"],"FlagStyle":"Sunburst","Architecture":"Imperial"},
+    {"Name":"Verdant League","Motto":"Many ports, one tide.","Color":"#50B7A0","Accent":"#203C42","Government":"MerchantRepublic","Traits":["TradeNetwork","Granaries"],"FlagStyle":"Chevron","Architecture":"Mercantile"},
+    {"Name":"Crimson March","Motto":"Hold the line.","Color":"#DD706B","Accent":"#382F42","Government":"Directorate","Traits":["ProfessionalArmy","Wardens"],"FlagStyle":"Cross","Architecture":"Nordic"}
   ]
 }

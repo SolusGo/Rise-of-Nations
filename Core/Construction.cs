@@ -27,7 +27,7 @@ public sealed partial class Simulation
             .MinBy(b => b.Position.DistanceTo(p));
         if (foothold is null)
             return "Build closer to a completed settlement";
-        if (kind == BuildingKind.Farm && Terrain.Fertility(p) < 0.31f)
+        if (kind is BuildingKind.Farm or BuildingKind.Pasture && Terrain.Fertility(p) < 0.31f)
             return "Farms require fertile ground";
         if (rule.Deposit is DepositKind deposit && !Terrain.NearDeposit(p, deposit))
             return $"Build near a {deposit.ToString().ToLowerInvariant()} deposit";
@@ -76,8 +76,18 @@ public sealed partial class Simulation
 
     public bool Cancel(int nation, int id)
     {
-        if (!State.Buildings.TryGetValue(id, out var site) || site.Nation != nation || site.Complete)
+        if (!State.Buildings.TryGetValue(id, out var site) || site.Nation != nation || !NeedsConstruction(site))
             return false;
+        if (site.Improvement is BuildingImprovement project)
+        {
+            foreach (var (resource, cost) in project.Cost)
+                State.Nations[nation].Refund(resource, cost * (1 - project.Progress), Storage(nation, resource));
+            site.Improvement = null;
+            foreach (var worker in State.Citizens.Values.Where(p => p.Workplace == site.Id && p.WorkOrder == WorkerOrder.Build))
+                Release(worker);
+            RefreshAssignments();
+            return true;
+        }
         foreach (var (resource, cost) in Rules.Buildings[site.Kind].Cost)
             State.Nations[nation].Refund(resource, cost * (1 - site.Progress), Storage(nation, resource));
         site.Health = 0;
@@ -131,7 +141,7 @@ public sealed partial class Simulation
             BuildingKind.Quarry => "Quarrier", BuildingKind.IronMine => "Miner",
             BuildingKind.Marketplace => "Merchant", BuildingKind.Barracks => "Trainer",
             BuildingKind.Watchtower => "Sentinel", BuildingKind.MeetingHouse => "Attendant",
-            BuildingKind.CivicOffice => "Clerk", _ => "Laborer"
+            BuildingKind.CivicOffice => "Clerk", BuildingKind.Pasture => "Herder", BuildingKind.Windmill => "Miller", _ => "Laborer"
         };
     }
 
@@ -140,7 +150,8 @@ public sealed partial class Simulation
         var building = new Building
         {
             Id = State.NextId++, Nation = nation, Kind = kind, Position = p, Progress = progress,
-            Health = Rules.Buildings[kind].Health, CropStock = Rules.Buildings[kind].Crops * progress
+            Health = Rules.Buildings[kind].Health, CropStock = Rules.Buildings[kind].Crops * progress,
+            Architecture = State.Nations[nation].Profile!.Architecture
         };
         State.Buildings.Add(building.Id, building);
         _sites.Add(p, building);
@@ -173,7 +184,7 @@ public sealed partial class Simulation
             var homes = sites.Where(b => b.Complete && Capacity(b) > 0).ToArray();
             var jobs = sites.Where(b => b.Complete
                 ? Workers(b.Id) < Rules.Buildings[b.Kind].Jobs &&
-                    (nation.Computer || b.Kind is not (BuildingKind.Farm or BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine))
+                    (nation.Computer || b.Kind is not (BuildingKind.Farm or BuildingKind.Pasture or BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine))
                 : CanAutoStaff(b) && Workers(b.Id) < Rules.Buildings[b.Kind].Builders)
                 .OrderByDescending(b => b.Priority).ThenBy(b => b.Complete).ThenBy(b => b.Id).ToList();
 

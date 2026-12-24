@@ -36,6 +36,7 @@ public sealed partial class Simulation
             BuildingKind.Barracks => 2.35f, BuildingKind.Watchtower => 1.38f,
             BuildingKind.Farmhouse => 2.23f, BuildingKind.Wall or BuildingKind.Gate => 1.39f,
             BuildingKind.MeetingHouse or BuildingKind.CivicOffice => 2.20f,
+            BuildingKind.Windmill => 2.19f, BuildingKind.Pasture => 2.75f,
             _ => 0
         };
 
@@ -135,7 +136,7 @@ public sealed partial class Simulation
             return false;
         foreach (var next in RoadRoute(finished))
         {
-            if (next.Complete || Workers(next.Id) >= Rules.Buildings[next.Kind].Builders)
+            if (!NeedsConstruction(next) || Workers(next.Id) >= Rules.Buildings[next.Kind].Builders)
                 continue;
             if (SendBuilder(worker, next))
                 return true;

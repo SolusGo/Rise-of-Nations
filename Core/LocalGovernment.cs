@@ -101,7 +101,7 @@ public sealed partial class Simulation
         {
             var type = site.Kind switch
             {
-                BuildingKind.Farm or BuildingKind.Farmhouse => SettlementSpeciality.Agriculture,
+                BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.Pasture or BuildingKind.Windmill => SettlementSpeciality.Agriculture,
                 BuildingKind.Quarry or BuildingKind.IronMine => SettlementSpeciality.Mining,
                 BuildingKind.Marketplace or BuildingKind.Warehouse => SettlementSpeciality.Trade,
                 BuildingKind.Barracks or BuildingKind.Watchtower => SettlementSpeciality.Military,

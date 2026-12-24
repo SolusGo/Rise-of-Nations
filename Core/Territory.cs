@@ -19,7 +19,8 @@ public sealed class Territory(Simulation simulation)
 
         foreach (var building in simulation.State.Buildings.Values)
             if (building.Complete && building.Health > 0)
-                Add(building.Nation, building.Position, simulation.Rules.Buildings[building.Kind].Influence, 0.91f);
+                Add(building.Nation, building.Position, simulation.Rules.Buildings[building.Kind].Influence,
+                    building.Kind is BuildingKind.TownHall or BuildingKind.CivicOffice ? .91f + (building.Level - 1) * .045f : .91f);
 
         foreach (var citizen in simulation.State.Citizens.Values)
             if (citizen.Health > 0)

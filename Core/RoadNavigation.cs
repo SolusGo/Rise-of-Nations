@@ -77,7 +77,7 @@ public sealed partial class Navigation
                     scores.TryGetValue(next, out float known) && lowerBound >= known ||
                     (!pavedLink || blocked is not null) && !Clear(point, at, blocked))
                     return;
-                float cost = pavedLink ? lowerBound : walked + roads.SegmentCost(point, at);
+                float cost = walked + roads.SegmentCost(point, at);
                 if (cost + remaining >= threshold || scores.TryGetValue(next, out known) && cost >= known)
                     return;
                 scores[next] = cost;

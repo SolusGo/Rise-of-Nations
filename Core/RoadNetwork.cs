@@ -6,8 +6,9 @@ internal sealed class RoadNetwork
 {
     public const float Width = 1.94f;
     private readonly SpatialIndex<int> _nodes = new(8);
-    private readonly SpatialIndex<(Point A, Point B)> _paving = new(8);
+    private readonly SpatialIndex<(Point A, Point B, float Speed)> _paving = new(8);
     private readonly List<Point> _points = [];
+    private readonly List<float> _speeds = [];
     private readonly List<List<int>> _links = [];
     private readonly float _worldBound;
     public float Speed { get; }
@@ -15,13 +16,13 @@ internal sealed class RoadNetwork
 
     public RoadNetwork(Simulation world)
     {
-        Speed = Math.Max(1, 1 + world.Rules.Buildings[BuildingKind.Road].SpeedBonus);
         _worldBound = world.Terrain.Half * 4;
         var roads = world.State.Buildings.Values.Where(site => site is { Kind: BuildingKind.Road, Complete: true, Health: > 0 })
-            .ToDictionary(site => site.Id, site => Add(site.Position));
+            .ToDictionary(site => site.Id, site => Add(site.Position, 1 + world.RoadBonus(site)));
+        Speed = _speeds.DefaultIfEmpty(1).Max();
         foreach (var (id, node) in roads)
         {
-            LinkSurface(_points[node], _points[node]);
+            LinkSurface(_points[node], _points[node], _speeds[node]);
             foreach (var neighbor in world.RoadNeighbors(world.State.Buildings[id]))
                 if (neighbor.Id > id && roads.TryGetValue(neighbor.Id, out int next) &&
                     world.Navigation.Clear(_points[node], _points[next]))
@@ -31,7 +32,7 @@ internal sealed class RoadNetwork
             return;
         foreach (var entrance in world.EntranceLinks())
             if (entrance.Building.Complete && roads.TryGetValue(entrance.Road.Id, out int near))
-                Link(near, Add(entrance.Door));
+                Link(near, Add(entrance.Door, _speeds[near]));
     }
 
     public Point Position(int node) => _points[node];
@@ -50,16 +51,17 @@ internal sealed class RoadNetwork
     {
         if (Count == 0 || Speed <= 1)
             return 1;
-        foreach (var (a, b) in _paving.Around(point, 4.3f))
+        float best = 1;
+        foreach (var (a, b, speed) in _paving.Around(point, 4.3f))
         {
             Point line = b - a;
             Point offset = point - a;
             float lengthSquared = line.LengthSquared;
             float t = lengthSquared <= 0.0001f ? 0 : Math.Clamp((offset.X * line.X + offset.Y * line.Y) / lengthSquared, 0, 1);
             if ((offset - line * t).LengthSquared <= Width * Width * 0.25f)
-                return Speed;
+                best = Math.Max(best, speed);
         }
-        return 1;
+        return best;
     }
 
     public float SegmentCost(Point a, Point b)
@@ -83,10 +85,11 @@ internal sealed class RoadNetwork
         return total;
     }
 
-    private int Add(Point point)
+    private int Add(Point point, float speed)
     {
         int index = _points.Count;
         _points.Add(point);
+        _speeds.Add(speed);
         _links.Add([]);
         _nodes.Add(point, index);
         return index;
@@ -96,8 +99,8 @@ internal sealed class RoadNetwork
     {
         _links[left].Add(right);
         _links[right].Add(left);
-        LinkSurface(_points[left], _points[right]);
+        LinkSurface(_points[left], _points[right], Math.Min(_speeds[left], _speeds[right]));
     }
 
-    private void LinkSurface(Point a, Point b) => _paving.Add(Point.Lerp(a, b, 0.5f), (a, b));
+    private void LinkSurface(Point a, Point b, float speed) => _paving.Add(Point.Lerp(a, b, 0.5f), (a, b, speed));
 }

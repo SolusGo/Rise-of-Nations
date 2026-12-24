@@ -13,6 +13,7 @@ The Godot-independent **Core/** sources own campaign state and rules. Each call 
 | Footprints and Movement | Continuous building collision, perimeter service positions, local separation and bounded in-flight replanning |
 | Housing | Designated housing zones, food-supported births, crowding, maturity and resident departures |
 | Settlements and LocalGovernment | Stable capitals and hamlets, residential catchments, governor priorities, local loyalty and recorded transitions |
+| BuildingImprovements and Ruins | Paid repairs, identity-preserving upgrades, maintenance, road grades and recoverable ruin records |
 | CampaignHistory | Shared calendar and structured simulation events for stable entities |
 | CampaignSaves | Slot metadata, integrity, legacy reads, atomic replacement and previous-copy recovery |
 | Fortifications | Adjacent wall and tower links, a spatial barrier index and friendly gate access |
@@ -38,7 +39,7 @@ The map uses one stockpile per nation. Non-gold materials share a per-resource c
 
 ## Persistence and tests
 
-Versioned JSON stores the seed, clock, nation profiles and accounts, offices, ordered entity IDs, construction and training progress, and citizen paths and orders. Version 7 invalidates pre-footprint paths, version 8 persists world settings, and version 9 establishes settlement identities when upgrading an old campaign. Earlier transitions preserve manual orders, paving, housing, imported flags and government rules. The preset library combines built-in profiles with editable custom profiles. The campaign library wraps a fixed-tick world snapshot in integrity-checked metadata and completes a temporary write before replacing the slot. A prior valid copy remains available for recovery.
+Versioned JSON stores the seed, clock, nation profiles and accounts, offices, ordered entity IDs, construction and training progress, and citizen paths and orders. Version 7 invalidates pre-footprint paths, version 8 persists world settings, version 9 establishes settlement identities, and version 10 preserves existing cobblestone speed while adding building grades and architecture. Earlier transitions preserve manual orders, housing, imported flags and government rules. The preset library combines built-in profiles with editable custom profiles. The campaign library wraps a fixed-tick world snapshot in integrity-checked metadata and completes a temporary write before replacing the slot. A prior valid copy remains available for recovery.
 
 The standalone .NET test runner links the core sources and runs without Godot. The project also has a Godot headless smoke entry point for checking the application layer and a graphical render check for inspecting the actual 3D frame.
 
