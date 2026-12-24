@@ -22,6 +22,8 @@ The 0.9 series uses scenario flags for experimental reconnaissance, local invent
 
 Checkpoint `1d21235` is on `main`. The full standalone suite and Windows Godot smoke passed. The historical atlas and research panels were inspected in graphical captures. The fleet fixtures include a saved voyage and conserved cargo. Schema 19 work extends this checkpoint with industry, rail freight, spectator controls, campaign results and historical statistics. The 0.10 standalone suite passed physical kiln-to-foundry delivery, production, pollution, schema 17 resource expansion, two trains sharing a block, freight retention during reload, paid track repair, observer isolation, federation ratification, and Endurance continuation. A graphical rail and industrial town fixture was reviewed at 1440×900.
 
+Version 0.10.6 expands national government selection to 36 types. Regression checks cover generated profiles, exclusive traits, scheduled succession for all 24 additions, and deterministic continuation across saves. The Windows smoke applies government filters and starts a campaign from a saved Pirate Republic preset with both exclusive traits.
+
 | Item | Dependencies | State and evidence | Next concrete change |
 | --- | --- | --- | --- |
 | M1.1 Navigation | Existing road and gate systems | Partial. Solid footprints, service slots, bounded stale-route replans, shared gate waypoints and post-gate reforming. The depot, opposing traffic, gate-lock hauling and formation fixtures pass. | Expand formation routing to narrow streets and multiple successive crossings. Add occupied work-slot and under-fire fixtures. |

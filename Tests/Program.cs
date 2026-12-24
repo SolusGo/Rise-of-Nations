@@ -244,6 +244,47 @@ electoral.State.Tick = (long)(firstTerm.NextDay * rules.TickRate * rules.Seconds
 electoral.ReviewLeadership();
 Require(electoral.State.Nations[0].Leader is { Sequence: 2 } elected && elected.Citizen != firstTerm.Citizen &&
     elected.NextDay > firstTerm.NextDay, "Scheduled election seats a successor");
+
+var newProfiles = rules.Nations.Traits.Where(entry => entry.Value.ExclusiveTo.HasValue)
+    .GroupBy(entry => entry.Value.ExclusiveTo!.Value).Select(group =>
+    {
+        var traits = group.Select(entry => entry.Key).ToArray();
+        Require(traits.Length == 2, $"{group.Key} offers two exclusive traits");
+        return charter with { Name = rules.Nations.Governments[group.Key].Name, Government = group.Key, Traits = traits };
+    }).ToArray();
+Require(newProfiles.Length == 24 && rules.Nations.Governments.Count == 36, "The complete expanded government roster is available");
+Require(Enumerable.Range(0, rules.Nations.Governments.Count)
+    .SelectMany(seed => rules.Nations.CampaignProfiles(3, seed, foundings: false))
+    .Select(profile => profile.Clean(rules.Nations).Government).Distinct().Count() == rules.Nations.Governments.Count,
+    "Generated nations can use every government with valid traits");
+bool refusedForeignTrait = false;
+try { (charter with { Traits = [NationTrait.BoardingDrills] }).Clean(rules.Nations); }
+catch (InvalidDataException) { refusedForeignTrait = true; }
+Require(refusedForeignTrait, "An exclusive trait cannot be assigned to an unrelated government");
+foreach (var combination in newProfiles.Chunk(WorldSettings.Standard.Nations))
+{
+    var campaign = Simulation.New(rules, 42, combination);
+    var offices = campaign.State.Nations.Select(nation => nation.Leader!).ToArray();
+    foreach (var nation in campaign.State.Nations)
+    {
+        var profile = combination[nation.Id];
+        Require(nation.Profile!.Government == profile.Government && nation.Profile.Traits.SequenceEqual(profile.Traits) &&
+            offices[nation.Id].NextDay == 1 + rules.Nations.Governments[profile.Government].TermDays &&
+            campaign.State.Citizens[offices[nation.Id].Citizen].Adult,
+            $"{profile.Government} begins with its policies and a named adult leader serving the configured term");
+    }
+    campaign.State.Tick = (long)((offices.Max(office => office.NextDay) - 1) * rules.TickRate * rules.SecondsPerDay);
+    string beforeSuccession = campaign.Save();
+    var reloaded = Simulation.Load(rules, beforeSuccession);
+    Require(reloaded.Save() == beforeSuccession, "Expanded government profiles, traits, and offices round-trip through saves");
+    campaign.ReviewLeadership();
+    reloaded.ReviewLeadership();
+    Require(campaign.State.Nations.All(nation => nation.Leader is { Sequence: 2 } office &&
+        office.Citizen != offices[nation.Id].Citizen && office.NextDay > campaign.Day) &&
+        campaign.Save() == reloaded.Save(), "A scheduled succession is deterministic after reload for every new government");
+}
+Console.WriteLine("Government roster: all 24 additions support exclusive traits, generated starts, saved offices, and deterministic succession.");
+
 int[] survivors = game.State.Citizens.Values.Where(c => game.CanOrder(c, 0)).Take(2).Select(c => c.Id).ToArray();
 Point resource = game.Terrain.Deposits[0].Position;
 int gathering = game.OrderWorkers(0, survivors, resource, game.GatherAt(resource, 0));

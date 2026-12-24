@@ -12,7 +12,7 @@ internal sealed class NationDesigner
     private readonly Button[] _seats = new Button[WorldSettings.MaximumNations];
     private readonly Dictionary<NationTrait, Button> _traitButtons = [];
     private readonly LineEdit _name, _motto;
-    private readonly OptionButton _style, _government, _doctrine, _presetSelect;
+    private readonly OptionButton _style, _governmentGroup, _government, _doctrine, _presetSelect;
     private readonly ColorPickerButton _color, _accent;
     private readonly TextureRect _preview;
     private readonly Button _use, _save, _saveNew, _remove, _removeFlag;
@@ -37,7 +37,7 @@ internal sealed class NationDesigner
         Victory: (VictoryMode)_victory.Selected, EnduranceDay: (int)_endurance.Value, Geography: (Geography)_geography.Selected);
     internal LineEdit Seed { get; }
     private NationProfile Draft => _drafts[_seat];
-    private static readonly Government[] Governments = Enum.GetValues<Government>();
+    private static readonly GovernmentGroup[] GovernmentGroups = Enum.GetValues<GovernmentGroup>();
     private static readonly FlagStyle[] FlagStyles = Enum.GetValues<FlagStyle>();
     private static readonly MilitaryDoctrine[] Doctrines = Enum.GetValues<MilitaryDoctrine>();
 
@@ -145,12 +145,21 @@ internal sealed class NationDesigner
 
         var rules = NationText.Section(columns, 412);
         Ui.Text(rules, "Government", 22, Ui.Paper, true);
-        _government = Picker(rules, Governments.Select(g => catalog.Governments[g].Name));
+        var governmentRow = Ui.Row(rules, 7);
+        _governmentGroup = Picker(governmentRow, ["All types", ..GovernmentGroups.Select(group =>
+            group == GovernmentGroup.Competitive ? "Sports & esports" : group.ToString())]);
+        _governmentGroup.Name = "GovernmentGroupPicker";
+        _governmentGroup.CustomMinimumSize = new Vector2(148, 0);
+        _governmentGroup.SizeFlagsHorizontal = Control.SizeFlags.Fill;
+        _governmentGroup.TooltipText = "Filter the government list by category";
+        _government = Picker(governmentRow, []);
         _government.Name = "GovernmentPicker";
+        _government.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _governmentGroup.ItemSelected += _ => RefreshGovernmentPicker();
         _government.ItemSelected += index =>
         {
             if (_updating) return;
-            var government = Governments[index];
+            var government = (Government)_government.GetItemId((int)index);
             Edit(Draft with { Government = government, Traits = Draft.Traits.Where(
                 _catalog.Governments[government].Traits.Contains).ToArray() });
         };
@@ -169,10 +178,11 @@ internal sealed class NationDesigner
         traitGrid.AddThemeConstantOverride("h_separation", 6);
         traitGrid.AddThemeConstantOverride("v_separation", 6);
         rules.AddChild(traitGrid);
-        foreach (var (id, rule) in catalog.Traits)
+        foreach (var (id, rule) in catalog.Traits.OrderByDescending(entry => entry.Value.ExclusiveTo is not null))
         {
-            string ruleText = rule.Description + "\n" + string.Join("   ", NationText.Effects(
-                new NationPolicy(catalog, new NationProfile { Government = Government.Charter, Traits = [id] }))
+            string ownership = rule.ExclusiveTo is Government government
+                ? $"Exclusive to {catalog.Governments[government].Name}\n" : "";
+            string ruleText = ownership + rule.Description + "\n" + string.Join("   ", NationText.Effects(rule)
                 .Select(effect => $"{effect.Value} {effect.Name.ToLowerInvariant()}"));
             var button = Ui.Button(traitGrid, rule.Name, () => ToggleTrait(id), ruleText);
             button.ToggleMode = true;
@@ -279,7 +289,10 @@ internal sealed class NationDesigner
         _color.Color = new Color(Draft.Color);
         _accent.Color = new Color(Draft.Accent);
         _style.Selected = Array.IndexOf(FlagStyles, Draft.FlagStyle);
-        _government.Selected = Array.IndexOf(Governments, Draft.Government);
+        if (_governmentGroup.Selected > 0 &&
+            GovernmentGroups[_governmentGroup.Selected - 1] != _catalog.Governments[Draft.Government].Group)
+            _governmentGroup.Select(0);
+        RefreshGovernmentPicker();
         _doctrine.Selected = Array.IndexOf(Doctrines, Draft.Doctrine);
         _updating = false;
         if (clearNotice) Notice("");
@@ -293,6 +306,20 @@ internal sealed class NationDesigner
         if (flagChanged)
             _textures[_seat] = NationFlags.Texture(profile);
         Refresh();
+    }
+
+    private void RefreshGovernmentPicker()
+    {
+        GovernmentGroup? group = _governmentGroup.Selected > 0 ? GovernmentGroups[_governmentGroup.Selected - 1] : null;
+        _government.Clear();
+        foreach (var (government, rule) in _catalog.Governments.OrderBy(entry => entry.Value.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            if (group is null || rule.Group == group)
+                _government.AddItem(rule.Name, (int)government);
+        }
+        int selected = _government.GetItemIndex((int)Draft.Government);
+        _government.Select(selected);
+        if (selected < 0) _government.Text = $"Current · {_catalog.Governments[Draft.Government].Name}";
     }
 
     private void Refresh()
@@ -319,6 +346,7 @@ internal sealed class NationDesigner
         }
         var policy = new NationPolicy(_catalog, Draft);
         _governmentInfo.Text = policy.Government.Description;
+        _government.TooltipText = policy.Government.Name;
         _succession.Text = $"{policy.Government.LeaderTitle}\n{Simulation.SuccessionSummary(policy.Government)}";
         Ui.Clear(_effects);
         NationText.EffectList(_effects, policy);

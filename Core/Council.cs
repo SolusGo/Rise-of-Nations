@@ -67,6 +67,10 @@ public sealed partial class Simulation
             adults = adults.Where(p => p.Unit is not null || p.Id == State.Nations[nation].Leader?.Citizen);
         else if (process == SuccessionMode.Synod)
             adults = adults.Where(p => Interest(p) == PoliticalInterest.Clergy || p.Age >= 47);
+        else if (process == SuccessionMode.ShopkeeperBallot)
+            adults = SectorElectorate(adults, IsShopkeeper);
+        else if (process == SuccessionMode.CrewBallot)
+            adults = SectorElectorate(adults, IsCrewMember);
         return adults;
     }
 

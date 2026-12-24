@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.6
+
+- Added 24 government types and 48 exclusive traits. Competitive options include Esport Organization, Football Club, Motorsport Team, and Boxing Gym. New business options include Restaurant, Car Brand, Clothing Store, Banking House, Railway Company, Shipwright Guild, Mining Syndicate, and Architects' Guild.
+- Added Pirate Republic, Free Port, Nomad Confederacy, Ranger Compact, Mountain Hold, University Senate, Workers' Cooperative, Research Collective, Municipal League, Agrarian Union, Trade Union, and Imperial Bureaucracy. The Temple Dominion appears in the designer as Theocracy.
+- Added leadership rules for team boards, supporter elections, food-worker seniority, corporate boards, retail guilds, and port crews.
+- The nation designer filters the 36 governments by category. Generated nations can use the complete roster, and presets and campaign saves keep the chosen policies and traits.
+
 ## 0.10.5
 
 - Split construction into Civic, Food, Economy, Defence, Transport, and Industry tabs.

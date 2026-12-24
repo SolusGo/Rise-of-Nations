@@ -5,11 +5,17 @@ namespace Sovereign.View;
 
 internal static class NationText
 {
-    public static IEnumerable<(string Value, string Name, bool Benefit)> Effects(NationPolicy policy)
+    public static IEnumerable<(string Value, string Name, bool Benefit)> Effects(NationPolicy policy) =>
+        Effects(effect => effect == NationEffect.Happiness ? policy.Adjustment(effect) : policy.Factor(effect) - 1);
+
+    public static IEnumerable<(string Value, string Name, bool Benefit)> Effects(NationRule rule) =>
+        Effects(effect => rule.Effects.GetValueOrDefault(effect));
+
+    private static IEnumerable<(string Value, string Name, bool Benefit)> Effects(Func<NationEffect, float> adjustment)
     {
         foreach (var effect in Enum.GetValues<NationEffect>())
         {
-            float value = effect == NationEffect.Happiness ? policy.Adjustment(effect) : policy.Factor(effect) - 1;
+            float value = adjustment(effect);
             if (Math.Abs(value) < 0.0001f)
                 continue;
             yield return (effect == NationEffect.Happiness ? value.ToString("+0;-0") : value.ToString("+0%;-0%"),

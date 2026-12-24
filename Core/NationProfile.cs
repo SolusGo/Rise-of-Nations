@@ -2,12 +2,29 @@ using System.Text.Json;
 
 namespace Sovereign.Core;
 
-public enum Government { Charter, Monarchy, MerchantRepublic, Commonwealth, Directorate, Confederation, Parliamentary, Theocracy, Oligarchy, TribalCouncil, SovereignAssembly, Meritocracy }
+public enum Government
+{
+    Charter, Monarchy, MerchantRepublic, Commonwealth, Directorate, Confederation, Parliamentary, Theocracy,
+    Oligarchy, TribalCouncil, SovereignAssembly, Meritocracy,
+    EsportOrganization, FootballClub, MotorsportTeam, BoxingGym,
+    Restaurant, CarBrand, ClothingStore, BankingHouse, RailwayCompany, ShipwrightGuild, MiningSyndicate, ArchitectsGuild,
+    PirateRepublic, FreePort, NomadConfederacy, RangerCompact, MountainHold,
+    UniversitySenate, WorkersCooperative, ResearchCollective, MunicipalLeague, AgrarianUnion, TradeUnion, ImperialBureaucracy
+}
+public enum GovernmentGroup { Traditional, Civic, Business, Competitive, Frontier }
 public enum NationTrait
 {
     Artisans, Agrarian, TradeNetwork, Surveyors, Granaries, ProfessionalArmy, Wardens, CommunalCare,
     CivicDuties, OpenCharter, RoyalEstates, CrownLevies, TradeCompacts, HarbourLedgers, PublicRelief, CivicMilitia, OfficerSchools, WarFooting, FrontierCompacts, MutualDefence,
-    CommitteeWorks, PartyDiscipline, TempleGranaries, PilgrimRoads, PatricianCredit, EstateManagers, KinLabour, ClanHosts, CivicService, OpenCommons, SurveyCorps, ExaminedOfficers
+    CommitteeWorks, PartyDiscipline, TempleGranaries, PilgrimRoads, PatricianCredit, EstateManagers, KinLabour, ClanHosts, CivicService, OpenCommons, SurveyCorps, ExaminedOfficers,
+    ScrimSchedule, BroadcastRights, SupportersTrust, YouthAcademy, PitCrews, PaddockSponsors, FightCamp, LocalAthletes,
+    BatchCooking, SignatureMenu, AssemblyLines, EnduranceTesting, SeasonalCollections, TailorNetwork,
+    ReserveBanking, MerchantCredit, StandardTimetables, GoodsSheds, SlipwayCrews, SeasonedTimber,
+    DeepShafts, StockpileContracts, PatternBooks, GrandCommissions,
+    ArticlesOfShare, BoardingDrills, FreeWharves, BondedWarehouses, SeasonalGrazing, CaravanGuard,
+    Trailblazers, WatchRotas, StoneTerraces, DeepVaults, PublicLectures, FacultyEndowments,
+    SharedSurplus, RotatingShifts, PrototypeShops, OpenFindings, PooledPurchasing, BoroughCharters,
+    SeedExchange, HarvestCommons, CollectiveBargaining, Apprenticeships, ProvincialRecords, ImperialWorks
 }
 public enum FlagStyle { Sunburst, Chevron, Cross, Bicolor, Tricolor, Diagonal }
 public enum ArchitectureTheme { Mediterranean, Imperial, Nordic, EastAsian, Gothic, Frontier, Mercantile }
@@ -44,6 +61,8 @@ public sealed record NationProfile
         if (Traits is null || Traits.Length > TraitLimit || Traits.Distinct().Count() != Traits.Length ||
             Traits.Any(t => !catalog.Traits.ContainsKey(t)))
             throw new InvalidDataException($"Select up to {TraitLimit} distinct traits.");
+        if (Traits.Any(t => catalog.Traits[t].ExclusiveTo is Government owner && owner != Government))
+            throw new InvalidDataException("A selected trait belongs to a different government.");
         if (FlagPng is not null && (FlagPng.Length < 8 || FlagPng.Length > FlagByteLimit ||
             !FlagPng.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })))
             throw new InvalidDataException("The embedded flag must be a PNG of at most 1 MB.");
@@ -67,6 +86,7 @@ public class NationRule
 
 public sealed class GovernmentRule : NationRule
 {
+    public GovernmentGroup Group { get; set; }
     public string LeaderTitle { get; set; } = "Steward";
     public SuccessionMode Succession { get; set; }
     public int TermDays { get; set; }
@@ -76,10 +96,15 @@ public sealed class GovernmentRule : NationRule
     public AiFocus Focus { get; set; }
 }
 
+public sealed class TraitRule : NationRule
+{
+    public Government? ExclusiveTo { get; set; }
+}
+
 public sealed class NationCatalog
 {
     public Dictionary<Government, GovernmentRule> Governments { get; set; } = [];
-    public Dictionary<NationTrait, NationRule> Traits { get; set; } = [];
+    public Dictionary<NationTrait, TraitRule> Traits { get; set; } = [];
     public NationProfile[] Defaults { get; set; } = [];
 
     public static NationCatalog Read(string json)
@@ -88,8 +113,12 @@ public sealed class NationCatalog
         if (catalog is null || catalog.Defaults.Length != WorldSettings.FoundingPresets ||
             !Enum.GetValues<Government>().All(catalog.Governments.ContainsKey) ||
             !Enum.GetValues<NationTrait>().All(catalog.Traits.ContainsKey) ||
-            catalog.Governments.Values.Any(g => g.MaxTax is < 0 or > 1 || g.StartingTax < 0 || g.StartingTax > g.MaxTax ||
-                g.TermDays < 0 || g.Traits.Length < 2 || g.Traits.Any(t => !catalog.Traits.ContainsKey(t))))
+            catalog.Governments.Any(entry => entry.Value.MaxTax is < 0 or > 1 || entry.Value.StartingTax < 0 ||
+                entry.Value.StartingTax > entry.Value.MaxTax || entry.Value.TermDays < 0 || entry.Value.Traits.Length < 2 ||
+                entry.Value.Traits.Distinct().Count() != entry.Value.Traits.Length || entry.Value.Traits.Any(trait =>
+                    !catalog.Traits.TryGetValue(trait, out var rule) || rule.ExclusiveTo is Government owner && owner != entry.Key)) ||
+            catalog.Traits.Any(entry => entry.Value.ExclusiveTo is Government owner &&
+                (!catalog.Governments.TryGetValue(owner, out var rule) || !rule.Traits.Contains(entry.Key))))
             throw new InvalidDataException("The nation catalog has invalid governments, traits or starting profiles.");
         catalog.Defaults = catalog.Defaults.Select(profile => profile.Clean(catalog)).ToArray();
         return catalog;

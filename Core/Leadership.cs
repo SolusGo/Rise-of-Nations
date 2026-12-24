@@ -1,6 +1,10 @@
 namespace Sovereign.Core;
 
-public enum SuccessionMode { Appointment, Hereditary, GuildBallot, PopularVote, Officers, ClanRotation, Parliament, Synod, Patricians, Sortition, Examination }
+public enum SuccessionMode
+{
+    Appointment, Hereditary, GuildBallot, PopularVote, Officers, ClanRotation, Parliament, Synod, Patricians,
+    Sortition, Examination, TeamBoard, SupporterBallot, KitchenSeniority, CorporateBoard, ShopkeeperBallot, CrewBallot
+}
 
 public sealed record Office(int Citizen, string Name, int SinceDay, int NextDay, int Sequence, string Reason);
 
@@ -71,9 +75,45 @@ public sealed partial class Simulation
             case SuccessionMode.Examination:
                 return (candidates.MaxBy(c => c.Happiness * 0.30f + c.Wealth * 0.35f + c.Age * 0.44f +
                     (c.Workplace != 0 ? 10 : 0))!, "Earned the highest merit examination score.");
+            case SuccessionMode.TeamBoard:
+                return (candidates.MaxBy(c => c.ServiceDays + c.Experience * 1.4f + c.Happiness * 0.3f)!,
+                    "Appointed by the team board for experience and standing.");
+            case SuccessionMode.SupporterBallot:
+                return (Ballot(candidates.OrderByDescending(c => c.Happiness + c.ServiceDays * 0.35f).Take(6), citizens),
+                    "Elected by the supporters.");
+            case SuccessionMode.KitchenSeniority:
+                return (candidates.OrderByDescending(c => LeadershipWorkplace(c) is
+                    BuildingKind.Farmhouse or BuildingKind.Farm or BuildingKind.Pasture or BuildingKind.Windmill)
+                    .ThenByDescending(c => c.Age).First(), "Selected by seniority, with priority for food workers.");
+            case SuccessionMode.CorporateBoard:
+                return (candidates.OrderByDescending(c => LeadershipWorkplace(c) is
+                    BuildingKind.Toolworks or BuildingKind.Foundry or BuildingKind.FreightStation or BuildingKind.Warehouse or
+                    BuildingKind.Quarry or BuildingKind.IronMine)
+                    .ThenByDescending(c => c.Wealth).First(), "Appointed by the board, with priority for industrial and logistics staff.");
+            case SuccessionMode.ShopkeeperBallot:
+                return (Ballot(candidates.OrderByDescending(IsShopkeeper).ThenByDescending(c => c.Wealth).Take(5),
+                    SectorElectorate(citizens, IsShopkeeper)), "Elected by the retail guild or its founding assembly.");
+            case SuccessionMode.CrewBallot:
+                return (Ballot(candidates.OrderByDescending(IsCrewMember).ThenByDescending(c => c.ServiceDays + c.Experience).Take(5),
+                    SectorElectorate(citizens, IsCrewMember)), "Elected by the port and military crews or their founding assembly.");
             default:
                 return (candidates.MaxBy(c => c.Age + c.Happiness * 0.4f)!, "Appointed by the founding charter council.");
         }
+    }
+
+    private BuildingKind? LeadershipWorkplace(Citizen citizen) =>
+        State.Buildings.TryGetValue(citizen.Workplace, out var job) && job.Complete ? job.Kind : null;
+
+    private bool IsShopkeeper(Citizen citizen) =>
+        LeadershipWorkplace(citizen) is BuildingKind.Marketplace or BuildingKind.Warehouse or BuildingKind.TextileMill;
+
+    private bool IsCrewMember(Citizen citizen) =>
+        citizen.Embarked != 0 || citizen.Unit is not null || LeadershipWorkplace(citizen) is BuildingKind.Dock or BuildingKind.Shipyard;
+
+    private static IEnumerable<Citizen> SectorElectorate(IEnumerable<Citizen> citizens, Func<Citizen, bool> qualified)
+    {
+        var members = citizens.Where(qualified).ToArray();
+        return members.Length == 0 ? citizens : members;
     }
 
     private static Citizen Ballot(IEnumerable<Citizen> nominees, IEnumerable<Citizen> electorate)
@@ -99,7 +139,14 @@ public sealed partial class Simulation
             SuccessionMode.Parliament => "Vote by household delegates", SuccessionMode.Synod => "Synod of elders",
             SuccessionMode.Patricians => "Selection from the wealthiest property holders",
             SuccessionMode.Sortition => "Random draw from eligible citizens",
-            SuccessionMode.Examination => "Merit examination", _ => "Appointment by the charter council"
+            SuccessionMode.Examination => "Merit examination",
+            SuccessionMode.TeamBoard => "Team board appointment",
+            SuccessionMode.SupporterBallot => "Supporter election",
+            SuccessionMode.KitchenSeniority => "Seniority among food workers",
+            SuccessionMode.CorporateBoard => "Company board appointment",
+            SuccessionMode.ShopkeeperBallot => "Retail guild ballot",
+            SuccessionMode.CrewBallot => "Port and military crew ballot",
+            _ => "Appointment by the charter council"
         };
         return government.TermDays > 0 ? $"{method} · {government.TermDays}-day term" : $"{method} · lifetime appointment";
     }

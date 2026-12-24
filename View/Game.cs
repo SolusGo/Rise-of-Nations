@@ -984,12 +984,21 @@ public sealed partial class Game : Node
                 throw new InvalidOperationException("The starting nations are missing from presets.");
             var name = _overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>()
                 .Single(entry => entry.PlaceholderText == "Nation name");
-            name.Text = "Lantern Commonwealth";
+            name.Text = "Lantern Privateers";
             name.EmitSignal(LineEdit.SignalName.TextChanged, name.Text);
             var government = (OptionButton)_overlay.FindChild("GovernmentPicker", true, false);
-            government.Selected = Array.IndexOf(Enum.GetValues<Government>(), Government.Commonwealth);
-            government.EmitSignal(OptionButton.SignalName.ItemSelected, government.Selected);
-            Press(_overlay, "Communal Care");
+            var group = (OptionButton)_overlay.FindChild("GovernmentGroupPicker", true, false);
+            if (government.ItemCount != _rules.Nations.Governments.Count || government.GetItemIndex((int)Government.Theocracy) < 0)
+                throw new InvalidOperationException("The government selector did not show the full roster.");
+            ChooseOption(group, Enumerable.Range(0, group.ItemCount).Single(i => group.GetItemText(i) == "Business"));
+            if (government.GetItemIndex((int)Government.Restaurant) < 0 || government.GetItemIndex((int)Government.FootballClub) >= 0)
+                throw new InvalidOperationException("The government category did not filter the selector.");
+            ChooseOption(government, government.GetItemIndex((int)Government.CarBrand));
+            Press(_overlay, "Assembly Lines");
+            ChooseOption(group, Enumerable.Range(0, group.ItemCount).Single(i => group.GetItemText(i) == "Frontier"));
+            ChooseOption(government, government.GetItemIndex((int)Government.PirateRepublic));
+            Press(_overlay, "Boarding Drills");
+            Press(_overlay, "Articles of Share");
             Press(_overlay, "Architecture · ", exact: false);
             var architecture = (ConfirmationDialog)_overlay.FindChild("ArchitectureDialog", true, false);
             var theme = (OptionButton)architecture.FindChild("ArchitecturePicker", true, false);
@@ -1009,7 +1018,7 @@ public sealed partial class Game : Node
             Press(_overlay, "Back");
             Press(_overlay!, "New campaign");
             presets = (OptionButton)_overlay!.FindChild("NationPresetPicker", true, false);
-            presets.Selected = Enumerable.Range(0, presets.ItemCount).Single(i => presets.GetItemText(i) == "Lantern Commonwealth");
+            presets.Selected = Enumerable.Range(0, presets.ItemCount).Single(i => presets.GetItemText(i) == "Lantern Privateers");
             Press(_overlay!, "Use");
             _designer!.Seed.Text = "42";
             Press(_overlay!, "Start campaign");
@@ -1017,10 +1026,10 @@ public sealed partial class Game : Node
             if (Sim.State.Seed != 42 || Camera.PickGround(GetViewport().GetVisibleRect().Size / 2) is null)
                 throw new InvalidOperationException("Campaign or camera initialization failed.");
             var profile = Sim.State.Nations[0].Profile!;
-            if (profile.Name != "Lantern Commonwealth" || profile.Government != Government.Commonwealth ||
+            if (profile.Name != "Lantern Privateers" || profile.Government != Government.PirateRepublic ||
                 profile.Architecture != ArchitectureTheme.EastAsian ||
                 Sim.State.Buildings.Values.First(b => b.Nation == 0).Architecture != ArchitectureTheme.EastAsian ||
-                !profile.Traits.Contains(NationTrait.CommunalCare) || profile.FlagPng is null ||
+                !profile.Traits.SequenceEqual([NationTrait.BoardingDrills, NationTrait.ArticlesOfShare]) || profile.FlagPng is null ||
                 _view.Nations.Flag(0).GetWidth() != 480 || Sim.State.Nations[0].Leader is null)
                 throw new InvalidOperationException("The saved custom nation or its imported flag did not load.");
 
@@ -1220,7 +1229,7 @@ public sealed partial class Game : Node
             SetSpeed(0);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (DisplayServer.GetName() != "headless") await VerifyDisplayModes();
-            GD.Print("Godot smoke passed: preset reuse, construction, workers, road snaps, control groups, audio, spectator speed, perspective and historical panels.");
+            GD.Print("Godot smoke passed: government filtering, exclusive traits, preset reuse, construction, workers, road snaps, control groups, audio, spectator speed, perspective and historical panels.");
             _audio?.Stop();
             _music?.Stop();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -1249,6 +1258,13 @@ public sealed partial class Game : Node
                 return;
         }
         throw new InvalidOperationException(failure);
+    }
+
+    private static void ChooseOption(OptionButton picker, int index)
+    {
+        if (index < 0) throw new InvalidOperationException($"An expected choice is missing from {picker.Name}.");
+        picker.Select(index);
+        picker.EmitSignal(OptionButton.SignalName.ItemSelected, index);
     }
 
     private static void Press(Control root, string text, bool exact = true)
