@@ -67,23 +67,12 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         BuildVegetation();
         root.AddChild(_political);
         root.AddChild(_outlines);
-        foreach (var nation in game.State.Nations)
-        {
-            var label = new Label3D
-            {
-                Text = nation.Name.ToUpperInvariant(), Position = Ground(nation.Capital, 10.5f),
-                FontSize = 46, PixelSize = 0.025f, OutlineSize = 12, OutlineModulate = new Color("#161e23"),
-                Modulate = visuals.Color(nation.Id), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-                NoDepthTest = true
-            };
-            root.AddChild(label);
-        }
     }
 
     private void BuildTerrain()
     {
-        const int cells = 164;
-        const float step = Terrain.Half * 2 / cells;
+        int cells = Math.Min(226, (int)MathF.Round(164 * Terrain.Half / 190));
+        float step = Terrain.Half * 2 / cells;
         var vertices = new Vector3[cells + 1, cells + 1];
         for (int y = 0; y <= cells; y++)
         for (int x = 0; x <= cells; x++)
@@ -198,7 +187,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         root.AddChild(new MeshInstance3D
         {
             Position = new Vector3(0, 0.08f, 0),
-            Mesh = new PlaneMesh { Size = new Vector2(750, 750) },
+            Mesh = new PlaneMesh { Size = Vector2.One * Terrain.Half * 4 },
             MaterialOverride = new ShaderMaterial { Shader = shader },
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         });
@@ -333,8 +322,8 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         var outline = new SurfaceTool();
         fill.Begin(Mesh.PrimitiveType.Triangles);
         outline.Begin(Mesh.PrimitiveType.Triangles);
-        const float step = Terrain.Half * 2 / cells;
-        for (int nation = 0; nation < 3; nation++)
+        float step = Terrain.Half * 2 / cells;
+        for (int nation = 0; nation < game.State.Nations.Count; nation++)
         {
             var field = new float[cells + 1, cells + 1];
             for (int y = 0; y <= cells; y++)

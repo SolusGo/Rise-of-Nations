@@ -42,7 +42,7 @@ public sealed partial class Simulation
             if (site.Position.DistanceTo(p) < gap)
                 return "This footprint overlaps construction";
         }
-        return null;
+        return AccessProblem(kind, p, nation);
     }
 
     public bool Place(int nation, BuildingKind kind, Point p, out string reason, bool autonomous = false)
@@ -130,7 +130,8 @@ public sealed partial class Simulation
             BuildingKind.Farm => "Farmer", BuildingKind.LumberCamp => "Forester",
             BuildingKind.Quarry => "Quarrier", BuildingKind.IronMine => "Miner",
             BuildingKind.Marketplace => "Merchant", BuildingKind.Barracks => "Trainer",
-            BuildingKind.Watchtower => "Sentinel", _ => "Laborer"
+            BuildingKind.Watchtower => "Sentinel", BuildingKind.MeetingHouse => "Attendant",
+            BuildingKind.CivicOffice => "Clerk", _ => "Laborer"
         };
     }
 
@@ -143,7 +144,7 @@ public sealed partial class Simulation
         };
         State.Buildings.Add(building.Id, building);
         _sites.Add(p, building);
-        if (building.Complete && AffectsPaving(building)) State.RoadRevision++;
+        if (building.Complete && ChangesTravel(building)) State.RoadRevision++;
         return building;
     }
 
@@ -157,6 +158,9 @@ public sealed partial class Simulation
         c.Path.Clear();
         c.Waypoint = 0;
         c.NextAction = 0;
+        c.RetryRouteAt = 0;
+        c.RouteFailures = 0;
+        c.TrafficWait = 0;
         c.Activity = Activity.Idle;
         if (c.WorkOrder == WorkerOrder.Build) c.WorkOrder = WorkerOrder.Hold;
     }
@@ -212,75 +216,11 @@ public sealed partial class Simulation
 
     private void Assign(Citizen worker, Building job)
     {
+        if (worker.Moving && worker.Activity is Activity.GoingHome or Activity.Idle)
+            Release(worker);
         worker.Workplace = job.Id;
         worker.NextAction = 0;
         _assigned[job.Id] = Workers(job.Id) + 1;
     }
 
-    private Point Entrance(Building b, int id)
-    {
-        Point door = BuildingEntrance(b);
-        float spread = b.Kind == BuildingKind.Road ? 0.52f : 0.68f;
-        var approach = door + Point.Polar(id * 2.399963f, spread);
-        return Terrain.Walkable(approach) ? approach : door;
-    }
-
-    private void Move(Citizen c, float dt)
-    {
-        if (!c.Moving)
-            return;
-        var roads = Paving;
-        bool fortified = TravelBarrier(c.Nation) is not null;
-        if (c.RouteRoadRevision != State.RoadRevision && c.Id % Rules.TickRate == Tick % Rules.TickRate)
-        {
-            var preferred = TravelRoute(c.Position, c.Destination, c.Nation);
-            if (preferred.Count > 0)
-                FollowRoute(c, c.Destination, preferred);
-            else
-                c.RouteRoadRevision = State.RoadRevision;
-        }
-        float baseSpeed = c.Unit is UnitKind unit ? Rules.Units[unit].Speed : Rules.WalkingSpeed;
-        float remaining = dt;
-        while (remaining > 0.00001f && c.Moving)
-        {
-            Point direction = c.Path[c.Waypoint] - c.Position;
-            float distance = direction.Length;
-            if (distance <= 0.0001f)
-            {
-                c.Position = c.Path[c.Waypoint++];
-                continue;
-            }
-            float sampleDistance = Math.Min(distance, roads.Count == 0 && !fortified ? remaining * baseSpeed : 0.55f);
-            float speed = baseSpeed * roads.SpeedAt(c.Position + direction * (sampleDistance * 0.5f / distance));
-            float traveled = Math.Min(sampleDistance, remaining * speed);
-            remaining -= traveled / speed;
-            Point next = c.Position + direction * (traveled / distance);
-            if (fortified && BlocksMovement(c.Nation, next) && !BlocksMovement(c.Nation, c.Position))
-            {
-                var detour = TravelRoute(c.Position, c.Destination, c.Nation);
-                FollowRoute(c, c.Destination, detour);
-                return;
-            }
-            if (traveled >= distance)
-                c.Position = c.Path[c.Waypoint++];
-            else
-                c.Position += direction * (traveled / distance);
-        }
-    }
-
-    private bool Travel(Citizen c, Point p)
-    {
-        if (c.Moving && c.Destination.DistanceTo(p) < 0.75f)
-            return true;
-        FollowRoute(c, p, TravelRoute(c.Position, p, c.Nation));
-        return c.Moving;
-    }
-
-    private void FollowRoute(Citizen c, Point p, List<Point> route)
-    {
-        c.Path = route;
-        c.Waypoint = 0;
-        c.Destination = p;
-        c.RouteRoadRevision = State.RoadRevision;
-    }
 }

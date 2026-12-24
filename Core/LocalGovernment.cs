@@ -1,0 +1,177 @@
+namespace Sovereign.Core;
+
+public enum SettlementSpeciality { Mixed, Agriculture, Mining, Trade, Military, Religious, Administration, Industry }
+public enum LocalPriority { Balanced, Food, Trade, PublicWorks, Defence }
+
+public sealed partial class Simulation
+{
+    public bool SetLocalPriority(int nation, int id, LocalPriority priority)
+    {
+        if (!Enum.IsDefined(priority) || !State.Settlements.TryGetValue(id, out var town) || town.Nation != nation ||
+            town.Governor is null || town.AbandonedDay is not null)
+            return false;
+        if (town.Priority == priority) return true;
+        town.Priority = priority;
+        Record(HistoricalEventKind.LocalPriority, nation, id, town.Name, town.Center, priority.ToString(), town.Governor.Citizen);
+        return true;
+    }
+
+    private float LocalFactor(Building site, NationEffect effect) => LocalFactor(site.Settlement, effect);
+
+    private float LocalFactor(int settlement, NationEffect effect)
+    {
+        if (State.Settlements.TryGetValue(settlement, out var town) && town.Governor is not null &&
+            Rules.Settlements.Priorities.TryGetValue(town.Priority, out var effects))
+            return 1 + effects.GetValueOrDefault(effect);
+        return 1;
+    }
+
+    public static string SpecialityName(SettlementSpeciality type) => type switch
+    {
+        SettlementSpeciality.Agriculture => "Agricultural community",
+        SettlementSpeciality.Mining => "Mining town",
+        SettlementSpeciality.Trade => "Trading centre",
+        SettlementSpeciality.Military => "Military fortress",
+        SettlementSpeciality.Religious => "Religious centre",
+        SettlementSpeciality.Administration => "Administrative centre",
+        SettlementSpeciality.Industry => "Industrial city", _ => "Mixed economy"
+    };
+
+    private void ReviewLocalGovernments()
+    {
+        var occupants = State.Citizens.Values.Where(p => p.Health > 0 && State.Buildings.ContainsKey(p.Home))
+            .ToLookup(p => State.Buildings[p.Home].Settlement);
+        var sites = State.Buildings.Values.Where(b => b.Complete && b.Health > 0).ToLookup(b => b.Settlement);
+        var hired = State.Citizens.Values.Where(p => p.Health > 0 && p.Workplace != 0).ToLookup(p => p.Workplace);
+        foreach (var town in State.Settlements.Values.Where(s => s.AbandonedDay is null))
+        {
+            var residents = occupants[town.Id].ToArray();
+            var localSites = sites[town.Id].ToArray();
+            town.Wealth = residents.Sum(p => p.Wealth);
+            ReviewGovernor(town, residents);
+            UpdateSpeciality(town, localSites, hired, residents);
+            UpdateLoyalty(town, localSites);
+            if (State.Nations[town.Nation].Computer && town.Governor is not null)
+            {
+                var priority = State.Nations[town.Nation].MealCoverage < 1 ? LocalPriority.Food : town.Speciality switch
+                {
+                    SettlementSpeciality.Trade => LocalPriority.Trade,
+                    SettlementSpeciality.Military => LocalPriority.Defence,
+                    _ => LocalPriority.PublicWorks
+                };
+                SetLocalPriority(town.Nation, town.Id, priority);
+            }
+        }
+    }
+
+    private void ReviewGovernor(Settlement town, Citizen[] residents)
+    {
+        var office = town.Governor;
+        if (town.Tier < SettlementTier.Town)
+        {
+            town.Governor = null;
+            return;
+        }
+        bool incumbent = office is not null && residents.Any(p => p.Id == office.Citizen);
+        if (incumbent && (office!.NextDay == 0 || Day < office.NextDay)) return;
+        int leader = State.Nations[town.Nation].Leader?.Citizen ?? 0;
+        var eligible = residents.Where(p => p.Adult && !p.Reserved && p.Unit is null && p.Id != leader).ToArray();
+        if (eligible.Length > 1 && incumbent) eligible = eligible.Where(p => p.Id != office!.Citizen).ToArray();
+        if (eligible.Length == 0)
+        {
+            town.Governor = null;
+            return;
+        }
+        var government = Policy(town.Nation).Government;
+        bool vote = government.Succession is SuccessionMode.PopularVote or SuccessionMode.Parliament or SuccessionMode.GuildBallot;
+        Citizen governor = vote
+            ? Ballot(eligible.OrderByDescending(p => p.Happiness + p.Wealth *.12f).Take(5), residents.Where(p => p.Adult))
+            : eligible.OrderByDescending(p => p.Wealth * .5f + p.Age * .4f + p.Happiness * .3f).ThenBy(p => p.Id).First();
+        int next = government.TermDays > 0 ? Day + government.TermDays : 0;
+        string reason = vote ? "Elected by local residents" : "Appointed by the government from established residents";
+        town.Governor = new Office(governor.Id, governor.PersonalName, Day, next, (office?.Sequence ?? 0) + 1, reason);
+        Record(HistoricalEventKind.Governor, town.Nation, governor.Id, governor.PersonalName, town.Center, reason, town.Id);
+        Tell(town.Nation, $"{governor.PersonalName} is governor of {town.Name}.");
+    }
+
+    private void UpdateSpeciality(Settlement town, Building[] sites, ILookup<int, Citizen> hired, Citizen[] residents)
+    {
+        var current = new Dictionary<SettlementSpeciality, float>();
+        foreach (var site in sites)
+        {
+            var type = site.Kind switch
+            {
+                BuildingKind.Farm or BuildingKind.Farmhouse => SettlementSpeciality.Agriculture,
+                BuildingKind.Quarry or BuildingKind.IronMine => SettlementSpeciality.Mining,
+                BuildingKind.Marketplace or BuildingKind.Warehouse => SettlementSpeciality.Trade,
+                BuildingKind.Barracks or BuildingKind.Watchtower => SettlementSpeciality.Military,
+                BuildingKind.MeetingHouse => SettlementSpeciality.Religious,
+                BuildingKind.TownHall or BuildingKind.CivicOffice => SettlementSpeciality.Administration,
+                _ => SettlementSpeciality.Mixed
+            };
+            if (type == SettlementSpeciality.Mixed) continue;
+            int employed = hired[site.Id].Count();
+            current[type] = current.GetValueOrDefault(type) + employed * 1.5f +
+                (site.Kind == BuildingKind.TownHall ? 1.5f : employed > 0 ? 2 : .40f);
+        }
+        foreach (var person in residents)
+        {
+            if (person is { WorkOrder: WorkerOrder.Gather, GatherTarget: GatherSource source })
+            {
+                var type = source.Resource switch
+                {
+                    Resource.Food => SettlementSpeciality.Agriculture,
+                    Resource.Stone or Resource.Iron => SettlementSpeciality.Mining, _ => SettlementSpeciality.Mixed
+                };
+                current[type] = current.GetValueOrDefault(type) + 1;
+            }
+        }
+        foreach (var type in Enum.GetValues<SettlementSpeciality>().Where(type => type != SettlementSpeciality.Mixed))
+            town.Evidence[type] = town.Evidence.GetValueOrDefault(type) * .75f + current.GetValueOrDefault(type) * .25f;
+
+        if (Day - town.LastSpecialityDay < Rules.Settlements.SpecialityCooldown) return;
+        var leaders = town.Evidence.OrderByDescending(s => s.Value).ThenBy(s => s.Key).Take(2).ToArray();
+        var best = leaders[0].Value >= Rules.Settlements.SpecialityMinimum && leaders[0].Value - leaders[1].Value >= .85f
+            ? leaders[0].Key : SettlementSpeciality.Mixed;
+        if (best == town.Speciality) return;
+        string previous = SpecialityName(town.Speciality);
+        town.Speciality = best;
+        town.LastSpecialityDay = Day;
+        Record(HistoricalEventKind.Speciality, town.Nation, town.Id, town.Name, town.Center, $"{previous} to {SpecialityName(best)}");
+    }
+
+    private void UpdateLoyalty(Settlement town, Building[] sites)
+    {
+        var nation = State.Nations[town.Nation];
+        if (!town.Capital && (Day % 3 == town.Id % 3 || town.FoundedDay == Day))
+        {
+            Point capital = AccessiblePoint(town.Nation, nation.Capital, 6.2f, town.Center);
+            Point centre = AccessiblePoint(town.Nation, town.Center, 6.2f, nation.Capital);
+            town.CapitalAccess = TravelRoute(centre, capital, town.Nation).Count > 0;
+        }
+        int combatDeaths = 0;
+        for (int i = State.History.Count - 1; i >= 0 && State.History[i].Day >= Day - 4; i--)
+        {
+            var occurrence = State.History[i];
+            if (occurrence.Kind == HistoricalEventKind.Death && occurrence.Nation == town.Nation &&
+                occurrence.Cause is "Combat" or "Watchtower fire" && occurrence.Position.DistanceTo(town.Center) <= 35)
+                combatDeaths++;
+        }
+        town.LoyaltyFactors["Happiness"] = (town.Happiness - 60) * .38f;
+        town.LoyaltyFactors["Meal shortages"] = (nation.MealCoverage - 1) * 24;
+        town.LoyaltyFactors["Wage tax"] = -nation.Tax * 23;
+        town.LoyaltyFactors["Employment"] = 10 * town.ResidentsEmployed / Math.Max(1, town.Residents) - 3;
+        town.LoyaltyFactors["Representation"] = town.Governor is not null ? 7 : town.Tier >= SettlementTier.Town ? -8 : 0;
+        town.LoyaltyFactors["Defences"] = Math.Min(6, sites.Count(b => b.Kind == BuildingKind.Watchtower && Workers(b.Id) > 0) * 2);
+        town.LoyaltyFactors["Access to capital"] = town.CapitalAccess ? 4 : -14;
+        town.LoyaltyFactors["Recent casualties"] = -Math.Min(18, combatDeaths * 2.5f);
+        float target = Math.Clamp(65 + town.LoyaltyFactors.Values.Sum(), 0, 100);
+        town.Loyalty += (target - town.Loyalty) * .24f;
+        if (town.Loyalty < 45 && Day - town.LastLoyaltyNotice >= 7 && town.Residents > 0)
+        {
+            string concern = town.LoyaltyFactors.MinBy(p => p.Value).Key.ToLowerInvariant();
+            Tell(town.Nation, $"Loyalty in {town.Name} has fallen to {town.Loyalty:0}%. Main concern: {concern}.");
+            town.LastLoyaltyNotice = Day;
+        }
+    }
+}

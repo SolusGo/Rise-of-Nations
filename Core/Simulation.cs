@@ -4,14 +4,15 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    public const int SaveVersion = 9;
     public Balance Rules { get; }
     public Terrain Terrain { get; }
     public Navigation Navigation { get; }
     public GameState State { get; }
     public long Tick => State.Tick;
     public float Time => (float)Tick / Rules.TickRate;
-    public float Calendar => Time / Rules.SecondsPerDay;
-    public int Day => (int)Calendar + 1;
+    public float Calendar => (float)(Tick / ((double)Rules.TickRate * Rules.SecondsPerDay));
+    public int Day => (int)(Tick / ((double)Rules.TickRate * Rules.SecondsPerDay)) + 1;
     public float Step => 1f / Rules.TickRate;
     public event Action<Notice>? Notified;
 
@@ -19,10 +20,10 @@ public sealed partial class Simulation
     private readonly SpatialIndex<Citizen> _people = new(12);
     private readonly Dictionary<int, int> _assigned = [];
     private readonly Dictionary<int, int> _residents = [];
-    private readonly float[] _storage = new float[3];
-    private readonly float[] _foodStorage = new float[3];
-    private readonly int[] _beds = new int[3];
-    private readonly NationPolicy[] _policies = new NationPolicy[Territory.NationCount];
+    private readonly float[] _storage;
+    private readonly float[] _foodStorage;
+    private readonly int[] _beds;
+    private readonly NationPolicy[] _policies;
     private readonly Territory _territory;
     public Territory Borders => _territory;
 
@@ -30,8 +31,13 @@ public sealed partial class Simulation
     {
         Rules = balance;
         State = state;
-        Terrain = new Terrain(state.Seed);
+        Terrain = new Terrain(state.GenerationSeed ?? state.Seed, state.World);
         Navigation = new Navigation(Terrain);
+        int capacity = Math.Max(state.World.Nations, state.Nations.Count);
+        _storage = new float[capacity];
+        _foodStorage = new float[capacity];
+        _beds = new int[capacity];
+        _policies = new NationPolicy[capacity];
         _territory = new Territory(this);
         foreach (var nation in state.Nations)
             _policies[nation.Id] = new NationPolicy(balance.Nations, nation.Profile!);
@@ -42,13 +48,27 @@ public sealed partial class Simulation
         Borders.Update();
     }
 
-    public static Simulation New(Balance balance, int seed, IReadOnlyList<NationProfile>? profiles = null)
+    public static Simulation New(Balance balance, int seed, IReadOnlyList<NationProfile>? profiles = null,
+        WorldSettings? world = null, bool allComputer = false)
     {
-        profiles ??= balance.Nations.Defaults;
-        if (profiles.Count != Territory.NationCount)
-            throw new ArgumentException($"A campaign requires {Territory.NationCount} nation profiles.", nameof(profiles));
-        var state = new GameState { Seed = seed, LastDay = 1 };
-        var simulation = new Simulation(balance, state);
+        world ??= WorldSettings.Standard;
+        if (world.Problem is string problem)
+            throw new ArgumentException(problem, nameof(world));
+        profiles ??= balance.Nations.CampaignProfiles(world.Nations, seed);
+        if (profiles.Count != world.Nations)
+            throw new ArgumentException($"This campaign requires {world.Nations} nation profiles.", nameof(profiles));
+        var state = new GameState { Seed = seed, LastDay = 1, World = world };
+        Simulation simulation = new(balance, state);
+        if (world != WorldSettings.Standard)
+        {
+            for (int attempt = 1; attempt <= 4 && !simulation.ValidStartingAreas(); attempt++)
+            {
+                state.GenerationSeed = unchecked(seed + attempt * 104729);
+                simulation = new Simulation(balance, state);
+            }
+            if (!simulation.ValidStartingAreas())
+                throw new InvalidOperationException($"Seed {seed} could not generate {world.Nations} reachable starts on a {world.Size} map.");
+        }
         for (int i = 0; i < profiles.Count; i++)
         {
             Point capital = simulation.Terrain.Capitals[i];
@@ -57,7 +77,8 @@ public sealed partial class Simulation
             simulation._policies[i] = policy;
             var nation = new Nation
             {
-                Id = i, Capital = capital, Name = profile.Name, Profile = profile, Computer = i > 0, ConstructionAutomation = i > 0,
+                Id = i, Capital = capital, Name = profile.Name, Profile = profile,
+                Computer = allComputer || i > 0, ConstructionAutomation = allComputer || i > 0,
                 Tax = Math.Clamp(policy.Government.StartingTax ?? balance.BaseTax, 0, policy.Government.MaxTax)
             };
             foreach (var (resource, amount) in balance.StartingStock)
@@ -77,15 +98,32 @@ public sealed partial class Simulation
         simulation.RefreshPeople();
         simulation.Borders.Update();
         simulation.ReviewLeadership();
+        simulation.EstablishCapitals(record: true);
         return simulation;
     }
 
     public string Save() => JsonSerializer.Serialize(State, Balance.Json);
 
+    private bool ValidStartingAreas()
+    {
+        for (int i = 0; i < Terrain.Capitals.Length; i++)
+        {
+            Point town = Terrain.Capitals[i];
+            if (!Terrain.Walkable(town) || Terrain.Slope(town) > .38f) return false;
+            if (Terrain.Capitals.Where((_, index) => index != i).Any(next => town.DistanceTo(next) < 70)) return false;
+            if (Enumerable.Range(0, 12).Select(n => town + Point.Polar(n * MathF.Tau / 12, 13))
+                .Count(point => Terrain.Walkable(point) && Terrain.Slope(point) < .37f) < 8) return false;
+            foreach (var deposit in Terrain.Deposits.Skip(i * 3).Take(3).Append(Terrain.Deposits[^(Terrain.Capitals.Length - i)]))
+                if (Navigation.Route(town, deposit.Position).Count == 0) return false;
+        }
+        return true;
+    }
+
     public static Simulation Load(Balance rules, string data)
     {
         var state = JsonSerializer.Deserialize<GameState>(data, Balance.Json);
-        if (state is null || state.Version is < 1 or > 6 || state.Nations.Count != Territory.NationCount ||
+        if (state is null || state.Version is < 1 or > SaveVersion || state.World is null || state.World.Problem is not null ||
+            state.Nations.Count != state.World.Nations ||
             state.Nations.Where((nation, i) => nation.Id != i).Any())
             throw new InvalidDataException("This save version is unsupported.");
         foreach (var nation in state.Nations)
@@ -126,9 +164,13 @@ public sealed partial class Simulation
             foreach (var child in state.Citizens.Values.Where(c => !c.Adult))
                 child.MaturesOn = state.LastDay + Math.Max(1, (int)Math.Ceiling((16 - child.Age) / 16 * rules.ChildhoodDays));
         }
-        state.Version = 6;
+        if (state.Version < 7) state.RoadRevision++;
+        if (state.Version < 8) state.World = WorldSettings.Standard;
+        bool addCapitals = state.Version < 9;
+        state.Version = SaveVersion;
         var simulation = new Simulation(rules, state);
         if (migrateLeaders) simulation.ReviewLeadership();
+        if (addCapitals) simulation.EstablishCapitals(record: false);
         return simulation;
     }
 
@@ -150,18 +192,21 @@ public sealed partial class Simulation
         }
 
         if (Day > State.LastDay)
+        {
             NewDay();
+            ReviewSettlements();
+        }
 
         if (Tick % Math.Max(1, Rules.TickRate / 2) == 0)
         {
             RefreshPeople();
             ResolveCombat();
         }
+        AdvanceMovement();
         foreach (var citizen in State.Citizens.Values)
         {
             if (citizen.Health <= 0)
                 continue;
-            Move(citizen, Step);
             int batch = Math.Min(4, Rules.TickRate);
             if (citizen.Unit is null && !citizen.Reserved && citizen.Id % batch == Tick % batch)
                 Civilian(citizen, Step * batch);
@@ -172,6 +217,7 @@ public sealed partial class Simulation
             RemoveCasualties();
             AdvanceTraining();
             ReviewLeadership();
+            PruneControlGroups();
         }
         if (Tick % (Rules.TickRate * 4) == 0)
         {

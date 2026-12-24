@@ -21,6 +21,10 @@ internal sealed class Hud
     private readonly Label _foodStatus;
     private readonly ProgressBar _populationFill;
     private readonly Button _releaseWorkers;
+    private readonly Button _idle;
+    private readonly Button[] _groups = new Button[9];
+    private readonly PanelContainer _sitePreview;
+    private readonly Label _sitePreviewTitle, _sitePreviewDetails;
     private readonly Label _ordersCaption;
     private readonly Dictionary<int, Button> _queueEntries = [];
     private readonly Minimap _minimap;
@@ -82,6 +86,7 @@ internal sealed class Hud
         _mode = Ui.Button(toggles, "Political", game.TogglePolitical, "Political map (M)");
         _mode.ToggleMode = true;
         Ui.Button(toggles, "Nations", game.ShowNations, "Review flags, governments and traits (N)");
+        Ui.Button(toggles, "Towns", game.ShowSettlements, "Find and inspect settlements (J)");
         Ui.Button(toggles, "Menu", game.ToggleMenu, "Pause menu (Esc)");
 
         var reports = Ui.Card(Root, 0, 0, 0, 0, 18, 106, 342, 173, true);
@@ -111,7 +116,7 @@ internal sealed class Hud
         int index = 0;
         foreach (var kind in Enum.GetValues<BuildingKind>())
         {
-            if (index++ == 7)
+            if (index++ == 8)
                 row = Ui.Row(catalogBody, 5);
             var rule = game.Sim.Rules.Buildings[kind];
             float time = rule.Seconds / game.Sim.Policy(0).Factor(NationEffect.Construction);
@@ -122,7 +127,7 @@ internal sealed class Hud
             _build.Add(kind, button);
         }
 
-        _queue = Ui.Card(Root, 0, 1, 0, 1, 18, -418, 337, -209);
+        _queue = Ui.Card(Root, 0, 1, 0, 1, 18, -468, 337, -259);
         var queueBody = Ui.Column(_queue, 5);
         Ui.Text(queueBody, "CONSTRUCTION QUEUE", 11, Ui.Gold);
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -162,7 +167,7 @@ internal sealed class Hud
         _minimap.Bind(game.Sim, game.Camera, land, visuals);
         _minimap.Pan += p => game.Camera.Focus(p);
         var legend = Ui.Row(mapBody, 9);
-        foreach (var mapNation in game.Sim.State.Nations)
+        foreach (var mapNation in game.Sim.State.Nations.Take(4))
         {
             int id = mapNation.Id;
             var flag = Ui.Button(legend, "", () => game.Camera.Focus(mapNation.Capital), mapNation.Name);
@@ -172,6 +177,8 @@ internal sealed class Hud
             flag.CustomMinimumSize = new Vector2(0, 29);
             flag.AddThemeConstantOverride("icon_max_width", 26);
         }
+        if (game.Sim.State.Nations.Count > 4)
+            Ui.Button(legend, $"+{game.Sim.State.Nations.Count - 4}", game.ShowNations, "Open the national directory");
 
         _dispatch = Ui.Card(Root, 0, 1, 0, 1, 18, -201, 568, -151);
         var command = Ui.Row(_dispatch, 5);
@@ -184,6 +191,21 @@ internal sealed class Hud
         _releaseWorkers = Ui.Button(command, "Release workers [X]", game.ReleaseWorkers,
             "Release selected workers from manual orders and return them to civic assignments.");
         _dispatch.Visible = false;
+        var shortcuts = Ui.Row(Ui.Card(Root, 0, 1, 0, 1, 18, -251, 571, -202), 4);
+        _idle = Ui.Button(shortcuts, "Idle workers [I]", game.CycleIdleWorker, "Select and centre on the next idle worker");
+        for (int i = 0; i < _groups.Length; i++)
+        {
+            int number = i + 1;
+            _groups[i] = Ui.Button(shortcuts, number.ToString(), () => game.RecallGroup(number),
+                $"Recall group {number}. Ctrl+{number} replaces it, Shift+{number} adds the selection. Recall twice to centre.");
+            _groups[i].CustomMinimumSize = new Vector2(32, 27);
+        }
+        _sitePreview = Ui.Card(Root, 0, 1, 0, 1, 18, -350, 334, -260, true);
+        _sitePreview.MouseFilter = Control.MouseFilterEnum.Ignore;
+        var preview = Ui.Column(_sitePreview, 4);
+        _sitePreviewTitle = Ui.Text(preview, "", 14, Ui.Paper);
+        _sitePreviewDetails = Ui.Text(preview, "", 13, Ui.Muted);
+        _sitePreviewDetails.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Log($"{game.Sim.State.Nations[0].Name} founded. Select workers, then right-click trees, ore, berries or a completed farm.");
         Refresh(true);
     }
@@ -201,6 +223,15 @@ internal sealed class Hud
     {
         var sim = _game.Sim;
         var nation = sim.State.Nations[0];
+        int idle = sim.IdleWorkers(0).Count();
+        _idle.Text = $"Idle workers [I]  {idle}";
+        _idle.Disabled = idle == 0;
+        for (int i = 0; i < _groups.Length; i++)
+        {
+            int count = sim.GroupMembers(0, i + 1).Count;
+            _groups[i].Text = count == 0 ? $"{i + 1}" : $"{i + 1}·{count}";
+            _groups[i].Disabled = count == 0;
+        }
         foreach (var resource in Enum.GetValues<Resource>())
         {
             int i = (int)resource;
@@ -221,7 +252,7 @@ internal sealed class Hud
         _population.TooltipText = $"{beds} beds · {people.Count(c => sim.CanOrder(c, 0))} workers · {people.Count(c => !c.Adult)} children\n" +
             $"{people.Count(c => c.Workplace != 0 || c.WorkOrder == WorkerOrder.Gather)} employed · {people.Count(c => c.Unit is not null)} military";
         int minute = (int)(sim.Calendar % 1 * 1440);
-        _calendar.Text = $"DAY {sim.Day:000}   {minute / 60:00}:{minute % 60:00}";
+        _calendar.Text = $"Y {sim.Date.Year} · D {sim.Date.DayOfYear:00}   {minute / 60:00}:{minute % 60:00}";
         _tax.Text = $"{nation.Tax:P0}";
         foreach (var (speed, button) in _speeds) button.SetPressedNoSignal(speed == _game.Speed);
         foreach (var (type, button) in _build) button.SetPressedNoSignal(type == _game.Placement);
@@ -242,11 +273,29 @@ internal sealed class Hud
         _attack.SetPressedNoSignal(_game.AttackArmed);
         _hold.Disabled = _game.Soldiers.Count == 0;
         _formation.Text = $"{_game.Formation} [F]";
+        _sitePreview.Visible = !_queue.Visible && _game.Placement is not null;
         if (_game.Placement is BuildingKind kind)
         {
-            _placement.Text = _game.PlacementMessage ?? (kind is BuildingKind.Road or BuildingKind.Wall ?
-                "Drag to plan a route" : $"Place {sim.Rules.Buildings[kind].Name}  ·  Esc to cancel");
-            _placement.AddThemeColorOverride("font_color", _game.PlacementMessage is null ? Ui.Green : Ui.Red);
+            var rule = sim.Rules.Buildings[kind];
+            _placement.Text = kind is BuildingKind.Road or BuildingKind.Wall ? "Drag to plan" : "Esc to cancel";
+            int queued = _game.InfrastructureDraft.Count;
+            var cost = queued > 0 ? rule.Cost.ToDictionary(item => item.Key, item => item.Value * queued) : rule.Cost;
+            _sitePreviewTitle.Text = $"{(queued > 0 ? $"{queued} × " : "")}{rule.Name} · {Ui.Cost(cost)}";
+            bool valid = (_game.InfrastructureProblem ?? _game.PlacementMessage) is null;
+            string status = _game.PlacementPoint is null ? "Choose a site" : valid ? "✓  Site available" : $"×  {_game.PlacementMessage}";
+            if (_game.InfrastructureProblem is string obstruction) status = $"×  {obstruction}";
+            else if (queued > 0) status = "✓  Release to queue the connected route";
+            var details = new List<string> { status };
+            if (_game.PlacementPoint is Point p)
+            {
+                if (kind == BuildingKind.Farm) details.Add($"Fertility {sim.Terrain.Fertility(p):P0} · requires 31%");
+                if (kind == BuildingKind.Road && sim.RoadSnap(0, p) is not null) details.Add("Snaps to an entrance");
+                if (rule.DropOff is Resource drop) details.Add($"{drop} drop-off · 9 m preference in depot choice");
+                if (rule.Range > 0) details.Add($"Defence range {rule.Range:0.#} m");
+            }
+            _sitePreviewDetails.Text = string.Join("\n", details);
+            _sitePreviewDetails.AddThemeColorOverride("font_color", valid ? Ui.Paper : Ui.Red);
+            _placement.AddThemeColorOverride("font_color", valid ? Ui.Green : Ui.Red);
         }
         else
         {
@@ -375,6 +424,7 @@ internal sealed class Hud
             if (site is { Nation: 0, Complete: true, Kind: BuildingKind.Barracks } && sim.Workers(site.Id) == 0)
                 work += "\nRelease a worker with X to make them available as a trainer.";
             _summary.Text = $"{sim.State.Nations[site.Nation].Name} · {site.Health:0} integrity\n\n{rule.Description}\n\n{work}" +
+                (sim.SettlementOf(site) is Settlement town ? $"\nSettlement  {town.Name}" : "") +
                 (rule.Housing > 0 ? $"\nResidents {sim.Residents(site.Id)} / {sim.Capacity(site)}" : "") +
                 (rule.FoodStorage > 0 ? $"\nFood storage +{rule.FoodStorage}" : "") +
                 (rule.Storage > 0 ? $"\nStorage +{rule.Storage} per material" : "") +

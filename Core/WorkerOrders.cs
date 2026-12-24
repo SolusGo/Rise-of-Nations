@@ -40,8 +40,7 @@ public sealed partial class Simulation
             var target = destination + Point.Polar(id * 2.399963f, (1 + id % 7) / 7f * spread);
             if (source is GatherSource resource && target.DistanceTo(resource.Position) > resource.Radius)
                 target = Point.Lerp(resource.Position, target, resource.Radius / target.DistanceTo(resource.Position) * 0.86f);
-            if (!Terrain.Walkable(target))
-                target = source?.Position ?? destination;
+            target = AccessiblePoint(nation, target, source is null ? 5.5f : 2.2f, worker.Position);
             var route = TravelRoute(worker.Position, target, worker.Nation);
             if (route.Count == 0)
                 continue;
@@ -97,7 +96,7 @@ public sealed partial class Simulation
 
     private bool SendBuilder(Citizen worker, Building site)
     {
-        Point target = Entrance(site, worker.Id);
+        Point target = WorkPosition(site, worker);
         var route = TravelRoute(worker.Position, target, worker.Nation);
         if (route.Count == 0)
             return false;
@@ -148,6 +147,7 @@ public sealed partial class Simulation
             ReleaseWorkers(worker.Nation, [worker.Id]);
             return;
         }
+        target = AccessiblePoint(worker.Nation, target, 3.3f, worker.Position);
         if (worker.Position.DistanceTo(target) > 0.75f)
         {
             worker.Activity = Activity.GoingToWork;
@@ -166,6 +166,7 @@ public sealed partial class Simulation
             rate *= source.Farm > 0 ? 0.85f + Terrain.Fertility(source.Position) * 0.4f : 0.72f;
         if (field is not null)
         {
+            rate *= LocalFactor(field, NationEffect.Food);
             rate = Math.Min(rate, field.CropStock);
             if (rate < 0.25f)
             {

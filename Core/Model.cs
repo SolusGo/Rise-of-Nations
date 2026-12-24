@@ -4,7 +4,11 @@ using System.Text.Json.Serialization;
 namespace Sovereign.Core;
 
 public enum Resource { Food, Wood, Stone, Iron, Gold }
-public enum BuildingKind { TownHall, House, Farm, LumberCamp, Quarry, IronMine, Warehouse, Marketplace, Barracks, Watchtower, Road, Farmhouse, Wall, Gate }
+public enum BuildingKind
+{
+    TownHall, House, Farm, LumberCamp, Quarry, IronMine, Warehouse, Marketplace, Barracks, Watchtower, Road, Farmhouse, Wall, Gate,
+    MeetingHouse, CivicOffice
+}
 public enum UnitKind { Infantry, Archer, Scout, FlagBearer }
 public enum Order { Move, AttackMove, Hold }
 public enum Formation { Line, Column, Wedge }
@@ -28,6 +32,7 @@ public sealed class Balance
     public int StartingCitizens { get; set; } = 5;
     public int ChildhoodDays { get; set; } = 4;
     public float CropRegrowth { get; set; } = 5.5f;
+    public SettlementRules Settlements { get; set; } = new();
     public Dictionary<Resource, float> StartingStock { get; set; } = [];
     public Dictionary<BuildingKind, BuildingRule> Buildings { get; set; } = [];
     public Dictionary<UnitKind, UnitRule> Units { get; set; } = [];
@@ -45,6 +50,16 @@ public sealed class Balance
             !Enum.GetValues<BuildingKind>().All(balance.Buildings.ContainsKey) ||
             !Enum.GetValues<UnitKind>().All(balance.Units.ContainsKey))
             throw new InvalidDataException("Invalid simulation frequency or missing building or unit definitions.");
+        foreach (var (kind, rule) in balance.Buildings)
+            if (rule.FootprintWidth < 0 || rule.FootprintDepth < 0 || (rule.FootprintWidth == 0) != (rule.FootprintDepth == 0))
+                throw new InvalidDataException($"Set both footprint dimensions for {kind}, or omit both for a traversable building.");
+        var settlements = balance.Settlements;
+        var tiers = settlements.ResidentsByTier;
+        if (tiers.Length != Enum.GetValues<SettlementTier>().Length || tiers[0] < 1 ||
+            tiers.Skip(1).Where((minimum, previous) => minimum <= tiers[previous]).Any() ||
+            settlements.FoundingDays < 1 || settlements.TierDays < 1 || settlements.AbandonmentDays < 1 ||
+            settlements.CatchmentRadius < settlements.NeighborhoodRadius || settlements.NeighborhoodRadius <= 0)
+            throw new InvalidDataException("Settlement tiers need increasing thresholds and valid timing and catchment settings.");
         balance.Nations = NationCatalog.Read(nationJson);
         return balance;
     }
@@ -58,6 +73,8 @@ public sealed class BuildingRule
     public float Seconds { get; set; }
     public int Builders { get; set; }
     public float Radius { get; set; }
+    public float FootprintWidth { get; set; }
+    public float FootprintDepth { get; set; }
     public int Housing { get; set; }
     public int Storage { get; set; }
     public int Jobs { get; set; }
@@ -101,6 +118,7 @@ public sealed class Nation
     public Point Capital { get; set; }
     public bool Computer { get; set; }
     public bool ConstructionAutomation { get; set; }
+    public SortedDictionary<int, int[]> ControlGroups { get; set; } = [];
     public float Tax { get; set; }
     public int LastBirthDay { get; set; }
     public HousingZone? HousingArea { get; set; }
@@ -155,6 +173,7 @@ public sealed class Building
     public int? HousingCapacity { get; set; }
     public float CropStock { get; set; }
     public bool GateClosed { get; set; }
+    public int Settlement { get; set; }
     public List<Training> Queue { get; set; } = [];
     [JsonIgnore] public bool Complete => Progress >= 1;
 }
@@ -193,6 +212,9 @@ public sealed class Citizen
     public List<Point> Path { get; set; } = [];
     public int Waypoint { get; set; }
     public int RouteRoadRevision { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long RetryRouteAt { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RouteFailures { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TrafficWait { get; set; }
     public float NextAction { get; set; }
     public int RestedDay { get; set; }
     public float Worked { get; set; }
@@ -203,6 +225,7 @@ public sealed class Citizen
     public Point OrderPoint { get; set; }
     public float NextAttack { get; set; }
     public Point? CombatAim { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? DeathCause { get; set; }
     [JsonIgnore] public bool Adult => Age >= 16;
     [JsonIgnore] public bool Moving => Waypoint < Path.Count;
     [JsonIgnore] public string PersonalName => Name.EndsWith($" {Id}", StringComparison.Ordinal)
@@ -211,15 +234,21 @@ public sealed class Citizen
 
 public sealed class GameState
 {
-    public int Version { get; set; } = 6;
+    public int Version { get; set; } = Simulation.SaveVersion;
     public int RoadRevision { get; set; }
     public int Seed { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? GenerationSeed { get; set; }
+    public WorldSettings World { get; set; } = WorldSettings.Standard;
     public long Tick { get; set; }
     public int LastDay { get; set; }
     public int NextId { get; set; } = 1;
     public List<Nation> Nations { get; set; } = [];
     public SortedDictionary<int, Citizen> Citizens { get; set; } = [];
     public SortedDictionary<int, Building> Buildings { get; set; } = [];
+    public List<HistoricalEvent> History { get; set; } = [];
+    public int NextSettlementId { get; set; } = 1;
+    public SortedDictionary<int, Settlement> Settlements { get; set; } = [];
+    public SortedDictionary<int, int> SettlementCandidates { get; set; } = [];
 }
 
 public readonly record struct Notice(string Text, int Nation);

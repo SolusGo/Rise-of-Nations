@@ -214,6 +214,22 @@ internal static class Art
                     Cone(model, .33f, .26f, .42f, new(-1.4f + i * .46f, .29f, 1.77f), new Color("#b99b62"));
                 Flag(model, flag, new(-1.83f, 1.4f, -.5f));
                 break;
+            case BuildingKind.MeetingHouse:
+                Shed(model, 4.25f, 3.50f, 2.4f, Linen, roof);
+                Box(model, new(.96f, 2.2f, .9f), new(-1.37f, 2.59f, -.72f), Stone);
+                Cone(model, .72f, 0, 1.4f, new(-1.37f, 4.35f, -.72f), roof);
+                Box(model, new(.41f, .82f, .12f), new(1.21f, 1.49f, 1.79f), banner);
+                Flag(model, flag, new(1.79f, 1.7f, .06f));
+                break;
+            case BuildingKind.CivicOffice:
+                Shed(model, 4.55f, 3.4f, 2.65f, new Color("#b8ab8d"), Dark);
+                for (int i = -1; i <= 1; i += 2)
+                {
+                    Box(model, new(.21f, 2.12f, .24f), new(i * 1.59f, 1.18f, 1.75f), Stone.Lightened(.2f));
+                    Box(model, new(.56f, .68f, .11f), new(i * 1.12f, 1.59f, 1.75f), Dark);
+                }
+                Flag(model, flag, new(1.58f, 2.89f, -.48f));
+                break;
             case BuildingKind.Wall:
                 Box(model, new(1.45f, 2.3f, .91f), new(0, 1.18f, 0), Stone);
                 Box(model, new(1.56f, .22f, 1.04f), new(0, 2.28f, 0), Stone.Lightened(.16f));

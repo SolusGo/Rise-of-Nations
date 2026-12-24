@@ -11,6 +11,8 @@ internal sealed class WorldView
     private readonly SettlementOverlays _overlays;
     private readonly Dictionary<int, SiteModel> _sites = [];
     private readonly UnitView _units;
+    private readonly ConstructionGhost _ghost;
+    private readonly SettlementMarkers _settlements;
     private readonly MeshInstance3D _markers = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly MeshInstance3D _shots = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly List<Shot> _effects = [];
@@ -33,6 +35,8 @@ internal sealed class WorldView
         _roads = new RoadView(root, Land, sim);
         _overlays = new SettlementOverlays(root, Land, sim);
         _units = new UnitView(root, sim, Land, Nations);
+        _ghost = new ConstructionGhost(root, Land, sim, Nations);
+        _settlements = new SettlementMarkers(root, Land, sim, Nations);
         root.AddChild(_markers);
         root.AddChild(_shots);
         _sim.Strike += strike =>
@@ -43,7 +47,8 @@ internal sealed class WorldView
     }
 
     public void Render(float dt, int speed, bool political, HashSet<int> soldiers, HashSet<int> workers, int person, int site, Point? preview,
-        BuildingKind? kind, bool valid, GatherSource? hover, HousingZone? housing = null)
+        BuildingKind? kind, bool valid, GatherSource? hover, HousingZone? housing = null, IReadOnlyList<Point>? line = null,
+        Point? anchor = null, Point? gap = null)
     {
         if (_seenTick != _sim.Tick || _siteCount != _sim.State.Buildings.Count)
         {
@@ -55,7 +60,9 @@ internal sealed class WorldView
         _units.Render(dt, speed);
         _overlays.Housing(housing ?? _sim.State.Nations[0].HousingArea);
         Land.ShowBorders(political);
-        RenderMarkers(soldiers, workers, person, site, preview, kind, valid, hover);
+        _settlements.Update();
+        _ghost.Show(kind, preview, valid);
+        RenderMarkers(soldiers, workers, person, site, preview, kind, valid, hover, line, anchor, gap);
         RenderEffects();
     }
 
@@ -86,13 +93,8 @@ internal sealed class WorldView
                 crops.Scale = new Vector3(1, Math.Max(.08f, site.CropStock / _sim.Rules.Buildings[site.Kind].Crops), 1);
             if (site.Kind == BuildingKind.Gate)
             {
-                var link = _sim.DefenseLinks().FirstOrDefault(e => e.A.Id == site.Id || e.B.Id == site.Id);
-                if (link.A is not null)
-                {
-                    var other = link.A.Id == site.Id ? link.B : link.A;
-                    Point facing = other.Position - site.Position;
-                    view.Root.Rotation = new Vector3(0, Mathf.Atan2(-facing.Y, facing.X), 0);
-                }
+                view.Root.Rotation = _sim.DefenseAxis(site.Nation, site.Position) is Point facing
+                    ? new Vector3(0, Mathf.Atan2(-facing.Y, facing.X), 0) : Vector3.Zero;
                 if (view.Structure.GetNodeOrNull<Node3D>("Portcullis") is Node3D gate)
                     gate.Position = gate.Position.Lerp(new Vector3(0, _sim.GateOpens(site) ? 2.25f : 0, 0), .25f);
             }
@@ -122,9 +124,10 @@ internal sealed class WorldView
         return new SiteModel(root, structure, stakes, site.Kind);
     }
 
-    private void RenderMarkers(HashSet<int> selected, HashSet<int> workers, int person, int site, Point? preview, BuildingKind? kind, bool valid, GatherSource? hover)
+    private void RenderMarkers(HashSet<int> selected, HashSet<int> workers, int person, int site, Point? preview,
+        BuildingKind? kind, bool valid, GatherSource? hover, IReadOnlyList<Point>? line, Point? anchor, Point? gap)
     {
-        if (selected.Count == 0 && workers.Count == 0 && person == 0 && site == 0 && preview is null)
+        if (selected.Count == 0 && workers.Count == 0 && person == 0 && site == 0 && preview is null && line is not { Count: > 0 })
         {
             _markers.Visible = false;
             return;
@@ -152,9 +155,38 @@ internal sealed class WorldView
         if (_sim.State.Buildings.TryGetValue(site, out var building))
             Ring(mesh, building.Position, _sim.Rules.Buildings[building.Kind].Radius + 0.45f, 0.21f, new Color("#ffe6a1"), 34);
         if (preview is Point at && kind is BuildingKind type)
+        {
             Ring(mesh, at, _sim.Rules.Buildings[type].Radius, 0.31f, new Color(valid ? "#f6dda0" : "#f37a69"), 30);
+            if (_sim.BuildingFootprint(type, at) is Footprint footprint)
+            {
+                var size = footprint.HalfExtents;
+                Point[] corners = [at - size, at + new Point(size.X, -size.Y), at + size, at + new Point(-size.X, size.Y)];
+                for (int i = 0; i < 4; i++)
+                    Land.Ribbon(mesh, corners[i], corners[(i + 1) % 4], .15f, .38f, new Color("#f6dda0"));
+            }
+            var rule = _sim.Rules.Buildings[type];
+            if (rule.Range > 0)
+                Ring(mesh, at, rule.Range, .1f, new Color("#e3bd76"), 64);
+            if (rule.DropOff is not null)
+                Ring(mesh, at, 9, .1f, new Color("#9bdaba"), 44);
+        }
         if (hover is GatherSource source)
             Ring(mesh, source.Position, source.Radius, 0.28f, new Color("#9bdaba"), 38);
+        if (line is not null)
+        {
+            Point? last = anchor;
+            foreach (Point point in line)
+            {
+                Ring(mesh, point, .62f, .15f, Ui.Green, 12);
+                if (last is Point from) Land.Ribbon(mesh, from, point, .29f, .44f, Ui.Green);
+                last = point;
+            }
+            if (gap is Point blocked)
+            {
+                Ring(mesh, blocked, .80f, .19f, Ui.Red, 16);
+                if (last is Point from) Land.Ribbon(mesh, from, blocked, .17f, .44f, Ui.Red);
+            }
+        }
         _markers.Mesh = mesh.Commit();
     }
 

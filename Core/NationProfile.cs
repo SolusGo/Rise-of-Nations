@@ -82,7 +82,7 @@ public sealed class NationCatalog
     public static NationCatalog Read(string json)
     {
         var catalog = JsonSerializer.Deserialize<NationCatalog>(json, Balance.Json);
-        if (catalog is null || catalog.Defaults.Length != Territory.NationCount ||
+        if (catalog is null || catalog.Defaults.Length != WorldSettings.FoundingPresets ||
             !Enum.GetValues<Government>().All(catalog.Governments.ContainsKey) ||
             !Enum.GetValues<NationTrait>().All(catalog.Traits.ContainsKey) ||
             catalog.Governments.Values.Any(g => g.MaxTax is < 0 or > 1 || g.StartingTax < 0 || g.StartingTax > g.MaxTax ||
@@ -90,6 +90,39 @@ public sealed class NationCatalog
             throw new InvalidDataException("The nation catalog has invalid governments, traits or starting profiles.");
         catalog.Defaults = catalog.Defaults.Select(profile => profile.Clean(catalog)).ToArray();
         return catalog;
+    }
+
+    public NationProfile[] CampaignProfiles(int count, int seed, bool foundings = true)
+    {
+        string[] names = ["Amber Coast", "White Alder", "Sable Coast", "Juniper Vale", "Silver Sound", "Halcyon", "Ochre Hills",
+            "Elm Confederacy", "Ravenford", "Tarn Republic", "Mosswater", "Gullhaven", "Copper Strand", "Violet Crown", "Windmere",
+            "Briar Watch", "Ashwood", "Saffron Reach", "Royal Basin", "Redstone League"];
+        string[] colors = ["#f4c83c", "#f0eee4", "#5260bd", "#38bb8b", "#95d9f6", "#d07bb9", "#e59851", "#97ac59",
+            "#8d74ca", "#a6b3c4", "#7ac370", "#28bfc6", "#df7353", "#b28bda", "#e6b0cf", "#68a7e7", "#d2b486",
+            "#edcc79", "#d88b97", "#c75060"];
+        var governments = Enum.GetValues<Government>();
+        var random = new Random(seed);
+        var order = Enumerable.Range(0, names.Length).OrderBy(_ => random.Next()).ToArray();
+        var profiles = new NationProfile[count];
+        for (int i = 0; i < count; i++)
+        {
+            if (foundings && i < Defaults.Length)
+            {
+                profiles[i] = Defaults[i];
+                continue;
+            }
+            int index = order[i];
+            var government = governments[(i + (int)((uint)seed % governments.Length)) % governments.Length];
+            var traits = Governments[government].Traits;
+            int first = random.Next(traits.Length);
+            profiles[i] = new NationProfile
+            {
+                Name = names[index], Color = colors[index], Accent = index % 2 == 0 ? "#243042" : "#3B2946",
+                FlagStyle = (FlagStyle)(index % Enum.GetValues<FlagStyle>().Length),
+                Government = government, Traits = [traits[first], traits[(first + 1) % traits.Length]]
+            };
+        }
+        return profiles;
     }
 }
 

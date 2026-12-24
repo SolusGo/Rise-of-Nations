@@ -38,7 +38,7 @@ internal sealed partial class Minimap : Control
     {
         if (_map is null)
             return;
-        if (_revision != _sim.Borders.Revision)
+        if (Political && _revision != _sim.Borders.Revision)
         {
             _revision = _sim.Borders.Revision;
             var atlas = (Image)_ground.Duplicate();
@@ -93,6 +93,6 @@ internal sealed partial class Minimap : Control
         }
     }
 
-    private static Point World(Vector2 unit) => new((unit.X * 2 - 1) * Terrain.Half, (unit.Y * 2 - 1) * Terrain.Half);
-    private Vector2 Pixel(Point p) => new Vector2(p.X / Terrain.Half * 0.5f + 0.5f, p.Y / Terrain.Half * 0.5f + 0.5f) * Size;
+    private Point World(Vector2 unit) => new((unit.X * 2 - 1) * _sim.Terrain.Half, (unit.Y * 2 - 1) * _sim.Terrain.Half);
+    private Vector2 Pixel(Point p) => new Vector2(p.X / _sim.Terrain.Half * 0.5f + 0.5f, p.Y / _sim.Terrain.Half * 0.5f + 0.5f) * Size;
 }

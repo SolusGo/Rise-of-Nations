@@ -6,13 +6,16 @@
 - Free placement, construction priority, citizen-led housing and demographic change
 - Five resources, physical hauling, jobs, taxes, wages, and a treasury
 - Influence-driven territory and a political map
-- Three military classes, formations, field orders, and rival nations
-- Campaign configuration, inspection panels, minimap, pause, and local persistence
+- Four military classes, formations, field orders, and rival nations
+- Configurable maps and rosters, a searchable national directory, and persistent settlements
+- Named campaign saves, automatic rotation, recoverable backups, and a headless campaign runner
 
 ## Next iterations
 
-1. Profile larger settlements. Measure path requests, spatial queries, mesh updates, and map refresh costs as population grows.
-2. Improve navigation around buildings and congested routes. Add obstacle-aware routing and local avoidance while preserving continuous movement.
-3. Playtest longer campaigns across several seeds. Tune food and wage stability, army upkeep, and rival expansion and raid cadence.
-4. Expand campaign persistence with named slots and autosaves. Verify an installable Windows export and document its distribution steps.
-5. Evaluate future campaigns, technological ages, diplomacy, and political factions after the current settlement and military systems are stable.
+1. Finish formation and large-world verification and run the long campaign seed matrix.
+2. Continue settlement splits, service tiers, repairs, construction stages and architectural themes.
+3. Develop reconnaissance, company orders, adaptive rival strategy and physical logistics.
+4. Connect diplomacy, political representation, national history, and the historical atlas.
+5. Implement discovery, maritime transport, industry, railways, victory and spectator campaigns. Measure endurance and verify Windows export.
+
+The milestone checklist, evidence and next implementation steps live in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).

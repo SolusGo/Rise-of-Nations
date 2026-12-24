@@ -8,8 +8,8 @@ internal sealed class NationDesigner
     private readonly NationCatalog _catalog;
     private readonly NationProfile[] _drafts;
     private readonly Texture2D[] _textures;
-    private readonly Guid?[] _boundPresets = new Guid?[Territory.NationCount];
-    private readonly Button[] _seats = new Button[Territory.NationCount];
+    private readonly Guid?[] _boundPresets = new Guid?[WorldSettings.MaximumNations];
+    private readonly Button[] _seats = new Button[WorldSettings.MaximumNations];
     private readonly Dictionary<NationTrait, Button> _traitButtons = [];
     private readonly LineEdit _name, _motto;
     private readonly OptionButton _style, _government, _presetSelect;
@@ -25,17 +25,22 @@ internal sealed class NationDesigner
     private NationPreset? _pendingDelete;
     private int _seat;
     private bool _updating;
+    private readonly OptionButton _mapSize;
+    private readonly SpinBox _nationCount;
+    private readonly Button _start;
+    private int SeatCount => (int)_nationCount.Value;
+    private WorldSettings World => new((MapSize)_mapSize.Selected, SeatCount);
     internal LineEdit Seed { get; }
     private NationProfile Draft => _drafts[_seat];
     private static readonly Government[] Governments = Enum.GetValues<Government>();
     private static readonly FlagStyle[] FlagStyles = Enum.GetValues<FlagStyle>();
 
     public NationDesigner(Control overlay, NationCatalog catalog, string presetPath, int seed,
-        Action<string, IReadOnlyList<NationProfile>> start, Action back)
+        Action<string, IReadOnlyList<NationProfile>, WorldSettings> start, Action back)
     {
         _catalog = catalog;
-        _drafts = catalog.Defaults.ToArray();
-        _textures = _drafts.Select(NationFlags.Texture).Cast<Texture2D>().ToArray();
+        _drafts = catalog.CampaignProfiles(WorldSettings.MaximumNations, seed);
+        _textures = new Texture2D[WorldSettings.MaximumNations];
         var panel = Ui.Card(overlay, 0.5f, 0.5f, 0.5f, 0.5f, -645, -365, 645, 365);
         panel.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#152127fa"), Ui.Gold.Darkened(0.38f), 1, 23, 18));
         var body = Ui.Column(panel, 12);
@@ -51,12 +56,25 @@ internal sealed class NationDesigner
         Ui.Button(header, "Shuffle presets", () => Randomize(false));
         Ui.Button(header, "Generate nations", () => Randomize(true));
 
-        var seatRow = Ui.Row(body, 8);
+        var configuration = Ui.Row(body, 8);
+        Ui.Text(configuration, "Map size", 14, Ui.Muted);
+        _mapSize = Picker(configuration, Enum.GetNames<MapSize>());
+        _mapSize.Select((int)MapSize.Standard);
+        Ui.Text(configuration, "Nations", 14, Ui.Muted);
+        _nationCount = new SpinBox { MinValue = 1, MaxValue = WorldSettings.MaximumNations, Value = 3, Step = 1,
+            TooltipText = "Choose one nation for a peaceful sandbox." };
+        configuration.AddChild(_nationCount);
+        var limits = Ui.Text(configuration, "", 13, Ui.Muted);
+        var seats = new ScrollContainer { CustomMinimumSize = new Vector2(0, 51),
+            VerticalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
+        body.AddChild(seats);
+        var seatRow = Ui.Row(seats, 8);
+        seatRow.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         for (int i = 0; i < _seats.Length; i++)
         {
             int seat = i;
             var button = Ui.Button(seatRow, "", () => Select(seat));
-            button.CustomMinimumSize = new Vector2(0, 43);
+            button.CustomMinimumSize = new Vector2(150, 38);
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             button.ToggleMode = true;
             button.ExpandIcon = true;
@@ -151,17 +169,31 @@ internal sealed class NationDesigner
         _notice = NationText.Paragraph(footer, "", 14);
         _notice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _notice.CustomMinimumSize = new Vector2(0, 36);
-        Ui.Button(footer, "Start campaign", () =>
+        _start = Ui.Button(footer, "Start campaign", () =>
         {
             try
             {
-                start(Seed.Text, _drafts.Select(profile => profile.Clean(_catalog)).ToArray());
+                if (World.Problem is string problem) throw new InvalidDataException(problem);
+                var profiles = _drafts.Take(SeatCount).Select(profile => profile.Clean(_catalog)).ToArray();
+                if (profiles.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != profiles.Length)
+                    throw new InvalidDataException("Give each nation a distinct name.");
+                start(Seed.Text, profiles, World);
             }
-            catch (InvalidDataException ex)
+            catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or ArgumentException)
             {
                 Notice(ex.Message, true);
             }
         }, primary: true);
+        void UpdateConfiguration()
+        {
+            var problem = World.Problem;
+            _start.Disabled = problem is not null;
+            limits.Text = problem ?? (SeatCount == 1 ? "Peaceful sandbox" : $"Supports up to {World.MaxNations} nations");
+            limits.AddThemeColorOverride("font_color", problem is null ? Ui.Muted : Ui.Red);
+            Select(Math.Min(_seat, SeatCount - 1), clearNotice: false);
+        }
+        _mapSize.ItemSelected += _ => UpdateConfiguration();
+        _nationCount.ValueChanged += _ => UpdateConfiguration();
 
         _files = new FileDialog
         {
@@ -188,6 +220,7 @@ internal sealed class NationDesigner
             Notice($"Could not open saved nations. {ex.Message}", true);
         }
         Randomize(false);
+        UpdateConfiguration();
     }
 
     private void Select(int seat, bool clearNotice = true)
@@ -218,9 +251,11 @@ internal sealed class NationDesigner
     {
         for (int i = 0; i < _seats.Length; i++)
         {
+            _seats[i].Visible = i < SeatCount;
+            if (!_seats[i].Visible) continue;
             string role = i == 0 ? "Your nation" : $"Rival {i}";
             _seats[i].Text = $"{role}  ·  {(_drafts[i].Name.Length == 0 ? "Unnamed" : _drafts[i].Name)}";
-            _seats[i].Icon = _textures[i];
+            _seats[i].Icon = _textures[i] ??= NationFlags.Texture(_drafts[i]);
             _seats[i].SetPressedNoSignal(i == _seat);
         }
         _preview.Texture = _textures[_seat];
@@ -274,7 +309,8 @@ internal sealed class NationDesigner
 
     private void Reset()
     {
-        _drafts[_seat] = _catalog.Defaults[_seat];
+        _drafts[_seat] = _seat < _catalog.Defaults.Length ? _catalog.Defaults[_seat] :
+            _catalog.CampaignProfiles(WorldSettings.MaximumNations, 2412)[_seat];
         _textures[_seat] = NationFlags.Texture(Draft);
         _boundPresets[_seat] = null;
         Select(_seat);
@@ -283,31 +319,16 @@ internal sealed class NationDesigner
     private void Randomize(bool generate)
     {
         var available = _library?.Items.Select(preset => preset.Profile) ?? _catalog.Defaults;
-        var profiles = generate ? RandomNations() : available.OrderBy(_ => Random.Shared.Next())
-            .DistinctBy(profile => profile.Name, StringComparer.OrdinalIgnoreCase).Take(_drafts.Length).ToArray();
-        for (int i = 0; i < _drafts.Length; i++)
+        var generated = _catalog.CampaignProfiles(WorldSettings.MaximumNations, Random.Shared.Next(), foundings: false);
+        var profiles = (generate ? generated : available.OrderBy(_ => Random.Shared.Next()).Concat(generated))
+            .DistinctBy(profile => profile.Name, StringComparer.OrdinalIgnoreCase).Take(SeatCount).ToArray();
+        for (int i = 0; i < SeatCount; i++)
         {
             _drafts[i] = profiles[i];
             _textures[i] = NationFlags.Texture(profiles[i]);
             _boundPresets[i] = null;
         }
         Select(_seat, false);
-    }
-
-    private NationProfile[] RandomNations()
-    {
-        string[] stems = ["Cinder", "Northglass", "Elden", "Harth", "Osprey", "Thorn", "Whitewater", "Amber", "Merrow", "Greyfell"];
-        string[] realms = ["Reach", "Holds", "Coast", "Basin", "Haven", "Vale", "Isles", "Highlands", "March", "League"];
-        string[] colors = ["#DBA75D", "#82B3CE", "#77B58D", "#D97A67", "#A795CB", "#BCBF65", "#E6B294", "#5CB4AA"];
-        var selection = Governments.Where(g => g != Government.Charter).OrderBy(_ => Random.Shared.Next()).Take(_drafts.Length).ToArray();
-        var palette = colors.OrderBy(_ => Random.Shared.Next()).Take(_drafts.Length).ToArray();
-        var names = stems.OrderBy(_ => Random.Shared.Next()).Take(_drafts.Length).ToArray();
-        return selection.Select((government, i) => new NationProfile
-        {
-            Name = $"{names[i]} {realms[Random.Shared.Next(realms.Length)]}", Government = government, Color = palette[i],
-            FlagStyle = FlagStyles[Random.Shared.Next(FlagStyles.Length)],
-            Traits = _catalog.Governments[government].Traits.OrderBy(_ => Random.Shared.Next()).Take(2).ToArray()
-        }).ToArray();
     }
 
     private void SavePreset(bool saveNew)
@@ -331,6 +352,14 @@ internal sealed class NationDesigner
     {
         var preset = SelectedPreset();
         if (preset is null) return;
+        int occupied = Enumerable.Range(0, SeatCount).FirstOrDefault(i => i != _seat &&
+            string.Equals(_drafts[i].Name, preset.Profile.Name, StringComparison.OrdinalIgnoreCase), -1);
+        if (occupied >= 0)
+        {
+            _drafts[occupied] = Draft;
+            _textures[occupied] = _textures[_seat];
+            _boundPresets[occupied] = _boundPresets[_seat];
+        }
         _drafts[_seat] = preset.Profile;
         _textures[_seat] = NationFlags.Texture(Draft);
         _boundPresets[_seat] = preset.BuiltIn ? null : preset.Id;

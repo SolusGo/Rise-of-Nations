@@ -35,6 +35,7 @@ public sealed partial class Game : Node
     internal int Speed { get; private set; } = 1;
     internal BuildingKind? Placement { get; private set; }
     internal string? PlacementMessage { get; private set; }
+    internal Point? PlacementPoint { get; private set; }
     internal GatherSource? HoveredResource { get; private set; }
     internal Building? HoveredConstruction { get; private set; }
     internal bool Political { get; private set; }
@@ -55,6 +56,8 @@ public sealed partial class Game : Node
         _marquee = new ColorRect { Color = new Color("#e5d29255"), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         _canvas.AddChild(_marquee);
         bool smoke = OS.GetCmdlineUserArgs().Contains("--smoke");
+        if (!smoke) ReadSpeedKeys();
+        ReadCampaignLibrary(smoke);
         _presetPath = ProjectSettings.GlobalizePath(smoke ? $"user://nation-presets-smoke-{Guid.NewGuid():N}.json" : PresetFile);
         _music = new GameMusic(this);
         Mount(Simulation.New(_rules, DefaultSeed), false);
@@ -93,7 +96,7 @@ public sealed partial class Game : Node
         _view = new WorldView(_world, Sim);
         Speed = _resumeSpeed = 1;
         _accumulator = 0;
-        _lastRoad = null;
+        ResetInfrastructure();
         _housingStart = null;
         DrawingHousing = false;
         Placement = null;
@@ -101,6 +104,7 @@ public sealed partial class Game : Node
         Political = false;
         AttackArmed = false;
         Formation = Formation.Line;
+        _lastGroup = _lastIdleWorker = 0;
         ClearSelection();
         if (live)
         {
@@ -137,7 +141,9 @@ public sealed partial class Game : Node
             int ticks = 0;
             while (_accumulator >= Sim.Step && ticks++ < 24)
             {
+                int day = Sim.Day;
                 Sim.Advance();
+                if (Sim.Day != day) Autosave();
                 _accumulator -= Sim.Step;
             }
         }
@@ -149,7 +155,7 @@ public sealed partial class Game : Node
         if (Soldiers.Count == 0) AttackArmed = false;
         if (_dragCamera && !Input.IsMouseButtonPressed(MouseButton.Middle)) _dragCamera = false;
         if (_dragSelection && !Input.IsMouseButtonPressed(MouseButton.Left)) StopMarquee();
-        if (_lastRoad is not null && !Input.IsMouseButtonPressed(MouseButton.Left)) _lastRoad = null;
+        if (_lastRoad is not null && !Input.IsMouseButtonPressed(MouseButton.Left)) ResetInfrastructure();
         if (_housingStart is not null && !Input.IsMouseButtonPressed(MouseButton.Left)) _housingStart = null;
 
         Point? preview = null;
@@ -183,7 +189,9 @@ public sealed partial class Game : Node
         HousingZone? draft = _housingStart is Point start && Camera.PickGround(GetViewport().GetMousePosition()) is Point end
             ? new HousingZone(new Point(Math.Min(start.X, end.X), Math.Min(start.Y, end.Y)),
                 new Point(Math.Max(start.X, end.X), Math.Max(start.Y, end.Y))) : null;
-        _view.Render(dt, active ? Speed : 0, Political, Soldiers, Workers, Person, Site, preview, Placement, PlacementMessage is null, HoveredResource, draft);
+        PlacementPoint = preview;
+        _view.Render(dt, active ? Speed : 0, Political, Soldiers, Workers, Person, Site, preview, Placement, PlacementMessage is null,
+            HoveredResource, draft, InfrastructureDraft, InfrastructureOrigin, InvalidSegment);
         _refresh += dt;
         if (_refresh >= 0.19f)
         {
@@ -201,7 +209,7 @@ public sealed partial class Game : Node
                 if (_playing && _overlay is null && (Placement is not null || AttackArmed || DrawingHousing))
                 {
                     Placement = null;
-                    _lastRoad = null;
+                    ResetInfrastructure();
                     AttackArmed = false;
                     DrawingHousing = false;
                     _housingStart = null;
@@ -213,23 +221,26 @@ public sealed partial class Game : Node
                 GetViewport().SetInputAsHandled();
                 return;
             }
-            if (!_playing || _overlay is not null)
+            if (!_playing || _overlay is not null || GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit)
                 return;
+            if (HandleRtsShortcut(key))
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             switch (key.PhysicalKeycode)
             {
                 case Key.Space: SetSpeed(Speed == 0 ? _resumeSpeed : 0); break;
                 case Key.Key0: SetSpeed(0); break;
-                case Key.Key1: SetSpeed(1); break;
-                case Key.Key2: SetSpeed(2); break;
-                case Key.Key3: case Key.Key4: SetSpeed(4); break;
                 case Key.M: TogglePolitical(); break;
                 case Key.N: ShowNations(); break;
+                case Key.J: ShowSettlements(); break;
                 case Key.T: ToggleAttack(); break;
                 case Key.F: CycleFormation(); break;
                 case Key.H: Hold(); break;
                 case Key.X: ReleaseWorkers(); break;
                 case Key.B: Camera.Focus(Sim.State.Nations[0].Capital); break;
-                case Key.F5: Save(); break;
+                case Key.F5: QuickSave(); break;
                 default: return;
             }
             GetViewport().SetInputAsHandled();
@@ -281,7 +292,7 @@ public sealed partial class Game : Node
                 if (Placement is not null)
                 {
                     Placement = null;
-                    _lastRoad = null;
+                    ResetInfrastructure();
                 }
                 else if (Camera.PickGround(click.Position) is Point where)
                 {
@@ -301,22 +312,8 @@ public sealed partial class Game : Node
                 {
                     if (Camera.PickGround(click.Position) is Point position)
                     {
-                        if (kind == BuildingKind.Road && Sim.At(position) is { Kind: BuildingKind.Road, Nation: 0 } road)
-                            _lastRoad = road.Position;
-                        else if (kind == BuildingKind.Wall && Sim.At(position) is { Nation: 0 } defense &&
-                            (Simulation.IsRampart(defense.Kind) || defense.Kind == BuildingKind.Watchtower))
-                            _lastRoad = defense.Position;
-                        else
-                        {
-                            if (kind == BuildingKind.Road) position = Sim.RoadSnap(0, position) ?? position;
-                            if (kind == BuildingKind.Road && Sim.At(position) is { Kind: BuildingKind.Road, Nation: 0 } snapped)
-                                _lastRoad = snapped.Position;
-                            else if (Place(kind, position))
-                            {
-                                if (kind is BuildingKind.Road or BuildingKind.Wall) _lastRoad = position;
-                                else if (!click.ShiftPressed) Placement = null;
-                            }
-                        }
+                        if (kind is BuildingKind.Road or BuildingKind.Wall) StartInfrastructure(kind, position);
+                        else if (Place(kind, position) && !click.ShiftPressed) Placement = null;
                     }
                 }
                 else if (AttackArmed && Camera.PickGround(click.Position) is Point target)
@@ -333,7 +330,8 @@ public sealed partial class Game : Node
                 }
                 break;
             case MouseButton.Left when !click.Pressed:
-                _lastRoad = null;
+                if (Placement is BuildingKind.Road or BuildingKind.Wall && _lastRoad is not null)
+                    CommitInfrastructure(Placement.Value, click.Position);
                 if (!_dragSelection)
                     break;
                 if (_mouseStart.DistanceTo(click.Position) > 8)
@@ -358,38 +356,8 @@ public sealed partial class Game : Node
             _marquee.Size = area.Size;
             _marquee.Visible = true;
         }
-        if (_lastRoad is Point last && Placement is BuildingKind line && Camera.PickGround(motion.Position) is Point p)
-        {
-            Point? entrance = line == BuildingKind.Road ? Sim.RoadSnap(0, p) : null;
-            p = entrance ?? p;
-            float length = p.DistanceTo(last);
-            float spacing = line == BuildingKind.Wall ? Simulation.WallSpacing : Simulation.RoadSpacing;
-            if (entrance is not null && length >= 1.05f && length <= Simulation.RoadJoinDistance)
-            {
-                if (Sim.At(p) is { Kind: BuildingKind.Road, Nation: 0 } anchor && anchor.Position.DistanceTo(last) <= Simulation.RoadJoinDistance)
-                    _lastRoad = anchor.Position;
-                else if (Place(BuildingKind.Road, p, false))
-                    _lastRoad = p;
-                return;
-            }
-            float first = line == BuildingKind.Wall && Sim.At(last) is { Kind: BuildingKind.Watchtower } ? 3.2f : spacing;
-            int segments = length < first ? 0 : Math.Min(45, 1 + (int)((length - first) / spacing));
-            for (int i = 1; i <= segments; i++)
-            {
-                var step = Point.Lerp(last, p, (first + (i - 1) * spacing) / length);
-                if (line == BuildingKind.Road && Sim.At(step) is { Kind: BuildingKind.Road, Nation: 0 } road && road.Position.DistanceTo(step) < 1.05f)
-                {
-                    _lastRoad = road.Position;
-                    break;
-                }
-                if (!Place(line, step, false))
-                {
-                    _lastRoad = null;
-                    break;
-                }
-                _lastRoad = step;
-            }
-        }
+        if (_lastRoad is not null && Placement is BuildingKind line && Camera.PickGround(motion.Position) is Point p)
+            ExtendInfrastructure(line, p);
     }
 
     private bool Place(BuildingKind kind, Point position, bool showFailure = true)
@@ -505,6 +473,7 @@ public sealed partial class Game : Node
 
     internal void ChooseBuild(BuildingKind kind)
     {
+        ResetInfrastructure();
         Placement = Placement == kind ? null : kind;
         DrawingHousing = false;
         _housingStart = null;
@@ -641,7 +610,9 @@ public sealed partial class Game : Node
         Ui.Text(body, "SOVEREIGN", 51, Ui.Gold, true);
         Ui.Text(body, "A real-time nation-building strategy game", 17, Ui.Paper);
         Ui.Button(body, "New campaign", ShowDesigner, primary: true);
-        Ui.Button(body, "Load campaign", Load).Disabled = !Godot.FileAccess.FileExists(SaveFile);
+        var latest = _campaignSaves.List(_rules).FirstOrDefault(entry => entry.Slot is not null);
+        if (latest is not null) Ui.Button(body, "Continue", () => OpenSlot(latest.Id));
+        Ui.Button(body, "Load campaign", () => ShowCampaignLibrary());
         MusicButton(body);
         Ui.Button(body, "Quit", () => GetTree().Quit());
         if (error is not null) Ui.Text(body, error, 13, Ui.Red).AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -658,7 +629,7 @@ public sealed partial class Game : Node
         _designer = new NationDesigner(_overlay, _rules.Nations, _presetPath, DefaultSeed, Begin, () => ShowFront());
     }
 
-    private void Begin(string input, IReadOnlyList<NationProfile> profiles)
+    private void Begin(string input, IReadOnlyList<NationProfile> profiles, WorldSettings world)
     {
         input = input.Trim();
         int seed = DefaultSeed;
@@ -668,14 +639,16 @@ public sealed partial class Game : Node
             seed = 17;
             foreach (char c in input) seed = unchecked(seed * 31 + c);
         }
-        Mount(Simulation.New(_rules, seed, profiles), true);
+        _campaignId = Guid.NewGuid();
+        _campaignName = null;
+        Mount(Simulation.New(_rules, seed, profiles, world), true);
     }
 
     internal void ShowNations()
     {
         if (!_playing || _overlay is not null) return;
         StopMarquee();
-        _lastRoad = null;
+        ResetInfrastructure();
         _overlay = Ui.Layer(_canvas);
         AddScrim(_overlay, new Color("#0b131bb4"));
         var panel = Ui.Card(_overlay, 0.5f, 0.5f, 0.5f, 0.5f, -587, -327, 587, 327);
@@ -683,22 +656,31 @@ public sealed partial class Game : Node
         var heading = Ui.Row(body);
         Ui.Text(heading, "Nations", 33, Ui.Gold, true);
         Ui.Space(heading);
+        var search = new LineEdit { PlaceholderText = "Find a nation, government or leader", CustomMinimumSize = new Vector2(292, 32) };
+        heading.AddChild(search);
         Ui.Button(heading, "Return to campaign", CloseOverlay, primary: true);
-        var row = Ui.Row(body, 10);
-        row.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        var nationScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        body.AddChild(nationScroll);
+        var row = new GridContainer { Columns = 3, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride("h_separation", 10);
+        row.AddThemeConstantOverride("v_separation", 10);
+        nationScroll.AddChild(row);
+        var cards = new List<(Control Card, string Search)>();
         foreach (var nation in Sim.State.Nations)
         {
             var profile = nation.Profile!;
             var policy = Sim.Policy(nation.Id);
             Color color = _view.Nations.Color(nation.Id);
             var column = NationText.Section(row, 345, color.Darkened(0.45f));
+            cards.Add(((Control)column.GetParent(), $"{nation.Name} {policy.Government.Name} {nation.Leader?.Name}"));
             NationFlags.Add(column, new Vector2(0, 150), _view.Nations.Flag(nation.Id));
             NationText.Paragraph(column, nation.Name, 24, color.Lightened(0.12f));
             Ui.Text(column, $"{policy.Government.Name}  ·  {(nation.Computer ? "Rival" : "Player")}", 14);
             if (nation.Leader is Office office)
                 NationText.Paragraph(column, $"{policy.Government.LeaderTitle} {office.Name}\n{office.Reason}", 13, Ui.Gold);
             NationText.Paragraph(column, Simulation.SuccessionSummary(policy.Government) +
-                (nation.Leader is { NextDay: > 0 } elected ? $" · next selection Day {elected.NextDay}" : ""), 12);
+                (nation.Leader is { NextDay: > 0 } elected ? $" · next selection {new CampaignDate(elected.NextDay)}" : ""), 12);
             if (profile.Motto.Length > 0)
                 NationText.Paragraph(column, $"“{profile.Motto}”");
             column.AddChild(new HSeparator());
@@ -712,6 +694,11 @@ public sealed partial class Game : Node
                 Camera.Focus(nation.Capital);
             });
         }
+        search.TextChanged += query =>
+        {
+            foreach (var entry in cards)
+                entry.Card.Visible = entry.Search.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase);
+        };
     }
 
     internal void ToggleMenu()
@@ -729,18 +716,22 @@ public sealed partial class Game : Node
     {
         CloseOverlay();
         StopMarquee();
-        _lastRoad = null;
+        ResetInfrastructure();
         _overlay = Ui.Layer(_canvas);
         AddScrim(_overlay, new Color("#0b131bb4"));
-        var card = Ui.Card(_overlay, 0.5f, 0.5f, 0.5f, 0.5f, -188, -193, 188, 193);
+        var card = Ui.Card(_overlay, 0.5f, 0.5f, 0.5f, 0.5f, -205, -229, 205, 229);
         var body = Ui.Column(card, 9);
         var identity = Ui.Row(body, 11);
         NationFlags.Add(identity, new Vector2(54, 35), _view.Nations.Flag(0));
         Ui.Text(identity, "Campaign paused", 28, Ui.Gold, true);
-        NationText.Paragraph(body, $"{Sim.State.Nations[0].Name} · Day {Sim.Day:000} · Seed {Sim.State.Seed}");
+        NationText.Paragraph(body, $"{Sim.State.Nations[0].Name} · {Sim.Date} · Seed {Sim.State.Seed}");
         Ui.Button(body, "Resume", CloseOverlay, primary: true);
-        Ui.Button(body, "Save campaign", Save);
-        Ui.Button(body, "Load campaign", Load).Disabled = !Godot.FileAccess.FileExists(SaveFile);
+        var saves = Ui.Row(body);
+        Ui.Button(saves, "Save as", () => ShowSaveName()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        Ui.Button(saves, "Quicksave [F5]", QuickSave).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        Ui.Button(body, "Load campaign", () => ShowCampaignLibrary());
+        Ui.Button(body, "Autosave settings", ShowAutosaveOptions);
+        Ui.Button(body, "Speed keys", ShowSpeedKeys);
         MusicButton(body);
         Ui.Button(body, _soundMuted ? "Unmute sound effects" : "Mute sound effects", () =>
         {
@@ -782,36 +773,6 @@ public sealed partial class Game : Node
         _overlay.QueueFree();
         _overlay = null;
         _designer = null;
-    }
-
-    private void Save()
-    {
-        string status;
-        try
-        {
-            LocalJson.Write(ProjectSettings.GlobalizePath(SaveFile), Sim.Save());
-            status = "Campaign saved.";
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            status = $"Save failed: {ex.Message}";
-        }
-        if (_overlay is not null) ShowPause(status);
-        else _hud?.Log(status);
-    }
-
-    private void Load()
-    {
-        try
-        {
-            Mount(Simulation.Load(_rules, File.ReadAllText(ProjectSettings.GlobalizePath(SaveFile))), true);
-            _hud?.Log("Campaign restored.");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
-        {
-            if (_playing) ShowPause($"Load failed: {ex.Message}");
-            else ShowFront($"Load failed: {ex.Message}");
-        }
     }
 
     private async void Smoke()
@@ -896,6 +857,14 @@ public sealed partial class Game : Node
                 throw new InvalidOperationException("Player construction did not stay unstaffed.");
             var worker = Sim.State.Citizens.Values.First(c => Sim.CanOrder(c, 0));
             Workers.Add(worker.Id);
+            HandleRtsShortcut(new InputEventKey { PhysicalKeycode = Key.Key3, CtrlPressed = true });
+            Workers.Clear();
+            HandleRtsShortcut(new InputEventKey { PhysicalKeycode = Key.Key3 });
+            HandleRtsShortcut(new InputEventKey { PhysicalKeycode = Key.Key3 });
+            if (!Workers.Contains(worker.Id) || Camera.FocusTarget.DistanceTo(worker.Position) > .01f)
+                throw new InvalidOperationException("Control group recall or double-tap focus failed.");
+            HandleRtsShortcut(new InputEventKey { PhysicalKeycode = Key.Equal });
+            if (Speed != 2) throw new InvalidOperationException("The speed shortcut did not work independently of group keys.");
             Point forest = Sim.Terrain.Deposits[0].Position;
             MouseButtonInput(new InputEventMouseButton
             {
@@ -961,18 +930,19 @@ public sealed partial class Game : Node
             }
             for (int i = 0; i < 200; i++) Sim.Advance();
             if (pending.Progress <= 0)
-                throw new InvalidOperationException("The manual builder did not work at the site.");
+                throw new InvalidOperationException($"The manual builder did not work at the site. {worker.Position} to {worker.Destination}. {worker.Activity} waypoint {worker.Waypoint}/{worker.Path.Count}. Wait {worker.TrafficWait} failed {worker.RouteFailures}. Path {string.Join(", ", worker.Path)}");
             if (!roadPlan.Complete || Sim.RoadRoute(roadPlan).Count(road => road.Complete) < 2)
                 throw new InvalidOperationException("The road crew did not continue past the first segment.");
             LocalJson.Write(campaignPath, Sim.Save());
             var loaded = Simulation.Load(_rules, File.ReadAllText(campaignPath));
             if (loaded.Tick != Sim.Tick || loaded.State.Buildings.Count != Sim.State.Buildings.Count ||
                 !loaded.State.Nations[0].Profile!.FlagPng!.SequenceEqual(profile.FlagPng) ||
-                loaded.State.Citizens[worker.Id].WorkOrder != WorkerOrder.Build)
+                loaded.State.Citizens[worker.Id].WorkOrder != WorkerOrder.Build ||
+                !loaded.GroupMembers(0, 3).SequenceEqual([worker.Id]))
                 throw new InvalidOperationException("Campaign save did not restore.");
             Mount(loaded, true);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            GD.Print("Godot smoke passed: five workers, housing designation, preset reuse, manual building, road snaps, original voices and soundtrack controls.");
+            GD.Print("Godot smoke passed: five workers, housing designation, preset reuse, control groups, speed keys, manual building, road snaps, voices and soundtrack.");
             _music?.Stop();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             GetTree().Quit();

@@ -14,6 +14,16 @@ public sealed partial class Simulation
     private static bool CanJoinWall(BuildingKind kind) => IsRampart(kind) || kind == BuildingKind.Watchtower;
     public static bool IsRouteSegment(BuildingKind kind) => kind == BuildingKind.Road || IsRampart(kind);
 
+    public Point? DefenseAxis(int nation, Point at)
+    {
+        var neighbor = _sites.Around(at, 4.15f).Where(other => other.Nation == nation && other.Health > 0 &&
+                CanJoinWall(other.Kind) && at.DistanceTo(other.Position) >= 1.18f &&
+                at.DistanceTo(other.Position) <= (other.Kind == BuildingKind.Watchtower ? 4.15f : 2.62f) &&
+                Navigation.Clear(at, other.Position))
+            .OrderBy(other => at.DistanceTo(other.Position)).ThenBy(other => other.Id).FirstOrDefault();
+        return neighbor is null ? null : neighbor.Position - at;
+    }
+
     public IEnumerable<DefenseLink> DefenseLinks()
     {
         foreach (var wall in State.Buildings.Values)
@@ -74,8 +84,9 @@ public sealed partial class Simulation
 
     public bool BlocksMovement(int nation, Point p)
     {
+        RefreshFootprints();
         CheckFortifications();
-        return _barrierCount > 0 && BlockedAt(nation, p);
+        return InBuilding(p) || _barrierCount > 0 && BlockedAt(nation, p);
     }
 
     private bool BlockedAt(int nation, Point p)
@@ -101,19 +112,22 @@ public sealed partial class Simulation
         return false;
     }
 
-    private Func<Point, bool>? TravelBarrier(int nation)
+    private RouteObstacles TravelBarrier(int nation)
     {
+        RefreshFootprints();
         CheckFortifications();
-        return _barrierCount == 0 ? null : p => BlockedAt(nation, p);
+        return new RouteObstacles(
+            p => InBuilding(p) || _barrierCount > 0 && BlockedAt(nation, p),
+            CrossesBuilding, _barrierCount > 0);
     }
 
     private bool StructureScreens(int nation, Point a, Point b)
     {
-        var barrier = TravelBarrier(nation);
-        if (barrier is null) return false;
+        CheckFortifications();
+        if (_barrierCount == 0) return false;
         int samples = Math.Max(1, (int)MathF.Ceiling(a.DistanceTo(b) / 0.48f));
         for (int i = 1; i < samples; i++)
-            if (barrier(Point.Lerp(a, b, (float)i / samples))) return true;
+            if (BlockedAt(nation, Point.Lerp(a, b, (float)i / samples))) return true;
         return false;
     }
 }

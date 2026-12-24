@@ -1,0 +1,183 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using Sovereign.Core;
+
+internal static class CampaignRunner
+{
+    public static void Run(string[] args)
+    {
+        var options = new Dictionary<string, string>(StringComparer.Ordinal);
+        string[] parameters = ["seed", "size", "nations", "days", "controllers", "output", "checkpoint", "checkpoint-every", "resume", "stress-citizens"];
+        for (int i = 0; i < args.Length; i++)
+        {
+            string key = args[i].TrimStart('-');
+            if (key is "all-ai" or "compare") options.Add(key, "true");
+            else if (parameters.Contains(key) && i + 1 < args.Length) options.Add(key, args[++i]);
+            else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
+        }
+
+        int Number(string key, int fallback) => options.TryGetValue(key, out string? value)
+            ? int.Parse(value, NumberStyles.Integer, CultureInfo.InvariantCulture) : fallback;
+        int seed = Number("seed", 2412), days = Number("days", 100), nations = Number("nations", 3);
+        var size = Enum.Parse<MapSize>(options.GetValueOrDefault("size", "Standard"), ignoreCase: true);
+        if (days < 1) throw new ArgumentException("Days must be positive.");
+        int interval = Number("checkpoint-every", 10);
+        if (interval < 1) throw new ArgumentException("Checkpoint interval must be positive.");
+        bool allAi = options.ContainsKey("all-ai");
+        var rules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+        int synthetic = Number("stress-citizens", 0);
+        if (synthetic > 0)
+        {
+            if (nations < 1 || synthetic < nations || synthetic % nations != 0 || options.ContainsKey("resume"))
+                throw new ArgumentException("Synthetic stress populations must divide evenly among the starting nations and require a new campaign.");
+            rules.StartingCitizens = synthetic / nations;
+            rules.StartingStock[Resource.Food] = 84 * rules.StartingCitizens / 5f;
+            rules.Buildings[BuildingKind.TownHall].Housing = rules.StartingCitizens + 4;
+        }
+        var game = options.TryGetValue("resume", out string? resume)
+            ? Simulation.Load(rules, File.ReadAllText(resume))
+            : Simulation.New(rules, seed, world: new WorldSettings(size, nations), allComputer: allAi);
+        if (options.TryGetValue("controllers", out string? controllers))
+        {
+            string[] choices = controllers.Split(',', StringSplitOptions.TrimEntries);
+            if (choices.Length != game.State.Nations.Count || choices.Any(c => c is not ("ai" or "human")))
+                throw new ArgumentException("Supply ai or human for every nation in --controllers, separated by commas.");
+            foreach (var nation in game.State.Nations)
+                nation.Computer = nation.ConstructionAutomation = choices[nation.Id] == "ai";
+        }
+
+        Console.WriteLine($"Campaign seed {game.State.Seed}, {game.State.World.Size}, {game.State.Nations.Count} nations, {days} days.");
+        int startDay = game.Day;
+        long startTick = game.Tick;
+        int startPopulation = game.State.Citizens.Count;
+        var results = new List<object>();
+        var tickSamples = new List<double>();
+        var dailyTickCosts = new List<double>();
+        var clock = Stopwatch.StartNew();
+        long allocated = GC.GetTotalAllocatedBytes(precise: true);
+        long peakMemory = GC.GetTotalMemory(false);
+        int maxReplans = 0;
+        string? firstSnapshot = options.ContainsKey("compare") ? game.Save() : null;
+        var replica = firstSnapshot is not null ? Simulation.Load(rules, firstSnapshot) : null;
+        long saveBytes = 0;
+        double saveMs = 0;
+        if (options.TryGetValue("checkpoint", out string? checkpoint))
+            Directory.CreateDirectory(checkpoint);
+
+        while (game.Day < startDay + days)
+        {
+            int day = game.Day;
+            long t0 = Stopwatch.GetTimestamp();
+            game.Advance();
+            double elapsed = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            dailyTickCosts.Add(elapsed);
+            // Sample across all fixed-step phases, with bounded retention on very long runs.
+            if (game.Tick % 5 == 0)
+            {
+                if (tickSamples.Count == 100_000) tickSamples.RemoveRange(0, 20_000);
+                tickSamples.Add(elapsed);
+            }
+            maxReplans = Math.Max(maxReplans, game.PendingReplans);
+            replica?.Advance();
+            if (day == game.Day) continue;
+
+            if (replica is not null)
+            {
+                string now = game.Save();
+                if (now != replica.Save())
+                {
+                    long divergent = FindDivergence(rules, firstSnapshot!, day, game.Tick);
+                    throw new InvalidOperationException($"Seed {game.State.Seed} diverged at tick {divergent} while resuming Day {day}.");
+                }
+                replica = Simulation.Load(rules, now);
+            }
+            peakMemory = Math.Max(peakMemory, GC.GetTotalMemory(false));
+            foreach (var nation in game.State.Nations)
+                if (nation.Stock.Any(stock => float.IsNaN(stock) || stock < 0))
+                    throw new InvalidOperationException($"Invalid stock for nation {nation.Id} at tick {game.Tick}.");
+            if (checkpoint is not null && (game.Day - startDay) % interval == 0)
+            {
+                string path = Path.Combine(checkpoint, $"day-{game.Day:000000}.json");
+                long saveStart = Stopwatch.GetTimestamp();
+                string snapshot = game.Save();
+                File.WriteAllText(path + ".tmp", snapshot);
+                File.Move(path + ".tmp", path, overwrite: true);
+                saveMs = Stopwatch.GetElapsedTime(saveStart).TotalMilliseconds;
+                saveBytes = new FileInfo(path).Length;
+            }
+            // Daily records are enough for change over time. Keep one in ten after the first hundred days.
+            if (game.Day - startDay <= 100 || (game.Day - startDay) % 10 == 0 || game.Day == startDay + days)
+                results.Add(new
+                {
+                    game.Day, population = game.State.Citizens.Count,
+                    medianTickMs = Percentile(dailyTickCosts, .50), p95TickMs = Percentile(dailyTickCosts, .95),
+                    nations = game.State.Nations.Select(nation => Daily(game, nation)).ToArray()
+                });
+            dailyTickCosts.Clear();
+        }
+        clock.Stop();
+        var history = game.State.History.Where(e => e.Tick > startTick).ToArray();
+        int expected = startPopulation + history.Count(e => e.Kind == HistoricalEventKind.Birth) -
+            history.Count(e => e.Kind is HistoricalEventKind.Death or HistoricalEventKind.Departure);
+        if (expected != game.State.Citizens.Count)
+            throw new InvalidOperationException($"Population ledger expected {expected}, found {game.State.Citizens.Count} at tick {game.Tick}.");
+        var report = new
+        {
+            game.State.Seed, game.State.GenerationSeed, game.State.World, startDay, endDay = game.Day,
+            synthetic = synthetic > 0,
+            startPopulation, endPopulation = game.State.Citizens.Count, ticks = game.Tick - startTick, wallSeconds = clock.Elapsed.TotalSeconds,
+            machine = new { os = Environment.OSVersion.ToString(), logicalCores = Environment.ProcessorCount,
+                framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription },
+            performance = new { tickSamples = tickSamples.Count, medianTickMs = Percentile(tickSamples, .5),
+                p95TickMs = Percentile(tickSamples, .95), allocatedBytes = GC.GetTotalAllocatedBytes() - allocated, peakManagedBytes = peakMemory,
+                workingSetBytes = Environment.WorkingSet, maxReplans, game.FailedRoutes, saveBytes, saveMs },
+            events = history.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => g.Count()),
+            deaths = history.Where(e => e.Kind == HistoricalEventKind.Death).GroupBy(e => e.Cause).ToDictionary(g => g.Key, g => g.Count()),
+            comparedDailyReload = replica is not null, days = results
+        };
+        if (options.TryGetValue("output", out string? output))
+            File.WriteAllText(output, JsonSerializer.Serialize(report, Balance.Json));
+        Console.WriteLine($"{game.Tick - startTick} ticks in {clock.Elapsed.TotalSeconds:F2}s. Population {startPopulation} to {game.State.Citizens.Count}.");
+        Console.WriteLine($"Tick median {report.performance.medianTickMs:F3} ms, p95 {report.performance.p95TickMs:F3} ms across {tickSamples.Count} samples.");
+        Console.WriteLine($"Events: {string.Join(", ", report.events.Select(entry => $"{entry.Key} {entry.Value}"))}.");
+    }
+
+    private static object Daily(Simulation game, Nation nation)
+    {
+        var people = game.State.Citizens.Values.Where(p => p.Nation == nation.Id).ToArray();
+        var sites = game.State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Complete).ToArray();
+        int eligible = people.Count(p => game.CanOrder(p, nation.Id));
+        return new
+        {
+            nation.Id, nation.Name, nation.Computer, population = people.Length, nation.MealCoverage, foodDays = game.FoodDays(nation.Id, people.Length),
+            workers = eligible, employed = people.Count(p => p.Workplace != 0 || p.WorkOrder == WorkerOrder.Gather),
+            completedSites = sites.Length, staffedBarracks = sites.Count(b => b.Kind == BuildingKind.Barracks && game.Workers(b.Id) > 0),
+            treasury = nation.Amount(Resource.Gold), soldiers = people.Count(p => p.Unit is not null), queued = sites.Sum(b => b.Queue.Count)
+        };
+    }
+
+    private static double Percentile(List<double> samples, double fraction)
+    {
+        if (samples.Count == 0) return 0;
+        var ordered = samples.Order().ToArray();
+        return ordered[(int)Math.Ceiling((ordered.Length - 1) * fraction)];
+    }
+
+    private static long FindDivergence(Balance rules, string initial, int lastMatchingDay, long until)
+    {
+        var continuous = Simulation.Load(rules, initial);
+        var interrupted = Simulation.Load(rules, initial);
+        while (continuous.Tick < until)
+        {
+            int day = continuous.Day;
+            continuous.Advance();
+            interrupted.Advance();
+            if (day >= lastMatchingDay && continuous.Save() != interrupted.Save()) return continuous.Tick;
+            if (continuous.Day != day)
+                interrupted = Simulation.Load(rules, continuous.Save());
+        }
+        return until;
+    }
+}

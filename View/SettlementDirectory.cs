@@ -1,0 +1,172 @@
+using Godot;
+using Sovereign.Core;
+
+namespace Sovereign.View;
+
+public sealed partial class Game
+{
+    internal void ShowSettlements()
+    {
+        if (!_playing) return;
+        var body = CampaignPanel("Settlements", 466, 264);
+        var head = Ui.Row(body, 9);
+        var search = new LineEdit { PlaceholderText = "Find a settlement or nation", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        head.AddChild(search);
+        var sort = new OptionButton();
+        sort.AddItem("Population");
+        sort.AddItem("Name");
+        sort.AddItem("Age");
+        head.AddChild(sort);
+        var history = new CheckButton { Text = "Include abandoned" };
+        head.AddChild(history);
+        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        body.AddChild(scroll);
+        var rows = Ui.Column(scroll, 7);
+        rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+
+        void Refresh()
+        {
+            Ui.Clear(rows);
+            var towns = Sim.State.Settlements.Values.Where(t => history.ButtonPressed || t.AbandonedDay is null)
+                .Where(t => $"{t.Name} {Sim.State.Nations[t.Nation].Name}".Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+            towns = sort.Selected switch
+            {
+                1 => towns.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ThenBy(t => t.Id),
+                2 => towns.OrderBy(t => t.FoundedDay).ThenBy(t => t.Id),
+                _ => towns.OrderByDescending(t => t.Residents).ThenBy(t => t.Id)
+            };
+            int shown = 0;
+            foreach (var town in towns)
+            {
+                shown++;
+                var row = Ui.Row(rows, 9);
+                NationFlags.Add(row, new Vector2(42, 27), _view.Nations.Flag(town.Nation));
+                var identity = Ui.Column(row, 3);
+                identity.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                Ui.Text(identity, town.Name, 21, Ui.Paper, true);
+                Ui.Text(identity, $"{Sim.State.Nations[town.Nation].Name} · {town.Tier}" + (town.Capital ? " · Capital" : ""), 13, Ui.Muted);
+                if (town.AbandonedDay is int abandoned)
+                    Ui.Text(identity, $"Abandoned {new CampaignDate(abandoned)}", 13, Ui.Red);
+                else
+                    Ui.Text(identity, $"{town.Residents} residents · {Simulation.SpecialityName(town.Speciality)} · {town.Loyalty:0}% loyalty", 14);
+                Ui.Text(identity, $"Founded {new CampaignDate(town.FoundedDay)}", 12, Ui.Muted);
+                MenuButton(row, "Details", () => ShowTownDetails(town));
+                if (town.Nation == 0 && town.AbandonedDay is null)
+                    MenuButton(row, "Rename", () => ShowSettlementName(town));
+                MenuButton(row, "Locate", () =>
+                {
+                    CloseOverlay();
+                    Camera.Focus(town.Center);
+                }, true);
+            }
+            if (shown == 0) Ui.Text(rows, "No matching settlements.", 15, Ui.Muted);
+        }
+
+        search.TextChanged += _ => Refresh();
+        sort.ItemSelected += _ => Refresh();
+        history.Toggled += _ => Refresh();
+        MenuButton(body, "Return to campaign", CloseOverlay, true);
+        Refresh();
+    }
+
+    private void ShowTownDetails(Settlement town)
+    {
+        var body = CampaignPanel(town.Name, 400, 285);
+        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        body.AddChild(scroll);
+        var details = Ui.Column(scroll, 6);
+        details.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        Ui.Text(details, $"{town.Tier} · {town.Residents} residents · {town.ResidentsEmployed} working · {town.Wealth:0.#} gold saved", 16);
+        Ui.Text(details, town.CapitalAccess ? "Route to the capital is available" : "No accessible route to the capital", 14,
+            town.CapitalAccess ? Ui.Green : Ui.Red);
+        Ui.Text(details, Simulation.SpecialityName(town.Speciality), 19, Ui.Gold, true);
+        var top = town.Evidence.OrderByDescending(e => e.Value).ThenBy(e => e.Key).Take(3);
+        Ui.Text(details, string.Join("   ·   ", top.Select(e => $"{Simulation.SpecialityName(e.Key)} {e.Value:0.#}")), 13, Ui.Muted);
+        Ui.Text(details, $"Staff and working services build evidence. A focus needs {Sim.Rules.Settlements.SpecialityMinimum:0.#} points and a clear lead.", 13, Ui.Muted);
+        Ui.Text(details, $"Loyalty {town.Loyalty:0}%", 19, town.Loyalty < 45 ? Ui.Red : Ui.Gold, true);
+        Ui.Text(details, "Daily loyalty moves towards 65 plus the factors below.", 13, Ui.Muted);
+        var factors = new GridContainer { Columns = 2 };
+        factors.AddThemeConstantOverride("h_separation", 24);
+        details.AddChild(factors);
+        foreach (var (label, delta) in town.LoyaltyFactors)
+            Ui.Text(factors, $"{label}  {delta:+0.#;-0.#;0}", 14, delta < 0 ? Ui.Red : Ui.Paper);
+        if (town.Governor is Office office)
+        {
+            Ui.Text(details, $"Governor {office.Name}", 19, Ui.Gold, true);
+            Ui.Text(details, office.Reason + (office.NextDay == 0 ? "" : $" · Next term {new CampaignDate(office.NextDay)}"), 14);
+            var policy = new OptionButton { Disabled = town.Nation != 0 };
+            foreach (var priority in Enum.GetValues<LocalPriority>())
+                policy.AddItem(priority == LocalPriority.PublicWorks ? "Public works" : priority.ToString());
+            policy.Select((int)town.Priority);
+            details.AddChild(policy);
+            var effects = Ui.Text(details, "", 14, Ui.Muted);
+            void Explain()
+            {
+                effects.Text = Sim.Rules.Settlements.Priorities.TryGetValue(town.Priority, out var modifiers)
+                    ? string.Join("  ·  ", modifiers.Select(e => $"{e.Key} {e.Value:+0%;-0%} in this settlement"))
+                    : "No governor priority modifiers.";
+            }
+            Explain();
+            policy.ItemSelected += item =>
+            {
+                Sim.SetLocalPriority(town.Nation, town.Id, (LocalPriority)item);
+                Explain();
+            };
+        }
+        else
+            Ui.Text(details, $"A governor takes office after the settlement reaches the town tier.", 14, Ui.Muted);
+        MenuButton(body, "Back", ShowSettlements, true);
+    }
+
+    private void ShowSettlementName(Settlement town)
+    {
+        var body = CampaignPanel("Rename settlement", 238, 102);
+        var entry = new LineEdit { Text = town.Name, MaxLength = 36 };
+        body.AddChild(entry);
+        var status = Ui.Text(body, "", 13, Ui.Red);
+        void SaveName()
+        {
+            if (Sim.RenameSettlement(0, town.Id, entry.Text)) ShowSettlements();
+            else status.Text = "Enter a name that no other settlement in your nation uses.";
+        }
+        var buttons = Ui.Row(body);
+        MenuButton(buttons, "Rename", SaveName, true);
+        MenuButton(buttons, "Back", ShowSettlements);
+        entry.TextSubmitted += _ => SaveName();
+        entry.GrabFocus();
+        entry.SelectAll();
+    }
+}
+
+internal sealed class SettlementMarkers(Node3D root, Landscape land, Simulation simulation, NationVisuals visuals)
+{
+    private readonly Dictionary<int, Label3D> _signs = [];
+    private int _revision = -1;
+
+    public void Update()
+    {
+        if (_revision == simulation.SettlementRevision) return;
+        _revision = simulation.SettlementRevision;
+        foreach (var town in simulation.State.Settlements.Values)
+        {
+            if (!_signs.TryGetValue(town.Id, out var sign))
+            {
+                sign = new Label3D
+                {
+                    FontSize = town.Capital ? 44 : 32,
+                    PixelSize = .024f, OutlineSize = 10, OutlineModulate = new Color("#172126"),
+                    Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                    NoDepthTest = true
+                };
+                root.AddChild(sign);
+                _signs.Add(town.Id, sign);
+            }
+            sign.Visible = town.AbandonedDay is null;
+            sign.Position = land.Ground(town.Center, town.Capital ? 10.5f : 4.2f + (int)town.Tier * .7f);
+            sign.Modulate = visuals.Color(town.Nation);
+            sign.Text = town.Capital ? town.Name.ToUpperInvariant() : $"{town.Name}  ·  {town.Tier}";
+        }
+    }
+}

@@ -34,7 +34,7 @@ public sealed partial class Simulation
         bool dueHome = Day - c.RestedDay >= 2 && Calendar % 1 >= 0.63f + c.Id % 21 * 0.009f;
         if (hasHome && (dueHome || c.Activity == Activity.GoingHome))
         {
-            Point door = Entrance(home!, c.Id);
+            Point door = HomePosition(home!, c.Id);
             if (c.Position.DistanceTo(door) > 0.8f && Travel(c, door))
             {
                 c.Activity = Activity.GoingHome;
@@ -49,8 +49,8 @@ public sealed partial class Simulation
         if (!State.Buildings.TryGetValue(c.Workplace, out var job) || job.Health <= 0)
         {
             c.Activity = Activity.Idle;
-            if (hasHome && c.Position.DistanceTo(Entrance(home!, c.Id)) > 4)
-                Travel(c, Entrance(home!, c.Id));
+            if (hasHome && c.Position.DistanceTo(HomePosition(home!, c.Id)) > 3)
+                Travel(c, HomePosition(home!, c.Id));
             c.NextAction = Time + 1 + c.Id % 7 * 0.11f;
             return;
         }
@@ -82,6 +82,7 @@ public sealed partial class Simulation
         {
             Resource.Food => NationEffect.Food, Resource.Gold => NationEffect.Trade, _ => NationEffect.Materials
         });
+        if (resource == Resource.Gold) productivity *= LocalFactor(job, NationEffect.Trade);
         c.CargoKind = resource;
         c.Cargo = rule.Yield * c.Worked / Rules.SecondsPerDay * productivity;
         c.Worked = 0;
@@ -90,7 +91,7 @@ public sealed partial class Simulation
 
     private bool ReachWork(Citizen worker, Building site)
     {
-        Point work = Entrance(site, worker.Id);
+        Point work = WorkPosition(site, worker);
         if (worker.Position.DistanceTo(work) <= 0.7f)
             return true;
         worker.Activity = Activity.GoingToWork;
@@ -111,12 +112,15 @@ public sealed partial class Simulation
             Sound?.Invoke(GameCue.Hammer, worker.Position, worker.Nation);
         }
         var rule = Rules.Buildings[site.Kind];
-        float speed = Policy(worker.Nation).Factor(NationEffect.Construction);
+        float speed = Policy(worker.Nation).Factor(NationEffect.Construction) * LocalFactor(site, NationEffect.Construction);
         site.Progress = Math.Min(1, site.Progress + dt * speed / (rule.Seconds * rule.Builders));
         if (!site.Complete)
             return;
         site.CropStock = Rules.Buildings[site.Kind].Crops;
-        if (AffectsPaving(site)) State.RoadRevision++;
+        if (!IsRouteSegment(site.Kind))
+            Record(HistoricalEventKind.StructureCompleted, site.Nation, site.Id, rule.Name, site.Position, "Construction", worker.Id);
+        if (ChangesTravel(site)) State.RoadRevision++;
+        ClearCompletedFootprint(site);
         _assigned.Remove(site.Id);
         bool crewContinues = false;
         foreach (var builder in State.Citizens.Values.Where(c => c.Workplace == site.Id))
@@ -139,6 +143,8 @@ public sealed partial class Simulation
             c.Cargo = 0;
             return;
         }
+        if (c.RouteRoadRevision == State.RoadRevision && Tick < c.RetryRouteAt)
+            return;
         if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Health <= 0)
         {
             var barrier = TravelBarrier(c.Nation);
@@ -185,10 +191,13 @@ public sealed partial class Simulation
             nation.Spend(Resource.Food, population.Length * Rules.Meal);
             foreach (var c in population)
             {
+                bool wasAdult = c.Adult;
                 if (c.MaturesOn > 0 && !c.Adult)
                     c.Age = Day >= c.MaturesOn ? 16 : Math.Min(15.9f, c.Age + 16f / Rules.ChildhoodDays);
                 else
-                    c.Age += 1f / 24;
+                    c.Age += 1f / CampaignDate.DaysPerYear;
+                if (!wasAdult && c.Adult)
+                    Record(HistoricalEventKind.Adulthood, nation.Id, c.Id, c.PersonalName, c.Position, "Reached working age");
                 if (c.Age >= Rules.RetirementAge && c.Unit is null && !c.Reserved &&
                     (c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Build))
                 {
@@ -211,6 +220,7 @@ public sealed partial class Simulation
                     {
                         target -= 16;
                         c.Health -= 3;
+                        if (c.Health <= 0) c.DeathCause = "Unpaid military upkeep";
                     }
                 }
                 else if ((c.Workplace != 0 || c.WorkOrder == WorkerOrder.Gather) && !c.Reserved)
@@ -224,9 +234,15 @@ public sealed partial class Simulation
                 }
                 c.Happiness = Math.Clamp(c.Happiness + (target - c.Happiness) * 0.17f, 0, 100);
                 if (c.Hunger > 56)
+                {
                     c.Health -= 5 + (c.Hunger - 56) * 0.24f;
+                    if (c.Health <= 0) c.DeathCause ??= "Starvation";
+                }
                 else if (c.Age >= 76)
+                {
                     c.Health -= (c.Age - 75) * 0.7f;
+                    if (c.Health <= 0) c.DeathCause ??= "Old age";
+                }
                 else
                     c.Health = Math.Min(c.Unit is UnitKind type ? Rules.Units[type].Health : 100, c.Health + 2);
             }

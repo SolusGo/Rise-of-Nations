@@ -116,8 +116,14 @@ public sealed partial class Simulation
                 return;
             var enemy = enemies.OrderBy(b => b.Id).ElementAt((Day / period + nation.Id) % enemies.Length);
             var raiders = forces.Where(c => c.Position.DistanceTo(hall.Position) < 39).Take(forces.Length * 2 / 3).ToArray();
+            bool newTarget = raiders.All(c => !c.Moving || c.OrderPoint.DistanceTo(enemy.Position) > 8);
             if (Command(nation.Id, raiders.Select(c => c.Id), Order.AttackMove, enemy.Position, Formation.Wedge) > 0)
+            {
                 Tell(0, $"{nation.Name} has dispatched a raiding force.");
+                if (newTarget)
+                    Record(HistoricalEventKind.Raid, nation.Id, raiders[0].Id, nation.Name, enemy.Position,
+                        "Raiding force dispatched", enemy.Id, raiders.Length);
+            }
         }
         else if ((Day + nation.Id * 5) % period >= 6)
         {

@@ -1,24 +1,29 @@
 namespace Sovereign.Core;
 
+public readonly record struct RouteObstacles(Func<Point, bool> Blocks, Func<Point, Point, bool> CrossesBuilding, bool HasRamparts);
+
 public sealed partial class Navigation
 {
-    private const int Size = 96;
-    private const float Spacing = 2 * Terrain.Half / (Size - 1);
+    private readonly int Size;
+    private readonly float Spacing;
     private readonly Terrain _terrain;
-    private readonly bool[] _open = new bool[Size * Size];
+    private readonly bool[] _open;
     private static readonly (int X, int Y)[] Offsets =
         [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)];
 
     public Navigation(Terrain terrain)
     {
         _terrain = terrain;
+        Size = 1 + (int)MathF.Round(terrain.Half * 2 / 4);
+        Spacing = 2 * terrain.Half / (Size - 1);
+        _open = new bool[Size * Size];
         for (int i = 0; i < _open.Length; i++)
             _open[i] = terrain.Walkable(Position(i));
     }
 
-    public List<Point> Route(Point from, Point target, Func<Point, bool>? blocked = null)
+    public List<Point> Route(Point from, Point target, RouteObstacles? blocked = null)
     {
-        if (!_terrain.Walkable(target) || blocked?.Invoke(target) == true)
+        if (!_terrain.Walkable(target) || blocked?.Blocks(target) == true)
             return [];
         if (Clear(from, target, blocked))
             return [target];
@@ -41,7 +46,7 @@ public sealed partial class Navigation
                 for (int at = end; at >= 0; at = previous[at])
                     route.Add(Position(at));
                 route.Reverse();
-                return route;
+                return Smooth(from, route, blocked);
             }
             int x = cell % Size, y = cell / Size;
             foreach (var (dx, dy) in Offsets)
@@ -62,13 +67,28 @@ public sealed partial class Navigation
         return [];
     }
 
-    private static Point Position(int i) => new(i % Size * Spacing - Terrain.Half, i / Size * Spacing - Terrain.Half);
+    private List<Point> Smooth(Point from, List<Point> route, RouteObstacles? blocked)
+    {
+        var smooth = new List<Point>();
+        for (int i = 0; i < route.Count; i++)
+        {
+            int next = i;
+            while (next + 1 < route.Count && Clear(from, route[next + 1], blocked))
+                next++;
+            from = route[next];
+            smooth.Add(from);
+            i = next;
+        }
+        return smooth;
+    }
+
+    private Point Position(int i) => new(i % Size * Spacing - _terrain.Half, i / Size * Spacing - _terrain.Half);
     private bool Open(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && _open[y * Size + x];
 
-    private int Anchor(Point p, Func<Point, bool>? blocked)
+    private int Anchor(Point p, RouteObstacles? blocked)
     {
-        int x = (int)MathF.Round((p.X + Terrain.Half) / Spacing);
-        int y = (int)MathF.Round((p.Y + Terrain.Half) / Spacing);
+        int x = (int)MathF.Round((p.X + _terrain.Half) / Spacing);
+        int y = (int)MathF.Round((p.Y + _terrain.Half) / Spacing);
         int best = -1;
         float distance = float.PositiveInfinity;
         for (int oy = -2; oy <= 2; oy++)
@@ -84,15 +104,17 @@ public sealed partial class Navigation
         return best;
     }
 
-    public bool Clear(Point a, Point b, Func<Point, bool>? blocked = null)
+    public bool Clear(Point a, Point b, RouteObstacles? blocked = null)
     {
-        int steps = (int)MathF.Ceiling(a.DistanceTo(b) / (blocked is null ? 1.6f : .48f));
-        bool leaving = blocked?.Invoke(a) == true;
+        if (blocked?.CrossesBuilding(a, b) == true)
+            return false;
+        int steps = (int)MathF.Ceiling(a.DistanceTo(b) / (blocked?.HasRamparts == true ? .30f : 1.1f));
+        bool leaving = blocked?.Blocks(a) == true;
         for (int i = 1; i <= steps; i++)
         {
             var point = Point.Lerp(a, b, (float)i / steps);
-            bool barred = blocked?.Invoke(point) == true;
-            if (!_terrain.Walkable(point) || barred && (!leaving || a.DistanceTo(point) > 1.55f || i == steps))
+            bool barred = (i == steps || blocked?.HasRamparts == true) && blocked?.Blocks(point) == true;
+            if (!_terrain.Walkable(point) || barred && (!leaving || a.DistanceTo(point) > 6.2f || i == steps))
                 return false;
             leaving &= barred;
         }

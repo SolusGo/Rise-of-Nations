@@ -9,12 +9,14 @@ internal sealed class RoadNetwork
     private readonly SpatialIndex<(Point A, Point B)> _paving = new(8);
     private readonly List<Point> _points = [];
     private readonly List<List<int>> _links = [];
+    private readonly float _worldBound;
     public float Speed { get; }
     public int Count => _points.Count;
 
     public RoadNetwork(Simulation world)
     {
         Speed = Math.Max(1, 1 + world.Rules.Buildings[BuildingKind.Road].SpeedBonus);
+        _worldBound = world.Terrain.Half * 4;
         var roads = world.State.Buildings.Values.Where(site => site is { Kind: BuildingKind.Road, Complete: true, Health: > 0 })
             .ToDictionary(site => site.Id, site => Add(site.Position));
         foreach (var (id, node) in roads)
@@ -40,7 +42,7 @@ internal sealed class RoadNetwork
     {
         if (Count == 0 || Speed <= 1 || from.DistanceTo(to) / Speed >= budget - 0.12f)
             return false;
-        float span = Math.Min(Terrain.Half * 4, budget * Speed);
+        float span = Math.Min(_worldBound, budget * Speed);
         return Near(from, span).Any(node => Position(node).DistanceTo(from) + Position(node).DistanceTo(to) <= span + Width);
     }
 

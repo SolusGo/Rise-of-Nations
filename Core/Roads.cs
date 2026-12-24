@@ -23,19 +23,21 @@ public sealed partial class Simulation
 
     public Point BuildingEntrance(Building building)
     {
-        float depth = building.Kind switch
+        var doorway = building.Position + new Point(0, EntranceDepth(building.Kind));
+        return Terrain.Walkable(doorway) ? doorway : building.Position;
+    }
+
+    private static float EntranceDepth(BuildingKind kind) => kind switch
         {
             BuildingKind.TownHall => 3.65f, BuildingKind.House => 1.76f,
             BuildingKind.Farm => 2.9f, BuildingKind.LumberCamp => 1.56f,
             BuildingKind.Quarry => 2.1f, BuildingKind.IronMine => 2.93f,
             BuildingKind.Warehouse => 2.33f, BuildingKind.Marketplace => 2.15f,
-            BuildingKind.Barracks => 2.35f, BuildingKind.Watchtower => 1.28f,
-            BuildingKind.Farmhouse => 2.04f, BuildingKind.Wall or BuildingKind.Gate => 1.39f,
+            BuildingKind.Barracks => 2.35f, BuildingKind.Watchtower => 1.38f,
+            BuildingKind.Farmhouse => 2.23f, BuildingKind.Wall or BuildingKind.Gate => 1.39f,
+            BuildingKind.MeetingHouse or BuildingKind.CivicOffice => 2.20f,
             _ => 0
         };
-        var doorway = building.Position + new Point(0, depth);
-        return Terrain.Walkable(doorway) ? doorway : building.Position;
-    }
 
     public Point? RoadSnap(int nation, Point point)
     {
@@ -75,7 +77,32 @@ public sealed partial class Simulation
         _sites.Around(RoadApron(building), 2.05f).Any(road => road is { Kind: BuildingKind.Road, Complete: true, Health: > 0 } &&
             road.Nation == building.Nation && road.Position.DistanceTo(RoadApron(building)) <= 2.05f);
 
-    public List<Point> TravelRoute(Point from, Point to, int nation = 0) => Navigation.Route(from, to, Paving, TravelBarrier(nation));
+    public List<Point> TravelRoute(Point from, Point to, int nation = 0)
+    {
+        var obstacles = TravelBarrier(nation);
+        var route = Navigation.Route(from, to, Paving, obstacles);
+        if (route.Count == 1 || !obstacles.HasRamparts || obstacles.Blocks(to))
+            return route;
+
+        float cost = route.Count > 0 ? Paving.TripCost(from, route) : float.PositiveInfinity;
+        // Gates are continuous-world portals, even when the terrain grid has no sample inside a narrow opening.
+        foreach (var gate in _sites.Around(Point.Lerp(from, to, .5f), from.DistanceTo(to) * .5f + 6)
+            .Where(b => b.Nation == nation && b.Kind == BuildingKind.Gate && b.Complete && b.Health > 0 && !b.GateClosed)
+            .OrderBy(b => from.DistanceTo(b.Position) + to.DistanceTo(b.Position)).ThenBy(b => b.Id).Take(3))
+        {
+            Point via = gate.Position;
+            if ((from.DistanceTo(via) + via.DistanceTo(to)) / Paving.Speed >= cost) continue;
+            var left = Navigation.Route(from, via, Paving, obstacles);
+            if (left.Count == 0) continue;
+            var right = Navigation.Route(via, to, Paving, obstacles);
+            if (right.Count == 0) continue;
+            float alternative = Paving.TripCost(from, left) + Paving.TripCost(via, right);
+            if (alternative >= cost) continue;
+            left.AddRange(right);
+            (route, cost) = (left, alternative);
+        }
+        return route;
+    }
 
     public float TravelCost(Point from, IEnumerable<Point> route) => Paving.TripCost(from, route);
 

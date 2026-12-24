@@ -39,6 +39,7 @@ public sealed partial class Simulation
             if (migrant is not null)
             {
                 State.Citizens.Remove(migrant.Id);
+                Record(HistoricalEventKind.Departure, nation.Id, migrant.Id, migrant.PersonalName, migrant.Position, "Overcrowding");
                 Tell(nation.Id, $"{migrant.PersonalName} left because of overcrowding and low morale.");
                 nation.BirthProgress = Math.Max(0, nation.BirthProgress - 0.5f);
                 return;
@@ -64,6 +65,7 @@ public sealed partial class Simulation
         Point location = home is null ? parent.Position : Entrance(home, State.NextId);
         var child = AddCitizen(nation.Id, location, 0, parent);
         child.Home = home?.Id ?? 0;
+        Record(HistoricalEventKind.Birth, nation.Id, child.Id, child.PersonalName, location, "Birth into the household", parent.Id);
         nation.LastBirthDay = Day;
         nation.BirthProgress -= 1;
         Tell(nation.Id, $"{child.PersonalName} was born.");

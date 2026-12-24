@@ -24,9 +24,36 @@ public sealed class SpatialIndex<T>(float bucketSize)
     public void Add(Point p, T item)
     {
         var cell = Cell(p);
+        Add(cell, item);
+    }
+
+    private void Add((int, int) cell, T item)
+    {
         if (!_buckets.TryGetValue(cell, out var entries))
             _buckets[cell] = entries = [];
         entries.Add(item);
+    }
+
+    public void Cover(Point min, Point max, T item)
+    {
+        var (x0, y0) = Cell(min);
+        var (x1, y1) = Cell(max);
+        for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++)
+            Add((x, y), item);
+    }
+
+    public IReadOnlyList<T> At(Point p) => _buckets.TryGetValue(Cell(p), out var entries) ? entries : [];
+
+    public IEnumerable<T> Over(Point a, Point b)
+    {
+        var (x0, y0) = Cell(new Point(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y)));
+        var (x1, y1) = Cell(new Point(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)));
+        for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++)
+            if (_buckets.TryGetValue((x, y), out var entries))
+                foreach (var entry in entries)
+                    yield return entry;
     }
 
     public IEnumerable<T> Around(Point p, float radius)

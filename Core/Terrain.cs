@@ -5,24 +5,41 @@ public readonly record struct Deposit(DepositKind Kind, Point Position, float Ra
 
 public sealed class Terrain
 {
-    public const float Half = 190;
+    public float Half { get; }
     public const float Sea = 0;
     private readonly int _seed;
     private readonly Point[] _lakes;
+    private readonly SpatialIndex<Point> _towns = new(44);
     public Point[] Capitals { get; }
     public List<Deposit> Deposits { get; } = [];
 
-    public Terrain(int seed)
+    public Terrain(int seed, WorldSettings? settings = null)
     {
+        settings ??= WorldSettings.Standard;
+        if (settings.Problem is string problem) throw new ArgumentException(problem, nameof(settings));
+        Half = settings.HalfExtent;
         _seed = seed;
         float turn = Noise(new Point(9, 14), 1) * MathF.Tau;
-        Capitals = Enumerable.Range(0, 3)
-            .Select(i => Point.Polar(turn + i * MathF.Tau / 3, 96)).ToArray();
-        _lakes = [Point.Polar(turn + 0.9f, 111), Point.Polar(turn + 3.0f, 122)];
+        bool original = settings == WorldSettings.Standard;
+        float scale = Half / 190;
+        var seats = new (Point Position, float Bearing)[settings.Nations];
+        int inner = seats.Length > 8 ? seats.Length / 3 : 0;
+        for (int i = 0; i < seats.Length; i++)
+        {
+            bool outer = i >= inner;
+            float angle = i < inner ? turn + (i + .5f) * MathF.Tau / inner :
+                turn + (i - inner) * MathF.Tau / (seats.Length - inner);
+            float radius = original ? 96 : outer ? Half * (inner > 0 ? .65f : .52f) : Half * .28f;
+            seats[i] = (Point.Polar(angle, radius), angle);
+        }
+        Capitals = seats.Select(s => s.Position).ToArray();
+        foreach (var capital in Capitals)
+            _towns.Cover(capital - new Point(58, 58), capital + new Point(58, 58), capital);
+        _lakes = [Point.Polar(turn + 0.9f, 111 * scale), Point.Polar(turn + 3.0f, 122 * scale)];
 
         for (int i = 0; i < Capitals.Length; i++)
         {
-            float angle = turn + i * MathF.Tau / 3;
+            float angle = seats[i].Bearing;
             var town = Capitals[i];
             Deposits.Add(new(DepositKind.Forest, town + Point.Polar(angle - 0.80f, 24), 13));
             Deposits.Add(new(DepositKind.Stone, town + Point.Polar(angle + 1.15f, 30), 10));
@@ -30,9 +47,10 @@ public sealed class Terrain
         }
 
         var random = new Random(seed);
-        for (int i = 0; i < 125; i++)
+        int limit = (int)(162 * scale);
+        for (int i = 0; i < (int)(125 * scale * scale); i++)
         {
-            var p = new Point(random.Next(-162, 163), random.Next(-162, 163));
+            var p = new Point(random.Next(-limit, limit + 1), random.Next(-limit, limit + 1));
             if (!Walkable(p) || Capitals.Any(c => c.DistanceTo(p) < 46) ||
                 Deposits.Any(d => d.Position.DistanceTo(p) < 19))
                 continue;
@@ -40,13 +58,13 @@ public sealed class Terrain
             Deposits.Add(new(kind, p, random.Next(6, 13)));
         }
         for (int i = 0; i < Capitals.Length; i++)
-            Deposits.Add(new(DepositKind.Forage, Capitals[i] + Point.Polar(turn + i * MathF.Tau / 3 + 2.95f, 21), 6));
+            Deposits.Add(new(DepositKind.Forage, Capitals[i] + Point.Polar(seats[i].Bearing + 2.95f, 21), 6));
     }
 
     public float Height(Point p)
     {
         float angle = MathF.Atan2(p.Y, p.X);
-        float coast = 163 + 11 * MathF.Sin(angle * 5 + Noise(new Point(7, 12), 1) * 6)
+        float coast = Half - 27 + 11 * MathF.Sin(angle * 5 + Noise(new Point(7, 12), 1) * 6)
             + (Noise(p, 26) - 0.5f) * 14;
         float land = coast - p.Length;
         float gentle = 3.8f + Noise(p, 40) * 4 + Noise(p, 12) * 1.8f;
@@ -57,8 +75,10 @@ public sealed class Terrain
         foreach (var lake in _lakes)
             height = MathF.Min(height, (p.DistanceTo(lake) - 13) * 0.61f);
 
-        foreach (var town in Capitals)
+        var towns = _towns.At(p);
+        for (int i = 0; i < towns.Count; i++)
         {
+            Point town = towns[i];
             float blend = Smooth(Math.Clamp((56 - town.DistanceTo(p)) / 14, 0, 1));
             height += (gentle - height) * blend;
         }
@@ -77,7 +97,10 @@ public sealed class Terrain
 
     public float Fertility(Point p)
     {
-        float village = Capitals.Max(town => Math.Clamp(1 - town.DistanceTo(p) / 58, 0, 1));
+        var towns = _towns.At(p);
+        float village = 0;
+        for (int i = 0; i < towns.Count; i++)
+            village = Math.Max(village, Math.Clamp(1 - towns[i].DistanceTo(p) / 58, 0, 1));
         return Math.Clamp(0.16f + Noise(p, 18) * 0.63f + village * 0.37f - Slope(p) * 0.46f, 0, 1);
     }
 

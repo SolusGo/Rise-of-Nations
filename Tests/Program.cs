@@ -1,5 +1,18 @@
 using Sovereign.Core;
 
+if (args.FirstOrDefault() == "--campaign")
+{
+    CampaignRunner.Run(args[1..]);
+    return;
+}
+
+if (args.Contains("--foundations"))
+{
+    FoundationChecks.Run(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    return;
+}
+
 static void Require(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
@@ -167,8 +180,8 @@ Require(game.Recruit(0, barracks.Id, UnitKind.Archer) is null, "Archer spends wo
 Require(game.Recruit(0, barracks.Id, UnitKind.FlagBearer) is null, "Queues a Flag Bearer at the barracks");
 Run(game, 64);
 Require(recruit.Unit == UnitKind.Scout && !recruit.Reserved, "Training converts the same citizen");
-Require(game.State.Citizens.Values.Where(c => c.Nation == 0 && c.Unit is not null).Select(c => c.Unit).Distinct().Count() == 4,
-    "All four military units complete training");
+Require(game.State.History.Where(e => e.Nation == 0 && e.Kind == HistoricalEventKind.Enlistment)
+    .Select(e => e.Cause).Distinct().Count() == 4, $"All four military units complete training ({barracks.Queue.Count} still in queue)");
 var rival = game.State.Citizens.Values.First(c => c.Nation == 1 && c.Health > 0);
 Require(game.Command(0, [recruit.Id], Order.AttackMove, rival.Position, Formation.Wedge) == 1, "Military command accepted");
 Run(game, 49);
@@ -209,7 +222,7 @@ legacySave["Version"] = 1;
 foreach (var nation in legacySave["Nations"]!.AsArray())
     nation!.AsObject().Remove("Profile");
 var migrated = Simulation.Load(rules, legacySave.ToJsonString());
-Require(migrated.State.Version == 6 && migrated.State.Nations.All(n => n.Profile is { Government: Government.Charter, Traits.Length: 0 }) &&
+Require(migrated.State.Version == Simulation.SaveVersion && migrated.State.Nations.All(n => n.Profile is { Government: Government.Charter, Traits.Length: 0 }) &&
     migrated.Tick == standard.Tick, "Version 1 campaigns reopen with neutral rules");
 Console.WriteLine("Nation policies: custom governments and traits change real taxes, storage and construction. Version 1 campaigns migrate.");
 var successor = tailored.State.Citizens.Values.First(c => c.Nation == 0 && c.Id != tailored.State.Nations[0].Leader!.Citizen);
@@ -299,7 +312,8 @@ foreach (var removedSegment in routing.State.Buildings.Values.Where(b => b is { 
     removedSegment.Health = 0;
 routing.State.RoadRevision++;
 Run(routing, 2.25f);
-Require(travelers.All(c => c.Moving && c.RouteRoadRevision == routing.State.RoadRevision && c.Path.Count == 1),
+Require(travelers.All(c => c.Moving && c.RouteRoadRevision == routing.State.RoadRevision &&
+    c.Path.Skip(c.Waypoint).All(p => !routing.BlocksMovement(c.Nation, p))),
     "In-flight travelers adapt when pavement disappears");
 Console.WriteLine("Travel: doorway snaps and links, quicker paved detours, direct routes, both unit types, and in-flight rerouting.");
 
@@ -376,3 +390,5 @@ team[0].Position = center + new Point(25, 0);
 Run(works, 1);
 Require(works.StandardNear(team[1]) is null, "The standard bonus ends out of range");
 Console.WriteLine("Five-worker starts, food growth and starvation, overcrowding, housing areas, separate farm storage, connected fortifications, gates and standards passed.");
+
+FoundationChecks.Run(balanceText, nationText);

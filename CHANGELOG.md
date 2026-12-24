@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+- Added solid building footprints, perimeter work positions, shared gate passages and rerouting when access changes.
+- Added saved control groups, idle-worker cycling, configurable speed keys, and full construction previews with costs and road or wall drafts.
+- Added named saves, campaign-specific quicksaves and autosave rotation, recoverable backups, and access to the original save slot.
+- Added four map sizes, one-nation sandbox setup, up to 20 starting nations on Huge maps, and a searchable national directory.
+- Added persistent named settlements, a town directory, local specialisation, loyalty breakdowns and governor priorities. Remote communities can form around sustained work and occupied housing.
+- Added a headless campaign runner and structured records for births, offices, deaths, recruitment, raids and settlement changes.
+
 ## 0.7.0
 
 - Rebalanced new campaigns around five starting workers per nation, food-supported births, starvation, and housing pressure.

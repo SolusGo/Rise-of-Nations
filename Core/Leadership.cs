@@ -26,6 +26,7 @@ public sealed partial class Simulation
             int sequence = (office?.Sequence ?? 0) + 1;
             var (elect, reason) = ChooseLeader(nation, government.Succession, office, sequence, candidates, citizens);
             nation.Leader = new Office(elect.Id, elect.PersonalName, Day, government.TermDays > 0 ? Day + government.TermDays : 0, sequence, reason);
+            Record(HistoricalEventKind.Office, nation.Id, elect.Id, elect.PersonalName, elect.Position, reason, office?.Citizen ?? 0);
             if (office is not null) Tell(nation.Id, $"{elect.PersonalName} takes office as {government.LeaderTitle}.");
         }
     }

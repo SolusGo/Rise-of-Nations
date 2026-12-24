@@ -1,0 +1,249 @@
+using Godot;
+using Sovereign.Core;
+using System.Text.Json;
+
+namespace Sovereign.View;
+
+public sealed partial class Game
+{
+    private const string AutosaveSettingsPath = "user://autosave-settings.json";
+    private CampaignSaves _campaignSaves = null!;
+    private Guid _campaignId = Guid.NewGuid();
+    private string? _campaignName;
+    private AutosaveOptions _autosaves = new(true, 10, 5);
+    private sealed record AutosaveOptions(bool Enabled, int Days, int Slots);
+
+    private void ReadCampaignLibrary(bool smoke)
+    {
+        _campaignSaves = new CampaignSaves(ProjectSettings.GlobalizePath(smoke
+            ? $"user://campaign-test-{Guid.NewGuid():N}" : "user://campaigns"), smoke ? null : ProjectSettings.GlobalizePath(SaveFile));
+        string config = ProjectSettings.GlobalizePath(AutosaveSettingsPath);
+        if (smoke || !File.Exists(config)) return;
+        try
+        {
+            var settings = JsonSerializer.Deserialize<AutosaveOptions>(File.ReadAllText(config), Balance.Json);
+            if (settings is not null)
+                _autosaves = settings with { Days = Math.Clamp(settings.Days, 1, 100), Slots = Math.Clamp(settings.Slots, 1, 12) };
+        }
+        catch (Exception error) when (CampaignSaves.IsSaveError(error))
+        {
+            GD.PushWarning($"Autosave settings could not be read. {error.Message}");
+        }
+    }
+
+    private string CampaignName => _campaignName ?? $"{Sim.State.Nations[0].Name} · {Sim.State.Seed}";
+
+    private byte[]? SaveThumbnail()
+    {
+        if (DisplayServer.GetName() == "headless") return null;
+        using var image = GetViewport().GetTexture().GetImage();
+        if (image.IsEmpty()) return null;
+        image.Resize(288, 180, Image.Interpolation.Bilinear);
+        return image.SaveJpgToBuffer(.73f);
+    }
+
+    private void QuickSave()
+    {
+        try
+        {
+            _campaignSaves.Write(Sim, _campaignId, CampaignName, SaveSlotKind.Quick, thumbnail: SaveThumbnail());
+            if (_overlay is not null) ShowPause("Quicksave written.");
+            else _hud?.Log("Quicksave written.");
+        }
+        catch (Exception error) when (CampaignSaves.IsSaveError(error))
+        {
+            if (_overlay is not null) ShowPause($"Save failed. {error.Message}");
+            else _hud?.Log($"Save failed. {error.Message}");
+        }
+    }
+
+    private void Autosave()
+    {
+        if (!_autosaves.Enabled) return;
+        int index = CampaignSaves.RotationIndex(Sim.Day, _autosaves.Days, _autosaves.Slots);
+        if (index < 0) return;
+        try
+        {
+            _campaignSaves.Write(Sim, _campaignId, CampaignName, SaveSlotKind.Automatic, index, SaveThumbnail());
+        }
+        catch (Exception error) when (CampaignSaves.IsSaveError(error))
+        {
+            _hud?.Log($"Autosave failed. {error.Message}");
+        }
+    }
+
+    private VBoxContainer CampaignPanel(string title, float halfWidth, float halfHeight)
+    {
+        CloseOverlay();
+        _overlay = Ui.Layer(_canvas);
+        AddScrim(_overlay, new Color("#0b131bdc"));
+        var body = Ui.Column(Ui.Card(_overlay, .5f, .5f, .5f, .5f, -halfWidth, -halfHeight, halfWidth, halfHeight), 9);
+        Ui.Text(body, title, 28, Ui.Gold, true);
+        return body;
+    }
+
+    private void CampaignBack()
+    {
+        if (_playing) ShowPause();
+        else ShowFront();
+    }
+
+    private void ShowCampaignLibrary(string? message = null)
+    {
+        var body = CampaignPanel("Campaign saves", 505, 284);
+        if (message is not null) Ui.Text(body, message, 14, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        body.AddChild(scroll);
+        var slots = Ui.Column(scroll, 7);
+        slots.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var entries = _campaignSaves.List(_rules);
+        if (entries.Count == 0) Ui.Text(slots, "No campaigns have been saved.", 15, Ui.Muted);
+        foreach (var entry in entries)
+        {
+            var row = Ui.Row(slots, 9);
+            if (entry.Slot is SaveSlot slot)
+            {
+                if (slot.Thumbnail is { Length: > 0 })
+                {
+                    using var image = new Image();
+                    if (image.LoadJpgFromBuffer(slot.Thumbnail) == Error.Ok)
+                        NationFlags.Add(row, new Vector2(72, 45), ImageTexture.CreateFromImage(image));
+                }
+                var details = Ui.Column(row, 2);
+                details.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                Ui.Text(details, slot.Name, 17, Ui.Paper, true).TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+                Ui.Text(details, $"{slot.Kind} · {slot.Nation} · {new CampaignDate(slot.Day)} · Seed {slot.Seed} · {slot.MapSize} · {slot.Population} residents",
+                    13, Ui.Muted).TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+                Ui.Text(details, $"Schema {slot.Schema} · {slot.SavedAt.ToLocalTime():g}" + (entry.Recovered ? " · Recovered backup" : ""), 12, Ui.Muted);
+                MenuButton(row, "Load", () => OpenSlot(slot.Id), true);
+                if (slot.Kind != SaveSlotKind.Legacy)
+                    MenuButton(row, "Rename", () => ShowSaveName(slot));
+            }
+            else
+            {
+                var problem = Ui.Text(row, entry.Problem ?? "Save is damaged.", 14, Ui.Red);
+                problem.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                problem.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            }
+            if (entry.Id != Guid.Empty)
+                MenuButton(row, "Delete", () => ConfirmSlotDeletion(entry));
+        }
+        var buttons = Ui.Row(body, 8);
+        MenuButton(buttons, "Back", CampaignBack);
+        if (_playing) MenuButton(buttons, "Save as", () => ShowSaveName(), true);
+    }
+
+    private void ShowSaveName(SaveSlot? existing = null)
+    {
+        var body = CampaignPanel(existing is null ? "Save campaign as" : "Rename save", 250, 110);
+        var input = new LineEdit { Text = existing?.Name ?? CampaignName, MaxLength = 80, PlaceholderText = "Campaign name" };
+        body.AddChild(input);
+        var status = Ui.Text(body, "", 13, Ui.Red);
+        void Accept()
+        {
+            try
+            {
+                if (existing is not null)
+                {
+                    _campaignSaves.Rename(existing.Id, input.Text);
+                    ShowCampaignLibrary("Save renamed.");
+                    return;
+                }
+                var slot = _campaignSaves.Write(Sim, _campaignId, input.Text, SaveSlotKind.Manual, thumbnail: SaveThumbnail());
+                _campaignName = slot.Name;
+                ShowCampaignLibrary("Campaign saved.");
+            }
+            catch (Exception error) when (CampaignSaves.IsSaveError(error))
+            {
+                status.Text = error.Message;
+            }
+        }
+        input.TextSubmitted += _ => Accept();
+        var actions = Ui.Row(body);
+        MenuButton(actions, "Save", Accept, true);
+        MenuButton(actions, "Back", () => ShowCampaignLibrary());
+        input.GrabFocus();
+        input.SelectAll();
+    }
+
+    private void ConfirmSlotDeletion(SaveSlotEntry entry)
+    {
+        var body = CampaignPanel("Delete saved campaign?", 266, 108);
+        Ui.Text(body, $"Remove {entry.Slot?.Name ?? "this damaged save"} and its recovery copy?", 15, Ui.Paper)
+            .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var actions = Ui.Row(body);
+        MenuButton(actions, "Cancel", () => ShowCampaignLibrary(), true);
+        MenuButton(actions, "Delete save", () =>
+        {
+            try
+            {
+                _campaignSaves.Delete(entry.Id);
+                ShowCampaignLibrary("Save deleted.");
+            }
+            catch (Exception error) when (CampaignSaves.IsSaveError(error))
+            {
+                ShowCampaignLibrary($"Delete failed. {error.Message}");
+            }
+        });
+    }
+
+    private void OpenSlot(Guid id)
+    {
+        try
+        {
+            var (slot, world, recovered) = _campaignSaves.Load(_rules, id);
+            _campaignId = slot.Campaign;
+            _campaignName = slot.Name;
+            Mount(world, true);
+            _hud?.Log(recovered ? "Campaign restored from its recovery copy." : "Campaign restored.");
+        }
+        catch (Exception error) when (CampaignSaves.IsSaveError(error))
+        {
+            ShowCampaignLibrary($"Load failed. {error.Message}");
+        }
+    }
+
+    private void ShowAutosaveOptions()
+    {
+        var body = CampaignPanel("Automatic saves", 244, 150);
+        var enabled = new CheckButton { Text = "Automatic saves", ButtonPressed = _autosaves.Enabled };
+        body.AddChild(enabled);
+        var days = OptionNumber(body, "Days between saves", 100, _autosaves.Days);
+        var copies = OptionNumber(body, "Rotating slots per campaign", 12, _autosaves.Slots);
+        var status = Ui.Text(body, "", 13, Ui.Red);
+        var actions = Ui.Row(body);
+        MenuButton(actions, "Apply", () =>
+        {
+            var next = new AutosaveOptions(enabled.ButtonPressed, (int)days.Value, (int)copies.Value);
+            try
+            {
+                LocalJson.Write(ProjectSettings.GlobalizePath(AutosaveSettingsPath), JsonSerializer.Serialize(next, Balance.Json));
+                _autosaves = next;
+                ShowPause();
+            }
+            catch (Exception error) when (CampaignSaves.IsSaveError(error))
+            {
+                status.Text = error.Message;
+            }
+        }, true);
+        MenuButton(actions, "Back", () => ShowPause());
+    }
+
+    private static SpinBox OptionNumber(Node parent, string caption, int max, int value)
+    {
+        var row = Ui.Row(parent);
+        Ui.Text(row, caption, 14);
+        Ui.Space(row);
+        var input = new SpinBox { MinValue = 1, MaxValue = max, Value = value, Step = 1 };
+        row.AddChild(input);
+        return input;
+    }
+
+    private static Button MenuButton(Node parent, string caption, Action action, bool primary = false)
+    {
+        var button = Ui.Button(parent, caption, action, primary: primary);
+        button.FocusMode = Control.FocusModeEnum.All;
+        return button;
+    }
+}

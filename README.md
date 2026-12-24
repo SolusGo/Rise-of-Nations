@@ -1,6 +1,6 @@
 # SOVEREIGN
 
-SOVEREIGN is an original real-time nation-building strategy prototype for Windows. Govern Aurelia or design your own nation on a continuous, seeded island alongside two rivals. Citizens walk to work, haul materials, build homes, raise families, and enter military service. Construction and military presence change territorial control as the campaign runs.
+SOVEREIGN is an original real-time nation-building strategy game for Windows. Govern Aurelia or design your own nation on a continuous, seeded island. Citizens walk to work, haul materials, build homes, raise families, and enter military service. Construction and military presence change territorial control as the campaign runs.
 
 ## Build and run on Windows
 
@@ -24,13 +24,14 @@ To use the editor, run **& $godot --editor --path .** and press **F5** after the
 
 ## Play
 
-Choose **New campaign** to open the nation designer with a randomized player and rival lineup. Enter an integer or text seed for the map. **Shuffle presets** draws a fresh lineup from the starting and saved nations. **Generate nations** creates three new identities with distinct governments and colours. Edit any slot before clicking **Start campaign**. Each nation begins with five adult workers, a Town Hall with space for ten residents, 84 food, 300 wood, 200 stone, and 100 gold.
+Choose **New campaign** to open the nation designer. Enter a seed and choose a map size and nation count. Small supports up to 4 nations, Standard up to 8, Large up to 12, and Huge up to 20. Choose one nation for a peaceful sandbox. The standard setup uses three nations and the original island geometry. **Shuffle presets** draws from the starting and saved nations, and **Generate nations** creates new identities. Each nation begins with five adult workers, a Town Hall with space for ten residents, 84 food, 300 wood, 200 stone, and 100 gold.
 
 1. Left-click a worker or drag a selection box around several. Right-click berries for food, trees for wood, pale rock for stone, or rust-coloured rock for iron. The crew gathers and repeats the harvest and delivery loop.
 2. Place a **Farm** for crops, a **Farmhouse** for food deliveries and extra food storage, and a marketplace for wages. Right-click unfinished construction with selected workers to build it. A completed farm can be harvested, and its crops regrow after picking. A lumber camp, quarry, and iron mine provide matching drop-offs near their deposits.
 3. Keep the population fed and check the population and food figures in the HUD. Daily meals consume food. Reliable meals and spare beds support births, children mature into workers, and shortages can cause starvation. Unhappy residents can leave when the settlement stays overcrowded.
 4. Build houses to add beds. Toggle **Auto housing** to let citizens start houses themselves. Choose **Housing area** and drag on the terrain to direct that construction into a designated area. Buildings you place always wait for a manual crew.
 5. Build a Barracks to recruit, including a **Flag Bearer** that boosts nearby soldiers' morale and damage. Drag to place connected **Stone Walls** and assign workers to build the run. Walls can join nearby Watchtowers. Place a **Gate** in a gap or over a wall segment, then lock it from its inspection panel as needed.
+6. Build housing near a remote workplace to support a new hamlet. Open **Towns** to inspect or rename settlements. Larger towns gain governors who can prioritise food, trade, public works or defence at a cost to another local activity.
 
 The resource bar reports the last completed day's inflow and outflow. Treasury gold pays civilian wages and military upkeep. The wage tax returns a percentage of pay to the treasury and affects happiness.
 
@@ -40,13 +41,15 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Focus a building or return to the capital | Double-click the building or press B |
 | Inspect a citizen or building | Left-click |
 | Place a building | Pick it in Construction, then click suitable ground |
-| Place several copies or plan a road | Shift-click for repeated buildings. Click and drag with Road selected. Start or finish near a front entrance to snap onto its approach |
+| Place several copies or plan infrastructure | Shift-click for repeated buildings. Drag with Road or Stone Wall selected to preview cost and joins. Release to queue the route |
 | Pave a connected road route | Select workers and right-click one segment. They continue along connected queued sections and stop when the route is complete |
 | Designate a housing area | Click **Housing area** and drag a rectangle. Turn on **Auto housing** to let residents build within it |
 | Fortify a settlement | Drag walls, assign builders, and place gates for friendly traffic. Select a gate to lock or reopen it |
 | Cancel placement or open the pause menu | Esc |
-| Pause, resume, or change speed | Space or 0–4. 1 is normal, 2 is double, and 3 or 4 is quadruple |
+| Pause, resume, or change speed | Space pauses or resumes, 0 pauses, and minus/equal step through speeds. The pause menu has remapping and a classic 1–4 preset |
 | Select a company or work crew | Drag a box around units and workers. Shift adds to the selection |
+| Save or recall a control group | Ctrl+1–9 replaces a group. Shift+1–9 adds the selection. Press the number to recall and press it twice to centre |
+| Find idle workers | Press I or click **Idle workers** |
 | Order workers | Right-click an unfinished building to build, a resource to gather, or walkable ground to move. X releases manual orders |
 | Toggle sound effects | Use **Mute sound effects** or **Unmute sound effects** in the pause menu |
 | Toggle the soundtrack | Use **Mute music** or **Unmute music** in the title screen or pause menu |
@@ -54,15 +57,16 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Change formation | F cycles line, column, and wedge |
 | Read territorial ownership | M toggles the political view. Click or drag the minimap to pan |
 | Inspect nations | N or **Nations** shows flags, leaders, succession, traits and tax limits. **Locate capital** moves the camera |
-| Save or load | Use the pause menu. F5 saves the active campaign |
+| Inspect settlements | J or **Towns** opens the searchable settlement directory |
+| Save or load | F5 quicksaves. Use **Save as**, **Load campaign**, or **Autosave settings** in the pause menu |
 
-The campaign uses one local save slot at **%APPDATA%\Godot\app_userdata\SOVEREIGN\sovereign-campaign.json**. The title screen can load that slot when it exists.
+Save files live in **%APPDATA%\Godot\app_userdata\SOVEREIGN\campaigns**. The title screen continues the latest saved campaign or opens the library. Each campaign has a quicksave and five automatic slots by default. Autosaves rotate after every ten elapsed days. The library can rename and delete slots and recover a valid previous copy. The original **sovereign-campaign.json** remains loadable as **Original campaign**. The public calendar uses 24 simulation days per year.
 
-Workers and soldiers compare predicted travel time on normal ground and completed pavement. They can take a longer road route when it saves time, and replan while travelling when the paved network changes. A connected entrance adds a short paved approach to the building's front door.
+Workers and soldiers compare predicted travel time on normal ground and completed pavement. They route around solid buildings and closed gates. Workers use perimeter work slots and approach a depot from its service side. A snapped connection adds a paved approach to a building's entrance.
 
 ## Custom nations
 
-- Select one of the three nation slots. Set its name, motto, territorial colour, and flag. Choose from six flag patterns, set an accent colour, or use **Import flag…** to select a PNG, JPG, JPEG, or WebP image. Imports support files up to 16 MB and scale to a maximum of 480 pixels on the longest side.
+- Select a nation slot. Set its name, motto, territorial colour, and flag. Choose from six flag patterns, set an accent colour, or use **Import flag…** to select a PNG, JPG, JPEG, or WebP image. Imports support files up to 16 MB and scale to a maximum of 480 pixels on the longest side.
 - Choose from 12 governments and up to two traits from its list. Each government has two exclusive traits and several compatible shared traits. The effects pane shows the combined economic, civic, and military adjustments.
 - A leader is selected from living citizens at campaign start. A monarchy passes to an eligible child, then a member of the ruling house. A parliamentary republic uses household delegates, a citizen assembly draws by lot, and other governments use rules such as guild elections, clan rotation, or officer appointment. The Nations screen shows who's in office and when the next term begins.
 - The three starting nations are always in **Saved nations**. Click **Use** to apply one or save your own design with **Save as preset**. The custom library lives in **nation-presets.json** beside the campaign save.
@@ -73,7 +77,8 @@ Workers and soldiers compare predicted travel time on normal ground and complete
     dotnet run --project .\Tests\SimulationChecks.csproj
     dotnet build .\Sovereign.csproj
     & $godot --headless --path . -- --smoke
+    dotnet run --project .\Tests\SimulationChecks.csproj -- --campaign --seed 2412 --size Huge --nations 20 --days 15 --all-ai --compare --output campaign-report.json
 
-The simulation checks cover 53 world seeds, food and housing pressure, manual construction, navigation, separate farm storage, wall links, gate access, the Flag Bearer aura, and deterministic save continuation. Godot smoke checks cover housing designation, doorstep snapping, right-click orders, voiced acknowledgements, and the soundtrack. **Audio/** contains the original Sound foley, worker and soldier voices, and looping instrumental score.
+The headless runner accepts **--checkpoint** with a directory, **--checkpoint-every** with a day interval and **--resume** with a checkpoint file. **--controllers** accepts one comma-separated `ai` or `human` value per nation. **--stress-citizens** makes a separate synthetic test population. The JSON report includes births, deaths by cause, military activity, food, staffing, treasury and simulation timing.
 
-The prototype has one campaign mode and save slot. Large-population performance, extended campaign balance, and Windows export packaging still need verification. See [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md).
+The default regression suite covers 53 legacy world seeds and worlds with one through twenty starting nations. It also checks food and housing pressure, manual construction, navigation, gate access, the Flag Bearer aura, and save continuity. See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md) and [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for current scope and measured results.

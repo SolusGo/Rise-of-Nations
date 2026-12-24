@@ -4,10 +4,10 @@ public sealed partial class Navigation
 {
     private const float RampRadius = 6.1f;
 
-    internal List<Point> Route(Point from, Point target, RoadNetwork roads, Func<Point, bool>? blocked)
+    internal List<Point> Route(Point from, Point target, RoadNetwork roads, RouteObstacles? blocked)
     {
         var normal = Route(from, target, blocked);
-        if (roads.Count == 0 || !_terrain.Walkable(from) || !_terrain.Walkable(target) || blocked?.Invoke(target) == true)
+        if (roads.Count == 0 || !_terrain.Walkable(from) || !_terrain.Walkable(target) || blocked?.Blocks(target) == true)
             return normal;
         float budget = normal.Count > 0 ? roads.TripCost(from, normal) : float.PositiveInfinity;
         return roads.MightImprove(from, target, budget)
@@ -15,9 +15,9 @@ public sealed partial class Navigation
             : normal;
     }
 
-    private List<Point>? FindFastRoute(Point from, Point target, RoadNetwork roads, float budget, Func<Point, bool>? blocked)
+    private List<Point>? FindFastRoute(Point from, Point target, RoadNetwork roads, float budget, RouteObstacles? blocked)
     {
-        const int terrainNodes = Size * Size;
+        int terrainNodes = Size * Size;
         int start = terrainNodes + roads.Count;
         int finish = start + 1;
         float threshold = budget - 0.12f;
@@ -90,10 +90,10 @@ public sealed partial class Navigation
 
     private IEnumerable<int> NearbyTerrain(Point p, float radius)
     {
-        int minX = (int)MathF.Floor((p.X - radius + Terrain.Half) / Spacing);
-        int maxX = (int)MathF.Ceiling((p.X + radius + Terrain.Half) / Spacing);
-        int minY = (int)MathF.Floor((p.Y - radius + Terrain.Half) / Spacing);
-        int maxY = (int)MathF.Ceiling((p.Y + radius + Terrain.Half) / Spacing);
+        int minX = (int)MathF.Floor((p.X - radius + _terrain.Half) / Spacing);
+        int maxX = (int)MathF.Ceiling((p.X + radius + _terrain.Half) / Spacing);
+        int minY = (int)MathF.Floor((p.Y - radius + _terrain.Half) / Spacing);
+        int maxY = (int)MathF.Ceiling((p.Y + radius + _terrain.Half) / Spacing);
         for (int y = minY; y <= maxY; y++)
         for (int x = minX; x <= maxX; x++)
             if (Open(x, y) && Position(y * Size + x).DistanceTo(p) <= radius)

@@ -11,6 +11,7 @@ public sealed partial class StrategyCamera : Camera3D
     private float _zoom = 91;
     public Terrain Terrain { get; set; } = null!;
     public Point FocusPoint => _focus;
+    internal Point FocusTarget => _target;
     public float ViewSize => Size;
 
     public override void _Ready()
@@ -18,7 +19,7 @@ public sealed partial class StrategyCamera : Camera3D
         Projection = ProjectionType.Orthogonal;
         Current = true;
         Near = 0.4f;
-        Far = 620;
+        Far = Math.Max(620, Terrain.Half * 3.3f);
         Size = _zoom;
         UpdateTransform();
     }
@@ -33,7 +34,7 @@ public sealed partial class StrategyCamera : Camera3D
         }
     }
 
-    public void Zoom(float direction) => _zoom = Mathf.Clamp(_zoom * Mathf.Pow(0.85f, direction), 15, 278);
+    public void Zoom(float direction) => _zoom = Mathf.Clamp(_zoom * Mathf.Pow(0.85f, direction), 15, Terrain.Half * (278f / 190));
 
     public void Drag(Vector2 movement)
     {
@@ -92,7 +93,8 @@ public sealed partial class StrategyCamera : Camera3D
     {
         _target += new Point(MathF.Cos(_yaw), -MathF.Sin(_yaw)) * right
             + new Point(MathF.Sin(_yaw), MathF.Cos(_yaw)) * down;
-        _target = new Point(Mathf.Clamp(_target.X, -172, 172), Mathf.Clamp(_target.Y, -172, 172));
+        var extent = Terrain.Half - 18;
+        _target = new Point(Mathf.Clamp(_target.X, -extent, extent), Mathf.Clamp(_target.Y, -extent, extent));
     }
 
     private void UpdateTransform()

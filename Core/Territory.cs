@@ -2,18 +2,18 @@ namespace Sovereign.Core;
 
 public sealed class Territory(Simulation simulation)
 {
-    public const int Resolution = 81;
-    public const float Spacing = Terrain.Half * 2 / (Resolution - 1);
-    public const int NationCount = 3;
+    public int Resolution { get; } = 1 + (int)MathF.Round(simulation.Terrain.Half * 80 / WorldSettings.Standard.HalfExtent);
+    private float Spacing => simulation.Terrain.Half * 2 / (Resolution - 1);
+    private float Half => simulation.Terrain.Half;
     private const float Threshold = 0.34f;
-    private readonly float[][] _scores = Enumerable.Range(0, NationCount)
-        .Select(_ => new float[Resolution * Resolution]).ToArray();
+    private readonly List<float[]> _scores = [];
     public int Revision { get; private set; }
 
-    public static Point Position(int x, int y) => new(x * Spacing - Terrain.Half, y * Spacing - Terrain.Half);
+    public Point Position(int x, int y) => new(x * Spacing - Half, y * Spacing - Half);
 
     public void Update()
     {
+        while (_scores.Count < simulation.State.Nations.Count) _scores.Add(new float[Resolution * Resolution]);
         foreach (float[] field in _scores)
             Array.Clear(field);
 
@@ -35,10 +35,10 @@ public sealed class Territory(Simulation simulation)
     private void Add(int nation, Point p, float radius, float strength)
     {
         strength *= simulation.Policy(nation).Factor(NationEffect.Influence);
-        int x0 = Math.Clamp((int)MathF.Floor((p.X - radius + Terrain.Half) / Spacing), 0, Resolution - 1);
-        int x1 = Math.Clamp((int)MathF.Ceiling((p.X + radius + Terrain.Half) / Spacing), 0, Resolution - 1);
-        int y0 = Math.Clamp((int)MathF.Floor((p.Y - radius + Terrain.Half) / Spacing), 0, Resolution - 1);
-        int y1 = Math.Clamp((int)MathF.Ceiling((p.Y + radius + Terrain.Half) / Spacing), 0, Resolution - 1);
+        int x0 = Math.Clamp((int)MathF.Floor((p.X - radius + Half) / Spacing), 0, Resolution - 1);
+        int x1 = Math.Clamp((int)MathF.Ceiling((p.X + radius + Half) / Spacing), 0, Resolution - 1);
+        int y0 = Math.Clamp((int)MathF.Floor((p.Y - radius + Half) / Spacing), 0, Resolution - 1);
+        int y1 = Math.Clamp((int)MathF.Ceiling((p.Y + radius + Half) / Spacing), 0, Resolution - 1);
         for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++)
         {
@@ -52,7 +52,7 @@ public sealed class Territory(Simulation simulation)
     {
         int owner = -1;
         float top = Threshold;
-        for (int i = 0; i < NationCount; i++)
+        for (int i = 0; i < _scores.Count; i++)
         {
             float score = Sample(i, p);
             if (score > top)
@@ -64,7 +64,7 @@ public sealed class Territory(Simulation simulation)
     public float Signed(int nation, Point p)
     {
         float other = Threshold;
-        for (int i = 0; i < NationCount; i++)
+        for (int i = 0; i < _scores.Count; i++)
             if (i != nation)
                 other = Math.Max(other, Sample(i, p));
         float score = Sample(nation, p) - other;
@@ -73,8 +73,8 @@ public sealed class Territory(Simulation simulation)
 
     private float Sample(int nation, Point p)
     {
-        float x = Math.Clamp((p.X + Terrain.Half) / Spacing, 0, Resolution - 1.001f);
-        float y = Math.Clamp((p.Y + Terrain.Half) / Spacing, 0, Resolution - 1.001f);
+        float x = Math.Clamp((p.X + Half) / Spacing, 0, Resolution - 1.001f);
+        float y = Math.Clamp((p.Y + Half) / Spacing, 0, Resolution - 1.001f);
         int ix = (int)x, iy = (int)y;
         float tx = x - ix, ty = y - iy;
         var field = _scores[nation];

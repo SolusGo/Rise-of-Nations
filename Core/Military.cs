@@ -64,6 +64,12 @@ public sealed partial class Simulation
             }
             if (recruit.Moving || !OnDuty(barracks))
                 continue;
+            Point service = Entrance(barracks, recruit.Id);
+            if (recruit.Position.DistanceTo(service) > .82f)
+            {
+                Travel(recruit, service);
+                continue;
+            }
             var rule = Rules.Units[recruitment.Kind];
             recruitment.Progress += Policy(recruit.Nation).Factor(NationEffect.Training) / rule.Seconds;
             if (recruitment.Progress < 1 - 0.0001f)
@@ -75,6 +81,8 @@ public sealed partial class Simulation
             recruit.OrderPoint = recruit.Position;
             recruit.Activity = Activity.Guarding;
             barracks.Queue.RemoveAt(0);
+            Record(HistoricalEventKind.Enlistment, recruit.Nation, recruit.Id, recruit.PersonalName, recruit.Position,
+                UnitName(recruitment.Kind), barracks.Id);
             Tell(recruit.Nation, $"{UnitName(recruitment.Kind)} ready for orders.");
         }
     }
@@ -103,7 +111,8 @@ public sealed partial class Simulation
                 Formation.Column => side * (i % 2 * 2 - 1) - forward * (i / 2 * 2.2f),
                 _ => side * ((i % 2 == 0 ? -1 : 1) * ((i + 1) / 2) * 1.35f) - forward * (((i + 1) / 2) * 1.65f)
             };
-            Point destination = order == Order.Hold ? c.Position : target + (soldiers.Length == 1 ? default : offset);
+            Point destination = order == Order.Hold ? c.Position :
+                AccessiblePoint(nation, target + (soldiers.Length == 1 ? default : offset), 5.5f, c.Position);
             if (order == Order.Hold)
             {
                 c.Path.Clear();
@@ -111,7 +120,7 @@ public sealed partial class Simulation
             }
             else if (!Travel(c, destination))
             {
-                destination = target;
+                destination = AccessiblePoint(nation, target, 5.5f, c.Position);
                 if (!Travel(c, destination))
                     continue;
             }
@@ -133,6 +142,8 @@ public sealed partial class Simulation
             c.CombatAim = null;
             if (kind == UnitKind.FlagBearer)
             {
+                if (!c.Moving && c.Order != Order.Hold && c.Position.DistanceTo(c.OrderPoint) > .9f)
+                    Travel(c, c.OrderPoint);
                 if (!c.Moving) c.Activity = Activity.Guarding;
                 continue;
             }
@@ -159,7 +170,11 @@ public sealed partial class Simulation
                     Sound?.Invoke(kind == UnitKind.Archer ? GameCue.Archer : GameCue.Infantry, c.Position, c.Nation);
                     float damage = rule.Damage * Policy(c.Nation).Factor(NationEffect.Damage) *
                         (0.92f + Morale(c) * 0.0012f) * (1 + (StandardNear(c)?.StandardDamage ?? 0));
-                    if (foe is not null) foe.Health -= damage;
+                    if (foe is not null)
+                    {
+                        foe.Health -= damage;
+                        if (foe.Health <= 0) foe.DeathCause = "Combat";
+                    }
                     if (structure is not null) structure.Health -= damage * 0.72f;
                 }
                 continue;
@@ -170,7 +185,7 @@ public sealed partial class Simulation
                 float separation = c.Position.DistanceTo(pursue);
                 var approach = separation > 0 ? Point.Lerp(pursue, c.Position,
                     Math.Clamp(targetRange * 0.72f / separation, 0, 1)) : pursue;
-                if (Travel(c, approach))
+                if (Travel(c, AccessiblePoint(c.Nation, approach, 2.2f, c.Position)))
                 {
                     c.Activity = Activity.Marching;
                     continue;
@@ -195,7 +210,8 @@ public sealed partial class Simulation
             var target = FindEnemy(tower.Nation, tower.Position, rule.Range, true);
             if (target is null || !ShotClear(tower.Position, target.Position, 5))
                 continue;
-            target.Health -= rule.Damage * Policy(tower.Nation).Factor(NationEffect.Damage);
+            target.Health -= rule.Damage * Policy(tower.Nation).Factor(NationEffect.Damage) * LocalFactor(tower, NationEffect.Damage);
+            if (target.Health <= 0) target.DeathCause = "Watchtower fire";
             tower.NextShot = Time + rule.AttackSeconds;
             Strike?.Invoke(new CombatStrike(0, target.Id, tower.Position, target.Position, tower.Nation, true, 5.8f));
             Sound?.Invoke(GameCue.Archer, tower.Position, tower.Nation);
@@ -204,7 +220,7 @@ public sealed partial class Simulation
 
     private bool OnDuty(Building site)
     {
-        float radius = Rules.Buildings[site.Kind].Radius + 1;
+        float radius = Rules.Buildings[site.Kind].Radius + 1.5f;
         return _people.Around(site.Position, radius).Any(c => c.Workplace == site.Id && c.Health > 0 &&
             c.Activity == Activity.Working && c.Position.DistanceTo(site.Position) <= radius);
     }
@@ -234,15 +250,19 @@ public sealed partial class Simulation
         foreach (var c in State.Citizens.Values.Where(c => c.Health <= 0).ToArray())
         {
             State.Citizens.Remove(c.Id);
+            Record(HistoricalEventKind.Death, c.Nation, c.Id, c.PersonalName, c.Position, c.DeathCause ?? "Unrecorded cause");
             Tell(c.Nation, c.Unit is UnitKind unit ? $"{unit} lost in service." : $"{c.Name} died.");
         }
         var ruins = State.Buildings.Values.Where(b => b.Health <= 0).ToArray();
         if (ruins.Length == 0)
             return;
-        if (ruins.Any(site => site.Complete && AffectsPaving(site))) State.RoadRevision++;
+        if (ruins.Any(site => site.Complete && ChangesTravel(site))) State.RoadRevision++;
         foreach (var site in ruins)
         {
             State.Buildings.Remove(site.Id);
+            if (site.Complete && !IsRouteSegment(site.Kind))
+                Record(HistoricalEventKind.StructureDestroyed, site.Nation, site.Id, Rules.Buildings[site.Kind].Name,
+                    site.Position, "Structure lost");
             foreach (var training in site.Queue)
                 if (State.Citizens.TryGetValue(training.Citizen, out var recruit))
                 {

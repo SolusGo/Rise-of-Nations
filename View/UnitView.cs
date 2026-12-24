@@ -47,7 +47,7 @@ internal sealed class UnitView
         public void End() => _mesh.VisibleInstanceCount = _used;
     }
 
-    private readonly MultiMesh[] _standards = new MultiMesh[Territory.NationCount];
+    private readonly MultiMesh[] _standards;
 
     private readonly Dictionary<int, Motion> _motion = [];
     private readonly Simulation _sim;
@@ -65,6 +65,7 @@ internal sealed class UnitView
         _sim = sim;
         _land = land;
         _nations = nations;
+        _standards = new MultiMesh[sim.State.Nations.Count];
         _body = new(root, UnitModels.Tunic()); _head = new(root, UnitModels.Head()); _cap = new(root, UnitModels.Cap());
         _helmet = new(root, UnitModels.Helmet()); _hood = new(root, UnitModels.Hood()); _vest = new(root, UnitModels.Vest());
         _belt = new(root, UnitModels.Belt()); _apron = new(root, UnitModels.Apron()); _cloak = new(root, UnitModels.Cloak());

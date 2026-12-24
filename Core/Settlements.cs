@@ -1,0 +1,258 @@
+namespace Sovereign.Core;
+
+public enum SettlementTier { Hamlet, Village, Town, City, Metropolis, Megacity }
+
+public sealed class SettlementRules
+{
+    public int[] ResidentsByTier { get; set; } = [5, 25, 75, 200, 500, 1000];
+    public float NeighborhoodRadius { get; set; } = 20;
+    public float IndependenceDistance { get; set; } = 41;
+    public float CatchmentRadius { get; set; } = 49;
+    public int FoundingDays { get; set; } = 3;
+    public int TierDays { get; set; } = 3;
+    public int AbandonmentDays { get; set; } = 8;
+    public int SpecialityCooldown { get; set; } = 6;
+    public float SpecialityMinimum { get; set; } = 4;
+    public Dictionary<LocalPriority, Dictionary<NationEffect, float>> Priorities { get; set; } = [];
+}
+
+public sealed class Settlement
+{
+    public int Id { get; set; }
+    public int Nation { get; set; }
+    public string Name { get; set; } = "";
+    public Point Center { get; set; }
+    public int AnchorBuilding { get; set; }
+    public bool Capital { get; set; }
+    public int FoundedDay { get; set; }
+    public int? AbandonedDay { get; set; }
+    public int Residents { get; set; }
+    public int ResidentsEmployed { get; set; }
+    public float Happiness { get; set; }
+    public SettlementTier Tier { get; set; }
+    public SettlementTier ProposedTier { get; set; }
+    public int TierDays { get; set; }
+    public int VacantDays { get; set; }
+    public SettlementSpeciality Speciality { get; set; }
+    public SortedDictionary<SettlementSpeciality, float> Evidence { get; set; } = [];
+    public int LastSpecialityDay { get; set; }
+    public Office? Governor { get; set; }
+    public LocalPriority Priority { get; set; }
+    public float Wealth { get; set; }
+    public float Loyalty { get; set; } = 65;
+    public SortedDictionary<string, float> LoyaltyFactors { get; set; } = [];
+    public bool CapitalAccess { get; set; } = true;
+    public int LastLoyaltyNotice { get; set; }
+}
+
+public sealed partial class Simulation
+{
+    public int SettlementRevision { get; private set; }
+    public Settlement? SettlementOf(Building building) => State.Settlements.GetValueOrDefault(building.Settlement);
+
+    public bool RenameSettlement(int nation, int id, string name)
+    {
+        string next = name.Trim();
+        if (next.Length is < 1 or > 36 || next.Any(char.IsControl) ||
+            !State.Settlements.TryGetValue(id, out var settlement) || settlement.Nation != nation ||
+            State.Settlements.Values.Any(s => s.Nation == nation && s.Id != id && s.AbandonedDay is null &&
+                s.Name.Equals(next, StringComparison.OrdinalIgnoreCase)))
+            return false;
+        if (settlement.Name == next) return true;
+        Record(HistoricalEventKind.SettlementRenamed, nation, id, next, settlement.Center, settlement.Name);
+        settlement.Name = next;
+        SettlementRevision++;
+        return true;
+    }
+
+    private void EstablishCapitals(bool record)
+    {
+        foreach (var nation in State.Nations)
+        {
+            var hall = State.Buildings.Values.FirstOrDefault(b => b.Nation == nation.Id && b.Kind == BuildingKind.TownHall &&
+                b.Position.DistanceTo(nation.Capital) < 1);
+            AddSettlement(nation.Id, nation.Capital, hall?.Id ?? 0, nation.Name, capital: true, record);
+        }
+        RefreshSettlementLinks();
+        UpdateSettlementTotals(advance: false);
+    }
+
+    private Settlement AddSettlement(int nation, Point point, int anchor, string name, bool capital = false, bool record = true)
+    {
+        int id = State.NextSettlementId++;
+        var town = new Settlement
+        {
+            Id = id, Nation = nation, Center = point, AnchorBuilding = anchor, Name = name, Capital = capital,
+            FoundedDay = capital ? 1 : Day
+        };
+        State.Settlements.Add(id, town);
+        if (record)
+            Record(HistoricalEventKind.SettlementFounded, nation, id, name, point, capital ? "Founding capital" : "Sustained local homes and employment", anchor);
+        return town;
+    }
+
+    private void ReviewSettlements()
+    {
+        RehouseCommuters();
+        var homes = State.Citizens.Values.Where(p => p.Health > 0 && p.Home != 0)
+            .GroupBy(p => p.Home).ToDictionary(g => g.Key, g => g.Count());
+        var manual = State.Citizens.Values.Where(p => p.Health > 0 && p.WorkOrder == WorkerOrder.Gather &&
+                p.GatherTarget is not null && p.Activity is Activity.Gathering or Activity.Hauling)
+            .ToLookup(p => (p.Nation, p.GatherTarget!.Value.Position));
+        var eligible = new HashSet<int>();
+        foreach (var anchor in State.Buildings.Values)
+        {
+            if (!anchor.Complete || anchor.Health <= 0 ||
+                anchor.Kind is not (BuildingKind.Farm or BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Marketplace))
+                continue;
+            if (Workers(anchor.Id) == 0 && (SourceForBuilding(anchor) is not GatherSource resource ||
+                !manual.Contains((anchor.Nation, resource.Position))))
+                continue;
+            if (State.Settlements.Values.Any(t => t.Nation == anchor.Nation && t.AbandonedDay is null &&
+                t.Center.DistanceTo(anchor.Position) < Rules.Settlements.IndependenceDistance))
+                continue;
+            var occupied = _sites.Around(anchor.Position, Rules.Settlements.NeighborhoodRadius)
+                .Where(b => b.Nation == anchor.Nation && b.Complete && b.Health > 0 && b.Kind == BuildingKind.House &&
+                    b.Position.DistanceTo(anchor.Position) <= Rules.Settlements.NeighborhoodRadius && homes.ContainsKey(b.Id)).ToArray();
+            if (occupied.Sum(b => homes[b.Id]) < Rules.Settlements.ResidentsByTier[0]) continue;
+            eligible.Add(anchor.Id);
+            int sustained = State.SettlementCandidates.GetValueOrDefault(anchor.Id) + 1;
+            State.SettlementCandidates[anchor.Id] = sustained;
+            if (sustained < Rules.Settlements.FoundingDays) continue;
+            Point centre = occupied.MinBy(b => b.Position.DistanceTo(anchor.Position))!.Position;
+            var former = State.Settlements.Values.FirstOrDefault(t => t.Nation == anchor.Nation && t.AbandonedDay is not null &&
+                t.Center.DistanceTo(centre) <= Rules.Settlements.NeighborhoodRadius);
+            if (former is not null)
+            {
+                former.AbandonedDay = null;
+                former.VacantDays = 0;
+                former.AnchorBuilding = anchor.Id;
+                Record(HistoricalEventKind.SettlementFounded, former.Nation, former.Id, former.Name, centre, "Town resettled", anchor.Id);
+                Tell(former.Nation, $"{former.Name} has been resettled.");
+            }
+            else
+            {
+                string name = SettlementName(anchor);
+                AddSettlement(anchor.Nation, centre, anchor.Id, name);
+                Tell(anchor.Nation, $"{name} has grown into a hamlet.");
+            }
+            eligible.Remove(anchor.Id);
+        }
+        foreach (int id in State.SettlementCandidates.Keys.Where(id => !eligible.Contains(id)).ToArray())
+            State.SettlementCandidates.Remove(id);
+        RefreshSettlementLinks();
+        UpdateSettlementTotals(advance: true);
+        ReviewLocalGovernments();
+        SettlementRevision++;
+    }
+
+    private string SettlementName(Building anchor)
+    {
+        string[] stems = ["Alder", "Ash", "Bramble", "Cairn", "Elder", "Flint", "Gorse", "Hazel", "Ivy", "Juniper",
+            "Lark", "Moss", "Oak", "Red", "Thorn", "Willow"];
+        string suffix = anchor.Kind switch
+        {
+            BuildingKind.IronMine => "forge", BuildingKind.Quarry => "stone", BuildingKind.LumberCamp => "wood",
+            BuildingKind.Marketplace => "market", _ => "field"
+        };
+        string stem = stems[RandomInt(anchor.Id * 101, stems.Length)] + suffix;
+        string name = stem;
+        for (int count = 2; State.Settlements.Values.Any(s => s.Name == name); count++) name = $"{stem} {count}";
+        return name;
+    }
+
+    private void RehouseCommuters()
+    {
+        foreach (var person in State.Citizens.Values)
+        {
+            if (person.Unit is not null || person.Reserved || person.Health <= 0 ||
+                !State.Buildings.TryGetValue(person.Home, out var home))
+                continue;
+
+            Point work;
+            if (State.Buildings.TryGetValue(person.Workplace, out var site) && site.Complete)
+                work = BuildingEntrance(site);
+            else if (person.WorkOrder == WorkerOrder.Gather && person.GatherTarget is not null)
+                work = person.WorkPoint;
+            else continue;
+            if (home.Position.DistanceTo(work) < 29) continue;
+            var closer = _sites.Around(work, Rules.Settlements.NeighborhoodRadius)
+                .Where(site => site.Nation == person.Nation && site.Complete && site.Health > 0 && Capacity(site) > Residents(site.Id) &&
+                    site.Position.DistanceTo(work) < Rules.Settlements.NeighborhoodRadius)
+                .OrderBy(site => site.Position.DistanceTo(work)).ThenBy(site => site.Id)
+                .FirstOrDefault(site => Navigation.Route(work, BuildingEntrance(site), TravelBarrier(person.Nation)).Count > 0);
+            if (closer is null) continue;
+            _residents[home.Id] = Math.Max(0, Residents(home.Id) - 1);
+            person.Home = closer.Id;
+            _residents[closer.Id] = Residents(closer.Id) + 1;
+        }
+    }
+
+    private void RefreshSettlementLinks()
+    {
+        var byNation = State.Settlements.Values.Where(town => town.AbandonedDay is null).ToLookup(town => town.Nation);
+        foreach (var building in State.Buildings.Values)
+        {
+            var nearby = byNation[building.Nation].Where(town => town.Center.DistanceTo(building.Position) <= Rules.Settlements.CatchmentRadius)
+                .OrderBy(town => town.Center.DistanceTo(building.Position)).ThenBy(town => town.Id).Take(3).ToArray();
+            if (nearby.Length < 2)
+            {
+                building.Settlement = nearby.FirstOrDefault()?.Id ?? 0;
+                continue;
+            }
+            float best = float.PositiveInfinity;
+            Settlement? preferred = null;
+            Point from = BuildingEntrance(building);
+            foreach (var town in nearby)
+            {
+                Point to = State.Buildings.TryGetValue(town.AnchorBuilding, out var around)
+                    ? BuildingEntrance(around) : town.Center;
+                var route = TravelRoute(from, to, building.Nation);
+                if (route.Count == 0) continue;
+                float cost = TravelCost(from, route) - (building.Settlement == town.Id ? 3.5f : 0);
+                if (cost >= best) continue;
+                best = cost;
+                preferred = town;
+            }
+            building.Settlement = preferred?.Id ?? 0;
+        }
+    }
+
+    private void UpdateSettlementTotals(bool advance)
+    {
+        var locals = State.Citizens.Values.Where(p => p.Health > 0 && p.Home != 0 && State.Buildings.ContainsKey(p.Home))
+            .ToLookup(p => State.Buildings[p.Home].Settlement);
+        foreach (var town in State.Settlements.Values.Where(s => s.AbandonedDay is null))
+        {
+            var people = locals[town.Id].ToArray();
+            town.Residents = people.Length;
+            town.ResidentsEmployed = people.Count(p => p.Workplace != 0 || p.WorkOrder == WorkerOrder.Gather);
+            town.Happiness = people.Select(p => p.Happiness).DefaultIfEmpty().Average();
+            if (!advance) continue;
+            town.VacantDays = people.Length == 0 ? town.VacantDays + 1 : 0;
+            if (!town.Capital && town.VacantDays >= Rules.Settlements.AbandonmentDays)
+            {
+                town.AbandonedDay = Day;
+                Record(HistoricalEventKind.SettlementAbandoned, town.Nation, town.Id, town.Name, town.Center, "No settled residents");
+                Tell(town.Nation, $"{town.Name} has been abandoned.");
+                continue;
+            }
+            int level = Array.FindLastIndex(Rules.Settlements.ResidentsByTier, needed => needed <= people.Length);
+            var proposed = (SettlementTier)Math.Max(0, level);
+            if (proposed == town.Tier)
+            {
+                town.TierDays = 0;
+                continue;
+            }
+            town.TierDays = proposed == town.ProposedTier ? town.TierDays + 1 : 1;
+            town.ProposedTier = proposed;
+            if (town.TierDays < Rules.Settlements.TierDays) continue;
+            string prior = town.Tier.ToString();
+            town.Tier = proposed;
+            town.TierDays = 0;
+            Record(HistoricalEventKind.SettlementTier, town.Nation, town.Id, town.Name, town.Center,
+                $"{prior} to {proposed}", value: town.Residents);
+            Tell(town.Nation, $"{town.Name} is now a {proposed.ToString().ToLowerInvariant()}.");
+        }
+    }
+}

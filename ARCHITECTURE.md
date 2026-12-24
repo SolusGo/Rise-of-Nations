@@ -10,7 +10,11 @@ The Godot-independent **Core/** sources own campaign state and rules. Each call 
 | Construction | Footprints, site costs, priorities, cancellation, crew capacity and opt-in autonomous housing |
 | Roads | Connected paving routes, entrance snaps and links, and automatic continuation by manually assigned crews |
 | RoadNavigation | A travel-time search combining walkable terrain samples with completed road and entrance edges |
+| Footprints and Movement | Continuous building collision, perimeter service positions, local separation and bounded in-flight replanning |
 | Housing | Designated housing zones, food-supported births, crowding, maturity and resident departures |
+| Settlements and LocalGovernment | Stable capitals and hamlets, residential catchments, governor priorities, local loyalty and recorded transitions |
+| CampaignHistory | Shared calendar and structured simulation events for stable entities |
+| CampaignSaves | Slot metadata, integrity, legacy reads, atomic replacement and previous-copy recovery |
 | Fortifications | Adjacent wall and tower links, a spatial barrier index and friendly gate access |
 | Economy | Per-citizen schedules, cargo delivery, storage, meals, daily accounts, wages, taxation, retirement, births, and health |
 | WorkerOrders | Persistent gather and construction orders, manual movement and crew release, harvest timing, and resource-specific drop-offs |
@@ -34,8 +38,8 @@ The map uses one stockpile per nation. Non-gold materials share a per-resource c
 
 ## Persistence and tests
 
-Versioned JSON stores the seed, clock, nation profiles and accounts, offices, ordered entity IDs, construction and training progress, and citizen paths and orders. Version 5 persists road revisions so active trips can be re-evaluated after pavement changes. Version 4 introduced recorded automation settings and manual crews. Older player campaigns reopen with unfinished sites waiting for orders. Version 1 saves acquire neutral governments, version 2 saves keep their chosen rules, and both acquire current leaders. The preset library combines immutable built-in profiles with editable custom profiles. Both save writers complete a temporary file before replacing their destination. Imported images are decoded and resized through Godot, then persisted as PNG bytes.
+Versioned JSON stores the seed, clock, nation profiles and accounts, offices, ordered entity IDs, construction and training progress, and citizen paths and orders. Version 7 invalidates pre-footprint paths, version 8 persists world settings, and version 9 establishes settlement identities when upgrading an old campaign. Earlier transitions preserve manual orders, paving, housing, imported flags and government rules. The preset library combines built-in profiles with editable custom profiles. The campaign library wraps a fixed-tick world snapshot in integrity-checked metadata and completes a temporary write before replacing the slot. A prior valid copy remains available for recovery.
 
 The standalone .NET test runner links the core sources and runs without Godot. The project also has a Godot headless smoke entry point for checking the application layer and a graphical render check for inspecting the actual 3D frame.
 
-Navigation accounts for terrain and completed fortifications. Units can overlap one another, and ordinary building footprints are used for site placement. The test runner verifies the opening scale of three nations with five workers each as well as a 150-citizen established-settlement fixture. CPU and GPU profiling at thousands of citizens remains future work.
+Ordinary building collision uses continuous rectangle intersection. Fortification and terrain queries also validate routes and movement. The paving graph retains its separate travel-time cost. Tests verify the original five-worker opening and a 150-citizen established-settlement fixture. The headless runner measures simulation time separately from Godot frame time and labels synthetic populations.

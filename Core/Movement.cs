@@ -1,0 +1,193 @@
+namespace Sovereign.Core;
+
+public sealed partial class Simulation
+{
+    private const int ReplansPerTick = 12;
+    private const float ArrivalRadius = .64f;
+    private readonly SpatialIndex<Citizen> _traffic = new(3);
+    private readonly List<Citizen> _movers = [];
+    private const float BodySpacing = .45f;
+
+    public int PendingReplans { get; private set; }
+    public long FailedRoutes { get; private set; }
+
+    private void AdvanceMovement()
+    {
+        _traffic.Clear();
+        _movers.Clear();
+        foreach (var person in State.Citizens.Values)
+        {
+            if (person.Health <= 0) continue;
+            _traffic.Add(person.Position, person);
+            if (person.Moving) _movers.Add(person);
+        }
+
+        _movers.Sort((a, b) =>
+        {
+            int priority = b.TrafficWait.CompareTo(a.TrafficWait);
+            return priority == 0 ? a.Id.CompareTo(b.Id) : priority;
+        });
+        int budget = ReplansPerTick;
+        PendingReplans = 0;
+        foreach (var person in _movers)
+        {
+            if (person.RouteRoadRevision != State.RoadRevision)
+            {
+                if (budget > 0 && (person.TrafficWait > 0 || person.Id % Rules.TickRate == Tick % Rules.TickRate))
+                {
+                    budget--;
+                    Replan(person);
+                }
+                else
+                    PendingReplans++;
+            }
+            Move(person, Step);
+        }
+    }
+
+    private void Replan(Citizen person)
+    {
+        var destination = person.Destination;
+        var route = TravelRoute(person.Position, destination, person.Nation);
+        FollowRoute(person, destination, route);
+        if (route.Count > 0) return;
+        DelayRoute(person);
+        if (person.RouteFailures == 1 && (person.Unit is not null || person.WorkOrder != WorkerOrder.Automatic || person.Cargo > 0))
+            Tell(person.Nation, $"{person.PersonalName} stopped because the route is blocked.");
+        if (person.Cargo > 0) person.Storehouse = 0;
+    }
+
+    private void DelayRoute(Citizen person)
+    {
+        FailedRoutes++;
+        person.RouteFailures = Math.Min(6, person.RouteFailures + 1);
+        person.RetryRouteAt = Tick + (1L << person.RouteFailures) * Rules.TickRate / 2 + person.Id % 5;
+    }
+
+    private void Move(Citizen c, float dt)
+    {
+        if (!c.Moving) return;
+        var roads = Paving;
+        var obstacle = TravelBarrier(c.Nation);
+        float baseSpeed = c.Unit is UnitKind unit ? Rules.Units[unit].Speed : Rules.WalkingSpeed;
+        float remaining = dt;
+        bool advanced = false;
+        while (remaining > .00001f && c.Moving)
+        {
+            Point waypoint = c.Path[c.Waypoint];
+            Point direction = waypoint - c.Position;
+            float distance = direction.Length;
+            if (distance <= .001f)
+            {
+                c.Waypoint++;
+                continue;
+            }
+            direction *= 1 / distance;
+            float sample = Math.Min(.44f, distance);
+            float speed = baseSpeed * roads.SpeedAt(c.Position + direction * (sample * .5f));
+            float traveled = Math.Min(sample, remaining * speed);
+            Point next = c.Position + direction * traveled;
+            if (!Navigation.Clear(c.Position, next, obstacle) &&
+                !(obstacle.Blocks(c.Position) && Navigation.Clear(c.Position, waypoint, obstacle)))
+            {
+                c.TrafficWait = Math.Min(c.TrafficWait + 1, 120);
+                // A structure can complete halfway through a tick. Keep the old path until the replan batch.
+                if (c.RouteRoadRevision == State.RoadRevision) c.RouteRoadRevision--;
+                return;
+            }
+
+            if (!RoomToStep(c, next))
+            {
+                if (c.Waypoint == c.Path.Count - 1 && distance <= ArrivalRadius)
+                {
+                    c.Waypoint++;
+                    break;
+                }
+                var side = new Point(-direction.Y, direction.X);
+                bool eased = false;
+                // Travel on the right when opposing approaches meet. Try the left if a wall occupies that lane.
+                for (int sign = 1; sign >= -1; sign -= 2)
+                {
+                    var lane = c.Position + direction * (traveled * .58f) + side * (sign * traveled * .78f);
+                    if (!RoomToStep(c, lane) || !Navigation.Clear(c.Position, lane, obstacle) ||
+                        !Navigation.Clear(lane, waypoint, obstacle))
+                        continue;
+                    c.Position = lane;
+                    eased = true;
+                    break;
+                }
+                if (!eased)
+                {
+                    c.TrafficWait = Math.Min(c.TrafficWait + 1, 120);
+                    if (c.TrafficWait >= 8 && (Tick + c.Id) % 8 == 0)
+                        BypassTraffic(c, direction, obstacle);
+                    return;
+                }
+            }
+            else
+            {
+                c.Position = next;
+                if (traveled >= distance) c.Waypoint++;
+            }
+            remaining -= traveled / speed;
+            advanced = true;
+        }
+        if (advanced || !c.Moving) c.TrafficWait = 0;
+    }
+
+    private bool RoomToStep(Citizen traveler, Point next)
+    {
+        foreach (var other in _traffic.Around(next, 2.8f))
+        {
+            if (other.Id == traveler.Id || other.Nation != traveler.Nation || other.Health <= 0)
+                continue;
+            float gap = (other.Position - next).LengthSquared;
+            if (gap < BodySpacing * BodySpacing && gap <= (other.Position - traveler.Position).LengthSquared + .0001f)
+                return false;
+        }
+        return true;
+    }
+
+    private void BypassTraffic(Citizen traveler, Point direction, RouteObstacles obstacle)
+    {
+        var side = new Point(-direction.Y, direction.X);
+        foreach (int sign in new[] { 1, -1 })
+        for (float span = .85f; span <= 2.6f; span += .55f)
+        {
+            Point turn = traveler.Position + side * (span * sign) + direction * .38f;
+            Point clear = turn + direction * (span + .65f);
+            if (!RoomToStep(traveler, turn) || !Navigation.Clear(traveler.Position, turn, obstacle) ||
+                !RoomToStep(traveler, clear) || !Navigation.Clear(turn, clear, obstacle) ||
+                !Navigation.Clear(clear, traveler.Path[traveler.Waypoint], obstacle))
+                continue;
+            if (traveler.Waypoint > 0) traveler.Path.RemoveRange(0, traveler.Waypoint);
+            if (traveler.Path.Count >= 10) return;
+            traveler.Path.InsertRange(0, [turn, clear]);
+            traveler.Waypoint = 0;
+            return;
+        }
+    }
+
+    private bool Travel(Citizen c, Point p)
+    {
+        if (c.Moving && c.Destination.DistanceTo(p) < .55f)
+            return true;
+        if (c.RouteRoadRevision == State.RoadRevision && Tick < c.RetryRouteAt)
+            return false;
+        FollowRoute(c, p, TravelRoute(c.Position, p, c.Nation));
+        if (!c.Moving) DelayRoute(c);
+        return c.Moving;
+    }
+
+    private void FollowRoute(Citizen c, Point p, List<Point> route)
+    {
+        c.Path = route;
+        c.Waypoint = 0;
+        c.Destination = p;
+        c.RouteRoadRevision = State.RoadRevision;
+        if (route.Count == 0) return;
+        c.RetryRouteAt = 0;
+        c.RouteFailures = 0;
+        c.TrafficWait = 0;
+    }
+}
