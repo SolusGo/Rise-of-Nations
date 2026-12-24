@@ -230,6 +230,7 @@ public sealed partial class Simulation
     {
         State.LastDay = Day;
         var nearbyIndustry = State.Buildings.Values.Where(b => b.Factory is { Pollution: > .01f }).ToArray();
+        var householdExposure = new Dictionary<int, float>();
         foreach (var nation in State.Nations)
         {
             var policy = Policy(nation.Id);
@@ -286,8 +287,13 @@ public sealed partial class Simulation
                 c.Hunger = Math.Clamp(c.Hunger + 22 - meal * (rationed ? 29 : 34), 0, 100);
                 float target = 79 + policy.Adjustment(NationEffect.Happiness) - c.Hunger * 0.65f -
                     (c.Home == 0 ? 21 : 0) - nation.Tax * 42 * policy.Factor(NationEffect.TaxDiscontent) - (rationed ? 6 : 0);
-                Point residenceAt = State.Buildings.TryGetValue(c.Home, out var home) ? home.Position : c.Position;
-                float exposure = IndustrialExposure(nearbyIndustry, residenceAt);
+                float exposure = 0;
+                if (nearbyIndustry.Length > 0 && !householdExposure.TryGetValue(c.Home, out exposure))
+                {
+                    if (State.Buildings.TryGetValue(c.Home, out var home))
+                        householdExposure[c.Home] = exposure = IndustrialExposure(nearbyIndustry, home.Position);
+                    else exposure = IndustrialExposure(nearbyIndustry, c.Position);
+                }
                 target -= Math.Min(20, exposure * 2.2f);
                 if (c.LastClothedDay > 0 && Day - c.LastClothedDay <= 4) target += 4;
                 if (congestion > 0)

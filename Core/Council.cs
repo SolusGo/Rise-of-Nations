@@ -129,6 +129,8 @@ public sealed partial class Simulation
             Tell(motion.Nation, $"{rule.Name}. {cause}.");
         }
 
+        var airWarnings = State.Buildings.Values.Where(site => site.Health > 0 && site.Factory is { AirPause: true })
+            .Select(site => site.Nation).ToHashSet();
         foreach (var nation in State.Nations.Where(n => n.Computer && Day % 4 == n.Id % 4))
         {
             int population = Population(nation.Id);
@@ -137,6 +139,10 @@ public sealed partial class Simulation
                 !State.Motions.Values.Any(motion => motion.Nation == nation.Id && motion.Policy == CivicPolicy.Rationing &&
                     motion.Status == MotionStatus.Rejected && motion.DecisionDay >= Day - 6))
                 ProposePolicy(nation.Id, CivicPolicy.Rationing);
+            if (airWarnings.Contains(nation.Id) && Rules.CivicPolicies.TryGetValue(CivicPolicy.CleanAir, out var cleanAir) &&
+                nation.Amount(Resource.Gold) >= cleanAir.Cost && !State.Motions.Values.Any(motion => motion.Nation == nation.Id &&
+                    motion.Policy == CivicPolicy.CleanAir && motion.Status == MotionStatus.Rejected && motion.DecisionDay >= Day - 6))
+                ProposePolicy(nation.Id, CivicPolicy.CleanAir);
         }
     }
 }

@@ -1288,6 +1288,7 @@ public sealed partial class Game : Node
             SetSpeed(0);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (DisplayServer.GetName() != "headless") await VerifyDisplayModes();
+            VerifyLivingDiplomacy();
             GD.Print("Godot smoke passed: government filtering, exclusive traits, preset reuse, construction, workers, road snaps, control groups, audio, spectator speed, perspective and historical panels.");
             _audio?.Stop();
             _music?.Stop();
@@ -1305,6 +1306,35 @@ public sealed partial class Game : Node
             File.Delete(campaignPath);
             File.Delete(_presetPath);
         }
+    }
+
+    private void VerifyLivingDiplomacy()
+    {
+        Mount(Simulation.New(_rules, 42, world: WorldSettings.Standard with { LocalStores = true, Diplomacy = true }), true);
+        ShowEmbassy(1);
+        Press(_overlay!, "Offer agreement");
+        var agreement = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().Single();
+        ChooseOption(agreement, agreement.GetItemIndex((int)TreatyKind.FreightAccess));
+        Press(_overlay!, "Send offer");
+        var freight = Sim.State.DiplomaticOffers.Values.Single(offer => offer.Kind == TreatyKind.FreightAccess);
+        if (Sim.AnswerTreaty(1, freight.Id, true) is not null || !Sim.CommercialPassage(1, 0) || Sim.MayUseGate(1, 0))
+            throw new InvalidOperationException("The Embassy did not establish commercial passage independently of military access.");
+        if (Sim.DeclareWar(0, 1, "Peace interface exercise") is not null)
+            throw new InvalidOperationException("The peace interface needs a wartime campaign.");
+        ShowEmbassy(1);
+        Press(_overlay!, "Offer peace");
+        var town = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().Single(picker => picker.ItemCount > 1);
+        int capital = Sim.State.Settlements.Values.Single(settlement => settlement.Capital && settlement.Nation == 0).Id;
+        ChooseOption(town, town.GetItemIndex(capital));
+        var demilitarise = _overlay!.FindChildren("*", "CheckButton", true, false).OfType<CheckButton>()
+            .Single(button => button.Text == "Demilitarise");
+        if (demilitarise.Disabled) throw new InvalidOperationException("Selecting a capital did not expose demilitarisation terms.");
+        demilitarise.ButtonPressed = true;
+        Press(_overlay!, "Send offer");
+        if (Sim.State.DiplomaticOffers.Values.Single(offer => offer.Kind == TreatyKind.WhitePeace).SettlementTerms is not { Demilitarise: true })
+            throw new InvalidOperationException("The Embassy did not send the selected peace terms.");
+        CloseOverlay();
+        GD.Print("Embassy smoke verified freight access and settlement peace offers.");
     }
 
     private async Task VerifyMixer(string failure)

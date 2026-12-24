@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.2
+
+- AI nations place new factories away from housing where possible. Plants that contribute to unsafe air at occupied homes pause until conditions improve. Councils can fund clean air standards, and the chronicle records closures and reopenings.
+- In local-inventory campaigns, iron and grain contracts use worker shipments and payment on arrival. Offer freight access from the embassy to open trade without granting military gate access.
+- The Frontier scenario now opens with a documented tariff grievance. A funded early iron contract can resolve it, and an ordinary AI demand can escalate if the seller declines.
+- Reused each home's daily pollution calculation across its residents. Verified conservation when a shipment is saved in transit and when a trade route is revoked.
+
 ## 0.11.1
 
 - AI nations anticipate food shortages, staff nearby farms and depots, build timber production earlier, and seek rationing or grain imports when supplies fall. Eating a meal reduces damage from ongoing hunger.

@@ -38,8 +38,10 @@ public sealed partial class Game
             }
             else MenuButton(line, "Withdraw", () => ShowEmbassy(nation, Sim.WithdrawOffer(0, offer.Id) ? "Offer withdrawn." : "Offer unavailable."));
             if (Simulation.IsSupplyTreaty(offer.Kind))
-                NationText.Paragraph(records, $"The buyer pays {offer.Tribute:0.#} gold for one daily delivery of " +
+                NationText.Paragraph(records, $"The buyer pays {offer.Tribute:0.#} gold for a delivery of " +
                     (offer.Kind == TreatyKind.IronSupply ? "3 iron." : "6 food while the seller has a surplus."), 13);
+            if (offer.Kind == TreatyKind.FreightAccess)
+                NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} permits the recipient's supply deliveries by land.", 13);
             if (offer.Kind == TreatyKind.WhitePeace && offer.Tribute > 0)
                 NationText.Paragraph(records, $"The proposer pays {offer.Tribute:0.#} gold when the agreement is signed.", 13);
             if (offer.SettlementTerms is SettlementPeaceTerms conditions)
@@ -101,21 +103,23 @@ public sealed partial class Game
     private void ShowOfferTerms(int nation, TreatyKind? specific = null)
     {
         var body = CampaignPanel("Offer terms", 310, specific == TreatyKind.WhitePeace ? 244 : 163);
-        var choices = specific is TreatyKind exact ? new[] { exact } : Enum.GetValues<TreatyKind>().Where(k =>
-            k != TreatyKind.WhitePeace && (!Simulation.IsSupplyTreaty(k) || !Sim.HasLocalInventories)).ToArray();
+        var choices = specific is TreatyKind exact ? new[] { exact } : Enum.GetValues<TreatyKind>()
+            .Where(k => k != TreatyKind.WhitePeace && (k != TreatyKind.FreightAccess || Sim.HasLocalInventories)).ToArray();
         var kinds = new OptionButton();
         foreach (var kind in choices) kinds.AddItem(Simulation.TreatyName(kind), (int)kind);
         kinds.Select(0);
         body.AddChild(kinds);
         var duration = OptionNumber(body, "Duration in days", 120, 16);
         var tribute = OptionNumber(body, "Gold payment", 30, 4);
-        if (specific == TreatyKind.WhitePeace) tribute.Value = 0;
-        var settlement = new OptionButton();
-        var demilitarise = new CheckButton { Text = "Demilitarise" };
-        var protectFood = new CheckButton { Text = "Protect local food charter" };
-        var cede = new CheckButton { Text = "Transfer ownership" };
+        var forecast = Ui.Text(body, "", 14, Ui.Muted);
+        Func<SettlementPeaceTerms?> settlementTerms = static () => null;
         if (specific == TreatyKind.WhitePeace)
         {
+            tribute.Value = 0;
+            var settlement = new OptionButton();
+            var demilitarise = new CheckButton { Text = "Demilitarise" };
+            var protectFood = new CheckButton { Text = "Protect local food charter" };
+            var cede = new CheckButton { Text = "Transfer ownership" };
             settlement.AddItem("No settlement clauses", 0);
             foreach (var town in Sim.State.Settlements.Values.Where(town => town.AbandonedDay is null && town.Residents > 0 &&
                          (town.Nation == 0 || town.Nation == nation && Sim.VisibilityAt(0, town.Center) == Sight.Visible)))
@@ -125,28 +129,25 @@ public sealed partial class Game
             conditions.AddChild(demilitarise);
             conditions.AddChild(protectFood);
             body.AddChild(cede);
+            body.MoveChild(forecast, body.GetChildCount() - 1);
             SetConditions();
-        }
-        var forecast = Ui.Text(body, "", 14, Ui.Muted);
-        void SetConditions()
-        {
-            int id = settlement.GetSelectedId();
-            var town = Sim.State.Settlements.GetValueOrDefault(id);
-            demilitarise.Disabled = id <= 0;
-            protectFood.Disabled = town is null || town.Capital;
-            cede.Disabled = town is null || !Sim.CanCedeSettlement(town);
-            if (demilitarise.Disabled) demilitarise.ButtonPressed = false;
-            if (protectFood.Disabled) protectFood.ButtonPressed = false;
-            if (cede.Disabled) cede.ButtonPressed = false;
-            cede.Text = town?.Nation == nation ? "Request ownership transfer" : "Offer ownership transfer";
-        }
-        SettlementPeaceTerms? SettlementTerms()
-        {
-            if (specific != TreatyKind.WhitePeace) return null;
-            int id = settlement.GetSelectedId();
-            return Sim.State.Settlements.TryGetValue(id, out var town)
-                ? new SettlementPeaceTerms(id, demilitarise.ButtonPressed, protectFood.ButtonPressed, cede.ButtonPressed ? town.Nation : null)
+            settlementTerms = () => Sim.State.Settlements.TryGetValue(settlement.GetSelectedId(), out var town)
+                ? new SettlementPeaceTerms(town.Id, demilitarise.ButtonPressed, protectFood.ButtonPressed, cede.ButtonPressed ? town.Nation : null)
                 : null;
+            settlement.ItemSelected += _ => { SetConditions(); Refresh(); };
+            cede.Toggled += _ => Refresh();
+
+            void SetConditions()
+            {
+                var town = Sim.State.Settlements.GetValueOrDefault(settlement.GetSelectedId());
+                demilitarise.Disabled = town is null;
+                protectFood.Disabled = town is null || town.Capital;
+                cede.Disabled = town is null || !Sim.CanCedeSettlement(town);
+                if (demilitarise.Disabled) demilitarise.ButtonPressed = false;
+                if (protectFood.Disabled) protectFood.ButtonPressed = false;
+                if (cede.Disabled) cede.ButtonPressed = false;
+                cede.Text = town?.Nation == nation ? "Request ownership transfer" : "Offer ownership transfer";
+            }
         }
         void Refresh()
         {
@@ -154,7 +155,7 @@ public sealed partial class Game
             int willingness = (int)Sim.TreatyWillingness(new TreatyOffer { Proposer = 0, Receiver = nation,
                 Kind = kind, Duration = (int)duration.Value,
                 Tribute = kind is TreatyKind.Tribute or TreatyKind.WhitePeace || Simulation.IsSupplyTreaty(kind) ? (float)tribute.Value : 0,
-                SettlementTerms = SettlementTerms() });
+                SettlementTerms = settlementTerms() });
             forecast.Text = $"Estimated willingness {willingness}% · Trust, grievances and terms";
             if (kind == TreatyKind.Federation)
             {
@@ -168,21 +169,25 @@ public sealed partial class Game
                 forecast.Text = "Buy 3 iron per day from the other nation when the seller has a surplus and your treasury can pay.";
             if (kind == TreatyKind.GrainSupply)
                 forecast.Text = "Buy 6 food per day while the seller has reserves and your treasury can pay.";
+            if (Simulation.IsSupplyTreaty(kind) && Sim.HasLocalInventories)
+                forecast.Text = Sim.CommercialPassage(nation, 0)
+                    ? "The seller sends a worker and is paid when the cargo reaches a local depot."
+                    : "First offer freight access to the seller or accept their request for military access.";
+            if (kind == TreatyKind.FreightAccess)
+                forecast.Text = "Let this nation send commercial shipments into your territory on open roads.";
             if (kind == TreatyKind.WhitePeace)
                 forecast.Text = $"Estimated willingness {willingness}%. Your treasury pays reparations once, at signing.";
             ((Control)tribute.GetParent()).Visible = kind is TreatyKind.Tribute or TreatyKind.WhitePeace || Simulation.IsSupplyTreaty(kind);
         }
         kinds.ItemSelected += _ => Refresh();
         tribute.ValueChanged += _ => Refresh();
-        settlement.ItemSelected += _ => { SetConditions(); Refresh(); };
-        cede.Toggled += _ => Refresh();
         Refresh();
         var actions = Ui.Row(body);
         MenuButton(actions, "Send offer", () =>
         {
             var kind = (TreatyKind)kinds.GetSelectedId();
             var (_, error) = Sim.ProposeTreaty(0, nation, kind, (int)duration.Value,
-                kind is TreatyKind.Tribute or TreatyKind.WhitePeace || Simulation.IsSupplyTreaty(kind) ? (float)tribute.Value : 0, SettlementTerms());
+                kind is TreatyKind.Tribute or TreatyKind.WhitePeace || Simulation.IsSupplyTreaty(kind) ? (float)tribute.Value : 0, settlementTerms());
             ShowEmbassy(nation, error ?? "Offer sent. The recipient will consider it as time advances.");
         }, true);
         MenuButton(actions, "Cancel", () => ShowEmbassy(nation));

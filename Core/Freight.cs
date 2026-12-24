@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Sovereign.Core;
 
 public sealed class FreightOrder
@@ -9,6 +11,7 @@ public sealed class FreightOrder
     public float Target { get; set; }
     public bool Loaded { get; set; }
     public float Delivered { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TreatyId { get; set; }
 }
 
 public sealed partial class Simulation
@@ -39,6 +42,11 @@ public sealed partial class Simulation
 
     private void CarryFreight(Citizen worker, FreightOrder order)
     {
+        if (order.TreatyId != 0)
+        {
+            CarryCommercialCargo(worker, order);
+            return;
+        }
         if (!State.Buildings.TryGetValue(order.Origin, out var source) || source.Nation != worker.Nation || source.Health <= 0 ||
             !State.Buildings.TryGetValue(order.Destination, out var target) || target.Nation != worker.Nation || target.Health <= 0)
         {
@@ -84,6 +92,11 @@ public sealed partial class Simulation
             if (worker.RouteFailures >= 3) UnassignFreight(worker, "The freight source cannot be reached");
             return;
         }
+        LoadFreight(worker, order, source, shipment);
+    }
+
+    private void LoadFreight(Citizen worker, FreightOrder order, Building source, float shipment)
+    {
         source.Inventory![(int)order.Material] -= shipment;
         State.Nations[worker.Nation].Stock[(int)order.Material] -= shipment;
         worker.Cargo = shipment;

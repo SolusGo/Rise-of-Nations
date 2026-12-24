@@ -13,7 +13,8 @@ public enum HistoricalEventKind
     Birth, Adulthood, Death, Departure, Office, Enlistment, StructureCompleted, StructureDestroyed, Raid,
     SettlementFounded, SettlementRenamed, SettlementTier, SettlementAbandoned, Governor, LocalPriority, Speciality, StructureImproved,
     Company, Command, Promotion, Demobilisation, Relocation, Diplomacy, CivicPolicy, Technology, Voyage,
-    Battle, Inheritance, Unrest, Occupation, Strategy, Independence, Weather, Intelligence, Fiscal, Monument, Organisation, Community, PopulationFailure
+    Battle, Inheritance, Unrest, Occupation, Strategy, Independence, Weather, Intelligence, Fiscal, Monument, Organisation, Community, PopulationFailure,
+    IndustrialAir
 }
 
 public sealed record HistoricalEvent(long Tick, int Day, HistoricalEventKind Kind, int Nation, int Subject,

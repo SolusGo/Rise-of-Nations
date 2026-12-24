@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Sovereign.Core;
 
 public sealed record ProductionRecipe(Dictionary<Resource, float> Inputs, Resource Product, float Output, float Work, float Emissions);
@@ -10,6 +12,7 @@ public sealed class FactoryOperation
     public int LastWorkedDay { get; set; }
     public float EmissionsToday { get; set; }
     public float Pollution { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AirPause { get; set; }
 }
 
 public sealed partial class Simulation
@@ -51,6 +54,8 @@ public sealed partial class Simulation
     {
         if (Rules.Buildings[factory.Kind].Recipe is not { } recipe) return "";
         if (!factory.Complete || factory.Health <= 0) return "Facility unavailable";
+        if (factory.Factory is { AirPause: true } && State.Nations[factory.Nation].Computer)
+            return "Production paused until air near occupied homes improves";
         if (factory.Health < Rules.Buildings[factory.Kind].Health * .35f) return "Repair the facility before restarting";
         if (!OnDuty(factory)) return "Waiting for workers to report for duty";
         foreach (var (material, amount) in recipe.Inputs)
@@ -106,17 +111,37 @@ public sealed partial class Simulation
 
     private void ReviewIndustrialAir()
     {
-        foreach (var site in State.Buildings.Values)
+        var factories = State.Buildings.Values.Where(site => site.Factory is not null).ToArray();
+        foreach (var site in factories)
         {
-            if (site.Factory is not { } factory) continue;
+            var factory = site.Factory!;
             float reduction = PolicyActive(site.Nation, CivicPolicy.CleanAir) ? .45f : 1;
             factory.Pollution = Math.Min(12, factory.Pollution * .72f + factory.EmissionsToday * reduction);
             factory.EmissionsToday = 0;
         }
+        if (factories.Length == 0) return;
+        var residences = State.Buildings.Values.Where(site => site.Complete && site.Health > 0 && Residents(site.Id) > 0)
+            .Select(site => (Site: site, Exposure: IndustrialExposure(factories, site.Position)))
+            .Where(home => home.Exposure >= 4).ToArray();
+        foreach (var site in factories.Where(site => site.Health > 0 && State.Nations[site.Nation].Computer))
+        {
+            var factory = site.Factory!;
+            bool pause = residences.Any(home => home.Exposure >= (factory.AirPause ? 4 : 6) &&
+                (home.Site.Nation == site.Nation || VisibilityAt(site.Nation, home.Site.Position) == Sight.Visible) &&
+                factory.Pollution * ExposureAtDistance(site.Position.DistanceTo(home.Site.Position)) >= 1);
+            if (factory.AirPause == pause) continue;
+            factory.AirPause = pause;
+            if (pause) factory.Working = false;
+            string message = pause ? "Production paused after unsafe air was measured at occupied homes" :
+                "Production cleared to restart as nearby air improved";
+            Record(HistoricalEventKind.IndustrialAir, site.Nation, site.Id, Rules.Buildings[site.Kind].Name, site.Position, message);
+        }
     }
 
     private static float IndustrialExposure(Building[] factories, Point here) => factories.Sum(site =>
-        site.Factory!.Pollution * Math.Max(0, 1 - site.Position.DistanceTo(here) / 24));
+        site.Factory!.Pollution * ExposureAtDistance(site.Position.DistanceTo(here)));
+
+    private static float ExposureAtDistance(float metres) => Math.Max(0, 1 - metres / 24);
 
     private void PlanIndustrialFreight(Nation faction, Building[] buildings, Citizen[] people)
     {

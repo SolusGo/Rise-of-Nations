@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation, ResearchPact, IronSupply, GrainSupply }
+public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation, ResearchPact, IronSupply, GrainSupply, FreightAccess }
 public enum OfferState { Pending, Accepted, Rejected, Withdrawn, Expired }
 public sealed record SettlementPeaceTerms(int Town, bool Demilitarise, bool ProtectLocalFood, int? CedingNation = null);
 
@@ -75,6 +75,7 @@ public sealed partial class Simulation
         TreatyKind.ResearchPact => "Research partnership",
         TreatyKind.IronSupply => "Iron supply agreement",
         TreatyKind.GrainSupply => "Grain supply agreement",
+        TreatyKind.FreightAccess => "Freight access",
         TreatyKind.WhitePeace => "White peace", _ => kind.ToString()
     };
 
@@ -135,8 +136,8 @@ public sealed partial class Simulation
             !Enum.IsDefined(kind) || duration is < 1 or > 120 || !float.IsFinite(tribute) || tribute is < 0 or > 30 ||
             (kind == TreatyKind.Tribute || IsSupplyTreaty(kind)) && tribute <= 0)
             return (null, "The parties or terms are invalid");
-        if (IsSupplyTreaty(kind) && HasLocalInventories)
-            return (null, "Supply agreements require national stockpiles");
+        if (IsSupplyTreaty(kind) && HasLocalInventories && !CommercialPassage(receiver, proposer))
+            return (null, "The seller needs an active access agreement into the buyer's territory");
         if (settlementTerms is not null && (kind != TreatyKind.WhitePeace || !ValidSettlementTerms(proposer, receiver, settlementTerms)))
             return (null, "The settlement clauses need a known inhabited town belonging to one of the original parties");
         if (MayFight(proposer, receiver) != (kind == TreatyKind.WhitePeace))
@@ -145,7 +146,7 @@ public sealed partial class Simulation
             return (null, "A charter needs at least 24 days and two separate federations or nations");
         if (State.DiplomaticOffers.Values.Any(o => o.Status == OfferState.Pending && o.Kind == kind &&
             SameParties(proposer, receiver, o.Proposer, o.Receiver)) ||
-            LiveTreaties(proposer, receiver, kind).Any(t => kind != TreatyKind.MilitaryAccess || t.Proposer == proposer))
+            LiveTreaties(proposer, receiver, kind).Any(t => kind is not (TreatyKind.MilitaryAccess or TreatyKind.FreightAccess) || t.Proposer == proposer))
             return (null, "The agreement already exists or awaits a reply");
         var offer = new TreatyOffer { Id = State.NextDiplomaticId++, Proposer = proposer, Receiver = receiver, Kind = kind,
             Duration = duration, Tribute = kind is TreatyKind.Tribute or TreatyKind.WhitePeace || IsSupplyTreaty(kind) ? tribute : 0,
@@ -169,6 +170,8 @@ public sealed partial class Simulation
         }
         if (MayFight(offer.Proposer, nation) != (offer.Kind == TreatyKind.WhitePeace))
             return "The terms are incompatible with current relations";
+        if (IsSupplyTreaty(offer.Kind) && HasLocalInventories && !CommercialPassage(offer.Receiver, offer.Proposer))
+            return "The seller's access agreement has expired";
         (int Yes, int No) first = default, second = default;
         if (offer.Kind == TreatyKind.Federation)
         {
@@ -287,7 +290,7 @@ public sealed partial class Simulation
         {
             bool saleable = offer.Kind == TreatyKind.IronSupply ? State.Nations[offer.Receiver].Amount(Resource.Iron) >= 6 :
                 FoodDays(offer.Receiver, Population(offer.Receiver)) >= 7;
-            if (HasLocalInventories || !saleable ||
+            if ((HasLocalInventories && !CommercialPassage(offer.Receiver, offer.Proposer)) || !saleable ||
                 State.Nations[offer.Proposer].Amount(Resource.Gold) < offer.Tribute) return 0;
             return Math.Clamp(54 + relation.Trust * .4f - relation.Grievance * .5f + (offer.Tribute - 3) * 3, 0, 100);
         }
@@ -367,15 +370,19 @@ public sealed partial class Simulation
                      treaty.SettlementTerms is { Demilitarise: true }))
             EnforceDemilitarisation(peace);
         ReviewStrategicWars();
-        if (!HasLocalInventories)
+        foreach (var buyer in State.Nations.Where(nation => nation.Computer && FoodPressure(nation, Population(nation.Id)) &&
+                     nation.Amount(Resource.Gold) >= 12 && Day % 4 == nation.Id % 4))
         {
-            foreach (var buyer in State.Nations.Where(nation => nation.Computer && FoodPressure(nation, Population(nation.Id)) &&
-                         nation.Amount(Resource.Gold) >= 12 && Day % 4 == nation.Id % 4))
+            var seller = State.Nations.Where(nation => nation.Id != buyer.Id && KnowsNation(buyer.Id, nation.Id) &&
+                    !MayFight(buyer.Id, nation.Id))
+                .OrderByDescending(nation => HasLocalInventories && CommercialPassage(nation.Id, buyer.Id))
+                .ThenByDescending(nation => Attitude(buyer.Id, nation.Id).Trust)
+                .ThenBy(nation => nation.Capital.DistanceTo(buyer.Capital)).ThenBy(nation => nation.Id).FirstOrDefault();
+            if (seller is not null)
             {
-                var seller = State.Nations.Where(nation => nation.Id != buyer.Id && KnowsNation(buyer.Id, nation.Id) &&
-                        !MayFight(buyer.Id, nation.Id)).OrderByDescending(nation => Attitude(buyer.Id, nation.Id).Trust)
-                    .ThenBy(nation => nation.Capital.DistanceTo(buyer.Capital)).ThenBy(nation => nation.Id).FirstOrDefault();
-                if (seller is not null) ProposeTreaty(buyer.Id, seller.Id, TreatyKind.GrainSupply, 9, 4);
+                if (HasLocalInventories && !CommercialPassage(seller.Id, buyer.Id))
+                    ProposeTreaty(buyer.Id, seller.Id, TreatyKind.FreightAccess, 24);
+                else ProposeTreaty(buyer.Id, seller.Id, TreatyKind.GrainSupply, HasLocalInventories ? 12 : 9, 4);
             }
         }
         foreach (var nation in State.Nations.Where(n => n.Computer && n.Demand is null && Day >= 4 && Day % 9 == n.Id % 9))
@@ -437,9 +444,13 @@ public sealed partial class Simulation
     private void SettleSupply(Treaty treaty)
     {
         treaty.LastPaidDay = Day;
-        if (HasLocalInventories || MayFight(treaty.Proposer, treaty.Receiver) || TradeRestricted(treaty.Proposer, treaty.Receiver)) return;
-        Resource material = treaty.Kind == TreatyKind.IronSupply ? Resource.Iron : Resource.Food;
-        float shipment = material == Resource.Iron ? 3 : 6;
+        if (MayFight(treaty.Proposer, treaty.Receiver) || TradeRestricted(treaty.Proposer, treaty.Receiver)) return;
+        if (HasLocalInventories)
+        {
+            DispatchCommercialCargo(treaty);
+            return;
+        }
+        var (material, shipment) = SupplyCargo(treaty);
         var buyer = State.Nations[treaty.Proposer];
         var seller = State.Nations[treaty.Receiver];
         float capacity = Storage(buyer.Id, material);
@@ -450,9 +461,7 @@ public sealed partial class Simulation
         buyer.Store(material, shipment, capacity);
         buyer.Spend(Resource.Gold, treaty.Tribute);
         seller.Store(Resource.Gold, treaty.Tribute, float.PositiveInfinity);
-        treaty.LastDeliveryDay = Day;
-        if (material == Resource.Iron) treaty.IronDelivered += shipment;
-        else treaty.GrainDelivered += shipment;
+        RecordSupplyDelivery(treaty, material, shipment);
     }
 
     private void ReviewWarExhaustion()

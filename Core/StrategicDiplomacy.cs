@@ -136,14 +136,26 @@ public sealed partial class Simulation
                     SendIntelligenceMission(id, target, agent.Id, ReportSubject.Forces);
                 if (purpose == DemandPurpose.RestorePassage)
                     ProposeTreaty(id, target, TreatyKind.MilitaryAccess, 20);
-                else if (!HasLocalInventories)
+                else if (!HasLocalInventories || CommercialPassage(target, id))
                     ProposeTreaty(id, target, TreatyKind.IronSupply, 16, 3);
+                else ProposeTreaty(id, target, TreatyKind.FreightAccess, 24);
                 RecordDiplomacy(id, target, mine.Id, $"{reason}. Demand expires on day {nation.Demand.Deadline}.");
                 Tell(target, $"{nation.Name} requests {(purpose == DemandPurpose.IronAccess ? "iron supplies" : "renewed passage")} by day {nation.Demand.Deadline}.");
                 Assess("Seeking a negotiated supply agreement before escalation");
             }
             else if (Day >= demand.Deadline)
             {
+                int extendedDeadline = demand.Started + rules.DemandDays + 6;
+                if (HasLocalInventories && purpose == DemandPurpose.IronAccess && demand.Deadline < extendedDeadline &&
+                    !TradeRestricted(id, target) && CommercialPassage(target, id) &&
+                    LiveTreaties(id, target, TreatyKind.IronSupply).Any(treaty => treaty.Proposer == id &&
+                        State.Citizens.Values.Any(person => person.Health > 0 && person.Freight?.TreatyId == treaty.Id)))
+                {
+                    nation.Demand = demand with { Deadline = extendedDeadline };
+                    RecordDiplomacy(id, target, demand.Mine, "Extended the deadline while the contracted iron shipment is under way");
+                    Assess("Waiting for a physical delivery already dispatched");
+                    continue;
+                }
                 string? problem = DeclareWar(id, target, demand.Reason);
                 if (problem is null)
                 {
@@ -154,7 +166,12 @@ public sealed partial class Simulation
                 else CloseDemand("Mine demand withdrawn. The declaration was rejected.");
                 Assess(problem ?? "War declared after the negotiated option failed");
             }
-            else Assess("Waiting for a response or a delivery before the deadline");
+            else
+            {
+                if (HasLocalInventories && purpose == DemandPurpose.IronAccess && Day < demand.Deadline - 1 && CommercialPassage(target, id))
+                    ProposeTreaty(id, target, TreatyKind.IronSupply, 16, 3);
+                Assess("Waiting for a response or a delivery before the deadline");
+            }
 
             void Assess(string decision) => _conflictAssessments[id] =
                 new ConflictAssessment(mine?.Nation, mine?.Id, own, opposition, food, gold, decision);

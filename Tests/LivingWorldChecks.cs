@@ -81,6 +81,8 @@ internal static class LivingWorldChecks
         Organisations(balance, nations);
         MonumentRace(balance, nations);
         FamineResponse(balance, nations);
+        IndustrialRecovery(balance, nations);
+        LocalTrade(balance, nations);
         var staged = Simulation.FrontierScenario(Balance.Read(balance, nations), spectator: true, negotiate: true);
         Check(staged.State.DiplomaticOffers.Values.Any(offer => offer.Kind == TreatyKind.IronSupply && offer.Status == OfferState.Accepted) &&
             staged.State.Buildings.Values.Any(site => site.Complete && site.Kind == BuildingKind.Dock),
@@ -103,6 +105,72 @@ internal static class LivingWorldChecks
             !simulation.State.Citizens.ContainsKey(missed.Id) && simulation.State.History.Any(entry =>
                 entry.Subject == missed.Id && entry.Kind == HistoricalEventKind.Death && entry.Cause == "Starvation"),
             "A full meal stabilises a hungry resident while continuing deprivation can still be fatal");
+    }
+
+    private static void IndustrialRecovery(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var game = Simulation.New(rules, 42);
+        var faction = game.State.Nations[0];
+        faction.Computer = true;
+        faction.Research.Completed.Add("charcoal-ovens");
+        var kiln = Place(game, 0, BuildingKind.CharcoalKiln);
+        kiln.Position = faction.Capital + new Point(6, 0);
+        kiln.Factory = new FactoryOperation { Pollution = 12 };
+        int dailyTicks = (int)(rules.TickRate * rules.SecondsPerDay);
+        Advance(game, dailyTicks);
+        Check(kiln.Factory.AirPause && game.FactoryStatus(kiln).Contains("paused", StringComparison.Ordinal) &&
+            game.State.History.Any(entry => entry.Kind == HistoricalEventKind.IndustrialAir && entry.Subject == kiln.Id),
+            "Unsafe air at an occupied residence pauses the contributing AI facility");
+        var saved = Simulation.Load(rules, game.Save());
+        Check(saved.State.Buildings[kiln.Id].Factory is { AirPause: true }, "A safety closure remains active after reload");
+        Advance(game, dailyTicks * 6);
+        Advance(saved, dailyTicks * 6);
+        Check(!kiln.Factory.AirPause && game.Save() == saved.Save(), "The facility reopens deterministically once the air clears");
+    }
+
+    private static void LocalTrade(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true, LocalStores = true });
+        foreach (var faction in game.State.Nations) faction.Computer = false;
+        var source = game.State.Buildings.Values.Single(site => site.Nation == 1);
+        var receiving = game.State.Buildings.Values.Single(site => site.Nation == 0);
+        source.Inventory![(int)Resource.Iron] = 18;
+        game.State.Nations[1].Stock[(int)Resource.Iron] = 18;
+        float buyerGold = game.State.Nations[0].Amount(Resource.Gold);
+        float sellerGold = game.State.Nations[1].Amount(Resource.Gold);
+        Check(game.ProposeTreaty(0, 1, TreatyKind.IronSupply, tribute: 4).Offer is null,
+            "Physical international freight needs an active passage agreement");
+        Sign(game, 0, 1, TreatyKind.FreightAccess, 24);
+        Sign(game, 0, 1, TreatyKind.IronSupply, 24, 4);
+        var access = game.State.Treaties.Values.Single(treaty => treaty.Kind == TreatyKind.FreightAccess);
+        Check(!game.MayUseGate(1, 0), "Freight access does not create military gate privileges");
+        var trade = game.State.Treaties.Values.Single(treaty => treaty.Kind == TreatyKind.IronSupply);
+        int dailyTicks = (int)(rules.TickRate * rules.SecondsPerDay);
+        for (int i = 0; i < dailyTicks * 8 && !game.State.Citizens.Values.Any(person => person.Freight is { Loaded: true }); i++)
+            game.Advance();
+        Check(game.State.Citizens.Values.Any(person => person.Freight is { Loaded: true, TreatyId: > 0 } && person.Cargo == 3) &&
+            game.LocalStock(source, Resource.Iron) == 15 && game.LocalStock(receiving, Resource.Iron) == 0 &&
+            game.State.Nations[0].Amount(Resource.Gold) == buyerGold,
+            "An in-transit shipment moves real iron from the selling depot and has not yet charged the buyer");
+        var saved = game.Save();
+        var restored = Simulation.Load(rules, saved);
+        var revoked = Simulation.Load(rules, saved);
+        Check(revoked.RevokeTreaty(0, access.Id), "The recipient can withdraw passage while freight is loaded");
+        for (int i = 0; i < dailyTicks * 12 && trade.IronDelivered == 0; i++)
+        {
+            game.Advance();
+            restored.Advance();
+        }
+        Check(trade.IronDelivered == 3 && game.LocalStock(receiving, Resource.Iron) == 3 && game.Save() == restored.Save() &&
+            game.State.Nations[0].Amount(Resource.Gold) == buyerGold - 4 && game.State.Nations[1].Amount(Resource.Gold) == sellerGold + 4,
+            "A restored cross-border trip delivers physical stock and a single payment only on arrival");
+        Advance(revoked, dailyTicks * 12);
+        Check(revoked.State.Treaties[trade.Id].IronDelivered == 0 && revoked.State.Nations[0].Amount(Resource.Gold) == buyerGold &&
+            revoked.State.Nations[1].Amount(Resource.Iron) + revoked.State.Citizens.Values.Where(person =>
+                person.Nation == 1 && person.CargoKind == Resource.Iron).Sum(person => person.Cargo) == 18,
+            "Revoking passage stops the sale and preserves the unsold cargo without debiting the buyer");
     }
     private static void FiscalAndPassage(string balance, string nations)
     {

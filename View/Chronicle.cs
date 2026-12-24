@@ -348,6 +348,7 @@ public sealed partial class Game
         HistoricalEventKind.SettlementRenamed => "Settlement renamed",
         HistoricalEventKind.SettlementTier => "Settlement growth",
         HistoricalEventKind.SettlementAbandoned => "Settlement abandoned",
-        HistoricalEventKind.LocalPriority => "Local priorities", HistoricalEventKind.Unrest => "Labour dispute", _ => type.ToString()
+        HistoricalEventKind.LocalPriority => "Local priorities", HistoricalEventKind.Unrest => "Labour dispute",
+        HistoricalEventKind.IndustrialAir => "Industrial air quality", _ => type.ToString()
     };
 }

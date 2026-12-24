@@ -76,13 +76,17 @@ public sealed partial class Simulation
             }
             game.RefreshAssignments();
             game.Borders.Update();
+            game.ChangeRelation(industrial.Id, trading.Id, -12, 18);
+            game.RecordDiplomacy(industrial.Id, trading.Id, mine.Id,
+                "Ironwood Works disputes Gullhaven's old hauling levies, raising the price of a new supply agreement");
             game.Record(HistoricalEventKind.Strategy, trading.Id, mine.Id, trading.Name, mine.Position,
                 $"{trading.Name} depends on iron beyond its own claim. {industrial.Name} operates the nearest contested mine.",
                 industrial.Id, witnesses: [industrial.Id, trading.Id]);
             if (negotiate)
             {
-                var offer = game.ProposeTreaty(trading.Id, industrial.Id, TreatyKind.IronSupply, 16, 3).Offer;
-                if (offer is not null && spectator) game.AnswerTreaty(industrial.Id, offer.Id, true);
+                var offer = game.ProposeTreaty(trading.Id, industrial.Id, TreatyKind.IronSupply, 16, 7).Offer;
+                if (offer is not null && spectator && game.TreatyWillingness(offer) >= 50)
+                    game.AnswerTreaty(industrial.Id, offer.Id, true);
             }
             return game;
 

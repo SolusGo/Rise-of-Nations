@@ -144,6 +144,10 @@ public sealed partial class Simulation
         Point? best = null;
         float score = float.PositiveInfinity;
         float turn = RandomInt(nation.Id * 1823 + (int)Tick, 314) / 50f;
+        Building[] airSensitive = rule.Recipe is null && (kind != BuildingKind.House || !nation.Computer) ? [] :
+            State.Buildings.Values.Where(site => site.Health > 0 && site.Position.DistanceTo(focus) < 60 &&
+                (rule.Recipe is null ? Rules.Buildings[site.Kind].Recipe is not null : Capacity(site) > 0) &&
+                (site.Nation == nation.Id || VisibilityAt(nation.Id, site.Position) == Sight.Visible)).ToArray();
         for (int i = 0; i < 90; i++)
         {
             var p = focus + Point.Polar(turn + i * 2.399963f, 1 + MathF.Sqrt(i) * 3.3f);
@@ -152,6 +156,10 @@ public sealed partial class Simulation
             if (PlacementProblem(nation.Id, kind, p, false) is not null)
                 continue;
             float rank = p.DistanceTo(focus) - (kind == BuildingKind.Farm ? Terrain.Fertility(p) * 28 : 0);
+            float exposure = 0;
+            foreach (var nearby in airSensitive)
+                exposure = Math.Max(exposure, ExposureAtDistance(p.DistanceTo(nearby.Position)));
+            rank += 48 * exposure;
             if (rank >= score)
                 continue;
             (score, best) = (rank, p);
