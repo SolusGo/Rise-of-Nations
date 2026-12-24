@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.4
+
+- Campaign switches release their audio streams. The game only creates remembered-building scenes when fog of war is enabled.
+- The graphical Windows smoke closes without Godot's instance-leak warning.
+
 ## 0.10.3
 
 - Local grievances can prompt petitions and strikes. A negotiated relief payment transfers treasury funds to the workers and ends the stoppage.

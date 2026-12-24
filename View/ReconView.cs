@@ -9,7 +9,7 @@ internal sealed class ReconView
     private readonly Landscape _land;
     private readonly NationVisuals _nations;
     private readonly MeshInstance3D? _screen;
-    private readonly Node3D _memory = new();
+    private readonly Node3D? _memory;
     private readonly ShaderMaterial? _material;
     private readonly Dictionary<int, (Node3D Model, KnownStructure Remembered)> _oldSites = [];
     private int _revision = -1;
@@ -19,6 +19,7 @@ internal sealed class ReconView
     {
         (_world, _land, _nations) = (world, land, nations);
         if (!world.HasReconnaissance) return;
+        _memory = new Node3D();
         root.AddChild(_memory);
         _material = new ShaderMaterial
         {
@@ -66,10 +67,10 @@ internal sealed class ReconView
 
     public void Update()
     {
-        if (_material is null || _revision == _world.SightRevision) return;
+        if (_material is null || _screen is null || _memory is null || _revision == _world.SightRevision) return;
         _revision = _world.SightRevision;
         int observer = _world.ObservationNation;
-        _screen!.Visible = _memory.Visible = observer >= 0;
+        _screen.Visible = _memory.Visible = observer >= 0;
         if (observer < 0) return;
         int size = _world.SightResolution;
         using var image = Image.CreateFromData(size, size, false, Image.Format.L8, _world.SightPixels(observer));

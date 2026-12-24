@@ -60,6 +60,15 @@ internal sealed class GameAudio
             emitter.Stop();
     }
 
+    public void Stop()
+    {
+        SetMuted(true);
+        _orders.Stream = null;
+        _voice.Stream = null;
+        foreach (var emitter in _emitters)
+            emitter.Stream = null;
+    }
+
     public bool Select() => PlayOrder(_select);
     public bool Acknowledge() => PlayOrder(_march);
     public bool Voice(string name)

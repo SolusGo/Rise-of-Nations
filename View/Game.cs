@@ -85,6 +85,7 @@ public sealed partial class Game : Node
         }
         if (_world is not null)
         {
+            _audio?.Stop();
             RemoveChild(_world);
             _world.QueueFree();
         }
@@ -141,7 +142,7 @@ public sealed partial class Game : Node
 
     public override void _ExitTree()
     {
-        _audio?.SetMuted(true);
+        _audio?.Stop();
         _music?.Stop();
     }
 
@@ -1191,6 +1192,7 @@ public sealed partial class Game : Node
             SetSpeed(0);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             GD.Print("Godot smoke passed: preset reuse, construction, workers, road snaps, control groups, audio, spectator speed, perspective and historical panels.");
+            _audio?.Stop();
             _music?.Stop();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             GetTree().Quit();
@@ -1274,6 +1276,7 @@ public sealed partial class Game : Node
             ?? ProjectSettings.GlobalizePath("user://sovereign-render.png");
         var status = image.SavePng(output);
         GD.Print($"Render capture: {status} {output}");
+        _audio?.Stop();
         _music?.Stop();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GetTree().Quit(status == Error.Ok ? 0 : 1);
