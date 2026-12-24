@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.3
+
+- Local grievances can prompt petitions and strikes. A negotiated relief payment transfers treasury funds to the workers and ends the stoppage.
+- The chronicle groups nearby combat into named engagements, links commanders and biographies, and distinguishes military and civilian losses. Deceased citizens retain their final records and can pass savings to living children.
+- Sustained garrisons can occupy inhabited settlements in wartime. Occupation affects local production and Dominion progress until the settlement is relieved or peace is signed.
+- The atlas supports date jumps and bookmarks during play. Spectators can focus on major events or pause when they occur.
+- The campaign save library keeps a thumbnail of the live map when saving from a menu.
+
 ## 0.10.2
 
 - Added Continent and Archipelago settings. Existing saves keep the classic terrain generator.

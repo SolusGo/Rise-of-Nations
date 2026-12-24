@@ -6,10 +6,11 @@ namespace Sovereign.View;
 public sealed partial class Game
 {
     private int _followCitizen;
+    private readonly Dictionary<Guid, SortedSet<int>> _atlasBookmarks = [];
     private static readonly HistoricalEventKind[] PersonalEvents = [HistoricalEventKind.Birth, HistoricalEventKind.Adulthood,
         HistoricalEventKind.Death, HistoricalEventKind.Departure, HistoricalEventKind.Office, HistoricalEventKind.Enlistment,
         HistoricalEventKind.Governor, HistoricalEventKind.Command, HistoricalEventKind.Promotion, HistoricalEventKind.Demobilisation,
-        HistoricalEventKind.Relocation];
+        HistoricalEventKind.Relocation, HistoricalEventKind.Inheritance];
 
     internal void ShowChronicle()
     {
@@ -60,6 +61,8 @@ public sealed partial class Game
                 Ui.Text(details, $"{new CampaignDate(entry.Day)}  ·  {EventLabel(entry.Kind)}  ·  {entry.Name}", 15, Ui.Gold);
                 Ui.Text(details, entry.Cause, 13, Ui.Paper).AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 if (PersonalEvents.Contains(entry.Kind)) MenuButton(row, "Biography", () => ShowBiography(entry.Subject));
+                if (entry.Kind == HistoricalEventKind.Battle && Sim.BattleRecord(entry.Subject) is Engagement battle)
+                    MenuButton(row, "Engagement", () => ShowEngagement(battle));
                 MenuButton(row, "Locate", () =>
                 {
                     CloseOverlay();
@@ -92,6 +95,37 @@ public sealed partial class Game
         var seek = new HSlider { MinValue = 0, MaxValue = Math.Max(0, frames.Count - 1), Value = Math.Max(0, frames.Count - 1),
             Step = 1, Editable = frames.Count > 1 };
         body.AddChild(seek);
+        if (!_atlasBookmarks.TryGetValue(_campaignId, out var savedDates))
+            _atlasBookmarks[_campaignId] = savedDates = [];
+        var dates = Ui.Row(body, 8);
+        var day = OptionNumber(dates, "Seek to day", frames.LastOrDefault()?.Day ?? 1, 1);
+        var bookmarks = new OptionButton();
+        dates.AddChild(bookmarks);
+        var bookmark = MenuButton(dates, "Bookmark date", () => { });
+        bookmark.Pressed += () =>
+        {
+            if (frames.Count == 0) return;
+            int selectedDay = frames[(int)seek.Value].Day;
+            if (!savedDates.Add(selectedDay)) savedDates.Remove(selectedDay);
+            RefreshBookmarks();
+        };
+        MenuButton(dates, "Go", () => SeekDate((int)day.Value));
+        bookmarks.ItemSelected += index => { if (index > 0) SeekDate(bookmarks.GetSelectedId()); };
+        RefreshBookmarks();
+        void RefreshBookmarks()
+        {
+            bookmarks.Clear();
+            bookmarks.AddItem("Bookmarked dates");
+            foreach (int value in savedDates) bookmarks.AddItem(new CampaignDate(value).ToString(), value);
+            bookmarks.Select(0);
+            bookmark.Disabled = frames.Count == 0;
+            bookmark.Text = frames.Count > 0 && savedDates.Contains(frames[(int)seek.Value].Day) ? "Remove bookmark" : "Bookmark date";
+        }
+        void SeekDate(int target)
+        {
+            if (frames.Count == 0) return;
+            seek.Value = Enumerable.Range(0, frames.Count).MinBy(i => Math.Abs(frames[i].Day - target));
+        }
         var actions = Ui.Row(body, 7);
         MenuButton(actions, "Earlier", () => seek.Value = Math.Max(seek.MinValue, seek.Value - 1));
         var play = MenuButton(actions, "Play", () => { });
@@ -134,6 +168,8 @@ public sealed partial class Game
             int index = (int)seek.Value;
             var snapshot = frames[index];
             date.Text = $"{new CampaignDate(snapshot.Day)} · Snapshot every {Simulation.AtlasIntervalDays} days";
+            day.SetValueNoSignal(snapshot.Day);
+            bookmark.Text = savedDates.Contains(snapshot.Day) ? "Remove bookmark" : "Bookmark date";
             try
             {
                 int observer = Sim.State.VictoryOutcome is not null ? -1 : Sim.ObservationNation;
@@ -179,6 +215,7 @@ public sealed partial class Game
                     Ui.Text(legend, country.Name, 12, Ui.Muted);
                 }
                 results.Text = $"{settlements.Length} known settlements · {settlements.Sum(t => t.Residents)} recorded residents" +
+                    (observer >= 0 && snapshot.KnownBorders.Count > 0 ? " · Last observed borders" : "") +
                     (preceding is not null ? $" · {changed} sampled areas changed control" : "");
             }
             catch (InvalidDataException error)
@@ -229,14 +266,18 @@ public sealed partial class Game
         Sim.State.Citizens.TryGetValue(id, out var person);
         var transitions = Sim.KnownHistory(Sim.ObservationNation).Where(e => PersonalEvents.Contains(e.Kind) && e.Subject == id).ToArray();
         if (person is not null && !Sim.CanSeeCitizen(Sim.ObservationNation, person)) person = null;
-        string name = person?.PersonalName ?? transitions.LastOrDefault()?.Name ?? $"Citizen {id}";
+        var retained = Sim.State.CitizenArchive.GetValueOrDefault(id);
+        if (retained is not null && Sim.ObservationNation >= 0 && retained.Nation != Sim.ObservationNation && transitions.Length == 0)
+            retained = null;
+        string name = person?.PersonalName ?? retained?.Name ?? transitions.LastOrDefault()?.Name ?? $"Citizen {id}";
         var body = CampaignPanel(name, 422, 254);
         if (person is not null)
             Ui.Text(body, $"{Sim.Occupation(person)} · Age {person.Age:0.#} · {person.Wealth:0.#} gold saved", 15, Ui.Gold);
-        else
-            Ui.Text(body, "Archived citizen", 15, Ui.Gold);
+        else if (retained is not null)
+            Ui.Text(body, $"{retained.Occupation} · Age {retained.Age:0.#} · Died {new CampaignDate(retained.LastDay)} · {retained.Cause}", 15, Ui.Gold);
+        else Ui.Text(body, "Archived citizen", 15, Ui.Gold);
         var family = Ui.Row(body, 7);
-        int parent = person?.Parent ?? transitions.FirstOrDefault(e => e.Kind == HistoricalEventKind.Birth)?.Related ?? 0;
+        int parent = person?.Parent ?? retained?.Parent ?? transitions.FirstOrDefault(e => e.Kind == HistoricalEventKind.Birth)?.Related ?? 0;
         if (parent > 0) MenuButton(family, "Parent", () => ShowBiography(parent));
         foreach (var child in Sim.KnownHistory(Sim.ObservationNation).Where(e => e.Kind == HistoricalEventKind.Birth && e.Related == id).Take(5))
             MenuButton(family, child.Name, () => ShowBiography(child.Subject));
@@ -251,8 +292,36 @@ public sealed partial class Game
         var actions = Ui.Row(body);
         if (person is not null)
             MenuButton(actions, "Follow citizen", () => { _followCitizen = id; CloseOverlay(); }, true);
+        if (retained is { Battle: > 0 } && Sim.BattleRecord(retained.Battle) is Engagement battle)
+            MenuButton(actions, "Final engagement", () => ShowEngagement(battle));
         MenuButton(actions, "Register", ShowRegister);
         MenuButton(actions, "Chronicle", ShowChronicle);
+    }
+
+    private void ShowEngagement(Engagement battle)
+    {
+        var body = CampaignPanel(battle.Name, 415, 233);
+        string duration = battle.EndedDay is int day ? $"Ended {new CampaignDate(day)}" : "Fighting continues";
+        Ui.Text(body, $"Began {new CampaignDate(battle.StartedDay)} · {duration} · {battle.Attacks} attacks", 15, Ui.Gold);
+        if (Sim.ObservationNation < 0 || Sim.ObservationNation == battle.First.Nation || Sim.ObservationNation == battle.Second.Nation ||
+            Sim.State.VictoryOutcome is not null)
+        {
+            var sides = Ui.Row(body, 14);
+            foreach (var party in new[] { battle.First, battle.Second })
+            {
+                var column = Ui.Column(sides, 6);
+                column.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                NationFlags.Add(column, new Vector2(50, 30), _view.Nations.Flag(party.Nation));
+                Ui.Text(column, Sim.State.Nations[party.Nation].Name, 18, Ui.Gold, true);
+                Ui.Text(column, $"{party.Strength} soldiers present at contact", 14);
+                Ui.Text(column, $"{party.MilitaryLosses} military deaths · {party.CivilianLosses} civilian deaths", 14);
+                Ui.Text(column, $"{party.StructuresLost} structures lost", 14);
+                if (party.Commander != 0) MenuButton(column, "Commander biography", () => ShowBiography(party.Commander));
+            }
+        }
+        var buttons = Ui.Row(body, 8);
+        MenuButton(buttons, "Locate", () => { CloseOverlay(); Camera.Focus(battle.Position); }, true);
+        MenuButton(buttons, "Chronicle", ShowChronicle);
     }
 
     private static string EventLabel(HistoricalEventKind type) => type switch
@@ -264,6 +333,6 @@ public sealed partial class Game
         HistoricalEventKind.SettlementRenamed => "Settlement renamed",
         HistoricalEventKind.SettlementTier => "Settlement growth",
         HistoricalEventKind.SettlementAbandoned => "Settlement abandoned",
-        HistoricalEventKind.LocalPriority => "Local priorities", _ => type.ToString()
+        HistoricalEventKind.LocalPriority => "Local priorities", HistoricalEventKind.Unrest => "Labour dispute", _ => type.ToString()
     };
 }

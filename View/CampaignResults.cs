@@ -7,6 +7,8 @@ namespace Sovereign.View;
 public sealed partial class Game
 {
     private bool _observeAfterVictory;
+    private bool _followEvents, _pauseOnEvents, _eliminationAnnounced;
+    private int _observedHistory;
     private float _spectatorRate, _rateWindow, _renderWindow;
     private int _rateTicks;
     internal float SpectatorRate => _spectatorRate;
@@ -43,6 +45,13 @@ public sealed partial class Game
                 _followCitizen = 0;
                 ShowCampaignResult();
             };
+            var behavior = Ui.Row(body, 9);
+            var focus = new CheckButton { Text = "Focus on major events", ButtonPressed = _followEvents };
+            var pause = new CheckButton { Text = "Pause on major events", ButtonPressed = _pauseOnEvents };
+            behavior.AddChild(focus);
+            behavior.AddChild(pause);
+            focus.Toggled += value => _followEvents = value;
+            pause.Toggled += value => _pauseOnEvents = value;
         }
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         body.AddChild(scroll);
@@ -82,6 +91,34 @@ public sealed partial class Game
             MenuButton(buttons, "Save as", () => ShowSaveName());
             MenuButton(buttons, "Main menu", () => { Mount(Simulation.New(_rules, DefaultSeed), false); ShowFront(); });
         }
+    }
+
+    private bool ObserveEvent()
+    {
+        if (!Spectating || !_followEvents && !_pauseOnEvents)
+        {
+            _observedHistory = Sim.State.History.Count;
+            return false;
+        }
+        while (_observedHistory < Sim.State.History.Count)
+        {
+            var current = Sim.State.History[_observedHistory++];
+            bool significant = current.Kind is HistoricalEventKind.Battle or HistoricalEventKind.Unrest or
+                HistoricalEventKind.SettlementFounded or HistoricalEventKind.SettlementAbandoned or HistoricalEventKind.Occupation ||
+                current.Kind == HistoricalEventKind.Diplomacy && current.Cause.StartsWith("War declared", StringComparison.Ordinal);
+            if (!significant || Sim.ObservationNation >= 0 && current.Nation != Sim.ObservationNation &&
+                current.Witnesses?.Contains(Sim.ObservationNation) != true) continue;
+            _hud?.Log($"{current.Name} · {current.Cause}");
+            if (_followEvents)
+            {
+                _followCitizen = 0;
+                Camera.Focus(current.Position);
+            }
+            if (!_pauseOnEvents) continue;
+            SetSpeed(0);
+            return true;
+        }
+        return false;
     }
 
     private void ShowStatistics()

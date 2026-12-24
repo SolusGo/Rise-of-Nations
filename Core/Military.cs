@@ -32,7 +32,7 @@ public sealed partial class Simulation
         if (!CanPayNearby(nation, rule.Cost, BuildingEntrance(barracks)))
             return HasLocalInventories ? "Supplies for recruitment are missing nearby" : "Insufficient resources for recruitment";
         var candidate = State.Citizens.Values.Where(c => c.Nation == nation && c.Adult && c.Age < Rules.RetirementAge &&
-            c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site &&
+            c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site && c.StrikeUntilDay <= Day &&
             c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 && c.Id != faction.Leader?.Citizen)
             .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(barracks.Position)).FirstOrDefault();
         if (candidate is null)
@@ -236,6 +236,8 @@ public sealed partial class Simulation
                         if (foe.Health <= 0) foe.DeathCause = "Combat";
                     }
                     if (structure is not null) structure.Health -= damage * 0.72f;
+                    RecordCombat(c.Nation, c, c.Position, foe?.Nation ?? structure!.Nation, point, foe is { Health: <= 0 } ? foe : null,
+                        structure is { Health: <= 0 });
                     AddExperience(c, foe is { Health: <= 0 } ? 3.2f : 1f);
                 }
                 continue;
@@ -273,6 +275,7 @@ public sealed partial class Simulation
                 continue;
             target.Health -= rule.Damage * Policy(tower.Nation).Factor(NationEffect.Damage) * LocalFactor(tower, NationEffect.Damage);
             if (target.Health <= 0) target.DeathCause = "Watchtower fire";
+            RecordCombat(tower.Nation, null, tower.Position, target.Nation, target.Position, target.Health <= 0 ? target : null, false);
             tower.NextShot = Time + rule.AttackSeconds;
             Strike?.Invoke(new CombatStrike(0, target.Id, tower.Position, target.Position, tower.Nation, true, 5.8f));
             Sound?.Invoke(GameCue.Archer, tower.Position, tower.Nation);
@@ -312,9 +315,10 @@ public sealed partial class Simulation
     {
         foreach (var c in State.Citizens.Values.Where(c => c.Health <= 0).ToArray())
         {
+            ArchiveCitizen(c);
             State.Citizens.Remove(c.Id);
             RegisterCompanyLoss(c);
-            Record(HistoricalEventKind.Death, c.Nation, c.Id, c.PersonalName, c.Position, c.DeathCause ?? "Unrecorded cause");
+            Record(HistoricalEventKind.Death, c.Nation, c.Id, c.PersonalName, c.Position, c.DeathCause ?? "Unrecorded cause", c.FinalBattle);
             Tell(c.Nation, c.Unit is UnitKind unit ? $"{unit} lost in service." : $"{c.Name} died.");
         }
         var ruins = State.Buildings.Values.Where(b => b.Health <= 0).ToArray();

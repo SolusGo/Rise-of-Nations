@@ -92,6 +92,9 @@ public sealed partial class Game : Node
         Sim = sim;
         _playing = live;
         _observeAfterVictory = false;
+        _eliminationAnnounced = false;
+        _pausedThumbnail = null;
+        _observedHistory = sim.State.History.Count;
         _spectatorRate = _rateWindow = _renderWindow = 0;
         _rateTicks = 0;
         if (Spectating) sim.SetObservationNation(-1);
@@ -177,6 +180,14 @@ public sealed partial class Game : Node
                     ShowCampaignResult();
                     break;
                 }
+                if (Sim.Day != day && !Spectating && !_eliminationAnnounced && LocalNationEliminated)
+                {
+                    _eliminationAnnounced = true;
+                    SetSpeed(0);
+                    ShowCampaignResult();
+                    break;
+                }
+                if (ObserveEvent()) break;
             }
             _rateTicks += ticks;
         }
@@ -877,6 +888,7 @@ public sealed partial class Game : Node
 
     private void ShowPause(string? status = null)
     {
+        if (_overlay is null) _pausedThumbnail = SaveThumbnail();
         CloseOverlay();
         StopMarquee();
         ResetInfrastructure();
@@ -1120,6 +1132,28 @@ public sealed partial class Game : Node
             Press(_overlay!, "Return to campaign");
             ShowResearch();
             Press(_overlay!, "Return to campaign");
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (DisplayServer.GetName() != "headless") await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            ShowPause();
+            Press(_overlay!, "Save as");
+            var saveName = _overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().Single();
+            saveName.Text = "Smoke test save";
+            Press(_overlay!, "Save");
+            var slot = _campaignSaves.List(_rules).Single().Slot;
+            if (slot is not { Name: "Smoke test save" } || DisplayServer.GetName() != "headless" && slot.Thumbnail is not { Length: > 0 })
+                throw new InvalidOperationException("The save library did not preserve the named campaign or its thumbnail.");
+            Press(_overlay!, "Rename");
+            _overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().Single().Text = "Renamed smoke test save";
+            Press(_overlay!, "Save");
+            if (_campaignSaves.List(_rules).Single().Slot?.Name != "Renamed smoke test save")
+                throw new InvalidOperationException("The save library did not retain the new name.");
+            Press(_overlay!, "Load");
+            if (Sim.Tick != loaded.Tick) throw new InvalidOperationException("The named save did not restore the saved tick.");
+            ShowCampaignLibrary();
+            Press(_overlay!, "Delete");
+            Press(_overlay!, "Delete save");
+            if (_campaignSaves.List(_rules).Count != 0) throw new InvalidOperationException("The deleted save is still present.");
+            CloseOverlay();
             ShowIndustry();
             Press(_overlay!, "Return to campaign");
             Mount(Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with
@@ -1151,6 +1185,8 @@ public sealed partial class Game : Node
                 finally { File.Delete(report); }
             }
             Press(_overlay!, "Historical atlas");
+            Press(_overlay!, "Bookmark date");
+            Press(_overlay!, "Remove bookmark");
             Press(_overlay!, "Return to live map");
             SetSpeed(0);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -1229,6 +1265,7 @@ public sealed partial class Game : Node
             }
             if (OS.GetCmdlineUserArgs().Contains("--rail")) StageRailway();
             if (OS.GetCmdlineUserArgs().Contains("--harbour")) StageHarbour();
+            if (OS.GetCmdlineUserArgs().Contains("--battle-history")) StageBattleHistory();
         }
         for (int i = 0; i < 24; i++)
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -1240,6 +1277,23 @@ public sealed partial class Game : Node
         _music?.Stop();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GetTree().Quit(status == Error.Ok ? 0 : 1);
+    }
+
+    private void StageBattleHistory()
+    {
+        var soldier = Sim.State.Citizens.Values.First(c => c.Nation == 0);
+        var enemy = Sim.State.Citizens.Values.First(c => c.Nation == 1);
+        Point clearing = Sim.State.Nations[0].Capital + new Point(9, 4);
+        soldier.Unit = UnitKind.Infantry;
+        soldier.Position = clearing;
+        enemy.Unit = UnitKind.Archer;
+        enemy.Health = 1;
+        enemy.Position = clearing + new Point(.60f, 0);
+        Sim.FormCompany(0, [soldier.Id], "Capital Guard");
+        for (int i = 0; i < Sim.Rules.TickRate * 10; i++) Sim.Advance();
+        Camera.Focus(clearing, true);
+        Camera.Zoom(6);
+        ShowEngagement(Sim.State.Battles.Values.First());
     }
 
     private void StageHarbour()

@@ -246,9 +246,11 @@ Require(electoral.State.Nations[0].Leader is { Sequence: 2 } elected && elected.
     elected.NextDay > firstTerm.NextDay, "Scheduled election seats a successor");
 int[] survivors = game.State.Citizens.Values.Where(c => game.CanOrder(c, 0)).Take(2).Select(c => c.Id).ToArray();
 Point resource = game.Terrain.Deposits[0].Position;
-Require(survivors.Length > 0 && game.OrderWorkers(0, survivors, resource, game.GatherAt(resource, 0)) == survivors.Length &&
-    game.OrderWorkers(0, [survivors[0]], capital + new Point(9, 2)) == 1 &&
-    game.State.Citizens[survivors[0]].WorkOrder == WorkerOrder.Hold, "Right-click movement overrides gathering");
+int gathering = game.OrderWorkers(0, survivors, resource, game.GatherAt(resource, 0));
+int moving = survivors.Length > 0 && gathering == survivors.Length ? game.OrderWorkers(0, [survivors[0]], capital + new Point(9, 2)) : 0;
+Require(survivors.Length > 0 && gathering == survivors.Length && moving == 1 &&
+    game.State.Citizens[survivors[0]].WorkOrder == WorkerOrder.Hold,
+    $"Right-click movement overrides gathering ({survivors.Length} available, {gathering} gathering, {moving} moving)");
 game.ReleaseWorkers(0, survivors);
 Require(survivors.All(id => game.State.Citizens[id].WorkOrder == WorkerOrder.Automatic), "Players can release a work crew");
 Console.WriteLine("Direct worker orders deliver to a matching building and survive reload. Verified hereditary succession and regular elections.");

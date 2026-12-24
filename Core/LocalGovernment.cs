@@ -20,10 +20,11 @@ public sealed partial class Simulation
 
     private float LocalFactor(int settlement, NationEffect effect)
     {
-        if (State.Settlements.TryGetValue(settlement, out var town) && town.Governor is not null &&
-            Rules.Settlements.Priorities.TryGetValue(town.Priority, out var effects))
-            return 1 + effects.GetValueOrDefault(effect);
-        return 1;
+        if (!State.Settlements.TryGetValue(settlement, out var town)) return 1;
+        float local = town.Governor is not null && Rules.Settlements.Priorities.TryGetValue(town.Priority, out var effects)
+            ? 1 + effects.GetValueOrDefault(effect) : 1;
+        return Occupant(town) is not null && effect is NationEffect.Food or NationEffect.Materials or NationEffect.Trade or NationEffect.Construction
+            ? local * .72f : local;
     }
 
     public static string SpecialityName(SettlementSpeciality type) => type switch
@@ -103,10 +104,12 @@ public sealed partial class Simulation
             {
                 BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.Pasture or BuildingKind.Windmill => SettlementSpeciality.Agriculture,
                 BuildingKind.Quarry or BuildingKind.IronMine => SettlementSpeciality.Mining,
-                BuildingKind.Marketplace or BuildingKind.Warehouse => SettlementSpeciality.Trade,
+                BuildingKind.Marketplace or BuildingKind.Warehouse or BuildingKind.Dock or BuildingKind.FreightStation => SettlementSpeciality.Trade,
                 BuildingKind.Barracks or BuildingKind.Watchtower => SettlementSpeciality.Military,
                 BuildingKind.MeetingHouse => SettlementSpeciality.Religious,
-                BuildingKind.TownHall or BuildingKind.CivicOffice => SettlementSpeciality.Administration,
+                BuildingKind.TownHall or BuildingKind.CivicOffice or BuildingKind.School or BuildingKind.University or BuildingKind.ResearchInstitute
+                    => SettlementSpeciality.Administration,
+                BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.TextileMill => SettlementSpeciality.Industry,
                 _ => SettlementSpeciality.Mixed
             };
             if (type == SettlementSpeciality.Mixed) continue;
@@ -166,6 +169,7 @@ public sealed partial class Simulation
         town.LoyaltyFactors["Defences"] = Math.Min(6, sites.Count(b => b.Kind == BuildingKind.Watchtower && Workers(b.Id) > 0) * 2);
         town.LoyaltyFactors["Access to capital"] = town.CapitalAccess ? 4 : -14;
         town.LoyaltyFactors["Recent casualties"] = -Math.Min(18, combatDeaths * 2.5f);
+        town.LoyaltyFactors["Occupation"] = Occupant(town) is null ? 0 : -18;
         float target = Math.Clamp(65 + town.LoyaltyFactors.Values.Sum(), 0, 100);
         town.Loyalty += (target - town.Loyalty) * .24f;
         if (town.Loyalty < 45 && Day - town.LastLoyaltyNotice >= 7 && town.Residents > 0)

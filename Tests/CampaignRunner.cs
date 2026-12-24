@@ -112,7 +112,7 @@ internal static class CampaignRunner
                         throw new InvalidOperationException($"{material} ledger does not match physical stores for nation {nation.Id} at tick {game.Tick}.");
                 }
             }
-            if (checkpoint is not null && (game.Day - startDay) % interval == 0)
+            if (checkpoint is not null && ((game.Day - startDay) % interval == 0 || game.Day == startDay + days))
             {
                 string path = Path.Combine(checkpoint, $"day-{game.Day:000000}.json");
                 long saveStart = Stopwatch.GetTimestamp();
@@ -138,6 +138,16 @@ internal static class CampaignRunner
             history.Count(e => e.Kind is HistoricalEventKind.Death or HistoricalEventKind.Departure);
         if (expected != game.State.Citizens.Count)
             throw new InvalidOperationException($"Population ledger expected {expected}, found {game.State.Citizens.Count} at tick {game.Tick}.");
+        var archive = game.State.Atlas;
+        var seek = new[] { 0, archive.Count / 2, archive.Count - 1 }.Where(index => index >= 0 && index < archive.Count).Distinct().Select(index =>
+        {
+            var frame = archive[index];
+            long start = Stopwatch.GetTimestamp();
+            const int attempts = 12;
+            for (int i = 0; i < attempts; i++) frame.Decode(-1);
+            return new { frame.Day, frame.Resolution, compressedBytes = frame.Borders.Length,
+                averageDecodeMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds / attempts };
+        }).ToArray();
         var report = new
         {
             game.State.Seed, game.State.GenerationSeed, game.State.World, startDay, endDay = game.Day,
@@ -150,7 +160,10 @@ internal static class CampaignRunner
                 workingSetBytes = Environment.WorkingSet, maxReplans, game.FailedRoutes, saveBytes, saveMs },
             events = history.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => g.Count()),
             deaths = history.Where(e => e.Kind == HistoricalEventKind.Death).GroupBy(e => e.Cause).ToDictionary(g => g.Key, g => g.Count()),
-            game.State.VictoryOutcome, archive = new { mapFrames = game.State.Atlas.Count, events = game.State.History.Count },
+            game.State.VictoryOutcome, archive = new { mapFrames = archive.Count, events = game.State.History.Count,
+                retainedBiographies = game.State.CitizenArchive.Count,
+                borderBytes = archive.Sum(frame => (long)frame.Borders.Length + frame.KnownBorders.Values.Sum(map => (long)map.Length)),
+                flagBytes = game.State.AtlasFlags.Values.Sum(flag => (long)flag.Length), seek },
             comparedDailyReload = replica is not null, days = results
         };
         if (options.TryGetValue("output", out string? output))

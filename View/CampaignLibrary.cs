@@ -10,6 +10,7 @@ public sealed partial class Game
     private CampaignSaves _campaignSaves = null!;
     private Guid _campaignId = Guid.NewGuid();
     private string? _campaignName;
+    private byte[]? _pausedThumbnail;
     private AutosaveOptions _autosaves = new(true, 10, 5);
     private sealed record AutosaveOptions(bool Enabled, int Days, int Slots);
 
@@ -36,6 +37,7 @@ public sealed partial class Game
     private byte[]? SaveThumbnail()
     {
         if (DisplayServer.GetName() == "headless") return null;
+        if (_overlay is not null) return _pausedThumbnail;
         using var image = GetViewport().GetTexture().GetImage();
         if (image.IsEmpty()) return null;
         image.Resize(288, 180, Image.Interpolation.Bilinear);
@@ -74,6 +76,7 @@ public sealed partial class Game
 
     private VBoxContainer CampaignPanel(string title, float halfWidth, float halfHeight)
     {
+        if (_playing && _overlay is null) _pausedThumbnail = SaveThumbnail();
         CloseOverlay();
         _overlay = Ui.Layer(_canvas);
         AddScrim(_overlay, new Color("#0b131bdc"));

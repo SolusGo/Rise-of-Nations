@@ -69,9 +69,18 @@ public sealed partial class Simulation
         var field = new byte[resolution * resolution];
         var landCounts = new int[State.Nations.Count];
         var observed = new SortedDictionary<int, byte[]>();
+        var previous = State.Atlas.LastOrDefault();
         if (HasReconnaissance)
             foreach (var nation in State.Nations)
-                observed[nation.Id] = new byte[field.Length];
+            {
+                if (previous?.Resolution == resolution && previous.KnownBorders.ContainsKey(nation.Id))
+                    observed[nation.Id] = previous.Decode(nation.Id);
+                else
+                {
+                    observed[nation.Id] = new byte[field.Length];
+                    Array.Fill(observed[nation.Id], byte.MaxValue);
+                }
+            }
         for (int y = 0; y < resolution; y++)
         for (int x = 0; x < resolution; x++)
         {
@@ -81,7 +90,7 @@ public sealed partial class Simulation
             field[index] = (byte)(owner + 1);
             if (owner >= 0 && Terrain.Walkable(position)) landCounts[owner]++;
             foreach (var (viewer, map) in observed)
-                map[index] = VisibilityAt(viewer, position) == Sight.Visible ? field[index] : byte.MaxValue;
+                if (VisibilityAt(viewer, position) == Sight.Visible) map[index] = field[index];
         }
         frame.Borders = AtlasFrame.Encode(field);
         foreach (var (viewer, map) in observed)

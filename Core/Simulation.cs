@@ -4,7 +4,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public const int SaveVersion = 21;
+    public const int SaveVersion = 22;
     public Balance Rules { get; }
     public Terrain Terrain { get; }
     public Navigation Navigation { get; }
@@ -222,6 +222,8 @@ public sealed partial class Simulation
             ReviewIndustrialAir();
             NewDay();
             ReviewSettlements();
+            ReviewOccupations();
+            ReviewLabourDisputes();
             ReviewTreaties();
             ReviewCouncil();
             ReviewVictory();
@@ -249,6 +251,7 @@ public sealed partial class Simulation
         if (second)
         {
             RemoveCasualties();
+            CloseBattles();
             AdvanceTraining();
             ResupplyAtDepots();
             AdvanceResearch();

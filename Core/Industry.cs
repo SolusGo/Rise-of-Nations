@@ -82,7 +82,7 @@ public sealed partial class Simulation
             operation.Working = FactoryStatus(site).Length == 0;
             if (!operation.Working) continue;
             operation.LastWorkedDay = Day;
-            operation.Work += ResearchFactor(site.Nation, NationEffect.Materials);
+            operation.Work += ResearchFactor(site.Nation, NationEffect.Materials) * LocalFactor(site, NationEffect.Materials);
             if (operation.Work < recipe.Work) continue;
             operation.Work -= recipe.Work;
             operation.Batches++;

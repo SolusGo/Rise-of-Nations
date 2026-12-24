@@ -71,11 +71,120 @@ internal static class FoundationChecks
         FieldSupply(marketRules);
         Relocation(marketRules);
         Diplomacy(marketRules);
+        OccupationChecks(marketRules);
         CouncilAndResearch(marketRules);
         SharedResearch(marketRules);
+        BattleAndInheritance(marketRules);
+        LabourDisputeChecks(marketRules);
         Fleet(marketRules);
         OverseasExpedition(marketRules);
         LateCampaign(marketRules);
+    }
+
+    private static void OccupationChecks(Balance rules)
+    {
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true, Victory = VictoryMode.Dominion });
+        world.State.Nations[1].Computer = false;
+        var seat = world.State.Settlements.Values.Single(t => t.Capital && t.Nation == 1);
+        var force = world.State.Citizens.Values.Where(p => p.Nation == 0).Take(3).ToArray();
+        for (int i = 0; i < force.Length; i++)
+        {
+            force[i].Unit = UnitKind.Infantry;
+            force[i].Stance = SoldierStance.Passive;
+            force[i].Position = seat.Center + new Point((i - 1) * 1.6f, 8);
+        }
+        Check(world.DeclareWar(0, 1, "Control test") is null && world.Occupant(seat) is null && !world.CampaignProgress(0).Qualifies,
+            "Troops in a rival centre do not instantly qualify as a lasting occupation");
+        for (int i = 0; i < rules.TickRate * rules.SecondsPerDay * 4; i++) world.Advance();
+        Check(world.Occupant(seat) == 0 && seat.Nation == 1 && world.CampaignProgress(0).Qualifies &&
+            world.State.History.Count(e => e.Kind == HistoricalEventKind.Occupation && e.Subject == seat.Id && e.Cause == "Occupation established") == 1,
+            "A sustained garrison controls an inhabited centre and begins the Dominion countdown");
+        var loaded = Simulation.Load(rules, world.Save());
+        Check(loaded.Occupant(loaded.State.Settlements[seat.Id]) == 0, "Occupied settlements retain their controller after reload");
+        for (int i = 0; i < rules.TickRate * rules.SecondsPerDay * 10 && loaded.State.VictoryOutcome is null; i++) loaded.Advance();
+        Check(loaded.State.VictoryOutcome is { Mode: VictoryMode.Dominion, Winners.Length: 1 } && loaded.State.VictoryOutcome.Winners[0] == 0,
+            "The same occupation earns victory only after the full Dominion countdown");
+        var peace = world.ProposeTreaty(1, 0, TreatyKind.WhitePeace);
+        Check(peace.Offer is not null && world.AnswerTreaty(0, peace.Offer.Id, true) is null && world.Occupant(seat) is null &&
+            !world.CampaignProgress(0).Qualifies, "Negotiated peace lifts military occupation and breaks Dominion qualification");
+        Console.WriteLine("Occupation: sustained real garrison, saved control, Dominion contribution and relief through peace.");
+    }
+
+    private static void BattleAndInheritance(Balance rules)
+    {
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        var aggressor = world.State.Citizens.Values.First(c => c.Nation == 0);
+        var defenders = world.State.Citizens.Values.Where(c => c.Nation == 1).ToArray();
+        var casualty = defenders[0];
+        var heir = defenders[1];
+        Point field = world.State.Nations[0].Capital + new Point(9, 4);
+        aggressor.Unit = UnitKind.Infantry;
+        aggressor.Position = field;
+        casualty.Unit = UnitKind.Scout;
+        casualty.Health = 1;
+        casualty.Position = field + new Point(.65f, 0);
+        casualty.Wealth = 16;
+        heir.Parent = casualty.Id;
+        Check(world.FormCompany(0, [aggressor.Id], "Civic Guard") is not null && world.DeclareWar(0, 1, "Field fixture") is null,
+            "A living officer commands the attacking company");
+        for (int i = 0; i < rules.TickRate * 3 && world.State.ActiveBattles.Count == 0; i++) world.Advance();
+        var active = world.State.ActiveBattles.Values.Single();
+        Check(active.Second.MilitaryLosses == 1 && active.Second.CivilianLosses == 0 && active.First.Commander == aggressor.Id,
+            "A real recorded hit attributes one military death to the correct engagement and records the commander");
+        var restored = Simulation.Load(rules, world.Save());
+        for (int i = 0; i < rules.TickRate * 10; i++)
+        {
+            world.Advance();
+            restored.Advance();
+        }
+        Check(world.State.Battles[active.Id].Second.MilitaryLosses == 1 && world.Save() == restored.Save() &&
+            world.State.History.Count(e => e.Kind == HistoricalEventKind.Death && e.Subject == casualty.Id) == 1,
+            "The engagement closes after inactivity and a reload does not double-count casualties");
+        Check(world.State.CitizenArchive[casualty.Id] is { Estate: 16 } departed && departed.Battle == active.Id &&
+            departed.Heirs.SequenceEqual([heir.Id]) && heir.Wealth >= 16,
+            "The archived citizen retains the final engagement and transfers actual savings to a living child");
+        Console.WriteLine("Battle chronicle and biographies: command, single casualty attribution, retained history and conserved inheritance.");
+    }
+
+    private static void LabourDisputeChecks(Balance rules)
+    {
+        var world = Simulation.New(rules, 42);
+        var nation = world.State.Nations[0];
+        var initial = world.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        Point loggingSite = world.Terrain.Deposits.First(d => d.Kind == DepositKind.Forest).Position;
+        Check(world.OrderWorkers(0, initial.Select(c => c.Id), loggingSite, world.GatherAt(loggingSite, 0)) == initial.Length,
+            "Manual workers have an actual extraction job before the dispute");
+        world.SetTax(0, .4f);
+        var town = world.State.Settlements[nation.Id + 1];
+        int last = world.Day;
+        for (int i = 0; i < rules.TickRate * rules.SecondsPerDay * 11 && town.Labour.Stage != LabourStage.Strike; i++)
+        {
+            if (world.Day != last || i == 0)
+            {
+                last = world.Day;
+                nation.Stock[(int)Resource.Food] = 0;
+                nation.Stock[(int)Resource.Gold] = 1;
+                foreach (var worker in initial.Where(p => p.Health > 0))
+                {
+                    worker.Hunger = 55;
+                    worker.Happiness = 35;
+                }
+            }
+            world.Advance();
+        }
+        Check(town.Labour.Stage == LabourStage.Strike && town.Labour.Signers.Length >= 3 &&
+            town.Labour.Signers.All(id => world.State.Citizens[id].Activity == Activity.Resting),
+            $"Sustained shortfalls lead to a real petition and withdrawal of labour. {town.Labour.Stage}, pressure {town.Labour.Pressure:0}.");
+        var loaded = Simulation.Load(rules, world.Save());
+        Check(loaded.State.Settlements[town.Id].Labour.Stage == LabourStage.Strike, "The strike persists across save/load");
+        var signers = town.Labour.Signers.Select(id => world.State.Citizens[id]).ToArray();
+        float before = signers.Sum(p => p.Wealth);
+        float cost = world.ReliefCost(town);
+        nation.Stock[(int)Resource.Gold] = 28;
+        Check(world.NegotiateLabourRelief(0, town.Id) is null && town.Labour.Stage == LabourStage.Settled &&
+            Math.Abs(nation.Amount(Resource.Gold) - (28 - cost)) < .01f && Math.Abs(signers.Sum(p => p.Wealth) - before - cost) < .01f &&
+            signers.All(p => p.StrikeUntilDay <= world.Day), "A paid peaceful concession ends strike activity and transfers relief to the signers");
+        Console.WriteLine("Domestic unrest: petition, withdrawal of real labour, persistent strike and negotiated relief.");
     }
 
     private static void OverseasExpedition(Balance rules)
@@ -226,6 +335,7 @@ internal static class FoundationChecks
     {
         IndustryAndRail(rules);
         Victory(rules);
+        ScientificAndProsperity(rules);
     }
 
     private static void IndustryAndRail(Balance rules)
@@ -340,6 +450,12 @@ internal static class FoundationChecks
         long winningTick = loaded.State.VictoryOutcome!.Tick;
         for (int i = 0; i < rules.TickRate * 20; i++) loaded.Advance();
         Check(loaded.Tick > winningTick && loaded.State.VictoryOutcome.Tick == winningTick, "Continuing a loaded outcome does not award it twice");
+        var empty = Simulation.Load(rules, snapshot);
+        foreach (var citizen in empty.State.Citizens.Values) citizen.Health = 0;
+        empty.State.Tick = (long)rules.TickRate * (int)rules.SecondsPerDay * 29 - 1;
+        empty.State.LastDay = 29;
+        empty.Advance();
+        Check(empty.State.VictoryOutcome is { Winners.Length: 0 }, "A campaign without survivors concludes without a victor");
         var opening = Simulation.New(rules, 42, world: WorldSettings.Standard with { Victory = VictoryMode.Prosperity });
         Check(!opening.CampaignProgress(0).Qualifies, "Opening savings alone cannot satisfy prosperity");
         Check(opening.State.Atlas[0].Statistics.Length == 3 && opening.State.Atlas[0].Statistics.All(s => s.Population == 5),
@@ -348,6 +464,7 @@ internal static class FoundationChecks
         foreach (var faction in union.State.Nations)
         {
             faction.Stock[(int)Resource.Gold] += 220;
+            faction.Stock[(int)Resource.Food] += 120;
             foreach (var citizen in union.State.Citizens.Values.Where(c => c.Nation == faction.Id))
             {
                 citizen.Happiness = 88;
@@ -364,7 +481,56 @@ internal static class FoundationChecks
         Check(answer is null && union.CampaignProgress(0).Qualifies &&
             union.State.VictoryOutcome is null && union.State.Treaties.Values.Any(t => t.ProposerYes > 0 && t.ReceiverYes > 0),
             $"Federation requires two ratifications and sustained membership rather than an immediate win. {answer} {union.CampaignProgress(0).Status}");
+        for (int i = 0; i < rules.TickRate * rules.SecondsPerDay * 20; i++) union.Advance();
+        Check(union.State.VictoryOutcome is { Mode: VictoryMode.DiplomaticUnion, Winners.Length: 2 },
+            "Twenty days of ratified union produce a shared victory");
         Console.WriteLine("Campaign outcome: scenario validation, all-AI observation, recorded metrics, bilateral ratification, endurance and continuation after a reload.");
+    }
+
+    private static void ScientificAndProsperity(Balance rules)
+    {
+        var science = Simulation.New(rules, 42, world: WorldSettings.Standard with { Victory = VictoryMode.Scientific });
+        var faction = science.State.Nations[0];
+        faction.Research.Completed.UnionWith(rules.Technologies.GroupBy(entry => entry.Value.Field)
+            .SelectMany(branch => branch.Take(2)).Select(entry => entry.Key).Append("steam-engines"));
+        faction.Stock[(int)Resource.Food] += 160;
+        faction.Stock[(int)Resource.Steel] = 36;
+        faction.Stock[(int)Resource.Tools] = 24;
+        faction.Stock[(int)Resource.Textiles] = 16;
+        Point site = Enumerable.Range(0, 24).Select(i => faction.Capital + Point.Polar(i * MathF.Tau / 24, 13))
+            .First(p => science.PlacementProblem(0, BuildingKind.ResearchInstitute, p) is null);
+        Check(science.Place(0, BuildingKind.ResearchInstitute, site, out _) && faction.Amount(Resource.Steel) == 0,
+            "A scientific campaign must pay industrial materials for its institute");
+        var institute = science.At(site)!;
+        institute.Progress = 1;
+        science.State.RoadRevision++;
+        Check(!science.CampaignProgress(0).Qualifies, "A completed but unstaffed national project cannot qualify");
+        for (int i = 0; i < rules.TickRate * rules.SecondsPerDay * 12 && science.State.VictoryOutcome is null; i++) science.Advance();
+        Check(science.State.VictoryOutcome is { Mode: VictoryMode.Scientific, Winners.Length: 1 } &&
+            science.State.VictoryOutcome.Winners[0] == 0, "Sustained real staffing earns a scientific campaign victory");
+
+        var localRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+        localRules.StartingCitizens = 20;
+        localRules.Buildings[BuildingKind.TownHall].Housing = 40;
+        var prosperity = Simulation.New(localRules, 42, world: new WorldSettings(MapSize.Small, 1, Victory: VictoryMode.Prosperity));
+        var treasury = prosperity.State.Nations[0];
+        treasury.Stock[(int)Resource.Gold] = 800;
+        Point forest = prosperity.Terrain.Deposits.First(d => d.Kind == DepositKind.Forest).Position;
+        var residents = prosperity.State.Citizens.Values.ToArray();
+        foreach (var resident in residents) resident.Happiness = 85;
+        Check(!prosperity.CampaignProgress(0).Qualifies, "A wealthy but unemployed nation fails the prosperity threshold");
+        Check(prosperity.OrderWorkers(0, residents.Select(c => c.Id), forest, prosperity.GatherAt(forest, 0)) >= 15,
+            "Most households have real work in the sustained prosperity scenario");
+        for (int i = 0; i < localRules.TickRate * localRules.SecondsPerDay * 16 && prosperity.State.VictoryOutcome is null; i++)
+        {
+            if (i % (localRules.TickRate * (int)localRules.SecondsPerDay) == 0)
+                treasury.Store(Resource.Food, 60, prosperity.Storage(0, Resource.Food));
+            prosperity.Advance();
+        }
+        Check(prosperity.State.VictoryOutcome is { Mode: VictoryMode.Prosperity, Winners.Length: 1 },
+            $"Real employment, housing, food availability and wellbeing sustain prosperity. {prosperity.CampaignProgress(0).Status}");
+        Console.WriteLine("Victory thresholds: working industrial project and sustained prosperity with distinct near misses.");
     }
 
     private static void Fleet(Balance rules)
@@ -617,7 +783,23 @@ internal static class FoundationChecks
         for (int i = 0; i < rules.TickRate; i++) loaded.Advance();
         Check(loaded.VisibilityAt(0, rivalHall.Position) == Sight.Visible && loaded.KnownCapital(0, 1) is null,
             "Returning scouts correct outdated structure information");
-        Console.WriteLine("Reconnaissance: unexplored, visible and remembered states, stale intelligence, rediscovery and deterministic reload passed.");
+
+        var archive = Simulation.New(rules, 42, world: WorldSettings.Standard with { Reconnaissance = true, Diplomacy = true });
+        var first = archive.State.Atlas.Single();
+        Point capital = archive.State.Nations[0].Capital;
+        int x = (int)((capital.X / first.HalfExtent * .5f + .5f) * first.Resolution);
+        int y = (int)((capital.Y / first.HalfExtent * .5f + .5f) * first.Resolution);
+        int pixel = y * first.Resolution + x;
+        archive.State.Buildings.Values.First(b => b.Nation == 0).Health = 0;
+        foreach (var citizen in archive.State.Citizens.Values.Where(p => p.Nation == 0)) citizen.Position = Point.Lerp(capital, default, .80f);
+        for (int i = 0; i < rules.TickRate * 4; i++) archive.Advance();
+        archive.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay * 10) - 1;
+        archive.State.LastDay = 10;
+        archive.Advance();
+        var later = archive.State.Atlas.Last();
+        Check(later.Day == 11 && first.Decode(0)[pixel] == 1 && later.Decode(0)[pixel] == 1 && later.Decode(-1)[pixel] != 1,
+            "A restricted historical map retains the last observed border while the authoritative border changes out of sight");
+        Console.WriteLine("Reconnaissance: retained observations and borders, rediscovery, hidden changes and deterministic reload.");
     }
 
     private static void WorkingLandscape(Balance rules)

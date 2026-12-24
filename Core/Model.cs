@@ -285,6 +285,8 @@ public sealed class Citizen
     public float Rations { get; set; }
     public CompanySupply? Resupply { get; set; }
     public int LastClothedDay { get; set; }
+    public int FinalBattle { get; set; }
+    public int StrikeUntilDay { get; set; }
     public SupplyAssignment? Supply { get; set; }
     public FreightOrder? Freight { get; set; }
     public ResidenceMove? Migration { get; set; }
@@ -337,6 +339,10 @@ public sealed class GameState
     public VictoryOutcome? VictoryOutcome { get; set; }
     public SortedDictionary<int, RailLine> Railways { get; set; } = [];
     public SortedDictionary<int, FreightTrain> Trains { get; set; } = [];
+    public int NextBattleId { get; set; } = 1;
+    public SortedDictionary<int, Engagement> ActiveBattles { get; set; } = [];
+    public SortedDictionary<int, Engagement> Battles { get; set; } = [];
+    public SortedDictionary<int, ArchivedCitizen> CitizenArchive { get; set; } = [];
 }
 
 public readonly record struct Notice(string Text, int Nation);

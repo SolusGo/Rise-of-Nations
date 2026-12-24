@@ -477,6 +477,8 @@ internal sealed class Hud
                 $"Wealth  {person.Wealth:0.0} gold" + (person.Cargo > 0 ? $"\nCarrying  {person.Cargo:0.0} {person.CargoKind}" : "");
             if (person.Freight is FreightOrder route)
                 _summary.Text += $"\nFreight {route.Origin} → {route.Destination} · {route.Delivered:0.#} delivered";
+            if (person.StrikeUntilDay > sim.Day)
+                _summary.Text += $"\nOn strike until {new CampaignDate(person.StrikeUntilDay)}";
             if (person.Resupply is { } supply && sim.State.Companies.TryGetValue(supply.Company, out var supported))
                 _summary.Text += $"\nSupply route · Depot #{supply.Depot} → {supported.Name}";
             if (person.Unit is UnitKind militaryUnit)

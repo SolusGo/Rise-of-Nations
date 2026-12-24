@@ -35,14 +35,18 @@ public sealed partial class Simulation
         {
             case VictoryMode.Dominion:
                 int population = State.Citizens.Values.Count(c => c.Health > 0);
-                int centres = State.Nations.Count(n => Borders.OwnerAt(n.Capital) == nation &&
+                var occupied = State.Settlements.Values.Where(t => Occupant(t) == nation && t.Residents > 0).ToArray();
+                var occupiedIds = occupied.Select(t => t.Id).ToHashSet();
+                int centres = State.Nations.Count(n => occupied.Any(t => t.Capital && t.Nation == n.Id) || Borders.OwnerAt(n.Capital) == nation &&
                     !State.Buildings.Values.Any(b => b.Nation != nation && b.Health > 0 && b.Complete &&
                         b.Kind == BuildingKind.TownHall && b.Position.DistanceTo(n.Capital) < 10) &&
                     State.Buildings.Values.Any(b => b.Nation == nation && b.Health > 0 && b.Complete &&
                         b.Kind is BuildingKind.TownHall or BuildingKind.MeetingHouse && b.Position.DistanceTo(n.Capital) <= 20) &&
                     citizens.Any(c => c.Home != 0 && State.Buildings.TryGetValue(c.Home, out var home) && home.Position.DistanceTo(n.Capital) <= 24));
                 int target = Math.Max(2, (int)Math.Ceiling(State.World.Nations * .6));
-                float share = count / (float)Math.Max(1, population);
+                int controlledPopulation = State.Citizens.Values.Count(c => c.Health > 0 && (c.Nation == nation ||
+                    State.Buildings.TryGetValue(c.Home, out var home) && occupiedIds.Contains(home.Settlement)));
+                float share = controlledPopulation / (float)Math.Max(1, population);
                 return new(nation, alive && centres >= target && share >= .6f,
                     $"Residents {share:P0}/60% · Strategic centres {centres}/{target}", streak, 10, score);
             case VictoryMode.Prosperity:

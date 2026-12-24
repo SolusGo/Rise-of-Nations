@@ -18,6 +18,9 @@ public sealed class SettlementRules
 
 public sealed class Settlement
 {
+    public LabourDispute Labour { get; set; } = new();
+    public int? OccupyingNation { get; set; }
+    public int OccupationDays { get; set; }
     public int Id { get; set; }
     public int Nation { get; set; }
     public string Name { get; set; } = "";

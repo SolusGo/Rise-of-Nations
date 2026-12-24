@@ -4,6 +4,11 @@ public sealed partial class Simulation
 {
     private void Civilian(Citizen c, float dt)
     {
+        if (c.StrikeUntilDay > Day)
+        {
+            c.Activity = Activity.Resting;
+            return;
+        }
         if (c.Moving || Time < c.NextAction)
             return;
         if (c.Migration is not null)
@@ -296,7 +301,7 @@ public sealed partial class Simulation
                         if (c.Health <= 0) c.DeathCause = "Unpaid military upkeep";
                     }
                 }
-                else if ((c.Workplace != 0 || c.WorkOrder == WorkerOrder.Gather) && !c.Reserved)
+                else if ((c.Workplace != 0 || c.WorkOrder == WorkerOrder.Gather) && !c.Reserved && c.StrikeUntilDay <= Day)
                 {
                     float wage = Rules.DailyWage * (State.Buildings.TryGetValue(c.Workplace, out var worksite) &&
                         worksite.Factory is { LastWorkedDay: > 0 } factory && factory.LastWorkedDay >= Day - 1 ? 1.22f : 1);

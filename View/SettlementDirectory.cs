@@ -80,6 +80,8 @@ public sealed partial class Game
         var details = Ui.Column(scroll, 6);
         details.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         Ui.Text(details, $"{town.Tier} · {town.Residents} residents · {town.ResidentsEmployed} working · {town.Wealth:0.#} gold saved", 16);
+        if (Sim.Occupant(town) is int occupier)
+            Ui.Text(details, $"Occupied by {Sim.State.Nations[occupier].Name} · Local production and trade are disrupted", 14, Ui.Red);
         Ui.Text(details, town.CapitalAccess ? "Route to the capital is available" : "No accessible route to the capital", 14,
             town.CapitalAccess ? Ui.Green : Ui.Red);
         Ui.Text(details, Simulation.SpecialityName(town.Speciality), 19, Ui.Gold, true);
@@ -93,6 +95,21 @@ public sealed partial class Game
         details.AddChild(factors);
         foreach (var (label, delta) in town.LoyaltyFactors)
             Ui.Text(factors, $"{label}  {delta:+0.#;-0.#;0}", 14, delta < 0 ? Ui.Red : Ui.Paper);
+        if (town.Labour.Stage != LabourStage.Quiet)
+        {
+            Ui.Text(details, $"Labour dispute · {town.Labour.Stage}", 18, Ui.Gold, true);
+            Ui.Text(details, town.Labour.Grievance, 14, Ui.Muted);
+            if (!Spectating && town.Nation == 0 && town.Labour.Stage is LabourStage.Petition or LabourStage.Strike)
+            {
+                var result = Ui.Text(details, "", 13, Ui.Muted);
+                MenuButton(details, $"Fund relief · {Sim.ReliefCost(town):0} gold", () =>
+                {
+                    string? error = Sim.NegotiateLabourRelief(0, town.Id);
+                    if (error is null) ShowTownDetails(town);
+                    else result.Text = error;
+                });
+            }
+        }
         if (town.Governor is Office office)
         {
             Ui.Text(details, $"Governor {office.Name}", 19, Ui.Gold, true);
