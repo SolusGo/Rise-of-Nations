@@ -1,0 +1,117 @@
+using System.Text.Json;
+
+namespace Sovereign.Core;
+
+public enum Government { Charter, Monarchy, MerchantRepublic, Commonwealth, Directorate, Confederation, Parliamentary, Theocracy, Oligarchy, TribalCouncil, SovereignAssembly, Meritocracy }
+public enum NationTrait
+{
+    Artisans, Agrarian, TradeNetwork, Surveyors, Granaries, ProfessionalArmy, Wardens, CommunalCare,
+    CivicDuties, OpenCharter, RoyalEstates, CrownLevies, TradeCompacts, HarbourLedgers, PublicRelief, CivicMilitia, OfficerSchools, WarFooting, FrontierCompacts, MutualDefence,
+    CommitteeWorks, PartyDiscipline, TempleGranaries, PilgrimRoads, PatricianCredit, EstateManagers, KinLabour, ClanHosts, CivicService, OpenCommons, SurveyCorps, ExaminedOfficers
+}
+public enum FlagStyle { Sunburst, Chevron, Cross, Bicolor, Tricolor, Diagonal }
+public enum NationEffect { Construction, Food, Materials, Trade, Storage, Growth, Training, Damage, Upkeep, Influence, TaxDiscontent, Happiness }
+public enum AiFocus { Balanced, Commerce, Military, Frontier }
+
+public sealed record NationProfile
+{
+    public const int TraitLimit = 2;
+    public const int NameLimit = 28;
+    public const int MottoLimit = 72;
+    public const int FlagByteLimit = 1_048_576;
+    public string Name { get; init; } = "Aurelia";
+    public string Motto { get; init; } = "";
+    public string Color { get; init; } = "#E9BA62";
+    public string Accent { get; init; } = "#233040";
+    public Government Government { get; init; }
+    public NationTrait[] Traits { get; init; } = [];
+    public FlagStyle FlagStyle { get; init; }
+    public byte[]? FlagPng { get; init; }
+
+    public NationProfile Clean(NationCatalog catalog)
+    {
+        string name = Name?.Trim() ?? "";
+        string motto = Motto?.Trim() ?? "";
+        if (name.Length is 0 or > NameLimit || name.Any(char.IsControl))
+            throw new InvalidDataException($"Enter a nation name from 1 to {NameLimit} characters.");
+        if (motto.Length > MottoLimit || motto.Any(char.IsControl))
+            throw new InvalidDataException($"Enter a motto of up to {MottoLimit} characters.");
+        if (!catalog.Governments.ContainsKey(Government) || !Enum.IsDefined(FlagStyle))
+            throw new InvalidDataException("Unknown government or flag design.");
+        if (Traits is null || Traits.Length > TraitLimit || Traits.Distinct().Count() != Traits.Length ||
+            Traits.Any(t => !catalog.Traits.ContainsKey(t)))
+            throw new InvalidDataException($"Select up to {TraitLimit} distinct traits.");
+        if (FlagPng is not null && (FlagPng.Length < 8 || FlagPng.Length > FlagByteLimit ||
+            !FlagPng.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })))
+            throw new InvalidDataException("The embedded flag must be a PNG of at most 1 MB.");
+        return this with { Name = name, Motto = motto, Color = CleanColor(Color), Accent = CleanColor(Accent) };
+    }
+
+    private static string CleanColor(string? color)
+    {
+        if (color is null || color.Length != 7 || color[0] != '#' || color.Skip(1).Any(c => !Uri.IsHexDigit(c)))
+            throw new InvalidDataException("A nation colour must be six hexadecimal digits.");
+        return color.ToUpperInvariant();
+    }
+}
+
+public class NationRule
+{
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public Dictionary<NationEffect, float> Effects { get; set; } = [];
+}
+
+public sealed class GovernmentRule : NationRule
+{
+    public string LeaderTitle { get; set; } = "Steward";
+    public SuccessionMode Succession { get; set; }
+    public int TermDays { get; set; }
+    public NationTrait[] Traits { get; set; } = [];
+    public float? StartingTax { get; set; }
+    public float MaxTax { get; set; } = 0.4f;
+    public AiFocus Focus { get; set; }
+}
+
+public sealed class NationCatalog
+{
+    public Dictionary<Government, GovernmentRule> Governments { get; set; } = [];
+    public Dictionary<NationTrait, NationRule> Traits { get; set; } = [];
+    public NationProfile[] Defaults { get; set; } = [];
+
+    public static NationCatalog Read(string json)
+    {
+        var catalog = JsonSerializer.Deserialize<NationCatalog>(json, Balance.Json);
+        if (catalog is null || catalog.Defaults.Length != Territory.NationCount ||
+            !Enum.GetValues<Government>().All(catalog.Governments.ContainsKey) ||
+            !Enum.GetValues<NationTrait>().All(catalog.Traits.ContainsKey) ||
+            catalog.Governments.Values.Any(g => g.MaxTax is < 0 or > 1 || g.StartingTax < 0 || g.StartingTax > g.MaxTax ||
+                g.TermDays < 0 || g.Traits.Length < 2 || g.Traits.Any(t => !catalog.Traits.ContainsKey(t))))
+            throw new InvalidDataException("The nation catalog has invalid governments, traits or starting profiles.");
+        catalog.Defaults = catalog.Defaults.Select(profile => profile.Clean(catalog)).ToArray();
+        return catalog;
+    }
+}
+
+public sealed class NationPolicy
+{
+    private readonly float[] _effects = new float[Enum.GetValues<NationEffect>().Length];
+    public GovernmentRule Government { get; }
+
+    public NationPolicy(NationCatalog catalog, NationProfile profile)
+    {
+        Government = catalog.Governments[profile.Government];
+        Add(Government);
+        foreach (var trait in profile.Traits)
+            Add(catalog.Traits[trait]);
+    }
+
+    public float Adjustment(NationEffect effect) => _effects[(int)effect];
+    public float Factor(NationEffect effect) => Math.Clamp(1 + Adjustment(effect), 0.3f, 2);
+
+    private void Add(NationRule rule)
+    {
+        foreach (var (effect, value) in rule.Effects)
+            _effects[(int)effect] += value;
+    }
+}

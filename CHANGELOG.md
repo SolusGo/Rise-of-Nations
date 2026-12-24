@@ -1,0 +1,48 @@
+# Changelog
+
+## 0.7.0
+
+- Rebalanced new campaigns around five starting workers per nation, food-supported births, starvation, and housing pressure.
+- Added selectable housing areas, separate crop plots and farmhouses, and stone walls with friendly gates and watchtower links.
+- Added a Flag Bearer with a nearby morale and damage bonus, more flag displays, and animated cloth banners.
+- Added original worker and soldier acknowledgements for selection, movement, gathering, building, and military orders.
+
+## 0.6.0
+
+- Roads snap to front entrances and create paved approaches.
+- Workers and military units compare road and off-road travel times and replan as roads are completed or removed.
+- Added a double-click Windows launcher and an original looping campaign score with separate mute controls.
+
+## 0.5.0
+
+- Grouped connected road plans into paving routes. Assign workers to one segment to start a crew that continues along the route.
+- Added continuous road surfaces, visible survey lines, and a route-level queue entry.
+- Added class equipment and clothing, distance-driven walking, moving equipment, carried supplies, and distinct work and combat poses.
+
+## 0.4.0
+
+- Placed construction sites now wait for manual orders. Select workers and right-click an unfinished site to assign a crew.
+- Made citizen-led housing opt-in and persisted automation settings and manual orders in campaign saves.
+- Added original foley for unit orders, harvesting, deliveries, construction, infantry and archery, with an in-game mute control.
+
+## 0.3.0
+
+- Added the three starting nations to the preset selector, a shuffled setup lineup, and procedurally generated matchups.
+- Expanded the government catalog to 12 and added exclusive traits, citizen leaders, hereditary succession, elections, and rotations.
+- Added selectable work crews, repeated gathering and delivery, ore and food targeting, specialized drop-offs, and work order persistence.
+- Updated terrain materials, ground cover, water lighting, roof tiling, buildings, and humanoid unit animation.
+
+## 0.2.0
+
+- Added a nation designer for the player and both rivals with custom names, mottos, colours, six flag patterns, and PNG, JPEG and WebP flag import.
+- Added a reusable nation preset library and embedded imported flags in campaign saves.
+- Added six governments and eight traits with playable trade-offs, government-specific tax limits, and rival priorities.
+- Added flags to key buildings, the HUD, the minimap and the nation overview. Updated save migration and verification.
+
+## 0.1.0
+
+- Created the Godot 4 C# Windows project and original procedural terrain, buildings, foliage, water, and citizens.
+- Added seed configuration, the RTS camera, a construction catalogue and queue, live inspection, a minimap, and campaign save and load.
+- Implemented paid construction, housing and births, citizen jobs and hauling, five resources, and a taxable treasury.
+- Added building, population, and military influence, political view, infantry, archers, scouts, and two autonomous rivals.
+- Added a standalone simulation check and a Godot smoke test. Verified compilation and Windows rendering on Godot 4.4.1 .NET.

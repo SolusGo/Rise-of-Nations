@@ -1,0 +1,271 @@
+using Godot;
+
+namespace Sovereign.View;
+
+internal static class UnitModels
+{
+    private static readonly Color Iron = new("#a4adb2"), Steel = new("#647179"), Leather = new("#77533e");
+    private static readonly Color Wood = new("#97704a"), Brass = new("#d6b581"), Canvas = new("#c2b793");
+
+    public static Mesh Tunic() => Mesh(mesh =>
+    {
+        Loft(mesh, [(-0.42f, 0.27f, 0.18f), (-0.17f, 0.22f, 0.17f), (0.02f, 0.24f, 0.18f),
+            (0.23f, 0.30f, 0.20f), (0.37f, 0.25f, 0.16f), (0.42f, 0.13f, 0.13f)], Colors.White);
+        Box(mesh, new(0.41f, 0.032f, 0.07f), new(0, -0.37f, 0.15f), Colors.White.Darkened(0.22f));
+    });
+
+    public static Mesh Head() => Mesh(mesh =>
+    {
+        Loft(mesh, [(-0.22f, 0.09f, 0.115f), (-0.14f, 0.142f, 0.133f), (0.02f, 0.17f, 0.15f),
+            (0.14f, 0.15f, 0.13f), (0.21f, 0.10f, 0.10f)], Colors.White);
+        Box(mesh, new(0.059f, 0.073f, 0.083f), new(0, -0.015f, 0.144f), Colors.White.Lightened(0.03f));
+        foreach (int side in new[] { -1, 1 })
+        {
+            Box(mesh, new(0.042f, 0.055f, 0.052f), new(side * 0.164f, -0.009f, 0), Colors.White.Darkened(0.10f));
+            Box(mesh, new(0.043f, 0.022f, 0.023f), new(side * 0.067f, 0.035f, 0.146f), Colors.White.Darkened(0.51f));
+        }
+    });
+
+    public static Mesh Cap() => Mesh(mesh =>
+    {
+        Loft(mesh, [(-0.10f, .21f, .20f), (-0.058f, .24f, .21f), (-0.03f, .205f, .17f),
+            (.074f, .17f, .15f), (.105f, .11f, .10f)], Colors.White);
+    });
+
+    public static Mesh Helmet() => Mesh(mesh =>
+    {
+        Loft(mesh, [(-.09f, .198f, .19f), (-.045f, .207f, .20f), (.045f, .199f, .19f),
+            (.15f, .165f, .16f), (.235f, .081f, .083f), (.258f, .037f, .042f)], Steel);
+        Loft(mesh, [(-.073f, .212f, .202f), (-.034f, .211f, .207f)], Iron);
+        Box(mesh, new(.057f, .22f, .045f), new(0, -.094f, .202f), Iron);
+        foreach (int side in new[] { -1, 1 })
+            Box(mesh, new(.065f, .16f, .104f), new(side * .168f, -.10f, .036f), Steel);
+        Box(mesh, new(.047f, .034f, .29f), new(0, .165f, 0), Brass);
+    });
+
+    public static Mesh Hood() => Mesh(mesh =>
+    {
+        Loft(mesh, [(-.22f, .22f, .17f), (-.13f, .201f, .18f), (.045f, .20f, .18f),
+            (.17f, .161f, .14f), (.236f, .083f, .071f)], Colors.White, true);
+        Box(mesh, new(.35f, .07f, .105f), new(0, .051f, .175f), Colors.White.Darkened(.18f));
+    });
+
+    public static Mesh Vest() => Mesh(mesh =>
+    {
+        Loft(mesh, [(-.19f, .242f, .172f), (.03f, .264f, .197f), (.30f, .303f, .207f), (.37f, .185f, .154f)], Steel);
+        for (int y = 0; y < 4; y++)
+        for (int x = -2; x <= 2; x++)
+            Box(mesh, new Vector3(.065f, .058f, .029f), new Vector3(x * .078f, .24f - y * .084f, .206f - Math.Abs(x) * .015f),
+                (x + y) % 2 == 0 ? Iron : Steel.Lightened(.17f));
+        foreach (int side in new[] { -1, 1 })
+            Box(mesh, new(.095f, .26f, .045f), new(side * .177f, .13f, .16f), Leather);
+    });
+
+    public static Mesh Belt() => Mesh(mesh =>
+    {
+        Loft(mesh, [(-.044f, .251f, .18f), (.044f, .255f, .186f)], Leather);
+        Box(mesh, new(.105f, .083f, .035f), new(0, 0, .192f), Brass);
+        Box(mesh, new(.058f, .046f, .033f), new(0, 0, .21f), Leather);
+        Box(mesh, new(.15f, .15f, .13f), new(-.203f, -.071f, -.025f), Wood);
+    });
+
+    public static Mesh Apron() => Mesh(mesh =>
+    {
+        Box(mesh, new(.35f, .50f, .054f), new(0, -.05f, .18f), Canvas);
+        foreach (int side in new[] { -1, 1 })
+            Box(mesh, new(.045f, .29f, .046f), new(side * .13f, .21f, .17f), Leather);
+        Box(mesh, new(.28f, .045f, .055f), new(0, -.19f, .211f), Canvas.Darkened(.25f));
+    });
+
+    public static Mesh Cloak() => Mesh(mesh =>
+    {
+        var a = new Vector3(-.22f, .28f, -.16f);
+        var b = new Vector3(.22f, .28f, -.16f);
+        var c = new Vector3(-.34f, -.66f, -.29f);
+        var d = new Vector3(.31f, -.59f, -.32f);
+        var e = new Vector3(0, -.60f, -.37f);
+        TwoSided(mesh, a, c, e, Colors.White.Darkened(.13f));
+        TwoSided(mesh, a, e, b, Colors.White);
+        TwoSided(mesh, b, e, d, Colors.White.Darkened(.22f));
+        Box(mesh, new(.37f, .065f, .14f), new(0, .27f, -.19f), Colors.White.Darkened(.3f));
+    });
+
+    public static Mesh Shield() => Mesh(mesh =>
+    {
+        Vector2[] edge = [new(-.33f, .33f), new(0, .43f), new(.33f, .33f), new(.29f, -.15f), new(.14f, -.35f),
+            new(0, -.44f), new(-.14f, -.35f), new(-.29f, -.15f)];
+        for (int i = 0; i < edge.Length; i++)
+        {
+            var a = edge[i];
+            var b = edge[(i + 1) % edge.Length];
+            TwoSided(mesh, new(a.X, a.Y, .015f), new(b.X, b.Y, .015f), new(0, 0, .055f), Colors.White.Darkened(.22f));
+            TwoSided(mesh, new(a.X * .89f, a.Y * .89f, .042f), new(b.X * .89f, b.Y * .89f, .042f),
+                new(0, 0, .075f), Colors.White);
+        }
+        Box(mesh, new(.047f, .65f, .029f), new(0, -.01f, .081f), Brass);
+        Box(mesh, new(.52f, .047f, .029f), new(0, .14f, .081f), Brass);
+        Box(mesh, new(.14f, .14f, .079f), new(0, .06f, .112f), Iron);
+    });
+
+    public static Mesh Blade(bool shortBlade) => Mesh(mesh =>
+    {
+        float length = shortBlade ? .43f : .71f;
+        Box(mesh, new(.073f, .23f, .07f), new(0, -.064f, 0), Leather);
+        Box(mesh, new(.27f, .063f, .075f), new(0, .062f, 0), Brass);
+        Box(mesh, new(.095f, .07f, .09f), new(0, -.204f, 0), Steel);
+        Loft(mesh, [(.09f, .065f, .032f), (.17f, .077f, .038f), (length - .08f, .057f, .030f), (length, .004f, .004f)], Iron, false, 4);
+    });
+
+    public static Mesh Bow() => Mesh(mesh =>
+    {
+        Vector3[] curve = [new(0,-.61f,-.05f), new(0,-.48f,.06f), new(0,-.28f,.135f), new(0,0,.17f),
+            new(0,.28f,.135f), new(0,.48f,.06f), new(0,.61f,-.05f)];
+        for (int i = 1; i < curve.Length; i++)
+            Bar(mesh, curve[i-1], curve[i], i is 1 or 6 ? .048f : .068f, Wood);
+        Box(mesh, new(.088f, .18f, .085f), new(0, 0, .17f), Leather);
+    });
+
+    public static Mesh Quiver() => Mesh(mesh =>
+    {
+        Loft(mesh, [(-.34f, .095f, .095f), (.29f, .131f, .119f), (.34f, .128f, .117f)], Leather, false, 7);
+        for (int i = -1; i <= 1; i++)
+        {
+            float x = i * .060f;
+            Box(mesh, new(.024f, .45f, .024f), new(x, .33f, .023f), Wood);
+            Box(mesh, new(.048f, .11f, .038f), new(x, .51f, .023f), Canvas);
+        }
+    });
+
+    public static Mesh Tool(bool pick, bool hammer) => Mesh(mesh =>
+    {
+        Box(mesh, new(.061f, .74f, .061f), new(0, .22f, 0), Wood);
+        if (hammer)
+        {
+            Box(mesh, new(.34f, .16f, .145f), new(0, .57f, 0), Wood.Darkened(.18f));
+            Box(mesh, new(.052f, .171f, .15f), new(-.153f, .57f, 0), Iron);
+        }
+        else if (pick)
+        {
+            Box(mesh, new(.36f, .072f, .071f), new(0, .57f, 0), Steel);
+            Bar(mesh, new(.15f, .57f, 0), new(.28f, .48f, 0), .052f, Iron);
+            Bar(mesh, new(-.15f, .57f, 0), new(-.25f, .51f, 0), .052f, Iron);
+        }
+        else
+        {
+            Box(mesh, new(.23f, .18f, .068f), new(.083f, .57f, 0), Steel);
+            Box(mesh, new(.05f, .23f, .074f), new(.211f, .567f, 0), Iron);
+        }
+    });
+
+    public static Mesh Sickle() => Mesh(mesh =>
+    {
+        Box(mesh, new(.056f, .26f, .056f), new(0, .07f, 0), Wood);
+        Vector3[] v = [new(0,.20f,0), new(.14f,.34f,0), new(.30f,.33f,0), new(.39f,.23f,0)];
+        for (int i = 1; i < v.Length; i++) Bar(mesh, v[i - 1], v[i], .049f, Iron);
+    });
+
+    public static Mesh Bundle() => Mesh(mesh =>
+    {
+        Box(mesh, new(.55f, .34f, .31f), Vector3.Zero, Wood);
+        for (int i = -1; i <= 1; i++)
+            Box(mesh, new(.51f, .027f, .034f), new(0, i * .102f, .169f), Wood.Lightened(.2f));
+        foreach (int side in new[] { -1, 1 })
+            Box(mesh, new(.06f, .38f, .345f), new(side * .19f, 0, 0), Leather.Darkened(.18f));
+    });
+
+    public static Mesh Timber() => Mesh(mesh =>
+    {
+        for (int layer = 0; layer <= 1; layer++)
+        for (int row = 0; row < 3 - layer; row++)
+        {
+            float z = (row - (2 - layer) * .5f) * .14f;
+            float y = layer * .12f - .073f;
+            var log = new Vector3(0, y, z);
+            Box(mesh, new(.57f, .115f, .119f), log, Wood.Darkened(.08f + row * .046f));
+            foreach (int side in new[] { -1, 1 })
+            {
+                Box(mesh, new(.018f, .097f, .10f), log + new Vector3(side * .292f, 0, 0), Canvas.Darkened(.15f));
+                Box(mesh, new(.020f, .044f, .056f), log + new Vector3(side * .305f, 0, 0), Wood);
+            }
+        }
+        foreach (int side in new[] { -1, 1 })
+        {
+            Box(mesh, new(.057f, .038f, .39f), new(side * .17f, .113f, 0), Leather);
+            Box(mesh, new(.057f, .21f, .029f), new(side * .17f, -.018f, .2f), Leather);
+        }
+    });
+
+    public static Mesh Basket() => Mesh(mesh =>
+    {
+        Loft(mesh, [(-.13f, .16f, .12f), (.045f, .235f, .18f), (.11f, .247f, .185f)], Wood);
+        Loft(mesh, [(.07f, .246f, .182f), (.106f, .251f, .188f), (.125f, .24f, .18f)], Canvas.Darkened(.12f));
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * Mathf.Tau / 8;
+            Box(mesh, new(.075f, .085f, .089f), new(Mathf.Cos(a) * .145f, .127f + i % 3 * .025f, Mathf.Sin(a) * .105f),
+                i % 3 == 0 ? new Color("#a85848") : new Color("#a6a160"));
+        }
+    });
+
+    private static Mesh Mesh(Action<SurfaceTool> geometry)
+    {
+        var mesh = new SurfaceTool();
+        mesh.Begin(Godot.Mesh.PrimitiveType.Triangles);
+        geometry(mesh);
+        return mesh.Commit();
+    }
+
+    private static void TwoSided(SurfaceTool mesh, Vector3 a, Vector3 b, Vector3 c, Color color)
+    {
+        Art.Triangle(mesh, a, b, c, color);
+        Art.Triangle(mesh, a, c, b, color);
+    }
+
+    private static void Loft(SurfaceTool mesh, (float Y, float X, float Z)[] rings, Color color, bool openFront = false, int facets = 10)
+    {
+        Vector3 At(int ring, int facet)
+        {
+            var (y, x, z) = rings[ring];
+            float angle = Mathf.Tau * (facet + .5f) / facets;
+            return new Vector3(Mathf.Sin(angle) * x, y, Mathf.Cos(angle) * z);
+        }
+        for (int i = 0; i < facets; i++)
+        {
+            if (openFront && (i == 0 || i >= facets - 2))
+                continue;
+            for (int r = 1; r < rings.Length; r++)
+            {
+                var a = At(r - 1, i);
+                var b = At(r - 1, i + 1);
+                var c = At(r, i + 1);
+                var d = At(r, i);
+                Art.Triangle(mesh, a, c, b, color);
+                Art.Triangle(mesh, a, d, c, color);
+            }
+            var top = new Vector3(0, rings[^1].Y, 0);
+            Art.Triangle(mesh, top, At(rings.Length - 1, i + 1), At(rings.Length - 1, i), color);
+        }
+    }
+
+    private static void Bar(SurfaceTool mesh, Vector3 from, Vector3 to, float thickness, Color color)
+    {
+        var along = (to - from).Normalized();
+        var side = along.Cross(Vector3.Forward).Normalized();
+        Box(mesh, new Vector3(thickness, from.DistanceTo(to) + .015f, thickness),
+            from.Lerp(to, .5f), color, new Basis(side, along, side.Cross(along)));
+    }
+
+    private static void Box(SurfaceTool mesh, Vector3 size, Vector3 center, Color color, Basis? basis = null)
+    {
+        Vector3 At(int corner) => center + (basis ?? Basis.Identity) * new Vector3(
+            ((corner & 1) == 0 ? -.5f : .5f) * size.X, ((corner & 2) == 0 ? -.5f : .5f) * size.Y,
+            ((corner & 4) == 0 ? -.5f : .5f) * size.Z);
+        ReadOnlySpan<int> faces = [0, 2, 3, 1, 4, 5, 7, 6, 0, 4, 6, 2, 1, 3, 7, 5, 0, 1, 5, 4, 2, 6, 7, 3];
+        for (int i = 0; i < faces.Length; i += 4)
+        {
+            var a = At(faces[i]); var b = At(faces[i + 1]); var c = At(faces[i + 2]); var d = At(faces[i + 3]);
+            Art.Triangle(mesh, a, c, b, color);
+            Art.Triangle(mesh, a, d, c, color);
+        }
+    }
+}

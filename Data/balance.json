@@ -1,0 +1,38 @@
+{
+  "TickRate": 8,
+  "SecondsPerDay": 14,
+  "WalkingSpeed": 5.8,
+  "Meal": 0.65,
+  "GatherSeconds": 3,
+  "GatherLoads": {"Food": 3.6, "Wood": 4.3, "Stone": 3.4, "Iron": 3.1},
+  "DailyWage": 0.9,
+  "BaseTax": 0.12,
+  "BirthIntervalDays": 3,
+  "RetirementAge": 67,
+  "StartingCitizens": 5,
+  "StartingStock": {"Food": 84, "Wood": 300, "Stone": 200, "Gold": 100},
+  "ChildhoodDays": 4,
+  "CropRegrowth": 5.5,
+  "Buildings": {
+    "TownHall": {"Name": "Town Hall", "Description": "The settlement seat. Houses ten residents and provides general storage.", "Cost": {"Wood": 130, "Stone": 85, "Gold": 25}, "Seconds": 43, "Builders": 5, "Radius": 5.7, "Housing": 10, "Storage": 900, "Influence": 53, "Health": 680},
+    "House": {"Name": "House", "Description": "Homes for eight residents. Space and happiness support births.", "Cost": {"Wood": 24, "Stone": 5}, "Seconds": 19, "Builders": 2, "Radius": 2.35, "Housing": 8, "Influence": 16},
+    "Farm": {"Name": "Farm", "Description": "A renewable crop plot. Order workers to harvest it and carry food to a farmhouse or another depot.", "Cost": {"Wood": 24}, "Seconds": 17, "Builders": 3, "Radius": 4.05, "Jobs": 5, "Influence": 21, "Crops": 95},
+    "LumberCamp": {"Name": "Lumber Camp", "Description": "A wood drop-off near trees. Order workers to harvest the forest.", "Cost": {"Wood": 22}, "Seconds": 15, "Builders": 3, "Radius": 2.8, "Jobs": 6, "Influence": 19, "Deposit": "Forest", "DropOff": "Wood"},
+    "Quarry": {"Name": "Quarry", "Description": "A stone drop-off near pale rock. Order workers to extract the exposed stone.", "Cost": {"Wood": 34}, "Seconds": 21, "Builders": 3, "Radius": 3.1, "Jobs": 5, "Influence": 20, "Deposit": "Stone", "DropOff": "Stone"},
+    "IronMine": {"Name": "Iron Mine", "Description": "An iron drop-off near rust-coloured ore. Order workers to mine the deposit.", "Cost": {"Wood": 38, "Stone": 28}, "Seconds": 23, "Builders": 3, "Radius": 3, "Jobs": 5, "Influence": 20, "Deposit": "Iron", "DropOff": "Iron"},
+    "Warehouse": {"Name": "Warehouse", "Description": "Adds room for each material and shortens nearby hauling trips.", "Cost": {"Wood": 43, "Stone": 20}, "Seconds": 22, "Builders": 3, "Radius": 3.2, "Storage": 650, "Influence": 20},
+    "Marketplace": {"Name": "Marketplace", "Description": "Merchants earn gold for the treasury.", "Cost": {"Wood": 45, "Stone": 14}, "Seconds": 20, "Builders": 3, "Radius": 3.2, "Jobs": 6, "Product": "Gold", "Yield": 9, "Influence": 22},
+    "Barracks": {"Name": "Barracks", "Description": "Staffed barracks train infantry, archers, scouts and flag bearers from your citizens.", "Cost": {"Wood": 65, "Stone": 31, "Gold": 12}, "Seconds": 25, "Builders": 4, "Radius": 3.35, "Jobs": 2, "Influence": 27},
+    "Watchtower": {"Name": "Watchtower", "Description": "A staffed tower fires on enemies and anchors the border.", "Cost": {"Wood": 26, "Stone": 35}, "Seconds": 20, "Builders": 3, "Radius": 2.05, "Jobs": 2, "Influence": 32, "Range": 16, "Damage": 10, "Health": 290},
+    "Road": {"Name": "Road", "Description": "Continuous stone paving speeds anyone traveling nearby. Drag to lay a route.", "Cost": {"Stone": 2}, "Seconds": 5, "Builders": 1, "Radius": 1.2, "Influence": 4, "SpeedBonus": 0.5, "Health": 70},
+    "Farmhouse": {"Name": "Farmhouse", "Description": "Receives harvested food and adds dedicated food storage. Place it close to fields.", "Cost": {"Wood": 32, "Stone": 12}, "Seconds": 14, "Builders": 2, "Radius": 2.72, "DropOff": "Food", "FoodStorage": 180, "Influence": 14, "Health": 225},
+    "Wall": {"Name": "Stone Wall", "Description": "A defensive barrier. Drag to plan linked sections and connect them to gates or watchtowers.", "Cost": {"Stone": 5}, "Seconds": 6, "Builders": 1, "Radius": 1.12, "Health": 320, "Influence": 4},
+    "Gate": {"Name": "Gate", "Description": "A guarded passage in defensive walls. Allies may pass while open. Place on a wall or leave a gap for it.", "Cost": {"Stone": 15, "Wood": 12}, "Seconds": 12, "Builders": 2, "Radius": 1.24, "Health": 390, "Influence": 6}
+  },
+  "Units": {
+    "Infantry": {"Cost": {"Food": 9, "Iron": 5, "Gold": 4}, "Seconds": 8, "Health": 115, "Damage": 21, "Range": 2.15, "Speed": 7, "Upkeep": 0.7, "Influence": 11},
+    "Archer": {"Cost": {"Food": 8, "Wood": 9, "Gold": 5}, "Seconds": 9, "Health": 76, "Damage": 13, "Range": 13, "Speed": 7.4, "Upkeep": 0.8, "Influence": 10, "AttackSeconds": 1.5},
+    "Scout": {"Cost": {"Food": 7, "Gold": 4}, "Seconds": 6, "Health": 64, "Damage": 10, "Range": 2.35, "Speed": 10.8, "Upkeep": 0.5, "Influence": 13},
+    "FlagBearer": {"Cost": {"Food": 8, "Wood": 13, "Gold": 8}, "Seconds": 7, "Health": 88, "Damage": 0, "Range": 0, "Speed": 7, "Upkeep": 0.62, "Influence": 14, "StandardRadius": 12, "StandardMorale": 14, "StandardDamage": 0.18}
+  }
+}

@@ -1,0 +1,63 @@
+using Godot;
+using Sovereign.Core;
+
+namespace Sovereign.View;
+
+internal static class NationText
+{
+    public static IEnumerable<(string Value, string Name, bool Benefit)> Effects(NationPolicy policy)
+    {
+        foreach (var effect in Enum.GetValues<NationEffect>())
+        {
+            float value = effect == NationEffect.Happiness ? policy.Adjustment(effect) : policy.Factor(effect) - 1;
+            if (Math.Abs(value) < 0.0001f)
+                continue;
+            yield return (effect == NationEffect.Happiness ? value.ToString("+0;-0") : value.ToString("+0%;-0%"),
+                effect switch
+                {
+                    NationEffect.Construction => "Construction speed", NationEffect.Food => "Farm yield",
+                    NationEffect.Materials => "Raw material yield", NationEffect.Trade => "Market income",
+                    NationEffect.Storage => "Stockpile capacity", NationEffect.Growth => "Birth rate",
+                    NationEffect.Training => "Training speed", NationEffect.Damage => "Military damage",
+                    NationEffect.Upkeep => "Military upkeep", NationEffect.Influence => "Territorial influence",
+                    NationEffect.TaxDiscontent => "Tax discontent", _ => "Happiness target"
+                },
+                effect is NationEffect.Upkeep or NationEffect.TaxDiscontent ? value < 0 : value > 0);
+        }
+    }
+
+    public static Label Paragraph(Node parent, string text, int size = 14, Color? color = null)
+    {
+        var label = Ui.Text(parent, text, size, color ?? Ui.Muted);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        return label;
+    }
+
+    public static void EffectList(Node parent, NationPolicy policy)
+    {
+        var effects = Effects(policy).ToArray();
+        if (effects.Length == 0)
+        {
+            Ui.Text(parent, "Standard rates", 14, Ui.Muted);
+            return;
+        }
+        foreach (var (value, name, benefit) in effects)
+        {
+            var line = Ui.Row(parent);
+            Ui.Text(line, name, 14);
+            Ui.Space(line);
+            Ui.Text(line, value, 14, benefit ? Ui.Green : Ui.Red);
+        }
+    }
+
+    public static VBoxContainer Section(Node parent, float width, Color? edge = null)
+    {
+        var card = new PanelContainer
+        {
+            CustomMinimumSize = new Vector2(width, 0), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        card.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#1d2a30"), edge ?? new Color("#4d534a"), 1, 15, 12));
+        parent.AddChild(card);
+        return Ui.Column(card, 7);
+    }
+}

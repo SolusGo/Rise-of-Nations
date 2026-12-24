@@ -1,0 +1,207 @@
+using Godot;
+using Sovereign.Core;
+
+namespace Sovereign.View;
+
+internal sealed class WorldView
+{
+    private readonly Simulation _sim;
+    private readonly Node3D _root;
+    private readonly RoadView _roads;
+    private readonly SettlementOverlays _overlays;
+    private readonly Dictionary<int, SiteModel> _sites = [];
+    private readonly UnitView _units;
+    private readonly MeshInstance3D _markers = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+    private readonly MeshInstance3D _shots = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+    private readonly List<Shot> _effects = [];
+    private float _animation;
+    private long _seenTick = -1;
+    private int _siteCount = -1;
+    internal Landscape Land { get; }
+    internal NationVisuals Nations { get; }
+
+    private sealed record SiteModel(Node3D Root, Node3D Structure, Node3D Stakes, BuildingKind Kind);
+    private readonly record struct Shot(CombatStrike Strike, float Start);
+
+    public WorldView(Node3D root, Simulation sim)
+    {
+        _root = root;
+        _sim = sim;
+        Nations = new NationVisuals(sim.State.Nations);
+        Land = new Landscape(root, sim, Nations);
+        Land.Create();
+        _roads = new RoadView(root, Land, sim);
+        _overlays = new SettlementOverlays(root, Land, sim);
+        _units = new UnitView(root, sim, Land, Nations);
+        root.AddChild(_markers);
+        root.AddChild(_shots);
+        _sim.Strike += strike =>
+        {
+            _units.Strike(strike);
+            _effects.Add(new Shot(strike, _animation));
+        };
+    }
+
+    public void Render(float dt, int speed, bool political, HashSet<int> soldiers, HashSet<int> workers, int person, int site, Point? preview,
+        BuildingKind? kind, bool valid, GatherSource? hover, HousingZone? housing = null)
+    {
+        if (_seenTick != _sim.Tick || _siteCount != _sim.State.Buildings.Count)
+        {
+            _seenTick = _sim.Tick;
+            _siteCount = _sim.State.Buildings.Count;
+            RenderSites();
+        }
+        if (speed > 0) _animation += dt;
+        _units.Render(dt, speed);
+        _overlays.Housing(housing ?? _sim.State.Nations[0].HousingArea);
+        Land.ShowBorders(political);
+        RenderMarkers(soldiers, workers, person, site, preview, kind, valid, hover);
+        RenderEffects();
+    }
+
+    public Vector3 PersonPoint(Citizen citizen) => Land.Ground(_units.At(citizen), 1.16f);
+
+    private void RenderSites()
+    {
+        _roads.Update();
+        _overlays.Fortifications();
+        foreach (var site in _sim.State.Buildings.Values)
+        {
+            if (site.Kind == BuildingKind.Road)
+                continue;
+            if (_sites.TryGetValue(site.Id, out var previous) && previous.Kind != site.Kind)
+            {
+                previous.Root.QueueFree();
+                _sites.Remove(site.Id);
+            }
+            if (!_sites.TryGetValue(site.Id, out var view))
+            {
+                view = DrawSite(site);
+                _sites.Add(site.Id, view);
+            }
+            view.Stakes.Visible = !site.Complete;
+            view.Structure.Visible = site.Complete || site.Progress > 0.12f;
+            view.Structure.Scale = new Vector3(1, Math.Max(0.13f, site.Progress), 1);
+            if (site.Kind == BuildingKind.Farm && view.Structure.GetNodeOrNull<Node3D>("Crops") is Node3D crops)
+                crops.Scale = new Vector3(1, Math.Max(.08f, site.CropStock / _sim.Rules.Buildings[site.Kind].Crops), 1);
+            if (site.Kind == BuildingKind.Gate)
+            {
+                var link = _sim.DefenseLinks().FirstOrDefault(e => e.A.Id == site.Id || e.B.Id == site.Id);
+                if (link.A is not null)
+                {
+                    var other = link.A.Id == site.Id ? link.B : link.A;
+                    Point facing = other.Position - site.Position;
+                    view.Root.Rotation = new Vector3(0, Mathf.Atan2(-facing.Y, facing.X), 0);
+                }
+                if (view.Structure.GetNodeOrNull<Node3D>("Portcullis") is Node3D gate)
+                    gate.Position = gate.Position.Lerp(new Vector3(0, _sim.GateOpens(site) ? 2.25f : 0, 0), .25f);
+            }
+        }
+        foreach (int id in _sites.Keys.Where(id => !_sim.State.Buildings.ContainsKey(id)).ToArray())
+        {
+            _sites[id].Root.QueueFree();
+            _sites.Remove(id);
+        }
+        _units.RemoveCasualties();
+    }
+
+    private SiteModel DrawSite(Building site)
+    {
+        var root = new Node3D { Position = Land.Ground(site.Position, 0.07f) };
+        _root.AddChild(root);
+        var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation));
+        var stakes = new Node3D();
+        root.AddChild(structure);
+        root.AddChild(stakes);
+        var rule = _sim.Rules.Buildings[site.Kind];
+        for (int i = 0; i < 4; i++)
+        {
+            var p = Point.Polar((i + 0.5f) * MathF.PI / 2, rule.Radius * 0.83f);
+            Art.Box(stakes, new Vector3(0.19f, 0.83f, 0.19f), new Vector3(p.X, 0.39f, p.Y), Art.Wood);
+        }
+        return new SiteModel(root, structure, stakes, site.Kind);
+    }
+
+    private void RenderMarkers(HashSet<int> selected, HashSet<int> workers, int person, int site, Point? preview, BuildingKind? kind, bool valid, GatherSource? hover)
+    {
+        if (selected.Count == 0 && workers.Count == 0 && person == 0 && site == 0 && preview is null)
+        {
+            _markers.Visible = false;
+            return;
+        }
+        _markers.Visible = true;
+        var mesh = new SurfaceTool();
+        mesh.Begin(Mesh.PrimitiveType.Triangles);
+        foreach (int id in selected)
+            if (_units.TryPosition(id, out var p))
+            {
+                Ring(mesh, p, 0.83f, 0.16f, new Color("#ffe9a5"), 16);
+                if (_sim.State.Citizens[id].Unit == UnitKind.FlagBearer)
+                    for (int i = 0; i < 40; i++)
+                    {
+                        float radius = _sim.Rules.Units[UnitKind.FlagBearer].StandardRadius;
+                        Land.Ribbon(mesh, p + Point.Polar(Mathf.Tau * i / 40, radius),
+                            p + Point.Polar(Mathf.Tau * (i + .58f) / 40, radius), .11f, .31f, new Color("#ddbd7c"));
+                    }
+            }
+        foreach (int id in workers)
+            if (_units.TryPosition(id, out var worker))
+                Ring(mesh, worker, 0.83f, 0.16f, new Color("#9be4ba"), 16);
+        if (person != 0 && !selected.Contains(person) && _units.TryPosition(person, out var individual))
+            Ring(mesh, individual, 0.96f, 0.18f, new Color("#fff2bc"), 16);
+        if (_sim.State.Buildings.TryGetValue(site, out var building))
+            Ring(mesh, building.Position, _sim.Rules.Buildings[building.Kind].Radius + 0.45f, 0.21f, new Color("#ffe6a1"), 34);
+        if (preview is Point at && kind is BuildingKind type)
+            Ring(mesh, at, _sim.Rules.Buildings[type].Radius, 0.31f, new Color(valid ? "#f6dda0" : "#f37a69"), 30);
+        if (hover is GatherSource source)
+            Ring(mesh, source.Position, source.Radius, 0.28f, new Color("#9bdaba"), 38);
+        _markers.Mesh = mesh.Commit();
+    }
+
+    private void Ring(SurfaceTool mesh, Point p, float radius, float width, Color color, int sides)
+    {
+        for (int i = 0; i < sides; i++)
+            Land.Ribbon(mesh, p + Point.Polar(MathF.Tau * i / sides, radius),
+                p + Point.Polar(MathF.Tau * (i + 1) / sides, radius), width, 0.52f, color);
+    }
+
+    private void RenderEffects()
+    {
+        _effects.RemoveAll(shot => _animation - shot.Start > 0.32f);
+        _shots.Visible = _effects.Count > 0;
+        if (!_shots.Visible)
+            return;
+        var mesh = new SurfaceTool();
+        mesh.Begin(Mesh.PrimitiveType.Triangles);
+        foreach (var shot in _effects)
+        {
+            var strike = shot.Strike;
+            float age = _animation - shot.Start;
+            Vector3 target = Land.Ground(strike.To, .97f);
+            if (strike.Ranged && age <= .24f)
+            {
+                Vector3 start = Land.Ground(strike.From, strike.Height);
+                float t = Mathf.Clamp(age / .24f, 0, 1);
+                Vector3 tip = start.Lerp(target, t) + Vector3.Up * Mathf.Sin(t * Mathf.Pi) * .71f;
+                float behind = Mathf.Clamp(t - .13f, 0, 1);
+                Vector3 tail = start.Lerp(target, behind) + Vector3.Up * Mathf.Sin(behind * Mathf.Pi) * .71f;
+                Art.Triangle(mesh, tail, tip + Vector3.Up * .067f, tip - Vector3.Up * .067f, new Color("#e6c590"));
+            }
+            if (!strike.Ranged || age > .20f)
+            {
+                float impact = Mathf.Clamp(!strike.Ranged ? age / .28f : (age - .20f) / .12f, 0, 1);
+                if (impact >= .92f) continue;
+                var flash = new Color("#f5d7a0").Darkened(impact * .42f);
+                for (int i = 0; i < 4; i++)
+                {
+                    Point spread = Point.Polar(i * 1.57f + .37f, .16f + impact * .43f);
+                    Vector3 spark = target + new Vector3(spread.X, impact * .30f, spread.Y);
+                    Vector3 cross = new(-spread.Y, 0, spread.X);
+                    Art.Triangle(mesh, spark - cross * .24f, spark + cross * .24f,
+                        spark + Vector3.Up * (.14f * (1 - impact)), flash);
+                }
+            }
+        }
+        _shots.Mesh = mesh.Commit();
+    }
+}

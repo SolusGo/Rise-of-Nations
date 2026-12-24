@@ -1,0 +1,378 @@
+using Sovereign.Core;
+
+static void Require(bool condition, string message)
+{
+    if (!condition) throw new InvalidOperationException(message);
+}
+
+int[] seeds = [..Enumerable.Range(-24, 48), 42, 2412, -98, int.MinValue, int.MaxValue];
+foreach (int seed in seeds)
+{
+    var terrain = new Terrain(seed);
+    var navigation = new Navigation(terrain);
+    var copy = new Terrain(seed);
+    Require(terrain.Capitals.SequenceEqual(copy.Capitals) && terrain.Deposits.SequenceEqual(copy.Deposits), "Seed replay");
+    for (int i = 0; i < 3; i++)
+    {
+        var start = terrain.Capitals[i];
+        Require(terrain.Walkable(start) && terrain.Slope(start) < 0.4f, $"Capital grade {seed}/{i}");
+        Require(navigation.Route(start, terrain.Capitals[(i + 1) % 3]).Count != 0, $"Capital connectivity {seed}/{i}");
+        foreach (var deposit in terrain.Deposits.Skip(i * 3).Take(3))
+            Require(navigation.Route(start, deposit.Position).Count != 0, $"Home deposit connectivity {seed}/{i}");
+    }
+}
+
+Console.WriteLine($"Terrain: deterministic generation, viable capitals, and routes to rivals and resources across {seeds.Length} seeds.");
+
+var balanceText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json"));
+var nationText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"));
+var rules = Balance.Read(balanceText, nationText);
+var opening = Simulation.New(rules, 42);
+Require(opening.State.Citizens.Count == 15 && opening.State.Nations.All(n => opening.Population(n.Id) == 5) &&
+    opening.State.Citizens.Values.All(c => opening.CanOrder(c, c.Nation)), "Each nation starts with exactly five controllable workers");
+var faction = opening.State.Nations[0];
+float openingFood = faction.Amount(Resource.Food);
+Run(opening, 42);
+Require(faction.Amount(Resource.Food) < openingFood && opening.Population(0) > 5, "Food is consumed and sufficient reserves support births");
+Run(opening, 80);
+Require(opening.State.Citizens.Values.Any(c => c.Nation == 0 && c.Parent != 0 && c.Adult), "Children mature into workers");
+int beforeHunger = opening.Population(0);
+faction.Stock[(int)Resource.Food] = 0;
+Run(opening, 156);
+Require(opening.Population(0) < beforeHunger, "Starvation reduces population");
+
+// Established-settlement fixture for the economic and military integration campaign.
+rules.StartingCitizens = 50;
+rules.StartingStock[Resource.Food] = 500;
+rules.Buildings[BuildingKind.TownHall].Housing = 32;
+var game = Simulation.New(rules, 2412);
+int playerStrikes = 0, raids = 0;
+var deliveries = new List<Point>();
+game.Sound += (cue, point, nation) => { if (cue == GameCue.Delivery && nation == 0) deliveries.Add(point); };
+game.Strike += strike => { if (strike.Nation == 0) playerStrikes++; };
+game.Notified += notice => { if (notice.Text.Contains("raiding force")) raids++; };
+Require(game.State.Citizens.Count == 150 && game.State.Buildings.Count == 3, "Equal starting population and halls");
+Require(game.State.Nations.All(n => n.Amount(Resource.Food) == 500 && n.Amount(Resource.Gold) == 100 &&
+    n.Amount(Resource.Wood) == 300 && n.Amount(Resource.Stone) == 200 && n.Amount(Resource.Iron) == 0), "Equal starting stock");
+
+Building Place(BuildingKind kind, Point focus)
+{
+    for (int i = 0; i < 440; i++)
+    {
+        var p = focus + Point.Polar(i * 2.399963f, MathF.Sqrt(i) * 2.6f);
+        if (game.Place(0, kind, p, out _))
+            return game.State.Buildings.Values.Last();
+    }
+    throw new InvalidOperationException($"No site found for {kind}. Stock: {string.Join(", ", game.State.Nations[0].Stock)}");
+}
+
+void Run(Simulation sim, float seconds)
+{
+    int ticks = (int)(seconds * rules.TickRate);
+    for (int i = 0; i < ticks; i++) sim.Advance();
+}
+
+int[] Staff(Simulation sim, Building site)
+{
+    int crew = rules.Buildings[site.Kind].Builders;
+    var available = sim.State.Citizens.Values.Where(c => sim.CanOrder(c, 0) && c.Workplace == 0 && c.WorkOrder != WorkerOrder.Gather)
+        .OrderBy(c => c.Position.DistanceTo(site.Position)).Take(crew).Select(c => c.Id).ToArray();
+    Require(available.Length == crew && sim.OrderConstruction(0, available, site.Id) == crew, $"Manual crew for {site.Kind}");
+    return available;
+}
+
+var capital = game.State.Nations[0].Capital;
+var farm = Place(BuildingKind.Farm, capital);
+Require(game.State.Nations[0].Amount(Resource.Wood) == 300 - rules.Buildings[BuildingKind.Farm].Cost[Resource.Wood],
+    "Construction charges actual resources");
+Require(game.PlacementProblem(0, BuildingKind.House, farm.Position) is not null, "Footprint collision");
+Require(game.PlacementProblem(0, BuildingKind.Farm, new Point(185, 185)) is not null, "Water rejection");
+var road = Place(BuildingKind.Road, capital);
+Require(game.Cancel(0, road.Id) && game.State.Nations[0].Amount(Resource.Stone) == 200, "Unbuilt road cancellation refunds stone");
+var farm2 = Place(BuildingKind.Farm, capital);
+var marketplace = Place(BuildingKind.Marketplace, capital);
+var camp = Place(BuildingKind.LumberCamp, game.Terrain.Deposits[0].Position);
+Run(game, 8);
+Require(farm.Progress == 0 && game.Workers(farm.Id) == 0 &&
+    game.State.Buildings.Values.All(b => b.Nation != 0 || b.Kind != BuildingKind.House), "Manual mode leaves sites empty and does not place housing");
+game.SetConstructionAutomation(0, true);
+Run(game, 8);
+Require(farm.Progress == 0 && game.Workers(farm.Id) == 0, "Automation does not staff player-placed buildings");
+var residentHouse = game.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.House);
+Require(residentHouse.AutoStaffConstruction && game.Workers(residentHouse.Id) > 0, "Opt-in housing queues a civic crew");
+var crew = Staff(game, farm);
+game.SetConstructionAutomation(0, false);
+Require(game.Workers(residentHouse.Id) == 0 && crew.All(id => game.State.Citizens[id].WorkOrder == WorkerOrder.Build),
+    "Turning off automation releases only automatic builders");
+float pausedHouseProgress = residentHouse.Progress;
+Run(game, 3);
+Require(residentHouse.Progress == pausedHouseProgress && farm.Progress > 0, "Manual crew continues while automatic house is paused");
+var activeSave = Simulation.Load(rules, game.Save());
+Require(!activeSave.State.Nations[0].ConstructionAutomation &&
+    activeSave.State.Citizens[crew[0]].WorkOrder == WorkerOrder.Build &&
+    activeSave.State.Citizens[crew[0]].Workplace == farm.Id, "Saved automation setting and manual assignment restore");
+game.SetConstructionAutomation(0, true);
+Staff(game, farm2);
+Staff(game, marketplace);
+Staff(game, camp);
+Run(game, 47);
+Require(farm.Complete && farm2.Complete && game.Workers(farm.Id) == 0, "Farms finish and await direct harvesting orders");
+Require(crew.All(id => game.State.Citizens[id].WorkOrder == WorkerOrder.Hold), "Finished manual crews await new orders");
+
+int[] AssignGatherers(int count, Point sourcePoint)
+{
+    var source = game.GatherAt(sourcePoint, 0);
+    Require(source is not null, "Resource can be targeted");
+    var team = game.State.Citizens.Values.Where(c => game.CanOrder(c, 0) && c.WorkOrder is WorkerOrder.Automatic or WorkerOrder.Hold && c.Workplace == 0)
+        .Take(count).Select(c => c.Id).ToArray();
+    Require(team.Length == count && game.OrderWorkers(0, team, sourcePoint, source) == count, "Crew accepts direct gather orders");
+    return team;
+}
+var farmhands = AssignGatherers(8, farm.Position);
+AssignGatherers(7, farm2.Position);
+AssignGatherers(4, game.Terrain.Deposits[0].Position);
+Run(game, 127);
+var player = game.State.Nations[0];
+Require(farmhands.All(id => game.State.Citizens[id].WorkOrder == WorkerOrder.Gather && game.State.Citizens[id].Workplace == 0),
+    "Gathering is persistent without building employment");
+Require(camp.Complete && deliveries.Any(point => point == camp.Position), "Workers deliver wood to the matching camp");
+Require(player.Production[(int)Resource.Food] > 0 && player.Consumption[(int)Resource.Food] > 0, "Food is hauled and eaten");
+Require(player.Production[(int)Resource.Gold] > 0 && player.Consumption[(int)Resource.Gold] > 0, "Wages, taxes and gold production");
+Require(game.Beds(0) >= 56 && game.State.Citizens.Values.Count(c => c.Nation == 0) > 50,
+    $"Autonomous housing and births (beds {game.Beds(0)}, citizens {game.State.Citizens.Values.Count(c => c.Nation == 0)}, food {player.Amount(Resource.Food):0}, happiness {game.Wellbeing(0):0})");
+Require(game.Borders.OwnerAt(capital) == 0 && game.Borders.OwnerAt(game.State.Nations[1].Capital) == 1, "National ownership");
+Console.WriteLine("Economy: manual sites, saved construction crews, opt-in housing, gathering, treasury and births.");
+
+var barracks = Place(BuildingKind.Barracks, capital);
+var mine = Place(BuildingKind.IronMine, game.Terrain.Deposits[2].Position);
+var frontier = Enumerable.Range(0, 120).Select(i => capital + Point.Polar(i * MathF.Tau / 120, 46))
+    .First(p => game.Borders.OwnerAt(p) == -1 && game.PlacementProblem(0, BuildingKind.Watchtower, p) is null);
+Require(game.Place(0, BuildingKind.Watchtower, frontier, out _), "Construction at the frontier");
+Staff(game, game.State.Buildings.Values.Last());
+Staff(game, barracks);
+Staff(game, mine);
+Run(game, 57);
+AssignGatherers(4, game.Terrain.Deposits[2].Position);
+Run(game, 49);
+Require(barracks.Complete && game.Workers(barracks.Id) > 0, $"Staffed barracks ({barracks.Progress:P0}, {game.Workers(barracks.Id)} workers)");
+Require(mine.Complete && player.Amount(Resource.Iron) >= 5,
+    $"Miners produce and haul iron (construction {mine.Progress:P0}, stock {player.Amount(Resource.Iron):0.0})");
+Require(game.Borders.OwnerAt(frontier) == 0, "Completed frontier buildings claim new territory");
+int before = game.State.Citizens.Count;
+Require(game.Recruit(0, barracks.Id, UnitKind.Scout) is null, "Queues a recruit");
+var recruit = game.State.Citizens[barracks.Queue[0].Citizen];
+Require(recruit.Reserved && recruit.Workplace == 0 && game.State.Citizens.Count == before, "Recruit leaves civilian employment");
+Require(game.Recruit(0, barracks.Id, UnitKind.Infantry) is null, "Infantry spends iron");
+Require(game.Recruit(0, barracks.Id, UnitKind.Archer) is null, "Archer spends wood");
+Require(game.Recruit(0, barracks.Id, UnitKind.FlagBearer) is null, "Queues a Flag Bearer at the barracks");
+Run(game, 64);
+Require(recruit.Unit == UnitKind.Scout && !recruit.Reserved, "Training converts the same citizen");
+Require(game.State.Citizens.Values.Where(c => c.Nation == 0 && c.Unit is not null).Select(c => c.Unit).Distinct().Count() == 4,
+    "All four military units complete training");
+var rival = game.State.Citizens.Values.First(c => c.Nation == 1 && c.Health > 0);
+Require(game.Command(0, [recruit.Id], Order.AttackMove, rival.Position, Formation.Wedge) == 1, "Military command accepted");
+Run(game, 49);
+Require(playerStrikes > 0 || recruit.Health <= 0, "Combat makes contact");
+Require(game.State.Nations.Skip(1).All(n => game.State.Buildings.Values.Count(b => b.Nation == n.Id && b.Complete) > 4), "Both AIs develop");
+Require(game.State.Citizens.Values.Any(c => c.Nation != 0 && c.Unit is not null), "AI recruitment");
+Require(raids > 0, "Rival nations launch raids");
+
+string saved = game.Save();
+var resumed = Simulation.Load(rules, saved);
+Require(resumed.Save() == saved, "Save/load round-trip restores all state");
+Run(game, 24);
+Run(resumed, 24);
+Require(resumed.Save() == game.Save(), "Deterministic continuation after load");
+Console.WriteLine("Territory, military and rivals: frontier expansion, four unit classes, automatic combat, AI raids and deterministic save continuation.");
+
+var charter = rules.Nations.Defaults[0] with { Government = Government.Charter, Traits = [] };
+var builders = charter with { Name = "Lantern Republic", Government = Government.Monarchy, Traits = [NationTrait.Artisans, NationTrait.Granaries] };
+var standard = Simulation.New(rules, 42, [charter, rules.Nations.Defaults[1], rules.Nations.Defaults[2]]);
+var tailored = Simulation.New(rules, 42, [builders, rules.Nations.Defaults[1], rules.Nations.Defaults[2]]);
+Require(tailored.State.Nations[0].Name == builders.Name && standard.State.Nations[0].Name == charter.Name, "Independent nation profiles");
+Require(tailored.Storage(0, Resource.Wood) > standard.Storage(0, Resource.Wood), "The storage trait increases actual capacity");
+tailored.SetTax(0, 1);
+standard.SetTax(0, 1);
+Require(tailored.State.Nations[0].Tax == 0.50f && standard.State.Nations[0].Tax == 0.40f, "Government ceilings constrain tax collection");
+var project = tailored.State.Nations[0].Capital + new Point(12, 1);
+Require(standard.Place(0, BuildingKind.Farm, project, out _) && tailored.Place(0, BuildingKind.Farm, project, out _), "Compare identical projects");
+Staff(standard, standard.State.Buildings.Values.Last());
+Staff(tailored, tailored.State.Buildings.Values.Last());
+Run(standard, 12);
+Run(tailored, 12);
+Require(tailored.State.Buildings.Values.First(b => b.Kind == BuildingKind.Farm && b.Nation == 0).Progress >
+    standard.State.Buildings.Values.First(b => b.Kind == BuildingKind.Farm && b.Nation == 0).Progress,
+    "Government and traits change worker construction speed");
+
+var legacySave = System.Text.Json.Nodes.JsonNode.Parse(standard.Save())!.AsObject();
+legacySave["Version"] = 1;
+foreach (var nation in legacySave["Nations"]!.AsArray())
+    nation!.AsObject().Remove("Profile");
+var migrated = Simulation.Load(rules, legacySave.ToJsonString());
+Require(migrated.State.Version == 6 && migrated.State.Nations.All(n => n.Profile is { Government: Government.Charter, Traits.Length: 0 }) &&
+    migrated.Tick == standard.Tick, "Version 1 campaigns reopen with neutral rules");
+Console.WriteLine("Nation policies: custom governments and traits change real taxes, storage and construction. Version 1 campaigns migrate.");
+var successor = tailored.State.Citizens.Values.First(c => c.Nation == 0 && c.Id != tailored.State.Nations[0].Leader!.Citizen);
+var lateKing = tailored.State.Nations[0].Leader!;
+successor.Parent = lateKing.Citizen;
+tailored.State.Citizens[lateKing.Citizen].Health = 0;
+tailored.ReviewLeadership();
+Require(tailored.State.Nations[0].Leader?.Citizen == successor.Id, "Hereditary succession chooses the heir");
+var electoral = Simulation.New(rules, 42, [charter with { Government = Government.Commonwealth }, rules.Nations.Defaults[1], rules.Nations.Defaults[2]]);
+var firstTerm = electoral.State.Nations[0].Leader!;
+electoral.State.Tick = (long)(firstTerm.NextDay * rules.TickRate * rules.SecondsPerDay);
+electoral.ReviewLeadership();
+Require(electoral.State.Nations[0].Leader is { Sequence: 2 } elected && elected.Citizen != firstTerm.Citizen &&
+    elected.NextDay > firstTerm.NextDay, "Scheduled election seats a successor");
+int[] survivors = game.State.Citizens.Values.Where(c => game.CanOrder(c, 0)).Take(2).Select(c => c.Id).ToArray();
+Point resource = game.Terrain.Deposits[0].Position;
+Require(survivors.Length > 0 && game.OrderWorkers(0, survivors, resource, game.GatherAt(resource, 0)) == survivors.Length &&
+    game.OrderWorkers(0, [survivors[0]], capital + new Point(9, 2)) == 1 &&
+    game.State.Citizens[survivors[0]].WorkOrder == WorkerOrder.Hold, "Right-click movement overrides gathering");
+game.ReleaseWorkers(0, survivors);
+Require(survivors.All(id => game.State.Citizens[id].WorkOrder == WorkerOrder.Automatic), "Players can release a work crew");
+Console.WriteLine("Direct worker orders deliver to a matching building and survive reload. Verified hereditary succession and regular elections.");
+
+var roads = Simulation.New(rules, 42);
+Point roadCapital = roads.State.Nations[0].Capital;
+Point roadStart = roadCapital + new Point(-12, 2);
+for (int i = 0; i < 5; i++)
+    Require(roads.Place(0, BuildingKind.Road, roadStart + new Point(i * -Simulation.RoadSpacing, 0), out _), "Queue connected road segment");
+var route = roads.State.Buildings.Values.Where(b => b.Nation == 0 && b.Kind == BuildingKind.Road).ToArray();
+Require(roads.Place(0, BuildingKind.Road, roadCapital + new Point(0, -13), out _), "Queue separate road");
+var separateRoad = roads.State.Buildings.Values.Last();
+Run(roads, 6);
+Require(route.All(b => b.Progress == 0), "Road plans await a manual crew");
+var roadworker = roads.State.Citizens.Values.First(c => roads.CanOrder(c, 0));
+Require(roads.RoadRoute(route[0]).Count() == 5 && roads.OrderConstruction(0, [roadworker.Id], route[0].Id) == 1,
+    "One order assigns a connected road route");
+Run(roads, 12);
+Require(route[0].Complete && roadworker.Workplace != route[0].Id && roadworker.WorkOrder == WorkerOrder.Build,
+    "Crew continues automatically after paving its first segment");
+var roadReload = Simulation.Load(rules, roads.Save());
+Run(roads, 34);
+Run(roadReload, 34);
+Require(route.All(b => b.Complete) && separateRoad.Progress == 0 && roadworker.WorkOrder == WorkerOrder.Hold,
+    "Crew finishes the connected route, then waits without starting a separate road");
+Require(roads.Save() == roadReload.Save(), "Active road route continues deterministically after load");
+Require(roads.Place(0, BuildingKind.Road, roadStart - new Point(5 * Simulation.RoadSpacing, 0), out _), "Extend a paved route");
+var roadExtension = roads.State.Buildings.Values.Last();
+Require(roads.OrderConstruction(0, [roadworker.Id], route[^1].Id) == 1, "Direct from existing pavement");
+roads.ReleaseWorkers(0, [roadworker.Id]);
+Run(roads, 12);
+Require(roadExtension.Progress == 0, "Releasing the crew stops the route order");
+Console.WriteLine("Roads: connected construction, disconnected plans, paved extensions, release and save continuation.");
+
+var routing = Simulation.New(rules, 42);
+var hall = routing.State.Buildings.Values.First(b => b.Nation == 0);
+Point snapDoor = routing.BuildingEntrance(hall);
+Point snapped = routing.RoadSnap(0, snapDoor) ?? throw new InvalidOperationException("The town hall door did not snap to a street approach.");
+Require(routing.PlacementProblem(0, BuildingKind.Road, snapped) is null && snapped.DistanceTo(snapDoor) > 1,
+    "The snapped road is outside the footprint and connects to the front door");
+for (int i = -12; i <= 12; i++)
+{
+    Point segment = hall.Position + new Point(i * Simulation.RoadSpacing, 8);
+    Require(routing.Place(0, BuildingKind.Road, segment, out _), $"Create the paved route at segment {i}");
+    routing.State.Buildings.Values.Last().Progress = 1;
+}
+routing.State.RoadRevision++;
+Require(routing.EntranceLinks().Any(link => link.Building.Id == hall.Id && link.Road.Complete && link.Door == snapDoor),
+    "A paved street links to the actual entrance");
+Point origin = hall.Position + new Point(-25, 3), destination = hall.Position + new Point(25, 3);
+var direct = routing.Navigation.Route(origin, destination);
+var quicker = routing.TravelRoute(origin, destination);
+Require(quicker.Any(p => Math.Abs(p.Y - (hall.Position.Y + 8)) < 0.5f) &&
+    routing.TravelCost(origin, quicker) + 1 < routing.TravelCost(origin, direct),
+    "A longer road route wins when it arrives sooner");
+Point crossingFrom = hall.Position + new Point(-16, 3), crossingTo = hall.Position + new Point(-16, 16);
+Require(routing.TravelRoute(crossingFrom, crossingTo).Count == 1, "Skip detours that do not improve travel time");
+var travelers = routing.State.Citizens.Values.Where(c => routing.CanOrder(c, 0)).Take(2).ToArray();
+var workerTraveler = travelers[0];
+var militaryTraveler = travelers[1];
+workerTraveler.Position = militaryTraveler.Position = origin;
+militaryTraveler.Unit = UnitKind.Infantry;
+Require(routing.OrderWorkers(0, [workerTraveler.Id], destination) == 1 &&
+    routing.Command(0, [militaryTraveler.Id], Order.Move, destination, Formation.Line) == 1 &&
+    travelers.All(c => c.Path.Any(p => Math.Abs(p.Y - (hall.Position.Y + 8)) < 0.5f)),
+    "The normal civilian and military commands both pick pavement");
+foreach (var removedSegment in routing.State.Buildings.Values.Where(b => b is { Kind: BuildingKind.Road, Complete: true }))
+    removedSegment.Health = 0;
+routing.State.RoadRevision++;
+Run(routing, 2.25f);
+Require(travelers.All(c => c.Moving && c.RouteRoadRevision == routing.State.RoadRevision && c.Path.Count == 1),
+    "In-flight travelers adapt when pavement disappears");
+Console.WriteLine("Travel: doorway snaps and links, quicker paved detours, direct routes, both unit types, and in-flight rerouting.");
+
+var smallRules = Balance.Read(balanceText, nationText);
+var settlement = Simulation.New(smallRules, 42);
+Point home = settlement.State.Nations[0].Capital;
+var town = settlement.State.Buildings.Values.First(b => b.Nation == 0);
+town.HousingCapacity = 5;
+Require(settlement.DesignateHousing(0, home + new Point(10, -13), home + new Point(24, 5)), "Designate a valid housing area");
+settlement.SetConstructionAutomation(0, true);
+Run(settlement, 9);
+var house = settlement.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.House);
+Require(settlement.State.Nations[0].HousingArea!.Value.Contains(house.Position, smallRules.Buildings[BuildingKind.House].Radius),
+    "Citizen-built homes stay inside the housing area");
+settlement.SetConstructionAutomation(0, false);
+town.HousingCapacity = 2;
+foreach (var citizen in settlement.State.Citizens.Values.Where(c => c.Nation == 0))
+    citizen.Happiness = 25;
+Run(settlement, 70);
+Require(settlement.Population(0) < 5, "Severe unhappy overcrowding drives residents away");
+
+var works = Simulation.New(smallRules, 42);
+Point center = works.State.Nations[0].Capital;
+Building Finish(BuildingKind kind, Point point)
+{
+    Require(works.Place(0, kind, point, out var reason), $"Place {kind}: {reason}");
+    var building = works.At(point)!;
+    building.Progress = 1;
+    building.CropStock = smallRules.Buildings[kind].Crops;
+    works.State.RoadRevision++;
+    return building;
+}
+var plot = Finish(BuildingKind.Farm, center + new Point(12, 1));
+float originalFoodStorage = works.Storage(0, Resource.Food);
+float originalWoodStorage = works.Storage(0, Resource.Wood);
+var farmhouse = Finish(BuildingKind.Farmhouse, center + new Point(17.8f, 8));
+Run(works, 1);
+float addedStorage = smallRules.Buildings[BuildingKind.Farmhouse].FoodStorage * works.Policy(0).Factor(NationEffect.Storage);
+Require(Math.Abs(works.Storage(0, Resource.Food) - originalFoodStorage - addedStorage) < 0.01f &&
+    works.Storage(0, Resource.Wood) == originalWoodStorage,
+    "Farmhouse adds food-only capacity");
+var farmworker = works.State.Citizens.Values.First(c => works.CanOrder(c, 0));
+var farmSource = works.GatherAt(plot.Position, 0);
+Require(farmSource is { Resource: Resource.Food } && farmSource.Value.Farm == plot.Id &&
+    (works.GatherAt(farmhouse.Position, 0)?.Farm ?? 0) == 0,
+    "Crop plots can be harvested and farmhouses serve as depots");
+Require(works.OrderWorkers(0, [farmworker.Id], plot.Position, farmSource) == 1, "Order a crop harvest");
+Point? drop = null;
+works.Sound += (cue, position, nation) => { if (cue == GameCue.Delivery && nation == 0) drop = position; };
+Run(works, 20);
+Require(drop == farmhouse.Position, "Farm harvests are delivered to the farmhouse");
+var leftWall = Finish(BuildingKind.Wall, center + new Point(-12.2f, 12));
+var wall = Finish(BuildingKind.Wall, center + new Point(-10.1f, 12));
+Finish(BuildingKind.Wall, center + new Point(-8, 12));
+var tower = Finish(BuildingKind.Watchtower, center + new Point(-15.8f, 12));
+Require(works.DefenseLinks().Any(link => link.A.Id == leftWall.Id && link.B.Id == tower.Id), "Wall connects to a watchtower");
+Require(works.BlocksMovement(0, wall.Position) && works.BlocksMovement(1, wall.Position), "Walls block both sides");
+var gate = Finish(BuildingKind.Gate, wall.Position);
+Require(gate.Id == wall.Id && !works.BlocksMovement(0, gate.Position) && works.BlocksMovement(1, gate.Position),
+    "Gates replace walls and distinguish allied access");
+Point nearGate = gate.Position + new Point(0, -3), beyondGate = gate.Position + new Point(0, 3);
+Require(works.TravelRoute(nearGate, beyondGate, 0).Count == 1 &&
+    works.TravelRoute(nearGate, beyondGate, 1).Count != 1, "Friendly movement routes through the open gate");
+Require(works.ToggleGate(0, gate.Id) && works.BlocksMovement(0, gate.Position), "Locking a gate blocks friendly movement");
+Require(works.TravelRoute(nearGate, beyondGate, 0).Count != 1, "Locking reroutes friendly movement");
+var team = works.State.Citizens.Values.Where(c => c.Nation == 0).Take(2).ToArray();
+team[0].Unit = UnitKind.FlagBearer;
+team[1].Unit = UnitKind.Infantry;
+team[0].Position = team[1].Position = center;
+Run(works, 1);
+Require(works.StandardNear(team[1]) is { StandardDamage: > 0, StandardMorale: > 0 } &&
+    works.Morale(team[1]) > team[1].Happiness, "A nearby flag bearer boosts allied morale and damage");
+team[0].Position = center + new Point(25, 0);
+Run(works, 1);
+Require(works.StandardNear(team[1]) is null, "The standard bonus ends out of range");
+Console.WriteLine("Five-worker starts, food growth and starvation, overcrowding, housing areas, separate farm storage, connected fortifications, gates and standards passed.");

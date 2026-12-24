@@ -1,0 +1,186 @@
+namespace Sovereign.Core;
+
+public enum WorkerOrder { Automatic, Hold, Gather, Build }
+public readonly record struct GatherSource(Resource Resource, Point Position, float Radius, int Farm = 0);
+public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer }
+
+public sealed partial class Simulation
+{
+    public event Action<GameCue, Point, int>? Sound;
+
+    public bool CanOrder(Citizen citizen, int nation) => citizen.Nation == nation && citizen.Health > 0 &&
+        citizen.Adult && citizen.Age < Rules.RetirementAge && citizen.Unit is null && !citizen.Reserved;
+
+    public GatherSource? GatherAt(Point p, int nation)
+    {
+        if (At(p) is { Kind: BuildingKind.Farm, Complete: true, Health: > 0 } farm && farm.Nation == nation)
+            return SourceForBuilding(farm);
+        Deposit? match = null;
+        float nearest = float.PositiveInfinity;
+        foreach (var deposit in Terrain.Deposits)
+        {
+            float distance = deposit.Position.DistanceTo(p);
+            if (distance <= deposit.Radius + 1 && distance / deposit.Radius < nearest)
+            {
+                match = deposit;
+                nearest = distance / deposit.Radius;
+            }
+        }
+        return match is Deposit node ? new GatherSource(DepositResource(node.Kind), node.Position, node.Radius) : null;
+    }
+
+    public int OrderWorkers(int nation, IEnumerable<int> ids, Point destination, GatherSource? source = null)
+    {
+        int accepted = 0;
+        foreach (int id in ids.Distinct())
+        {
+            if (!State.Citizens.TryGetValue(id, out var worker) || !CanOrder(worker, nation))
+                continue;
+            float spread = source is null ? 2.3f : Math.Min(4, source.Value.Radius * 0.65f);
+            var target = destination + Point.Polar(id * 2.399963f, (1 + id % 7) / 7f * spread);
+            if (source is GatherSource resource && target.DistanceTo(resource.Position) > resource.Radius)
+                target = Point.Lerp(resource.Position, target, resource.Radius / target.DistanceTo(resource.Position) * 0.86f);
+            if (!Terrain.Walkable(target))
+                target = source?.Position ?? destination;
+            var route = TravelRoute(worker.Position, target, worker.Nation);
+            if (route.Count == 0)
+                continue;
+            Release(worker);
+            worker.WorkOrder = source is null ? WorkerOrder.Hold : WorkerOrder.Gather;
+            worker.GatherTarget = source;
+            worker.WorkPoint = target;
+            FollowRoute(worker, target, route);
+            worker.Activity = Activity.GoingToWork;
+            accepted++;
+        }
+        if (accepted > 0) RefreshAssignments();
+        return accepted;
+    }
+
+    public int OrderConstruction(int nation, IEnumerable<int> ids, int siteId)
+    {
+        if (!State.Buildings.TryGetValue(siteId, out var site) || site.Nation != nation ||
+            site.Health <= 0 || (site.Complete && !IsRouteSegment(site.Kind)))
+            return 0;
+        var sites = IsRouteSegment(site.Kind) ? RoadRoute(site).Where(road => !road.Complete).ToArray() : new[] { site };
+        var filled = State.Citizens.Values.Where(c => c.Workplace != 0 && CanOrder(c, nation))
+            .GroupBy(c => c.Workplace).ToDictionary(group => group.Key, group => group.Count());
+        int assigned = 0;
+        var candidates = ids.Distinct().Where(State.Citizens.ContainsKey).Select(id => State.Citizens[id])
+            .Where(c => CanOrder(c, nation)).OrderBy(c => c.Position.DistanceTo(site.Position));
+        foreach (var worker in candidates)
+        {
+            int previous = worker.Workplace;
+            if (worker.WorkOrder == WorkerOrder.Build && sites.Any(project => project.Id == previous))
+            {
+                assigned++;
+                continue;
+            }
+            foreach (var project in sites)
+            {
+                if (previous != project.Id && filled.GetValueOrDefault(project.Id) >= Rules.Buildings[project.Kind].Builders)
+                    continue;
+                if (!SendBuilder(worker, project))
+                    continue;
+                if (previous != project.Id)
+                {
+                    if (previous != 0) filled[previous] = Math.Max(0, filled.GetValueOrDefault(previous) - 1);
+                    filled[project.Id] = filled.GetValueOrDefault(project.Id) + 1;
+                }
+                assigned++;
+                break;
+            }
+        }
+        RefreshAssignments();
+        return assigned;
+    }
+
+    private bool SendBuilder(Citizen worker, Building site)
+    {
+        Point target = Entrance(site, worker.Id);
+        var route = TravelRoute(worker.Position, target, worker.Nation);
+        if (route.Count == 0)
+            return false;
+        Release(worker);
+        worker.WorkOrder = WorkerOrder.Build;
+        Assign(worker, site);
+        worker.GatherTarget = null;
+        FollowRoute(worker, target, route);
+        worker.Activity = Activity.GoingToWork;
+        return true;
+    }
+
+    public void ReleaseWorkers(int nation, IEnumerable<int> ids)
+    {
+        bool changed = false;
+        foreach (int id in ids)
+            if (State.Citizens.TryGetValue(id, out var worker) && CanOrder(worker, nation))
+            {
+                Release(worker);
+                worker.WorkOrder = WorkerOrder.Automatic;
+                worker.GatherTarget = null;
+                changed = true;
+            }
+        if (changed) RefreshAssignments();
+    }
+
+    private GatherSource? SourceForBuilding(Building building)
+    {
+        if (building.Kind == BuildingKind.Farm)
+            return new(Resource.Food, building.Position, Rules.Buildings[building.Kind].Radius, building.Id);
+        if (Rules.Buildings[building.Kind].Deposit is not DepositKind kind)
+            return null;
+        var deposit = Terrain.Deposits.Where(d => d.Kind == kind).MinBy(d => d.Position.DistanceTo(building.Position));
+        return new(DepositResource(kind), deposit.Position, deposit.Radius);
+    }
+
+    public static Resource DepositResource(DepositKind kind) => kind switch
+    {
+        DepositKind.Forest => Resource.Wood, DepositKind.Stone => Resource.Stone,
+        DepositKind.Iron => Resource.Iron, _ => Resource.Food
+    };
+
+    private void Harvest(Citizen worker, GatherSource source, Point target, float dt)
+    {
+        Building? field = null;
+        if (source.Farm != 0 && !State.Buildings.TryGetValue(source.Farm, out field))
+        {
+            ReleaseWorkers(worker.Nation, [worker.Id]);
+            return;
+        }
+        if (worker.Position.DistanceTo(target) > 0.75f)
+        {
+            worker.Activity = Activity.GoingToWork;
+            if (!Travel(worker, target))
+                worker.NextAction = Time + 2;
+            return;
+        }
+        worker.Activity = Activity.Gathering;
+        worker.Worked += dt;
+        if (worker.Worked < Rules.GatherSeconds)
+            return;
+        var resource = source.Resource;
+        float rate = Rules.GatherLoads[resource] * (0.76f + worker.Happiness * 0.004f);
+        rate *= Policy(worker.Nation).Factor(resource == Resource.Food ? NationEffect.Food : NationEffect.Materials);
+        if (resource == Resource.Food)
+            rate *= source.Farm > 0 ? 0.85f + Terrain.Fertility(source.Position) * 0.4f : 0.72f;
+        if (field is not null)
+        {
+            rate = Math.Min(rate, field.CropStock);
+            if (rate < 0.25f)
+            {
+                worker.NextAction = Time + 0.75f;
+                return;
+            }
+            field.CropStock -= rate;
+        }
+        worker.CargoKind = resource;
+        worker.Cargo = rate;
+        worker.Worked = 0;
+        Sound?.Invoke(resource switch
+        {
+            Resource.Wood => GameCue.Wood, Resource.Food => GameCue.Food, _ => GameCue.Stone
+        }, worker.Position, worker.Nation);
+        Deliver(worker);
+    }
+}

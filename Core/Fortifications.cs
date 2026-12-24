@@ -1,0 +1,119 @@
+namespace Sovereign.Core;
+
+public readonly record struct DefenseLink(Building A, Building B);
+
+public sealed partial class Simulation
+{
+    public const float WallSpacing = 2.16f;
+    private readonly SpatialIndex<Barrier> _barriers = new(8);
+    private int _fortificationRevision = -1;
+    private int _barrierCount;
+    private readonly record struct Barrier(Point A, Point B, int Owner, float Radius, bool OpenA, bool OpenB);
+
+    public static bool IsRampart(BuildingKind kind) => kind is BuildingKind.Wall or BuildingKind.Gate;
+    private static bool CanJoinWall(BuildingKind kind) => IsRampart(kind) || kind == BuildingKind.Watchtower;
+    public static bool IsRouteSegment(BuildingKind kind) => kind == BuildingKind.Road || IsRampart(kind);
+
+    public IEnumerable<DefenseLink> DefenseLinks()
+    {
+        foreach (var wall in State.Buildings.Values)
+        {
+            if (!CanJoinWall(wall.Kind) || wall.Health <= 0) continue;
+            foreach (var next in _sites.Around(wall.Position, 4.35f))
+            {
+                if (next.Id <= wall.Id || next.Nation != wall.Nation || next.Health <= 0 || !CanJoinWall(next.Kind) ||
+                    (!IsRampart(wall.Kind) && !IsRampart(next.Kind)))
+                    continue;
+                float span = wall.Kind == BuildingKind.Watchtower || next.Kind == BuildingKind.Watchtower ? 4.15f : 2.62f;
+                if (wall.Position.DistanceTo(next.Position) <= span && Navigation.Clear(wall.Position, next.Position))
+                    yield return new DefenseLink(wall, next);
+            }
+        }
+    }
+
+    public bool ToggleGate(int nation, int id)
+    {
+        if (!State.Buildings.TryGetValue(id, out var gate) || gate.Nation != nation ||
+            gate.Kind != BuildingKind.Gate || !gate.Complete || gate.Health <= 0)
+            return false;
+        gate.GateClosed = !gate.GateClosed;
+        State.RoadRevision++;
+        return true;
+    }
+
+    public Building? WallAt(int nation, Point p) => _sites.Around(p, 0.85f)
+        .Where(w => w.Nation == nation && w.Kind == BuildingKind.Wall && w.Health > 0 && w.Position.DistanceTo(p) <= 0.85f)
+        .MinBy(w => w.Position.DistanceTo(p));
+
+    public bool GateOpens(Building gate) => gate.Complete && !gate.GateClosed && _people.Around(gate.Position, 3)
+        .Any(c => c.Nation == gate.Nation && c.Health > 0 && c.Position.DistanceTo(gate.Position) < 3);
+
+    private void CheckFortifications()
+    {
+        if (_fortificationRevision == State.RoadRevision) return;
+        _fortificationRevision = State.RoadRevision;
+        _barriers.Clear();
+        _barrierCount = 0;
+        foreach (var site in State.Buildings.Values)
+            if (site.Complete && site.Health > 0 && IsRampart(site.Kind))
+            {
+                bool open = site.Kind == BuildingKind.Gate && !site.GateClosed;
+                AddBarrier(new Barrier(site.Position, site.Position, site.Nation, .94f, open, open));
+            }
+        foreach (var (a, b) in DefenseLinks())
+            if (a.Complete && b.Complete)
+                AddBarrier(new Barrier(a.Position, b.Position, a.Nation, .52f,
+                    a.Kind == BuildingKind.Gate && !a.GateClosed, b.Kind == BuildingKind.Gate && !b.GateClosed));
+    }
+
+    private void AddBarrier(Barrier barrier)
+    {
+        _barriers.Add(Point.Lerp(barrier.A, barrier.B, .5f), barrier);
+        _barrierCount++;
+    }
+
+    public bool BlocksMovement(int nation, Point p)
+    {
+        CheckFortifications();
+        return _barrierCount > 0 && BlockedAt(nation, p);
+    }
+
+    private bool BlockedAt(int nation, Point p)
+    {
+        foreach (var barrier in _barriers.Around(p, 3.5f))
+        {
+            Point a = barrier.A, b = barrier.B;
+            float length = a.DistanceTo(b);
+            if (barrier.Owner == nation && (barrier.OpenA || barrier.OpenB))
+            {
+                if (length < 0.1f) continue;
+                Point along = (b - a) * (1 / length);
+                float clearance = Math.Min(1.32f, length * (barrier.OpenA && barrier.OpenB ? 0.42f : 0.78f));
+                if (barrier.OpenA) a += along * clearance;
+                if (barrier.OpenB) b -= along * clearance;
+            }
+            Point line = b - a;
+            Point offset = p - a;
+            float t = line.LengthSquared < .001f ? 0 :
+                Math.Clamp((offset.X * line.X + offset.Y * line.Y) / line.LengthSquared, 0, 1);
+            if ((offset - line * t).LengthSquared < barrier.Radius * barrier.Radius) return true;
+        }
+        return false;
+    }
+
+    private Func<Point, bool>? TravelBarrier(int nation)
+    {
+        CheckFortifications();
+        return _barrierCount == 0 ? null : p => BlockedAt(nation, p);
+    }
+
+    private bool StructureScreens(int nation, Point a, Point b)
+    {
+        var barrier = TravelBarrier(nation);
+        if (barrier is null) return false;
+        int samples = Math.Max(1, (int)MathF.Ceiling(a.DistanceTo(b) / 0.48f));
+        for (int i = 1; i < samples; i++)
+            if (barrier(Point.Lerp(a, b, (float)i / samples))) return true;
+        return false;
+    }
+}

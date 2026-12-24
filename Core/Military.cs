@@ -1,0 +1,265 @@
+namespace Sovereign.Core;
+
+public readonly record struct CombatStrike(int Attacker, int Defender, Point From, Point To, int Nation, bool Ranged, float Height);
+
+public sealed partial class Simulation
+{
+    public event Action<CombatStrike>? Strike;
+
+    public UnitRule? StandardNear(Citizen soldier)
+    {
+        var rule = Rules.Units[UnitKind.FlagBearer];
+        return soldier.Unit is not null && _people.Around(soldier.Position, rule.StandardRadius)
+            .Any(c => c.Id != soldier.Id && c.Nation == soldier.Nation && c.Health > 0 && c.Unit == UnitKind.FlagBearer &&
+                c.Position.DistanceTo(soldier.Position) <= rule.StandardRadius) ? rule : null;
+    }
+
+    public float Morale(Citizen soldier) => Math.Clamp(soldier.Happiness + (StandardNear(soldier)?.StandardMorale ?? 0), 0, 100);
+    public static string UnitName(UnitKind unit) => unit == UnitKind.FlagBearer ? "Flag Bearer" : unit.ToString();
+
+    public string? Recruit(int nation, int site, UnitKind kind)
+    {
+        if (!State.Buildings.TryGetValue(site, out var barracks) || barracks.Nation != nation ||
+            barracks.Kind != BuildingKind.Barracks || !barracks.Complete || barracks.Health <= 0)
+            return "Select a completed barracks";
+        if (barracks.Queue.Count >= 6)
+            return "Training queue is full";
+        if (Workers(site) == 0)
+            return "Awaiting a trainer";
+        var faction = State.Nations[nation];
+        var rule = Rules.Units[kind];
+        if (!faction.CanAfford(rule.Cost))
+            return "Insufficient resources for recruitment";
+        var candidate = State.Citizens.Values.Where(c => c.Nation == nation && c.Adult && c.Age < Rules.RetirementAge &&
+            c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site &&
+            c.WorkOrder == WorkerOrder.Automatic)
+            .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(barracks.Position)).FirstOrDefault();
+        if (candidate is null)
+            return "No eligible civilian recruits";
+
+        Point door = Entrance(barracks, candidate.Id);
+        if (!Travel(candidate, door))
+            return "No route to the barracks";
+        foreach (var (resource, amount) in rule.Cost)
+            faction.Spend(resource, amount);
+        candidate.Reserved = true;
+        candidate.Workplace = 0;
+        candidate.Worked = 0;
+        candidate.Activity = Activity.Training;
+        barracks.Queue.Add(new Training { Citizen = candidate.Id, Kind = kind });
+        return null;
+    }
+
+    private void AdvanceTraining()
+    {
+        foreach (var barracks in State.Buildings.Values)
+        {
+            if (barracks.Queue.Count == 0)
+                continue;
+            var recruitment = barracks.Queue[0];
+            if (!State.Citizens.TryGetValue(recruitment.Citizen, out var recruit))
+            {
+                barracks.Queue.RemoveAt(0);
+                continue;
+            }
+            if (recruit.Moving || !OnDuty(barracks))
+                continue;
+            var rule = Rules.Units[recruitment.Kind];
+            recruitment.Progress += Policy(recruit.Nation).Factor(NationEffect.Training) / rule.Seconds;
+            if (recruitment.Progress < 1 - 0.0001f)
+                continue;
+            recruit.Reserved = false;
+            recruit.Unit = recruitment.Kind;
+            recruit.Health = rule.Health;
+            recruit.Order = Order.Hold;
+            recruit.OrderPoint = recruit.Position;
+            recruit.Activity = Activity.Guarding;
+            barracks.Queue.RemoveAt(0);
+            Tell(recruit.Nation, $"{UnitName(recruitment.Kind)} ready for orders.");
+        }
+    }
+
+    public int Command(int nation, IEnumerable<int> ids, Order order, Point target, Formation formation)
+    {
+        if (order != Order.Hold && !Terrain.Walkable(target))
+            return 0;
+        var soldiers = ids.Distinct().Where(State.Citizens.ContainsKey).Select(id => State.Citizens[id])
+            .Where(c => c.Nation == nation && c.Unit is not null && c.Health > 0)
+            .OrderBy(c => c.Position.DistanceTo(target)).ToArray();
+        if (soldiers.Length == 0)
+            return 0;
+
+        Point center = new(soldiers.Average(c => c.Position.X), soldiers.Average(c => c.Position.Y));
+        Point forward = target - center;
+        forward = forward.Length > 0.3f ? forward * (1 / forward.Length) : new Point(0, 1);
+        Point side = new(-forward.Y, forward.X);
+        int issued = 0;
+        for (int i = 0; i < soldiers.Length; i++)
+        {
+            var c = soldiers[i];
+            Point offset = formation switch
+            {
+                Formation.Line => side * ((i % 10 - (Math.Min(soldiers.Length - i / 10 * 10, 10) - 1) * 0.5f) * 2) - forward * (i / 10 * 2.2f),
+                Formation.Column => side * (i % 2 * 2 - 1) - forward * (i / 2 * 2.2f),
+                _ => side * ((i % 2 == 0 ? -1 : 1) * ((i + 1) / 2) * 1.35f) - forward * (((i + 1) / 2) * 1.65f)
+            };
+            Point destination = order == Order.Hold ? c.Position : target + (soldiers.Length == 1 ? default : offset);
+            if (order == Order.Hold)
+            {
+                c.Path.Clear();
+                c.Waypoint = 0;
+            }
+            else if (!Travel(c, destination))
+            {
+                destination = target;
+                if (!Travel(c, destination))
+                    continue;
+            }
+            c.Order = order;
+            c.OrderPoint = destination;
+            c.CombatAim = null;
+            c.Activity = order == Order.Hold ? Activity.Guarding : Activity.Marching;
+            issued++;
+        }
+        return issued;
+    }
+
+    private void ResolveCombat()
+    {
+        foreach (var c in State.Citizens.Values)
+        {
+            if (c.Unit is not UnitKind kind || c.Health <= 0)
+                continue;
+            c.CombatAim = null;
+            if (kind == UnitKind.FlagBearer)
+            {
+                if (!c.Moving) c.Activity = Activity.Guarding;
+                continue;
+            }
+            if (c.Order == Order.Move && c.Moving)
+                continue;
+            var rule = Rules.Units[kind];
+            float search = c.Order == Order.Hold ? rule.Range : Math.Max(12, rule.Range);
+            var foe = FindEnemy(c.Nation, c.Position, search);
+            if (foe is not null && StructureScreens(c.Nation, c.Position, foe.Position))
+                foe = null;
+            var structure = foe is null ? FindHostileSite(c.Nation, c.Position, search) : null;
+            Point? target = foe?.Position ?? structure?.Position;
+            float targetRange = rule.Range + (structure is null ? 0 : Rules.Buildings[structure.Kind].Radius * 0.65f);
+            if (target is Point point && c.Position.DistanceTo(point) <= targetRange && ShotClear(c.Position, point))
+            {
+                c.Path.Clear();
+                c.Waypoint = 0;
+                c.Activity = Activity.Fighting;
+                c.CombatAim = point;
+                if (Time >= c.NextAttack)
+                {
+                    c.NextAttack = Time + rule.AttackSeconds;
+                    Strike?.Invoke(new CombatStrike(c.Id, foe?.Id ?? 0, c.Position, point, c.Nation, kind == UnitKind.Archer, 1.35f));
+                    Sound?.Invoke(kind == UnitKind.Archer ? GameCue.Archer : GameCue.Infantry, c.Position, c.Nation);
+                    float damage = rule.Damage * Policy(c.Nation).Factor(NationEffect.Damage) *
+                        (0.92f + Morale(c) * 0.0012f) * (1 + (StandardNear(c)?.StandardDamage ?? 0));
+                    if (foe is not null) foe.Health -= damage;
+                    if (structure is not null) structure.Health -= damage * 0.72f;
+                }
+                continue;
+            }
+
+            if (target is Point pursue && c.Order == Order.AttackMove)
+            {
+                float separation = c.Position.DistanceTo(pursue);
+                var approach = separation > 0 ? Point.Lerp(pursue, c.Position,
+                    Math.Clamp(targetRange * 0.72f / separation, 0, 1)) : pursue;
+                if (Travel(c, approach))
+                {
+                    c.Activity = Activity.Marching;
+                    continue;
+                }
+            }
+            if (c.Order != Order.Hold && c.Position.DistanceTo(c.OrderPoint) > 0.9f)
+            {
+                if (!c.Moving)
+                    Travel(c, c.OrderPoint);
+                c.Activity = Activity.Marching;
+            }
+            else if (!c.Moving)
+                c.Activity = Activity.Guarding;
+        }
+
+        foreach (var tower in State.Buildings.Values)
+        {
+            if (tower.Kind != BuildingKind.Watchtower || !tower.Complete || tower.Health <= 0 ||
+                Time < tower.NextShot || !OnDuty(tower))
+                continue;
+            var rule = Rules.Buildings[tower.Kind];
+            var target = FindEnemy(tower.Nation, tower.Position, rule.Range, true);
+            if (target is null || !ShotClear(tower.Position, target.Position, 5))
+                continue;
+            target.Health -= rule.Damage * Policy(tower.Nation).Factor(NationEffect.Damage);
+            tower.NextShot = Time + rule.AttackSeconds;
+            Strike?.Invoke(new CombatStrike(0, target.Id, tower.Position, target.Position, tower.Nation, true, 5.8f));
+            Sound?.Invoke(GameCue.Archer, tower.Position, tower.Nation);
+        }
+    }
+
+    private bool OnDuty(Building site)
+    {
+        float radius = Rules.Buildings[site.Kind].Radius + 1;
+        return _people.Around(site.Position, radius).Any(c => c.Workplace == site.Id && c.Health > 0 &&
+            c.Activity == Activity.Working && c.Position.DistanceTo(site.Position) <= radius);
+    }
+
+    private bool ShotClear(Point from, Point to, float elevation = 1.5f)
+    {
+        float start = Terrain.Height(from) + elevation, end = Terrain.Height(to) + 1;
+        for (int i = 1; i < 5; i++)
+        {
+            float t = i * 0.2f;
+            if (Terrain.Height(Point.Lerp(from, to, t)) > start + (end - start) * t)
+                return false;
+        }
+        return true;
+    }
+
+    private Citizen? FindEnemy(int nation, Point p, float range, bool militaryOnly = false) => _people.Around(p, range)
+        .Where(c => c.Nation != nation && c.Health > 0 && (!militaryOnly || c.Unit is not null) && p.DistanceTo(c.Position) <= range)
+        .OrderBy(c => c.Unit is null).ThenBy(c => p.DistanceTo(c.Position)).FirstOrDefault();
+
+    private Building? FindHostileSite(int nation, Point p, float range) => _sites.Around(p, range + 6)
+        .Where(b => b.Nation != nation && b.Health > 0 && p.DistanceTo(b.Position) <= range + Rules.Buildings[b.Kind].Radius * 0.65f)
+        .MinBy(b => p.DistanceTo(b.Position));
+
+    private void RemoveCasualties()
+    {
+        foreach (var c in State.Citizens.Values.Where(c => c.Health <= 0).ToArray())
+        {
+            State.Citizens.Remove(c.Id);
+            Tell(c.Nation, c.Unit is UnitKind unit ? $"{unit} lost in service." : $"{c.Name} died.");
+        }
+        var ruins = State.Buildings.Values.Where(b => b.Health <= 0).ToArray();
+        if (ruins.Length == 0)
+            return;
+        if (ruins.Any(site => site.Complete && AffectsPaving(site))) State.RoadRevision++;
+        foreach (var site in ruins)
+        {
+            State.Buildings.Remove(site.Id);
+            foreach (var training in site.Queue)
+                if (State.Citizens.TryGetValue(training.Citizen, out var recruit))
+                {
+                    recruit.Reserved = false;
+                    Release(recruit);
+                }
+            foreach (var c in State.Citizens.Values)
+            {
+                if (c.Workplace == site.Id) Release(c);
+                if (c.Home == site.Id) c.Home = 0;
+                if (c.Storehouse == site.Id) c.Storehouse = 0;
+            }
+            Tell(site.Nation, site.Complete ? $"{Rules.Buildings[site.Kind].Name} destroyed." : $"{Rules.Buildings[site.Kind].Name} site cleared.");
+        }
+        _sites.Clear();
+        foreach (var site in State.Buildings.Values)
+            _sites.Add(site.Position, site);
+        RefreshAssignments();
+    }
+}

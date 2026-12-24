@@ -1,0 +1,125 @@
+using Godot;
+using Sovereign.Core;
+
+namespace Sovereign.View;
+
+internal sealed class RoadView
+{
+    private readonly Landscape _land;
+    private readonly Simulation _game;
+    private readonly MeshInstance3D _paving = new() { MaterialOverride = Art.VertexPaint(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+    private readonly MeshInstance3D _survey = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+    private readonly Dictionary<int, bool> _rendered = [];
+    private readonly Dictionary<(int Building, int Road), bool> _renderedEntrances = [];
+    private static readonly Color Earth = new("#6e6250");
+    private static readonly Color Gravel = new("#ae9e80");
+    private static readonly Color Kerb = new("#b8ae98");
+    private static readonly Color Plan = new("#dec18a");
+
+    public RoadView(Node3D root, Landscape land, Simulation game)
+    {
+        _land = land;
+        _game = game;
+        root.AddChild(_paving);
+        root.AddChild(_survey);
+    }
+
+    public void Update()
+    {
+        var roads = _game.State.Buildings.Values.Where(site => site.Kind == BuildingKind.Road && site.Health > 0).ToArray();
+        var entrances = roads.Length == 0 ? [] : _game.EntranceLinks().ToArray();
+        if (_rendered.Count == roads.Length && roads.All(road => _rendered.TryGetValue(road.Id, out bool complete) && complete == road.Complete) &&
+            _renderedEntrances.Count == entrances.Length && entrances.All(link =>
+                _renderedEntrances.TryGetValue((link.Building.Id, link.Road.Id), out bool complete) && complete == (link.Building.Complete && link.Road.Complete)))
+            return;
+        _rendered.Clear();
+        _renderedEntrances.Clear();
+        var cleared = new List<Point>();
+        var paved = new SurfaceTool();
+        var planned = new SurfaceTool();
+        paved.Begin(Mesh.PrimitiveType.Triangles);
+        planned.Begin(Mesh.PrimitiveType.Triangles);
+        foreach (var road in roads)
+        {
+            _rendered.Add(road.Id, road.Complete);
+            var neighbors = _game.RoadNeighbors(road).ToArray();
+            if (road.Complete)
+            {
+                cleared.Add(road.Position);
+                Cap(paved, road.Position, 1.03f, 0.23f, Earth);
+                Cap(paved, road.Position, 0.91f, 0.25f, Gravel);
+            }
+            else
+            {
+                var point = road.Position;
+                _land.Ribbon(planned, point - new Point(0.24f, 0), point + new Point(0.24f, 0), 0.12f, 0.37f, Plan);
+                _land.Ribbon(planned, point - new Point(0, 0.24f), point + new Point(0, 0.24f), 0.12f, 0.37f, Plan);
+            }
+            foreach (var next in neighbors.Where(site => site.Id > road.Id))
+            {
+                if (road.Complete && next.Complete)
+                {
+                    PaveLink(paved, road.Position, next.Position);
+                    cleared.Add(Point.Lerp(road.Position, next.Position, 0.5f));
+                }
+                else
+                    Dashes(planned, road.Position, next.Position);
+            }
+        }
+        foreach (var link in entrances)
+        {
+            bool ready = link.Building.Complete && link.Road.Complete;
+            _renderedEntrances.Add((link.Building.Id, link.Road.Id), ready);
+            if (ready)
+            {
+                PaveLink(paved, link.Road.Position, link.Door);
+                for (int i = 1; i <= 4; i++)
+                    cleared.Add(Point.Lerp(link.Road.Position, link.Door, i * 0.25f));
+            }
+            else
+                Dashes(planned, link.Road.Position, link.Door);
+        }
+        _paving.Mesh = paved.Commit();
+        _survey.Mesh = planned.Commit();
+        _land.ClearRoadCover(cleared);
+    }
+
+    private void Cap(SurfaceTool mesh, Point point, float radius, float lift, Color color)
+    {
+        var center = _land.Ground(point, lift);
+        for (int i = 0; i < 16; i++)
+        {
+            Point a = point + Point.Polar(i * MathF.Tau / 16, radius);
+            Point b = point + Point.Polar((i + 1) * MathF.Tau / 16, radius);
+            Art.Triangle(mesh, center, _land.Ground(a, lift), _land.Ground(b, lift), color);
+        }
+    }
+
+    private void PaveLink(SurfaceTool mesh, Point a, Point b)
+    {
+        var direction = b - a;
+        var side = new Point(-direction.Y, direction.X) * (1 / direction.Length);
+        for (int i = 0; i < 4; i++)
+        {
+            var start = Point.Lerp(a, b, i * 0.25f);
+            var end = Point.Lerp(a, b, (i + 1) * 0.25f);
+            _land.Ribbon(mesh, start, end, 2.04f, 0.27f, Earth);
+            _land.Ribbon(mesh, start, end, 1.82f, 0.30f, Gravel.Darkened((i % 2) * 0.035f));
+            for (int edge = -1; edge <= 1; edge += 2)
+            {
+                var lip = side * (edge * 0.9f);
+                _land.Ribbon(mesh, start + lip, Point.Lerp(start, end, 0.88f) + lip, 0.13f, 0.34f,
+                    Kerb.Darkened((i % 3) * 0.045f));
+                var rut = side * (edge * 0.43f);
+                _land.Ribbon(mesh, start + rut, end + rut, 0.16f, 0.325f, Gravel.Darkened(0.13f));
+            }
+        }
+    }
+
+    private void Dashes(SurfaceTool mesh, Point a, Point b)
+    {
+        for (int i = 0; i < 3; i++)
+            _land.Ribbon(mesh, Point.Lerp(a, b, i / 3f + 0.07f), Point.Lerp(a, b, i / 3f + 0.24f),
+                0.15f, 0.35f, Plan);
+    }
+}

@@ -1,0 +1,101 @@
+namespace Sovereign.Core;
+
+public readonly record struct EntranceLink(Building Building, Building Road, Point Door);
+
+internal sealed class RoadNetwork
+{
+    public const float Width = 1.94f;
+    private readonly SpatialIndex<int> _nodes = new(8);
+    private readonly SpatialIndex<(Point A, Point B)> _paving = new(8);
+    private readonly List<Point> _points = [];
+    private readonly List<List<int>> _links = [];
+    public float Speed { get; }
+    public int Count => _points.Count;
+
+    public RoadNetwork(Simulation world)
+    {
+        Speed = Math.Max(1, 1 + world.Rules.Buildings[BuildingKind.Road].SpeedBonus);
+        var roads = world.State.Buildings.Values.Where(site => site is { Kind: BuildingKind.Road, Complete: true, Health: > 0 })
+            .ToDictionary(site => site.Id, site => Add(site.Position));
+        foreach (var (id, node) in roads)
+        {
+            LinkSurface(_points[node], _points[node]);
+            foreach (var neighbor in world.RoadNeighbors(world.State.Buildings[id]))
+                if (neighbor.Id > id && roads.TryGetValue(neighbor.Id, out int next) &&
+                    world.Navigation.Clear(_points[node], _points[next]))
+                    Link(node, next);
+        }
+        if (roads.Count == 0)
+            return;
+        foreach (var entrance in world.EntranceLinks())
+            if (entrance.Building.Complete && roads.TryGetValue(entrance.Road.Id, out int near))
+                Link(near, Add(entrance.Door));
+    }
+
+    public Point Position(int node) => _points[node];
+    public IReadOnlyList<int> Links(int node) => _links[node];
+    public IEnumerable<int> Near(Point point, float radius) => _nodes.Around(point, radius);
+
+    public bool MightImprove(Point from, Point to, float budget)
+    {
+        if (Count == 0 || Speed <= 1 || from.DistanceTo(to) / Speed >= budget - 0.12f)
+            return false;
+        float span = Math.Min(Terrain.Half * 4, budget * Speed);
+        return Near(from, span).Any(node => Position(node).DistanceTo(from) + Position(node).DistanceTo(to) <= span + Width);
+    }
+
+    public float SpeedAt(Point point)
+    {
+        if (Count == 0 || Speed <= 1)
+            return 1;
+        foreach (var (a, b) in _paving.Around(point, 4.3f))
+        {
+            Point line = b - a;
+            Point offset = point - a;
+            float lengthSquared = line.LengthSquared;
+            float t = lengthSquared <= 0.0001f ? 0 : Math.Clamp((offset.X * line.X + offset.Y * line.Y) / lengthSquared, 0, 1);
+            if ((offset - line * t).LengthSquared <= Width * Width * 0.25f)
+                return Speed;
+        }
+        return 1;
+    }
+
+    public float SegmentCost(Point a, Point b)
+    {
+        float distance = a.DistanceTo(b);
+        int samples = Math.Max(1, (int)MathF.Ceiling(distance / 0.75f));
+        float sum = 0;
+        for (int i = 0; i < samples; i++)
+            sum += 1 / SpeedAt(Point.Lerp(a, b, (i + 0.5f) / samples));
+        return distance / samples * sum;
+    }
+
+    public float TripCost(Point from, IEnumerable<Point> route)
+    {
+        float total = 0;
+        foreach (var next in route)
+        {
+            total += SegmentCost(from, next);
+            from = next;
+        }
+        return total;
+    }
+
+    private int Add(Point point)
+    {
+        int index = _points.Count;
+        _points.Add(point);
+        _links.Add([]);
+        _nodes.Add(point, index);
+        return index;
+    }
+
+    private void Link(int left, int right)
+    {
+        _links[left].Add(right);
+        _links[right].Add(left);
+        LinkSurface(_points[left], _points[right]);
+    }
+
+    private void LinkSurface(Point a, Point b) => _paving.Add(Point.Lerp(a, b, 0.5f), (a, b));
+}

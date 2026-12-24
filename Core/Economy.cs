@@ -1,0 +1,241 @@
+namespace Sovereign.Core;
+
+public sealed partial class Simulation
+{
+    private void Civilian(Citizen c, float dt)
+    {
+        if (c.Moving || Time < c.NextAction)
+            return;
+        if (c.WorkOrder == WorkerOrder.Hold)
+        {
+            c.Activity = Activity.Idle;
+            return;
+        }
+        if (c.WorkOrder == WorkerOrder.Build)
+        {
+            if (State.Buildings.TryGetValue(c.Workplace, out var site) && !site.Complete && site.Health > 0)
+                BuildAt(c, site, dt);
+            else
+                Release(c);
+            return;
+        }
+        if (c.Cargo > 0)
+        {
+            Deliver(c);
+            return;
+        }
+        if (c.WorkOrder == WorkerOrder.Gather && c.GatherTarget is GatherSource targeted)
+        {
+            Harvest(c, targeted, c.WorkPoint, dt);
+            return;
+        }
+
+        bool hasHome = State.Buildings.TryGetValue(c.Home, out var home);
+        bool dueHome = Day - c.RestedDay >= 2 && Calendar % 1 >= 0.63f + c.Id % 21 * 0.009f;
+        if (hasHome && (dueHome || c.Activity == Activity.GoingHome))
+        {
+            Point door = Entrance(home!, c.Id);
+            if (c.Position.DistanceTo(door) > 0.8f && Travel(c, door))
+            {
+                c.Activity = Activity.GoingHome;
+                return;
+            }
+            c.Activity = Activity.Resting;
+            c.RestedDay = Day;
+            c.NextAction = Time + Rules.SecondsPerDay * 0.22f;
+            return;
+        }
+
+        if (!State.Buildings.TryGetValue(c.Workplace, out var job) || job.Health <= 0)
+        {
+            c.Activity = Activity.Idle;
+            if (hasHome && c.Position.DistanceTo(Entrance(home!, c.Id)) > 4)
+                Travel(c, Entrance(home!, c.Id));
+            c.NextAction = Time + 1 + c.Id % 7 * 0.11f;
+            return;
+        }
+        if (job.Complete && SourceForBuilding(job) is GatherSource source)
+        {
+            var point = source.Position + Point.Polar(c.Id * 2.399963f, source.Radius * 0.65f);
+            Harvest(c, source, Terrain.Walkable(point) ? point : source.Position, dt);
+            return;
+        }
+
+        if (!job.Complete)
+        {
+            if (CanAutoStaff(job)) BuildAt(c, job, dt);
+            else Release(c);
+            return;
+        }
+        if (!ReachWork(c, job))
+            return;
+        var rule = Rules.Buildings[job.Kind];
+        c.Activity = Activity.Working;
+        if (rule.Product is not Resource resource)
+            return;
+
+        c.Worked += dt;
+        if (c.Worked < 2.6f)
+            return;
+        float productivity = 0.65f + c.Happiness * 0.005f;
+        productivity *= Policy(c.Nation).Factor(resource switch
+        {
+            Resource.Food => NationEffect.Food, Resource.Gold => NationEffect.Trade, _ => NationEffect.Materials
+        });
+        c.CargoKind = resource;
+        c.Cargo = rule.Yield * c.Worked / Rules.SecondsPerDay * productivity;
+        c.Worked = 0;
+        Deliver(c);
+    }
+
+    private bool ReachWork(Citizen worker, Building site)
+    {
+        Point work = Entrance(site, worker.Id);
+        if (worker.Position.DistanceTo(work) <= 0.7f)
+            return true;
+        worker.Activity = Activity.GoingToWork;
+        if (!Travel(worker, work))
+            worker.NextAction = Time + 2;
+        return false;
+    }
+
+    private void BuildAt(Citizen worker, Building site, float dt)
+    {
+        if (!ReachWork(worker, site))
+            return;
+        worker.Activity = Activity.Building;
+        worker.Worked += dt;
+        if (worker.Worked >= 1.8f)
+        {
+            worker.Worked = 0;
+            Sound?.Invoke(GameCue.Hammer, worker.Position, worker.Nation);
+        }
+        var rule = Rules.Buildings[site.Kind];
+        float speed = Policy(worker.Nation).Factor(NationEffect.Construction);
+        site.Progress = Math.Min(1, site.Progress + dt * speed / (rule.Seconds * rule.Builders));
+        if (!site.Complete)
+            return;
+        site.CropStock = Rules.Buildings[site.Kind].Crops;
+        if (AffectsPaving(site)) State.RoadRevision++;
+        _assigned.Remove(site.Id);
+        bool crewContinues = false;
+        foreach (var builder in State.Citizens.Values.Where(c => c.Workplace == site.Id))
+        {
+            if (AdvanceRoadCrew(builder, site))
+                crewContinues = true;
+            else
+                Release(builder);
+        }
+        if (!crewContinues && (!IsRouteSegment(site.Kind) || RoadRoute(site).All(road => road.Complete)))
+            Tell(worker.Nation, site.Kind == BuildingKind.Road ? "Road route completed." : $"{rule.Name} completed.");
+        Sound?.Invoke(GameCue.Construction, site.Position, worker.Nation);
+    }
+
+    private void Deliver(Citizen c)
+    {
+        if (c.CargoKind == Resource.Gold)
+        {
+            State.Nations[c.Nation].Store(Resource.Gold, c.Cargo, float.PositiveInfinity);
+            c.Cargo = 0;
+            return;
+        }
+        if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Health <= 0)
+        {
+            var barrier = TravelBarrier(c.Nation);
+            store = State.Buildings.Values.Where(b => b.Nation == c.Nation && b.Complete && b.Health > 0 &&
+                (Rules.Buildings[b.Kind].Storage > 0 || Rules.Buildings[b.Kind].DropOff == c.CargoKind))
+                .OrderBy(b => b.Position.DistanceTo(c.Position) - (Rules.Buildings[b.Kind].DropOff == c.CargoKind ? 9 : 0))
+                .FirstOrDefault(b => Navigation.Route(c.Position, Entrance(b, c.Id), barrier).Count > 0);
+            c.Storehouse = store?.Id ?? 0;
+        }
+        if (store is null)
+        {
+            c.NextAction = Time + 2;
+            return;
+        }
+        Point door = Entrance(store, c.Id);
+        if (c.Position.DistanceTo(door) > 0.7f)
+        {
+            c.Activity = Activity.Hauling;
+            if (!Travel(c, door))
+            {
+                c.Storehouse = 0;
+                c.NextAction = Time + 2;
+            }
+            return;
+        }
+        float delivered = State.Nations[c.Nation].Store(c.CargoKind, c.Cargo, Storage(c.Nation, c.CargoKind));
+        c.Cargo -= delivered;
+        if (delivered > 0) Sound?.Invoke(GameCue.Delivery, store.Position, c.Nation);
+        c.NextAction = Time + (c.Cargo > 0 ? 1.4f : 0.25f);
+        c.Storehouse = 0;
+        c.Activity = Activity.Hauling;
+    }
+
+    private void NewDay()
+    {
+        State.LastDay = Day;
+        foreach (var nation in State.Nations)
+        {
+            var policy = Policy(nation.Id);
+            var population = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0).ToArray();
+            float congestion = Math.Max(0, population.Length - Beds(nation.Id)) / (float)Math.Max(1, Beds(nation.Id));
+            float availableFood = population.Length == 0 ? 1 : Math.Clamp(nation.Amount(Resource.Food) /
+                (population.Length * Rules.Meal), 0, 1);
+            nation.Spend(Resource.Food, population.Length * Rules.Meal);
+            foreach (var c in population)
+            {
+                if (c.MaturesOn > 0 && !c.Adult)
+                    c.Age = Day >= c.MaturesOn ? 16 : Math.Min(15.9f, c.Age + 16f / Rules.ChildhoodDays);
+                else
+                    c.Age += 1f / 24;
+                if (c.Age >= Rules.RetirementAge && c.Unit is null && !c.Reserved &&
+                    (c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Build))
+                {
+                    Release(c);
+                    c.WorkOrder = WorkerOrder.Automatic;
+                    c.GatherTarget = null;
+                }
+                c.Hunger = Math.Clamp(c.Hunger + 22 - availableFood * 34, 0, 100);
+                float target = 79 + policy.Adjustment(NationEffect.Happiness) - c.Hunger * 0.65f -
+                    (c.Home == 0 ? 21 : 0) - nation.Tax * 42 * policy.Factor(NationEffect.TaxDiscontent);
+                if (congestion > 0)
+                    target -= Math.Min(56, 13 + congestion * 72);
+                if (c.Unit is UnitKind unit)
+                {
+                    c.ServiceDays++;
+                    float upkeep = Rules.Units[unit].Upkeep * policy.Factor(NationEffect.Upkeep);
+                    if (nation.Amount(Resource.Gold) >= upkeep)
+                        nation.Spend(Resource.Gold, upkeep);
+                    else
+                    {
+                        target -= 16;
+                        c.Health -= 3;
+                    }
+                }
+                else if ((c.Workplace != 0 || c.WorkOrder == WorkerOrder.Gather) && !c.Reserved)
+                {
+                    float gross = Math.Min(nation.Amount(Resource.Gold), Rules.DailyWage);
+                    float tax = gross * nation.Tax;
+                    nation.Spend(Resource.Gold, gross);
+                    nation.Store(Resource.Gold, tax, float.PositiveInfinity);
+                    c.Wealth += gross - tax;
+                    target += gross >= Rules.DailyWage * 0.8f ? 9 : -5;
+                }
+                c.Happiness = Math.Clamp(c.Happiness + (target - c.Happiness) * 0.17f, 0, 100);
+                if (c.Hunger > 56)
+                    c.Health -= 5 + (c.Hunger - 56) * 0.24f;
+                else if (c.Age >= 76)
+                    c.Health -= (c.Age - 75) * 0.7f;
+                else
+                    c.Health = Math.Min(c.Unit is UnitKind type ? Rules.Units[type].Health : 100, c.Health + 2);
+            }
+            Array.Copy(nation.ProducedToday, nation.Production, Nation.ResourceCount);
+            Array.Copy(nation.UsedToday, nation.Consumption, Nation.ResourceCount);
+            Array.Clear(nation.ProducedToday);
+            Array.Clear(nation.UsedToday);
+
+            UpdatePopulation(nation, population, availableFood);
+        }
+    }
+}
