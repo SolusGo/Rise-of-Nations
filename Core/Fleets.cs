@@ -1,0 +1,259 @@
+namespace Sovereign.Core;
+
+public enum VesselKind { CoastalScout, CargoShip, TroopTransport, Warship, Escort }
+
+public sealed record VesselRule(string Name, Dictionary<Resource, float> Cost, int Crew, int Seats, float Cargo,
+    float Work, float Speed, float Health, float Range = 0, float Damage = 0);
+
+public sealed class VesselProject
+{
+    public VesselKind Kind { get; set; }
+    public int[] Crew { get; set; } = [];
+    public float Progress { get; set; }
+}
+
+public sealed class Vessel
+{
+    public int Id { get; set; }
+    public int Nation { get; set; }
+    public VesselKind Kind { get; set; }
+    public Point Position { get; set; }
+    public float Health { get; set; }
+    public int HomePort { get; set; }
+    public int[] Crew { get; set; } = [];
+    public int[] Passengers { get; set; } = [];
+    public List<Point> Path { get; set; } = [];
+    public int Waypoint { get; set; }
+    public float[] Hold { get; set; } = new float[Sovereign.Core.Nation.ResourceCount];
+    public bool Moving => Waypoint < Path.Count;
+}
+
+public sealed partial class Simulation
+{
+    private WaterNavigation? _water;
+    public WaterNavigation Water => _water ??= new WaterNavigation(Terrain);
+    public static bool IsPort(BuildingKind kind) => kind is BuildingKind.Dock or BuildingKind.Shipyard;
+
+    public Point? Berth(Point shore)
+    {
+        for (int ring = 1; ring <= 5; ring++)
+        for (int i = 0; i < 16; i++)
+        {
+            Point p = shore + Point.Polar(i * MathF.Tau / 16, 4 + ring * 2);
+            if (Water.Open(p) && Water.Open(p + Point.Polar(i * MathF.Tau / 16, 3))) return p;
+        }
+        return null;
+    }
+
+    public string? LayKeel(int nation, int port, VesselKind kind)
+    {
+        if (!State.Buildings.TryGetValue(port, out var site) || site.Nation != nation || !site.Complete || site.Health <= 0 ||
+            !IsPort(site.Kind) || Berth(site.Position) is null || !Rules.Vessels.TryGetValue(kind, out var hull))
+            return "Select an operating coastal port";
+        if (site.Kind == BuildingKind.Dock && kind is not (VesselKind.CoastalScout or VesselKind.CargoShip))
+            return "This vessel needs a Shipyard";
+        if (site.VesselWork is not null) return "The slipway is occupied";
+        if (Workers(site.Id) == 0) return "The port needs workers";
+        if (!CanPayNearby(nation, hull.Cost, BuildingEntrance(site))) return "The port needs materials and funding";
+        var crew = State.Citizens.Values.Where(p => CanOrder(p, nation) && p.Id != State.Nations[nation].Leader?.Citizen &&
+                p.Workplace != port && p.Cargo <= .001f && p.WorkOrder == WorkerOrder.Automatic)
+            .OrderBy(p => p.Workplace != 0).ThenBy(p => p.Position.DistanceTo(site.Position)).ThenBy(p => p.Id).Take(hull.Crew).ToArray();
+        if (crew.Length != hull.Crew) return "Too few eligible citizens to crew the vessel";
+        var routes = crew.Select(p => TravelRoute(p.Position, Entrance(site, p.Id), nation)).ToArray();
+        if (routes.Any(path => path.Count == 0)) return "The crew cannot reach this berth";
+        foreach (var (resource, amount) in hull.Cost) SpendNear(nation, resource, amount, BuildingEntrance(site));
+        for (int i = 0; i < crew.Length; i++)
+        {
+            var person = crew[i];
+            Release(person);
+            person.Reserved = true;
+            person.Activity = Activity.Training;
+            FollowRoute(person, Entrance(site, person.Id), routes[i]);
+        }
+        site.VesselWork = new VesselProject { Kind = kind, Crew = crew.Select(p => p.Id).ToArray() };
+        return null;
+    }
+
+    public bool Sail(int nation, int id, Point target)
+    {
+        if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 ||
+            !ship.Crew.Any(id => State.Citizens.TryGetValue(id, out var sailor) && sailor.Health > 0)) return false;
+        var path = Water.Route(ship.Position, target);
+        if (path.Count == 0) return false;
+        ship.Path = path;
+        ship.Waypoint = 0;
+        return true;
+    }
+
+    private Building? Docked(Vessel vessel, int port) =>
+        State.Buildings.TryGetValue(port, out var landing) && landing.Nation == vessel.Nation && IsPort(landing.Kind) &&
+        landing.Complete && landing.Health > 0 && !vessel.Moving && Berth(landing.Position) is Point water &&
+        vessel.Position.DistanceTo(water) <= 3.8f ? landing : null;
+
+    public int Embark(int nation, int id, int port, IEnumerable<int> passengers)
+    {
+        if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || Docked(ship, port) is not Building landing)
+            return 0;
+        int remaining = Rules.Vessels[ship.Kind].Seats - ship.Passengers.Length;
+        var boarded = new List<int>();
+        foreach (int passenger in passengers.Distinct())
+        {
+            if (boarded.Count >= remaining) break;
+            if (!State.Citizens.TryGetValue(passenger, out var person) || person.Nation != nation || person.Health <= 0 ||
+                person.Reserved || person.Embarked != 0 || person.Cargo > .001f ||
+                person.Position.DistanceTo(BuildingEntrance(landing)) > 7) continue;
+            Release(person);
+            person.Embarked = ship.Id;
+            person.Activity = Activity.Resting;
+            boarded.Add(person.Id);
+        }
+        ship.Passengers = [..ship.Passengers, ..boarded];
+        return boarded.Count;
+    }
+
+    public int Disembark(int nation, int id, int port)
+    {
+        if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || Docked(ship, port) is not Building landing)
+            return 0;
+        var stayed = new List<int>();
+        int count = 0;
+        foreach (int passenger in ship.Passengers)
+        {
+            if (!State.Citizens.TryGetValue(passenger, out var person) || person.Health <= 0) continue;
+            Point ground = Entrance(landing, passenger);
+            if (!Terrain.Walkable(ground) || BlocksMovement(nation, ground))
+            {
+                stayed.Add(passenger);
+                continue;
+            }
+            person.Embarked = 0;
+            person.Position = ground;
+            person.Activity = Activity.Idle;
+            count++;
+        }
+        ship.Passengers = stayed.ToArray();
+        return count;
+    }
+
+    public float TransferShipCargo(int nation, int id, int port, Resource material, float amount, bool load)
+    {
+        if (material == Resource.Gold || !Enum.IsDefined(material) || !float.IsFinite(amount) || amount <= 0 ||
+            !State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || Docked(ship, port) is not Building landing)
+            return 0;
+        var faction = State.Nations[nation];
+        int index = (int)material;
+        if (load)
+        {
+            float available = HasLocalInventories ? Math.Max(0, LocalStock(landing, material) - ReservedAt(landing.Id, material)) : faction.Amount(material);
+            float moved = Math.Clamp(amount, 0, Math.Max(0, Math.Min(available, Rules.Vessels[ship.Kind].Cargo - ship.Hold.Sum())));
+            if (HasLocalInventories && moved > 0) landing.Inventory![index] -= moved;
+            faction.Stock[index] -= moved;
+            ship.Hold[index] += moved;
+            return moved;
+        }
+        float room = HasLocalInventories ? DepotCapacity(landing, material) - LocalStock(landing, material) :
+            Storage(nation, material) - faction.Amount(material);
+        float unloaded = Math.Clamp(amount, 0, Math.Max(0, Math.Min(room, ship.Hold[index])));
+        if (HasLocalInventories && unloaded > 0)
+        {
+            landing.Inventory ??= new float[Nation.ResourceCount];
+            landing.Inventory[index] += unloaded;
+        }
+        faction.Stock[index] += unloaded;
+        ship.Hold[index] -= unloaded;
+        return unloaded;
+    }
+
+    private void AdvanceShipyards()
+    {
+        foreach (var port in State.Buildings.Values.Where(b => b.VesselWork is not null && b.Health > 0))
+        {
+            var job = port.VesselWork!;
+            var crew = job.Crew.Where(State.Citizens.ContainsKey).Select(id => State.Citizens[id]).Where(p => p.Health > 0).ToArray();
+            if (crew.Length != job.Crew.Length)
+            {
+                ReleaseShipProject(port);
+                continue;
+            }
+            if (!OnDuty(port)) continue;
+            bool ready = true;
+            foreach (var member in crew)
+                if (member.Moving || member.Position.DistanceTo(Entrance(port, member.Id)) > .84f)
+                {
+                    if (!member.Moving) Travel(member, Entrance(port, member.Id));
+                    ready = false;
+                }
+            if (!ready) continue;
+            job.Progress++;
+            var hull = Rules.Vessels[job.Kind];
+            if (job.Progress < hull.Work || Berth(port.Position) is not Point berth) continue;
+            var ship = new Vessel { Id = State.NextId++, Nation = port.Nation, Position = berth, Kind = job.Kind,
+                Health = hull.Health, Crew = job.Crew, HomePort = port.Id };
+            State.Vessels.Add(ship.Id, ship);
+            foreach (var member in crew)
+            {
+                member.Reserved = false;
+                member.Embarked = ship.Id;
+                member.Activity = Activity.Resting;
+            }
+            port.VesselWork = null;
+            Record(HistoricalEventKind.Voyage, port.Nation, ship.Id, hull.Name, berth, "Vessel launched", port.Id);
+            Tell(port.Nation, $"{hull.Name} ready to sail.");
+        }
+    }
+
+    private void ReleaseShipProject(Building port)
+    {
+        if (port.VesselWork is not VesselProject project) return;
+        foreach (int id in project.Crew)
+            if (State.Citizens.TryGetValue(id, out var person))
+            {
+                person.Reserved = false;
+                Release(person);
+            }
+        port.VesselWork = null;
+    }
+
+    private void AdvanceVessels(bool combat)
+    {
+        foreach (var vessel in State.Vessels.Values)
+        {
+            if (vessel.Health <= 0) continue;
+            var rule = Rules.Vessels[vessel.Kind];
+            float budget = Step * rule.Speed;
+            while (budget > .0001f && vessel.Moving)
+            {
+                Point next = vessel.Path[vessel.Waypoint];
+                float distance = vessel.Position.DistanceTo(next);
+                if (distance <= budget)
+                {
+                    vessel.Position = next;
+                    vessel.Waypoint++;
+                    budget -= distance;
+                }
+                else
+                {
+                    vessel.Position = Point.Lerp(vessel.Position, next, budget / distance);
+                    break;
+                }
+            }
+            if (!combat || rule.Damage <= 0) continue;
+            var enemy = State.Vessels.Values.FirstOrDefault(other => MayFight(vessel.Nation, other.Nation) && other.Health > 0 &&
+                vessel.Position.DistanceTo(other.Position) <= rule.Range && Water.Clear(vessel.Position, other.Position));
+            if (enemy is not null) enemy.Health -= rule.Damage;
+        }
+        if (!combat) return;
+        foreach (var vessel in State.Vessels.Values.Where(ship => ship.Health <= 0).ToArray())
+        {
+            foreach (int passenger in vessel.Crew.Concat(vessel.Passengers))
+                if (State.Citizens.TryGetValue(passenger, out var person))
+                {
+                    person.Health = 0;
+                    person.Position = vessel.Position;
+                    person.DeathCause = "Lost at sea";
+                }
+            Record(HistoricalEventKind.Voyage, vessel.Nation, vessel.Id, Rules.Vessels[vessel.Kind].Name, vessel.Position, "Vessel lost");
+            State.Vessels.Remove(vessel.Id);
+        }
+    }
+}

@@ -6,6 +6,11 @@ public sealed partial class Simulation
     {
         if (c.Moving || Time < c.NextAction)
             return;
+        if (c.Migration is not null)
+        {
+            ContinueRelocation(c);
+            return;
+        }
         if (c.WorkOrder == WorkerOrder.Hold)
         {
             c.Activity = Activity.Idle;
@@ -17,6 +22,17 @@ public sealed partial class Simulation
                 BuildAt(c, site, dt);
             else
                 Release(c);
+            return;
+        }
+        if (c.WorkOrder == WorkerOrder.Freight && c.Freight is FreightOrder freight)
+        {
+            CarryFreight(c, freight);
+            return;
+        }
+        if (c.Supply is not null && State.Buildings.TryGetValue(c.Workplace, out var supplied) &&
+            NeedsConstruction(supplied) && supplied.Health > 0 && CanAutoStaff(supplied))
+        {
+            BuildAt(c, supplied, dt);
             return;
         }
         if (c.Cargo > 0)
@@ -82,9 +98,10 @@ public sealed partial class Simulation
         {
             Resource.Food => NationEffect.Food, Resource.Gold => NationEffect.Trade, _ => NationEffect.Materials
         });
-        if (resource == Resource.Gold) productivity *= LocalFactor(job, NationEffect.Trade);
+        if (resource == Resource.Gold) productivity *= LocalFactor(job, NationEffect.Trade) * ResearchFactor(c.Nation, NationEffect.Trade);
         c.CargoKind = resource;
         c.Cargo = rule.Yield * c.Worked / Rules.SecondsPerDay * productivity;
+        c.CargoAlreadyCounted = false;
         c.Worked = 0;
         Deliver(c);
     }
@@ -102,6 +119,8 @@ public sealed partial class Simulation
 
     private void BuildAt(Citizen worker, Building site, float dt)
     {
+        if (!BringSupplies(worker, site))
+            return;
         if (!ReachWork(worker, site))
             return;
         worker.Activity = Activity.Building;
@@ -113,12 +132,16 @@ public sealed partial class Simulation
         }
         var rule = Rules.Buildings[site.Kind];
         float speed = Policy(worker.Nation).Factor(NationEffect.Construction) * LocalFactor(site, NationEffect.Construction);
+        if (PolicyActive(worker.Nation, CivicPolicy.PublicWorks)) speed *= 1.16f;
+        speed *= ResearchFactor(worker.Nation, NationEffect.Construction);
         if (site.Improvement is BuildingImprovement improvement)
         {
             WorkOnImprovement(worker, site, improvement, dt * speed / rule.Builders);
             return;
         }
+        float previous = site.Progress;
         site.Progress = Math.Min(1, site.Progress + dt * speed / (rule.Seconds * rule.Builders));
+        TrackConstructionUse(site, site.Progress - previous);
         if (!site.Complete)
             return;
         site.CropStock = Rules.Buildings[site.Kind].Crops;
@@ -150,11 +173,13 @@ public sealed partial class Simulation
         }
         if (c.RouteRoadRevision == State.RoadRevision && Tick < c.RetryRouteAt)
             return;
-        if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Health <= 0)
+        if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Health <= 0 ||
+            HasLocalInventories && LocalStock(store, c.CargoKind) >= DepotCapacity(store, c.CargoKind))
         {
             var barrier = TravelBarrier(c.Nation);
             store = State.Buildings.Values.Where(b => b.Nation == c.Nation && b.Complete && b.Health > 0 &&
-                (Rules.Buildings[b.Kind].Storage > 0 || Rules.Buildings[b.Kind].DropOff == c.CargoKind))
+                (HasLocalInventories ? DepotCapacity(b, c.CargoKind) > LocalStock(b, c.CargoKind) :
+                    Rules.Buildings[b.Kind].Storage > 0 || Rules.Buildings[b.Kind].DropOff == c.CargoKind))
                 .OrderBy(b => b.Position.DistanceTo(c.Position) - (Rules.Buildings[b.Kind].DropOff == c.CargoKind ? 9 : 0))
                 .FirstOrDefault(b => Navigation.Route(c.Position, Entrance(b, c.Id), barrier).Count > 0);
             c.Storehouse = store?.Id ?? 0;
@@ -175,8 +200,13 @@ public sealed partial class Simulation
             }
             return;
         }
-        float delivered = State.Nations[c.Nation].Store(c.CargoKind, c.Cargo, Storage(c.Nation, c.CargoKind));
+        float delivered = AcceptDelivery(c, store);
         c.Cargo -= delivered;
+        if (c.Cargo <= .001f)
+        {
+            c.Cargo = 0;
+            c.CargoAlreadyCounted = false;
+        }
         if (delivered > 0) Sound?.Invoke(GameCue.Delivery, store.Position, c.Nation);
         c.NextAction = Time + (c.Cargo > 0 ? 1.4f : 0.25f);
         c.Storehouse = 0;
@@ -191,10 +221,25 @@ public sealed partial class Simulation
             var policy = Policy(nation.Id);
             MaintainStructures(nation);
             var population = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0).ToArray();
+            bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);
+            float sizeOfMeal = Rules.Meal * (rationed ? .86f : 1);
             float congestion = Math.Max(0, population.Length - Beds(nation.Id)) / (float)Math.Max(1, Beds(nation.Id));
             float availableFood = population.Length == 0 ? 1 : Math.Clamp(nation.Amount(Resource.Food) /
-                (population.Length * Rules.Meal), 0, 1);
-            nation.Spend(Resource.Food, population.Length * Rules.Meal);
+                (population.Length * sizeOfMeal), 0, 1);
+            Dictionary<int, float>? localMeals = null;
+            if (HasLocalInventories)
+            {
+                localMeals = new Dictionary<int, float>();
+                foreach (var local in population.GroupBy(c => c.Home))
+                {
+                    Point source = State.Buildings.TryGetValue(local.Key, out var residence) ? BuildingEntrance(residence) :
+                        AccessiblePoint(nation.Id, nation.Capital, 6, nation.Capital + new Point(0, 5));
+                    float meals = local.Count() * sizeOfMeal;
+                    localMeals[local.Key] = SpendNear(nation.Id, Resource.Food, meals, source) / meals;
+                }
+                availableFood = population.Length == 0 ? 1 : population.Average(c => localMeals[c.Home]);
+            }
+            else nation.Spend(Resource.Food, population.Length * sizeOfMeal);
             foreach (var c in population)
             {
                 bool wasAdult = c.Adult;
@@ -211,14 +256,15 @@ public sealed partial class Simulation
                     c.WorkOrder = WorkerOrder.Automatic;
                     c.GatherTarget = null;
                 }
-                c.Hunger = Math.Clamp(c.Hunger + 22 - availableFood * 34, 0, 100);
+                c.Hunger = Math.Clamp(c.Hunger + 22 - (localMeals?.GetValueOrDefault(c.Home) ?? availableFood) * (rationed ? 29 : 34), 0, 100);
                 float target = 79 + policy.Adjustment(NationEffect.Happiness) - c.Hunger * 0.65f -
-                    (c.Home == 0 ? 21 : 0) - nation.Tax * 42 * policy.Factor(NationEffect.TaxDiscontent);
+                    (c.Home == 0 ? 21 : 0) - nation.Tax * 42 * policy.Factor(NationEffect.TaxDiscontent) - (rationed ? 6 : 0);
                 if (congestion > 0)
                     target -= Math.Min(56, 13 + congestion * 72);
                 if (c.Unit is UnitKind unit)
                 {
                     c.ServiceDays++;
+                    AddExperience(c, .38f);
                     float upkeep = Rules.Units[unit].Upkeep * policy.Factor(NationEffect.Upkeep);
                     if (nation.Amount(Resource.Gold) >= upkeep)
                         nation.Spend(Resource.Gold, upkeep);

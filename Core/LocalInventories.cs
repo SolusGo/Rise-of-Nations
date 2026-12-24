@@ -1,0 +1,277 @@
+namespace Sovereign.Core;
+
+public sealed class SupplyAssignment
+{
+    public int Site { get; set; }
+    public int Source { get; set; }
+    public Resource Material { get; set; }
+    public float Quantity { get; set; }
+    public bool Collected { get; set; }
+}
+
+public sealed partial class Simulation
+{
+    public bool HasLocalInventories => State.World.LocalStores;
+    private const float LocalReach = 37;
+
+    public float DepotCapacity(Building store, Resource material)
+    {
+        if (material == Resource.Gold || !store.Complete || store.Health <= 0) return 0;
+        var rule = Rules.Buildings[store.Kind];
+        float dedicated = material == Resource.Food ? rule.FoodStorage : 0;
+        if (rule.DropOff == material && dedicated == 0) dedicated = 120;
+        return (rule.Storage + dedicated + (LevelOf(store)?.Storage ?? 0)) * Policy(store.Nation).Factor(NationEffect.Storage) *
+            ResearchFactor(store.Nation, NationEffect.Storage);
+    }
+
+    public float LocalStock(Building store, Resource material) =>
+        store.Inventory?.ElementAtOrDefault((int)material) ?? 0;
+
+    public float ConstructionMaterials(Building site, Resource material) => site.SiteMaterials?.ElementAtOrDefault((int)material) ?? 0;
+
+    private void SeedInventories(bool existingConstruction = false)
+    {
+        foreach (var faction in State.Nations)
+        {
+            var stores = State.Buildings.Values.Where(b => b.Nation == faction.Id && b.Complete && b.Health > 0)
+                .OrderBy(b => b.Position.DistanceTo(faction.Capital)).ThenBy(b => b.Id).ToArray();
+            foreach (var material in Enum.GetValues<Resource>().Where(r => r != Resource.Gold))
+            {
+                int index = (int)material;
+                float left = faction.Amount(material);
+                foreach (var store in stores)
+                {
+                    float moved = Math.Min(left, DepotCapacity(store, material));
+                    if (moved <= 0) continue;
+                    store.Inventory ??= new float[Nation.ResourceCount];
+                    store.Inventory[index] += moved;
+                    left -= moved;
+                }
+                faction.LegacyReserve[index] = left;
+            }
+        }
+        if (existingConstruction)
+            foreach (var site in State.Buildings.Values.Where(b => !b.Complete))
+            {
+                site.SiteMaterials = new float[Nation.ResourceCount];
+                foreach (var (material, funded) in Rules.Buildings[site.Kind].Cost)
+                    if (material != Resource.Gold) site.SiteMaterials[(int)material] = funded * (1 - site.Progress);
+            }
+    }
+
+    private float AcceptDelivery(Citizen hauler, Building store)
+    {
+        var faction = State.Nations[hauler.Nation];
+        var material = hauler.CargoKind;
+        if (!HasLocalInventories) return faction.Store(material, hauler.Cargo, Storage(hauler.Nation, material));
+        float received = Math.Min(hauler.Cargo, Math.Max(0, DepotCapacity(store, material) - LocalStock(store, material)));
+        if (received <= 0) return 0;
+        store.Inventory ??= new float[Nation.ResourceCount];
+        store.Inventory[(int)material] += received;
+        faction.Stock[(int)material] += received;
+        if (!hauler.CargoAlreadyCounted) faction.ProducedToday[(int)material] += received;
+        return received;
+    }
+
+    private IEnumerable<Building> StoresNear(int nation, Resource material, Point from, float range)
+    {
+        var stores = State.Buildings.Values.Where(b => b.Nation == nation && LocalStock(b, material) > .001f &&
+                DepotCapacity(b, material) > 0)
+            .Select(b => (Store: b, Entry: BuildingEntrance(b))).Where(b => b.Entry.DistanceTo(from) <= range)
+            .OrderBy(b => b.Entry.DistanceTo(from)).ThenBy(b => b.Store.Id);
+        foreach (var candidate in stores)
+        {
+            var path = TravelRoute(from, candidate.Entry, nation);
+            if (path.Count > 0 && TravelCost(from, path) <= range) yield return candidate.Store;
+        }
+    }
+
+    private float ReservedAt(int store, Resource material, int except = 0) =>
+        State.Citizens.Values.Where(c => c.Id != except && c.Health > 0 &&
+            c.Supply is { Collected: false } trip && trip.Source == store && trip.Material == material)
+            .Sum(c => c.Supply!.Quantity);
+
+    private float SpendNear(int nation, Resource material, float amount, Point from)
+    {
+        var faction = State.Nations[nation];
+        if (!HasLocalInventories || material == Resource.Gold)
+        {
+            float paid = Math.Min(amount, faction.Amount(material));
+            faction.Spend(material, amount);
+            return paid;
+        }
+        float left = amount;
+        foreach (var depot in StoresNear(nation, material, from, LocalReach))
+        {
+            float taken = Math.Min(left, Math.Max(0, LocalStock(depot, material) - ReservedAt(depot.Id, material)));
+            if (taken <= 0) continue;
+            depot.Inventory![(int)material] -= taken;
+            faction.Spend(material, taken);
+            left -= taken;
+            if (left <= .001f) break;
+        }
+        if (from.DistanceTo(faction.Capital) <= LocalReach)
+        {
+            float reserved = Math.Min(left, faction.LegacyReserve[(int)material]);
+            faction.LegacyReserve[(int)material] -= reserved;
+            faction.Spend(material, reserved);
+            left -= reserved;
+        }
+        return amount - left;
+    }
+
+    private bool CanPayNearby(int nation, Dictionary<Resource, float> cost, Point here)
+    {
+        if (!HasLocalInventories) return State.Nations[nation].CanAfford(cost);
+        var faction = State.Nations[nation];
+        return cost.All(item => item.Key == Resource.Gold ? faction.Amount(item.Key) >= item.Value :
+            StoresNear(nation, item.Key, here, LocalReach).Sum(store =>
+                Math.Max(0, LocalStock(store, item.Key) - ReservedAt(store.Id, item.Key))) +
+            (faction.Capital.DistanceTo(here) <= LocalReach ? faction.LegacyReserve[(int)item.Key] : 0) >= item.Value - .001f);
+    }
+
+    private void RestoreMaterials(int nation, Resource material, float amount, Point position)
+    {
+        if (amount <= 0) return;
+        if (!HasLocalInventories || material == Resource.Gold)
+        {
+            State.Nations[nation].Refund(material, amount, Storage(nation, material));
+            return;
+        }
+        var faction = State.Nations[nation];
+        foreach (var store in State.Buildings.Values.Where(b => b.Nation == nation && DepotCapacity(b, material) >
+            LocalStock(b, material)).OrderBy(b => b.Position.DistanceTo(position)).ThenBy(b => b.Id))
+        {
+            float transfer = Math.Min(amount, DepotCapacity(store, material) - LocalStock(store, material));
+            store.Inventory ??= new float[Nation.ResourceCount];
+            store.Inventory[(int)material] += transfer;
+            faction.Stock[(int)material] += transfer;
+            amount -= transfer;
+            if (amount <= .001f) return;
+        }
+        faction.LegacyReserve[(int)material] += amount;
+        faction.Stock[(int)material] += amount;
+    }
+
+    private void LoseInventory(Building store)
+    {
+        if (!HasLocalInventories || store.Inventory is null) return;
+        var stock = State.Nations[store.Nation].Stock;
+        for (int i = 0; i < stock.Length; i++) stock[i] = Math.Max(0, stock[i] - store.Inventory[i]);
+    }
+
+    private void TrackConstructionUse(Building site, float progress)
+    {
+        if (!HasLocalInventories || site.SiteMaterials is null) return;
+        foreach (var (material, amount) in Rules.Buildings[site.Kind].Cost)
+        {
+            if (material == Resource.Gold) continue;
+            int index = (int)material;
+            float used = Math.Min(site.SiteMaterials[index], amount * progress);
+            site.SiteMaterials[index] -= used;
+            State.Nations[site.Nation].UsedToday[index] += used;
+        }
+    }
+
+    private bool BringSupplies(Citizen builder, Building site)
+    {
+        var cost = Rules.Buildings[site.Kind].Cost;
+        if (!HasLocalInventories || site.Improvement is not null || site.Progress > 0 ||
+            cost.All(item => item.Key == Resource.Gold || ConstructionMaterials(site, item.Key) >= item.Value - .001f))
+            return true;
+        if (builder.Supply is null)
+        {
+            if (builder.Cargo > .001f)
+            {
+                Deliver(builder);
+                return false;
+            }
+            foreach (var (material, required) in cost)
+            {
+                if (material == Resource.Gold) continue;
+                float incoming = State.Citizens.Values.Where(p => p.Health > 0 &&
+                        p.Supply is { } trip && trip.Site == site.Id && trip.Material == material)
+                    .Sum(p => p.Supply!.Collected ? p.Cargo : p.Supply.Quantity);
+                float missing = required - ConstructionMaterials(site, material) - incoming;
+                if (missing <= .001f) continue;
+                foreach (var store in StoresNear(builder.Nation, material, builder.Position, float.PositiveInfinity))
+                {
+                    float quantity = Math.Min(8, Math.Min(missing, LocalStock(store, material) - ReservedAt(store.Id, material)));
+                    if (quantity <= .001f) continue;
+                    builder.Supply = new SupplyAssignment { Site = site.Id, Source = store.Id, Material = material, Quantity = quantity };
+                    break;
+                }
+                var faction = State.Nations[builder.Nation];
+                int reserve = -1 - builder.Nation;
+                float available = faction.LegacyReserve[(int)material] - ReservedAt(reserve, material);
+                if (builder.Supply is null && available > .001f)
+                    builder.Supply = new SupplyAssignment { Site = site.Id, Source = reserve, Material = material,
+                        Quantity = Math.Min(8, Math.Min(missing, available)) };
+                if (builder.Supply is not null) break;
+            }
+        }
+        if (builder.Supply is not SupplyAssignment supply)
+        {
+            builder.NextAction = Time + 2;
+            return false;
+        }
+        if (supply.Collected)
+        {
+            if (!ReachWork(builder, site)) return false;
+            site.SiteMaterials ??= new float[Nation.ResourceCount];
+            float missing = cost[supply.Material] - ConstructionMaterials(site, supply.Material);
+            float delivered = Math.Clamp(builder.Cargo, 0, Math.Max(0, missing));
+            site.SiteMaterials[(int)supply.Material] += delivered;
+            builder.Cargo -= delivered;
+            builder.Supply = null;
+            Sound?.Invoke(GameCue.Delivery, site.Position, builder.Nation);
+            return false;
+        }
+        var owner = State.Nations[builder.Nation];
+        float[] stock;
+        Point entrance;
+        if (supply.Source == -1 - builder.Nation)
+        {
+            stock = owner.LegacyReserve;
+            entrance = AccessiblePoint(builder.Nation, owner.Capital, 6, site.Position);
+        }
+        else if (State.Buildings.TryGetValue(supply.Source, out var depot) && depot.Nation == builder.Nation &&
+            depot.Health > 0 && depot.Inventory is not null)
+        {
+            stock = depot.Inventory;
+            entrance = Entrance(depot, builder.Id);
+        }
+        else
+        {
+            builder.Supply = null;
+            return false;
+        }
+        if (!ReachSupply(builder, entrance))
+        {
+            if (!builder.Moving) builder.Supply = null;
+            return false;
+        }
+        float picked = Math.Min(supply.Quantity, stock[(int)supply.Material]);
+        if (picked <= .001f)
+        {
+            builder.Supply = null;
+            return false;
+        }
+        stock[(int)supply.Material] -= picked;
+        owner.Stock[(int)supply.Material] -= picked;
+        supply.Collected = true;
+        builder.Cargo = picked;
+        builder.CargoKind = supply.Material;
+        builder.CargoAlreadyCounted = true;
+        builder.Activity = Activity.Hauling;
+        return false;
+    }
+
+    private bool ReachSupply(Citizen carrier, Point work)
+    {
+        if (carrier.Position.DistanceTo(work) <= .75f) return true;
+        carrier.Activity = Activity.Hauling;
+        if (!Travel(carrier, work)) carrier.NextAction = Time + 2;
+        return false;
+    }
+}

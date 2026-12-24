@@ -9,6 +9,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     private readonly MeshInstance3D _outlines = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly MeshInstance3D _political = new() { MaterialOverride = Art.VertexPaint(true, true), Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private int _revision = -1;
+    private int _knownBorders = -1;
     private readonly List<GroundCover> _groundCover = [];
     private DirectionalLight3D _sun = null!;
     private Godot.Environment _sky = null!;
@@ -332,9 +333,10 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     public void ShowBorders(bool political)
     {
         _political.Visible = political;
-        if (_revision == game.Borders.Revision)
+        if (_revision == game.Borders.Revision && _knownBorders == game.SightRevision)
             return;
         _revision = game.Borders.Revision;
+        _knownBorders = game.SightRevision;
         const int cells = 152;
         var fill = new SurfaceTool();
         var outline = new SurfaceTool();
@@ -346,7 +348,10 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
             var field = new float[cells + 1, cells + 1];
             for (int y = 0; y <= cells; y++)
             for (int x = 0; x <= cells; x++)
-                field[x, y] = game.Borders.Signed(nation, new Point(x * step - Terrain.Half, y * step - Terrain.Half));
+            {
+                var point = new Point(x * step - Terrain.Half, y * step - Terrain.Half);
+                field[x, y] = game.VisibilityAt(0, point) == Sight.Visible ? game.Borders.Signed(nation, point) : -1;
+            }
             Color edge = visuals.Color(nation).Lightened(0.15f);
             Color wash = new(edge, 0.25f);
             for (int y = 0; y < cells; y++)

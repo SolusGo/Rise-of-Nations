@@ -1,0 +1,108 @@
+using Godot;
+using Sovereign.Core;
+
+namespace Sovereign.View;
+
+public sealed partial class Game
+{
+    private void ShowEmbassy(int nation, string? result = null)
+    {
+        if (!Sim.HasDiplomacy || !Sim.KnowsNation(0, nation) || nation == 0) return;
+        var other = Sim.State.Nations[nation];
+        var body = CampaignPanel($"{other.Name} embassy", 440, 271);
+        var header = Ui.Row(body, 8);
+        NationFlags.Add(header, new Vector2(44, 29), _view.Nations.Flag(nation));
+        var attitude = Sim.Attitude(nation, 0);
+        Ui.Text(header, $"{(Sim.MayFight(0, nation) ? "At war" : "At peace")} · Trust {attitude.Trust:+0;-0;0} · Grievance {attitude.Grievance:0}", 15);
+        if (result is not null) Ui.Text(body, result, 14, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        body.AddChild(scroll);
+        var records = Ui.Column(scroll, 8);
+        records.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        foreach (var offer in Sim.State.DiplomaticOffers.Values.Where(o => o.Status == OfferState.Pending &&
+                     (o.Proposer == 0 && o.Receiver == nation || o.Receiver == 0 && o.Proposer == nation)))
+        {
+            var line = Ui.Row(records, 6);
+            Ui.Text(line, $"{Simulation.TreatyName(offer.Kind)} · {(offer.Receiver == 0 ? "Received" : "Sent")} · Reply before {new CampaignDate(offer.UntilDay)}", 14)
+                .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            if (offer.Receiver == 0)
+            {
+                MenuButton(line, "Accept", () => ShowEmbassy(nation, Sim.AnswerTreaty(0, offer.Id, true) ?? "Agreement signed."), true);
+                MenuButton(line, "Decline", () => ShowEmbassy(nation, Sim.AnswerTreaty(0, offer.Id, false) ?? "Offer declined."));
+            }
+            else MenuButton(line, "Withdraw", () => ShowEmbassy(nation, Sim.WithdrawOffer(0, offer.Id) ? "Offer withdrawn." : "Offer unavailable."));
+        }
+        foreach (var agreement in Sim.Agreements(0, nation).Where(t => t.Ended is null))
+        {
+            var line = Ui.Row(records, 4);
+            string payment = agreement.Kind == TreatyKind.Tribute
+                ? $" · {agreement.Tribute:0.#} gold/day · {agreement.Arrears:0.#} overdue" : "";
+            Ui.Text(line, $"{Simulation.TreatyName(agreement.Kind)} · Until {new CampaignDate(agreement.Expires)}{payment}", 14)
+                .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            MenuButton(line, "Revoke", () => ShowEmbassy(nation, Sim.RevokeTreaty(0, agreement.Id) ? "Agreement revoked." : "Agreement unavailable."));
+        }
+        foreach (var occurrence in Sim.State.History.Where(e => e.Kind == HistoricalEventKind.Diplomacy &&
+                     (e.Nation == nation && e.Related == 0 || e.Nation == 0 && e.Related == nation)).Reverse().Take(16))
+            Ui.Text(records, $"{new CampaignDate(occurrence.Day)}  ·  {occurrence.Cause}", 13, Ui.Muted)
+                .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+
+        var actions = Ui.Row(body, 6);
+        if (Sim.MayFight(0, nation))
+            MenuButton(actions, "Offer peace", () => ShowOfferTerms(nation, TreatyKind.WhitePeace), true);
+        else
+        {
+            MenuButton(actions, "Offer agreement", () => ShowOfferTerms(nation), true);
+            MenuButton(actions, "Send 10 gold as aid", () => ShowEmbassy(nation,
+                Sim.SendAid(0, nation, 10) ? "Aid sent from your treasury." : "Unable to send aid."));
+            MenuButton(actions, "Declare war", () => ConfirmWar(nation));
+        }
+        MenuButton(actions, "Back", () => { CloseOverlay(); ShowNations(); });
+    }
+
+    private void ShowOfferTerms(int nation, TreatyKind? specific = null)
+    {
+        var body = CampaignPanel("Offer terms", 286, 163);
+        var choices = specific is TreatyKind exact ? new[] { exact } : Enum.GetValues<TreatyKind>().Where(k => k != TreatyKind.WhitePeace).ToArray();
+        var kinds = new OptionButton();
+        foreach (var kind in choices) kinds.AddItem(Simulation.TreatyName(kind), (int)kind);
+        kinds.Select(0);
+        body.AddChild(kinds);
+        var duration = OptionNumber(body, "Duration in days", 120, 16);
+        var tribute = OptionNumber(body, "Gold per day for tribute", 30, 4);
+        var forecast = Ui.Text(body, "", 14, Ui.Muted);
+        void Refresh()
+        {
+            var kind = (TreatyKind)kinds.GetSelectedId();
+            int willingness = (int)Sim.TreatyWillingness(new TreatyOffer { Proposer = 0, Receiver = nation,
+                Kind = kind, Duration = (int)duration.Value, Tribute = kind == TreatyKind.Tribute ? (float)tribute.Value : 0 });
+            forecast.Text = $"Estimated willingness {willingness}% · Trust, grievances and terms";
+            ((Control)tribute.GetParent()).Visible = kind == TreatyKind.Tribute;
+        }
+        kinds.ItemSelected += _ => Refresh();
+        tribute.ValueChanged += _ => Refresh();
+        Refresh();
+        var actions = Ui.Row(body);
+        MenuButton(actions, "Send offer", () =>
+        {
+            var kind = (TreatyKind)kinds.GetSelectedId();
+            var (_, error) = Sim.ProposeTreaty(0, nation, kind, (int)duration.Value, kind == TreatyKind.Tribute ? (float)tribute.Value : 0);
+            ShowEmbassy(nation, error ?? "Offer sent. The recipient will consider it as time advances.");
+        }, true);
+        MenuButton(actions, "Cancel", () => ShowEmbassy(nation));
+    }
+
+    private void ConfirmWar(int nation)
+    {
+        var body = CampaignPanel($"Declare war on {Sim.State.Nations[nation].Name}?", 314, 130);
+        bool breach = Sim.Agreements(0, nation).Any(t => t.Kind == TreatyKind.NonAggression && t.Ended is null);
+        Ui.Text(body, breach ? "This breaks a non-aggression pact. Their defensive allies can enter the war." :
+            "Their defensive allies can enter the war.", 15, breach ? Ui.Red : Ui.Paper)
+            .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var goal = new LineEdit { PlaceholderText = "State a war goal", MaxLength = 80 };
+        body.AddChild(goal);
+        var actions = Ui.Row(body);
+        MenuButton(actions, "Cancel", () => ShowEmbassy(nation), true);
+        MenuButton(actions, breach ? "Break pact and declare war" : "Declare war", () =>
+            ShowEmbassy(nation, Sim.DeclareWar(0, nation, goal.Text, breach) ?? "War declared."));
+    }
+}

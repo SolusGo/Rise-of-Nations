@@ -11,6 +11,8 @@ internal sealed partial class Minimap : Control
     private Image _ground = null!;
     private ImageTexture _map = null!;
     private int _revision = -1;
+    private int _sight = -1;
+    private bool _coloured;
     private NationVisuals _nations = null!;
     public bool Political { get; set; }
     public event Action<Point>? Pan;
@@ -38,24 +40,29 @@ internal sealed partial class Minimap : Control
     {
         if (_map is null)
             return;
-        if (Political && _revision != _sim.Borders.Revision)
+        if ((Political || _sim.HasReconnaissance) && (_revision != _sim.Borders.Revision ||
+            _sight != _sim.SightRevision || _coloured != Political))
         {
             _revision = _sim.Borders.Revision;
-            var atlas = (Image)_ground.Duplicate();
+            _sight = _sim.SightRevision;
+            _coloured = Political;
+            using var atlas = (Image)_ground.Duplicate();
             for (int y = 0; y < Pixels; y++)
             for (int x = 0; x < Pixels; x++)
             {
                 Point p = World(new Vector2(x, y) / (Pixels - 1));
-                int who = _sim.Borders.OwnerAt(p);
-                if (who >= 0)
-                    atlas.SetPixel(x, y, atlas.GetPixel(x, y).Lerp(_nations.Color(who), 0.51f));
+                var sight = _sim.VisibilityAt(0, p);
+                if (sight == Sight.Unexplored) atlas.SetPixel(x, y, new Color("#1a2736"));
+                else if (sight == Sight.Remembered) atlas.SetPixel(x, y, atlas.GetPixel(x, y).Darkened(.47f));
+                else if (Political && _sim.Borders.OwnerAt(p) is int who && who >= 0)
+                    atlas.SetPixel(x, y, atlas.GetPixel(x, y).Lerp(_nations.Color(who), .51f));
             }
             _map.Update(atlas);
         }
-        DrawTextureRect(Political ? _map : _groundTexture(), new Rect2(Vector2.Zero, Size), false);
+        DrawTextureRect(Political || _sim.HasReconnaissance ? _map : _groundTexture(), new Rect2(Vector2.Zero, Size), false);
         foreach (var building in _sim.State.Buildings.Values)
         {
-            if (building.Kind == BuildingKind.Road)
+            if (building.Kind == BuildingKind.Road || !_sim.CanSeeBuilding(0, building))
                 continue;
             Vector2 mark = Pixel(building.Position);
             float r = building.Kind == BuildingKind.TownHall ? 3 : 1.25f;
@@ -63,7 +70,7 @@ internal sealed partial class Minimap : Control
             DrawCircle(mark, r, _nations.Color(building.Nation));
         }
         foreach (var c in _sim.State.Citizens.Values)
-            if (c.Unit is not null)
+            if (c.Unit is not null && _sim.CanSeeCitizen(0, c))
                 DrawCircle(Pixel(c.Position), 1.75f, _nations.Color(c.Nation).Lightened(0.27f));
         var viewport = _camera.GetViewport().GetVisibleRect().Size;
         Vector2[]? footprint = new[] { Vector2.Zero, new Vector2(viewport.X, 0), viewport, new Vector2(0, viewport.Y) }

@@ -162,6 +162,7 @@ public sealed partial class Simulation
         town.LoyaltyFactors["Wage tax"] = -nation.Tax * 23;
         town.LoyaltyFactors["Employment"] = 10 * town.ResidentsEmployed / Math.Max(1, town.Residents) - 3;
         town.LoyaltyFactors["Representation"] = town.Governor is not null ? 7 : town.Tier >= SettlementTier.Town ? -8 : 0;
+        if (PolicyActive(town.Nation, CivicPolicy.LocalRepresentation)) town.LoyaltyFactors["Representation"] += 7;
         town.LoyaltyFactors["Defences"] = Math.Min(6, sites.Count(b => b.Kind == BuildingKind.Watchtower && Workers(b.Id) > 0) * 2);
         town.LoyaltyFactors["Access to capital"] = town.CapitalAccess ? 4 : -14;
         town.LoyaltyFactors["Recent casualties"] = -Math.Min(18, combatDeaths * 2.5f);

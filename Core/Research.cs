@@ -1,0 +1,164 @@
+namespace Sovereign.Core;
+
+public enum ResearchField { Agriculture, Administration, Engineering, Commerce, Navigation, Military, Industry }
+
+public sealed record TechnologyRule(string Name, ResearchField Field, string[] Requires, Dictionary<Resource, float> Cost,
+    float Work, int Facility, Dictionary<NationEffect, float> Effects, float Sight = 0, float Capacity = 0);
+
+public sealed class ResearchProgramme
+{
+    public List<string> Queue { get; set; } = [];
+    public SortedDictionary<string, float> Progress { get; set; } = new(StringComparer.Ordinal);
+    public SortedSet<string> Funded { get; set; } = new(StringComparer.Ordinal);
+    public SortedSet<string> Completed { get; set; } = new(StringComparer.Ordinal);
+    public bool Paused { get; set; }
+}
+
+public sealed partial class Simulation
+{
+    internal static void VerifyTechnologies(Dictionary<string, TechnologyRule> technologies)
+    {
+        var done = new HashSet<string>(StringComparer.Ordinal);
+        var visiting = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string key in technologies.Keys) Visit(key);
+
+        void Visit(string key)
+        {
+            if (done.Contains(key)) return;
+            if (!technologies.TryGetValue(key, out var node))
+                throw new InvalidDataException($"Research prerequisite '{key}' is missing.");
+            if (!visiting.Add(key)) throw new InvalidDataException($"Research prerequisites form a cycle at '{key}'.");
+            if (string.IsNullOrWhiteSpace(node.Name) || node.Work <= 0 || node.Facility is < 1 or > 3 ||
+                !Enum.IsDefined(node.Field) || node.Cost.Any(c => c.Value < 0 || !Enum.IsDefined(c.Key)))
+                throw new InvalidDataException($"Research node '{key}' has invalid costs, work or facility requirements.");
+            foreach (string dependency in node.Requires) Visit(dependency);
+            visiting.Remove(key);
+            done.Add(key);
+        }
+    }
+
+    public string? QueueTechnology(int nation, string id)
+    {
+        var programme = State.Nations[nation].Research;
+        if (!Rules.Technologies.TryGetValue(id, out var rule)) return "Unknown technology";
+        if (programme.Completed.Contains(id) || programme.Queue.Contains(id)) return "Already completed or queued";
+        if (programme.Queue.Count >= 8) return "The research queue is full";
+        if (rule.Requires.Any(prerequisite => !programme.Completed.Contains(prerequisite) && !programme.Queue.Contains(prerequisite)))
+            return "Queue the missing prerequisites first";
+        programme.Queue.Add(id);
+        return null;
+    }
+
+    public bool PrioritiseTechnology(int nation, string id)
+    {
+        var programme = State.Nations[nation].Research;
+        if (!programme.Queue.Contains(id) || Rules.Technologies[id].Requires.Any(key => !programme.Completed.Contains(key)))
+            return false;
+        programme.Queue.Remove(id);
+        programme.Queue.Insert(0, id);
+        return true;
+    }
+
+    public bool RemoveTechnology(int nation, string id)
+    {
+        var programme = State.Nations[nation].Research;
+        if (!programme.Queue.Remove(id)) return false;
+        programme.Queue.RemoveAll(key => Rules.Technologies[key].Requires.Any(req =>
+            !programme.Completed.Contains(req) && !programme.Queue.Contains(req)));
+        return true;
+    }
+
+    public void PauseResearch(int nation, bool pause) => State.Nations[nation].Research.Paused = pause;
+
+    public int ResearchStaff(int nation, int required) =>
+        State.Citizens.Values.Count(c => c.Nation == nation && c.Health > 0 && c.Unit is null && c.Activity == Activity.Working &&
+            State.Buildings.TryGetValue(c.Workplace, out var office) && office.Complete && office.Health > 0 && Facility(office.Kind) >= required);
+
+    public string ResearchProblem(int nation, string id)
+    {
+        var programme = State.Nations[nation].Research;
+        if (programme.Paused) return "Research paused";
+        var rule = Rules.Technologies[id];
+        if (rule.Requires.Any(key => !programme.Completed.Contains(key))) return "Waiting for prerequisites";
+        if (ResearchStaff(nation, rule.Facility) == 0)
+            return $"Needs a working scholar in a {FacilityName(rule.Facility)} or higher";
+        Point here = ResearchLocation(nation, rule.Facility);
+        if (!programme.Funded.Contains(id) && !CanPayNearby(nation, rule.Cost, here))
+            return "Research funds or supplies are missing nearby";
+        return "";
+    }
+
+    public static string FacilityName(int tier) => tier switch { 3 => "University", 2 => "School", _ => "Civic Office" };
+
+    public float ResearchRate(int nation, string id)
+    {
+        if (ResearchProblem(nation, id).Length > 0) return 0;
+        return ResearchStaff(nation, Rules.Technologies[id].Facility) * (PolicyActive(nation, CivicPolicy.Education) ? 1.2f : 1);
+    }
+
+    private void AdvanceResearch()
+    {
+        foreach (var nation in State.Nations)
+        {
+            var programme = nation.Research;
+            if (programme.Queue.Count == 0 || programme.Paused) continue;
+            string id = programme.Queue[0];
+            float rate = ResearchRate(nation.Id, id);
+            if (rate <= 0) continue;
+            var definition = Rules.Technologies[id];
+            if (programme.Funded.Add(id))
+            {
+                Point location = ResearchLocation(nation.Id, definition.Facility);
+                foreach (var (material, amount) in definition.Cost) SpendNear(nation.Id, material, amount, location);
+            }
+            programme.Progress[id] = Math.Min(definition.Work, programme.Progress.GetValueOrDefault(id) + rate);
+            if (programme.Progress[id] < definition.Work) continue;
+            programme.Completed.Add(id);
+            programme.Queue.RemoveAt(0);
+            Record(HistoricalEventKind.Technology, nation.Id, 0, definition.Name, nation.Capital, "Research completed");
+            Tell(nation.Id, $"{definition.Name} researched.");
+        }
+    }
+
+    private void PlanResearch(Nation nation)
+    {
+        if (nation.Research.Queue.Count > 0 || nation.Amount(Resource.Gold) < 28 || ResearchStaff(nation.Id, 1) == 0) return;
+        ResearchField priority = nation.MealCoverage < .99f || FoodDays(nation.Id, Population(nation.Id)) < 5
+            ? ResearchField.Agriculture : Policy(nation.Id).Government.Focus switch
+            {
+                AiFocus.Military => ResearchField.Military,
+                AiFocus.Commerce => ResearchField.Commerce,
+                AiFocus.Frontier when HasReconnaissance => ResearchField.Navigation,
+                AiFocus.Frontier => ResearchField.Engineering, _ => ResearchField.Administration
+            };
+        var definition = Rules.Technologies.Where(candidate => !nation.Research.Completed.Contains(candidate.Key) &&
+                ResearchProblem(nation.Id, candidate.Key).Length == 0 &&
+                (candidate.Value.Field != ResearchField.Navigation || HasReconnaissance || candidate.Value.Capacity > 0))
+            .OrderByDescending(candidate => candidate.Value.Field == priority)
+            .ThenBy(candidate => candidate.Value.Work).ThenBy(candidate => candidate.Key, StringComparer.Ordinal).FirstOrDefault();
+        if (!string.IsNullOrEmpty(definition.Key)) QueueTechnology(nation.Id, definition.Key);
+    }
+
+    private Point ResearchLocation(int nation, int required)
+    {
+        var laboratory = State.Buildings.Values.FirstOrDefault(b => b.Nation == nation && b.Complete && b.Health > 0 &&
+            Facility(b.Kind) >= required && OnDuty(b));
+        return laboratory is not null ? BuildingEntrance(laboratory) : State.Nations[nation].Capital;
+    }
+
+    private static int Facility(BuildingKind kind) => kind switch
+    {
+        BuildingKind.University => 3, BuildingKind.School => 2, BuildingKind.CivicOffice => 1, _ => 0
+    };
+
+    private float ResearchFactor(int nation, NationEffect effect)
+    {
+        float bonus = 1;
+        foreach (string key in State.Nations[nation].Research.Completed)
+            if (Rules.Technologies.TryGetValue(key, out var node)) bonus += node.Effects.GetValueOrDefault(effect);
+        return bonus;
+    }
+
+    private float SurveyBonus(int nation) => State.Nations[nation].Research.Completed.Sum(key => Rules.Technologies.GetValueOrDefault(key)?.Sight ?? 0);
+    private float ShippingBonus(int nation) => State.Nations[nation].Research.Completed.Sum(key => Rules.Technologies.GetValueOrDefault(key)?.Capacity ?? 0);
+}

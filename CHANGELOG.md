@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- Added military companies, experienced commanders, fatigue, stances, rally points, queued orders and demobilisation.
+- Added a national chronicle, citizen register, household representation and funded council motions.
+- Added a read-only historical atlas and a staffed research programme with prerequisites, queues and upgrades across seven fields.
+- Added coastal yards and five ship classes with citizen crews, passenger seats, cargo holds and water routes.
+- Added development modes for reconnaissance, physical depots and freight, residential relocation, and diplomacy.
+
 ## 0.8.1
 
 - Added five upgrade levels for houses, roads, Town Halls and Civic Offices. Workers can repair damage or rebuild historical ruins. Older paved roads retain their original speed.

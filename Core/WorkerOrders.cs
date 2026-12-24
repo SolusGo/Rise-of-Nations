@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum WorkerOrder { Automatic, Hold, Gather, Build }
+public enum WorkerOrder { Automatic, Hold, Gather, Build, Freight }
 public readonly record struct GatherSource(Resource Resource, Point Position, float Radius, int Farm = 0);
 public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer }
 
@@ -9,7 +9,7 @@ public sealed partial class Simulation
     public event Action<GameCue, Point, int>? Sound;
 
     public bool CanOrder(Citizen citizen, int nation) => citizen.Nation == nation && citizen.Health > 0 &&
-        citizen.Adult && citizen.Age < Rules.RetirementAge && citizen.Unit is null && !citizen.Reserved;
+        citizen.Adult && citizen.Age < Rules.RetirementAge && citizen.Unit is null && !citizen.Reserved && citizen.Embarked == 0;
 
     public GatherSource? GatherAt(Point p, int nation)
     {
@@ -162,6 +162,7 @@ public sealed partial class Simulation
         var resource = source.Resource;
         float rate = Rules.GatherLoads[resource] * (0.76f + worker.Happiness * 0.004f);
         rate *= Policy(worker.Nation).Factor(resource == Resource.Food ? NationEffect.Food : NationEffect.Materials);
+        rate *= ResearchFactor(worker.Nation, resource == Resource.Food ? NationEffect.Food : NationEffect.Materials);
         if (resource == Resource.Food)
             rate *= source.Farm > 0 ? 0.85f + Terrain.Fertility(source.Position) * 0.4f : 0.72f;
         if (field is not null)
@@ -184,6 +185,7 @@ public sealed partial class Simulation
         }
         worker.CargoKind = resource;
         worker.Cargo = rate;
+        worker.CargoAlreadyCounted = false;
         worker.Worked = 0;
         Sound?.Invoke(resource switch
         {

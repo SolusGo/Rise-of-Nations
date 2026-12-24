@@ -28,7 +28,8 @@ public sealed partial class Game
         void Refresh()
         {
             Ui.Clear(rows);
-            var towns = Sim.State.Settlements.Values.Where(t => history.ButtonPressed || t.AbandonedDay is null)
+            var towns = Sim.State.Settlements.Values.Where(t => t.Nation == 0 || Sim.VisibilityAt(0, t.Center) == Sight.Visible)
+                .Where(t => history.ButtonPressed || t.AbandonedDay is null)
                 .Where(t => $"{t.Name} {Sim.State.Nations[t.Nation].Name}".Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase));
             towns = sort.Selected switch
             {
@@ -147,8 +148,9 @@ internal sealed class SettlementMarkers(Node3D root, Landscape land, Simulation 
 
     public void Update()
     {
-        if (_revision == simulation.SettlementRevision) return;
-        _revision = simulation.SettlementRevision;
+        int revision = simulation.SettlementRevision + simulation.SightRevision;
+        if (_revision == revision) return;
+        _revision = revision;
         foreach (var town in simulation.State.Settlements.Values)
         {
             if (!_signs.TryGetValue(town.Id, out var sign))
@@ -163,7 +165,7 @@ internal sealed class SettlementMarkers(Node3D root, Landscape land, Simulation 
                 root.AddChild(sign);
                 _signs.Add(town.Id, sign);
             }
-            sign.Visible = town.AbandonedDay is null;
+            sign.Visible = town.AbandonedDay is null && (town.Nation == 0 || simulation.VisibilityAt(0, town.Center) == Sight.Visible);
             sign.Position = land.Ground(town.Center, town.Capital ? 10.5f : 4.2f + (int)town.Tier * .7f);
             sign.Modulate = visuals.Color(town.Nation);
             sign.Text = town.Capital ? town.Name.ToUpperInvariant() : $"{town.Name}  ·  {town.Tier}";

@@ -14,6 +14,8 @@ internal sealed class WorldView
     private readonly UnitView _units;
     private readonly ConstructionGhost _ghost;
     private readonly SettlementMarkers _settlements;
+    private readonly ReconView _recon;
+    private readonly FleetView _fleet;
     private readonly MeshInstance3D _markers = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly MeshInstance3D _shots = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly MeshInstance3D _windows = new() { Visible = false, MaterialOverride = Art.VertexPaint(false, true),
@@ -42,11 +44,14 @@ internal sealed class WorldView
         _units = new UnitView(root, sim, Land, Nations);
         _ghost = new ConstructionGhost(root, Land, sim, Nations);
         _settlements = new SettlementMarkers(root, Land, sim, Nations);
+        _recon = new ReconView(root, sim, Land, Nations);
+        _fleet = new FleetView(root, sim, Nations);
         root.AddChild(_markers);
         root.AddChild(_shots);
         root.AddChild(_windows);
         _sim.Strike += strike =>
         {
+            if (_sim.VisibilityAt(0, strike.From) != Sight.Visible && _sim.VisibilityAt(0, strike.To) != Sight.Visible) return;
             _units.Strike(strike);
             _effects.Add(new Shot(strike, _animation));
         };
@@ -69,6 +74,8 @@ internal sealed class WorldView
         _overlays.Housing(housing ?? _sim.State.Nations[0].HousingArea);
         Land.ShowBorders(political);
         _settlements.Update();
+        _recon.Update();
+        _fleet.Update();
         _ghost.Show(kind, preview, valid);
         RenderMarkers(soldiers, workers, person, site, preview, kind, valid, hover, line, anchor, gap);
         if (reducedEffects)
@@ -99,6 +106,8 @@ internal sealed class WorldView
                 view = DrawSite(site);
                 _sites.Add(site.Id, view);
             }
+            view.Root.Visible = _sim.CanSeeBuilding(0, site);
+            if (!view.Root.Visible) continue;
             bool staged = _sim.BuildingFootprint(site.Kind, site.Position) is not null;
             view.Stakes.Visible = !site.Complete && site.Progress < .2f;
             view.Foundation.Visible = staged && !site.Complete && site.Progress is >= .12f and < .76f;
@@ -144,7 +153,7 @@ internal sealed class WorldView
     {
         foreach (var ruin in _sim.State.Ruins.Values)
         {
-            if (ruin.RestoredBy != 0 || _sim.At(ruin.Position) is not null)
+            if (ruin.RestoredBy != 0 || _sim.At(ruin.Position) is not null || _sim.VisibilityAt(0, ruin.Position) != Sight.Visible)
             {
                 if (_ruins.Remove(ruin.Id, out var covered)) covered.QueueFree();
                 continue;
@@ -296,7 +305,7 @@ internal sealed class WorldView
         windows.Begin(Mesh.PrimitiveType.Triangles);
         foreach (var site in _sim.State.Buildings.Values)
         {
-            if (!site.Complete || site.Health <= 0 ||
+            if (!site.Complete || site.Health <= 0 || !_sim.CanSeeBuilding(0, site) ||
                 (_sim.Residents(site.Id) == 0 && _sim.Workers(site.Id) == 0) ||
                 _sim.BuildingFootprint(site.Kind, site.Position) is not Footprint plan) continue;
             float width = plan.HalfExtents.X;

@@ -7,12 +7,12 @@ public enum Resource { Food, Wood, Stone, Iron, Gold }
 public enum BuildingKind
 {
     TownHall, House, Farm, LumberCamp, Quarry, IronMine, Warehouse, Marketplace, Barracks, Watchtower, Road, Farmhouse, Wall, Gate,
-    MeetingHouse, CivicOffice, Pasture, Windmill
+    MeetingHouse, CivicOffice, Pasture, Windmill, School, University, Dock, Shipyard
 }
 public enum UnitKind { Infantry, Archer, Scout, FlagBearer }
-public enum Order { Move, AttackMove, Hold }
+public enum Order { Move, AttackMove, Hold, Explore, Patrol }
 public enum Formation { Line, Column, Wedge }
-public enum Activity { Idle, GoingToWork, Building, Working, Hauling, GoingHome, Resting, Training, Marching, Guarding, Fighting, Gathering }
+public enum Activity { Idle, GoingToWork, Building, Working, Hauling, GoingHome, Resting, Training, Marching, Guarding, Fighting, Gathering, Migrating }
 
 public sealed class Balance
 {
@@ -38,6 +38,12 @@ public sealed class Balance
     public Dictionary<BuildingKind, LevelRule[]> BuildingLevels { get; set; } = [];
     public Dictionary<UnitKind, UnitRule> Units { get; set; } = [];
     public NationCatalog Nations { get; private set; } = null!;
+    public VisionRules Vision { get; set; } = new();
+    public ServiceRules Service { get; set; } = new();
+    public Dictionary<MilitaryDoctrine, DoctrineRule> Doctrines { get; set; } = [];
+    public Dictionary<CivicPolicy, CivicRule> CivicPolicies { get; set; } = [];
+    public Dictionary<string, TechnologyRule> Technologies { get; set; } = [];
+    public Dictionary<VesselKind, VesselRule> Vessels { get; set; } = [];
     public static readonly JsonSerializerOptions Json = new()
     {
         WriteIndented = true,
@@ -56,7 +62,8 @@ public sealed class Balance
                 throw new InvalidDataException($"Set both footprint dimensions for {kind}, or omit both for a traversable building.");
         foreach (var (kind, levels) in balance.BuildingLevels)
             if (!Enum.IsDefined(kind) || levels.Length != 5 || levels.Any(level => level.Seconds <= 0 ||
-                level.Wood < 0 || level.Stone < 0 || level.Gold < 0 || level.Maintenance < 0 || level.RoadBonus < 0))
+                level.Wood < 0 || level.Stone < 0 || level.Gold < 0 || level.Maintenance < 0 || level.RoadBonus < 0 ||
+                level.Technology is string key && !balance.Technologies.ContainsKey(key)))
                 throw new InvalidDataException($"{kind} requires five valid building levels with nonnegative costs.");
         var settlements = balance.Settlements;
         var tiers = settlements.ResidentsByTier;
@@ -65,6 +72,22 @@ public sealed class Balance
             settlements.FoundingDays < 1 || settlements.TierDays < 1 || settlements.AbandonmentDays < 1 ||
             settlements.CatchmentRadius < settlements.NeighborhoodRadius || settlements.NeighborhoodRadius <= 0)
             throw new InvalidDataException("Settlement tiers need increasing thresholds and valid timing and catchment settings.");
+        if (balance.Vision.CellSize is < 2 or > 12 || balance.Vision.WorkerRadius <= 0 ||
+            balance.Vision.TowerRadius < balance.Vision.HallRadius || balance.Vision.ScoutRadius < balance.Vision.SoldierRadius)
+            throw new InvalidDataException("Vision needs valid cell sizes and positive, differentiated sight ranges.");
+        if (balance.Service.PromotionExperience.Length != Enum.GetValues<SoldierRank>().Length ||
+            balance.Service.PromotionExperience[0] != 0 || balance.Service.PromotionExperience.Skip(1)
+                .Where((xp, index) => xp <= balance.Service.PromotionExperience[index]).Any())
+            throw new InvalidDataException("Military promotions require four increasing experience thresholds, starting at zero.");
+        if (balance.Doctrines.Any(rule => !Enum.IsDefined(rule.Key) || rule.Value.Recruitment is <= 0 or > 1 ||
+            rule.Value.Mobility is < 0 or > 1 || rule.Value.HomeReserve is < 0 or > 1 ||
+            rule.Value.MinimumForce < 1 || rule.Value.CommitmentDays < 1))
+            throw new InvalidDataException("Military doctrine values must describe a feasible force and commitment.");
+        Simulation.VerifyTechnologies(balance.Technologies);
+        foreach (var (kind, hull) in balance.Vessels)
+            if (!Enum.IsDefined(kind) || hull.Crew < 1 || hull.Seats < 0 || hull.Cargo < 0 || hull.Health <= 0 ||
+                hull.Speed <= 0 || hull.Work <= 0)
+                throw new InvalidDataException($"Invalid construction, capacity or speed for {kind}.");
         balance.Nations = NationCatalog.Read(nationJson);
         return balance;
     }
@@ -126,6 +149,11 @@ public sealed class Nation
     public bool Computer { get; set; }
     public bool ConstructionAutomation { get; set; }
     public SortedDictionary<int, int[]> ControlGroups { get; set; } = [];
+    public Intelligence Intel { get; set; } = new();
+    public CampaignOperation? Operation { get; set; }
+    public string PlanningNote { get; set; } = "";
+    public ResearchProgramme Research { get; set; } = new();
+    public SortedDictionary<CivicPolicy, int> PolicyExpiry { get; set; } = [];
     public float Tax { get; set; }
     public int LastBirthDay { get; set; }
     public HousingZone? HousingArea { get; set; }
@@ -133,6 +161,7 @@ public sealed class Nation
     public int CrowdedDays { get; set; }
     public float MealCoverage { get; set; } = 1;
     public float[] Stock { get; set; } = new float[ResourceCount];
+    public float[] LegacyReserve { get; set; } = new float[ResourceCount];
     public float[] ProducedToday { get; set; } = new float[ResourceCount];
     public float[] UsedToday { get; set; } = new float[ResourceCount];
     public float[] Production { get; set; } = new float[ResourceCount];
@@ -184,6 +213,9 @@ public sealed class Building
     public int Level { get; set; } = 1;
     public BuildingImprovement? Improvement { get; set; }
     public ArchitectureTheme? Architecture { get; set; }
+    public VesselProject? VesselWork { get; set; }
+    public float[]? Inventory { get; set; }
+    public float[]? SiteMaterials { get; set; }
     public List<Training> Queue { get; set; } = [];
     [JsonIgnore] public bool Complete => Progress >= 1;
 }
@@ -202,8 +234,14 @@ public sealed class Citizen
     public string Name { get; set; } = "";
     public string Family { get; set; } = "";
     public int Parent { get; set; }
+    public int Household { get; set; }
     public int MaturesOn { get; set; }
     public int ServiceDays { get; set; }
+    public float Experience { get; set; }
+    public float Fatigue { get; set; }
+    public int Company { get; set; }
+    public int Embarked { get; set; }
+    public SoldierStance Stance { get; set; }
     public float Age { get; set; }
     public float Health { get; set; } = 100;
     public float Happiness { get; set; } = 65;
@@ -229,10 +267,16 @@ public sealed class Citizen
     public int RestedDay { get; set; }
     public float Worked { get; set; }
     public float Cargo { get; set; }
+    public bool CargoAlreadyCounted { get; set; }
+    public SupplyAssignment? Supply { get; set; }
+    public FreightOrder? Freight { get; set; }
+    public ResidenceMove? Migration { get; set; }
     public Resource CargoKind { get; set; }
     public int Storehouse { get; set; }
     public Order Order { get; set; } = Order.Hold;
+    public List<PlannedOrder> Orders { get; set; } = [];
     public Point OrderPoint { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Point? PatrolReturn { get; set; }
     public float NextAttack { get; set; }
     public Point? CombatAim { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? DeathCause { get; set; }
@@ -260,6 +304,18 @@ public sealed class GameState
     public SortedDictionary<int, Settlement> Settlements { get; set; } = [];
     public SortedDictionary<int, int> SettlementCandidates { get; set; } = [];
     public SortedDictionary<int, RuinedSite> Ruins { get; set; } = [];
+    public int NextCompanyId { get; set; } = 1;
+    public SortedDictionary<int, Company> Companies { get; set; } = [];
+    public int NextDiplomaticId { get; set; } = 1;
+    public SortedDictionary<string, Relation> Relations { get; set; } = [];
+    public SortedDictionary<int, TreatyOffer> DiplomaticOffers { get; set; } = [];
+    public SortedDictionary<int, Treaty> Treaties { get; set; } = [];
+    public SortedDictionary<int, War> Wars { get; set; } = [];
+    public List<AtlasFrame> Atlas { get; set; } = [];
+    public SortedDictionary<string, byte[]> AtlasFlags { get; set; } = [];
+    public int NextMotionId { get; set; } = 1;
+    public SortedDictionary<int, CouncilMotion> Motions { get; set; } = [];
+    public SortedDictionary<int, Vessel> Vessels { get; set; } = [];
 }
 
 public readonly record struct Notice(string Text, int Nation);

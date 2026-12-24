@@ -1,0 +1,269 @@
+namespace Sovereign.Core;
+
+public enum Sight { Unexplored, Remembered, Visible }
+
+public sealed class VisionRules
+{
+    public float CellSize { get; set; } = 4.5f;
+    public float WorkerRadius { get; set; } = 17;
+    public float SoldierRadius { get; set; } = 22;
+    public float ScoutRadius { get; set; } = 36;
+    public float HallRadius { get; set; } = 34;
+    public float TowerRadius { get; set; } = 46;
+    public float OtherBuildingRadius { get; set; } = 17;
+    public float ForestDetectionRadius { get; set; } = 10;
+}
+
+public readonly record struct SightObserver(int Cell, int Radius, float Elevation, bool Scout);
+
+public sealed record KnownStructure(int Id, int Nation, BuildingKind Kind, Point Position, bool Complete, int Level,
+    ArchitectureTheme Architecture, long SeenTick, int SeenDay);
+
+public sealed class Intelligence
+{
+    public byte[] Explored { get; set; } = [];
+    public SightObserver[] LastSurvey { get; set; } = [];
+    public SortedDictionary<int, KnownStructure> Structures { get; set; } = [];
+    public SortedSet<int> Nations { get; set; } = [];
+}
+
+public sealed partial class Simulation
+{
+    private ReconGrid? _recon;
+    public bool HasReconnaissance => State.World.Reconnaissance;
+    public int SightResolution => _recon?.Size ?? 0;
+    public int SightRevision { get; private set; }
+
+    public Sight VisibilityAt(int nation, Point point)
+    {
+        if (_recon is null) return Sight.Visible;
+        int cell = _recon.Cell(point);
+        if (cell < 0) return Sight.Unexplored;
+        return _recon.At(nation, cell, State.Nations[nation].Intel.Explored);
+    }
+
+    public bool CanSeeCitizen(int nation, Citizen person)
+    {
+        if (_recon is null || person.Nation == nation) return true;
+        int cell = _recon.Cell(person.Position);
+        return cell >= 0 && _recon.CanDetect(nation, cell);
+    }
+
+    public bool CanSeeBuilding(int nation, Building building) => building.Nation == nation ||
+        VisibilityAt(nation, building.Position) == Sight.Visible;
+
+    public bool KnowsNation(int viewer, int nation) => _recon is null || viewer == nation || State.Nations[viewer].Intel.Nations.Contains(nation);
+
+    public KnownStructure? KnownCapital(int viewer, int nation)
+    {
+        if (_recon is null || viewer == nation)
+        {
+            var hall = State.Buildings.Values.FirstOrDefault(b => b.Nation == nation && b.Kind == BuildingKind.TownHall && b.Complete);
+            return hall is null ? null : Remember(hall);
+        }
+        return State.Nations[viewer].Intel.Structures.Values.FirstOrDefault(b => b.Nation == nation && b.Kind == BuildingKind.TownHall && b.Complete);
+    }
+
+    public byte[] SightPixels(int nation)
+    {
+        if (_recon is null) return [255];
+        var result = new byte[_recon.Size * _recon.Size];
+        var explored = State.Nations[nation].Intel.Explored;
+        for (int i = 0; i < result.Length; i++)
+            result[i] = _recon.At(nation, i, explored) switch { Sight.Visible => 255, Sight.Remembered => 120, _ => 0 };
+        return result;
+    }
+
+    public Point? ExploreFrom(int nation, Point start)
+    {
+        if (_recon is null) return null;
+        float heading = MathF.Atan2(-start.Y, -start.X);
+        for (int ring = 1; ring <= 4; ring++)
+        for (int step = 0; step < 12; step++)
+        {
+            int turn = (step + 1) / 2 * (step % 2 == 0 ? 1 : -1);
+            Point next = start + Point.Polar(heading + turn * MathF.Tau / 12, 27 + ring * 10);
+            if (VisibilityAt(nation, next) != Sight.Unexplored || !Terrain.Walkable(next)) continue;
+            if (TravelRoute(start, next, nation).Count > 0) return next;
+        }
+        return null;
+    }
+
+    private void PrepareReconnaissance()
+    {
+        if (!HasReconnaissance) return;
+        _recon = new ReconGrid(Terrain, Rules.Vision, State.World.Nations);
+        foreach (var nation in State.Nations)
+        {
+            if (nation.Intel.Explored.Length != _recon.ByteCount)
+                throw new InvalidDataException($"The exploration map for {nation.Name} has an invalid size.");
+            _recon.Draw(nation.Id, nation.Intel.LastSurvey);
+        }
+    }
+
+    private void Survey()
+    {
+        if (_recon is null) return;
+        var citizens = State.Citizens.Values.Where(p => p.Health > 0).ToLookup(p => p.Nation);
+        var buildings = State.Buildings.Values.Where(b => b.Health > 0 && b.Complete).ToLookup(b => b.Nation);
+        foreach (var viewer in State.Nations)
+        {
+            var observers = new HashSet<SightObserver>();
+            foreach (var person in citizens[viewer.Id])
+            {
+                if (person.Embarked != 0) continue;
+                bool scout = person.Unit == UnitKind.Scout;
+                float range = scout ? Rules.Vision.ScoutRadius : person.Unit is null ? Rules.Vision.WorkerRadius : Rules.Vision.SoldierRadius;
+                if (scout) range += SurveyBonus(person.Nation);
+                AddObserver(observers, person.Position, range, 1.55f, scout);
+            }
+            foreach (var building in buildings[viewer.Id])
+            {
+                float range = building.Kind switch
+                {
+                    BuildingKind.Watchtower => Rules.Vision.TowerRadius,
+                    BuildingKind.TownHall => Rules.Vision.HallRadius, _ => Rules.Vision.OtherBuildingRadius
+                };
+                AddObserver(observers, building.Position, range, building.Kind == BuildingKind.Watchtower ? 6.5f : 2.2f, false);
+            }
+            foreach (var vessel in State.Vessels.Values.Where(ship => ship.Nation == viewer.Id && ship.Health > 0))
+                AddObserver(observers, vessel.Position, vessel.Kind == VesselKind.CoastalScout ? Rules.Vision.ScoutRadius : Rules.Vision.SoldierRadius,
+                    2.4f, vessel.Kind == VesselKind.CoastalScout);
+            var intel = viewer.Intel;
+            intel.LastSurvey = observers.OrderBy(o => o.Cell).ThenBy(o => o.Radius).ThenBy(o => o.Elevation).ThenBy(o => o.Scout).ToArray();
+            _recon.Draw(viewer.Id, intel.LastSurvey);
+            _recon.Collect(viewer.Id, intel.Explored);
+
+            foreach (int id in intel.Structures.Keys.ToArray())
+            {
+                var memory = intel.Structures[id];
+                if (VisibilityAt(viewer.Id, memory.Position) == Sight.Visible &&
+                    (!State.Buildings.TryGetValue(id, out var live) || live.Health <= 0 || live.Position != memory.Position))
+                    intel.Structures.Remove(id);
+            }
+            foreach (var site in State.Buildings.Values)
+            {
+                if (site.Nation == viewer.Id || site.Health <= 0 || !CanSeeBuilding(viewer.Id, site))
+                    continue;
+                intel.Structures[site.Id] = Remember(site);
+                intel.Nations.Add(site.Nation);
+            }
+            foreach (var person in State.Citizens.Values)
+                if (person.Nation != viewer.Id && person.Health > 0 && CanSeeCitizen(viewer.Id, person))
+                    intel.Nations.Add(person.Nation);
+        }
+        SightRevision++;
+    }
+
+    private void AddObserver(HashSet<SightObserver> observers, Point at, float range, float eye, bool scout)
+    {
+        int cell = _recon!.Cell(at);
+        if (cell >= 0) observers.Add(new SightObserver(cell, Math.Max(1, (int)MathF.Round(range / _recon.Step)), eye, scout));
+    }
+
+    private KnownStructure Remember(Building site) => new(site.Id, site.Nation, site.Kind, site.Position, site.Complete, site.Level,
+        site.Architecture ?? State.Nations[site.Nation].Profile!.Architecture, Tick, Day);
+}
+
+internal sealed class ReconGrid
+{
+    private readonly Terrain _terrain;
+    private readonly VisionRules _rules;
+    private readonly bool[][] _visible, _detected;
+    private readonly float[] _heights;
+    private readonly bool[] _forest;
+    private readonly Dictionary<SightObserver, int[]> _stamps = [];
+    public float Step { get; }
+    public int Size { get; }
+    public int ByteCount => (Size * Size + 7) / 8;
+
+    public ReconGrid(Terrain terrain, VisionRules rules, int nations)
+    {
+        _terrain = terrain;
+        _rules = rules;
+        Size = Math.Clamp((int)MathF.Ceiling(terrain.Half * 2 / rules.CellSize), 24, 256);
+        Step = terrain.Half * 2 / Size;
+        _visible = Enumerable.Range(0, nations).Select(_ => new bool[Size * Size]).ToArray();
+        _detected = Enumerable.Range(0, nations).Select(_ => new bool[Size * Size]).ToArray();
+        _heights = new float[Size * Size];
+        _forest = new bool[_heights.Length];
+        for (int i = 0; i < _heights.Length; i++)
+        {
+            Point centre = Center(i);
+            _heights[i] = terrain.Height(centre);
+            _forest[i] = terrain.NearDeposit(centre, DepositKind.Forest, -1);
+        }
+    }
+
+    public int Cell(Point at)
+    {
+        int x = (int)MathF.Floor((at.X + _terrain.Half) / Step), y = (int)MathF.Floor((at.Y + _terrain.Half) / Step);
+        return x >= 0 && y >= 0 && x < Size && y < Size ? y * Size + x : -1;
+    }
+
+    public Sight At(int nation, int cell, byte[] explored) => _visible[nation][cell] ? Sight.Visible :
+        (explored[cell >> 3] & (1 << (cell & 7))) != 0 ? Sight.Remembered : Sight.Unexplored;
+
+    public bool CanDetect(int nation, int cell) => _detected[nation][cell];
+
+    public void Draw(int nation, SightObserver[] observers)
+    {
+        Array.Clear(_visible[nation]);
+        Array.Clear(_detected[nation]);
+        foreach (var observer in observers)
+        {
+            if (observer.Cell < 0 || observer.Cell >= _heights.Length || observer.Radius < 1 || observer.Radius > Size)
+                throw new InvalidDataException("A saved scout or lookout has an invalid sight position.");
+            if (!_stamps.TryGetValue(observer, out var local))
+            {
+                if (_stamps.Count >= 4096) _stamps.Clear();
+                _stamps[observer] = local = Trace(observer);
+            }
+            Point origin = Center(observer.Cell);
+            foreach (int cell in local)
+            {
+                _visible[nation][cell] = true;
+                if (observer.Scout || !_forest[cell] || origin.DistanceTo(Center(cell)) <= _rules.ForestDetectionRadius)
+                    _detected[nation][cell] = true;
+            }
+        }
+    }
+
+    public void Collect(int nation, byte[] explored)
+    {
+        for (int i = 0; i < _heights.Length; i++)
+            if (_visible[nation][i]) explored[i >> 3] |= (byte)(1 << (i & 7));
+    }
+
+    private Point Center(int cell) => new((cell % Size + .5f) * Step - _terrain.Half, (cell / Size + .5f) * Step - _terrain.Half);
+
+    private int[] Trace(SightObserver observer)
+    {
+        var result = new List<int>();
+        Point start = Center(observer.Cell);
+        float eye = _heights[observer.Cell] + observer.Elevation;
+        int x = observer.Cell % Size, y = observer.Cell / Size, radius = observer.Radius;
+        for (int py = Math.Max(0, y - radius); py <= Math.Min(Size - 1, y + radius); py++)
+        for (int px = Math.Max(0, x - radius); px <= Math.Min(Size - 1, x + radius); px++)
+        {
+            if ((px - x) * (px - x) + (py - y) * (py - y) > radius * radius) continue;
+            int cell = py * Size + px;
+            Point end = Center(cell);
+            float target = _heights[cell] + 1.05f;
+            int samples = (int)MathF.Ceiling(start.DistanceTo(end) / Step);
+            bool blocked = false;
+            for (int sample = 1; sample < samples; sample++)
+            {
+                float fraction = sample / (float)samples;
+                int along = Cell(Point.Lerp(start, end, fraction));
+                if (along == observer.Cell || along == cell) continue;
+                float canopy = _forest[along] && !observer.Scout ? .85f : 0;
+                if (_heights[along] + canopy <= eye + (target - eye) * fraction + .15f) continue;
+                blocked = true;
+                break;
+            }
+            if (!blocked) result.Add(cell);
+        }
+        return result.ToArray();
+    }
+}

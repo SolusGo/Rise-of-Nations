@@ -21,6 +21,8 @@ internal sealed class Hud
     private readonly Label _foodStatus;
     private readonly ProgressBar _populationFill;
     private readonly Button _releaseWorkers;
+    private readonly Button _company;
+    private readonly Button? _freight;
     private readonly Button _idle;
     private readonly Button[] _groups = new Button[9];
     private readonly PanelContainer _sitePreview;
@@ -28,6 +30,8 @@ internal sealed class Hud
     private readonly Label _ordersCaption;
     private readonly Dictionary<int, Button> _queueEntries = [];
     private readonly Minimap _minimap;
+    private readonly HBoxContainer _legend;
+    private int _legendRevision = -1;
     private readonly TextureRect _inspectedFlag;
     private readonly NationVisuals _visuals;
     private Label? _summary;
@@ -99,7 +103,8 @@ internal sealed class Hud
         _message = Ui.Text(reportsBody, "", 13, Ui.Paper);
         _message.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 
-        var catalog = Ui.Card(Root, 0, 1, 0, 1, 18, -152, 795, -18);
+        const int extraCatalogRow = 35;
+        var catalog = Ui.Card(Root, 0, 1, 0, 1, 18, -152 - extraCatalogRow, 795, -18);
         var catalogBody = Ui.Column(catalog, 5);
         var catalogHeader = Ui.Row(catalogBody, 7);
         NationFlags.Add(catalogHeader, new Vector2(27, 17), visuals.Flag(0));
@@ -113,22 +118,22 @@ internal sealed class Hud
         _housingArea.ToggleMode = true;
         _clearArea = Ui.Button(catalogHeader, "Clear area", game.ClearHousingArea, "Remove the housing area designation");
         _queueButton = Ui.Button(catalogHeader, "Queue", ToggleQueue, "Show or hide your construction sites");
-        var row = Ui.Row(catalogBody, 5);
-        int index = 0;
+        var grid = new GridContainer { Columns = 8, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        grid.AddThemeConstantOverride("h_separation", 5);
+        grid.AddThemeConstantOverride("v_separation", 5);
+        catalogBody.AddChild(grid);
         foreach (var kind in Enum.GetValues<BuildingKind>())
         {
-            if (index++ == 9)
-                row = Ui.Row(catalogBody, 5);
             var rule = game.Sim.Rules.Buildings[kind];
             float time = rule.Seconds / game.Sim.Policy(0).Factor(NationEffect.Construction);
-            var button = Ui.Button(row, rule.Name, () => game.ChooseBuild(kind),
+            var button = Ui.Button(grid, rule.Name, () => game.ChooseBuild(kind),
                 $"{rule.Description}\n{Ui.Cost(rule.Cost)} · {time:0.#}s with {rule.Builders} builders");
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             button.ToggleMode = true;
             _build.Add(kind, button);
         }
 
-        _queue = Ui.Card(Root, 0, 1, 0, 1, 18, -468, 337, -259);
+        _queue = Ui.Card(Root, 0, 1, 0, 1, 18, -468 - extraCatalogRow, 337, -259 - extraCatalogRow);
         var queueBody = Ui.Column(_queue, 5);
         Ui.Text(queueBody, "CONSTRUCTION QUEUE", 11, Ui.Gold);
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -167,21 +172,9 @@ internal sealed class Hud
         mapBody.AddChild(_minimap);
         _minimap.Bind(game.Sim, game.Camera, land, visuals);
         _minimap.Pan += p => game.Camera.Focus(p);
-        var legend = Ui.Row(mapBody, 9);
-        foreach (var mapNation in game.Sim.State.Nations.Take(4))
-        {
-            int id = mapNation.Id;
-            var flag = Ui.Button(legend, "", () => game.Camera.Focus(mapNation.Capital), mapNation.Name);
-            flag.Icon = visuals.Flag(id);
-            flag.ExpandIcon = true;
-            flag.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            flag.CustomMinimumSize = new Vector2(0, 29);
-            flag.AddThemeConstantOverride("icon_max_width", 26);
-        }
-        if (game.Sim.State.Nations.Count > 4)
-            Ui.Button(legend, $"+{game.Sim.State.Nations.Count - 4}", game.ShowNations, "Open the national directory");
+        _legend = Ui.Row(mapBody, 9);
 
-        _dispatch = Ui.Card(Root, 0, 1, 0, 1, 18, -201, 568, -151);
+        _dispatch = Ui.Card(Root, 0, 1, 0, 1, 18, -201 - extraCatalogRow, 568, -151 - extraCatalogRow);
         var command = Ui.Row(_dispatch, 5);
         NationFlags.Add(command, new Vector2(27, 17), visuals.Flag(0));
         _ordersCaption = Ui.Text(command, "ORDERS", 11, Ui.Gold);
@@ -189,10 +182,18 @@ internal sealed class Hud
         _attack.ToggleMode = true;
         _hold = Ui.Button(command, "Hold [H]", game.Hold);
         _formation = Ui.Button(command, "Line [F]", game.CycleFormation, "Cycle line, column and wedge formations");
+        if (game.Sim.HasReconnaissance)
+        {
+            Ui.Button(command, "Explore [U]", game.Explore, "Send a scout to reachable unexplored ground");
+            Ui.Button(command, "Patrol [P]", game.TogglePatrol, "Choose a patrol destination");
+        }
+        _company = Ui.Button(command, "Companies [K]", game.ShowCompanies);
         _releaseWorkers = Ui.Button(command, "Release workers [X]", game.ReleaseWorkers,
             "Release selected workers from manual orders and return them to civic assignments.");
+        if (game.Sim.HasLocalInventories)
+            _freight = Ui.Button(command, "Freight [L]", game.ShowFreight, "Assign selected workers to a depot-to-depot delivery route");
         _dispatch.Visible = false;
-        var shortcuts = Ui.Row(Ui.Card(Root, 0, 1, 0, 1, 18, -251, 571, -202), 4);
+        var shortcuts = Ui.Row(Ui.Card(Root, 0, 1, 0, 1, 18, -251 - extraCatalogRow, 571, -202 - extraCatalogRow), 4);
         _idle = Ui.Button(shortcuts, "Idle workers [I]", game.CycleIdleWorker, "Select and centre on the next idle worker");
         for (int i = 0; i < _groups.Length; i++)
         {
@@ -201,7 +202,7 @@ internal sealed class Hud
                 $"Recall group {number}. Ctrl+{number} replaces it, Shift+{number} adds the selection. Recall twice to centre.");
             _groups[i].CustomMinimumSize = new Vector2(32, 27);
         }
-        _sitePreview = Ui.Card(Root, 0, 1, 0, 1, 18, -350, 334, -260, true);
+        _sitePreview = Ui.Card(Root, 0, 1, 0, 1, 18, -350 - extraCatalogRow, 334, -260 - extraCatalogRow, true);
         _sitePreview.MouseFilter = Control.MouseFilterEnum.Ignore;
         var preview = Ui.Column(_sitePreview, 4);
         _sitePreviewTitle = Ui.Text(preview, "", 14, Ui.Paper);
@@ -223,6 +224,7 @@ internal sealed class Hud
     public void Refresh(bool selection = false)
     {
         var sim = _game.Sim;
+        RefreshMinimapLegend(sim);
         var nation = sim.State.Nations[0];
         int idle = sim.IdleWorkers(0).Count();
         _idle.Text = $"Idle workers [I]  {idle}";
@@ -270,7 +272,9 @@ internal sealed class Hud
             _game.HoveredResource is GatherSource gather ? $"GATHER {gather.Resource.ToString().ToUpperInvariant()}" :
             _game.Workers.Count > 0 ? $"{_game.Workers.Count} WORKERS" : "ORDERS";
         _releaseWorkers.Visible = _game.Workers.Count > 0;
+        if (_freight is not null) _freight.Visible = _game.Workers.Count > 0;
         _attack.Visible = _hold.Visible = _formation.Visible = _game.Soldiers.Count > 0;
+        _company.Visible = _game.Soldiers.Count > 0;
         _attack.SetPressedNoSignal(_game.AttackArmed);
         _hold.Disabled = _game.Soldiers.Count == 0;
         _formation.Text = $"{_game.Formation} [F]";
@@ -289,7 +293,8 @@ internal sealed class Hud
             var details = new List<string> { status };
             if (_game.PlacementPoint is Point p)
             {
-                if (kind is BuildingKind.Farm or BuildingKind.Pasture) details.Add($"Fertility {sim.Terrain.Fertility(p):P0} · requires 31%");
+                if (kind is BuildingKind.Farm or BuildingKind.Pasture && sim.VisibilityAt(0, p) != Sight.Unexplored)
+                    details.Add($"Fertility {sim.Terrain.Fertility(p):P0} · requires 31%");
                 if (kind == BuildingKind.Road && sim.RoadSnap(0, p) is not null) details.Add("Snaps to an entrance");
                 if (rule.DropOff is Resource drop) details.Add($"{drop} drop-off · 9 m preference in depot choice");
                 if (rule.Range > 0) details.Add($"Defence range {rule.Range:0.#} m");
@@ -304,6 +309,30 @@ internal sealed class Hud
             _placement.AddThemeColorOverride("font_color", Ui.Muted);
         }
         Inspect(selection);
+    }
+
+    private void RefreshMinimapLegend(Simulation sim)
+    {
+        int key = sim.HasReconnaissance
+            ? sim.State.Nations.Where(n => sim.KnowsNation(0, n.Id)).Sum(n => 1 << n.Id) : sim.State.Nations.Count;
+        if (_legendRevision == key) return;
+        _legendRevision = key;
+        Ui.Clear(_legend);
+        var known = sim.State.Nations.Where(n => sim.KnowsNation(0, n.Id)).ToArray();
+        foreach (var nation in known.Take(4))
+        {
+            var flag = Ui.Button(_legend, "", () =>
+            {
+                if (sim.KnownCapital(0, nation.Id) is KnownStructure capital) _game.Camera.Focus(capital.Position);
+                else _game.ShowNations();
+            }, nation.Name);
+            flag.Icon = _visuals.Flag(nation.Id);
+            flag.ExpandIcon = true;
+            flag.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            flag.CustomMinimumSize = new Vector2(0, 29);
+            flag.AddThemeConstantOverride("icon_max_width", 26);
+        }
+        if (known.Length > 4) Ui.Button(_legend, $"+{known.Length - 4}", _game.ShowNations, "Open the national directory");
     }
 
     private void ToggleQueue()
@@ -390,6 +419,8 @@ internal sealed class Hud
             }
             if (site is { Nation: 0, Complete: true, Kind: BuildingKind.Gate })
                 Ui.Button(_details, site.GateClosed ? "Allow allies through" : "Lock gate", () => sim.ToggleGate(0, site.Id));
+            if (site is { Nation: 0, Complete: true } && Simulation.IsPort(site.Kind))
+                Ui.Button(_details, "Fleet and shipbuilding", () => _game.ShowFleet(site.Id));
             if (site is { Nation: 0, Complete: true })
             {
                 if (site.Improvement is not null)
@@ -401,6 +432,13 @@ internal sealed class Hud
                         _upgrade = Ui.Button(row, "Upgrade", () => _game.ImproveBuilding(site, ImprovementKind.Upgrade));
                     _repair = Ui.Button(row, "Repair", () => _game.ImproveBuilding(site, ImprovementKind.Repair));
                 }
+            }
+            if (_game.Soldiers.Count > 0 && site is null)
+            {
+                var stances = Ui.Row(_details, 4);
+                foreach (var stance in Enum.GetValues<SoldierStance>())
+                    Ui.Button(stances, stance.ToString(), () => _game.ChangeStance(stance));
+                Ui.Button(_details, "Return to rally", _game.RetreatSelected);
             }
         }
         if (_summary is null)
@@ -415,10 +453,16 @@ internal sealed class Hud
                 $"{sim.Occupation(person)} · {ActivityText(person.Activity)}\nAge {person.Age:0.0}    Health {person.Health:0}\n" +
                 $"Happiness {person.Happiness:0}%    Hunger {person.Hunger:0}%\nHome  {home}\nWorkplace  {workplace}\n" +
                 $"Wealth  {person.Wealth:0.0} gold" + (person.Cargo > 0 ? $"\nCarrying  {person.Cargo:0.0} {person.CargoKind}" : "");
+            if (person.Freight is FreightOrder route)
+                _summary.Text += $"\nFreight {route.Origin} → {route.Destination} · {route.Delivered:0.#} delivered";
             if (person.Unit is UnitKind militaryUnit)
                 _summary.Text += militaryUnit == UnitKind.FlagBearer
                     ? $"\nStandard radius {sim.Rules.Units[militaryUnit].StandardRadius:0} m · {sim.Rules.Units[militaryUnit].StandardDamage:+0%} nearby damage"
                     : $"\nCombat morale {sim.Morale(person):0}%";
+            if (person.Unit is not null)
+                _summary.Text += $"\n{sim.Rank(person)} · {person.Experience:0.#} experience\nFatigue {person.Fatigue:0}% · {person.Stance} stance" +
+                    (sim.State.Companies.TryGetValue(person.Company, out var company) ? $"\n{company.Name}" : "") +
+                    (person.Orders.Count > 0 ? $"\nQueued orders  {person.Orders.Count}" : "");
         }
         else if (site is not null)
         {
@@ -445,6 +489,21 @@ internal sealed class Hud
                     (grade.Maintenance > 0 ? $"\nDaily upkeep {grade.Maintenance:0.##} gold" : "");
             if (site.Improvement is BuildingImprovement project)
                 work += $"\n{project.Kind} {project.Progress:P0} · Right-click to assign a crew";
+            if (site.VesselWork is VesselProject hull)
+                work += $"\n{sim.Rules.Vessels[hull.Kind].Name} · {hull.Progress / sim.Rules.Vessels[hull.Kind].Work:P0} built";
+            if (sim.HasLocalInventories)
+            {
+                var materials = Enum.GetValues<Resource>().Where(resource => resource != Resource.Gold);
+                if (!site.Complete)
+                {
+                    work += "\nOn site  " + string.Join(" · ", rule.Cost.Where(item => item.Key != Resource.Gold).Select(item =>
+                        $"{item.Key} {sim.ConstructionMaterials(site, item.Key):0.#}/{(item.Value * (1 - site.Progress)):0.#}"));
+                    work += "\nAssigned builders collect materials before starting work.";
+                }
+                else if (materials.Any(resource => sim.DepotCapacity(site, resource) > 0))
+                    work += "\nLocal stock  " + string.Join(" · ", materials.Where(resource => sim.DepotCapacity(site, resource) > 0)
+                        .Select(resource => $"{resource} {sim.LocalStock(site, resource):0.#}/{sim.DepotCapacity(site, resource):0.#}"));
+            }
             _summary.Text = $"{sim.State.Nations[site.Nation].Name} · {site.Health:0} integrity\n\n{rule.Description}\n\n{work}" +
                 (sim.SettlementOf(site) is Settlement town ? $"\nSettlement  {town.Name}" : "") +
                 (rule.Housing > 0 ? $"\nResidents {sim.Residents(site.Id)} / {sim.Capacity(site)}" : "") +
@@ -468,7 +527,7 @@ internal sealed class Hud
             _title.Text = "Field company";
             _summary.Text = $"{selected.Length} selected\n" + string.Join("\n", selected.GroupBy(c => c.Unit)
                 .Select(g => $"{Simulation.UnitName(g.Key!.Value)}  ×{g.Count()}")) +
-                $"\n\nRight-click to move.\nFormation  {_game.Formation}";
+                $"\n\nRight-click to move. Shift+right-click to queue.\nFormation  {_game.Formation}";
         }
     }
 

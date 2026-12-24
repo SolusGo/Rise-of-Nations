@@ -3,7 +3,8 @@ namespace Sovereign.Core;
 public enum ImprovementKind { Upgrade, Repair }
 
 public sealed record LevelRule(string Name, int Residents = 0, int Beds = 0, int Storage = 0,
-    float RoadBonus = 0, float Wood = 0, float Stone = 0, float Gold = 0, float Seconds = 1, float Maintenance = 0);
+    float RoadBonus = 0, float Wood = 0, float Stone = 0, float Gold = 0, float Seconds = 1, float Maintenance = 0,
+    string? Technology = null);
 
 public sealed class BuildingImprovement
 {
@@ -44,8 +45,10 @@ public sealed partial class Simulation
                 return "Needs a settlement with at least 60% happiness";
             if (site.Level >= 4 && town?.Governor is null)
                 return "Needs a governor to manage the work";
+            if (next.Technology is string key && !State.Nations[nation].Research.Completed.Contains(key))
+                return $"Requires {Rules.Technologies[key].Name}";
         }
-        return State.Nations[nation].CanAfford(ProjectCost(site, kind)) ? null : "Insufficient materials";
+        return CanPayNearby(nation, ProjectCost(site, kind), BuildingEntrance(site)) ? null : "Insufficient nearby materials";
     }
 
     public Dictionary<Resource, float> ProjectCost(Building site, ImprovementKind kind)
@@ -72,7 +75,7 @@ public sealed partial class Simulation
         if (!State.Buildings.TryGetValue(building, out var site)) return "The building is gone";
         if (ImprovementProblem(nation, site, kind) is string problem) return problem;
         var cost = ProjectCost(site, kind);
-        foreach (var (material, amount) in cost) State.Nations[nation].Spend(material, amount);
+        foreach (var (material, amount) in cost) SpendNear(nation, material, amount, BuildingEntrance(site));
         float missing = MaxStructureHealth(site) - site.Health;
         site.Improvement = new BuildingImprovement
         {

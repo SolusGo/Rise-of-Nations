@@ -1,0 +1,103 @@
+namespace Sovereign.Core;
+
+public sealed class FreightOrder
+{
+    public int Origin { get; set; }
+    public int Destination { get; set; }
+    public Resource Material { get; set; }
+    public float Reserve { get; set; }
+    public float Target { get; set; }
+    public bool Loaded { get; set; }
+    public float Delivered { get; set; }
+}
+
+public sealed partial class Simulation
+{
+    public int AssignFreight(int nation, IEnumerable<int> ids, int origin, int destination, Resource material, float reserve, float target)
+    {
+        if (!HasLocalInventories || origin == destination || !float.IsFinite(reserve) || !float.IsFinite(target) ||
+            !State.Buildings.TryGetValue(origin, out var source) || !State.Buildings.TryGetValue(destination, out var receiver) ||
+            source.Nation != nation || receiver.Nation != nation || DepotCapacity(source, material) <= 0 ||
+            DepotCapacity(receiver, material) <= 0 || target <= 0 ||
+            TravelRoute(BuildingEntrance(source), BuildingEntrance(receiver), nation).Count == 0)
+            return 0;
+        int assigned = 0;
+        foreach (int id in ids.Distinct())
+        {
+            if (!State.Citizens.TryGetValue(id, out var worker) || !CanOrder(worker, nation) || worker.Cargo > .001f)
+                continue;
+            Release(worker);
+            worker.WorkOrder = WorkerOrder.Freight;
+            worker.GatherTarget = null;
+            worker.Freight = new FreightOrder { Origin = origin, Destination = destination, Material = material,
+                Reserve = Math.Max(0, reserve), Target = Math.Min(target, DepotCapacity(receiver, material)) };
+            assigned++;
+        }
+        if (assigned > 0) RefreshAssignments();
+        return assigned;
+    }
+
+    private void CarryFreight(Citizen worker, FreightOrder order)
+    {
+        if (!State.Buildings.TryGetValue(order.Origin, out var source) || source.Nation != worker.Nation || source.Health <= 0 ||
+            !State.Buildings.TryGetValue(order.Destination, out var target) || target.Nation != worker.Nation || target.Health <= 0)
+        {
+            UnassignFreight(worker, "A freight depot is unavailable");
+            return;
+        }
+        if (order.Loaded)
+        {
+            if (!ReachSupply(worker, Entrance(target, worker.Id)))
+            {
+                if (worker.RouteFailures >= 3) UnassignFreight(worker, "The freight destination cannot be reached");
+                return;
+            }
+            float delivery = AcceptDelivery(worker, target);
+            order.Delivered += delivery;
+            worker.Cargo -= delivery;
+            if (delivery > 0) Sound?.Invoke(GameCue.Delivery, target.Position, worker.Nation);
+            if (worker.Cargo > .001f)
+            {
+                UnassignFreight(worker, "The freight destination filled during the trip");
+                return;
+            }
+            order.Loaded = false;
+            worker.Cargo = 0;
+            worker.CargoAlreadyCounted = false;
+            worker.NextAction = Time + .5f;
+            return;
+        }
+
+        float incoming = State.Citizens.Values.Where(p => p.Health > 0 && p.Freight is { Loaded: true } other &&
+            other.Destination == target.Id && other.Material == order.Material).Sum(p => p.Cargo);
+        float missing = order.Target - LocalStock(target, order.Material) - incoming;
+        float available = LocalStock(source, order.Material) - order.Reserve - ReservedAt(source.Id, order.Material);
+        float shipment = Math.Min(10 + ShippingBonus(worker.Nation), Math.Min(available, missing));
+        if (shipment <= .05f)
+        {
+            worker.Activity = Activity.Idle;
+            worker.NextAction = Time + 2;
+            return;
+        }
+        if (!ReachSupply(worker, Entrance(source, worker.Id)))
+        {
+            if (worker.RouteFailures >= 3) UnassignFreight(worker, "The freight source cannot be reached");
+            return;
+        }
+        source.Inventory![(int)order.Material] -= shipment;
+        State.Nations[worker.Nation].Stock[(int)order.Material] -= shipment;
+        worker.Cargo = shipment;
+        worker.CargoKind = order.Material;
+        worker.CargoAlreadyCounted = true;
+        order.Loaded = true;
+        worker.Activity = Activity.Hauling;
+    }
+
+    private void UnassignFreight(Citizen worker, string reason)
+    {
+        Release(worker);
+        worker.WorkOrder = WorkerOrder.Automatic;
+        worker.Storehouse = 0;
+        Tell(worker.Nation, $"{reason}. {worker.PersonalName} has returned to civic duties.");
+    }
+}

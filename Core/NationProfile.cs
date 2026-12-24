@@ -28,6 +28,7 @@ public sealed record NationProfile
     public NationTrait[] Traits { get; init; } = [];
     public FlagStyle FlagStyle { get; init; }
     public ArchitectureTheme Architecture { get; init; } = ArchitectureTheme.Mediterranean;
+    public MilitaryDoctrine Doctrine { get; init; } = MilitaryDoctrine.ProfessionalArmy;
     public byte[]? FlagPng { get; init; }
 
     public NationProfile Clean(NationCatalog catalog)
@@ -38,7 +39,7 @@ public sealed record NationProfile
             throw new InvalidDataException($"Enter a nation name from 1 to {NameLimit} characters.");
         if (motto.Length > MottoLimit || motto.Any(char.IsControl))
             throw new InvalidDataException($"Enter a motto of up to {MottoLimit} characters.");
-        if (!catalog.Governments.ContainsKey(Government) || !Enum.IsDefined(FlagStyle) || !Enum.IsDefined(Architecture))
+        if (!catalog.Governments.ContainsKey(Government) || !Enum.IsDefined(FlagStyle) || !Enum.IsDefined(Architecture) || !Enum.IsDefined(Doctrine))
             throw new InvalidDataException("Unknown government, flag design or architectural theme.");
         if (Traits is null || Traits.Length > TraitLimit || Traits.Distinct().Count() != Traits.Length ||
             Traits.Any(t => !catalog.Traits.ContainsKey(t)))
@@ -122,6 +123,7 @@ public sealed class NationCatalog
                 Name = names[index], Color = colors[index], Accent = index % 2 == 0 ? "#243042" : "#3B2946",
                 FlagStyle = (FlagStyle)(index % Enum.GetValues<FlagStyle>().Length),
                 Architecture = (ArchitectureTheme)(i % Enum.GetValues<ArchitectureTheme>().Length),
+                Doctrine = (MilitaryDoctrine)((i + index) % Enum.GetValues<MilitaryDoctrine>().Length),
                 Government = government, Traits = [traits[first], traits[(first + 1) % traits.Length]]
             };
         }

@@ -7,8 +7,13 @@ public sealed partial class Simulation
         var replacing = kind == BuildingKind.Gate ? WallAt(nation, p) : null;
         if (replacing is not null) p = replacing.Position;
         var rule = Rules.Buildings[kind];
-        if (checkFunds && !State.Nations[nation].CanAfford(rule.Cost))
+        if (IsPort(kind) && Berth(p) is null)
+            return "Choose firm coastal ground close to navigable water";
+        if (checkFunds && (HasLocalInventories ? State.Nations[nation].Amount(Resource.Gold) < rule.Cost.GetValueOrDefault(Resource.Gold) :
+            !State.Nations[nation].CanAfford(rule.Cost)))
             return "Insufficient materials";
+        if (HasReconnaissance && VisibilityAt(nation, p) != Sight.Visible)
+            return "Scout the ground before placing construction";
         if (!Terrain.Walkable(p) || Terrain.Height(p) < 0.7f || Terrain.Slope(p) > (kind == BuildingKind.Road ? 0.74f : 0.47f))
             return "Choose stable ground above water";
         for (int i = 0; i < 6; i++)
@@ -59,7 +64,7 @@ public sealed partial class Simulation
             return false;
         }
         foreach (var (resource, amount) in Rules.Buildings[kind].Cost)
-            State.Nations[nation].Spend(resource, amount);
+            if (!HasLocalInventories || resource == Resource.Gold) State.Nations[nation].Spend(resource, amount);
         var site = replacing ?? AddBuilding(nation, kind, p, 0);
         if (replacing is not null)
         {
@@ -81,7 +86,7 @@ public sealed partial class Simulation
         if (site.Improvement is BuildingImprovement project)
         {
             foreach (var (resource, cost) in project.Cost)
-                State.Nations[nation].Refund(resource, cost * (1 - project.Progress), Storage(nation, resource));
+                RestoreMaterials(nation, resource, cost * (1 - project.Progress), BuildingEntrance(site));
             site.Improvement = null;
             foreach (var worker in State.Citizens.Values.Where(p => p.Workplace == site.Id && p.WorkOrder == WorkerOrder.Build))
                 Release(worker);
@@ -89,7 +94,8 @@ public sealed partial class Simulation
             return true;
         }
         foreach (var (resource, cost) in Rules.Buildings[site.Kind].Cost)
-            State.Nations[nation].Refund(resource, cost * (1 - site.Progress), Storage(nation, resource));
+            RestoreMaterials(nation, resource, HasLocalInventories && resource != Resource.Gold ? ConstructionMaterials(site, resource) :
+                cost * (1 - site.Progress), BuildingEntrance(site));
         site.Health = 0;
         RemoveCasualties();
         return true;
@@ -127,11 +133,14 @@ public sealed partial class Simulation
 
     public string Occupation(Citizen c)
     {
+        if (c.Embarked != 0) return "At sea";
         if (c.Unit is UnitKind unit) return UnitName(unit);
         if (c.Reserved) return "Recruit";
+        if (c.Migration is not null) return "Relocating resident";
         if (!c.Adult) return "Child";
         if (c.Age >= Rules.RetirementAge) return "Retired";
         if (c.GatherTarget is GatherSource source) return $"{source.Resource} gatherer";
+        if (c.Freight is not null) return "Freight carrier";
         if (c.WorkOrder == WorkerOrder.Hold) return "Directed worker";
         if (!State.Buildings.TryGetValue(c.Workplace, out var site)) return "Unemployed";
         if (!site.Complete) return "Builder";
@@ -141,7 +150,8 @@ public sealed partial class Simulation
             BuildingKind.Quarry => "Quarrier", BuildingKind.IronMine => "Miner",
             BuildingKind.Marketplace => "Merchant", BuildingKind.Barracks => "Trainer",
             BuildingKind.Watchtower => "Sentinel", BuildingKind.MeetingHouse => "Attendant",
-            BuildingKind.CivicOffice => "Clerk", BuildingKind.Pasture => "Herder", BuildingKind.Windmill => "Miller", _ => "Laborer"
+            BuildingKind.CivicOffice => "Clerk", BuildingKind.Pasture => "Herder", BuildingKind.Windmill => "Miller",
+            BuildingKind.School or BuildingKind.University => "Scholar", _ => "Laborer"
         };
     }
 
@@ -173,7 +183,10 @@ public sealed partial class Simulation
         c.RouteFailures = 0;
         c.TrafficWait = 0;
         c.Activity = Activity.Idle;
-        if (c.WorkOrder == WorkerOrder.Build) c.WorkOrder = WorkerOrder.Hold;
+        c.Supply = null;
+        c.Freight = null;
+        c.Migration = null;
+        if (c.WorkOrder == WorkerOrder.Build) c.WorkOrder = c.Cargo > 0 ? WorkerOrder.Automatic : WorkerOrder.Hold;
     }
 
     private void AssignJobsAndHomes()
@@ -190,9 +203,10 @@ public sealed partial class Simulation
 
             foreach (var c in State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0))
             {
+                if (c.Migration is not null) continue;
                 if (c.Home == 0 || !State.Buildings.ContainsKey(c.Home))
                 {
-                    var home = homes.Where(h => Residents(h.Id) < Capacity(h))
+                    var home = homes.Where(h => Residents(h.Id) + ReservedHousing(h.Id) < Capacity(h))
                         .MinBy(h => h.Position.DistanceTo(c.Position));
                     c.Home = home?.Id ?? 0;
                     if (home is not null)

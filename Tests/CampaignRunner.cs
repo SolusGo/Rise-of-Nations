@@ -12,7 +12,7 @@ internal static class CampaignRunner
         for (int i = 0; i < args.Length; i++)
         {
             string key = args[i].TrimStart('-');
-            if (key is "all-ai" or "compare") options.Add(key, "true");
+            if (key is "all-ai" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start") options.Add(key, "true");
             else if (parameters.Contains(key) && i + 1 < args.Length) options.Add(key, args[++i]);
             else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
         }
@@ -37,8 +37,9 @@ internal static class CampaignRunner
             rules.Buildings[BuildingKind.TownHall].Housing = rules.StartingCitizens + 4;
         }
         var game = options.TryGetValue("resume", out string? resume)
-            ? Simulation.Load(rules, File.ReadAllText(resume))
-            : Simulation.New(rules, seed, world: new WorldSettings(size, nations), allComputer: allAi);
+            ? Simulation.Load(rules, File.ReadAllText(resume), options.ContainsKey("local-stores"))
+            : Simulation.New(rules, seed, world: new WorldSettings(size, nations, options.ContainsKey("reconnaissance"),
+                options.ContainsKey("local-stores"), options.ContainsKey("diplomacy"), options.ContainsKey("hostile-start")), allComputer: allAi);
         if (options.TryGetValue("controllers", out string? controllers))
         {
             string[] choices = controllers.Split(',', StringSplitOptions.TrimEntries);
@@ -95,8 +96,18 @@ internal static class CampaignRunner
             }
             peakMemory = Math.Max(peakMemory, GC.GetTotalMemory(false));
             foreach (var nation in game.State.Nations)
+            {
                 if (nation.Stock.Any(stock => float.IsNaN(stock) || stock < 0))
                     throw new InvalidOperationException($"Invalid stock for nation {nation.Id} at tick {game.Tick}.");
+                if (!game.HasLocalInventories) continue;
+                foreach (var material in Enum.GetValues<Resource>().Where(r => r != Resource.Gold))
+                {
+                    float stored = game.State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Health > 0)
+                        .Sum(store => game.LocalStock(store, material)) + nation.LegacyReserve[(int)material];
+                    if (Math.Abs(nation.Amount(material) - stored) > .05f)
+                        throw new InvalidOperationException($"{material} ledger does not match physical stores for nation {nation.Id} at tick {game.Tick}.");
+                }
+            }
             if (checkpoint is not null && (game.Day - startDay) % interval == 0)
             {
                 string path = Path.Combine(checkpoint, $"day-{game.Day:000000}.json");

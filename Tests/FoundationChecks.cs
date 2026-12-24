@@ -64,6 +64,266 @@ internal static class FoundationChecks
         GateTraffic(marketRules);
         Improvements(marketRules);
         WorkingLandscape(marketRules);
+        Reconnaissance(marketRules);
+        Companies(marketRules);
+        LocalInventory(marketRules);
+        Relocation(marketRules);
+        Diplomacy(marketRules);
+        CouncilAndResearch(marketRules);
+        Fleet(marketRules);
+    }
+
+    private static void Fleet(Balance rules)
+    {
+        var world = Simulation.New(rules, 42);
+        Point capital = world.State.Nations[0].Capital;
+        var candidates = Enumerable.Range(0, 3600).Select(i => capital + Point.Polar(i * 2.399963f, 6 + MathF.Sqrt(i) * 1.32f));
+        Building? dock = null;
+        foreach (Point point in candidates)
+        {
+            if (!world.Terrain.Walkable(point) || !world.Place(0, BuildingKind.Dock, point, out _)) continue;
+            dock = world.At(point);
+            break;
+        }
+        Check(dock is not null && world.Berth(dock.Position) is not null, "A real coastal berth can be placed");
+        dock!.Progress = 1;
+        world.State.RoadRevision++;
+        for (int i = 0; i < rules.TickRate * 16; i++) world.Advance();
+        Check(world.LayKeel(0, dock.Id, VesselKind.CoastalScout) is null, "Staffed docks can order a funded scout vessel");
+        for (int i = 0; i < rules.TickRate * 65 && world.State.Vessels.Count == 0; i++) world.Advance();
+        var ship = world.State.Vessels.Values.FirstOrDefault(vessel => vessel.Nation == 0);
+        Check(ship is not null && ship.Crew.Length == 1 && world.State.Citizens[ship.Crew[0]].Embarked == ship.Id &&
+            !world.CanOrder(world.State.Citizens[ship.Crew[0]], 0), $"Launching uses an existing citizen who leaves the land workforce. " +
+            $"Build progress {dock.VesselWork?.Progress}, port staff {world.Workers(dock.Id)} at {dock.Position}, open berth {world.Berth(dock.Position)}.");
+        Point berth = ship!.Position;
+        var destination = Enumerable.Range(0, 24).Select(i => berth + Point.Polar(i * MathF.Tau / 24, 22))
+            .First(point => world.Water.Route(berth, point).Count > 0);
+        Check(!world.Sail(0, ship.Id, capital) && world.Sail(0, ship.Id, destination), "Vessels travel through water and cannot sail to land");
+        world.Advance();
+        var loaded = Simulation.Load(rules, world.Save());
+        for (int i = 0; i < rules.TickRate * 12; i++)
+        {
+            world.Advance();
+            loaded.Advance();
+        }
+        Check(ship.Position.DistanceTo(destination) < .01f && loaded.Save() == world.Save(), "An underway naval route continues unchanged after load");
+        Check(world.Sail(0, ship.Id, berth), "Return along a valid route");
+        for (int i = 0; i < rules.TickRate * 12 && ship.Moving; i++) world.Advance();
+        float original = world.State.Nations[0].Amount(Resource.Wood);
+        Check(world.TransferShipCargo(0, ship.Id, dock.Id, Resource.Wood, 6, load: true) == 6 &&
+            world.State.Nations[0].Amount(Resource.Wood) == original - 6, "The cargo hold takes real stock at a berth");
+        Check(world.TransferShipCargo(0, ship.Id, dock.Id, Resource.Wood, 6, load: false) == 6 &&
+            world.State.Nations[0].Amount(Resource.Wood) == original, "Unloading exactly restores the stock");
+        Console.WriteLine("Naval opening: staffed coastal launch, real crew, water-only travel, cargo and mid-voyage reload.");
+    }
+
+    private static void CouncilAndResearch(Balance rules)
+    {
+        var world = Simulation.New(rules, 42);
+        var capital = world.State.Nations[0].Capital;
+        Check(world.State.Citizens.Values.Where(c => c.Nation == 0).Select(c => c.Household).Distinct().Count() == 5,
+            "Five starting households retain separate identities inside one Hall");
+        var (motion, error) = world.ProposePolicy(0, CivicPolicy.PublicWorks);
+        Check(motion is { Status: MotionStatus.Pending } && error is null, "A serving leader sponsors a public works motion");
+        Check(world.QueueTechnology(0, "crop-rotation") is not null && world.QueueTechnology(0, "crop-selection") is null &&
+            world.QueueTechnology(0, "surveying") is null, "Research validates prerequisites and can queue distinct branches");
+        Point civicAt = capital + new Point(12, 1);
+        Check(world.Place(0, BuildingKind.CivicOffice, civicAt, out _), "Place a real research facility");
+        world.At(civicAt)!.Progress = 1;
+        world.State.RoadRevision++;
+        var loaded = Simulation.Load(rules, world.Save());
+        for (int i = 0; i < rules.TickRate * 45; i++)
+        {
+            world.Advance();
+            loaded.Advance();
+        }
+        var programme = world.State.Nations[0].Research;
+        Check(programme.Completed.SetEquals(["crop-selection", "surveying"]) && programme.Funded.Count == 2,
+            "Staff complete independent branches with real funding");
+        Check(world.PolicyActive(0, CivicPolicy.PublicWorks) && motion!.Yes > motion.No && motion.Status == MotionStatus.Enacted,
+            "A funded council motion becomes active after its decision date");
+        Check(world.Save() == loaded.Save(), "The council vote and research queue continue deterministically after reload");
+        var selected = world.State.Atlas[0].Decode(0);
+        string current = world.Save();
+        Check(selected.Length == world.State.Atlas[0].Resolution * world.State.Atlas[0].Resolution && world.Save() == current,
+            "Historical atlas decoding does not change live campaign state");
+        Console.WriteLine("Civic history and research: distinct households, a funded vote, independent research branches and read-only atlas frames.");
+    }
+
+    private static void Relocation(Balance rules)
+    {
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true });
+        var hall = world.State.Buildings.Values.First(b => b.Nation == 0);
+        hall.HousingCapacity = 2;
+        foreach (var person in world.State.Citizens.Values.Where(p => p.Nation == 0)) person.Happiness = 25;
+        Point at = hall.Position + new Point(-20, -10);
+        Check(world.Place(0, BuildingKind.House, at, out _), "Prepare a vacant destination for a real residential move");
+        var home = world.At(at)!;
+        home.Progress = 1;
+        world.State.RoadRevision++;
+        int limit = (int)(rules.TickRate * rules.SecondsPerDay * 2);
+        while (limit-- > 0 && !world.State.Citizens.Values.Any(p => p.Nation == 0 && p.Migration is not null)) world.Advance();
+        var traveller = world.State.Citizens.Values.FirstOrDefault(p => p.Nation == 0 && p.Migration is not null);
+        Check(traveller is { Home: 0 } && traveller.Migration!.Destination == home.Id, "An unhappy household books a real reachable destination");
+        var restored = Simulation.Load(rules, world.Save());
+        for (int i = 0; i < rules.TickRate * 22; i++)
+        {
+            world.Advance();
+            restored.Advance();
+        }
+        Check(traveller!.Home == home.Id && traveller.Migration is null && world.Population(0) >= 5 && world.Save() == restored.Save(),
+            "Residential travellers keep their identity and finish after a mid-route save");
+        Console.WriteLine("Relocation: overcrowded residents walk to real vacancies and survive a mid-journey reload.");
+    }
+
+    private static void Diplomacy(Balance rules)
+    {
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        Check(!world.MayFight(0, 1), "New diplomatic campaigns start at peace");
+        Point at = world.State.Nations[0].Capital + new Point(0, 11);
+        Check(world.Place(0, BuildingKind.Gate, at, out _), "Place a controlled border gate");
+        var gate = world.At(at)!;
+        gate.Progress = 1;
+        world.State.RoadRevision++;
+        Check(world.BlocksMovement(1, at), "Peace alone does not grant military passage");
+        void Sign(int proposer, int receiver, TreatyKind type, int duration = 16, float tribute = 0)
+        {
+            var (offer, problem) = world.ProposeTreaty(proposer, receiver, type, duration, tribute);
+            Check(offer is not null && world.AnswerTreaty(receiver, offer.Id, true) is null, $"Sign {type}. {problem}");
+        }
+        Sign(1, 0, TreatyKind.MilitaryAccess, 3);
+        Check(!world.BlocksMovement(1, at), "An access treaty opens the same gate used by navigation");
+        Sign(1, 0, TreatyKind.NonAggression);
+        Check(world.DeclareWar(1, 0, "Attack") is not null && !world.MayFight(1, 0), "A pact requires explicit acceptance of the breach");
+        Sign(1, 0, TreatyKind.DefensiveAlliance);
+        Check(world.DeclareWar(2, 1, "Border dispute") is null && world.MayFight(2, 0),
+            "An ally joins the defence without making the original signatories hostile");
+        Sign(1, 2, TreatyKind.WhitePeace);
+        Check(!world.MayFight(2, 1) && !world.MayFight(2, 0), "An agreed white peace ends the coalition's war");
+        Sign(0, 1, TreatyKind.Tribute, 12, 4);
+        float treasury = world.State.Nations[0].Amount(Resource.Gold);
+        for (int i = 0; i < rules.TickRate * rules.SecondsPerDay + 1; i++) world.Advance();
+        Check(world.State.Nations[0].Amount(Resource.Gold) >= treasury + 4, "Tribute is transferred from the other treasury");
+        var clone = Simulation.Load(rules, world.Save());
+        Check(clone.Save() == world.Save() && clone.MayUseGate(1, 0), "Pending obligations and permissions survive save/load");
+        for (int i = 0; i < 8 * rules.TickRate * rules.SecondsPerDay; i++) world.Advance();
+        Check(!world.MayUseGate(1, 0) && world.BlocksMovement(1, at), "Expired access closes after the withdrawal window");
+        Console.WriteLine("Diplomacy: peace, access, pact breach checks, defensive alliance, tribute, white peace and treaty expiry.");
+    }
+
+    private static void LocalInventory(Balance rules)
+    {
+        var legacy = Simulation.New(rules, 42);
+        Point capital = legacy.State.Nations[0].Capital;
+        Point paidAt = capital + new Point(12, 1);
+        Check(legacy.Place(0, BuildingKind.Farm, paidAt, out _), "Prepare prepaid legacy construction");
+        float startingWood = legacy.State.Nations[0].Amount(Resource.Wood);
+        var game = Simulation.Load(rules, legacy.Save(), localInventory: true);
+        var hall = game.State.Buildings.Values.First(b => b is { Nation: 0, Kind: BuildingKind.TownHall });
+        var farm = game.At(paidAt)!;
+        Check(game.LocalStock(hall, Resource.Wood) == startingWood && game.ConstructionMaterials(farm, Resource.Wood) ==
+            rules.Buildings[BuildingKind.Farm].Cost[Resource.Wood],
+            "Migrating prepaid work preserves stock and stages already funded material");
+
+        Point at = capital + new Point(13, -10);
+        Check(game.Place(0, BuildingKind.House, at, out _), "Plan a new unfunded house");
+        var work = game.At(at)!;
+        var crew = game.State.Citizens.Values.Where(p => game.CanOrder(p, 0)).Take(2).ToArray();
+        Check(game.OrderConstruction(0, crew.Select(p => p.Id), work.Id) == 2, "Assign builders to the unfunded site");
+        Check(game.State.Nations[0].Amount(Resource.Wood) == startingWood && work.Progress == 0,
+            "A new order waits for physical supplies and does not instantly debit distant stock");
+        int limit = rules.TickRate * 16;
+        while (!crew.Any(p => p.Supply is { Collected: true }) && limit-- > 0) game.Advance();
+        Check(crew.Any(p => p.Cargo > 0 && p.Supply is { Collected: true }) && work.Progress == 0,
+            "A builder carries a real load before construction can begin");
+        var resumed = Simulation.Load(rules, game.Save());
+        for (int i = 0; i < rules.TickRate * 64; i++)
+        {
+            game.Advance();
+            resumed.Advance();
+        }
+        var paid = rules.Buildings[BuildingKind.House].Cost[Resource.Wood];
+        Check(work.Complete && Math.Abs(game.LocalStock(hall, Resource.Wood) - (startingWood - paid)) < .01f &&
+            game.Save() == resumed.Save(), "Delivered material is paid once and an interrupted delivery resumes deterministically");
+        Check(game.State.Nations[0].Amount(Resource.Wood) == game.LocalStock(hall, Resource.Wood),
+            "National available stock reconciles against the physical depot");
+
+        Point warehouseAt = capital + new Point(-16, 10);
+        Check(game.Place(0, BuildingKind.Warehouse, warehouseAt, out _), "Place second depot for physical freight");
+        var warehouse = game.At(warehouseAt)!;
+        warehouse.Progress = 1;
+        game.State.RoadRevision++;
+        float conservedWood = game.State.Nations[0].Amount(Resource.Wood);
+        Check(game.AssignFreight(0, crew.Select(p => p.Id), hall.Id, warehouse.Id, Resource.Wood, 10, 20) == 2,
+            "Assign two freight carriers to the same capped route");
+        for (int i = 0; i < rules.TickRate * 40; i++) game.Advance();
+        Check(Math.Abs(game.LocalStock(warehouse, Resource.Wood) - 20) < .01f &&
+            Math.Abs(game.State.Nations[0].Amount(Resource.Wood) - conservedWood) < .01f,
+            "Simultaneous freight reservations prevent duplicate deposits and reconcile material exactly once");
+        Console.WriteLine("Local inventory: migration preserves prepaid work, builders carry supplies, and freight routes conserve stock.");
+    }
+
+    private static void Companies(Balance rules)
+    {
+        var world = Simulation.New(rules, 42);
+        Point capital = world.State.Nations[0].Capital;
+        var soldiers = world.State.Citizens.Values.Where(p => p.Nation == 0).Take(2).ToArray();
+        soldiers[0].Unit = UnitKind.Scout;
+        soldiers[1].Unit = UnitKind.Infantry;
+        soldiers[0].Experience = 32;
+        var ids = soldiers.Select(p => p.Id).ToArray();
+        var force = world.FormCompany(0, ids, "Alder Guard");
+        Check(force is not null && force.Commander == soldiers[0].Id && world.Rank(soldiers[0]) == SoldierRank.Veteran,
+            "A real veteran commands the newly formed company");
+        Check(world.SetStance(0, ids, SoldierStance.Defend) == 2 && world.SetCompanyRally(0, force!.Id, capital + new Point(10, -3)),
+            "A company has explicit stance and an accessible rally");
+        Point first = capital + new Point(11, 7), next = capital + new Point(14, 10);
+        Check(world.Command(0, ids, Order.Move, first, Formation.Line) == 2 &&
+            world.QueueOrders(0, ids, Order.Move, next, Formation.Column) == 2, "Both soldiers queue a distinct second destination");
+        var clone = Simulation.Load(rules, world.Save());
+        for (int i = 0; i < rules.TickRate * 10; i++)
+        {
+            world.Advance();
+            clone.Advance();
+        }
+        Check(world.Save() == clone.Save() && soldiers.All(p => p.Orders.Count == 0 && p.Position.DistanceTo(next) < 1.1f),
+            "Queued orders run through to their second destination after deterministic reload");
+        int before = world.Population(0);
+        Check(world.Demobilise(0, [soldiers[0].Id]) == 1 && world.Population(0) == before && soldiers[0].Unit is null &&
+            force!.Commander == soldiers[1].Id, "Demobilisation preserves the person and promotes a surviving commander");
+        Console.WriteLine("Companies: veteran command, stances, saved order queues, rally points and demobilisation.");
+    }
+
+    private static void Reconnaissance(Balance rules)
+    {
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { Reconnaissance = true });
+        var rivalHall = world.State.Buildings.Values.First(b => b.Nation == 1);
+        Point home = world.State.Nations[0].Capital;
+        Check(world.VisibilityAt(0, home) == Sight.Visible && world.VisibilityAt(0, rivalHall.Position) == Sight.Unexplored &&
+            world.KnownCapital(0, 1) is null && !world.KnowsNation(0, 1), "A hidden nation and its capital have no targetable intelligence");
+        var scout = world.State.Citizens.Values.First(p => p.Nation == 0);
+        scout.Unit = UnitKind.Scout;
+        scout.Position = rivalHall.Position + new Point(-6, 0);
+        for (int i = 0; i < rules.TickRate; i++) world.Advance();
+        Check(world.KnownCapital(0, 1)?.Id == rivalHall.Id && world.KnowsNation(0, 1), "A scout discovers a foreign capital");
+        scout.Position = home + new Point(6, 3);
+        scout.Path.Clear();
+        scout.Waypoint = 0;
+        for (int i = 0; i < rules.TickRate; i++) world.Advance();
+        var memory = world.KnownCapital(0, 1);
+        Check(world.VisibilityAt(0, rivalHall.Position) == Sight.Remembered, "Explored terrain persists when a scout leaves");
+        rivalHall.Health = 0;
+        for (int i = 0; i < rules.TickRate; i++) world.Advance();
+        Check(!world.State.Buildings.ContainsKey(rivalHall.Id) && world.KnownCapital(0, 1) == memory,
+            "Unseen destruction never leaks through stale intelligence");
+        var loaded = Simulation.Load(rules, world.Save());
+        Check(loaded.Save() == world.Save() && loaded.SightPixels(0).SequenceEqual(world.SightPixels(0)),
+            "Saved observations reconstruct live sight and preserve stale knowledge");
+        loaded.State.Citizens[scout.Id].Position = rivalHall.Position + new Point(-6, 0);
+        for (int i = 0; i < rules.TickRate; i++) loaded.Advance();
+        Check(loaded.VisibilityAt(0, rivalHall.Position) == Sight.Visible && loaded.KnownCapital(0, 1) is null,
+            "Returning scouts correct outdated structure information");
+        Console.WriteLine("Reconnaissance: unexplored, visible and remembered states, stale intelligence, rediscovery and deterministic reload passed.");
     }
 
     private static void WorkingLandscape(Balance rules)

@@ -14,7 +14,11 @@ The Godot-independent **Core/** sources own campaign state and rules. Each call 
 | Housing | Designated housing zones, food-supported births, crowding, maturity and resident departures |
 | Settlements and LocalGovernment | Stable capitals and hamlets, residential catchments, governor priorities, local loyalty and recorded transitions |
 | BuildingImprovements and Ruins | Paid repairs, identity-preserving upgrades, maintenance, road grades and recoverable ruin records |
-| CampaignHistory | Shared calendar and structured simulation events for stable entities |
+| CampaignHistory and HistoricalAtlas | Stable event subjects, retained biographies and compressed historical territory sampled by viewpoint |
+| Reconnaissance and Companies | Per-nation exploration and remembered contacts, standing orders and actual officers |
+| LocalInventories, Freight and Relocation | Physical depot accounts, staged supplies and reserved residential destinations |
+| Diplomacy and Council | Treaty terms and expiry, passage rights, war permissions and policy votes |
+| Research and Fleets | Staffed technology work, coastal shipbuilding, water navigation and conserved holds |
 | CampaignSaves | Slot metadata, integrity, legacy reads, atomic replacement and previous-copy recovery |
 | Fortifications | Adjacent wall and tower links, a spatial barrier index and friendly gate access |
 | Economy | Per-citizen schedules, cargo delivery, storage, meals, daily accounts, wages, taxation, retirement, births, and health |
@@ -29,7 +33,7 @@ The Godot-independent **Core/** sources own campaign state and rules. Each call 
 
 **Data/nations.json** defines the default three profiles and the government and trait catalog. The simulation resolves a policy per nation at campaign creation or load. Percentage adjustments are additive and go through the same core rate calculations for the player and rivals. The nation designer and campaign overview read those resolved effects for their displays.
 
-The map uses one stockpile per nation. Non-gold materials share a per-resource capacity supplied by completed halls and warehouses. Citizens deliver cargo to a physical storage site before it enters that account. Gold enters the treasury through merchant work and wage taxes. Cancelled construction returns the unspent share of its initial materials, subject to available storage. The HUD displays completed-day ledger totals.
+The default campaign uses a national materials account with per-resource storage supplied by completed halls and warehouses. The local inventory scenario keeps actual quantities at depots and uses the national account as an aggregate. Citizens stage construction inputs and carry freight between endpoints. Gold enters the treasury through merchant work and wage taxes. The HUD displays completed-day ledger totals.
 
 ## Presentation
 
@@ -39,7 +43,7 @@ The map uses one stockpile per nation. Non-gold materials share a per-resource c
 
 ## Persistence and tests
 
-Versioned JSON stores the seed, clock, nation profiles and accounts, offices, ordered entity IDs, construction and training progress, and citizen paths and orders. Version 7 invalidates pre-footprint paths, version 8 persists world settings, version 9 establishes settlement identities, and version 10 preserves existing cobblestone speed while adding building grades and architecture. Earlier transitions preserve manual orders, housing, imported flags and government rules. The preset library combines built-in profiles with editable custom profiles. The campaign library wraps a fixed-tick world snapshot in integrity-checked metadata and completes a temporary write before replacing the slot. A prior valid copy remains available for recovery.
+Versioned JSON stores the seed, clock, nation profiles and accounts, offices, ordered entity IDs, construction and training progress, and citizen paths and orders. Version 7 invalidates pre-footprint paths, version 8 persists world settings, version 9 establishes settlement identities, and version 10 preserves existing cobblestone speed while adding building grades and architecture. Versions 11–17 add reconnaissance, companies, local stock, diplomacy, archives, institutions and fleets. Earlier transitions preserve manual orders, housing, imported flags and government rules. The preset library combines built-in profiles with editable custom profiles. The campaign library wraps a fixed-tick world snapshot in integrity-checked metadata and completes a temporary write before replacing the slot. A prior valid copy remains available for recovery.
 
 The standalone .NET test runner links the core sources and runs without Godot. The project also has a Godot headless smoke entry point for checking the application layer and a graphical render check for inspecting the actual 3D frame.
 

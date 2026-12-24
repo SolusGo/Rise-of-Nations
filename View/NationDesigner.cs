@@ -12,7 +12,7 @@ internal sealed class NationDesigner
     private readonly Button[] _seats = new Button[WorldSettings.MaximumNations];
     private readonly Dictionary<NationTrait, Button> _traitButtons = [];
     private readonly LineEdit _name, _motto;
-    private readonly OptionButton _style, _government, _presetSelect;
+    private readonly OptionButton _style, _government, _doctrine, _presetSelect;
     private readonly ColorPickerButton _color, _accent;
     private readonly TextureRect _preview;
     private readonly Button _use, _save, _saveNew, _remove, _removeFlag;
@@ -36,6 +36,7 @@ internal sealed class NationDesigner
     private NationProfile Draft => _drafts[_seat];
     private static readonly Government[] Governments = Enum.GetValues<Government>();
     private static readonly FlagStyle[] FlagStyles = Enum.GetValues<FlagStyle>();
+    private static readonly MilitaryDoctrine[] Doctrines = Enum.GetValues<MilitaryDoctrine>();
 
     public NationDesigner(Control overlay, NationCatalog catalog, string presetPath, int seed,
         Action<string, IReadOnlyList<NationProfile>, WorldSettings> start, Action back)
@@ -131,6 +132,13 @@ internal sealed class NationDesigner
         _governmentInfo = NationText.Paragraph(rules, "");
         _governmentInfo.CustomMinimumSize = new Vector2(0, 56);
         _succession = NationText.Paragraph(rules, "", 13, Ui.Gold);
+        var military = Ui.Row(rules, 6);
+        Ui.Text(military, "Military doctrine", 13, Ui.Gold);
+        _doctrine = Picker(military, Doctrines.Select(Simulation.DoctrineName));
+        _doctrine.ItemSelected += index =>
+        {
+            if (!_updating) Edit(Draft with { Doctrine = Doctrines[index] });
+        };
         _traitsHeading = Ui.Text(rules, "", 20, Ui.Paper, true);
         var traitGrid = new GridContainer { Columns = 2 };
         traitGrid.AddThemeConstantOverride("h_separation", 6);
@@ -237,6 +245,7 @@ internal sealed class NationDesigner
         _accent.Color = new Color(Draft.Accent);
         _style.Selected = Array.IndexOf(FlagStyles, Draft.FlagStyle);
         _government.Selected = Array.IndexOf(Governments, Draft.Government);
+        _doctrine.Selected = Array.IndexOf(Doctrines, Draft.Doctrine);
         _updating = false;
         if (clearNotice) Notice("");
         RefreshPresets(_boundPresets[_seat]);

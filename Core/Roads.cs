@@ -37,6 +37,8 @@ public sealed partial class Simulation
             BuildingKind.Farmhouse => 2.23f, BuildingKind.Wall or BuildingKind.Gate => 1.39f,
             BuildingKind.MeetingHouse or BuildingKind.CivicOffice => 2.20f,
             BuildingKind.Windmill => 2.19f, BuildingKind.Pasture => 2.75f,
+            BuildingKind.School => 2.14f, BuildingKind.University => 2.57f,
+            BuildingKind.Dock => 2.48f, BuildingKind.Shipyard => 2.69f,
             _ => 0
         };
 
@@ -88,7 +90,7 @@ public sealed partial class Simulation
         float cost = route.Count > 0 ? Paving.TripCost(from, route) : float.PositiveInfinity;
         // Gates are continuous-world portals, even when the terrain grid has no sample inside a narrow opening.
         foreach (var gate in _sites.Around(Point.Lerp(from, to, .5f), from.DistanceTo(to) * .5f + 6)
-            .Where(b => b.Nation == nation && b.Kind == BuildingKind.Gate && b.Complete && b.Health > 0 && !b.GateClosed)
+            .Where(b => b.Kind == BuildingKind.Gate && b.Complete && b.Health > 0 && !b.GateClosed && MayUseGate(nation, b.Nation))
             .OrderBy(b => from.DistanceTo(b.Position) + to.DistanceTo(b.Position)).ThenBy(b => b.Id).Take(3))
         {
             Point via = gate.Position;

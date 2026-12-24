@@ -33,6 +33,7 @@ Choose **New campaign** to open the nation designer. Enter a seed and choose a m
 5. Build a Barracks to recruit, including a **Flag Bearer** that boosts nearby soldiers' morale and damage. Drag to place connected **Stone Walls** and assign workers to build the run. Walls can join nearby Watchtowers. Place a **Gate** in a gap or over a wall segment, then lock it from its inspection panel as needed.
 6. Build housing near a remote workplace to support a new hamlet. Open **Towns** to inspect or rename settlements. Larger towns gain governors who can prioritise food, trade, public works or defence at a cost to another local activity.
 7. Inspect a house, road or civic building to see upgrade costs and requirements. Queue an upgrade or repair, then assign workers with a right-click. Inspect historic rubble to rebuild a lost structure. A staffed **Windmill** improves nearby crop harvests, and workers can gather renewable food in **Pastures**.
+8. Staff a **Dock** or **Shipyard** to launch vessels with citizen crews. Select an owned ship and right-click navigable water to sail. Use the fleet screen to board passengers or transfer cargo at an owned berth.
 
 The resource bar reports the last completed day's inflow and outflow. Treasury gold pays civilian wages and military upkeep. The wage tax returns a percentage of pay to the treasury and affects happiness.
 
@@ -57,6 +58,10 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Change lighting or effects | **Visual settings** offers constant daylight and reduced decorative motion or battlefield effects |
 | Move, attack-move, hold | Right-click to move. T then click for attack-move. H holds position |
 | Change formation | F cycles line, column, and wedge |
+| Command companies | K opens named companies. Shift+right-click queues orders |
+| Open the chronicle and atlas | Y opens the event register, biographies and dated maps |
+| Research and council | R opens research. V opens the national council |
+| Manage vessels | G opens the fleet and coastal yards |
 | Read territorial ownership | M toggles the political view. Click or drag the minimap to pan |
 | Inspect nations | N or **Nations** shows flags, leaders, succession, traits and tax limits. **Locate capital** moves the camera |
 | Inspect settlements | J or **Towns** opens the searchable settlement directory |
@@ -83,5 +88,7 @@ Workers and soldiers compare predicted travel time on normal ground and complete
     dotnet run --project .\Tests\SimulationChecks.csproj -- --campaign --seed 2412 --size Huge --nations 20 --days 15 --all-ai --compare --output campaign-report.json
 
 The headless runner accepts **--checkpoint** with a directory, **--checkpoint-every** with a day interval and **--resume** with a checkpoint file. **--controllers** accepts one comma-separated `ai` or `human` value per nation. **--stress-citizens** makes a separate synthetic test population. The JSON report includes births, deaths by cause, military activity, food, staffing, treasury and simulation timing.
+
+Pass **--reconnaissance**, **--local-stores** or **--diplomacy** after Godot's `--` separator to start a development campaign with those rules. U sends selected scouts to explore, P sets a patrol, and L opens freight when local stores are enabled. Visit the embassy from the Nations screen in diplomacy mode. Add **--hostile-start** with diplomacy for an opening war scenario. The ordinary campaign retains the original visibility, inventory and hostility defaults. The headless runner accepts these flags as well.
 
 The default regression suite covers 53 legacy world seeds and worlds with one through twenty starting nations. It also checks food and housing pressure, manual construction, navigation, gate access, the Flag Bearer aura, and save continuity. See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md) and [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for current scope and measured results.

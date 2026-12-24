@@ -34,16 +34,30 @@ public sealed partial class Simulation
         float happiness = living.Average(c => c.Happiness);
         if (nation.CrowdedDays >= 3 && happiness < 41 && count > limit)
         {
-            var migrant = living.Where(c => !c.Reserved && c.Unit is null && c.Id != nation.Leader?.Citizen && c.Happiness < 43)
+            var migrant = living.Where(c => !c.Reserved && c.Unit is null && c.Embarked == 0 && c.Id != nation.Leader?.Citizen && c.Happiness < 43)
                 .OrderBy(c => c.Home != 0).ThenBy(c => c.Happiness).FirstOrDefault();
             if (migrant is not null)
             {
+                if (HasLocalInventories)
+                {
+                    BeginRelocation(migrant, "Overcrowding");
+                    nation.BirthProgress = Math.Max(0, nation.BirthProgress - .5f);
+                    return;
+                }
                 State.Citizens.Remove(migrant.Id);
                 Record(HistoricalEventKind.Departure, nation.Id, migrant.Id, migrant.PersonalName, migrant.Position, "Overcrowding");
                 Tell(nation.Id, $"{migrant.PersonalName} left because of overcrowding and low morale.");
                 nation.BirthProgress = Math.Max(0, nation.BirthProgress - 0.5f);
                 return;
             }
+        }
+
+        if (HasLocalInventories && (count > limit || happiness < 58))
+        {
+            var uncomfortable = living.Where(c => c.Home != 0 && c.Happiness < 54 && c.Migration is null &&
+                    State.Buildings.TryGetValue(c.Home, out var home) && Residents(home.Id) > Capacity(home))
+                .OrderBy(c => c.Happiness).FirstOrDefault(c => c.Id != nation.Leader?.Citizen && c.Unit is null && c.Adult);
+            if (uncomfortable is not null) BeginRelocation(uncomfortable, "Overcrowding");
         }
 
         var parents = living.Where(c => c.Adult && c.Age < 60 && c.Hunger < 26).ToArray();
@@ -55,7 +69,8 @@ public sealed partial class Simulation
         }
         float space = count < limit ? 1 : count == limit ? 0.14f : Math.Max(0.015f, 0.075f / (count - limit));
         float prosperity = Math.Clamp(reserve / 4, 0.65f, 1.40f);
-        nation.BirthProgress += space * prosperity * Policy(nation.Id).Factor(NationEffect.Growth) / Rules.BirthIntervalDays;
+        nation.BirthProgress += space * prosperity * Policy(nation.Id).Factor(NationEffect.Growth) *
+            ResearchFactor(nation.Id, NationEffect.Growth) / Rules.BirthIntervalDays;
         if (nation.BirthProgress < 1)
             return;
         var home = State.Buildings.Values.FirstOrDefault(b => b.Nation == nation.Id && b.Complete &&

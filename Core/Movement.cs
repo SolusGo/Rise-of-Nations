@@ -17,7 +17,7 @@ public sealed partial class Simulation
         _movers.Clear();
         foreach (var person in State.Citizens.Values)
         {
-            if (person.Health <= 0) continue;
+            if (person.Health <= 0 || person.Embarked != 0) continue;
             _traffic.Add(person.Position, person);
             if (person.Moving) _movers.Add(person);
         }

@@ -4,7 +4,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public const int SaveVersion = 10;
+    public const int SaveVersion = 17;
     public Balance Rules { get; }
     public Terrain Terrain { get; }
     public Navigation Navigation { get; }
@@ -46,6 +46,7 @@ public sealed partial class Simulation
         RefreshAssignments();
         RefreshPeople();
         Borders.Update();
+        PrepareReconnaissance();
     }
 
     public static Simulation New(Balance balance, int seed, IReadOnlyList<NationProfile>? profiles = null,
@@ -59,7 +60,7 @@ public sealed partial class Simulation
             throw new ArgumentException($"This campaign requires {world.Nations} nation profiles.", nameof(profiles));
         var state = new GameState { Seed = seed, LastDay = 1, World = world };
         Simulation simulation = new(balance, state);
-        if (world != WorldSettings.Standard)
+        if (!world.StandardGeometry)
         {
             for (int attempt = 1; attempt <= 4 && !simulation.ValidStartingAreas(); attempt++)
             {
@@ -84,6 +85,7 @@ public sealed partial class Simulation
             foreach (var (resource, amount) in balance.StartingStock)
                 nation.Stock[(int)resource] = amount;
             state.Nations.Add(nation);
+            if (simulation._recon is not null) nation.Intel.Explored = new byte[simulation._recon.ByteCount];
             var hall = simulation.AddBuilding(i, BuildingKind.TownHall, capital, 1);
             for (int j = 0; j < balance.StartingCitizens; j++)
             {
@@ -99,6 +101,13 @@ public sealed partial class Simulation
         simulation.Borders.Update();
         simulation.ReviewLeadership();
         simulation.EstablishCapitals(record: true);
+        if (simulation.HasLocalInventories) simulation.SeedInventories();
+        simulation.Survey();
+        if (simulation.HasDiplomacy && world.HostileStart)
+            foreach (var nation in state.Nations)
+            foreach (var rival in state.Nations.Where(n => n.Id > nation.Id))
+                simulation.DeclareWar(nation.Id, rival.Id, "Hostile opening scenario");
+        simulation.ArchiveAtlas();
         return simulation;
     }
 
@@ -119,7 +128,7 @@ public sealed partial class Simulation
         return true;
     }
 
-    public static Simulation Load(Balance rules, string data)
+    public static Simulation Load(Balance rules, string data, bool localInventory = false)
     {
         var state = JsonSerializer.Deserialize<GameState>(data, Balance.Json);
         if (state is null || state.Version is < 1 or > SaveVersion || state.World is null || state.World.Problem is not null ||
@@ -166,6 +175,8 @@ public sealed partial class Simulation
         }
         if (state.Version < 7) state.RoadRevision++;
         if (state.Version < 8) state.World = WorldSettings.Standard;
+        bool migrateInventory = (localInventory && !state.World.LocalStores) || state.Version < 12 && state.World.LocalStores;
+        if (localInventory) state.World = state.World with { LocalStores = true };
         bool addCapitals = state.Version < 9;
         if (state.Version < 10)
         {
@@ -175,10 +186,16 @@ public sealed partial class Simulation
                 site.Architecture = state.Nations[site.Nation].Profile!.Architecture;
             state.RoadRevision++;
         }
+        if (state.Version < 15)
+            foreach (var person in state.Citizens.Values)
+                person.Household = person.Parent != 0 && state.Citizens.TryGetValue(person.Parent, out var kin) && kin.Household != 0
+                    ? kin.Household : person.Parent != 0 ? person.Parent : person.Id;
         state.Version = SaveVersion;
         var simulation = new Simulation(rules, state);
         if (migrateLeaders) simulation.ReviewLeadership();
         if (addCapitals) simulation.EstablishCapitals(record: false);
+        if (migrateInventory) simulation.SeedInventories(existingConstruction: true);
+        if (simulation.State.Atlas.Count == 0) simulation.ArchiveAtlas();
         return simulation;
     }
 
@@ -203,17 +220,23 @@ public sealed partial class Simulation
         {
             NewDay();
             ReviewSettlements();
+            ReviewTreaties();
+            ReviewCouncil();
+            if ((Day - 1) % AtlasIntervalDays == 0) ArchiveAtlas();
         }
 
-        if (Tick % Math.Max(1, Rules.TickRate / 2) == 0)
+        bool combat = Tick % Math.Max(1, Rules.TickRate / 2) == 0;
+        if (combat)
         {
             RefreshPeople();
+            Survey();
             ResolveCombat();
         }
         AdvanceMovement();
+        AdvanceVessels(combat);
         foreach (var citizen in State.Citizens.Values)
         {
-            if (citizen.Health <= 0)
+            if (citizen.Health <= 0 || citizen.Embarked != 0)
                 continue;
             int batch = Math.Min(4, Rules.TickRate);
             if (citizen.Unit is null && !citizen.Reserved && citizen.Id % batch == Tick % batch)
@@ -224,7 +247,10 @@ public sealed partial class Simulation
         {
             RemoveCasualties();
             AdvanceTraining();
+            AdvanceResearch();
+            AdvanceShipyards();
             ReviewLeadership();
+            ReviewCompanies();
             PruneControlGroups();
         }
         if (Tick % (Rules.TickRate * 4) == 0)
@@ -235,7 +261,9 @@ public sealed partial class Simulation
     }
 
     public float Storage(int nation, Resource resource) => resource == Resource.Gold ? float.PositiveInfinity :
-        (_storage[nation] + (resource == Resource.Food ? _foodStorage[nation] : 0)) * Policy(nation).Factor(NationEffect.Storage);
+        HasLocalInventories ? State.Buildings.Values.Where(b => b.Nation == nation).Sum(b => DepotCapacity(b, resource)) :
+        (_storage[nation] + (resource == Resource.Food ? _foodStorage[nation] : 0)) * Policy(nation).Factor(NationEffect.Storage) *
+        ResearchFactor(nation, NationEffect.Storage);
     public int Beds(int nation) => _beds[nation];
     public int Workers(int building) => _assigned.GetValueOrDefault(building);
     public int Residents(int building) => _residents.GetValueOrDefault(building);
@@ -253,7 +281,7 @@ public sealed partial class Simulation
     {
         _people.Clear();
         foreach (var citizen in State.Citizens.Values)
-            if (citizen.Health > 0)
+            if (citizen.Health > 0 && citizen.Embarked == 0)
                 _people.Add(citizen.Position, citizen);
     }
 
@@ -292,7 +320,8 @@ public sealed partial class Simulation
         var citizen = new Citizen
         {
             Id = id, Nation = nation, Name = $"{given[RandomInt(id, given.Length)]} {surname} {id}",
-            Family = surname, Parent = parent?.Id ?? 0, MaturesOn = age == 0 ? Day + Rules.ChildhoodDays : 0,
+            Family = surname, Parent = parent?.Id ?? 0, Household = parent?.Household ?? id,
+            MaturesOn = age == 0 ? Day + Rules.ChildhoodDays : 0,
             Position = p, Destination = p, OrderPoint = p, Age = age, Wealth = (id % 9) * 0.6f,
             NextAction = Time + id % 7 * 0.23f
         };

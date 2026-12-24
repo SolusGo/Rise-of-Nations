@@ -1,0 +1,110 @@
+namespace Sovereign.Core;
+
+public enum MilitaryDoctrine { Fortress, Blitzkrieg, Attrition, Raider, Imperial, DefensiveOpportunist, ProfessionalArmy }
+
+public sealed record DoctrineRule(float Recruitment, float Mobility, float EconomicTargets, float Occupation,
+    float Risk, int MinimumForce, int CommitmentDays, float HomeReserve);
+
+public sealed record CampaignOperation(int Target, Point Objective, int Started, int ReviewDay, float Confidence, string Reason);
+
+public sealed partial class Simulation
+{
+    public static string DoctrineName(MilitaryDoctrine type) => type switch
+    {
+        MilitaryDoctrine.DefensiveOpportunist => "Defensive opportunist",
+        MilitaryDoctrine.ProfessionalArmy => "Professional army", _ => type.ToString()
+    };
+
+    private int SustainableForce(Nation nation, Citizen[] people, DoctrineRule doctrine)
+    {
+        if (people.Length < 6 || nation.MealCoverage < .97f || nation.Amount(Resource.Food) < people.Length * 1.6f)
+            return 0;
+        int minimumWorkers = Math.Max(4, (int)Math.Ceiling(people.Length * .54f));
+        int replacements = people.Count(p => p.Adult && p.Age < Rules.RetirementAge && p.Health > 0) - minimumWorkers;
+        if (replacements <= 0) return 0;
+        float perSoldier = .74f * Policy(nation.Id).Factor(NationEffect.Upkeep);
+        float netGold = Math.Max(0, nation.Production[(int)Resource.Gold] - nation.Consumption[(int)Resource.Gold] * .7f);
+        int affordable = (int)((nation.Amount(Resource.Gold) / 10 + netGold) / perSoldier);
+        int preference = Math.Max(1, (int)(people.Length * doctrine.Recruitment));
+        return Math.Max(0, Math.Min(Math.Min(replacements, affordable), preference));
+    }
+
+    private UnitKind PreferredRecruit(Nation nation, Building barracks, Citizen[] forces, DoctrineRule doctrine)
+    {
+        var roster = forces.Where(p => p.Unit is not null).Select(p => p.Unit!.Value).Concat(barracks.Queue.Select(q => q.Kind)).ToArray();
+        int scouts = roster.Count(u => u == UnitKind.Scout), archers = roster.Count(u => u == UnitKind.Archer);
+        if (roster.Length == 0 || scouts < (int)(roster.Length * doctrine.Mobility))
+            return UnitKind.Scout;
+        if (roster.Length >= 4 && roster.Count(u => u == UnitKind.FlagBearer) < (roster.Length + 7) / 11)
+            return UnitKind.FlagBearer;
+        int bows = nation.Profile!.Doctrine is MilitaryDoctrine.Fortress or MilitaryDoctrine.Attrition ? 2 : 3;
+        return archers * bows <= roster.Length ? UnitKind.Archer : UnitKind.Infantry;
+    }
+
+    private void StrategicOperation(Nation nation, Building hall, Citizen[] force, DoctrineRule doctrine)
+    {
+        if (force.Length == 0) return;
+        var occupation = nation.Operation;
+        if (occupation is not null && (nation.MealCoverage < .98f || force.Average(Morale) < 36))
+        {
+            Retreat(nation.Id, force.Select(p => p.Id));
+            nation.Operation = null;
+            nation.PlanningNote = "Recalled due to low morale or unsafe food reserves";
+            return;
+        }
+
+        if (occupation is not null && Day < occupation.ReviewDay && force.Any(p =>
+                p.Moving && p.OrderPoint.DistanceTo(occupation.Objective) < 10))
+            return;
+
+        int reserve = Math.Max(1, (int)MathF.Ceiling(force.Length * doctrine.HomeReserve));
+        var candidates = force.Where(p => p.Health >= Rules.Units[p.Unit!.Value].Health * .45f && p.Fatigue < 72)
+            .OrderByDescending(p => p.Experience).ThenBy(p => p.Id).Skip(reserve).ToArray();
+        if (candidates.Length < doctrine.MinimumForce)
+        {
+            nation.PlanningNote = $"Awaiting a force of {doctrine.MinimumForce} after assigning {reserve} defenders";
+            return;
+        }
+
+        var targets = nation.Intel.Structures.Values.Where(b => MayFight(nation.Id, b.Nation) && b.Complete &&
+                b.Kind is not (BuildingKind.Road or BuildingKind.Wall or BuildingKind.House or BuildingKind.Gate))
+            .OrderBy(b => hall.Position.DistanceTo(b.Position)).ThenBy(b => b.Id).Take(9);
+        float high = float.NegativeInfinity;
+        KnownStructure? best = null;
+        string reason = "";
+        foreach (var site in targets)
+        {
+            Point approach = AccessiblePoint(nation.Id, site.Position, 6, hall.Position);
+            var route = TravelRoute(BuildingEntrance(hall), approach, nation.Id);
+            if (route.Count == 0) continue;
+            float travel = TravelCost(BuildingEntrance(hall), route);
+            float danger = _people.Around(site.Position, 20).Count(p => p.Nation == site.Nation && p.Unit is not null &&
+                p.Health > 0 && CanSeeCitizen(nation.Id, p) && p.Position.DistanceTo(site.Position) < 20);
+            float value = site.Kind switch
+            {
+                BuildingKind.TownHall or BuildingKind.CivicOffice => 28 * doctrine.Occupation,
+                BuildingKind.Warehouse or BuildingKind.Farmhouse or BuildingKind.Farm or BuildingKind.IronMine => 25 * doctrine.EconomicTargets,
+                BuildingKind.Barracks => 23, BuildingKind.Watchtower => 14, _ => 17
+            };
+            float score = value + candidates.Length * 2.4f - travel * .15f -
+                danger * (7 - doctrine.Risk * 3) - Math.Max(0, Day - site.SeenDay) * .6f;
+            if (score <= high) continue;
+            best = site;
+            high = score;
+            reason = $"{Rules.Buildings[site.Kind].Name}, {travel:0} m-equivalent travel, {danger:0} observed defenders";
+        }
+        if (best is null || high < 10)
+        {
+            nation.PlanningNote = "No observed target justifies the route and risk";
+            return;
+        }
+        Point goal = AccessiblePoint(nation.Id, best.Position, 6, hall.Position);
+        if (Command(nation.Id, candidates.Select(p => p.Id), Order.AttackMove, goal,
+                doctrine.Mobility > .24f ? Formation.Column : Formation.Wedge) == 0)
+            return;
+        nation.Operation = new CampaignOperation(best.Id, goal, Day, Day + doctrine.CommitmentDays, high, reason);
+        nation.PlanningNote = reason;
+        if (occupation?.Target != best.Id)
+            Record(HistoricalEventKind.Raid, nation.Id, candidates[0].Id, nation.Name, goal, reason, best.Id, candidates.Length);
+    }
+}

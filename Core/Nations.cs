@@ -17,6 +17,7 @@ public sealed partial class Simulation
             if (!nation.Computer)
                 continue;
             MaintainLocalWorks(nation, buildings, people);
+            PlanResearch(nation);
 
             var focusPolicy = Policy(nation.Id).Government.Focus;
             var priority = new List<BuildingKind>();
@@ -45,6 +46,10 @@ public sealed partial class Simulation
                 priority.Add(BuildingKind.Warehouse);
             if (!priority.Contains(BuildingKind.Watchtower) && Day >= 7 && Count(BuildingKind.Watchtower) < Math.Min(3, 1 + Day / 14))
                 priority.Add(BuildingKind.Watchtower);
+            if (Day >= 16 && Count(BuildingKind.CivicOffice) == 0 && people.Length >= 18 && nation.Amount(Resource.Gold) >= 55)
+                priority.Add(BuildingKind.CivicOffice);
+            if (Count(BuildingKind.School) == 0 && nation.Research.Completed.Count > 0 && people.Length >= 27)
+                priority.Add(BuildingKind.School);
 
             if (buildings.Count(b => !b.Complete && b.Kind != BuildingKind.House) < 2)
                 foreach (var kind in priority)
@@ -110,15 +115,17 @@ public sealed partial class Simulation
     private void DirectTroops(Nation nation, Building[] buildings, Citizen[] people)
     {
         var forces = people.Where(c => c.Unit is not null).ToArray();
+        var doctrine = Rules.Doctrines.GetValueOrDefault(nation.Profile!.Doctrine) ??
+            new DoctrineRule(.25f, .21f, 1, 1, .5f, 3, 3, .26f);
         var hall = buildings.FirstOrDefault(b => b.Kind == BuildingKind.TownHall && b.Complete);
         if (hall is null)
             return;
         var barracks = buildings.FirstOrDefault(b => b.Kind == BuildingKind.Barracks && b.Complete);
-        if (barracks is not null && forces.Length + barracks.Queue.Count < Math.Min(16, people.Length / 4) &&
+        if (barracks is not null && forces.Length + barracks.Queue.Count < SustainableForce(nation, people, doctrine) &&
             barracks.Queue.Count < 2 && (nation.Amount(Resource.Gold) > 16 || forces.Length == 0) &&
             nation.Amount(Resource.Food) > people.Length * 1.2f)
         {
-            UnitKind preferred = forces.Length % 4 == 0 ? UnitKind.Scout : forces.Length % 3 == 0 ? UnitKind.Archer : UnitKind.Infantry;
+            UnitKind preferred = PreferredRecruit(nation, barracks, forces, doctrine);
             if (Recruit(nation.Id, barracks.Id, preferred) is not null && preferred != UnitKind.Archer)
                 Recruit(nation.Id, barracks.Id, UnitKind.Archer);
         }
@@ -131,11 +138,24 @@ public sealed partial class Simulation
             return;
         }
         bool militarized = Policy(nation.Id).Government.Focus == AiFocus.Military;
+        if (HasReconnaissance && !nation.Intel.Structures.Values.Any(site => site.Nation != nation.Id &&
+                site.Kind == BuildingKind.TownHall && site.Complete))
+        {
+            var scout = forces.FirstOrDefault(p => p.Unit == UnitKind.Scout && !p.Moving);
+            if (scout is not null && ExploreFrom(nation.Id, scout.Position) is Point start)
+                Command(nation.Id, [scout.Id], Order.Explore, start, Formation.Column);
+            return;
+        }
+        if (HasReconnaissance)
+        {
+            StrategicOperation(nation, hall, forces, doctrine);
+            return;
+        }
         int period = militarized ? 11 : 13;
         if (Day >= (militarized ? 10 : 12) && (Day + nation.Id * 5) % period <= 2 && forces.Length >= 4 &&
             forces.Count(c => c.Position.DistanceTo(hall.Position) < 39) >= 4)
         {
-            var enemies = State.Buildings.Values.Where(b => b.Nation != nation.Id && b.Health > 0 && b.Kind == BuildingKind.TownHall).ToArray();
+            var enemies = State.Buildings.Values.Where(b => MayFight(nation.Id, b.Nation) && b.Health > 0 && b.Kind == BuildingKind.TownHall).ToArray();
             if (enemies.Length == 0)
                 return;
             var enemy = enemies.OrderBy(b => b.Id).ElementAt((Day / period + nation.Id) % enemies.Length);
@@ -143,7 +163,8 @@ public sealed partial class Simulation
             bool newTarget = raiders.All(c => !c.Moving || c.OrderPoint.DistanceTo(enemy.Position) > 8);
             if (Command(nation.Id, raiders.Select(c => c.Id), Order.AttackMove, enemy.Position, Formation.Wedge) > 0)
             {
-                Tell(0, $"{nation.Name} has dispatched a raiding force.");
+                if (!HasReconnaissance || raiders.Any(p => CanSeeCitizen(0, p)))
+                    Tell(0, $"{nation.Name} has dispatched a raiding force.");
                 if (newTarget)
                     Record(HistoricalEventKind.Raid, nation.Id, raiders[0].Id, nation.Name, enemy.Position,
                         "Raiding force dispatched", enemy.Id, raiders.Length);

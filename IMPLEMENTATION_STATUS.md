@@ -16,34 +16,38 @@ The first profiling runs used an Intel Core i7-12700KF. These measurements preda
 
 The 0.8.1 checkpoint uses schema 10. Standalone checks passed for upgrading an occupied hall across a reload, paid repairs, legacy paving, pasture deliveries and interrupted ruin restoration. Godot graphical smoke passed with the audio mixer and a custom architecture preset. The staged seven-style and night renders were inspected at 1440×900.
 
+The 0.8-era matrix ran 20 all-AI openings for 100 days each. Seeds 2412 and 58 used the earlier settlement build, and seeds 2–19 used 0.8.1. The 18 matching 0.8.1 runs ended with 42–96 residents. Separate 365-day 0.8.1 runs ended with 1 resident at seed 2, 10 at seed 19, and 0 at seed 42. Seed 42 recorded 108 military or tower deaths and 39 starvation deaths. Extended balance remains unresolved.
+
+The 0.9 series uses scenario flags for experimental reconnaissance, local inventories and diplomacy. The seed 42 fixture suite verifies fog persistence, company orders, builder supplies, freight conservation, residential journeys and agreements. A 20-day three-nation run with the three development modes active finished 2,240 ticks with a population of 39 and matched daily save/reload states.
+
 | Item | Dependencies | State and evidence | Next concrete change |
 | --- | --- | --- | --- |
 | M1.1 Navigation | Existing road and gate systems | Partial. Completed footprints, service slots and bounded stale-route replans work. Crowded depot, opposing gate and gate-lock delivery fixtures pass. | Add explicit formation compression and reforming, occupied work-slot and army-under-fire fixtures, and audit permanent path failures. |
 | M1.2 Controls | M1.1 | Playable. Saved groups, recall focus, idle cycling, remappable speed keys, building ghosts, and release-to-commit route drafts. Godot smoke checks shortcuts and road orders. | Capture placement previews at all required resolutions and test an interrupted drag when stock runs short. |
 | M1.3 Campaign saves | Schema 6 | Playable. Atomic named saves, recovery, rotation, metadata, UI, quicksave and legacy access. Standalone rotation, corruption and load tests pass. | Exercise the complete graphical library workflow and verify thumbnails against active captures. |
 | M1.4 World sizing | M1.1, M1.3 | Playable. Four map sizes and 1–20 supported slots. Tested 1, 2, 3, 8, 12 and 20 and legacy geometry. Searchable directory. | Capture Huge setup and map views at the required resolutions and profile their rendering. |
-| M1.5 Runner | M1.4 | Playable headless tool. One 100-day standard run and one 15-day Huge run with daily reload comparison measured. | Run the remaining long seeds, complete scale fixtures and record refreshed metrics after the settlement slice. |
+| M1.5 Runner | M1.4 | Playable headless tool. Twenty 100-day openings, three 365-day runs, a 20-nation comparison and initial scale fixtures completed. | Isolate uncontended performance runs and address population collapse, crowded path costs and rendering at scale. |
 | M2.1 Settlements | M1 | Partial. Persistent capitals, commute-driven hamlets, catchments, renaming, promotion and abandonment. Seed 42 mine fixture passes. | Implement merging, splitting, town-tier service development and route-aware natural districts. |
 | M2.2 Local government | M2.1 | Partial. Governors, specialisation, local priority trade-offs, Meeting House and Civic Office, loyalty breakdown and directory. Builds and smoke pass. | Exercise governor replacement and specialisation shifts in fixtures. Local market activity and occupation factors depend on M4 and M5. |
 | M2.3 Upgrades | M2.1 | Partial. Five grades for housing, roads and civic buildings, paid upgrades and repairs, visible stages, and rebuildable ruins. Tests cover occupation during an upgrade, reload, repair and preserved paving. | Connect later levels to M7/M8, verify all grade renders, and expose salvage. |
 | M2.4 Architecture | M2.3 | Playable. Seven persisted styles and rotating designer previews. Generated factions carry styles and buildings retain their recorded architecture. | Strengthen recognisable silhouettes at wide camera zoom and extend styles to ports and industry once available. |
 | M2.5 Working landscape | M2.3, M4.1 | Partial. Simulation-driven day/night, occupied windows, accessibility options, moving livestock and staffed mills. | Add chimney effects, commercial traffic, service animations and recovering battlefield effects. |
-| M3.1 Visibility | M1.4, M2.1 | World and rival positions are currently visible. | Persist explored ground, compute line of sight and filter all information surfaces. |
-| M3.2 Companies | M1.1, M3.1 | Four military units and basic formations and orders. | Add companies, service, officers, explicit orders and siege outcomes. |
-| M3.3 Military AI | M3.1, M3.2 | Fixed force cap and periodic raids. | Use observed threats, viable budgets and doctrine-driven campaigns. |
-| M4.1 Local stock | M1.1, M2.1 | Workers deliver physically into national stock. | Migrate stock into local stores and add reserved shipments. |
-| M4.2 Markets | M4.1 | Wages, treasury and basic food consumption exist. | Add household accounts, real market demand and bounded prices. |
-| M4.3 Migration | M2.1, M4.2 | Severe crowding can remove a resident. | Preserve people and cargo on trips to reachable destinations. |
+| M3.1 Visibility | M1.4, M2.1 | Experimental recon with terrain sight, forest concealment, scout exploration, remembered structures and map filtering. | Finish information leak audits, fog performance and default rollout. |
+| M3.2 Companies | M1.1, M3.1 | Partial. Companies, rank, command, queues, patrol, stance, rally and demobilisation. Standalone scenarios pass. | Add escort, focus targets, replenishment and siege equipment. |
+| M3.3 Military AI | M3.1, M3.2 | Partial. Dynamic recruitment budgeting and seven doctrines. Observed-target planning runs with the recon mode. | Verify doctrine scenarios and large forces, add defence, siege and withdrawal, and retire classic recurring raids. |
+| M4.1 Local stock | M1.1, M2.1 | Experimental inventories, physical builder supply and worker freight. Prepaid work and freight conservation tests pass. | Add carts, multiple stops, interception, salvage and automatic balancing. |
+| M4.2 Markets | M4.1 | Household IDs, wages, treasury and local meals exist. | Add budgets, real market prices, currency reconciliation, purchases and an economy panel. |
+| M4.3 Migration | M2.1, M4.2 | Local-inventory mode uses retained travellers and housing reservations. Mid-journey reload passes. | Add families, cross-border migration, refugees and integration. |
 | M4.4 Supply | M3.2, M4.1 | Units use treasury upkeep without field logistics. | Add carried reserves, convoys and shortage effects. |
-| M5.1 Relations | M3.1, M4 | Separate nations are treated as hostile. | Introduce contact, relations and shared access and targeting checks. |
-| M5.2 Treaties | M5.1 | No agreement workflow. | Add persistent proposals, bilateral permissions, obligations and expiry. |
-| M5.3 Wars and peace | M4.4, M5.2 | Combat and destruction exist without treaties or occupation. | Add war goals, occupation, negotiations and territorial transfer. |
-| M6.1 Constituencies | M2.2, M5 | Twelve government profiles and succession rules exist. | Track households, eligibility, political interests and leadership records. |
-| M6.2 Decisions and unrest | M6.1, M5.3 | Tax and government modifiers exist. | Add shared campaign proposals, real labour action and negotiated or contested splits. |
-| M6.3 Biography | M2.1, M4.3, M6.1 | Citizens have stable IDs, parents and names. | Archive life events and connect searchable family, military and office records. |
-| M6.4 Chronicle | M3 through M6.3 | Transient notifications and a current political map. | Persist structured events, engagements and seekable territorial snapshots. |
-| M7.1 Research | M4.2, M5.2 | No technology tree. | Implement validated prerequisites, staffed research and real unlocks. |
-| M7.2 Overseas | M1.4, M4.1, M5, M7.1 | Land travel only. | Add coasts, water routes, real crew, cargo and overseas settlement. |
+| M5.1 Relations | M3.1, M4 | Experimental peace, war permissions, known factions and directed attitudes. | Add border incidents, relationship memory and default rollout. |
+| M5.2 Treaties | M5.1 | Experimental non-aggression, access with grace, defence, tribute and white peace. Standalone fixtures pass. | Add counteroffers and the remaining trade, research and political agreements. |
+| M5.3 Wars and peace | M4.4, M5.2 | Experimental war goals, defensive calls and white peace. | Add occupation, territorial negotiation, war fatigue and capitulation. |
+| M6.1 Constituencies | M2.2, M5 | Partial. Households vote separately and political interests follow actual jobs. | Add coalitions, candidate priorities and detailed electoral records. |
+| M6.2 Decisions and unrest | M6.1, M5.3 | Partial. Shared council motions have real votes, costs, effects and expiry. | Add grievances, strikes, concessions and successor states. |
+| M6.3 Biography | M2.1, M4.3, M6.1 | Partial. Searchable citizens, known relatives, service records and follow. | Add occupation changes, honours, inheritance and battle links. |
+| M6.4 Chronicle | M3 through M6.3 | Partial. Structured events, ten-day territorial snapshots and comparisons by viewpoint. | Aggregate battles, link causes and measure long archive seek costs. |
+| M7.1 Research | M4.2, M5.2 | Partial. 21 technologies, staffed facilities, funding, queue, and concrete effects. Standalone independent research and voting cases pass. | Add cooperative research, workforce training and more AI research cases. |
+| M7.2 Overseas | M1.4, M4.1, M5, M7.1 | Partial. Coastal yards, five hulls, citizen crew, water routes and ship loads. A staffed launch, voyage reload and conserved cargo pass. | Add island generation, naval trade AI, blockade and overseas settlement. |
 | M8.1 Industry | M4.1, M7.1 | Early extraction and crop plots. | Implement fuel discovery, input recipes, labour and local consequences. |
 | M8.2 Rail | M1.1, M4.1, M8.1 | Roads are the only ground network. | Implement track, signals, rolling stock, cargo handover and repairs. |
 | M9.1 Victory | M2–M8 | No formal victory state. | Add configurable conditions, persistent results and sandbox continuation. |

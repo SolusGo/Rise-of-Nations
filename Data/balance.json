@@ -13,6 +13,54 @@
   "StartingStock": {"Food": 84, "Wood": 300, "Stone": 200, "Gold": 100},
   "ChildhoodDays": 4,
   "CropRegrowth": 5.5,
+  "Vision": {"CellSize": 4.5, "WorkerRadius": 17, "SoldierRadius": 22, "ScoutRadius": 36, "HallRadius": 34,
+    "TowerRadius": 46, "OtherBuildingRadius": 17, "ForestDetectionRadius": 10},
+  "Service": {"PromotionExperience": [0, 10, 28, 55], "CommandRadius": 13, "CommandMorale": 8},
+  "CivicPolicies": {
+    "Rationing": {"Name": "Emergency rationing", "Description": "Meals use 14% less food. Smaller portions recover less hunger and reduce the happiness target by 6 points.", "Cost": 9, "Duration": 7},
+    "PublicWorks": {"Name": "Public works appropriation", "Description": "Funded tools increase construction labour speed by 16%. Workers must still deliver resources and perform the work.", "Cost": 24, "Duration": 10},
+    "LocalRepresentation": {"Name": "Local representation", "Description": "Public assemblies add 7 points to the target loyalty of inhabited settlements.", "Cost": 20, "Duration": 12},
+    "Education": {"Name": "Education funding", "Description": "Fund scholars' supplies to improve staffed research by 20% while the policy lasts.", "Cost": 22, "Duration": 12}
+  },
+  "Technologies": {
+    "crop-selection": {"Name":"Seed selection","Field":"Agriculture","Requires":[],"Cost":{"Gold":14,"Food":10},"Work":17,"Facility":1,"Effects":{"Food":0.10}},
+    "crop-rotation": {"Name":"Crop rotation","Field":"Agriculture","Requires":["crop-selection"],"Cost":{"Gold":25,"Food":12},"Work":26,"Facility":2,"Effects":{"Food":0.14,"Growth":0.06}},
+    "village-silos": {"Name":"Village silos","Field":"Agriculture","Requires":[],"Cost":{"Gold":13,"Wood":12},"Work":19,"Facility":1,"Effects":{"Storage":0.16}},
+    "civil-register": {"Name":"Civil registers","Field":"Administration","Requires":[],"Cost":{"Gold":17,"Wood":8},"Work":20,"Facility":1,"Effects":{"Growth":0.12}},
+    "civic-training": {"Name":"Civic training","Field":"Administration","Requires":["civil-register"],"Cost":{"Gold":32,"Wood":10},"Work":32,"Facility":2,"Effects":{"Growth":0.09,"Construction":0.05}},
+    "standards-of-measure": {"Name":"Standards of measure","Field":"Administration","Requires":[],"Cost":{"Gold":19,"Stone":8},"Work":21,"Facility":1,"Effects":{"Influence":0.09,"Storage":0.05}},
+    "surveying": {"Name":"Surveying","Field":"Engineering","Requires":[],"Cost":{"Gold":20,"Wood":14},"Work":22,"Facility":1,"Effects":{"Construction":0.12}},
+    "masonry": {"Name":"Precision masonry","Field":"Engineering","Requires":["surveying"],"Cost":{"Gold":29,"Stone":22},"Work":30,"Facility":2,"Effects":{"Construction":0.13}},
+    "quarry-tools": {"Name":"Quarry tools","Field":"Engineering","Requires":[],"Cost":{"Gold":16,"Iron":7},"Work":21,"Facility":1,"Effects":{"Materials":0.12}},
+    "ledger-books": {"Name":"Commercial ledgers","Field":"Commerce","Requires":[],"Cost":{"Gold":19,"Wood":8},"Work":24,"Facility":1,"Effects":{"Trade":0.13}},
+    "contracts": {"Name":"Trade contracts","Field":"Commerce","Requires":["ledger-books"],"Cost":{"Gold":32,"Wood":12},"Work":31,"Facility":2,"Effects":{"Trade":0.13},"Capacity":3},
+    "warehouse-inventory": {"Name":"Warehouse inventory","Field":"Commerce","Requires":[],"Cost":{"Gold":20,"Wood":14},"Work":23,"Facility":1,"Effects":{"Storage":0.19}},
+    "mapmaking": {"Name":"Land navigation","Field":"Navigation","Requires":[],"Cost":{"Gold":20,"Wood":12},"Work":24,"Facility":1,"Effects":{"Influence":0.08},"Sight":5},
+    "wayfinding": {"Name":"Frontier wayfinding","Field":"Navigation","Requires":["mapmaking"],"Cost":{"Gold":31,"Wood":13},"Work":30,"Facility":2,"Effects":{"Influence":0.10},"Sight":7},
+    "balanced-packs": {"Name":"Balanced packs","Field":"Navigation","Requires":[],"Cost":{"Gold":18,"Wood":15},"Work":26,"Facility":1,"Effects":{"Storage":0.04},"Capacity":5},
+    "drill": {"Name":"Company drill","Field":"Military","Requires":[],"Cost":{"Gold":17,"Food":14},"Work":22,"Facility":1,"Effects":{"Training":0.13}},
+    "staff-college": {"Name":"Staff college","Field":"Military","Requires":["drill"],"Cost":{"Gold":38,"Food":14},"Work":37,"Facility":3,"Effects":{"Training":0.17,"Damage":0.04}},
+    "tempered-arms": {"Name":"Tempered arms","Field":"Military","Requires":[],"Cost":{"Gold":24,"Iron":10},"Work":28,"Facility":2,"Effects":{"Damage":0.10}},
+    "charcoal-ovens": {"Name":"Charcoal ovens","Field":"Industry","Requires":[],"Cost":{"Gold":27,"Wood":24},"Work":30,"Facility":2,"Effects":{"Materials":0.13}},
+    "precision-tools": {"Name":"Precision tools","Field":"Industry","Requires":["charcoal-ovens","surveying"],"Cost":{"Gold":47,"Iron":16},"Work":44,"Facility":3,"Effects":{"Materials":0.10,"Construction":0.11}},
+    "mechanical-workshops": {"Name":"Mechanical workshops","Field":"Industry","Requires":["quarry-tools"],"Cost":{"Gold":35,"Wood":15,"Iron":11},"Work":35,"Facility":2,"Effects":{"Materials":0.16}}
+  },
+  "Vessels": {
+    "CoastalScout": {"Name": "Coastal scout","Cost":{"Wood":24,"Gold":8},"Crew":1,"Seats":2,"Cargo":8,"Work":13,"Speed":10.1,"Health":80},
+    "CargoShip": {"Name": "Cargo ship","Cost":{"Wood":42,"Stone":4,"Gold":11},"Crew":2,"Seats":3,"Cargo":80,"Work":18,"Speed":7.8,"Health":145},
+    "TroopTransport": {"Name": "Troop transport","Cost":{"Wood":60,"Iron":6,"Gold":14},"Crew":2,"Seats":16,"Cargo":36,"Work":22,"Speed":8.2,"Health":175},
+    "Warship": {"Name": "Warship","Cost":{"Wood":76,"Iron":20,"Gold":26},"Crew":4,"Seats":3,"Cargo":24,"Work":30,"Speed":7.5,"Health":235,"Range":18,"Damage":12},
+    "Escort": {"Name": "Escort","Cost":{"Wood":52,"Iron":12,"Gold":17},"Crew":3,"Seats":3,"Cargo":24,"Work":24,"Speed":9.3,"Health":140,"Range":14,"Damage":8}
+  },
+  "Doctrines": {
+    "Fortress": {"Recruitment": 0.24, "Mobility": 0.12, "EconomicTargets": 0.75, "Occupation": 0.85, "Risk": 0.20, "MinimumForce": 4, "CommitmentDays": 2, "HomeReserve": 0.52},
+    "Blitzkrieg": {"Recruitment": 0.30, "Mobility": 0.37, "EconomicTargets": 0.85, "Occupation": 1.43, "Risk": 0.83, "MinimumForce": 3, "CommitmentDays": 3, "HomeReserve": 0.16},
+    "Attrition": {"Recruitment": 0.27, "Mobility": 0.16, "EconomicTargets": 1.63, "Occupation": 0.62, "Risk": 0.28, "MinimumForce": 3, "CommitmentDays": 4, "HomeReserve": 0.32},
+    "Raider": {"Recruitment": 0.26, "Mobility": 0.33, "EconomicTargets": 1.82, "Occupation": 0.52, "Risk": 0.65, "MinimumForce": 2, "CommitmentDays": 2, "HomeReserve": 0.18},
+    "Imperial": {"Recruitment": 0.36, "Mobility": 0.21, "EconomicTargets": 0.65, "Occupation": 1.76, "Risk": 0.76, "MinimumForce": 4, "CommitmentDays": 6, "HomeReserve": 0.27},
+    "DefensiveOpportunist": {"Recruitment": 0.23, "Mobility": 0.22, "EconomicTargets": 0.85, "Occupation": 0.97, "Risk": 0.18, "MinimumForce": 4, "CommitmentDays": 2, "HomeReserve": 0.43},
+    "ProfessionalArmy": {"Recruitment": 0.25, "Mobility": 0.20, "EconomicTargets": 0.95, "Occupation": 1.15, "Risk": 0.43, "MinimumForce": 3, "CommitmentDays": 4, "HomeReserve": 0.31}
+  },
   "Settlements": {
     "ResidentsByTier": [5, 25, 75, 200, 500, 1000],
     "NeighborhoodRadius": 20, "IndependenceDistance": 41, "CatchmentRadius": 49,
@@ -43,36 +91,40 @@
     "MeetingHouse": {"Name": "Meeting House", "Description": "Staff support worship and community gatherings. Sustained use supports religious specialisation.", "Cost": {"Wood": 40, "Stone": 18}, "Seconds": 22, "Builders": 3, "Radius": 3.26, "FootprintWidth": 4.25, "FootprintDepth": 3.5, "Jobs": 4, "Influence": 17},
     "CivicOffice": {"Name": "Civic Office", "Description": "Local clerks support an administrative centre and representation.", "Cost": {"Wood": 48, "Stone": 28}, "Seconds": 24, "Builders": 3, "Radius": 3.26, "FootprintWidth": 4.55, "FootprintDepth": 3.4, "Jobs": 4, "Influence": 21},
     "Pasture": {"Name": "Pasture", "Description": "Herders gather renewable food from this livestock enclosure. Haul it to a farmhouse or general depot.", "Cost": {"Wood": 30, "Stone": 4}, "Seconds": 17, "Builders": 3, "Radius": 4.05, "Jobs": 4, "Influence": 17, "Crops": 70},
-    "Windmill": {"Name": "Windmill", "Description": "A staffed mill increases each crop worker's load from farms within 22 metres by 16%.", "Cost": {"Wood": 43, "Stone": 28}, "Seconds": 24, "Builders": 3, "Radius": 3.24, "FootprintWidth": 3.35, "FootprintDepth": 3.55, "Jobs": 2, "Influence": 15, "ProcessingRange": 22, "ProcessingBonus": 0.16}
+    "Windmill": {"Name": "Windmill", "Description": "A staffed mill increases each crop worker's load from farms within 22 metres by 16%.", "Cost": {"Wood": 43, "Stone": 28}, "Seconds": 24, "Builders": 3, "Radius": 3.24, "FootprintWidth": 3.35, "FootprintDepth": 3.55, "Jobs": 2, "Influence": 15, "ProcessingRange": 22, "ProcessingBonus": 0.16},
+    "School": {"Name": "School", "Description": "Employs scholars and supports intermediate research.", "Cost": {"Wood": 48, "Stone": 26, "Gold": 13}, "Seconds": 26, "Builders": 3, "Radius": 3.35, "FootprintWidth": 4.65, "FootprintDepth": 3.52, "Jobs": 3, "Influence": 18},
+    "University": {"Name": "University", "Description": "Employs scholars and supports advanced national research.", "Cost": {"Wood": 85, "Stone": 68, "Gold": 34}, "Seconds": 34, "Builders": 4, "Radius": 4.40, "FootprintWidth": 6.25, "FootprintDepth": 4.25, "Jobs": 5, "Influence": 22},
+    "Dock": {"Name":"Dock","Description":"Coastal berth for scouting vessels, cargo ships and overseas shipments.","Cost":{"Wood":49,"Stone":16},"Seconds":25,"Builders":3,"Radius":3.1,"FootprintWidth":3.65,"FootprintDepth":3.30,"Jobs":2,"Storage":210,"Influence":21},
+    "Shipyard": {"Name":"Shipyard","Description":"A staffed coastal yard that builds transports, warships and escorts.","Cost":{"Wood":72,"Stone":27,"Iron":9,"Gold":14},"Seconds":33,"Builders":4,"Radius":4.15,"FootprintWidth":4.95,"FootprintDepth":3.85,"Jobs":3,"Storage":290,"Influence":24}
   },
   "BuildingLevels": {
     "House": [
       {"Name": "Wooden hut"},
       {"Name": "Framed cottage", "Beds": 2, "Residents": 5, "Wood": 12, "Stone": 4, "Seconds": 7},
       {"Name": "Stone house", "Beds": 4, "Residents": 25, "Wood": 14, "Stone": 18, "Seconds": 10},
-      {"Name": "Townhouse", "Beds": 8, "Residents": 75, "Wood": 24, "Stone": 32, "Gold": 8, "Seconds": 13, "Maintenance": 0.13},
-      {"Name": "Luxury residence", "Beds": 12, "Residents": 200, "Wood": 36, "Stone": 52, "Gold": 20, "Seconds": 18, "Maintenance": 0.26}
+      {"Name": "Townhouse", "Beds": 8, "Residents": 75, "Wood": 24, "Stone": 32, "Gold": 8, "Seconds": 13, "Maintenance": 0.13, "Technology": "masonry"},
+      {"Name": "Luxury residence", "Beds": 12, "Residents": 200, "Wood": 36, "Stone": 52, "Gold": 20, "Seconds": 18, "Maintenance": 0.26, "Technology": "precision-tools"}
     ],
     "Road": [
       {"Name": "Dirt path", "RoadBonus": 0.23},
       {"Name": "Gravel road", "RoadBonus": 0.35, "Residents": 5, "Stone": 2, "Seconds": 2},
       {"Name": "Cobblestone", "RoadBonus": 0.50, "Residents": 25, "Stone": 3, "Seconds": 3},
-      {"Name": "Paved avenue", "RoadBonus": 0.65, "Residents": 75, "Stone": 4, "Gold": 1, "Seconds": 4, "Maintenance": 0.03},
-      {"Name": "Decorated boulevard", "RoadBonus": 0.80, "Residents": 200, "Stone": 6, "Gold": 2, "Seconds": 5, "Maintenance": 0.06}
+      {"Name": "Paved avenue", "RoadBonus": 0.65, "Residents": 75, "Stone": 4, "Gold": 1, "Seconds": 4, "Maintenance": 0.03, "Technology": "surveying"},
+      {"Name": "Decorated boulevard", "RoadBonus": 0.80, "Residents": 200, "Stone": 6, "Gold": 2, "Seconds": 5, "Maintenance": 0.06, "Technology": "precision-tools"}
     ],
     "TownHall": [
       {"Name": "Timber hall"},
       {"Name": "Civic manor", "Beds": 4, "Storage": 80, "Residents": 5, "Wood": 36, "Stone": 18, "Gold": 8, "Seconds": 12},
       {"Name": "Government palace", "Beds": 9, "Storage": 160, "Residents": 25, "Wood": 52, "Stone": 38, "Gold": 20, "Seconds": 16},
-      {"Name": "Grand assembly", "Beds": 15, "Storage": 270, "Residents": 75, "Wood": 70, "Stone": 65, "Gold": 38, "Seconds": 22, "Maintenance": 0.45},
-      {"Name": "National monument", "Beds": 22, "Storage": 450, "Residents": 200, "Wood": 95, "Stone": 105, "Gold": 70, "Seconds": 30, "Maintenance": 0.85}
+      {"Name": "Grand assembly", "Beds": 15, "Storage": 270, "Residents": 75, "Wood": 70, "Stone": 65, "Gold": 38, "Seconds": 22, "Maintenance": 0.45, "Technology": "civic-training"},
+      {"Name": "National monument", "Beds": 22, "Storage": 450, "Residents": 200, "Wood": 95, "Stone": 105, "Gold": 70, "Seconds": 30, "Maintenance": 0.85, "Technology": "precision-tools"}
     ],
     "CivicOffice": [
       {"Name": "Civic office"},
       {"Name": "Magistrate house", "Residents": 5, "Wood": 16, "Stone": 8, "Seconds": 6},
       {"Name": "Municipal court", "Residents": 25, "Wood": 22, "Stone": 24, "Seconds": 9},
-      {"Name": "Regional assembly", "Residents": 75, "Wood": 32, "Stone": 32, "Gold": 10, "Seconds": 14, "Maintenance": 0.18},
-      {"Name": "Civic complex", "Residents": 200, "Wood": 42, "Stone": 50, "Gold": 25, "Seconds": 20, "Maintenance": 0.34}
+      {"Name": "Regional assembly", "Residents": 75, "Wood": 32, "Stone": 32, "Gold": 10, "Seconds": 14, "Maintenance": 0.18, "Technology": "civil-register"},
+      {"Name": "Civic complex", "Residents": 200, "Wood": 42, "Stone": 50, "Gold": 25, "Seconds": 20, "Maintenance": 0.34, "Technology": "civic-training"}
     ]
   },
   "Units": {

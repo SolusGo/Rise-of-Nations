@@ -11,7 +11,8 @@ public readonly record struct CampaignDate(int ElapsedDay)
 public enum HistoricalEventKind
 {
     Birth, Adulthood, Death, Departure, Office, Enlistment, StructureCompleted, StructureDestroyed, Raid,
-    SettlementFounded, SettlementRenamed, SettlementTier, SettlementAbandoned, Governor, LocalPriority, Speciality, StructureImproved
+    SettlementFounded, SettlementRenamed, SettlementTier, SettlementAbandoned, Governor, LocalPriority, Speciality, StructureImproved,
+    Company, Command, Promotion, Demobilisation, Relocation, Diplomacy, CivicPolicy, Technology, Voyage
 }
 
 public sealed record HistoricalEvent(long Tick, int Day, HistoricalEventKind Kind, int Nation, int Subject,

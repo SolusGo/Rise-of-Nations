@@ -56,7 +56,7 @@ public sealed partial class Simulation
         .MinBy(w => w.Position.DistanceTo(p));
 
     public bool GateOpens(Building gate) => gate.Complete && !gate.GateClosed && _people.Around(gate.Position, 3)
-        .Any(c => c.Nation == gate.Nation && c.Health > 0 && c.Position.DistanceTo(gate.Position) < 3);
+        .Any(c => MayUseGate(c.Nation, gate.Nation) && c.Health > 0 && c.Position.DistanceTo(gate.Position) < 3);
 
     private void CheckFortifications()
     {
@@ -95,7 +95,7 @@ public sealed partial class Simulation
         {
             Point a = barrier.A, b = barrier.B;
             float length = a.DistanceTo(b);
-            if (barrier.Owner == nation && (barrier.OpenA || barrier.OpenB))
+            if ((barrier.OpenA || barrier.OpenB) && MayUseGate(nation, barrier.Owner))
             {
                 if (length < 0.1f) continue;
                 Point along = (b - a) * (1 / length);

@@ -1,0 +1,129 @@
+namespace Sovereign.Core;
+
+public enum CivicPolicy { Rationing, PublicWorks, LocalRepresentation, Education }
+public enum PoliticalInterest { Labour, Commerce, Scholarship, Officers, Clergy, Property, Regional }
+public enum MotionStatus { Pending, Enacted, Rejected, Unfunded, Lapsed }
+
+public sealed record CivicRule(string Name, string Description, float Cost, int Duration);
+
+public sealed class CouncilMotion
+{
+    public int Id { get; set; }
+    public int Nation { get; set; }
+    public int Sponsor { get; set; }
+    public CivicPolicy Policy { get; set; }
+    public int DecisionDay { get; set; }
+    public int EndDay { get; set; }
+    public MotionStatus Status { get; set; }
+    public int Yes { get; set; }
+    public int No { get; set; }
+}
+
+public sealed partial class Simulation
+{
+    public PoliticalInterest Interest(Citizen person)
+    {
+        if (person.Unit is not null) return PoliticalInterest.Officers;
+        if (State.Buildings.TryGetValue(person.Workplace, out var job))
+            return job.Kind switch
+            {
+                BuildingKind.Marketplace or BuildingKind.Warehouse => PoliticalInterest.Commerce,
+                BuildingKind.CivicOffice or BuildingKind.School or BuildingKind.University => PoliticalInterest.Scholarship,
+                BuildingKind.MeetingHouse => PoliticalInterest.Clergy,
+                _ => PoliticalInterest.Labour
+            };
+        if (person.Wealth > 22) return PoliticalInterest.Property;
+        if (State.Buildings.TryGetValue(person.Home, out var home) && SettlementOf(home) is { Capital: false })
+            return PoliticalInterest.Regional;
+        return PoliticalInterest.Labour;
+    }
+
+    public bool PolicyActive(int nation, CivicPolicy policy) => State.Nations[nation].PolicyExpiry.GetValueOrDefault(policy) > Day;
+
+    public (CouncilMotion? Motion, string? Problem) ProposePolicy(int nation, CivicPolicy policy)
+    {
+        if (!Rules.CivicPolicies.ContainsKey(policy)) return (null, "This proposal is unavailable");
+        if (State.Nations[nation].Leader is not Office leader || !State.Citizens.TryGetValue(leader.Citizen, out var sponsor) || sponsor.Health <= 0)
+            return (null, "A serving leader must sponsor the proposal");
+        if (PolicyActive(nation, policy) || State.Motions.Values.Any(m => m.Nation == nation && m.Policy == policy && m.Status == MotionStatus.Pending))
+            return (null, "The policy is already in force or awaiting a decision");
+        var motion = new CouncilMotion { Id = State.NextMotionId++, Nation = nation, Policy = policy, Sponsor = sponsor.Id,
+            DecisionDay = Day + 2, Status = MotionStatus.Pending };
+        State.Motions.Add(motion.Id, motion);
+        return (motion, null);
+    }
+
+    public (int Yes, int No) CouncilForecast(CouncilMotion proposal)
+    {
+        int nation = proposal.Nation;
+        var adults = State.Citizens.Values.Where(p => p.Nation == nation && p.Adult && p.Health > 0);
+        SuccessionMode process = Policy(nation).Government.Succession;
+        if (process is SuccessionMode.Hereditary or SuccessionMode.Appointment)
+            adults = adults.Where(p => p.Id == State.Nations[nation].Leader?.Citizen);
+        else if (process == SuccessionMode.Parliament)
+            adults = adults.GroupBy(p => p.Household).Select(g => g.MaxBy(p => p.Happiness)!);
+        else if (process is SuccessionMode.GuildBallot or SuccessionMode.Patricians)
+            adults = adults.Where(p => Interest(p) is PoliticalInterest.Property or PoliticalInterest.Commerce || p.Wealth > 10);
+        else if (process == SuccessionMode.Officers)
+            adults = adults.Where(p => p.Unit is not null || p.Id == State.Nations[nation].Leader?.Citizen);
+        else if (process == SuccessionMode.Synod)
+            adults = adults.Where(p => Interest(p) == PoliticalInterest.Clergy || p.Age >= 47);
+
+        int support = 0, oppose = 0;
+        foreach (var voter in adults)
+        {
+            var interest = Interest(voter);
+            float score = proposal.Policy switch
+            {
+                CivicPolicy.Rationing => 42 + voter.Hunger * .6f + (1 - State.Nations[nation].MealCoverage) * 22,
+                CivicPolicy.PublicWorks => 56 + (interest is PoliticalInterest.Labour or PoliticalInterest.Property ? 14 : 0),
+                CivicPolicy.LocalRepresentation => 54 + (interest is PoliticalInterest.Regional or PoliticalInterest.Labour ? 16 : -9),
+                CivicPolicy.Education => 56 + (interest is PoliticalInterest.Scholarship or PoliticalInterest.Commerce ? 15 : -5),
+                _ => 0
+            };
+            score += (voter.Happiness - 60) * .20f;
+            score -= Rules.CivicPolicies[proposal.Policy].Cost > State.Nations[nation].Amount(Resource.Gold) ? 30 : 0;
+            score += RandomInt(voter.Id + proposal.Id * 277, 17) - 8;
+            if (score >= 53) support++;
+            else oppose++;
+        }
+        return (support, oppose);
+    }
+
+    private void ReviewCouncil()
+    {
+        foreach (var motion in State.Motions.Values)
+        {
+            if (motion.Status == MotionStatus.Enacted && Day >= motion.EndDay)
+            {
+                motion.Status = MotionStatus.Lapsed;
+                State.Nations[motion.Nation].PolicyExpiry.Remove(motion.Policy);
+                Record(HistoricalEventKind.CivicPolicy, motion.Nation, motion.Id, Rules.CivicPolicies[motion.Policy].Name,
+                    State.Nations[motion.Nation].Capital, "Policy expired", motion.Sponsor);
+                continue;
+            }
+            if (motion.Status != MotionStatus.Pending || Day < motion.DecisionDay) continue;
+            (motion.Yes, motion.No) = CouncilForecast(motion);
+            var faction = State.Nations[motion.Nation];
+            var rule = Rules.CivicPolicies[motion.Policy];
+            if (motion.Yes <= motion.No) motion.Status = MotionStatus.Rejected;
+            else if (faction.Amount(Resource.Gold) < rule.Cost) motion.Status = MotionStatus.Unfunded;
+            else
+            {
+                faction.Spend(Resource.Gold, rule.Cost);
+                motion.Status = MotionStatus.Enacted;
+                motion.EndDay = Day + rule.Duration;
+                faction.PolicyExpiry[motion.Policy] = motion.EndDay;
+            }
+            string cause = $"{motion.Status} by {motion.Yes} to {motion.No}";
+            Record(HistoricalEventKind.CivicPolicy, motion.Nation, motion.Id, rule.Name, faction.Capital, cause, motion.Sponsor);
+            Tell(motion.Nation, $"{rule.Name}. {cause}.");
+        }
+
+        foreach (var nation in State.Nations.Where(n => n.Computer && Day % 12 == n.Id % 12))
+        {
+            if (nation.MealCoverage < .88f && Rules.CivicPolicies.ContainsKey(CivicPolicy.Rationing))
+                ProposePolicy(nation.Id, CivicPolicy.Rationing);
+        }
+    }
+}

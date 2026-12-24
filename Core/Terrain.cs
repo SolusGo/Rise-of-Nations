@@ -20,7 +20,7 @@ public sealed class Terrain
         Half = settings.HalfExtent;
         _seed = seed;
         float turn = Noise(new Point(9, 14), 1) * MathF.Tau;
-        bool original = settings == WorldSettings.Standard;
+        bool original = settings.StandardGeometry;
         float scale = Half / 190;
         var seats = new (Point Position, float Bearing)[settings.Nations];
         int inner = seats.Length > 8 ? seats.Length / 3 : 0;

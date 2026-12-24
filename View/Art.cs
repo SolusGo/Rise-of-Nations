@@ -268,6 +268,27 @@ internal static partial class Art
                 }
                 Box(sails, new(.36f, .36f, .34f), new(0, 0, .08f), Wood);
                 break;
+            case BuildingKind.School:
+                Shed(model, 4.65f, 3.52f, 2.46f, pale, roof);
+                Box(model, new(1.02f, .92f, .10f), new(-1.26f, 1.35f, 1.79f), Dark);
+                Box(model, new(1.02f, .92f, .10f), new(1.26f, 1.35f, 1.79f), Dark);
+                Flag(model, flag, new(2.13f, 1.8f, -.80f));
+                break;
+            case BuildingKind.University:
+                Shed(model, 6.25f, 4.25f, 3.32f, pale, roof);
+                Box(model, new(3.15f, .15f, .92f), new(0, .2f, 2.11f), Stone);
+                CivicLevels(model, 4, banner, hall: false);
+                for (int side = -1; side <= 1; side += 2)
+                    Flag(model, flag, new(side * 2.68f, 3.01f, -1.03f));
+                break;
+            case BuildingKind.Dock:
+            case BuildingKind.Shipyard:
+                bool yard = kind == BuildingKind.Shipyard;
+                Shed(model, yard ? 4.95f : 3.65f, yard ? 3.85f : 3.30f, yard ? 2.65f : 2.16f, Wood.Lightened(.16f), roof);
+                for (int i = -2; i <= 2; i++)
+                    Box(model, new(.62f, .15f, 1.52f), new(i * .64f, .19f, 2.06f), Wood.Lightened(.28f));
+                Flag(model, flag, new(1.51f, 2.81f, -.93f));
+                break;
             case BuildingKind.Wall:
                 Box(model, new(1.45f, 2.3f, .91f), new(0, 1.18f, 0), Stone);
                 Box(model, new(1.56f, .22f, 1.04f), new(0, 2.28f, 0), Stone.Lightened(.16f));
@@ -356,7 +377,7 @@ internal static partial class Art
         Box(model, new(width + 0.13f, 0.13f, 0.11f), new(0, height * 0.82f, depth / 2 + 0.03f), Wood);
     }
 
-    private static void Flag(Node3D model, Texture2D texture, Vector3 p)
+    internal static void Flag(Node3D model, Texture2D texture, Vector3 p)
     {
         Box(model, new(0.12f, 2.72f, 0.12f), p + new Vector3(0, 1.31f, 0), Dark);
         float ratio = texture.GetWidth() / (float)texture.GetHeight();

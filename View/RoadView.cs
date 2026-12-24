@@ -26,8 +26,10 @@ internal sealed class RoadView
 
     public void Update()
     {
-        var roads = _game.State.Buildings.Values.Where(site => site.Kind == BuildingKind.Road && site.Health > 0).ToArray();
-        var entrances = roads.Length == 0 ? [] : _game.EntranceLinks().ToArray();
+        var roads = _game.State.Buildings.Values.Where(site => site.Kind == BuildingKind.Road && site.Health > 0 &&
+            _game.CanSeeBuilding(0, site)).ToArray();
+        var entrances = roads.Length == 0 ? [] : _game.EntranceLinks()
+            .Where(link => _game.CanSeeBuilding(0, link.Road) && _game.CanSeeBuilding(0, link.Building)).ToArray();
         if (_rendered.Count == roads.Length && roads.All(road => _rendered.TryGetValue(road.Id, out var stamp) && stamp == (road.Complete, road.Level)) &&
             _renderedEntrances.Count == entrances.Length && entrances.All(link =>
                 _renderedEntrances.TryGetValue((link.Building.Id, link.Road.Id), out bool complete) && complete == (link.Building.Complete && link.Road.Complete)))
@@ -42,7 +44,7 @@ internal sealed class RoadView
         foreach (var road in roads)
         {
             _rendered.Add(road.Id, (road.Complete, road.Level));
-            var neighbors = _game.RoadNeighbors(road).ToArray();
+            var neighbors = _game.RoadNeighbors(road).Where(site => _game.CanSeeBuilding(0, site)).ToArray();
             if (road.Complete)
             {
                 cleared.Add(road.Position);
