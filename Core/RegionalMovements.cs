@@ -80,22 +80,12 @@ public sealed partial class Simulation
         var seat = sites.FirstOrDefault(site => site.Complete && site.Kind is BuildingKind.TownHall or BuildingKind.CivicOffice);
         if (seat is null || !sites.Any(site => site.Complete && Rules.Buildings[site.Kind].Storage > 0))
             return "The settlement needs a completed seat and a general depot";
-        var local = sites.Select(site => site.Id).ToHashSet();
         var parent = State.Nations[nation];
-        var parentCitizens = State.Citizens.Values.Where(person => person.Nation == nation && person.Health > 0).ToArray();
-        var people = parentCitizens.Where(person => local.Contains(person.Home)).Select(person => person.Id).ToHashSet();
-        var vessels = State.Vessels.Values.Where(ship => ship.Nation == nation && local.Contains(ship.HomePort)).ToArray();
-        var living = parentCitizens.Select(person => person.Id).ToHashSet();
-        foreach (var ship in State.Vessels.Values.Where(ship => ship.Nation == nation))
-            AssignPersonnel(ship.Crew, local.Contains(ship.HomePort));
-        foreach (var work in State.Buildings.Values.Where(site => site.Nation == nation && site.Health > 0))
-        {
-            AssignPersonnel(work.Queue.Select(recruit => recruit.Citizen), local.Contains(work.Id));
-            if (work.VesselWork is VesselProject hull) AssignPersonnel(hull.Crew, local.Contains(work.Id));
-        }
-        if (people.Count < 5 || people.Count == parentCitizens.Length)
+        var residents = State.Citizens.Values.Where(person => person.Nation == nation && person.Health > 0).ToArray();
+        var local = sites.Select(site => site.Id).ToHashSet();
+        var people = RegionalResidents(nation, residents, local);
+        if (people.Count < 5 || people.Count == residents.Length)
             return "Both the successor and the parent need a resident population";
-        float share = people.Count / (float)parentCitizens.Length;
         int successor = State.Nations.Count;
         string name = IndependentName(town.Name);
         var profile = parent.Profile! with
@@ -117,6 +107,72 @@ public sealed partial class Simulation
         Array.Resize(ref _policies, State.Nations.Count);
         _policies[successor] = new NationPolicy(Rules.Nations, profile);
 
+        town.Capital = true;
+        town.AnchorBuilding = seat.Id;
+        town.Movement = movement with { Stage = contested ? MovementStage.Seceded : MovementStage.Recognised, Successor = successor };
+        TransferRegionalAssets(town, country, sites, local, residents, people, people.Count / (float)residents.Length);
+        if (contested) DeclareWar(successor, nation, $"Defend the secession of {name}");
+        Record(HistoricalEventKind.Independence, successor, town.Id, name, town.Center, contested ?
+            $"Seceded after a rejected referendum and an organised local garrison joined the movement" :
+            $"Recognised by {parent.Name} after a {movement.VotesFor}–{movement.Electorate - movement.VotesFor} referendum",
+            nation, witnesses: [nation, successor]);
+        Tell(nation, $"{name} became independent after the regional referendum.");
+        return null;
+    }
+
+    private HashSet<int> RegionalResidents(int nation, Citizen[] residents, HashSet<int> local)
+    {
+        var people = residents.Where(person => local.Contains(person.Home)).Select(person => person.Id).ToHashSet();
+        var living = residents.Select(person => person.Id).ToHashSet();
+        foreach (var work in State.Buildings.Values.Where(site => site.Nation == nation && site.Health > 0))
+        {
+            AssignPersonnel(work.Queue.Select(recruit => recruit.Citizen), local.Contains(work.Id));
+            if (work.VesselWork is VesselProject hull) AssignPersonnel(hull.Crew, local.Contains(work.Id));
+        }
+        foreach (var ship in State.Vessels.Values.Where(ship => ship.Nation == nation))
+            AssignPersonnel(ship.Crew.Concat(ship.Passengers), local.Contains(ship.HomePort));
+        return people;
+
+        void AssignPersonnel(IEnumerable<int> ids, bool transfer)
+        {
+            if (transfer) people.UnionWith(ids.Where(living.Contains));
+            else people.ExceptWith(ids);
+        }
+    }
+
+    public bool CanCedeSettlement(Settlement town)
+    {
+        if (town.Capital || town.AbandonedDay is not null || town.Residents == 0) return false;
+        var local = State.Buildings.Values.Where(site => site.Settlement == town.Id && site.Nation == town.Nation && site.Health > 0)
+            .Select(site => site.Id).ToHashSet();
+        var citizens = State.Citizens.Values.Where(person => person.Nation == town.Nation && person.Health > 0).ToArray();
+        int transferred = RegionalResidents(town.Nation, citizens, local).Count;
+        return transferred > 0 && transferred < citizens.Length;
+    }
+
+    private void CedeSettlement(Settlement town, int recipient)
+    {
+        int ceding = town.Nation;
+        var sites = State.Buildings.Values.Where(site => site.Settlement == town.Id && site.Nation == ceding && site.Health > 0).ToArray();
+        var local = sites.Select(site => site.Id).ToHashSet();
+        var residents = State.Citizens.Values.Where(person => person.Nation == ceding && person.Health > 0).ToArray();
+        var people = RegionalResidents(ceding, residents, local);
+        town.OccupyingNation = null;
+        town.OccupationDays = 0;
+        TransferRegionalAssets(town, State.Nations[recipient], sites, local, residents, people, share: 0);
+        UpdateSettlementTotals(advance: false);
+        Record(HistoricalEventKind.Diplomacy, recipient, town.Id, town.Name, town.Center,
+            $"{State.Nations[ceding].Name} agreed to transfer {town.Name}, its residents and local assets in the peace settlement",
+            ceding, people.Count, [ceding, recipient]);
+    }
+
+    private void TransferRegionalAssets(Settlement town, Nation country, Building[] sites, HashSet<int> local,
+        Citizen[] parentCitizens, HashSet<int> people, float share)
+    {
+        int nation = town.Nation;
+        int successor = country.Id;
+        var parent = State.Nations[nation];
+        var vessels = State.Vessels.Values.Where(ship => ship.Nation == nation && local.Contains(ship.HomePort));
         foreach (var site in sites) site.Nation = successor;
         foreach (var ship in vessels) ship.Nation = successor;
         foreach (var person in parentCitizens)
@@ -155,7 +211,7 @@ public sealed partial class Simulation
         foreach (var company in State.Companies.Values.Where(company => company.Nation == nation))
         {
             int[] transferred = company.Members.Where(people.Contains).ToArray();
-            if (transferred.Length == company.Members.Length) company.Nation = successor;
+            if (transferred.Length > 0 && transferred.Length == company.Members.Length) company.Nation = successor;
             else if (transferred.Length > 0)
             {
                 company.Members = company.Members.Where(id => !people.Contains(id)).ToArray();
@@ -173,23 +229,24 @@ public sealed partial class Simulation
             int index = (int)resource;
             if (resource == Resource.Gold || !HasLocalInventories)
             {
-                country.Stock[index] = parent.Stock[index] * share;
-                parent.Stock[index] -= country.Stock[index];
+                float transfer = parent.Stock[index] * share;
+                country.Stock[index] += transfer;
+                parent.Stock[index] -= transfer;
             }
             else
             {
-                country.LegacyReserve[index] = parent.LegacyReserve[index] * share;
-                parent.LegacyReserve[index] -= country.LegacyReserve[index];
-                country.Stock[index] = country.LegacyReserve[index] + sites.Sum(site => LocalStock(site, resource));
+                float transfer = parent.LegacyReserve[index] * share;
+                country.LegacyReserve[index] += transfer;
+                parent.LegacyReserve[index] -= transfer;
+                country.Stock[index] = country.LegacyReserve[index] + State.Buildings.Values
+                    .Where(site => site.Nation == successor && site.Health > 0).Sum(site => LocalStock(site, resource));
                 parent.Stock[index] = parent.LegacyReserve[index] + State.Buildings.Values
                     .Where(site => site.Nation == nation && site.Health > 0).Sum(site => LocalStock(site, resource));
             }
         }
 
         town.Nation = successor;
-        town.Capital = true;
-        town.AnchorBuilding = seat.Id;
-        town.Movement = movement with { Stage = contested ? MovementStage.Seceded : MovementStage.Recognised, Successor = successor };
+        if (town.Governor is Office governor && !people.Contains(governor.Citizen)) town.Governor = null;
         SettlementRevision++;
         if (parent.Leader is Office office && people.Contains(office.Citizen)) parent.Leader = null;
         State.RoadRevision++;
@@ -201,19 +258,6 @@ public sealed partial class Simulation
         PruneControlGroups();
         ReviewLeadership();
         ReviewCompanies();
-        if (contested) DeclareWar(successor, nation, $"Defend the secession of {name}");
-        Record(HistoricalEventKind.Independence, successor, town.Id, name, town.Center, contested ?
-            $"Seceded after a rejected referendum and an organised local garrison joined the movement" :
-            $"Recognised by {parent.Name} after a {movement.VotesFor}–{movement.Electorate - movement.VotesFor} referendum",
-            nation, witnesses: [nation, successor]);
-        Tell(nation, $"{name} became independent after the regional referendum.");
-        return null;
-
-        void AssignPersonnel(IEnumerable<int> ids, bool transfer)
-        {
-            if (transfer) people.UnionWith(ids.Where(living.Contains));
-            else people.ExceptWith(ids);
-        }
     }
 
     private string IndependentName(string town)

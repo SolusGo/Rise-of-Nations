@@ -27,16 +27,27 @@ public sealed partial class Simulation
 
             var focusPolicy = Policy(nation.Id).Government.Focus;
             var priority = new List<BuildingKind>();
+            bool foodPressure = FoodPressure(nation, people.Length);
+            bool expandFood = foodPressure && people.Length >= 12;
+            Building? remote = expandFood ? RemoteFoodPlot(buildings) : null;
+            bool wagePressure = people.Length >= 12 && nation.Amount(Resource.Gold) < people.Length * Rules.DailyWage * 3;
             if (strategy.Goal == StrategicGoal.Rebuilding && Count(BuildingKind.TownHall) == 0)
                 priority.Add(BuildingKind.TownHall);
-            if (Count(BuildingKind.Farm) < Math.Clamp((people.Length + 14) / 15, 2, 24) &&
-                (Count(BuildingKind.Farm) == 0 || nation.Amount(Resource.Food) < people.Length * 12))
-                priority.Add(BuildingKind.Farm);
-            if (Count(BuildingKind.Farm) > 0 && Count(BuildingKind.Farmhouse) == 0)
-                priority.Add(BuildingKind.Farmhouse);
-            if (Count(BuildingKind.LumberCamp) == 0 || Count(BuildingKind.LumberCamp) < 2 && nation.Amount(Resource.Wood) < 45)
+            if (Count(BuildingKind.Farm) > 0 && Count(BuildingKind.LumberCamp) == 0 && nation.MealCoverage >= .97f)
                 priority.Add(BuildingKind.LumberCamp);
-            if (Count(BuildingKind.Marketplace) < (Day < 15 && strategy.Goal != StrategicGoal.Trade ? 1 : 2))
+            if (remote is not null && !buildings.Any(site => !site.Complete && site.Kind == BuildingKind.Farmhouse))
+                priority.Add(BuildingKind.Farmhouse);
+            if (Count(BuildingKind.Farm) < Math.Clamp((people.Length + 14) / 15 + (expandFood ? 2 : 0), 2, 24) &&
+                (Count(BuildingKind.Farm) == 0 || expandFood || nation.Amount(Resource.Food) < people.Length * 12))
+                priority.Add(BuildingKind.Farm);
+            if (Count(BuildingKind.Farm) > 0 && Count(BuildingKind.Farmhouse) == 0 && !priority.Contains(BuildingKind.Farmhouse))
+                priority.Add(BuildingKind.Farmhouse);
+            if (wagePressure && Count(BuildingKind.Marketplace) < Math.Clamp((people.Length + 39) / 40, 1, 6))
+                priority.Add(BuildingKind.Marketplace);
+            if (!priority.Contains(BuildingKind.LumberCamp) &&
+                (Count(BuildingKind.LumberCamp) == 0 || Count(BuildingKind.LumberCamp) < 2 && nation.Amount(Resource.Wood) < 45))
+                priority.Add(BuildingKind.LumberCamp);
+            if (!priority.Contains(BuildingKind.Marketplace) && Count(BuildingKind.Marketplace) < (Day < 15 && strategy.Goal != StrategicGoal.Trade ? 1 : 2))
                 priority.Add(BuildingKind.Marketplace);
             if (focusPolicy == AiFocus.Military && Count(BuildingKind.Barracks) == 0 && Day >= 3)
                 priority.Add(BuildingKind.Barracks);
@@ -85,8 +96,12 @@ public sealed partial class Simulation
                 {
                     if (survival && kind is not (BuildingKind.Farm or BuildingKind.Farmhouse) && buildings.Count(b => !b.Complete) >= 2)
                         continue;
-                    Point focus = kind == BuildingKind.Watchtower
-                        ? Point.Lerp(nation.Capital, new Point(0, 0), 0.35f + 0.12f * Count(kind)) : nation.Capital;
+                    Point focus = kind switch
+                    {
+                        BuildingKind.Watchtower => Point.Lerp(nation.Capital, new Point(0, 0), 0.35f + 0.12f * Count(kind)),
+                        BuildingKind.Farmhouse when remote is not null => remote.Position,
+                        _ => nation.Capital
+                    };
                     if (Plan(nation, kind, focus))
                         break;
                 }

@@ -80,6 +80,7 @@ internal static class LivingWorldChecks
         FiscalAndPassage(balance, nations);
         Organisations(balance, nations);
         MonumentRace(balance, nations);
+        FamineResponse(balance, nations);
         var staged = Simulation.FrontierScenario(Balance.Read(balance, nations), spectator: true, negotiate: true);
         Check(staged.State.DiplomaticOffers.Values.Any(offer => offer.Kind == TreatyKind.IronSupply && offer.Status == OfferState.Accepted) &&
             staged.State.Buildings.Values.Any(site => site.Complete && site.Kind == BuildingKind.Dock),
@@ -87,6 +88,22 @@ internal static class LivingWorldChecks
         Console.WriteLine("Living World: strategic disputes, independence, weather, intelligence, currencies, migration, monuments, organisations and scenario entry point.");
     }
 
+    private static void FamineResponse(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var simulation = Simulation.New(rules, 42);
+        foreach (var nation in simulation.State.Nations) nation.Computer = false;
+        var delivered = simulation.State.Citizens.Values.First(person => person.Nation == 0);
+        var missed = simulation.State.Citizens.Values.First(person => person.Nation == 1);
+        delivered.Hunger = missed.Hunger = 92;
+        delivered.Health = missed.Health = 5;
+        simulation.State.Nations[1].Stock[(int)Resource.Food] = 0;
+        Advance(simulation, (int)(rules.TickRate * rules.SecondsPerDay));
+        Check(simulation.State.Citizens.ContainsKey(delivered.Id) && delivered.Hunger < 92 &&
+            !simulation.State.Citizens.ContainsKey(missed.Id) && simulation.State.History.Any(entry =>
+                entry.Subject == missed.Id && entry.Kind == HistoricalEventKind.Death && entry.Cause == "Starvation"),
+            "A full meal stabilises a hungry resident while continuing deprivation can still be fatal");
+    }
     private static void FiscalAndPassage(string balance, string nations)
     {
         var rules = Balance.Read(balance, nations);
@@ -277,6 +294,27 @@ internal static class LivingWorldChecks
             loaded.State.Citizens.Values.Count(person => person.Health > 0) &&
             loaded.PopulationSurvey(20, PopulationMap.Residents).Count() <= loaded.Population(20),
             "The overlay counts each visible person once and never reveals foreign home assignments");
+
+        var negotiated = Simulation.Load(rules, baseline);
+        var receiver = negotiated.State.Nations[1];
+        negotiated.State.Nations[0].Intel.Nations.Add(1);
+        receiver.Intel.Nations.Add(0);
+        var outgoing = negotiated.State.Nations[0];
+        float totalGold = outgoing.Amount(Resource.Gold) + receiver.Amount(Resource.Gold);
+        Check(negotiated.DeclareWar(0, 1, "Legal transfer fixture") is null, "Both countries can enter a dispute before signing peace");
+        var terms = new SettlementPeaceTerms(id, Demilitarise: true, ProtectLocalFood: true, CedingNation: 0);
+        var proposal = negotiated.ProposeTreaty(0, 1, TreatyKind.WhitePeace, tribute: 5, settlementTerms: terms);
+        Check(proposal.Offer is not null && negotiated.State.Settlements[id].Nation == 0,
+            "An unsigned treaty does not change legal ownership");
+        var pending = Simulation.Load(rules, negotiated.Save());
+        int offerId = proposal.Offer!.Id;
+        Check(negotiated.AnswerTreaty(1, offerId, true) is null && pending.AnswerTreaty(1, offerId, true) is null &&
+            negotiated.Save() == pending.Save() && negotiated.State.Settlements[id].Nation == 1 &&
+            negotiated.State.Settlements[id].FoodCharterDay == negotiated.Day && negotiated.Population(1) == 15 &&
+            negotiated.State.Buildings[warehouse.Id].Nation == 1 && negotiated.LocalStock(negotiated.State.Buildings[warehouse.Id], Resource.Iron) == 11 &&
+            negotiated.State.Citizens.Count == people && Math.Abs(outgoing.Amount(Resource.Gold) + receiver.Amount(Resource.Gold) - totalGold) < .001f &&
+            negotiated.AnswerTreaty(1, offerId, true) is not null,
+            "Bilateral ratification transfers the town, households and physical stock once, including after a pending-offer reload");
 
         var contested = Simulation.Load(rules, baseline);
         Check(contested.RejectIndependence(0, id), "A parent can refuse to recognise a referendum");

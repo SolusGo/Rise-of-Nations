@@ -104,10 +104,21 @@ internal static class FoundationChecks
         for (int i = 0; i < rules.TickRate * rules.SecondsPerDay * 10 && loaded.State.VictoryOutcome is null; i++) loaded.Advance();
         Check(loaded.State.VictoryOutcome is { Mode: VictoryMode.Dominion, Winners.Length: 1 } && loaded.State.VictoryOutcome.Winners[0] == 0,
             "The same occupation earns victory only after the full Dominion countdown");
-        var peace = world.ProposeTreaty(1, 0, TreatyKind.WhitePeace);
+        float recipientGold = world.State.Nations[0].Amount(Resource.Gold);
+        float proposerGold = world.State.Nations[1].Amount(Resource.Gold);
+        var peace = world.ProposeTreaty(1, 0, TreatyKind.WhitePeace, tribute: 5,
+            settlementTerms: new SettlementPeaceTerms(seat.Id, Demilitarise: true, ProtectLocalFood: false));
         Check(peace.Offer is not null && world.AnswerTreaty(0, peace.Offer.Id, true) is null && world.Occupant(seat) is null &&
-            !world.CampaignProgress(0).Qualifies, "Negotiated peace lifts military occupation and breaks Dominion qualification");
-        Console.WriteLine("Occupation: sustained real garrison, saved control, Dominion contribution and relief through peace.");
+            !world.CampaignProgress(0).Qualifies && world.State.Nations[0].Amount(Resource.Gold) == recipientGold + 5 &&
+            world.State.Nations[1].Amount(Resource.Gold) == proposerGold - 5,
+            "Negotiated peace lifts occupation, breaks Dominion qualification and transfers reparations once");
+        var peaceReloaded = Simulation.Load(rules, world.Save());
+        var ids = force.Select(soldier => soldier.Id).ToArray();
+        Check(world.Command(0, ids, Order.Move, seat.Center, Formation.Line) == 0 &&
+            peaceReloaded.Command(0, ids, Order.Move, seat.Center, Formation.Line) == 0 &&
+            peaceReloaded.State.Nations[0].Amount(Resource.Gold) == recipientGold + 5,
+            "The settlement's demilitarisation and one-time payment survive reload");
+        Console.WriteLine("Occupation: sustained garrison, saved control, Dominion contribution, reparations and demilitarisation.");
     }
 
     private static void BattleAndInheritance(Balance rules)

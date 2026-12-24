@@ -129,9 +129,13 @@ public sealed partial class Simulation
             Tell(motion.Nation, $"{rule.Name}. {cause}.");
         }
 
-        foreach (var nation in State.Nations.Where(n => n.Computer && Day % 12 == n.Id % 12))
+        foreach (var nation in State.Nations.Where(n => n.Computer && Day % 4 == n.Id % 4))
         {
-            if (nation.MealCoverage < .88f && Rules.CivicPolicies.ContainsKey(CivicPolicy.Rationing))
+            int population = Population(nation.Id);
+            if (Rules.CivicPolicies.TryGetValue(CivicPolicy.Rationing, out var rationing) && nation.Amount(Resource.Gold) >= rationing.Cost &&
+                FoodDays(nation.Id, population) < 7 && FoodPressure(nation, population) &&
+                !State.Motions.Values.Any(motion => motion.Nation == nation.Id && motion.Policy == CivicPolicy.Rationing &&
+                    motion.Status == MotionStatus.Rejected && motion.DecisionDay >= Day - 6))
                 ProposePolicy(nation.Id, CivicPolicy.Rationing);
         }
     }

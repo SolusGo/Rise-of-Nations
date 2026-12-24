@@ -216,7 +216,11 @@ Require(game.Command(0, [recruit.Id], Order.AttackMove, rival.Position, Formatio
 Run(game, 49);
 Require(playerStrikes > 0 || recruit.Health <= 0, "Combat makes contact");
 Require(game.State.Nations.Skip(1).All(n => game.State.Buildings.Values.Count(b => b.Nation == n.Id && b.Complete) > 4), "Both AIs develop");
-Require(game.State.Citizens.Values.Any(c => c.Nation != 0 && c.Unit is not null), "AI recruitment");
+Require(game.State.Citizens.Values.Any(c => c.Nation != 0 && c.Unit is not null), "AI recruitment on day " + game.Day + ": " +
+    string.Join("; ", game.State.Nations.Skip(1).Select(nation => $"{nation.Name} food {nation.Amount(Resource.Food):0}, " +
+        $"gold {nation.Amount(Resource.Gold):0}, population {game.Population(nation.Id)}, goal {nation.Strategy?.Goal}, " +
+        string.Join(", ", game.State.Buildings.Values.Where(site => site.Nation == nation.Id).Select(site =>
+            $"{site.Kind} {site.Progress:P0} ({game.Workers(site.Id)} workers, {site.Queue.Count} in training)")))));
 
 string saved = game.Save();
 var resumed = Simulation.Load(rules, saved);

@@ -321,7 +321,7 @@ public sealed partial class Simulation
                 c.Happiness = Math.Clamp(c.Happiness + (target - c.Happiness) * 0.17f, 0, 100);
                 if (c.Hunger > 56)
                 {
-                    c.Health -= 5 + (c.Hunger - 56) * 0.24f;
+                    c.Health -= (5 + (c.Hunger - 56) * 0.24f) * (1 - meal);
                     if (c.Health <= 0) c.DeathCause ??= "Starvation";
                 }
                 else if (c.Age >= 76)

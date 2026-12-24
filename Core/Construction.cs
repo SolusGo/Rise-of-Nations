@@ -205,12 +205,16 @@ public sealed partial class Simulation
             var sites = State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Health > 0).ToArray();
             var homes = sites.Where(b => b.Complete && Capacity(b) > 0).ToArray();
             var citizens = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0).ToArray();
-            bool foodPressure = nation.Computer && (nation.MealCoverage < .97f || FoodDays(nation.Id, citizens.Length) < 4);
+            bool foodPressure = nation.Computer && FoodPressure(nation, citizens.Length);
+            bool wagePressure = nation.Computer && citizens.Length >= 12 &&
+                nation.Amount(Resource.Gold) < citizens.Length * Rules.DailyWage * 3 &&
+                nation.Production[(int)Resource.Gold] < citizens.Length * Rules.DailyWage;
             var jobs = sites.Where(b => b.Complete
                 ? Workers(b.Id) < Rules.Buildings[b.Kind].Jobs &&
                     (nation.Computer || b.Kind is not (BuildingKind.Farm or BuildingKind.Pasture or BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine))
                 : CanAutoStaff(b) && Workers(b.Id) < Rules.Buildings[b.Kind].Builders)
                 .OrderByDescending(b => foodPressure && FoodWork(b))
+                .ThenByDescending(b => wagePressure && b.Kind == BuildingKind.Marketplace)
                 .ThenByDescending(b => b.Priority).ThenBy(b => b.Complete).ThenBy(b => b.Id).ToList();
 
             foreach (var c in citizens)
@@ -235,11 +239,14 @@ public sealed partial class Simulation
                     jobs.RemoveAt(0);
             }
 
-            if (foodPressure && jobs.FirstOrDefault(FoodWork) is Building provision)
+            Building? provision = foodPressure ? jobs.FirstOrDefault(FoodWork) : null;
+            provision ??= wagePressure ? jobs.FirstOrDefault(site => site.Kind == BuildingKind.Marketplace) : null;
+            if (provision is not null)
             {
                 var worker = citizens.Where(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic &&
                         c.Cargo <= .001f && c.Migration is null && c.StrikeUntilDay <= Day &&
                         State.Buildings.TryGetValue(c.Workplace, out var current) && !FoodWork(current) &&
+                        (current.Kind != BuildingKind.Marketplace || !wagePressure && Workers(current.Id) > 2) &&
                         (current.Kind != BuildingKind.LumberCamp || Workers(current.Id) > 1))
                     .OrderBy(c => c.Position.DistanceTo(provision.Position)).ThenBy(c => c.Id).FirstOrDefault();
                 if (worker is not null)

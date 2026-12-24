@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.1
+
+- AI nations anticipate food shortages, staff nearby farms and depots, build timber production earlier, and seek rationing or grain imports when supplies fall. Eating a meal reduces damage from ongoing hunger.
+- Peace offers can include reparations, territorial transfer of an inhabited frontier settlement, a demilitarised area and a local food charter. Signed transfers move existing households and assets with the same settlement ID.
+- Save and reload checks cover a settlement transfer, reparations, and a demilitarisation clause.
+
 ## 0.11.0
 
 - Added a shared strategic planner for fogged and open maps. AI nations assign home reserves, choose targets from permitted observations, and reconsider operations when supplies or morale fall. The campaign overview shows the observer's strategic plans.

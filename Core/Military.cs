@@ -90,7 +90,7 @@ public sealed partial class Simulation
 
     public int Command(int nation, IEnumerable<int> ids, Order order, Point target, Formation formation, bool preserveQueue = false)
     {
-        if (order != Order.Hold && !Terrain.Walkable(target))
+        if (order != Order.Hold && (!Terrain.Walkable(target) || HasDiplomacy && Demilitarised(nation, target)))
             return 0;
         var soldiers = ids.Distinct().Where(State.Citizens.ContainsKey).Select(id => State.Citizens[id])
             .Where(c => c.Nation == nation && c.Unit is not null && c.Health > 0 && c.Embarked == 0 &&
