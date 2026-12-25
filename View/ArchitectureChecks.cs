@@ -1,0 +1,96 @@
+using Godot;
+using Sovereign.Core;
+
+namespace Sovereign.View;
+
+// A reproducible comparison scene for --render-check. Use the same meshes and
+// flag materials as live buildings and a level surface for grade comparisons.
+public sealed partial class Game
+{
+    // A working foundry and an identical paused foundry share the same frame.
+    private void StageChimneys()
+    {
+        SetSpeed(0);
+        _hud!.Root.Hide();
+        _view.ShowSettlementSigns = false;
+        Point centre = Sim.State.Nations[0].Capital + new Point(13, -4);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            int id = Sim.State.NextId++;
+            Sim.State.Buildings[id] = new Building
+            {
+                Id = id, Nation = 0, Kind = BuildingKind.Foundry, Progress = 1,
+                Position = centre + new Point(side * 5, side * -1.5f), Health = _rules.Buildings[BuildingKind.Foundry].Health,
+                Factory = new FactoryOperation { Working = side < 0, AirPause = side > 0 }
+            };
+        }
+        Camera.Focus(centre + new Point(0, -3), true);
+        Camera.Zoom(10.6f);
+        Camera.Animate(1, Vector2.Zero, 0);
+    }
+
+    private void StageGradeComparison(bool compareThemes, bool civic = false)
+    {
+        SetSpeed(0);
+        _hud!.Root.Hide();
+        _view.ShowSettlementSigns = false;
+        Point centre = Sim.State.Nations[0].Capital;
+        Camera.Focus(centre, true);
+        Camera.Zoom(compareThemes ? 3.02f : 4.35f);
+        Camera.Animate(1, Vector2.Zero, 0);
+        const float yaw = .28f;
+        var board = new Node3D
+        {
+            Position = _view.Land.Ground(centre, 16) + new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)) * 13.2f,
+            Rotation = new Vector3(0, yaw, 0)
+        };
+        _world!.AddChild(board);
+        Art.Box(board, new(160, .3f, 120), new(0, -.43f, 0), new Color("#253337").SrgbToLinear());
+        var meshes = new Dictionary<StructureKey, ArrayMesh>();
+        var styles = Enum.GetValues<ArchitectureTheme>();
+        var types = civic
+            ? new[] { BuildingKind.Watchtower, BuildingKind.CivicOffice, BuildingKind.House, BuildingKind.Barracks }
+            : compareThemes
+            ? new[] { BuildingKind.Shipyard, BuildingKind.Foundry, BuildingKind.FreightStation, BuildingKind.Toolworks }
+            : new[] { BuildingKind.TownHall, BuildingKind.CivicOffice, BuildingKind.House, BuildingKind.Road };
+        int count = compareThemes ? styles.Length : 5;
+        for (int col = 0; col < count; col++)
+        {
+            int level = civic ? 2 : compareThemes ? 1 : col + 1;
+            var theme = compareThemes ? styles[col] : ArchitectureTheme.Mediterranean;
+            float x = (col - (count - 1) * .5f) * 12;
+            float z = compareThemes ? -20 : -15;
+            Art.Box(board, new(11.8f, .22f, compareThemes ? 58 : 51), new(x, -.12f, -2),
+                new Color(col % 2 == 0 ? "#44534c" : "#354641").SrgbToLinear());
+            Label(compareThemes ? Art.ThemeName(theme) : $"Level {level}", new Vector3(x, .16f, compareThemes ? -29 : -25.5f), 42, new Color("#f1cc85"));
+            foreach (var kind in types)
+            {
+                if (kind == BuildingKind.Road)
+                {
+                    var strip = new SurfaceTool();
+                    strip.Begin(Mesh.PrimitiveType.Triangles);
+                    for (int i = -2; i < 2; i++)
+                        RoadView.PaveLink(strip, new Point(x + i * 2, z), new Point(x + (i + 1) * 2, z), level, null);
+                    board.AddChild(new MeshInstance3D { Mesh = strip.Commit(), MaterialOverride = Art.VertexPaint() });
+                }
+                else
+                {
+                    var model = Art.BuildingModel(kind, _view.Nations.Color(0), _view.Nations.Flag(0), level, theme, meshes);
+                    model.Position = new Vector3(x, 0, z);
+                    model.Rotation = new Vector3(0, -.26f, 0);
+                    board.AddChild(model);
+                }
+                string title = compareThemes ? _rules.Buildings[kind].Name : _rules.BuildingLevels[kind][col].Name;
+                Label(title, new Vector3(x, .1f, z + (kind == BuildingKind.TownHall ? 5.15f : compareThemes ? 4.35f : 3.75f)), 30, new Color("#e1e5d7"));
+                z += compareThemes ? 13 : 10;
+            }
+        }
+
+        void Label(string title, Vector3 at, int size, Color tint) => board.AddChild(new Label3D
+        {
+            Text = title, Position = at, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            OutlineModulate = new Color("#142028"), OutlineSize = 8, FontSize = size, PixelSize = .031f,
+            Modulate = tint, NoDepthTest = true
+        });
+    }
+}

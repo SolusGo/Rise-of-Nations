@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+View/ArchitectureChecks renders the actual building batches and road surface with --render-check --grades, --themes and --workshops. The --chimneys fixture places a working and a paused foundry together. ChimneySmoke uses one shared transparent batch limited to 40 visible outlets. Cleared trees retain their source transforms and trunk identities. Landscape recalculates canopy coverage only when the visible site set changes. No simulation state, deposits, entrances or footprint dimensions change.
+
 The worker index separates improvement crews from employees. LeaveWorkplace removes an existing assignment before a live job change. ClearJob can also be used during deserialisation before indexes exist. Completed sites add capacity at completion. Upgrades and deaths reconcile the dependent counts. CampaignRunner saves continuous and reloaded JSON snapshots after a failed comparison when --checkpoint is set.
 
 Grain contracts store optional extra lots. Zero retains the historic six food. New bulk purchases require national storage. When explicitly converting a campaign to physical depots, pending and active orders keep the price per lot and ship one lot. The emergency buyer subtracts recent production, accounts for expiring deliveries and limits outstanding offers and continuing orders to three suppliers. It uses diplomatic contacts, embargoes, distance and trust. The seller evaluates its own reserves. Food labour reviews release at most one eligible nearby guard, with a minimum reserve of three or one per 30 residents.

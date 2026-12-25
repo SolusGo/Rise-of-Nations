@@ -27,9 +27,9 @@ internal sealed class UnitView
         public long Frame;
     }
 
-    internal sealed class Batch(Node3D root, Mesh mesh, bool luminous = false)
+    internal sealed class Batch(Node3D root, Mesh mesh, bool luminous = false, Material? material = null)
     {
-        private readonly MultiMesh _mesh = Create(root, mesh, luminous);
+        private readonly MultiMesh _mesh = Create(root, mesh, luminous, material);
         private const int Stride = 16;
         private float[] _buffer = [];
         private int _used;
@@ -37,13 +37,13 @@ internal sealed class UnitView
         private readonly Dictionary<Color, Color> _linearColors = [];
         public int UploadedBytes => _used == 0 ? 0 : _buffer.Length * sizeof(float);
 
-        private static MultiMesh Create(Node3D root, Mesh mesh, bool luminous)
+        private static MultiMesh Create(Node3D root, Mesh mesh, bool luminous, Material? material)
         {
             var instances = new MultiMesh
             {
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh
             };
-            root.AddChild(new MultiMeshInstance3D { Multimesh = instances, MaterialOverride = Art.VertexPaint(false, luminous),
+            root.AddChild(new MultiMeshInstance3D { Multimesh = instances, MaterialOverride = material ?? Art.VertexPaint(false, luminous),
                 CastShadow = luminous ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On });
             return instances;
         }

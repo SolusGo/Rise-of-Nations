@@ -1807,7 +1807,10 @@ public sealed partial class Game : Node
                 for (int i = 0; i < Sim.Rules.TickRate * Sim.Rules.SecondsPerDay * 5; i++) Sim.Advance();
                 ShowTownDetails(Sim.State.Settlements.Values.Single(t => t.Nation == 0 && t.Capital));
             }
-            if (OS.GetCmdlineUserArgs().Contains("--themes")) StageArchitecturalThemes();
+            if (OS.GetCmdlineUserArgs().Contains("--themes")) StageGradeComparison(true, civic: true);
+            if (OS.GetCmdlineUserArgs().Contains("--grades")) StageGradeComparison(false);
+            if (OS.GetCmdlineUserArgs().Contains("--workshops")) StageGradeComparison(true);
+            if (OS.GetCmdlineUserArgs().Contains("--chimneys")) StageChimneys();
             if (OS.GetCmdlineUserArgs().Contains("--ruins"))
             {
                 SetSpeed(0);
@@ -2194,35 +2197,6 @@ public sealed partial class Game : Node
         Sim.State.RoadRevision++;
         Camera.Focus(capital + new Point(0, 2), true);
         Camera.Zoom(6);
-        SetSpeed(0);
-    }
-
-    private void StageArchitecturalThemes()
-    {
-        Point capital = Sim.State.Nations[0].Capital;
-        var themeRoot = new Node3D();
-        _world!.AddChild(themeRoot);
-        var themes = Enum.GetValues<ArchitectureTheme>();
-        for (int i = 0; i < themes.Length; i++)
-        {
-            var centre = capital + new Point(-27 + i % 4 * 17, -9 + i / 4 * 14);
-            var types = new[] { BuildingKind.House, BuildingKind.CivicOffice, BuildingKind.Watchtower };
-            for (int column = 0; column < types.Length; column++)
-            {
-                var model = Art.BuildingModel(types[column], _view.Nations.Color(0), _view.Nations.Flag(0), 2, themes[i]);
-                model.Position = _view.Land.Ground(centre + new Point((column - 1) * 4.4f, 0), .08f);
-                themeRoot.AddChild(model);
-            }
-            themeRoot.AddChild(new Label3D
-            {
-                Text = Art.ThemeName(themes[i]), Position = _view.Land.Ground(centre + new Point(0, 3.6f), 1.8f),
-                OutlineModulate = new Color("#142028"), OutlineSize = 9, FontSize = 32, PixelSize = .025f,
-                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true
-            });
-        }
-        Camera.Focus(capital + new Point(-3, 0), true);
-        Camera.Zoom(1.6f);
-        _hud!.Root.Hide();
         SetSpeed(0);
     }
 }

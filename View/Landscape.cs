@@ -14,6 +14,12 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     private bool _hasPoliticalFill;
     private readonly List<float[,]> _margins = [];
     private readonly List<GroundCover> _groundCover = [];
+    private sealed record TreeLayer(MultiMesh Mesh, List<Transform3D> Poses, List<int> TreeIds);
+    private HashSet<int> _hiddenTrees = [];
+    private readonly SpatialIndex<int> _trees = new(6);
+    private readonly List<Point> _treeRoots = [];
+    private readonly List<TreeLayer> _canopies = [];
+    private HashSet<int> _visiblePlots = [], _nextPlots = [];
     private int _coverPercent = -1;
 
     public void SetGroundCover(int percent)
@@ -290,11 +296,46 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         });
     }
 
+    internal void BeginPlots() => _nextPlots.Clear();
+
+    internal void MarkPlot(int id) => _nextPlots.Add(id);
+
+    internal void FinishPlots()
+    {
+        if (_visiblePlots.SetEquals(_nextPlots)) return;
+        (_visiblePlots, _nextPlots) = (_nextPlots, _visiblePlots);
+        var cleared = new HashSet<int>();
+        foreach (int id in _visiblePlots)
+        {
+            var site = game.State.Buildings[id];
+            if (game.BuildingFootprint(site.Kind, site.Position) is not Footprint plot) continue;
+            var edge = new Point(1.1f, 1.1f);
+            var area = plot with { HalfExtents = plot.HalfExtents + edge };
+            foreach (int tree in _trees.Around(plot.Center, Math.Max(area.HalfExtents.X, area.HalfExtents.Y)))
+                if (area.Contains(_treeRoots[tree])) cleared.Add(tree);
+        }
+        // All leaves belonging to one trunk use the same test, including offset crowns.
+        foreach (var layer in _canopies)
+        {
+            for (int index = 0; index < layer.TreeIds.Count; index++)
+            {
+                int tree = layer.TreeIds[index];
+                bool hide = cleared.Contains(tree);
+                if (hide == _hiddenTrees.Contains(tree)) continue;
+                var pose = layer.Poses[index];
+                if (hide) pose.Origin -= Vector3.Up * 50;
+                layer.Mesh.SetInstanceTransform(index, pose);
+            }
+        }
+        _hiddenTrees = cleared;
+    }
+
     private void BuildVegetation()
     {
         var random = new Random(game.State.Seed ^ 98712);
         List<Transform3D> trunks = [], pines = [], spruces = [], broadleaf = [], scrub = [], stone = [], ore = [];
         List<Transform3D> grass = [], dryGrass = [], berries = [];
+        List<int> trunkIds = [], pineIds = [], spruceIds = [], broadleafIds = [];
         foreach (var deposit in Terrain.Deposits)
         {
             int count = deposit.Kind == DepositKind.Forest ? (int)(deposit.Radius * 3.8f) : 10;
@@ -318,17 +359,27 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
                     rocks.Add(Pose(Ground(p, s * 0.35f), turn, new Vector3(s * 1.17f, s, s * 0.82f)));
                     continue;
                 }
+                int tree = _treeRoots.Count;
+                _treeRoots.Add(p);
+                _trees.Add(p, tree);
+                trunkIds.Add(tree);
                 trunks.Add(Pose(Ground(p, s * 0.82f), turn, new Vector3(s, s * 1.1f, s)));
                 switch (random.Next(3))
                 {
                     case 0:
+                        pineIds.Add(tree);
+                        spruceIds.Add(tree);
                         pines.Add(Pose(Ground(p, s * 2.15f), turn, new Vector3(s, s * 1.24f, s)));
                         spruces.Add(Pose(Ground(p, s * 3.5f), turn + 0.4f, new Vector3(s * 0.75f, s, s * 0.75f)));
                         break;
                     case 1:
+                        spruceIds.Add(tree);
                         spruces.Add(Pose(Ground(p, s * 2.23f), turn, new Vector3(s * 1.05f, s * 1.29f, s * 1.05f)));
                         break;
                     default:
+                        broadleafIds.Add(tree);
+                        broadleafIds.Add(tree);
+                        broadleafIds.Add(tree);
                         broadleaf.Add(Pose(Ground(p, s * 2.46f), turn, new Vector3(s * 1.31f, s * 1.74f, s * 1.35f)));
                         broadleaf.Add(Pose(Ground(p + Point.Polar(turn, s * 0.72f), s * 2.0f), turn, new Vector3(s, s * 1.1f, s)));
                         broadleaf.Add(Pose(Ground(p + Point.Polar(turn + 2.4f, s * 0.55f), s * 2.9f), turn, new Vector3(s * 0.73f, s, s)));
@@ -355,11 +406,11 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
             float s = 0.31f + (float)random.NextDouble() * 0.42f;
             scrub.Add(Pose(Ground(p, 0.21f), i * 0.47f, new Vector3(s, s * 0.69f, s)));
         }
-        Scatter(trunks, Art.Shape("cone", new Vector3(0.23f, 0.12f, 1.8f)), new Color("#67523c"));
-        Scatter(pines, Evergreen(1.22f, 2.5f), new Color("#36705e"), wind: .06f);
-        Scatter(spruces, Evergreen(1.03f, 2.78f), new Color("#578552"), wind: .08f);
+        Scatter(trunks, Art.Shape("cone", new Vector3(0.23f, 0.12f, 1.8f)), new Color("#67523c"), trees: trunkIds);
+        Scatter(pines, Evergreen(1.22f, 2.5f), new Color("#36705e"), wind: .06f, trees: pineIds);
+        Scatter(spruces, Evergreen(1.03f, 2.78f), new Color("#578552"), wind: .08f, trees: spruceIds);
         var foliage = new SphereMesh { Radius = 1, Height = 1.54f, RadialSegments = 9, Rings = 5 };
-        Scatter(broadleaf, foliage, new Color("#729544"), wind: .10f);
+        Scatter(broadleaf, foliage, new Color("#729544"), wind: .10f, trees: broadleafIds);
         Scatter(stone, Art.Shape("stone", Vector3.One), new Color("#a0a8a1"));
         Scatter(ore, Art.Shape("stone", Vector3.One), new Color("#9b6854"));
         Scatter(scrub, foliage, new Color("#658243"), clearForRoad: true, wind: .045f);
@@ -463,11 +514,16 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
 
     private static Transform3D Pose(Vector3 p, float y, Vector3 scale) => new(new Basis(Vector3.Up, y).Scaled(scale), p);
 
-    private void Scatter(List<Transform3D> instances, Mesh mesh, Color color, bool shadows = true, bool clearForRoad = false, float wind = 0)
+    private void Scatter(List<Transform3D> instances, Mesh mesh, Color color, bool shadows = true, bool clearForRoad = false,
+        float wind = 0, List<int>? trees = null)
     {
         var batch = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = instances.Count };
         for (int i = 0; i < instances.Count; i++)
             batch.SetInstanceTransform(i, instances[i]);
+        if (trees is not null)
+        {
+            _canopies.Add(new TreeLayer(batch, instances, trees));
+        }
         if (clearForRoad)
         {
             var near = new SpatialIndex<int>(5);
@@ -560,8 +616,12 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
             Ribbon(outline, cut[0], cut[1], 0.44f, 0.6f, edge);
     }
 
-    public void Ribbon(SurfaceTool mesh, Point a, Point b, float width, float height, Color color)
+    public void Ribbon(SurfaceTool mesh, Point a, Point b, float width, float height, Color color) =>
+        DrawRibbon(this, mesh, a, b, width, height, color);
+
+    internal static void DrawRibbon(Landscape? terrain, SurfaceTool mesh, Point a, Point b, float width, float height, Color color)
     {
+        Vector3 Ground(Point at, float lift) => terrain?.Ground(at, lift) ?? new Vector3(at.X, lift, at.Y);
         Point v = b - a;
         if (v.Length < 0.001f)
             return;

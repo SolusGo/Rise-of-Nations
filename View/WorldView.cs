@@ -14,8 +14,10 @@ internal sealed class WorldView
     private readonly Dictionary<int, Node3D> _ruins = [];
     private readonly UnitView _units;
     private readonly UnitView.Batch _walls, _roofs;
+    private readonly ChimneySmoke _smoke;
     private bool _wide;
     private int _selectedSite;
+    internal bool ShowSettlementSigns { get; set; } = true;
     internal int BatchedBuildings { get; private set; }
     private readonly ConstructionGhost _ghost;
     private readonly SettlementMarkers _settlements;
@@ -65,6 +67,7 @@ internal sealed class WorldView
         _units = new UnitView(root, sim, Land, Nations);
         _walls = new UnitView.Batch(root, Art.Shape("box", Vector3.One));
         _roofs = new UnitView.Batch(root, Art.Shape("plain", Vector3.One));
+        _smoke = new ChimneySmoke(root);
         _ghost = new ConstructionGhost(root, Land, sim, Nations);
         _settlements = new SettlementMarkers(root, Land, sim, Nations);
         _recon = new ReconView(root, sim, Land, Nations);
@@ -120,12 +123,13 @@ internal sealed class WorldView
         clock = Mark("Terrain", clock);
         Land.UpdateLight(constantDaylight);
         RenderWindows();
+        _smoke.Render(_camera, _sim, speed, dt, !_wide && !reducedEffects && !ClothFlags.ReducedMotion);
         clock = Mark("Lighting", clock);
         _units.Render(dt, speed, _camera, unitDetail, profile, reducedEffects, animationRange, dynamicLod);
         clock = Mark("Citizens", clock);
         _overlays.Housing(housing, showHousing, selectedDistrict);
         Land.ShowBorders(political);
-        _settlements.Update(metresPerPixel, strategic || metresPerPixel > .18f);
+        if (ShowSettlementSigns) _settlements.Update(metresPerPixel, strategic || metresPerPixel > .18f);
         clock = Mark("Map", clock);
         _recon.Update();
         clock = Mark("Reconnaissance", clock);
@@ -147,6 +151,8 @@ internal sealed class WorldView
         _overlays.Fortifications();
         _walls.Begin();
         _roofs.Begin();
+        _smoke.Clear();
+        Land.BeginPlots();
         BatchedBuildings = 0;
         foreach (var site in _sim.State.Buildings.Values)
         {
@@ -159,6 +165,7 @@ internal sealed class WorldView
                 _sites.Remove(site.Id);
             }
             bool seen = _sim.CanSeeBuilding(_sim.ObservationNation, site);
+            if (seen) Land.MarkPlot(site.Id);
             bool damaged = site.Complete && site.Health < _sim.MaxStructureHealth(site) * .72f;
             if (!seen || _wide && site.Complete && !damaged && site.Improvement is null && site.Id != _selectedSite &&
                 site.Kind is BuildingKind.House or BuildingKind.Farm or BuildingKind.Pasture)
@@ -175,6 +182,13 @@ internal sealed class WorldView
             {
                 view = DrawSite(site);
                 _sites.Add(site.Id, view);
+            }
+            if (!_wide && site.Complete && site.Health > 0)
+            {
+                if (site.Kind == BuildingKind.House && _sim.Residents(site.Id) > 0)
+                    _smoke.Add(view.Root.Position + new Vector3(.94f, site.Level >= 4 ? 4.74f : 3.19f, -.5f), site.Id, false);
+                else if (site.Factory is { Working: true, AirPause: false } && Art.ChimneyHeight(site.Kind) > 0)
+                    _smoke.Add(view.Root.Position + new Vector3(-1.48f, Art.ChimneyHeight(site.Kind) + .14f, -.91f), site.Id, true);
             }
             var state = (seen, site.Progress, damaged, site.Improvement is not null, site.CropStock);
             if (view.LastState == state && site.Kind is not (BuildingKind.Windmill or BuildingKind.Pasture or BuildingKind.Gate)) continue;
@@ -214,6 +228,7 @@ internal sealed class WorldView
         }
         _walls.End();
         _roofs.End();
+        Land.FinishPlots();
         foreach (int id in _sites.Keys.Where(id => !_sim.State.Buildings.ContainsKey(id)).ToArray())
         {
             _sites[id].Root.QueueFree();

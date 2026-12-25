@@ -25,13 +25,22 @@ internal static partial class Art
         var proportions = kind switch
         {
             BuildingKind.House => new Vector3(3.35f, level >= 4 ? 3.55f : 2, 2.8f),
-            BuildingKind.TownHall => new Vector3(7.5f, 3.75f, 5.8f),
+            BuildingKind.TownHall => new Vector3(7.5f, 3.75f, 5),
             BuildingKind.Watchtower => new Vector3(2.92f, 5.5f, 2.4f),
             BuildingKind.Barracks => new Vector3(4.75f, 2.45f, 3.65f),
             BuildingKind.Warehouse => new Vector3(4.2f, 2.65f, 3.6f),
             BuildingKind.Marketplace => new Vector3(4.55f, 1.9f, 2.6f),
             BuildingKind.Farmhouse => new Vector3(3.8f, 2.24f, 3.0f),
-            BuildingKind.MeetingHouse or BuildingKind.CivicOffice => new Vector3(4.28f, 2.65f, 3.4f),
+            BuildingKind.MeetingHouse => new Vector3(4.25f, 2.4f, 3.5f),
+            BuildingKind.CivicOffice => new Vector3(4.55f, 2.65f, 3.4f),
+            BuildingKind.School => new Vector3(4.65f, 2.46f, 3.52f),
+            BuildingKind.University => new Vector3(6.25f, 3.32f, 4.25f),
+            BuildingKind.ResearchInstitute => new Vector3(7.28f, 4.1f, 5.3f),
+            BuildingKind.Dock => new Vector3(3.65f, 2.16f, 3.30f),
+            BuildingKind.Shipyard => new Vector3(4.95f, 2.65f, 3.85f),
+            BuildingKind.Foundry => new Vector3(5.2f, 3.2f, 3.9f),
+            BuildingKind.CharcoalKiln or BuildingKind.Toolworks or BuildingKind.TextileMill => new Vector3(4.25f, 2.2f, 3.25f),
+            BuildingKind.FreightStation => new Vector3(6.1f, 2.4f, 3.85f),
             BuildingKind.Gate => new Vector3(2.30f, 3.38f, 1.12f),
             _ => Vector3.Zero
         };
@@ -45,6 +54,7 @@ internal static partial class Art
         switch (theme)
         {
             case ArchitectureTheme.Imperial:
+                Box(model, new(width + .34f, .24f, depth + .32f), new(0, eaves, 0), trim);
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float x = side * width * .39f, height = eaves - floor;
@@ -54,7 +64,8 @@ internal static partial class Art
                 Box(model, new(width, .13f, .12f), new(0, eaves + .06f, face), new Color("#c2a565"));
                 break;
             case ArchitectureTheme.Nordic:
-                Roof(model, width + .28f, depth + .42f, width * .47f, new(0, eaves + (tower ? .82f : .26f), 0), roof);
+                Roof(model, width + .38f, depth + .74f, width * .5f, new(0, eaves + (tower ? .82f : .05f), 0), roof);
+                Box(model, new(.19f, .22f, depth + 1.05f), new(0, eaves + width * .50f + (tower ? .82f : .05f), 0), Wood);
                 if (!gate)
                 {
                     for (int side = -1; side <= 1; side += 2)
@@ -63,7 +74,8 @@ internal static partial class Art
                 Cone(model, .17f, 0, .7f, new(0, eaves + width * .50f + .24f, face - .04f), national.Darkened(.22f));
                 break;
             case ArchitectureTheme.EastAsian:
-                SweptRoof(model, width + .55f, depth + .62f, width * .32f, new(0, eaves + (tower ? .72f : .1f), 0), roof);
+                SweptRoof(model, width + 1, depth + .98f, width * .32f, new(0, eaves + (tower ? .72f : .1f), 0), roof);
+                Box(model, new(width + 1, .18f, .18f), new(0, eaves + width * .32f + (tower ? .72f : .1f), 0), roof.Lightened(.25f));
                 if (hall || tower || gate)
                     SweptRoof(model, width * .75f, depth * .71f, width * .27f,
                         new(0, eaves + width * .32f + .62f, 0), roof.Lightened(.14f));
@@ -75,8 +87,9 @@ internal static partial class Art
                 {
                     float height = (eaves - floor) * .85f;
                     Box(model, new(.29f, height, .27f), new(side * width * .42f, floor + height * .5f, face), wall.Darkened(.27f));
-                    Cone(model, .31f, 0, hall || tower ? 2.1f : 1.19f,
-                        new(side * width * .42f, eaves + .47f, face - depth * .72f), roof);
+                    float spire = hall || tower ? 2.5f : 1.64f;
+                    Box(model, new(.5f, eaves + .46f - floor, .53f), new(side * width * .47f, (eaves + .46f + floor) / 2, face), wall);
+                    Cone(model, .48f, 0, spire, new(side * width * .47f, eaves + .46f + spire / 2, face), roof);
                 }
                 if (!gate) Cone(model, .45f, 0, .86f, new(0, eaves + .2f, face - .65f), roof);
                 break;
@@ -87,6 +100,9 @@ internal static partial class Art
                         Box(model, new(.38f, .17f, .33f), new(side * width * .5f, row, face - .10f), Wood.Lightened(.15f));
                 }
                 Box(model, new(width + .31f, .15f, .24f), new(0, eaves, face), Wood.Darkened(.29f));
+                if (!tower && !gate)
+                    for (int end = -1; end <= 1; end += 2)
+                        Box(model, new(.22f, .19f, depth + .82f), new(end * width * .29f, eaves + width * .18f, 0), Wood.Lightened(.15f));
                 break;
             case ArchitectureTheme.Mercantile:
                 if (tower || gate)
@@ -95,7 +111,10 @@ internal static partial class Art
                     for (int bay = -1; bay <= 1; bay += 2)
                     {
                         float x = bay * width * .27f;
-                        Roof(model, width * .43f, .69f, .36f, new(x, eaves * .68f, face + .09f), bay < 0 ? national : trim);
+                        for (int stripe = -2; stripe <= 2; stripe++)
+                            Box(model, new(width * .084f, .16f, .84f), new(x + stripe * width * .084f, eaves * .72f, face + .36f),
+                                stripe % 2 == 0 ? national : trim);
+                        Roof(model, width * .41f, .92f, .55f, new(x, eaves + .09f, face - .10f), bay < 0 ? national : trim);
                         Box(model, new(width * .28f, .13f, .10f), new(x, eaves * .83f, face), roof);
                     }
                 break;
@@ -112,7 +131,15 @@ internal static partial class Art
 
     private static void SweptRoof(Node3D model, float width, float depth, float height, Vector3 at, Color roof)
     {
-        var mesh = new SurfaceTool();
+        // Share geometry across all banners. The roof tint is part of the
+        // opaque building batch, including its lighter edges.
+        var key = ("swept", new Vector3(width, height, depth));
+        if (Shapes.TryGetValue(key, out var existing))
+        {
+            Part(model, existing, at, roof);
+            return;
+        }
+        using var mesh = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
         Vector3 Edge(float x, float z)
         {
@@ -128,10 +155,12 @@ internal static partial class Art
             var b = Edge(p + .25f, q);
             var c = Edge(p + .25f, q + .25f);
             var d = Edge(p, q + .25f);
-            Color tone = roof.Darkened((x + 4) % 3 * .027f);
+            Color tone = Colors.White.Darkened((x + 4) % 3 * .055f);
             Triangle(mesh, a, b, c, tone);
             Triangle(mesh, a, c, d, tone);
         }
-        model.AddChild(new MeshInstance3D { Mesh = mesh.Commit(), Position = at, MaterialOverride = VertexPaint() });
+        var swept = mesh.Commit();
+        Shapes.Add(key, swept);
+        Part(model, swept, at, roof);
     }
 }

@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.35 · Civic skylines and working chimneys
+
+M2.3–M2.5 and F. Captured the five levels and all seven themes with the same camera per comparison. Staged 1440×900 renders under .tools/architecture include review-grades.png, review-themes.png, final-workshops.png and final-chimneys.png. The first pass exposed hidden civic columns, flag overlap, indistinct factories, trees crossing walls and a misplaced window. Inspected corrected models. Debug and Windows smoke passed, then the last tower and roof material refinements passed a new Debug build and render. Repeat export with the next simulation patch.
+
+On db45b2c all 105 days matched daily reloads from day 1,463 through day 1,568, population 6,266 → 6,263, 532 births, 535 old-age deaths and no deaths from hunger. Continue .tools/grain-validation/beyond from the new .tools/grain-validation/fixed/day-001568.json. The 100-day Standard matrix identified isolated troops with empty packs despite domestic grain. The local-store Archipelago seed 2412 reported -0.0000019073486 stone on day 93. Address both in the next update.
+
 ## 0.11.34 · Immediate staffing and capacity updates
 
 P4 and F. The longer comparison on ab06bae diverged on day 1,472 at tick 164757. The last worker at mill 5453 retired but worker 3533 still got 6.454025 food on farm 1619 instead of 5.5638146. Compare .tools/grain-validation/d1463/continuous-164757.json and reloaded-164757.json. A controlled miller test now exercises the exact first post-retirement crop collection, including the 16% difference with a staffed mill. The replay of the original case passed day 1,478 with matching daily snapshots. Continue checking .tools/grain-validation/fixed.log through day 1,568, then use the new checkpoint in fixed for all further long runs. The Release suites, both soaks, 30-day Standard and 10-day Huge reload comparisons, Debug, Godot and Windows smoke passed. Next inspect civic and industry comparisons.

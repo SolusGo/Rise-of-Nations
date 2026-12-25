@@ -81,7 +81,7 @@ internal sealed class RoadView
             {
                 if (road.Complete && next.Complete)
                 {
-                    PaveLink(paved, road.Position, next.Position, Math.Min(road.Level, next.Level));
+                    PaveLink(paved, road.Position, next.Position, Math.Min(road.Level, next.Level), _land);
                     cleared.Add(Point.Lerp(road.Position, next.Position, 0.5f));
                 }
                 else
@@ -94,7 +94,7 @@ internal sealed class RoadView
             _renderedEntrances.Add((link.Building.Id, link.Road.Id), ready);
             if (ready)
             {
-                PaveLink(paved, link.Road.Position, link.Door, link.Road.Level);
+                PaveLink(paved, link.Road.Position, link.Door, link.Road.Level, _land);
                 for (int i = 1; i <= 4; i++)
                     cleared.Add(Point.Lerp(link.Road.Position, link.Door, i * 0.25f));
             }
@@ -123,7 +123,7 @@ internal sealed class RoadView
         4 => new Color("#838e92"), _ => new Color("#a7a8a0")
     };
 
-    private void PaveLink(SurfaceTool mesh, Point a, Point b, int level)
+    internal static void PaveLink(SurfaceTool mesh, Point a, Point b, int level, Landscape? ground)
     {
         Color surface = Surface(level);
         var direction = b - a;
@@ -132,18 +132,18 @@ internal sealed class RoadView
         {
             var start = Point.Lerp(a, b, i * 0.25f);
             var end = Point.Lerp(a, b, (i + 1) * 0.25f);
-            _land.Ribbon(mesh, start, end, 2.04f, 0.27f, Earth);
-            _land.Ribbon(mesh, start, end, 1.82f, 0.30f, surface.Darkened((i % 2) * (level == 3 ? .10f : .035f)));
+            Landscape.DrawRibbon(ground, mesh, start, end, 2.04f, 0.27f, Earth);
+            Landscape.DrawRibbon(ground, mesh, start, end, 1.82f, 0.30f, surface.Darkened((i % 2) * (level == 3 ? .10f : .035f)));
             for (int edge = -1; edge <= 1; edge += 2)
             {
                 var lip = side * (edge * 0.9f);
                 if (level >= 3)
-                    _land.Ribbon(mesh, start + lip, Point.Lerp(start, end, 0.88f) + lip, 0.13f, 0.34f,
+                    Landscape.DrawRibbon(ground, mesh, start + lip, Point.Lerp(start, end, 0.88f) + lip, 0.13f, 0.34f,
                         (level == 5 ? new Color("#d2b481") : Kerb).Darkened((i % 3) * 0.045f));
                 var rut = side * (edge * 0.43f);
-                if (level <= 3) _land.Ribbon(mesh, start + rut, end + rut, 0.16f, 0.325f, surface.Darkened(0.13f));
+                if (level <= 3) Landscape.DrawRibbon(ground, mesh, start + rut, end + rut, 0.16f, 0.325f, surface.Darkened(0.13f));
             }
-            if (level == 5) _land.Ribbon(mesh, start, Point.Lerp(start, end, .55f), .095f, .342f, new Color("#e2c494"));
+            if (level == 5) Landscape.DrawRibbon(ground, mesh, start, Point.Lerp(start, end, .55f), .095f, .342f, new Color("#e2c494"));
         }
     }
 

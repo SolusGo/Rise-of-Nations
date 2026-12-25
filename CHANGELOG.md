@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.35 · Civic skylines and working chimneys
+
+- Civic buildings show their upgrades with raised galleries, stone columns, pediments and flanking towers. The finest residences have dormers and balconies.
+- All seven architectural traditions extend to ports, factories, schools and freight stations. Shipyards have cranes, workshops have raised vents and watchtowers have embrasures.
+- Nearby occupied houses occasionally emit smoke. A factory plume shows current production and stops during air-quality closures. Reduced effects and reduced motion turn off smoke.
+- Trees clear from visible building footprints without changing the underlying resources.
+
 ## 0.11.34 · Immediate staffing and capacity updates
 
 - Losing the last miller now ends the harvest bonus immediately. Retirement, recruitment, dock assignments and deaths update staffing between regular reviews.
