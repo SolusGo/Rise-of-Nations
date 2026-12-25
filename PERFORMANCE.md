@@ -1,5 +1,21 @@
 # Administration update measurements
 
+## 0.11.62 · 251 elapsed years on Huge
+
+Seed 2412, 20 AI nations and a 24-day year. The campaign began from five people per nation and crosses multiple game revisions. The long leg used 0.11.57. The next six days used the 0.11.61 game with daily reload comparisons. The last 18 days were repeated with 0.11.62 diagnostics. There was no synthetic crowd. Diplomacy and national inventories were enabled. This was a headless endurance test, with other development jobs sharing the machine. Use the isolated Windows trials below for frame performance.
+
+| Elapsed years | Day | Population | Save bytes | Evidence |
+| ---: | ---: | ---: | ---: | --- |
+| 202 | 4,849 | 6,468 | 91,989,925 | Verified starting checkpoint |
+| 250 | 6,001 | 6,514 | 107,588,966 | 12 successful reload checks over 1,152 days |
+| 251 | 6,025 | 6,510 | 108,748,259 | 603 atlas dates, 151,485 events, 19,517 archived citizens |
+
+All 20 nations were sovereign at day 6,025. The last 49 years saw 3,571 births and 3,529 deaths, all attributed to old age. The 206 retained daily observations on the 48-year leg showed full meal coverage and a minimum reserve of 3.87 days. Some days were omitted by the sampling interval. All 24 daily observations in the final year showed full coverage. Local stores, prices, seasons and fog require separate runs.
+
+The 48-year leg reported 10,412 failed route requests and no outstanding replans at its checkpoints. Working set at checkpoints increased from 1,229 MiB to 2,394 MiB with a high of 2,406 MiB. At day 6,001 treasury balances ranged from 213,271 to 1,378,569 gold. Only three structures were completed during that leg. These results warrant investigation of memory growth, wealth accumulation and late-game stagnation. They do not establish a 1,000-year capacity.
+
+The same day 6,007 file produced identical saves on days 6,013, 6,019 and 6,025 with both versions of the runner. Four apparent repeats of identical loads at identical positions disappeared after checking continuity each tick. The revised audit still flagged two nearby loads in separate periods without rest. Both carriers later unloaded. All three revised reports covered six daily meal reviews each. Local evidence is in `.tools/quarter-world/years.json`, `.tools/restoration/{mature,follow}.json` and `.tools/carrier-watch/follow.json`.
+
 ## 0.11.55 · Verified native 1080p
 
 Windows Release, Ultra, seed 2412 day 1,146, AMD Radeon RX 5700 XT, i7-12700KF, Compatibility renderer. The combined camera path, unit selection, 4× simulation and daily saves ran for 20 measured seconds after three seconds of warm-up. The six runs took place in sequence without competing builds or campaign tests. Each trial rendered 5,074–5,103 simulated residents with normal culling. All six finished with zero pending ticks, 637–639 ticks advanced. Reading an image after measurement confirmed the actual frame dimensions and 1.0 render scale.

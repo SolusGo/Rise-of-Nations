@@ -71,6 +71,7 @@ internal static class FoundationChecks
             "The archived occupation survives reload and the citizen retires only once");
         SaveLibrary(rules, world);
         RollingCampaign();
+        CargoContinuity(Balance.Read(balanceText, nationText));
         var marketRules = Balance.Read(balanceText, nationText);
         WorldSizes(marketRules);
         RemoteSettlement(marketRules);
@@ -1817,6 +1818,27 @@ internal static class FoundationChecks
         Check(new WorldSettings(MapSize.Small, 20).Problem is not null, "Invalid combinations show a reason");
         Console.WriteLine("Configurable worlds: 1, 2, 3, 8, 12 and 20 nations open and preserve their maps on reload.");
     }
+    private static void CargoContinuity(Balance rules)
+    {
+        var game = Simulation.New(rules, 42);
+        var people = game.State.Citizens.Values.Take(3).ToArray();
+        foreach (var citizen in people)
+        {
+            citizen.Cargo = 4;
+            citizen.CargoKind = Resource.Food;
+        }
+        var audit = new CampaignAudit(game);
+        people[0].Cargo = 0;
+        people[1].CargoKind = Resource.Stone;
+        audit.Observe(game, false);
+        people[0].Cargo = 4;
+        people[1].CargoKind = Resource.Food;
+        audit.Observe(game, false);
+        Check(!audit.StillCarrying(people[0].Id) && !audit.StillCarrying(people[1].Id) && audit.StillCarrying(people[2].Id),
+            "Unloading and replacing goods between checks cannot masquerade as a stalled delivery");
+        Console.WriteLine("Continuous load checks distinguish returning carriers from held cargo.");
+    }
+
     private static void RollingCampaign()
     {
         string directory = Directory.CreateTempSubdirectory("sovereign-rolling-").FullName;
@@ -1828,6 +1850,13 @@ internal static class FoundationChecks
             string run = Directory.GetDirectories(directory, "run-*").Single();
             Check(Directory.GetFiles(run, "slot-*.json").Length == 2 && Directory.GetFiles(run, "*.audit.json").Length == 3,
                 "Rotate large saves but retain each small report");
+            foreach (string audit in Directory.GetFiles(run, "*.audit.json"))
+            {
+                using var report = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(audit));
+                Check(report.RootElement.GetProperty("daysObserved").GetInt32() == 1 &&
+                    report.RootElement.GetProperty("lowestMealCoverage").GetSingle() >= 0,
+                    "Audit observes every day including days omitted from the downsampled report");
+            }
             File.WriteAllText(Path.Combine(run, "latest.json.tmp"), "unfinished");
             File.WriteAllText(Path.Combine(run, "slot-2.json.tmp"), "unfinished");
             string next = Path.Combine(directory, "resumed");

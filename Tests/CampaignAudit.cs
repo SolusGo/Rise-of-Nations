@@ -10,6 +10,31 @@ internal sealed class CampaignAudit
     private static Load Sample(Citizen c) => new(c.Position, c.Cargo, c.CargoKind, c.RestedDay, c.Storehouse);
     private int _previousDay;
     private int _previousEvents;
+    private int _daysObserved;
+    private (float Fraction, int Nation, int Day)? _lowestMeal;
+
+    // A commuter can pick up an identical load and arrive at exactly the
+    // same door on two successive inspection dates. Stop tracking the old
+    // load on its first change, even when a whole trip fits inside one day.
+    public void Observe(Simulation game, bool dayChanged)
+    {
+        if (_previous.Count > 0)
+        {
+            // Dictionary.Remove is safe during enumeration in .NET 8.
+            foreach (var (id, old) in _previous)
+                if (!game.State.Citizens.TryGetValue(id, out var carrier) || carrier.Health <= 0 ||
+                    carrier.Cargo != old.Quantity || carrier.CargoKind != old.Kind)
+                    _previous.Remove(id);
+        }
+        if (!dayChanged) return;
+        _daysObserved++;
+        foreach (var nation in game.State.Nations)
+            if (nation.Viability is { Population: > 0 } && nation.AbsorbedBy is null &&
+                (!_lowestMeal.HasValue || nation.MealCoverage < _lowestMeal.Value.Fraction))
+                _lowestMeal = (nation.MealCoverage, nation.Id, game.Day);
+    }
+
+    internal bool StillCarrying(int id) => _previous.ContainsKey(id);
 
     public void Checkpoint(Simulation game, string path, string snapshot, string? reportPath = null)
     {
@@ -87,7 +112,10 @@ internal sealed class CampaignAudit
             workingSet = Environment.WorkingSet, managedBytes = GC.GetTotalMemory(false),
             frames = s.Atlas.Count, history = s.History.Count, biographies = s.CitizenArchive.Count,
             sinceDay = _previousDay, changes, game.PendingReplans, game.OldestReplanTicks, game.FailedRoutes,
-            carrying = loads.Count, sameCargoAtSamePosition = unchanged, sameLoadNearby = nearby, embarked = seated.Count,
+            daysObserved = _daysObserved, lowestMealCoverage = _lowestMeal?.Fraction,
+            lowestMealNation = _lowestMeal?.Nation, lowestMealDay = _lowestMeal?.Day,
+            continuousLoads = _previous.Count, carrying = loads.Count,
+            sameCargoAtSamePosition = unchanged, sameLoadNearby = nearby, embarked = seated.Count,
             waitingTrains = s.Trains.Values.Where(t => !t.Moving && t.Load > 0).Select(t => new { t.Id, t.Load, t.Status }),
             nations
         };
@@ -95,6 +123,8 @@ internal sealed class CampaignAudit
         File.WriteAllText(report + ".tmp", JsonSerializer.Serialize(summary, Balance.Json));
         File.Move(report + ".tmp", report, overwrite: true);
         _previous = loads;
+        _daysObserved = 0;
+        _lowestMeal = null;
         _previousDay = game.Day;
         _previousEvents = s.History.Count;
         Console.WriteLine($"Verified day {game.Day}, {s.Citizens.Count} residents, {unchanged.Count} repeated cargo positions, {nearby.Count} nearby loads without rest.");

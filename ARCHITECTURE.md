@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+**Checkpoint diagnostics.** Only sampled carriers with unchanged goods survive the interval watch. The watch runs after each measured tick outside its timing window. Daily coverage minima include every populated nation from the viability census. Both are runner-local and reset on a verified checkpoint.
+
 **Government continuity.** Daily civic review checks established occupation and prefers a populated replacement seat. A recognised exile mission retains a host ID, start day and incumbent. Active alliances and federation agreements determine eligibility. Host change, succession and restoration leave separate records. Missions move no people or stock and confer no territorial rights. Historical frames store their own optional host ID with restricted display for each observer.
 
 **Shipwrecks.** After a volley only living ships can rescue. Water visibility, capacity, range, distance and ID determine the recipient. Each survivor retains the same ID, transfers into the normal passenger list and remembers the wreck until landing. A survivor cannot be recruited into an expedition while awaiting landing. An idle computer vessel can seek an alternative open port without cancelling trade, escorts, patrols or a blockade.

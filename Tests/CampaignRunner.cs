@@ -123,6 +123,7 @@ internal static class CampaignRunner
             long t0 = Stopwatch.GetTimestamp();
             game.Advance();
             double elapsed = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            audit?.Observe(game, day != game.Day);
             totalTickMs += elapsed;
             dailyTickCosts.Add(elapsed);
             // Sample across all fixed-step phases, with bounded retention on very long runs.

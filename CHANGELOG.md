@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.62 · Continuous freight checks
+
+- The campaign runner tracks each sampled load between checkpoints. A worker who unloads and returns with the same quantity no longer looks stuck.
+- Checkpoint audits include the lowest meal coverage among populated nations for every day of the interval. The long campaign reached 251 elapsed years with 20 sovereign nations.
+
 ## 0.11.61 · Governments in exile
 
 - A sustained occupation can force the government to move its seat to another inhabited, unoccupied Town Hall or Civic Office.

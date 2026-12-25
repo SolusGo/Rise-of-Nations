@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Reading an endurance report.** With rotating checkpoints or `--audit-checkpoints`, each dated audit reports `daysObserved`, the lowest daily meal coverage and its nation and day. The runner tracks each original cargo quantity and material every tick. A nearby load without rest is a reason to investigate. A worker might have been moving throughout that interval.
+
 **Losing a capital.** The government first seeks a working Town Hall or Civic Office in an inhabited, unoccupied settlement. After two days without a domestic seat, a defensive ally or federation partner with a safe capital can recognise the government in exile. See Campaign results for your host. Rebuilding a domestic seat ends that mission. Recognition is diplomatic. You retain control of your citizens and holdings.
 
 **Rescue at sea.** Keep a crewed vessel with free passenger seats within six metres of the transport. If it sinks, the nearest eligible ships of the same nation take passengers first and then crew. The cargo is lost. Stop the rescuing vessel at an unblocked friendly berth to land survivors automatically. Your other passengers stay aboard. See the rescue and landing in Chronicle → Citizen register.

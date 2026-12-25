@@ -1,5 +1,33 @@
 # SOVEREIGN implementation status
 
+## 0.11.62 · Continuous freight checks
+
+M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6,013, 6,019 and 6,025. Repeated positions fell from 2, 1 and 1 to zero at all three checkpoints after excluding cargo that changed between samples. Two deliveries still warranted investigation and subsequently emptied. The foundations suite covers repeated trips and daily audit resets. [Performance evidence](PERFORMANCE.md) includes limits of this run. The latest Windows game is 0.11.61.
+
+## Current scope and next checks
+
+| Area | Verified through this release | Still open |
+| --- | --- | --- |
+| Administration Q1–Q6 | Functional pass. Direct housing, staffing, company management, supply, alerts and input checks. | Sustained siege supply, very large alert lists, additional keyboard layouts. |
+| Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, abrupt process interruption, sustained large-population trials and long-run memory growth. |
+| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions and recognised governments in exile. | Unscripted island expeditions, coalition behaviour, long-term integration, natural capital recovery and sustained economic tuning. |
+| Master milestones M1–M9 | Most recently tested recorded kinship, careers, military service, sea rescue, historical seats and campaign restart. | Siege equipment, field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 749 more years of endurance. |
+
+### Continue the long campaign
+
+Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 6,025 is 251 elapsed years, or 25.1% of the endurance target.** This fraction measures simulated time only. The run spans releases. All 20 nations remained sovereign at the latest checkpoint, with 6,510 people, 151,485 events, 19,517 retained biographies, 603 atlas frames and 108,748,259 save bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off. The separate test campaigns below exercise those options.
+
+The latest verified rotating directory is local and excluded from Git. Use .NET 8 from this checkout and write into a fresh run folder. The day 6,001 fallback is `.tools/quarter-world/checks/run-ee1df863c3114dfd8d35ab7b5eeb7c9e`.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/carrier-watch/traffic/run-9d6181386e864cf487fc8c05e00f7cef --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --output .tools/endurance-next.json
+```
+
+1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
+2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Carriers 23,646 and 25,386 both emptied their loads by day 6,025. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game and tests are in `.tools/restoration`. The newest test runner is in `.tools/carrier-watch/checked`.
+4. For the next gameplay work, test an autonomous island settlement from ordinary starts, track transport loading, guard assignment and return to a replacement port, then run the campaign narrative and remaining military checks. Keep the false starts in the results.
+
 ## 0.11.61 · Governments in exile
 
 Living World B4, M6.3 and M9. Tested domestic seat loss, lapsed and active alliances, a witnessed mission, preservation of stock and citizen coordinates, save and reload, restoration and the prior atlas date. Six Release suites, two 20-nation soaks, both replay comparisons, Debug and Windows smoke passed. The Windows render checked the campaign results, historical atlas, shipwreck and service panels. Exile is diplomatic recognition by a treaty partner. Physical court evacuation and prisoner exchange remain open.
@@ -17,29 +45,6 @@ M6.3 added personal work and land combat histories, retirement and family and se
 M6.3 now tracks office departures and preserves emigrants in the national inventory rules. The foundation regression saves after an intermediate generation dies, restores, then checks the grandchild beats an unrelated namesake and a line without relatives starts a new dynasty. Hidden archives remain private. Debug smoke and the simulation checks cover government behaviour and campaign compatibility. Existing saves have no retroactive emigrant data. Next add careers, service events and register navigation.
 
 ## 0.11.57 · Rotating endurance checkpoints
-
-## Current scope and next checks
-
-| Area | Verified through this release | Still open |
-| --- | --- | --- |
-| Administration Q1–Q6 | Functional pass. Direct housing, staffing, company management, supply, alerts and input checks. | Sustained siege supply, very large alert lists, additional keyboard layouts. |
-| Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves, display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, abrupt process interruption and sustained large-population trials. |
-| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade and political transitions. | Unscripted island expeditions, coalition behaviour, long-term integration, capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | See the detailed entries below. Most recently tested guard traffic, escorts, patrols, focused orders, historical playback and campaign restart. | Siege equipment, field logistics, deeper domestic markets, political and biographical history, rescue at sea, exile, the full end-to-end campaign demonstration and the remaining 798 years of endurance. |
-
-### Continue the long campaign
-
-Seed 2412 Huge, initially five citizens in each of 20 AI nations, now **day 4,849 or 202 elapsed years**. This is 20.2% of the endurance horizon. Overall project effort is unscored. The campaign spans versions. The last 42 days had 375 births, 368 old-age deaths and full meals every day. The minimum food reserve was 14.01 days. All nations remained populated. Final totals are 6,468 people, 127,992 events, 485 atlas frames, 91,989,925 save bytes and zero pending route requests.
-
-From this checkout the following command uses the latest verified slot and writes the next leg to a fresh directory. It requires the .NET 8 SDK. The generated saves are local and excluded from Git.
-
-```powershell
-dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/rolling/final/run-889dedb81e914c04a78ee3623519ef53 --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --output .tools/endurance-next.json
-```
-
-To test a shorter continuation, replace `--until-day 24001` with `--days 6 --compare`. Inspect worker 19,380 of nation 13 on the next leg. The worker rested on day 4,826 but matched the later nearby-load check. Look at the current queue, farm and warehouse access, and the next two rest dates. The separate day 4,801 file remains a fallback. On a clean checkout generate a fresh run with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy` in place of `--resume` and its directory. This cannot reproduce all decisions from the earlier executable versions.
-
-### Rotation checks
 
 Seed 42, two slots with six audit reports, day 16 matched uninterrupted execution byte for byte after simulated interrupted writes. The foundations suite adds a stale-index case. The 200-year save passed daily reload comparisons over six more days, wrote three checkpoints into two slots and resumed through day 4,849. See `.tools/rolling/{huge,final}.json`. The latest full Windows build was tested before this runner-only update in `.tools/guard-lane`.
 
