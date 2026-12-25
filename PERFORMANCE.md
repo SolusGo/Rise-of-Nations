@@ -1,5 +1,11 @@
 # Administration update measurements
 
+## 0.11.77 · Supplying an army at a distance
+
+The administration suite now runs a controlled siege on seed 42 with three infantry 166 metres from their supply depot. The starting hall has 100 extra food for the trial, a reserve of 12 and a limit of two automatic carriers. The same 24 days on the earlier 0.11.76 supply code recorded at least one soldier with a meal shortage at ten daily checks. The new code recorded none, with 12 delivery ticks. A simultaneous reload with both carriers loaded finished in the same state. A separate low-stock branch made only one unit of food available. Two carriers collected one unit between them and no civilian reserve was spent.
+
+This is a controlled supply test with passive infantry. Convoy raids and screening are tested separately. A moving front with a contested road can still suffer shortages.
+
 ## 0.11.76 · Ration access with local inventories
 
 Five 180-day Standard Archipelago campaigns used seeds 2, 19, 42, 58 and 2412, three AI nations, diplomacy, reconnaissance, local stores, hostile starts, seasons, currency and communities. Prior to the change, seed 42 lost a scout, infantryman and archer to desertion on days 123 and 125. In the new fresh starts there were no starvation deaths or desertions. These new starts saw no battles. Changed troop movements affect later decisions, so the fresh starts alone cannot establish performance under fire.

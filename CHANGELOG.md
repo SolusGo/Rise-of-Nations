@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.77 · Food for long marches
+
+- Automatic carriers plan for meals soldiers will eat before they arrive. A second carrier can set out while the first is returning. Food already on the road counts toward the order.
+- A partial shipment gives nearby soldiers their next meal first. The Supply panel shows food in transit and suggests when to increase the carrier limit.
+- In a controlled 24-day siege, shortage days fell from ten to zero. See the [test conditions](PERFORMANCE.md).
+
 ## 0.11.76 · Ration queues and a 500-year campaign
 
 - Independent AI soldiers now approach food stores from a less crowded direction. They can take a verified route after an earlier trip failed and stop close enough to pick up food.

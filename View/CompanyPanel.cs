@@ -308,7 +308,15 @@ public sealed partial class Game
         var troops = company.Members.Select(id => Sim.State.Citizens.GetValueOrDefault(id)).OfType<Citizen>()
             .Where(p => p.Health > 0 && p.Embarked == 0 && p.Unit is not null).ToArray();
         Ui.Text(body, $"Next meal {troops.Sum(Sim.FieldMeal):0.##} food · recent deliveries {company.DeliveredPerDay:0.#} food/day", 13, Ui.Muted);
-        NationText.Paragraph(body, "Carriers are estimated from demand, walking time and load size. Marching and fighting increase the next meal.", 13);
+        if (company.AutoResupply)
+        {
+            float underway = carriers.Sum(c => c.Cargo);
+            int available = company.CarrierLimit + carriers.Count(c => c.Resupply is { Automatic: false });
+            if (company.EstimatedCarriers > available)
+                NationText.Paragraph(body, $"Long supply line. Raise the carrier limit by {company.EstimatedCarriers - available} or pin a closer depot.", 14, Ui.Gold);
+            NationText.Paragraph(body, $"{underway:0.##} food in transit. Loads account for meals during travel. Long routes may need a second carrier before the first returns.", 13);
+        }
+        else NationText.Paragraph(body, "Marching and fighting increase the next meal. Automatic supply can stagger deliveries on long routes.", 13);
         if (troops.Any(p => p.ShortMeals > 0))
         {
             string stages = string.Join(" · ", troops.Where(p => p.ShortMeals > 0).GroupBy(Sim.Readiness)

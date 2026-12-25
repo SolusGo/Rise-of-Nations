@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.77 · Food for long marches
+
+Q3 and M5.3. The controlled 166-metre, 24-day siege in Tests/SiegeSupplyChecks.cs reproduced ten shortage days on 0.11.76. With the same two-carrier limit, three infantry and initial stocks, all 24 daily checks passed. A reload with two shipments underway matched uninterrupted play. A pause preserved both loads. A separate partial shipment respected the reserve. Release suites, both soaks, daily replay, Godot Debug, Windows smoke and the Supply render passed. The original endurance run continued from year 500 through at least year 530 under `.tools/years550/checks/run-3607d02d3e1f4724acf49b101f477530` on the original runner. Next check relief, fortifications and surrender decisions in this siege.
+
 ## 0.11.76 · Ration queues and a 500-year campaign
 
 Q3, Living World A and M9.3. The original 20-nation campaign reached day 12,001. A six-day comparison matched daily reloads through day 12,007. In separate local supply tests all six affected soldiers across seeds 42, 58 and 2412 finished day 181 on duty with rations. Tested a blocked approach, retry delay, arrival tolerance, no early withdrawal and the final stock debit. Five fresh starts and four day-91 replays passed. [Measurements](PERFORMANCE.md) include settings and combat coverage.

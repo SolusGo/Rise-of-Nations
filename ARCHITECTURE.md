@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Automatic company loads forecast meals up to estimated arrival against actual calendar ticks. They discount loaded trips to that company and cap requests by pack space, carrying capacity, unreserved stock and the civilian reserve. Staffing also accounts for how long the smallest field pack lasts with one meal to spare. Distribution works one meal at a time across reachable soldiers. The courier physically walks to the next soldier and unused cargo stays accounted for.
+
 Independent AI troops within 12 metres of a stocked door compare eight walkable approaches at most once per four seconds per soldier at each candidate depot. Each score includes travel cost and queues at waypoints. Pickups account for the movement arrival radius. A successful route search clears the delay from an earlier failed journey. Collection separately checks distance, access, stock and reservations. The decision uses existing state and adds no save fields.
 
 Placement previews and AI site searches share the exact footprint test. AI searches can test occupancy before terrain and borders because only their acceptance matters. Settlement reach only needs one qualifying building. A research review derives the highest staffed facility from its existing population slice, then uses the same prerequisite and financing checks as the player. No eligibility or staffing results survive the review.

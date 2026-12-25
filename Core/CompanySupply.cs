@@ -160,6 +160,26 @@ public sealed partial class Simulation
         return amount;
     }
 
+    // A carrier may be on the road for several mealtimes. Order against the
+    // missing food on arrival, crediting loads already on their way.
+    private float DispatchLoad(Company company, Citizen[] needy, float payload)
+    {
+        float outward = Math.Max(0, company.ExpectedRoundTrip * .5f);
+        double dayTicks = (double)Rules.TickRate * Rules.SecondsPerDay;
+        int meals = (int)((Tick % dayTicks + Math.Ceiling(outward * Rules.TickRate)) / dayTicks);
+        float standard = Rules.Meal * (PolicyActive(company.Nation, CivicPolicy.Rationing) ? .86f : 1);
+        float missing = 0;
+        foreach (var soldier in needy)
+        {
+            float due = meals == 0 ? 0 : MealDue(soldier, standard) + (meals - 1) * standard;
+            missing += RationCapacity - Math.Max(0, soldier.Rations - due);
+        }
+        foreach (var other in State.Citizens.Values)
+            if (other.Resupply?.Company == company.Id && CarriesConvoyFood(other))
+                missing -= other.Cargo;
+        return missing < .01f ? 0 : Math.Min(payload, missing);
+    }
+
     private void CarryRations(Citizen worker, CompanySupply assignment)
     {
         if (!State.Buildings.TryGetValue(assignment.Depot, out var depot) || depot.Nation != worker.Nation ||
@@ -172,7 +192,12 @@ public sealed partial class Simulation
         var needy = company.Members.Where(State.Citizens.ContainsKey).Select(id => State.Citizens[id])
             .Where(c => c.Health > 0 && UsesFieldRations(c) && c.Rations <= RationCapacity - .1f)
             .OrderBy(FieldDays).ThenBy(c => c.Id).ToArray();
-        if (needy.Length == 0) { worker.NextAction = Time + 1; return; }
+        if (needy.Length == 0)
+        {
+            if (assignment.Automatic && worker.Cargo <= 0 && !ReachSupply(worker, Entrance(depot, worker.Id))) return;
+            worker.NextAction = Time + 1;
+            return;
+        }
         if (worker.Cargo <= 0)
         {
             if (!ReachSupply(worker, Entrance(depot, worker.Id)))
@@ -181,8 +206,10 @@ public sealed partial class Simulation
                 return;
             }
             worker.CargoKind = Resource.Food;
-            worker.Cargo = CollectRations(depot, Math.Min(10 + ShippingBonus(worker.Nation), needy.Sum(c => RationCapacity - c.Rations)),
-                assignment.Automatic ? company.CivilianFoodReserve : 0);
+            float payload = 10 + ShippingBonus(worker.Nation);
+            float request = assignment.Automatic ? DispatchLoad(company, needy, payload)
+                : Math.Min(payload, needy.Sum(c => RationCapacity - c.Rations));
+            worker.Cargo = CollectRations(depot, request, assignment.Automatic ? company.CivilianFoodReserve : 0);
             worker.CargoAlreadyCounted = worker.Cargo > 0;
             if (worker.Cargo > 0)
             {
@@ -193,17 +220,22 @@ public sealed partial class Simulation
             if (worker.Cargo <= 0) worker.NextAction = Time + 1.5f;
             return;
         }
-        foreach (var soldier in needy.Where(c => c.Position.DistanceTo(worker.Position) <= 3 &&
-            Navigation.Clear(worker.Position, c.Position, TravelBarrier(worker.Nation))))
+        // Give every reachable soldier their next meal before filling packs.
+        var recipients = needy.Where(c => c.Position.DistanceTo(worker.Position) <= 3 &&
+            Navigation.Clear(worker.Position, c.Position, TravelBarrier(worker.Nation))).ToArray();
+        for (int pass = 1; pass <= 4 && worker.Cargo > 0; pass++)
         {
-            float moved = Math.Min(worker.Cargo, RationCapacity - soldier.Rations);
-            soldier.Rations += moved;
-            worker.Cargo -= moved;
-            if (moved > 0)
+            foreach (var soldier in recipients)
             {
+                float goal = pass == 4 ? RationCapacity : Math.Min(RationCapacity, FieldMeal(soldier) * pass);
+                float moved = Math.Min(worker.Cargo, goal - soldier.Rations);
+                if (moved <= 0) continue;
+                soldier.Rations += moved;
+                worker.Cargo -= moved;
                 company.LastRationDelivery = Tick;
                 company.DeliveredSinceReview += moved;
             }
+            if (recipients.Length < needy.Length && needy.Any(c => FieldDays(c) + .001f < pass)) break;
         }
         if (worker.Cargo <= 0)
         {
@@ -211,7 +243,8 @@ public sealed partial class Simulation
             worker.NextAction = Time + .6f;
             return;
         }
-        var front = needy.Where(c => c.Rations <= RationCapacity - .1f).MinBy(c => c.Position.DistanceTo(worker.Position));
+        var front = needy.Where(c => c.Rations <= RationCapacity - .1f)
+            .OrderBy(FieldDays).ThenBy(c => c.Position.DistanceTo(worker.Position)).FirstOrDefault();
         if (front is null) { worker.NextAction = Time + 1; return; }
         worker.Activity = Activity.Hauling;
         if (!Travel(worker, AccessiblePoint(worker.Nation, front.Position, 2.5f, worker.Position)) && worker.RouteFailures >= 3)
@@ -295,6 +328,13 @@ public sealed partial class Simulation
             company.DeliveredSinceReview = 0;
             int estimated = best is null ? 0 : Math.Max(1,
                 (int)MathF.Ceiling(dailyDemand * company.ExpectedRoundTrip / Rules.SecondsPerDay / payload));
+            // Even a small company can run dry before one carrier returns.
+            // Allow one meal of slack for a moving front or delayed pickup.
+            if (best is not null)
+            {
+                float coverage = Math.Max(1, RationCapacity / soldiers.Max(FieldMeal) - 1);
+                estimated = Math.Max(estimated, (int)MathF.Ceiling(company.ExpectedRoundTrip / Rules.SecondsPerDay / coverage));
+            }
             if (best is not null && risk > 0 && company.DeliveredPerDay < dailyDemand && carriers.Length >= estimated &&
                 !carriers.Any(c => c.Cargo > 0)) estimated++;
             company.EstimatedCarriers = Math.Max(estimated, company.EstimatedCarriers - 1);
