@@ -35,6 +35,20 @@ public sealed partial class Simulation
         Check(sim.DeclareWar(0, 1, "Siege supply check") is null, "Unable to declare war.");
         sim.RefreshPeople();
         Check(sim.BuildingEntrance(home).DistanceTo(guards[0].Position) > 150, "The test needs a long supply line.");
+        var screened = Load(rules, sim.Save());
+        var target = screened.State.Settlements[town.Id];
+        var wall = screened.AddBuilding(1, BuildingKind.Wall, target.Center + new Point(0, 4.5f), 1);
+        screened.State.RoadRevision++;
+        while (screened.Day < 5) screened.Advance();
+        Check(screened.InspectSiege(0, target) is { Screened: 3, Days: 0, Ready: 0 } &&
+            screened.Occupant(target) is null && screened.SurrenderTerms(0, target.Id) is null,
+            "A wall between the troops and town centre cannot count toward control.");
+        screened.State.Buildings.Remove(wall.Id);
+        screened.State.RoadRevision++;
+        while (screened.Day < 8) screened.Advance();
+        Check(screened.Occupant(target) == 0 && screened.InspectSiege(0, target) is { Days: 3 },
+            "Opening the approach must start three fresh daily reviews.");
+
         var reserveTest = Load(rules, sim.Save());
         var depot = reserveTest.State.Buildings[home.Id];
         var limited = reserveTest.State.Companies[force.Id];
@@ -78,11 +92,64 @@ public sealed partial class Simulation
                     people.Sum(p => paused.State.Citizens[p.Id].Cargo) == underway, "Pausing lost a shipment.");
             }
             if (sim.Tick % (rules.TickRate * rules.SecondsPerDay) != 0) continue;
+            if (sim.Day == 6)
+            {
+                var siege = Load(rules, sim.Save());
+                Check(siege.Occupant(siege.State.Settlements[town.Id]) == 0 &&
+                    siege.DemandSurrender(0, town.Id) is null, "A supplied army can demand surrender during the siege.");
+                var offer = siege.State.DiplomaticOffers.Values.Single(o => o.SettlementTerms is { Surrender: true });
+                Check(siege.SurrenderCooldown(0, siege.State.Settlements[town.Id]) == 8,
+                    "A pending demand must display the same cooldown enforced at submission.");
+                var signing = Load(rules, siege.Save());
+                Check(signing.AnswerTreaty(1, offer.Id, true) is null && !signing.MayFight(0, 1) &&
+                    signing.State.Settlements[town.Id].Nation == 1 && signing.State.Settlements[town.Id].OccupationDays == 0,
+                    "Signing the live demand should lift the siege without transferring the capital.");
+
+                var site = siege.State.Settlements[town.Id];
+                var guard = siege.State.Citizens[guards[0].Id];
+                guard.Rations = 0;
+                siege.ReviewOccupations();
+                Check(siege.Occupant(site) == 0 && siege.InspectSiege(0, site) is { NeedFood: 1 } &&
+                    siege.AnswerTreaty(1, offer.Id, true) is not null, "An empty pack prevents capitulation, even just after eating.");
+                guard.ShortMeals = 1;
+                siege.ReviewOccupations();
+                siege.ReviewTreaties();
+                Check(siege.Occupant(site) is null && offer.Status == OfferState.Expired && siege.MayFight(0, 1),
+                    "An actual missed meal breaks marginal control and invalidates pending demands.");
+
+                var automated = Load(rules, sim.Save());
+                var army = automated.State.Citizens[guards[0].Id];
+                var occupied = automated.State.Settlements[town.Id];
+                automated.State.Nations[0].Computer = true;
+                army.Rations = 0;
+                automated.ReviewOccupations();
+                Check(!automated.State.DiplomaticOffers.Values.Any(o => o.SettlementTerms is { Surrender: true }),
+                    "An AI army with an empty pack cannot demand terms.");
+                army.Rations = rules.Meal;
+                automated.ReviewOccupations();
+                automated.ReviewOccupations();
+                Check(automated.State.DiplomaticOffers.Values.Count(o => o.SettlementTerms is { Surrender: true }) == 1,
+                    "AI must reconsider after resupply without issuing duplicate demands.");
+                army.Health = 1;
+                Check(automated.InspectSiege(0, occupied) is { Wounded: 1, Ready: 2 } &&
+                    automated.SurrenderTerms(0, town.Id) is null, "A badly wounded guard cannot force surrender.");
+
+                var relieved = Load(rules, sim.Save());
+                var baseTown = relieved.State.Settlements[town.Id];
+                var relief = relieved.State.Citizens.Values.Where(p => p.Nation == 1).Take(2).ToArray();
+                foreach (var soldier in relief) { soldier.Unit = UnitKind.Infantry; soldier.Position = baseTown.Center; }
+                relieved.ReviewOccupations();
+                Check(relieved.Occupant(baseTown) is null && relieved.SurrenderTerms(0, town.Id) is null &&
+                    relieved.State.History.Count(e => e.Subject == town.Id && e.Cause == "Occupation ended") == 1,
+                    "A relief force must break the two-soldier advantage exactly once.");
+            }
             Check(guards.All(g => g.Unit == UnitKind.Infantry && g.ShortMeals == 0 && g.Hunger < 1),
                 $"A guard missed a meal on day {sim.Day}.");
             Check(sim.LocalStock(home, Resource.Food) >= force.CivilianFoodReserve && force.EstimatedCarriers >= 2,
                 "A long round trip must allow time for the next delivery and respect reserves.");
         }
+        Check(sim.Occupant(town) == 0 && sim.State.History.Count(e => e.Subject == town.Id &&
+            e.Cause == "Siege began") == 1, "A fed garrison must hold the town continuously.");
         Check(reloaded is not null && reloaded.Save() == sim.Save() && deliveries >= 8,
             "Long-distance supply diverged after a loaded convoy was restored.");
         Console.WriteLine($"Siege supply for 24 days, {deliveries} delivery ticks, civilian reserve, pause and reload passed.");

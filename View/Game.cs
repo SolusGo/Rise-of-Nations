@@ -2084,6 +2084,9 @@ public sealed partial class Game : Node
         SetSpeed(0);
         Camera.Focus(town.Center, true);
         ShowTownDetails(town);
+        if (!_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(label =>
+            label.Text.Contains("2/3 days held") && label.Text.Contains("3 ready")))
+            throw new InvalidOperationException("The siege panel should show actual control and readiness.");
         Press(_overlay!, "Demand surrender");
         var demand = game.State.DiplomaticOffers.Values.Single(o => o.SettlementTerms is { Surrender: true });
         if (!_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(label => label.Text.Contains("Ownership stays")))

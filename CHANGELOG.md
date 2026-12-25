@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.79 · Breaking a siege
+
+- Walls, closed gates, serious wounds and an interrupted supply line can prevent occupation. A garrison that just ate its last meal has until the next meal to receive a delivery.
+- Towns shows your siege progress, readiness and next demand date. The defending town warns of the siege, and the Chronicle records when it begins or is lifted.
+- AI armies can reconsider surrender terms after resupply. Reinforcements and shortages can invalidate a pending demand.
+
 ## 0.11.78 · Smoother daily reviews and year 550
 
 - Civilians can rule out a sealed destination without searching the whole island. Reopening a route restores normal travel.

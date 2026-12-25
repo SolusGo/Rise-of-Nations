@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.79 · Breaking a siege
+
+Q3, Living World B4 and M5.3. Four daily reviews behind an intact wall produced no claim. Opening the approach required three fresh reviews. During the 24-day garrison test, separate branches verified an accepted demand, a relieved siege, a missing meal, low health, a pending demand across reload and one AI demand after resupply. Release suites, both soaks, daily comparisons, Debug and Windows smoke passed. The exported 1280×720 town panel showed two days held and three ready soldiers, then opened the correct embassy. The remaining field trial needs a contested route with simultaneous relief and fighting.
+
 ## 0.11.78 · Smoother daily reviews and year 550
 
 P1, P4 and M9.3. The continuation to day 13,201 has ten audited checkpoints and a separate six-day daily reload comparison through day 13,207. Both release endpoints in the performance comparison reproduced the same 232,908,483-byte day-12,007 state. The administration suite exercises one-way movement, 64 routes after an entrance reopens, gate bypass, partial preparation, a changed footprint and a cold reload. Release suites, both soaks, daily comparisons, Godot Debug and Windows overview checks passed. The year-600 continuation is running from year 550 in `.tools/years600/checks/run-3ebe4afe28a441a3863e5d82a2543d0a`. The last war in this run ended on day 94. Investigate long-term diplomacy and treasury growth. The next gameplay target is siege control and relief.

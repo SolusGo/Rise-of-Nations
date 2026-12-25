@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Occupation and surrender share an approach assessment for each attacker. A current garrison can use its final carried meal, but actually missing a meal while out of supplies breaks that soldier's contribution. Defenders remain counted. Pressure is reevaluated from live troops, direct fortification screens and stock each day. Siege reports contain only the viewer's own troop counts at a visible enemy town. The existing occupation counter and diplomatic offer expiry retain the progress and eight-day demand cooldown.
+
 After 64 grid expansions a static, ungated search can examine up to 16 predecessor cells from the target anchor. Only an exhausted set that excludes the start proves failure. Edges retain forward direction and corner rules. Normal A* ordering and road alternatives are unchanged. Worlds with at least 512 buildings may prepare up to 96 sites per tick during the 24 ticks before a daily review. This only populates the existing revision and access keyed cost table. Every assignment still evaluates current candidates on the original tick. Partial work is discarded on topology changes, reload or review. Weather worlds bypass preparation.
 
 Automatic company loads forecast meals up to estimated arrival against actual calendar ticks. They discount loaded trips to that company and cap requests by pack space, carrying capacity, unreserved stock and the civilian reserve. Staffing also accounts for how long the smallest field pack lasts with one meal to spare. Distribution works one meal at a time across reachable soldiers. The courier physically walks to the next soldier and unused cargo stays accounted for.

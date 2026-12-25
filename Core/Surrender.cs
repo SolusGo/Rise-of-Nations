@@ -17,12 +17,9 @@ public sealed partial class Simulation
         {
             if (person.Unit is null or UnitKind.FlagBearer || person.Health <= 0 || person.Embarked != 0 ||
                 person.Nation != attacker && person.Nation != town.Nation ||
-                person.Position.DistanceTo(town.Center) > 17) continue;
+                person.Position.DistanceTo(town.Center) > ControlRadius) continue;
             if (person.Nation == town.Nation) defenders++;
-            else if (person.Health >= Rules.Units[person.Unit.Value].Health * .35f &&
-                (!UsesFieldRations(person) || FieldDays(person) >= 1) &&
-                !StructureScreens(attacker, person.Position, town.Center))
-                guards++;
+            else if (AssessGuard(person, town) == Approach.Ready) guards++;
         }
         return guards >= Math.Max(3, defenders + 2);
     }
@@ -35,14 +32,18 @@ public sealed partial class Simulation
             CanCedeSettlement(town) ? town.Nation : null) { Surrender = true };
     }
 
+    public int SurrenderCooldown(int attacker, Settlement town) =>
+        State.DiplomaticOffers.Values.Where(o => o.Proposer == attacker && o.Receiver == town.Nation &&
+            o.SettlementTerms is { Surrender: true } demand && demand.Town == town.Id && Day < o.UntilDay + 4)
+            .Select(o => o.UntilDay + 4 - Day).DefaultIfEmpty().Max();
+
     public string? DemandSurrender(int attacker, int townId)
     {
         var terms = SurrenderTerms(attacker, townId);
         if (terms is null) return "Hold the open approaches with three supplied soldiers and outnumber the defenders by two.";
         var town = State.Settlements[townId];
-        if (State.DiplomaticOffers.Values.Any(o => o.Proposer == attacker && o.Receiver == town.Nation &&
-            o.SettlementTerms is { Surrender: true } demand && demand.Town == townId && Day < o.UntilDay + 4))
-            return "Allow eight days between surrender demands at this town.";
+        int wait = SurrenderCooldown(attacker, town);
+        if (wait > 0) return $"Another demand is possible on day {Day + wait}.";
         var (offer, error) = ProposeTreaty(attacker, town.Nation, TreatyKind.WhitePeace, SurrenderDays, settlementTerms: terms);
         if (offer is null) return error;
         RecordDiplomacy(attacker, town.Nation, offer.Id, $"Demanded the surrender of {town.Name}");

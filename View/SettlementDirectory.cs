@@ -116,9 +116,27 @@ public sealed partial class Game
         if (Sim.ObservationNation >= 0 && Sim.ObservationNation != town.Nation)
         {
             Ui.Text(details, $"{town.Tier} · {Sim.State.Nations[town.Nation].Name}", 16);
-            if (Sim.Occupant(town) is int occupyingNation && Sim.KnowsNation(Sim.ObservationNation, occupyingNation))
+            if (Sim.VisibilityAt(Sim.ObservationNation, town.Center) == Sight.Visible &&
+                Sim.Occupant(town) is int occupyingNation && Sim.KnowsNation(Sim.ObservationNation, occupyingNation))
                 Ui.Text(details, $"Under occupation by {Sim.State.Nations[occupyingNation].Name}", 14, Ui.Red);
-            if (!Spectating && Sim.SurrenderTerms(0, town.Id) is { } terms)
+            if (!Spectating && Sim.InspectSiege(0, town) is { } siege)
+            {
+                Ui.Text(details, $"Siege · {siege.Days}/3 days held · {siege.Ready} ready", 16, Ui.Gold, true);
+                var issues = new List<string>();
+                if (siege.Screened > 0) issues.Add($"{siege.Screened} behind defences");
+                if (siege.Wounded > 0) issues.Add($"{siege.Wounded} badly wounded");
+                if (siege.NeedFood > 0) issues.Add($"{siege.NeedFood} short of food");
+                if (issues.Count > 0) NationText.Paragraph(details, string.Join(" · ", issues), 14, Ui.Red);
+                if (siege.Days < 3 || siege.Ready < 3)
+                    NationText.Paragraph(details, "Keep at least three supplied combat troops within 17 m of the centre. Outnumber defenders by two and keep the approach clear. Three consecutive days secure occupation.", 14);
+            }
+            int remaining = Spectating ? 0 : Sim.SurrenderCooldown(0, town);
+            if (remaining > 0)
+            {
+                Ui.Text(details, $"Next demand on day {Sim.Day + remaining}", 14, Ui.Muted);
+                MenuButton(details, "Review diplomacy", () => ShowEmbassy(town.Nation));
+            }
+            else if (!Spectating && Sim.SurrenderTerms(0, town.Id) is { } terms)
             {
                 NationText.Paragraph(details, DescribeSettlementTerms(terms), 14, Ui.Gold);
                 NationText.Paragraph(details, "Acceptance ends the war and demilitarises the town for 12 days. The demand lapses if relief arrives.", 14);
@@ -190,6 +208,8 @@ public sealed partial class Game
             var result = NationText.Paragraph(details, "Order one farm near town and send available idle builders.");
             MenuButton(row, $"Order farm and crew  ·  {price}", () => result.Text = Sim.OrderTownFarm(0, town.Id));
         }
+        if (town.OccupationDays is 1 or 2 && town.OccupyingNation is not null)
+            NationText.Paragraph(details, $"Under siege for {town.OccupationDays} of 3 days. Reinforce the centre or intercept supplies to break the siege.", 14, Ui.Red);
         if (Sim.Occupant(town) is int occupier)
             Ui.Text(details, $"Occupied by {Sim.State.Nations[occupier].Name} · Local production and trade are disrupted", 14, Ui.Red);
         Ui.Text(details, town.CapitalAccess ? "Route to the capital is available" : "No accessible route to the capital", 14,
