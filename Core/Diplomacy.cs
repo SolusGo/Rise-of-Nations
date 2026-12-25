@@ -447,13 +447,18 @@ public sealed partial class Simulation
         {
             var contact = State.Nations.Where(n => n.Id != nation.Id && populated.Contains(n.Id) && KnowsNation(nation.Id, n.Id))
                 .OrderBy(n => n.Capital.DistanceTo(nation.Capital)).ThenBy(n => n.Id).FirstOrDefault();
-            if (contact is null || MayFight(nation.Id, contact.Id)) continue;
-            if (State.World.Victory == VictoryMode.DiplomaticUnion && Ratified(FederationVote(nation.Id, contact.Id)) &&
+            if (contact is null) continue;
+            if (State.World.Victory == VictoryMode.DiplomaticUnion && !MayFight(nation.Id, contact.Id) &&
+                Ratified(FederationVote(nation.Id, contact.Id)) &&
                 Ratified(FederationVote(contact.Id, nation.Id)))
                 ProposeTreaty(nation.Id, contact.Id, TreatyKind.Federation, 60);
-            else if (nation.Strategy is { Goal: StrategicGoal.AllianceBuilding, Partner: int partner })
+            else if (nation.Strategy is { Goal: StrategicGoal.AllianceBuilding, Partner: int partner } &&
+                populated.Contains(partner) && !MayFight(nation.Id, partner) && Attitude(nation.Id, partner).Trust > 24 &&
+                !State.DiplomaticOffers.Values.Any(o => o.Kind == TreatyKind.DefensiveAlliance &&
+                    SameParties(nation.Id, partner, o.Proposer, o.Receiver) && Day < o.UntilDay + 8))
                 ProposeTreaty(nation.Id, partner, TreatyKind.DefensiveAlliance, 24);
-            else if (nation.Amount(Resource.Gold) > 15 && Attitude(nation.Id, contact.Id).Grievance < 18)
+            else if (!MayFight(nation.Id, contact.Id) && nation.Amount(Resource.Gold) > 15 &&
+                Attitude(nation.Id, contact.Id).Grievance < 18)
                 ProposeTreaty(nation.Id, contact.Id, TreatyKind.NonAggression, 24);
         }
     }

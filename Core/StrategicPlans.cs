@@ -3,7 +3,7 @@ namespace Sovereign.Core;
 public enum StrategicGoal
 {
     Survival, FoodSecurity, Rebuilding, FrontierSettlement, Trade, Industrialisation, Research, MaritimeExpansion,
-    Deterrence, AllianceBuilding, TerritorialRecovery, RegionalDominance, VictoryPursuit
+    Deterrence, AllianceBuilding, TerritorialRecovery, RegionalDominance, VictoryPursuit, CivicDevelopment
 }
 
 public sealed record StrategicPlan(StrategicGoal Goal, int StartedDay, int ReviewDay, float Confidence, int? Partner,
@@ -16,7 +16,8 @@ public sealed partial class Simulation
         StrategicGoal.FoodSecurity => "Food security", StrategicGoal.FrontierSettlement => "Frontier settlement",
         StrategicGoal.MaritimeExpansion => "Maritime expansion", StrategicGoal.AllianceBuilding => "Alliance building",
         StrategicGoal.TerritorialRecovery => "Territorial recovery", StrategicGoal.RegionalDominance => "Regional dominance",
-        StrategicGoal.VictoryPursuit => "Victory pursuit", _ => goal.ToString()
+        StrategicGoal.VictoryPursuit => "Victory pursuit", StrategicGoal.CivicDevelopment => "Civic development",
+        _ => goal.ToString()
     };
 
     private StrategicPlan ReviewStrategicPlan(Nation nation, Building[] sites, int population)
@@ -33,12 +34,26 @@ public sealed partial class Simulation
             return previous;
 
         var partner = State.Nations.Where(other => other.Id != nation.Id && KnowsNation(nation.Id, other.Id) &&
-                !MayFight(nation.Id, other.Id)).OrderByDescending(other => Attitude(nation.Id, other.Id).Trust)
+                !MayFight(nation.Id, other.Id) && Attitude(nation.Id, other.Id).Grievance < 18)
+            .OrderByDescending(other => Attitude(nation.Id, other.Id).Trust)
             .ThenBy(other => other.Id).FirstOrDefault();
         var occupied = State.Settlements.Values.FirstOrDefault(town => town.Nation == nation.Id && Occupant(town) is not null);
         bool foodWarning = State.Weather.Values.Any(hazard => hazard.Nation == nation.Id &&
             hazard.Kind is WeatherHazard.Drought or WeatherHazard.Flood);
         bool wellSupplied = food >= 7 && nation.MealCoverage >= .99f && (!foodWarning || food >= 10);
+        // A full output store can stop a successful mill for years. Require
+        // actual production at a surviving site, not work on this exact day.
+        bool Produced(BuildingKind kind) => sites.Any(b => b.Kind == kind && b.Complete &&
+            b.Health > 0 && b.Factory is { Batches: > 0 });
+        bool industrial = Produced(BuildingKind.CharcoalKiln) && Produced(BuildingKind.Foundry) &&
+            Produced(BuildingKind.Toolworks) && Produced(BuildingKind.TextileMill);
+        bool study = Rules.Technologies.Keys.Any(key => !nation.Research.Completed.Contains(key));
+        bool civic = industrial && wellSupplied && capital is { Kind: BuildingKind.TownHall } &&
+            (capital.Improvement is { Kind: ImprovementKind.Upgrade } ||
+                CivicInvestment(nation, capital, population));
+        bool needsAlly = partner is not null && wellSupplied && Attitude(nation.Id, partner.Id).Trust > 24 &&
+            !State.Treaties.Values.Any(t => t.Kind == TreatyKind.DefensiveAlliance && t.Ended is null &&
+                Day < t.Expires && (t.Proposer == nation.Id || t.Receiver == nation.Id));
         var choices = new (StrategicGoal Goal, float Score, int? Partner, string Evidence, string End, float Food, float Gold)[]
         {
             (StrategicGoal.Survival, food < 2 || nation.MealCoverage < .85f || gold < 4 ? 100 : 0, null,
@@ -53,15 +68,18 @@ public sealed partial class Simulation
                 "A home settlement is under occupation.", "Lift the occupation by relief or peace.", 6, 30),
             (StrategicGoal.MaritimeExpansion, wellSupplied && State.World.Geography == Geography.Archipelago && population >= 12 ? 64 : 0,
                 null, "Coastal access can open another island.", "Sustain food reserves while surveying and crewing vessels.", 5, 24),
-            (StrategicGoal.Industrialisation, wellSupplied && population >= 24 && nation.Amount(Resource.Iron) >= 12 ? 62 : 0,
+            (StrategicGoal.Industrialisation, !industrial && wellSupplied && population >= 24 && nation.Amount(Resource.Iron) >= 12 ? 62 : 0,
                 null, "Food and iron reserves support workshop investment.", "Establish staffed production with an input route.", 5, 28),
+            (StrategicGoal.CivicDevelopment, civic ? 64 : 0, null,
+                $"The capital serves {population} people with {Beds(nation.Id)} beds nationwide.",
+                "Expand the town hall while protecting food and payroll reserves.", 8, 35),
             (StrategicGoal.FrontierSettlement, wellSupplied && (government == AiFocus.Frontier || Beds(nation.Id) <= population + 2) ? 54 : 30,
                 null, "Homes and outlying jobs need accessible services.", "Add housing and local food storage.", 5, 15),
-            (StrategicGoal.AllianceBuilding, partner is not null && wellSupplied && Attitude(nation.Id, partner.Id).Trust > 24 ? 52 : 0,
+            (StrategicGoal.AllianceBuilding, needsAlly ? industrial ? 61 : 52 : 0,
                 partner?.Id, "An established partner can share defensive commitments.", "Conclude a viable agreement.", 5, 24),
             (StrategicGoal.Trade, wellSupplied && government == AiFocus.Commerce ? 57 : wellSupplied && gold < 32 ? 53 : 28,
                 partner?.Id, "Markets can replenish wage and purchase reserves.", "Build enough income to support civilian wages.", 5, 20),
-            (StrategicGoal.Research, wellSupplied && population >= 18 && gold >= 50 ? 50 : 0,
+            (StrategicGoal.Research, study && wellSupplied && population >= 18 && gold >= 50 ? 50 : 0,
                 null, "Workforce and income can support staffed study.", "Fund and staff the next available technology.", 5, 24),
             (StrategicGoal.RegionalDominance, wellSupplied && nation.Operation is not null && government == AiFocus.Military ? 66 : 0,
                 null, "An active operation has sustainable reserves.", "Review territorial gains and return an unaffordable force.", 5, 30),

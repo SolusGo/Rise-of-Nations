@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Civic development.** Once a kiln, foundry, toolworks and textile mill have all produced goods, a government with four or fewer spare beds can invest in the capital. The usual construction costs, local prerequisites, builders and upkeep apply. You retain control of your own upgrades.
+
 The [1,000-year endurance report](Docs/Endurance/README.md) includes the final historical map, five-year checkpoint data and instructions for repeating the run. On the atlas, an unrestricted spectator sees the recorded world census and the number of residents on settlement rolls. The two totals can differ.
 
 ### Open a checkpoint from a simulation

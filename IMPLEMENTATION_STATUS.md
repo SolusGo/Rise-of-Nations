@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.98 · A new direction for industrial nations
+
+Living World A/B and M9. The same 20-nation archive ran from day 24,001 to 24,049 on 0.11.97 and 0.11.98. Changes of strategy rose from 1 to 94, completed improvements from 0 to 64 and final population from 6,489 to 6,804. Both branches recorded 95 old-age deaths. Of 20 halls, one reached level 2, two level 3, nine level 4 and eight level 5. Both new audits passed. This demonstrates a change in the decisions after industrialisation. Further stagnation after all upgrades remains possible.
+
+Three matched 365-day Standard campaigns with five AI nations, diplomacy and seeds 1, 42 and 2412 produced 38, 60 and 50 strategy events against 20, 16 and 11 previously. Each retained its respective war count of 3, 1 and 0. No starvation deaths occurred. The administration suite covers the last missing production batch, reserves, manual orders, real construction costs and reload in both inventory modes. Local runners and results are in `.tools/horizon/checked`, `.tools/crownpre`, `.tools/crown` and `.tools/testera`.
+
 ## 0.11.97 · One thousand years on the historical atlas
 
 M9.3 elapsed-time target complete. [The 20-nation campaign](Docs/Endurance/README.md) reached 1,000 years, day 24,001 and tick 2,688,000. Eighty consecutive five-year audits cover the entire continuation from year 600. The last archive contains 6,490 living people, 97,336 biographies, 787,979 events and 2,401 atlas frames. All 20 nations were sovereign. The final checkpoint then passed comparisons through day 24,007 on the updated simulation. The Windows export rendered the full archive. Debug and Windows smoke verified the census display in unrestricted and restricted views.
@@ -199,7 +205,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 ### Next checks
 
-1. Investigate the long plateau in strategic decisions. Inspect historic diplomacy and known expansion opportunities before changing AI goals. All wars in this seed were over by day 94. Compare several seeds with the same configuration and no imposed war quotas.
+1. Recheck the strategic plateau once the new construction programme ends. Inspect historic diplomacy and known expansion opportunities. All wars in this seed were over by day 94. Compare several seeds with the same configuration and no imposed war quotas.
 2. For the separate local economy trial use `--campaign --resume .tools/tradecase/checks/run-6b1b494bb8f2436cbc437552d36f20fc --days 24 --compare --checkpoint .tools/dense-followup --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/dense-followup.json`. It starts at day 529 with 4,659 residents. Inspect wood carrier 504 and iron carrier 1606 around (20, 103). Check that any detour respects posts, cargo and player control. Extend price and meal observations beyond the opening decades.
 3. Repeat the large world trial in [PERFORMANCE.md](PERFORMANCE.md). Profile visibility, civilian work and the remaining long day transitions using `--profile --all-ticks`. The latest Windows export is in `.tools/supply` and the Release runner is in `.tools/archive/checked`.
 4. Continue the remaining scope in the table above, especially autonomous hostile landings, long-term integration and recovery. Rerun `--campaign-story .tools/replay-next` after balance or AI changes and refresh the published account if its numbers change.

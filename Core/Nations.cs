@@ -39,7 +39,7 @@ public sealed partial class Simulation
             var strategy = ReviewStrategicPlan(nation, buildings, people.Length);
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Goals", mark);
             if (nation.Expedition is not null) ReviewExpedition(nation, buildings, people);
-            MaintainLocalWorks(nation, buildings, people);
+            MaintainLocalWorks(nation, buildings, people, strategy);
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Works", mark);
             PlanResearch(nation, people, strategy);
             if (strategy.Goal is not (StrategicGoal.Survival or StrategicGoal.Rebuilding))
@@ -168,12 +168,24 @@ public sealed partial class Simulation
         }
     }
 
-    private void MaintainLocalWorks(Nation nation, Building[] buildings, Citizen[] people)
+    private bool CivicInvestment(Nation nation, Building hall, int population)
+    {
+        if (!nation.Computer || hall.Kind != BuildingKind.TownHall || !hall.Complete ||
+            hall.Health < MaxStructureHealth(hall) * .9f || LevelOf(hall, 1) is not { } next ||
+            Beds(nation.Id) > population + 4 || FoodDays(nation.Id, population) < 8 || nation.MealCoverage < .99f ||
+            nation.Amount(Resource.Gold) < next.Gold + 35 + 3 * population * Rules.DailyWage ||
+            nation.Amount(Resource.Wood) < next.Wood + 35 || nation.Amount(Resource.Stone) < next.Stone + 18)
+            return false;
+        return ImprovementProblem(nation.Id, hall, ImprovementKind.Upgrade) is null;
+    }
+
+    private void MaintainLocalWorks(Nation nation, Building[] buildings, Citizen[] people, StrategicPlan strategy)
     {
         if (nation.Amount(Resource.Food) < people.Length * 3 || people.Length < 8)
             return;
         var crew = people.Where(p => CanOrder(p, nation.Id) && p.WorkOrder == WorkerOrder.Automatic &&
-                p.Cargo == 0 && p.Workplace == 0 && !p.Moving)
+                p.Cargo == 0 && p.Workplace == 0 && !p.Moving && p.Migration is null && p.Supply is null &&
+                p.StrikeUntilDay <= Day && p.PendingTasks is not { Count: > 0 })
             .Select(p => p.Id).Take(4).ToArray();
         if (crew.Length == 0) return;
         var active = buildings.FirstOrDefault(b => b.Improvement is not null);
@@ -188,7 +200,17 @@ public sealed partial class Simulation
         {
             StartImprovement(nation.Id, repair.Id, ImprovementKind.Repair);
             OrderConstruction(nation.Id, crew, repair.Id);
+            return;
         }
+        if (strategy.Goal != StrategicGoal.CivicDevelopment || buildings.Any(b => !b.Complete) ||
+            buildings.FirstOrDefault(b => b.Kind == BuildingKind.TownHall) is not { } hall ||
+            !CivicInvestment(nation, hall, people.Length)) return;
+        // Check the same work position the normal builder order will use
+        // before committing any of the town's resources.
+        if (!crew.Any(id => State.Citizens.TryGetValue(id, out var p) &&
+                TravelRoute(p.Position, WorkPosition(hall, p), nation.Id).Count > 0)) return;
+        if (StartImprovement(nation.Id, hall.Id, ImprovementKind.Upgrade) is null)
+            OrderConstruction(nation.Id, crew, hall.Id);
     }
 
     private bool Plan(Nation nation, BuildingKind kind, Point focus, bool autonomous = false)

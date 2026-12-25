@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.98 · A new direction for industrial nations
+
+- Nations now recognise when all four basic industries have produced goods. A full store no longer leaves the government pursuing industrialisation indefinitely.
+- Prosperous AI nations can send available builders to improve a crowded town hall. They check food, payroll, materials, access and local eligibility before paying. Repairs come first.
+- Governments can seek a trusted defensive partner even when their closest neighbour is hostile. Completed technology trees no longer attract research plans.
+- In the same 48 days after year 1,000, all 20 capitals improved. The population reached 6,804. No new war broke out.
+
 ## 0.11.97 · One thousand years on the historical atlas
 
 - The [20-nation campaign](Docs/Endurance/README.md) reached day 24,001 with 6,490 people and all 20 nations sovereign. See the [checkpoint measurements](Docs/Endurance/checkpoints.tsv) and the [final map](Docs/Endurance/atlas.png).

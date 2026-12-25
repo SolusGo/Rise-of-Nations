@@ -7,6 +7,7 @@ public sealed partial class Simulation
         int trials = 0;
         foreach (bool local in new[] { false, true })
         {
+            VerifyCivicPlanning(rules, local);
             var game = New(rules, 42, world: new WorldSettings(LocalStores: local, Diplomacy: true));
             var nation = game.State.Nations[0];
             var origin = nation.Capital;
@@ -43,6 +44,58 @@ public sealed partial class Simulation
                 trials++;
             }
         }
-        Console.WriteLine($"Verified {trials} planning and preview comparisons, both inventories and changing research staff.");
+        Console.WriteLine($"Verified {trials} planning and preview comparisons, both inventories, civic investment and changing research staff.");
+    }
+
+    private static void VerifyCivicPlanning(Balance rules, bool local)
+    {
+        var game = New(rules, 42, world: new WorldSettings(LocalStores: local, Diplomacy: true), allComputer: true);
+        var nation = game.State.Nations[0];
+        var hall = game.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var kinds = new[] { BuildingKind.CharcoalKiln, BuildingKind.Foundry, BuildingKind.Toolworks, BuildingKind.TextileMill };
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            var plant = game.AddBuilding(0, kinds[i], hall.Position + Point.Polar(i * 1.57f, 17), 1);
+            plant.Factory = new FactoryOperation { Batches = i < 3 ? 1 : 0 };
+        }
+        for (int i = game.Population(0); i < 24; i++)
+            game.AddCitizen(0, hall.Position + Point.Polar(i * 2.4f, 10), 25);
+        game.RefreshAssignments();
+        game.RefreshPeople();
+        var people = game.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+        var sites = game.State.Buildings.Values.Where(b => b.Nation == 0).ToArray();
+        nation.Research.Completed.UnionWith(rules.Technologies.Keys);
+        nation.Stock[(int)Resource.Iron] = 40;
+        nation.Stock[(int)Resource.Food] = 300;
+        nation.Stock[(int)Resource.Gold] = 300;
+        var plan = game.ReviewStrategicPlan(nation, sites, people.Length);
+        if (plan.Goal != StrategicGoal.Industrialisation)
+            throw new InvalidOperationException("An unproductive workshop counted as established industry.");
+        nation.Strategy = plan with { ReviewDay = game.Day };
+        sites.Single(b => b.Kind == BuildingKind.TextileMill).Factory!.Batches++;
+        plan = game.ReviewStrategicPlan(nation, sites, people.Length);
+        if (plan.Goal != StrategicGoal.CivicDevelopment)
+            throw new InvalidOperationException($"Completed industry stalled development. {plan.Goal}, {game.ImprovementProblem(0, hall, ImprovementKind.Upgrade)}");
+        void TryBuild() => game.MaintainLocalWorks(nation, sites, people, plan);
+        nation.Stock[(int)Resource.Gold] = 40;
+        TryBuild();
+        nation.Stock[(int)Resource.Gold] = 300;
+        nation.Stock[(int)Resource.Food] = 80;
+        TryBuild();
+        nation.Stock[(int)Resource.Food] = 300;
+        foreach (var p in people) p.WorkOrder = WorkerOrder.Hold;
+        TryBuild();
+        if (hall.Improvement is not null) throw new InvalidOperationException("Ignored payroll, food or worker reservations.");
+        people[0].WorkOrder = WorkerOrder.Automatic;
+        float price = game.LevelOf(hall, 1)!.Gold;
+        TryBuild();
+        if (hall.Improvement?.Kind != ImprovementKind.Upgrade || nation.Amount(Resource.Gold) != 300 - price ||
+            people[0].WorkOrder != WorkerOrder.Build || people[0].Workplace != hall.Id ||
+            people.Skip(1).Any(p => p.WorkOrder != WorkerOrder.Hold))
+            throw new InvalidOperationException("An affordable town improvement did not use the available builder.");
+        var restored = Load(rules, game.Save());
+        if (restored.State.Nations[0].Strategy != plan || restored.State.Buildings[hall.Id].Improvement?.Kind != ImprovementKind.Upgrade ||
+            restored.State.Citizens[people[0].Id].Workplace != hall.Id)
+            throw new InvalidOperationException("The construction order did not survive a reload.");
     }
 }

@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Strategic reviews identify established industries from completed, surviving factories with recorded batches. The civic goal reuses the improvement eligibility check, route search and ordinary builder orders, with a second budget check at dispatch. Defensive planning considers trusted contacts independently of the closest border. The new goal is appended to preserve old identifiers.
+
 Historical population in the unrestricted atlas comes from the selected frame's national statistics. The displayed settlement roll is the sum of residents in the visible settlement records from that frame. Neither uses current-day statistics. Restricted views omit the global count. Older frames without statistics retain the settlement display.
 
 Simulation.LoadCheckpoint shares the plain and gzip stream reader between the runner, library, captures and frame benchmarks. An import deserialises on a worker thread. The UI mounts the new simulation only if its progress panel is still open. Old saves retain their slot identities. AI freight uses the bounded detour search only after loading. The order, inventory transfer, terms and payment still use the ordinary delivery path.
