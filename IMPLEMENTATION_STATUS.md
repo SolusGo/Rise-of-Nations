@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.37 · Chronicle context
+
+Living World history and milestone 9. Verified both parties can read linked diplomatic reports while an uninvolved third nation cannot. Checked food recovery over reload and sparse sales. Inspected the Frontier declaration with six links at 1280×720. Debug smoke and Release suites passed including two administration soaks, daily reload comparisons at 30 days Standard and 10 days Huge with 5,004 starting residents.
+
+Extended 4265d7f with diplomacy and reconnaissance on Standard, three nations with five residents each, seeds 2, 19, 42, 58, 2412. After 365 days each (40,880 ticks) all 15 nations survived with full meal service, no deaths and populations of 590, 594, 557, 588 and 589. Two wars ended in white peace, 113 nonaggression agreements and seven grain deals were concluded. Long-running contested borders still need testing. Reports are in .tools/coast-recovery/year-*.json.
+
 ## 0.11.36 · Field rations and safe routes home
 
 Q3, P3 and F3. Setup for the 100-day matrix below was Standard, three autonomous nations starting with five citizens each, seeds 2, 19, 42, 58 and 2412 in that order. Each run used 11,200 ticks, .NET 8.0.15 Release on the same 20-thread Windows host. These are gameplay checks with concurrent workloads. Reports and terminal saves are in .tools/coast-recovery.

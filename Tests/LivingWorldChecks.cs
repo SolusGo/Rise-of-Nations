@@ -7,6 +7,7 @@ internal static class LivingWorldChecks
         ServicePay(Balance.Read(balance, nations));
         GrainPurchases(Balance.Read(balance, nations));
         MillerRetirement(Balance.Read(balance, nations));
+        ContextReports(Balance.Read(balance, nations));
         foreach (bool fog in new[] { false, true })
         foreach (bool diplomacy in new[] { false, true })
         {
@@ -457,8 +458,14 @@ internal static class LivingWorldChecks
             var supply = branch.State.Buildings[market.Id].Inventory!;
             nation.Stock[(int)Resource.Food] += supply[(int)Resource.Food] = grain;
             nation.Stock[(int)Resource.Textiles] += supply[(int)Resource.Textiles] = textiles;
+            nation.Money.GrainPrice = 1;
+            nation.Money.TextilePrice = 1;
+            nation.Money.BasketIndex = 45;
             if (issue) Check(branch.IssueEmergencyCurrency(0) is null, "Issue while keeping market stocks constant");
             branch.Advance();
+            var change = branch.State.History.SingleOrDefault(e => e.Kind == HistoricalEventKind.MarketPrices && e.Nation == 0);
+            Check(textiles == 0 ? change is null : change is not null && change.Value == nation.Money.PriceChange &&
+                !branch.KnownHistory(1).Contains(change), "Only completed retail baskets create private price reports");
             return nation.Money;
         }
         var normal = DayOfSales(8, 8);
@@ -1087,6 +1094,36 @@ internal static class LivingWorldChecks
         Check(world.RecogniseIndependence(0, town) is null && region.Nation == 21 && world.State.Nations[20].AbsorbedBy == 0 &&
             vessel.Nation == 21 && line.Nation == 21 && train.Load == 7 && world.State.Citizens.Count == count &&
             world.State.Trains.Count == 1 && world.State.Vessels.Count == 1, "A repeated separation gets a fresh identity without copying trains or ships");
+    }
+
+    private static void ContextReports(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true, LocalStores = true });
+        var guard = sim.State.Citizens.Values.First(c => c.Nation == 0);
+        guard.Unit = UnitKind.Archer;
+        guard.Rations = 0;
+        guard.Position = sim.State.Nations[0].Capital + new Point(13, 4);
+        int ticks = (int)(rules.TickRate * rules.SecondsPerDay);
+        sim.State.Tick = ticks - 1;
+        sim.Advance();
+        var warning = sim.KnownHistory(0).Single(e => e.Kind == HistoricalEventKind.FoodSupply);
+        Check(warning.Cause.Contains("field rations") && warning.Position == guard.Position &&
+            !sim.KnownHistory(1).Contains(warning), "A shortage locates the affected guard without informing a rival");
+        guard.Position = sim.BuildingEntrance(sim.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall));
+        var loaded = Simulation.Load(rules, sim.Save());
+        Advance(sim, ticks);
+        Advance(loaded, ticks);
+        Check(sim.Save() == loaded.Save() && sim.RelatedHistory(0, warning).Single().Value >= .99f &&
+            sim.RelatedHistory(1, warning).Count == 0, "Meal recovery and its history survive reload and respect the viewer");
+        var frontier = Simulation.FrontierScenario(rules, spectator: true, negotiate: false);
+        Advance(frontier, ticks * 13);
+        var war = frontier.State.Wars.Values.First();
+        var start = frontier.State.History.First(e => e.Kind == HistoricalEventKind.Diplomacy &&
+            e.Day == war.Since && e.Subject == war.Id);
+        var trail = frontier.RelatedHistory(war.Defender, start);
+        Check(trail.Any(e => e.Cause.Contains("Demand expires")) && trail.All(e => e.Kind == HistoricalEventKind.Diplomacy) &&
+            frontier.RelatedHistory(2, start).Count == 0, "A declaration links to earlier demands only for witnesses");
+        Console.WriteLine("Chronicle: witnessed demands, hunger, recovery, location and privacy passed.");
     }
 
     private static void MillerRetirement(Balance rules)

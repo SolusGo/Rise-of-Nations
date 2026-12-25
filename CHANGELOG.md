@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.37 · Chronicle context
+
+- Open a Chronicle entry to follow related reports, locate the event or visit the atlas near that date. Back returns to your filter and page.
+- The Chronicle marks meal shortages and recoveries, and significant market changes when enough goods were traded to compare prices. Private reports stay with the nations that received them.
+
 ## 0.11.36 · Field rations and safe routes home
 
 - Independent AI guards and explorers return to a reachable, stocked food depot before their packs run out. Orders from a player and automatic company supply remain separate. Scouts turn back earlier to allow for the longer journey.

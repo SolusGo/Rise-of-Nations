@@ -285,6 +285,8 @@ public sealed partial class Simulation
                     ? Math.Min(1, c.Rations / sizeOfMeal) : localMeals[c.Home]);
             }
             else nation.Spend(Resource.Food, population.Length * sizeOfMeal);
+            int fieldShort = 0, localShort = 0;
+            Point? firstShort = null;
             foreach (var c in population)
             {
                 bool wasAdult = c.Adult;
@@ -308,6 +310,12 @@ public sealed partial class Simulation
                     c.Rations -= eaten;
                     nation.UsedToday[(int)Resource.Food] += eaten;
                     meal = eaten / sizeOfMeal;
+                }
+                if (meal < .99f)
+                {
+                    firstShort ??= c.Position;
+                    if (UsesFieldRations(c)) fieldShort++;
+                    else localShort++;
                 }
                 c.Hunger = Math.Clamp(c.Hunger + 22 - meal * (rationed ? 29 : 34), 0, 100);
                 float target = 79 + policy.Adjustment(NationEffect.Happiness) - c.Hunger * 0.65f -
@@ -386,6 +394,17 @@ public sealed partial class Simulation
             Array.Clear(nation.ProducedToday);
             Array.Clear(nation.UsedToday);
 
+            if (population.Length > 0 && (nation.MealCoverage < .99f) != (availableFood < .99f))
+            {
+                string cause = availableFood >= .99f ? $"Meal service recovered to {availableFood:P0}." :
+                    $"{availableFood:P0} of meals served. " +
+                    (fieldShort > 0 ? $"{fieldShort} {(fieldShort == 1 ? "soldier" : "soldiers")} lacked field rations. " : "") +
+                    (localShort > 0 ? $"{localShort} {(localShort == 1 ? "resident" : "residents")} received less than a full meal. " : "") +
+                    (HasLocalInventories ? $"{nation.Amount(Resource.Food):0.#} food remained in depots and reserves after distribution." :
+                        $"Shared stores had {nation.Amount(Resource.Food):0.#} food left after distribution.");
+                Record(HistoricalEventKind.FoodSupply, nation.Id, nation.Id, nation.Name, firstShort ?? nation.Capital,
+                    cause, value: availableFood);
+            }
             UpdatePopulation(nation, population, availableFood);
             if (HasMonetaryEconomy) ReviewMoney(nation, population, availableFood);
         }

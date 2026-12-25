@@ -140,11 +140,16 @@ public sealed partial class Simulation
         float textileUnits = retail.Sum(shop => shop.Sold);
         float grainPrice = account.GrainVolume > .001f ? account.GrainRevenue / account.GrainVolume : 0;
         float textilePrice = textileUnits > .001f ? retail.Sum(shop => shop.Revenue) / textileUnits : 0;
+        float? lastGrain = account.GrainPrice, lastCloth = account.TextilePrice;
         account.GrainPrice = grainPrice > 0 ? grainPrice : null;
         account.TextilePrice = textilePrice > 0 ? textilePrice : null;
         float? previous = account.BasketIndex;
         account.BasketIndex = grainPrice > 0 && textilePrice > 0 ? 100 * (.8f * grainPrice / 1.5f + .2f * textilePrice / 2.2f) : null;
         account.PriceChange = previous > 0 && account.BasketIndex.HasValue ? (account.BasketIndex.Value / previous.Value - 1) * 100 : null;
+        if (account.PriceChange is float change && Math.Abs(change) >= 5 && lastGrain.HasValue && lastCloth.HasValue)
+            Record(HistoricalEventKind.MarketPrices, faction.Id, faction.Id, faction.Name, faction.Capital,
+                $"Basket {change:+0.0;-0.0}% since yesterday. Grain {lastGrain:0.00} → {grainPrice:0.00} (80% weight). " +
+                $"Textiles {lastCloth:0.00} → {textilePrice:0.00} (20% weight).", value: change);
         account.MoneySupply = faction.Amount(Resource.Gold) + people.Sum(person => person.Wealth);
         float priceTarget = 1 + Math.Clamp((account.PricePressure - 1) * .7f - .015f, 0, 1);
         account.PricePressure += (priceTarget - account.PricePressure) * .25f;

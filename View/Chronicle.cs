@@ -15,7 +15,7 @@ public sealed partial class Game
     internal void ShowChronicle()
         => ShowChronicleForSite(null);
 
-    private void ShowChronicleForSite(int? site)
+    private void ShowChronicleForSite(int? site, int initialFilter = 0, string initialQuery = "", int initialPage = 0)
     {
         if (!_playing) return;
         var body = CampaignPanel(site is null ? "National chronicle" : "Site history", 479, 276);
@@ -23,9 +23,10 @@ public sealed partial class Game
         var filter = new OptionButton();
         filter.AddItem("All events");
         foreach (var kind in Enum.GetValues<HistoricalEventKind>()) filter.AddItem(EventLabel(kind), (int)kind + 1);
-        filter.Select(0);
+        filter.Select(initialFilter);
         header.AddChild(filter);
         var search = new LineEdit { PlaceholderText = "Search names, places or causes", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        search.Text = initialQuery;
         header.AddChild(search);
         MenuButton(header, "Historical atlas", ShowAtlas, true);
         MenuButton(header, "Citizen register", ShowRegister);
@@ -34,7 +35,7 @@ public sealed partial class Game
         var rows = Ui.Column(scroll, 6);
         rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         var change = Ui.Row(body, 8);
-        int page = 0;
+        int page = initialPage;
         var previous = new Button { Text = "Newer" };
         var later = new Button { Text = "Older" };
         change.AddChild(previous);
@@ -64,15 +65,22 @@ public sealed partial class Game
                 var row = Ui.Row(rows, 8);
                 var details = Ui.Column(row, 2);
                 details.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-                Ui.Text(details, $"{new CampaignDate(entry.Day)}  ·  {EventLabel(entry.Kind)}  ·  {entry.Name}", 15, Ui.Gold);
+                Ui.Text(details, $"{new CampaignDate(entry.Day)}  ·  {EventLabel(entry.Kind)}  ·  {entry.Name}", 15, Ui.Gold)
+                    .AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 Ui.Text(details, entry.Cause, 13, Ui.Paper).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                if (ReportAdvice(entry) is not null)
+                    MenuButton(row, "Context", () =>
+                    {
+                        int category = filter.Selected;
+                        ShowEventReport(entry, () => ShowChronicleForSite(site, category, query, page));
+                    });
                 if (PersonalEvents.Contains(entry.Kind)) MenuButton(row, "Biography", () => ShowBiography(entry.Subject));
                 if (entry.Kind == HistoricalEventKind.Battle && Sim.BattleRecord(entry.Subject) is Engagement battle)
                     MenuButton(row, "Engagement", () => ShowEngagement(battle));
                 if ((entry.Kind is HistoricalEventKind.Unrest or HistoricalEventKind.Occupation or HistoricalEventKind.Independence or HistoricalEventKind.Relief) &&
-                    Sim.State.Settlements.TryGetValue(entry.Subject, out var town))
+                    VisibleHistoricalTown(entry.Subject) is { } town)
                     MenuButton(row, "Settlement", () => ShowTownDetails(town));
-                if (entry.Kind == HistoricalEventKind.Reintegration && Sim.State.Settlements.TryGetValue(entry.Related, out var reunitedTown))
+                if (entry.Kind == HistoricalEventKind.Reintegration && VisibleHistoricalTown(entry.Related) is { } reunitedTown)
                     MenuButton(row, "Former capital", () => ShowTownDetails(reunitedTown));
                 if (entry.Kind == HistoricalEventKind.Diplomacy && !Spectating &&
                     (entry.Nation == 0 || entry.Related == 0))
@@ -358,7 +366,9 @@ public sealed partial class Game
         HistoricalEventKind.SettlementTier => "Settlement growth",
         HistoricalEventKind.SettlementAbandoned => "Settlement abandoned",
         HistoricalEventKind.SettlementDistrict => "District changed",
-        HistoricalEventKind.LocalPriority => "Local priorities", HistoricalEventKind.Unrest => "Labour dispute",
+        HistoricalEventKind.LocalPriority => "Local priorities", HistoricalEventKind.Unrest => "Civil unrest",
+        HistoricalEventKind.FoodSupply => "Meal service", HistoricalEventKind.MarketPrices => "Market prices",
+        HistoricalEventKind.PopulationFailure => "Population loss",
         HistoricalEventKind.IndustrialAir => "Industrial air quality", HistoricalEventKind.Reintegration => "Reunification",
         HistoricalEventKind.Relief => "Relief delivery", _ => type.ToString()
     };

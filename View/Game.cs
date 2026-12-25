@@ -1862,6 +1862,15 @@ public sealed partial class Game : Node
             }
             if (OS.GetCmdlineUserArgs().Contains("--successor-demo"))
                 StageSuccessor(OS.GetCmdlineUserArgs().Contains("--community-detail"));
+            if (OS.GetCmdlineUserArgs().Contains("--event-report"))
+            {
+                Mount(Simulation.FrontierScenario(_rules, spectator: true, negotiate: false), true);
+                SetSpeed(0);
+                while (Sim.Day < 14) Sim.Advance();
+                var declaration = Sim.State.History.First(e => e.Kind == HistoricalEventKind.Diplomacy &&
+                    Sim.State.Wars.ContainsKey(e.Subject) && e.Day == Sim.State.Wars[e.Subject].Since);
+                ShowEventReport(declaration, ShowChronicle);
+            }
             if (OS.GetCmdlineUserArgs().Contains("--forecast-demo") || OS.GetCmdlineUserArgs().Contains("--agents-demo"))
             {
                 Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: false), true);
