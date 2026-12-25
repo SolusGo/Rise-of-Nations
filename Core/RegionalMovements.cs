@@ -258,6 +258,7 @@ public sealed partial class Simulation
                 }
                 if (crosses) person.PendingTasks = null;
                 person.Order = Order.Hold;
+                person.Objective = null;
                 person.WorkOrder = WorkerOrder.Automatic;
                 person.Orders.Clear();
                 person.PatrolReturn = null;

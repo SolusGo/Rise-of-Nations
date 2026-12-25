@@ -18,6 +18,7 @@ public sealed partial class Simulation
         foreach (var soldier in State.Citizens.Values.Where(person => person.Unit is not null && demobilising.Contains(person.Nation)))
         {
             soldier.Order = Order.Hold;
+            soldier.Objective = null;
             soldier.Path.Clear();
             soldier.Waypoint = 0;
             soldier.Orders.Clear();

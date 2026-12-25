@@ -362,7 +362,7 @@ public sealed partial class Game : Node
             var action = BoundAction(key.PhysicalKeycode);
             if (action == WorldAction.Back)
             {
-                if (_playing && _overlay is null && (Placement is not null || AttackArmed || PatrolArmed || DrawingHousing || _coastalLanding != 0 || _planningSeaPatrol))
+                if (_playing && _overlay is null && (Placement is not null || AttackArmed || PatrolArmed || DrawingHousing || _coastalLanding != 0 || _planningSeaPatrol || _choosingFieldTarget))
                 {
                     Placement = null;
                     ResetInfrastructure();
@@ -371,6 +371,7 @@ public sealed partial class Game : Node
                     DrawingHousing = false;
                     _housingStart = null;
                     _coastalLanding = 0;
+                    _choosingFieldTarget = false;
                     if (_planningSeaPatrol) ClearSelection();
                 }
                 else if (_playing)
@@ -477,6 +478,8 @@ public sealed partial class Game : Node
                     Placement = null;
                     ResetInfrastructure();
                 }
+                else if ((_choosingFieldTarget || click.CtrlPressed) && Soldiers.Count > 0)
+                    AssignFieldTarget(click.Position, click.ShiftPressed);
                 else if (Camera.PickGround(click.Position) is Point where)
                 {
                     if (_selectedVessel != 0)
@@ -537,6 +540,8 @@ public sealed partial class Game : Node
                         else if (Place(kind, position) && !click.ShiftPressed) Placement = null;
                     }
                 }
+                else if (_choosingFieldTarget)
+                    AssignFieldTarget(click.Position, click.ShiftPressed);
                 else if (AttackArmed && Camera.PickGround(click.Position) is Point target)
                     OrderAt(target, Order.AttackMove, click.ShiftPressed);
                 else if (PatrolArmed && Camera.PickGround(click.Position) is Point patrol)
@@ -748,7 +753,7 @@ public sealed partial class Game : Node
         // transport during a simulation update, before the next HUD refresh.
         Soldiers.RemoveWhere(id => !Sim.State.Citizens.TryGetValue(id, out var person) ||
             person.Unit is null || person.Nation != 0 || person.Health <= 0 || person.Embarked != 0);
-        if (Soldiers.Count == 0) AttackArmed = PatrolArmed = false;
+        if (Soldiers.Count == 0) AttackArmed = PatrolArmed = _choosingFieldTarget = false;
     }
 
     private void ClearSelection()
@@ -759,7 +764,7 @@ public sealed partial class Game : Node
         Person = Site = 0;
         AttackArmed = false;
         PatrolArmed = false;
-        _planningSeaPatrol = false;
+        _planningSeaPatrol = _choosingFieldTarget = false;
         _selectedVessel = 0;
     }
 
@@ -804,6 +809,7 @@ public sealed partial class Game : Node
     internal void ToggleAttack()
     {
         if (Soldiers.Count == 0) return;
+        _choosingFieldTarget = false;
         AttackArmed = !AttackArmed;
         PatrolArmed = false;
         Placement = null;
@@ -814,6 +820,7 @@ public sealed partial class Game : Node
     internal void TogglePatrol()
     {
         if (Soldiers.Count == 0 || !Sim.HasReconnaissance) return;
+        _choosingFieldTarget = false;
         PatrolArmed = !PatrolArmed;
         AttackArmed = false;
         Placement = null;
@@ -941,7 +948,7 @@ public sealed partial class Game : Node
             }
     }
 
-    private void OrderAt(Point where, Order order, bool queue = false, bool confirmed = false)
+    private void OrderAt(Point where, Order order, bool queue = false, bool confirmed = false, FieldTarget? objective = null)
     {
         if (Soldiers.Count == 0) return;
         if (!confirmed && Sim.HasLocalInventories && order != Order.Hold && Soldiers.Any(id =>
@@ -950,23 +957,27 @@ public sealed partial class Game : Node
             var panel = CampaignPanel("Awaiting rations", 240, 115);
             Ui.Text(panel, "Some soldiers carry less than one meal. Moving out can leave them without food.", 14, Ui.Gold)
                 .AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            MenuButton(panel, "Proceed anyway", () => { CloseOverlay(); OrderAt(where, order, queue, confirmed: true); });
+            MenuButton(panel, "Proceed anyway", () => { CloseOverlay(); OrderAt(where, order, queue, confirmed: true, objective: objective); });
             MenuButton(panel, "Review company supplies", ShowCompanies);
             MenuButton(panel, "Cancel order", CloseOverlay);
             return;
         }
-        int orders = queue ? Sim.QueueOrders(0, Soldiers, order, where, Formation) : Sim.Command(0, Soldiers, order, where, Formation);
+        int orders = queue ? Sim.QueueOrders(0, Soldiers, order, where, Formation, objective) :
+            Sim.Command(0, Soldiers, order, where, Formation, objective: objective);
+        _choosingFieldTarget = false;
         if (orders > 0)
         {
             _audio?.Acknowledge();
             MilitaryVoice(order switch
             {
-                Order.AttackMove => MilitaryReply.Attack, Order.Hold => MilitaryReply.Hold,
+                Order.AttackMove or Order.Focus => MilitaryReply.Attack, Order.Hold => MilitaryReply.Hold,
                 Order.Patrol => MilitaryReply.Patrol, Order.Explore => MilitaryReply.Explore, _ => MilitaryReply.Move
             });
         }
-        _hud?.Log(orders == 0 ? "No route to that destination." : order switch
+        _hud?.Log(orders == 0 ? objective is null ? "No route to that destination." :
+            "No eligible soldier, visible target or reachable route." : order switch
         {
+            Order.Escort => "Escort order accepted.", Order.Focus => "Focus target accepted.",
             Order.Hold => "Holding position.", Order.AttackMove => "Attack-move ordered.", _ => "Movement ordered."
         });
         AttackArmed = false;
@@ -1931,6 +1942,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--rail")) StageRailway();
             if (OS.GetCmdlineUserArgs().Contains("--harbour")) StageHarbour();
             if (OS.GetCmdlineUserArgs().Contains("--battle-history")) StageBattleHistory();
+            if (OS.GetCmdlineUserArgs().Contains("--field-orders")) StageFieldOrders();
             if (OS.GetCmdlineUserArgs().Contains("--construction-demo"))
             {
                 StageSettlement();
@@ -2008,6 +2020,41 @@ public sealed partial class Game : Node
         _music?.Stop();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GetTree().Quit(status == Error.Ok ? 0 : 1);
+    }
+
+    private void StageFieldOrders()
+    {
+        SetSpeed(0);
+        ClearSelection();
+        var people = Sim.State.Citizens.Values.Where(c => c.Nation == 0).Take(2).ToArray();
+        var guard = people[0];
+        var protectedWorker = people[1];
+        var enemy = Sim.State.Citizens.Values.First(c => c.Nation == 1);
+        Point start = Sim.State.Nations[0].Capital + new Point(12, 0);
+        guard.Unit = UnitKind.Infantry;
+        guard.Stance = SoldierStance.Advance;
+        guard.Position = start;
+        protectedWorker.Position = start + new Point(0, 4);
+        enemy.Unit = UnitKind.Infantry;
+        enemy.Position = start + new Point(0, -4);
+        Camera.Focus(start, true);
+        Soldiers.Add(guard.Id);
+        ShowSelectedOrders();
+        Press(_overlay!, "Escort or focus");
+        MouseButtonInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true,
+            Position = Camera.UnprojectPosition(_view.PersonPoint(protectedWorker)) });
+        if (guard.Objective?.Id != protectedWorker.Id || guard.Order != Order.Escort)
+            throw new InvalidOperationException("Orders panel did not target a visible worker.");
+        MouseButtonInput(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true,
+            CtrlPressed = true, Position = Camera.UnprojectPosition(_view.PersonPoint(enemy)) });
+        if (guard.Objective?.Id != enemy.Id || guard.Order != Order.Focus)
+            throw new InvalidOperationException("Control-click did not focus the enemy.");
+        MouseButtonInput(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true, ShiftPressed = true,
+            CtrlPressed = true, Position = Camera.UnprojectPosition(_view.PersonPoint(protectedWorker)) });
+        if (guard.Orders.Single().Objective?.Id != protectedWorker.Id || guard.Order != Order.Focus)
+            throw new InvalidOperationException("Control-shift-click did not queue the escort.");
+        ShowSelectedOrders();
+        GD.Print("Field commands verified selection, mouse shortcuts and queued orders.");
     }
 
     private void StageBattleHistory()

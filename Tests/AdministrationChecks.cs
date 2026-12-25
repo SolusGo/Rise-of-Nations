@@ -194,6 +194,7 @@ internal static class AdministrationChecks
 
     internal static void Run(Balance rules)
     {
+        FieldOrders(rules);
         FullNationalDepot(rules);
         CapitalTerrain();
         CrossingTraffic();
@@ -438,6 +439,85 @@ internal static class AdministrationChecks
             Check(worker.Storehouse == hall.Id && worker.Cargo == 4, $"Do not divert {kind} deliveries");
         }
         Console.WriteLine("Overdue harvest rerouting, receiving space, protected orders and reload passed.");
+    }
+
+    private static void FieldOrders(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42, world: WorldSettings.Standard with { Reconnaissance = true, Diplomacy = true });
+        foreach (var country in sim.State.Nations) country.Computer = false;
+        var squad = sim.State.Citizens.Values.Where(c => c.Nation == 0).Take(3).ToArray();
+        var rivals = sim.State.Citizens.Values.Where(c => c.Nation == 1).Take(2).ToArray();
+        var archer = squad[0];
+        archer.Unit = UnitKind.Archer;
+        archer.Stance = SoldierStance.Advance;
+        squad[2].Unit = UnitKind.FlagBearer;
+        var worker = squad[1];
+        Point here = sim.State.Nations[0].Capital + new Point(10, 1);
+        archer.Position = here;
+        worker.Position = here + new Point(1, 0);
+        foreach (var p in squad.Concat(rivals)) p.NextAction = 100;
+        int[] ids = [archer.Id];
+        var escort = new FieldTarget(worker.Id, 0);
+        var focus = new FieldTarget(rivals[1].Id, 1);
+        Check(sim.Command(0, ids, Order.Focus, here, Formation.Line, objective: escort) == 0 &&
+            sim.Command(0, ids, Order.Escort, here, Formation.Line, objective: focus) == 0 &&
+            sim.Command(0, ids, Order.Focus, here, Formation.Line, objective: focus) == 0, "Reject invalid, hostile escort and neutral targets");
+        Check(sim.Command(0, ids, Order.Escort, default, Formation.Line, objective: escort) == 1, "Guard a worker");
+        worker.Position = here + new Point(1, 8);
+        var loaded = Simulation.Load(rules, sim.Save());
+        RunTicks(sim, rules.TickRate * 4);
+        RunTicks(loaded, rules.TickRate * 4);
+        Check(sim.Save() == loaded.Save() && archer.Position.DistanceTo(worker.Position) < 4 &&
+            archer.Order == Order.Escort, $"Follow a moving worker across reload. Gap {archer.Position.DistanceTo(worker.Position)}");
+        sim.State.Nations[0].Intel.Nations.Add(1);
+        sim.State.Nations[1].Intel.Nations.Add(0);
+        Check(sim.DeclareWar(0, 1, "Field orders") is null, "Field order test needs a legal war");
+        Check(sim.Command(0, ids, Order.Focus, here, Formation.Line, objective: focus) == 0 &&
+            sim.QueueOrders(0, ids, Order.Focus, here, Formation.Line, focus) == 0 && archer.Order == Order.Escort,
+            "Do not leak a hidden contact by ID or lose current orders");
+        var home = rivals[1].Position;
+        rivals[0].Position = archer.Position + new Point(2, 0);
+        rivals[1].Position = archer.Position + new Point(4, 0);
+        foreach (var foe in rivals) { foe.Unit = UnitKind.Infantry; foe.Stance = SoldierStance.Passive; }
+        RunTicks(sim, rules.TickRate);
+        float prior = rivals[1].Health, closer = rivals[0].Health;
+        archer.NextAttack = 0;
+        Check(sim.Command(0, [archer.Id, squad[2].Id], Order.Focus, here, Formation.Line, objective: focus) == 1 &&
+            sim.QueueOrders(0, ids, Order.Escort, here, Formation.Line, escort) == 1,
+            "Focus with armed troops, then queue a worker escort");
+        loaded = Simulation.Load(rules, sim.Save());
+        RunTicks(sim, rules.TickRate);
+        RunTicks(loaded, rules.TickRate);
+        Check(sim.Save() == loaded.Save() && rivals[1].Health < prior && rivals[0].Health == closer &&
+            archer.Orders.Count == 1, "Select the designated enemy over a closer opponent and retain the queue");
+        var peace = loaded.ProposeTreaty(0, 1, TreatyKind.WhitePeace);
+        Check(peace.Offer is not null && loaded.AnswerTreaty(1, peace.Offer.Id, true) is null, "End the war");
+        RunTicks(loaded, rules.TickRate * 2);
+        Check(loaded.State.Citizens[archer.Id] is { Order: Order.Hold, Objective: null, Orders.Count: 0 },
+            "Ratifying peace demobilises troops and discards outstanding targets and queued orders");
+        rivals[1].Position = home;
+        RunTicks(sim, rules.TickRate * 2);
+        Check(archer.Order == Order.Escort && archer.Objective == escort && archer.Orders.Count == 0,
+            "Contact lost under fog must not reveal the target's new position");
+        Check(sim.Command(0, ids, Order.Hold, default, Formation.Line) == 1 && archer.Objective is null,
+            "A stop order releases the protected worker");
+        var building = sim.State.Buildings.Values.First(s => s.Nation == 1);
+        var objective = new FieldTarget(building.Id, 1, true);
+        Check(sim.Command(0, ids, Order.Focus, default, Formation.Line, objective: objective) == 0,
+            "Unseen buildings cannot be marked for bombardment");
+        building.Position = archer.Position + new Point(6, 0);
+        sim.State.RoadRevision++;
+        RunTicks(sim, rules.TickRate);
+        Check(sim.Command(0, ids, Order.Focus, default, Formation.Line, objective: objective) == 1 &&
+            archer.Objective == objective, "Mark a visible hostile site for focused fire");
+        float health = building.Health;
+        archer.NextAttack = 0;
+        RunTicks(sim, rules.TickRate);
+        Check(building.Health < health, "Focus fire can hit a hostile site despite a closer soldier");
+        building.Nation = 0;
+        RunTicks(sim, rules.TickRate);
+        Check(archer.Objective is null && archer.Order == Order.Hold, "Captured buildings are released from targeting");
+        Console.WriteLine("Worker escort, focus fire, visibility, peace, queued follow-up and reload passed.");
     }
 
     private static void YieldAtDepot(Balance rules)

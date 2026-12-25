@@ -2,7 +2,11 @@ namespace Sovereign.Core;
 
 public enum SoldierRank { Recruit, Seasoned, Veteran, Officer }
 public enum SoldierStance { Advance, Defend, Passive }
-public sealed record PlannedOrder(Order Order, Point Destination, Formation Formation);
+public sealed record PlannedOrder(Order Order, Point Destination, Formation Formation)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FieldTarget? Objective { get; init; }
+}
 
 public sealed class Company
 {
@@ -215,6 +219,7 @@ public sealed partial class Simulation
             EndRetreat(person);
             person.ManualMilitaryOrder = false;
             person.Order = Order.Hold;
+            person.Objective = null;
             person.Orders.Clear();
             person.PatrolReturn = null;
             person.CombatAim = null;
@@ -234,17 +239,20 @@ public sealed partial class Simulation
         return released;
     }
 
-    public int QueueOrders(int nation, IEnumerable<int> ids, Order order, Point destination, Formation formation)
+    public int QueueOrders(int nation, IEnumerable<int> ids, Order order, Point destination, Formation formation,
+        FieldTarget? objective = null)
     {
-        if (order is not (Order.Move or Order.AttackMove or Order.Patrol) || !Terrain.Walkable(destination))
+        if (order is not (Order.Move or Order.AttackMove or Order.Patrol or Order.Escort or Order.Focus) ||
+            !ResolveDestination(nation, order, objective, ref destination) || !Terrain.Walkable(destination))
             return 0;
         int queued = 0;
         foreach (var id in ids.Distinct())
         {
             if (!State.Citizens.TryGetValue(id, out var unit) || unit.Unit is null || unit.Nation != nation ||
-                unit.Health <= 0 || unit.Orders.Count >= 8) continue;
+                unit.Health <= 0 || unit.Embarked != 0 || unit.Orders.Count >= 8 ||
+                order == Order.Focus && (unit.Unit == UnitKind.FlagBearer || unit.Stance == SoldierStance.Passive)) continue;
             if (!unit.Moving && unit.Order == Order.Hold && unit.Orders.Count == 0)
-                queued += Command(nation, [unit.Id], order, destination, formation);
+                queued += Command(nation, [unit.Id], order, destination, formation, objective: objective);
             else
             {
                 if (!State.Nations[nation].Computer)
@@ -254,7 +262,7 @@ public sealed partial class Simulation
                     unit.JoiningCompany = 0;
                     unit.DeploymentRally = null;
                 }
-                unit.Orders.Add(new PlannedOrder(order, destination, formation));
+                unit.Orders.Add(new PlannedOrder(order, destination, formation) { Objective = objective });
                 queued++;
             }
         }
@@ -263,12 +271,12 @@ public sealed partial class Simulation
 
     private void AdvanceMilitaryQueue(Citizen unit)
     {
-        if (unit.Moving || unit.Activity == Activity.Fighting || unit.Orders.Count == 0 ||
+        if (unit.Moving || unit.Activity == Activity.Fighting || unit.Orders.Count == 0 || unit.Order is Order.Escort or Order.Focus ||
             unit.Order != Order.Hold && unit.Position.DistanceTo(unit.OrderPoint) > .9f)
             return;
         var next = unit.Orders[0];
         unit.Orders.RemoveAt(0);
-        if (Command(unit.Nation, [unit.Id], next.Order, next.Destination, next.Formation, preserveQueue: true) == 0)
+        if (Command(unit.Nation, [unit.Id], next.Order, next.Destination, next.Formation, preserveQueue: true, objective: next.Objective) == 0)
             Tell(unit.Nation, $"{unit.PersonalName} could not reach a queued destination.");
     }
 

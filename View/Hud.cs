@@ -189,7 +189,7 @@ internal sealed class Hud
         }
         _company = Ui.Button(_dispatch, "Companies", game.ShowCompanies);
         var orders = Ui.Button(_dispatch, "Orders", game.ShowSelectedOrders);
-        orders.MouseEntered += () => orders.TooltipText = $"Orders [{game.OrdersShortcut}]";
+        orders.MouseEntered += () => orders.TooltipText = $"Orders [{game.OrdersShortcut}] · Ctrl + right-click to escort a worker or focus an enemy";
         _releaseWorkers = Ui.Button(_dispatch, "Release", game.ReleaseWorkers, "Return selected workers to civic assignments");
         if (game.Sim.HasLocalInventories)
             _freight = Ui.Button(_dispatch, "Freight", game.ShowFreight, "Assign selected workers to a depot-to-depot delivery route");

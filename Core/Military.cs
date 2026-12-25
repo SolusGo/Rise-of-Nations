@@ -121,13 +121,16 @@ public sealed partial class Simulation
         }
     }
 
-    public int Command(int nation, IEnumerable<int> ids, Order order, Point target, Formation formation, bool preserveQueue = false)
+    public int Command(int nation, IEnumerable<int> ids, Order order, Point target, Formation formation, bool preserveQueue = false,
+        FieldTarget? objective = null)
     {
+        if (!ResolveDestination(nation, order, objective, ref target)) return 0;
         if (order != Order.Hold && (!Terrain.Walkable(target) || HasDiplomacy && Demilitarised(nation, target)))
             return 0;
         var soldiers = ids.Distinct().Where(State.Citizens.ContainsKey).Select(id => State.Citizens[id])
             .Where(c => c.Nation == nation && c.Unit is not null && c.Health > 0 && c.Embarked == 0 &&
-                (order != Order.Explore || c.Unit == UnitKind.Scout))
+                (order != Order.Explore || c.Unit == UnitKind.Scout) &&
+                (order != Order.Focus || c.Unit != UnitKind.FlagBearer && c.Stance != SoldierStance.Passive))
             .OrderBy(c => c.Position.DistanceTo(target)).ToArray();
         if (soldiers.Length == 0)
             return 0;
@@ -136,7 +139,7 @@ public sealed partial class Simulation
         Point forward = target - center;
         forward = forward.Length > 0.3f ? forward * (1 / forward.Length) : new Point(0, 1);
         Point side = new(-forward.Y, forward.X);
-        var crossing = soldiers.Length >= 3 && order is Order.Move or Order.AttackMove or Order.Patrol
+        var crossing = soldiers.Length >= 3 && order is Order.Move or Order.AttackMove or Order.Patrol or Order.Focus or Order.Escort
             ? FormationPassages(nation, center, target) : null;
         int issued = 0;
         for (int i = 0; i < soldiers.Length; i++)
@@ -174,6 +177,7 @@ public sealed partial class Simulation
             }
             c.GuardDestination = 0;
             c.Order = order;
+            c.Objective = objective;
             c.OrderPoint = destination;
             c.PatrolReturn = order == Order.Patrol ? c.Position : null;
             c.CombatAim = null;
@@ -275,6 +279,22 @@ public sealed partial class Simulation
             AdvanceMilitaryQueue(c);
             c.Fatigue = Math.Clamp(c.Fatigue + (c.Moving || c.Activity == Activity.Fighting ? .45f : -1.7f), 0, 100);
             c.CombatAim = null;
+            Citizen? contact = null;
+            Building? marked = null;
+            bool escorting = c.Order == Order.Escort, focused = c.Order == Order.Focus;
+            if (escorting || focused)
+            {
+                if (!ResolveFieldTarget(c.Nation, c.Order, c.Objective, out contact, out marked) ||
+                    focused && (c.Stance == SoldierStance.Passive || kind == UnitKind.FlagBearer ||
+                        limited?.GetValueOrDefault(c.Nation)?.Contains(c.Objective!.Nation) == true &&
+                        (contact is { Unit: null } || marked is not null && marked.Kind is not
+                             (BuildingKind.Watchtower or BuildingKind.Barracks or BuildingKind.Gate))))
+                {
+                    EndFieldOrder(c);
+                    continue;
+                }
+                if (escorting) KeepEscortDistance(c, contact!);
+            }
             if (kind == UnitKind.FlagBearer)
             {
                 if (!c.Moving && c.Order != Order.Hold && c.Position.DistanceTo(c.OrderPoint) > .9f)
@@ -296,10 +316,12 @@ public sealed partial class Simulation
             var rule = Rules.Units[kind];
             float search = c.Order == Order.Hold || c.Stance == SoldierStance.Defend ? rule.Range : Math.Max(12, rule.Range);
             var restricted = limited?.GetValueOrDefault(c.Nation);
-            var foe = c.Stance == SoldierStance.Passive ? null : FindEnemy(c.Nation, c.Position, search, restricted: restricted);
+            var foe = focused ? contact : c.Stance == SoldierStance.Passive ? null :
+                FindEnemy(c.Nation, c.Position, search, militaryOnly: escorting, restricted: restricted);
             if (foe is not null && StructureScreens(c.Nation, c.Position, foe.Position))
                 foe = null;
-            var structure = foe is null && c.Stance != SoldierStance.Passive ? FindHostileSite(c.Nation, c.Position, search, restricted) : null;
+            var structure = focused ? marked : foe is null && !escorting && c.Stance != SoldierStance.Passive
+                ? FindHostileSite(c.Nation, c.Position, search, restricted) : null;
             Point? target = foe?.Position ?? structure?.Position;
             float targetRange = rule.Range + (structure is null ? 0 : Rules.Buildings[structure.Kind].Radius * 0.65f);
             if (target is Point point && c.Position.DistanceTo(point) <= targetRange && ShotClear(c.Position, point))
@@ -328,11 +350,14 @@ public sealed partial class Simulation
                 continue;
             }
 
-            if (target is Point pursue && c.Order is Order.AttackMove or Order.Patrol && c.Stance == SoldierStance.Advance)
+            if (target is Point pursue && (c.Order is Order.AttackMove or Order.Patrol or Order.Focus ||
+                escorting && contact!.Position.DistanceTo(pursue) <= 6 && c.Position.DistanceTo(contact.Position) <= 7) &&
+                (focused || c.Stance == SoldierStance.Advance))
             {
                 float separation = c.Position.DistanceTo(pursue);
                 var approach = separation > 0 ? Point.Lerp(pursue, c.Position,
                     Math.Clamp(targetRange * 0.72f / separation, 0, 1)) : pursue;
+                if (focused && c.Moving && c.Destination.DistanceTo(approach) <= 2) continue;
                 if (Travel(c, AccessiblePoint(c.Nation, approach, 2.2f, c.Position)))
                 {
                     c.Activity = Activity.Marching;

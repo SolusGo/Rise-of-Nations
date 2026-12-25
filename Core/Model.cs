@@ -12,7 +12,7 @@ public enum BuildingKind
     ResearchInstitute, FreightStation, TerracedReservoir, MeridianObservatory, HarbourBeacon, HallOfRecords, PowerStation
 }
 public enum UnitKind { Infantry, Archer, Scout, FlagBearer }
-public enum Order { Move, AttackMove, Hold, Explore, Patrol }
+public enum Order { Move, AttackMove, Hold, Explore, Patrol, Escort, Focus }
 public enum Formation { Line, Column, Wedge }
 public enum Activity { Idle, GoingToWork, Building, Working, Hauling, GoingHome, Resting, Training, Marching, Guarding, Fighting, Gathering, Migrating }
 
@@ -354,6 +354,7 @@ public sealed class Citizen
     public Resource CargoKind { get; set; }
     public int Storehouse { get; set; }
     public Order Order { get; set; } = Order.Hold;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FieldTarget? Objective { get; set; }
     public List<PlannedOrder> Orders { get; set; } = [];
     public Point OrderPoint { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Point? PatrolReturn { get; set; }

@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+`FieldTarget` carries an ID, owner and structure flag. `Command` and `QueueOrders` resolve it with current visibility and diplomacy. `ResolveCombat` checks each active objective again and drops a lost contact. Escorts stagger route updates, stay near their worker and ignore hostile buildings and noncombatants. Regular movement, retreat, demobilisation and successor transfers can clear an objective. Legacy saves omit the optional field.
+
 A patrolling vessel retains both endpoints in its validated path. At the end of each leg it reverses that list and resumes at the second point. This reuses the existing water check and avoids a route search and chronicle event at each turn. A missing patrol flag in older saves means normal sailing.
 
 `EscortDuty` persists the protected vessel ID and commercial assignment on the guard. `FollowVessel` uses the normal vessel movement budget and water navigation. Long detours are staggered. `ScreenedTarget` checks both water segments, owner, crew, firing range and proximity before transferring a hit. An active guard cannot launch an AI blockade. A missing ship or a new owner releases its guard. AI dispatch chooses available local vessels without buying another hull.

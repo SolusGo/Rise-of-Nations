@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.53 · Escort workers and concentrate fire
+
+- Select soldiers and choose **Orders → Escort or focus**. Click one of your workers to follow them or a visible enemy unit or building to concentrate fire.
+- Ctrl + right-click issues the same order. Hold Shift to queue it. Check the current and queued targets under **Orders**.
+- Lose sight of the target and the troops stop tracking it. Peace, capture and changes of allegiance also invalidate hostile targets.
+
 ## 0.11.52 · Coastal patrols
 
 - Patrol a water route with a coastal scout, escort or warship. Choose **End patrol** to hold position, or assign a new voyage.

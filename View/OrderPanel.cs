@@ -5,6 +5,24 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private bool _choosingFieldTarget;
+
+    private void AssignFieldTarget(Vector2 screen, bool queue)
+    {
+        if (Spectating || Soldiers.Count == 0) return;
+        if (PickCitizen(screen) is Citizen contact)
+        {
+            OrderAt(contact.Position, contact.Nation == 0 ? Order.Escort : Order.Focus, queue,
+                objective: new FieldTarget(contact.Id, contact.Nation));
+        }
+        else if (PickBuilding(screen) is Building site && Sim.CanSeeBuilding(0, site))
+            OrderAt(site.Position, Order.Focus, queue, objective: new FieldTarget(site.Id, site.Nation, true));
+        else _hud?.Log("Choose your worker or a visible enemy unit or building.");
+    }
+
+    private static string FieldLabel(FieldTarget? target) => target is null ? "" :
+        target.Structure ? $" · Building #{target.Id}" : $" · Person #{target.Id}";
+
     internal void ShowSelectedOrders()
     {
         if (Spectating) return;
@@ -23,12 +41,25 @@ public sealed partial class Game
                 _hud?.Refresh();
             });
         }
+        if (Soldiers.Count > 0)
+        {
+            var command = Ui.Row(body, 8);
+            MenuButton(command, "Escort or focus", () =>
+            {
+                CloseOverlay();
+                AttackArmed = PatrolArmed = false;
+                Placement = null;
+                _choosingFieldTarget = true;
+                _hud?.Log("Click your worker to escort, or a visible enemy to focus fire. Shift queues the order. Esc cancels.");
+            }, true);
+            Ui.Text(command, "Ctrl + right-click a worker or enemy  ·  Shift to queue", 14, Ui.Muted);
+        }
         var rows = AdministrationRows(body);
         foreach (int id in Workers.Concat(Soldiers).Order())
         {
             if (!Sim.State.Citizens.TryGetValue(id, out var person)) continue;
             var row = Ui.Row(rows, 6);
-            string action = person.Unit is null ? person.WorkOrder.ToString() : person.Order.ToString();
+            string action = person.Unit is null ? person.WorkOrder.ToString() : person.Order + FieldLabel(person.Objective);
             var label = Ui.Text(row, $"{person.PersonalName} · {action}", 15);
             label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             MenuButton(row, "Locate", () => { CloseOverlay(); Camera.Focus(person.Position); });
@@ -47,7 +78,7 @@ public sealed partial class Game
                     task.Resource is GatherSource source ? $"Gather {source.Resource}" : "Move";
                 Ui.Text(rows, $"→ {name} at {MapPoint(task.Destination)}", 14, Ui.Gold);
             }
-            foreach (var order in person.Orders) Ui.Text(rows, $"→ {order.Order} at {MapPoint(order.Destination)}", 14, Ui.Gold);
+            foreach (var order in person.Orders) Ui.Text(rows, $"→ {order.Order}{FieldLabel(order.Objective)} at {MapPoint(order.Destination)}", 14, Ui.Gold);
         }
         MenuButton(body, "Return to campaign", CloseOverlay);
     }

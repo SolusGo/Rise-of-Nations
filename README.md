@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Select soldiers, open **Orders**, choose **Escort or focus**, then click a friendly worker or a visible hostile unit or building. Ctrl + right-click is the shortcut. Shift queues either order. Escorts stay near the worker and respond to nearby military threats according to stance. A flag bearer can follow workers. Only armed troops with an active stance can focus fire. A continuing escort holds its place in the queue until it ends. **Hold** cancels the order and queue.
+
 Choose **Patrol** in **Fleet**, then right-click open water at least four metres away. The ship travels from its position at confirmation to that point and back until reassigned. Escape cancels point selection. **End patrol** stops at the current position.
 
 In **Fleet**, select a cargo ship or troop transport under the guard’s name and press **Escort**. **Stand down** stops the guard. A valid **Sail** order takes it off escort duty. Guards need crews and a reachable route. A guard following a ship beyond a headland may fall behind. A guard under blockade orders is unavailable.
