@@ -239,6 +239,7 @@ public sealed partial class Game
         if (company.SupplyDepot != 0)
             Ui.Text(body, $"Depot #{company.SupplyDepot} · estimated round trip {company.ExpectedRoundTrip:0.#} s · {company.FailedDeliveries} failed runs", 14, Ui.Muted);
         Ui.Text(body, $"Carriers {supply.Assigned} assigned · {company.EstimatedCarriers} estimated · {supply.AtRisk} soldiers below one day", 14);
+        Ui.Text(body, $"Estimated from meal demand, walking time and load size · recent deliveries {company.DeliveredPerDay:0.#} food/day", 13, Ui.Muted);
         if (company.SupplyBlocker is string issue) Ui.Text(body, issue, 14, Ui.Gold);
         if (company.LastRationDelivery > 0)
             Ui.Text(body, $"Last delivery {(Sim.Tick - company.LastRationDelivery) / (float)Sim.Rules.TickRate:0} simulation seconds ago", 14, Ui.Muted);

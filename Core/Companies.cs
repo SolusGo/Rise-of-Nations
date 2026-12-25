@@ -39,6 +39,10 @@ public sealed class Company
     public int FailedDeliveries { get; set; }
     public int BackupFoodDepot { get; set; }
     public float ExpectedRoundTrip { get; set; }
+    public long SurplusCarrierSince { get; set; }
+    public long SupplyReviewTick { get; set; }
+    public float DeliveredSinceReview { get; set; }
+    public float DeliveredPerDay { get; set; }
     public bool ReturnWhenCritical { get; set; }
     public int MinimumHealth { get; set; } = 30;
     public int MinimumMorale { get; set; } = 25;

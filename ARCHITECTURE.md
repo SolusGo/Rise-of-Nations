@@ -8,6 +8,8 @@ The main thread owns the simulation and scene. CampaignSnapshot builds typed cop
 
 Movement uses descending wait buckets with ascending citizen IDs. The per-pass worker and building groups are rebuilt from authoritative collections. Rendering filters citizens by visibility and camera before generating poses. Zoom affects presentation only. The fixed-step clock slows under overload and retains already scheduled ticks. Read [the benchmark notes](PERFORMANCE.md) for workloads, measurement boundaries and remaining work.
 
+BuildingParts merges opaque fixed geometry into shared vertex-coloured meshes scoped to one world and keyed by building type, level, national colour, architectural theme and crop layer. Cloth, movable parts and construction stages retain independent transforms. Territory.SignedMargins keeps the highest and second-highest influence values per sample to match the individual Signed queries in one pass. Landscape skips coloured polygon interiors with the political overlay closed. Changing viewpoint invalidates the sampled visibility.
+
 ## Simulation
 
 The Godot-independent **Core/** sources own campaign state and rules. Each call to **Simulation.Advance()** advances one fixed tick. The Godot controller accumulates elapsed time and submits ticks at the selected speed. Rendering, menus, and input live outside the simulation.

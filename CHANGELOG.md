@@ -2,6 +2,8 @@
 
 ## 0.11.9 · Administration and command
 
+- Reduced mature-world building draw calls and border sampling. The housing panel links to unfinished sites and their materials. Automatic carriers now account for recent delivery rates and competing depots and wait before releasing surplus capacity.
+- Zones follow changes to nearby town boundaries. Detached and captured zones keep their records and explain why new construction is blocked.
 - Fixed housing drags that ended before mouse release. Add, edit and pause individual zones, set town targets or request one paid house. Manual site staffing has its own switch.
 - Manage named companies, templates and replacement budgets. Recruits travel to their unit. With local inventories, soldiers take real food and can receive deliveries from automatic carriers.
 - Added a searchable national overview, workforce controls, low-ration warnings, worker queues and route inspection. New panel shortcuts default to F2–F4.

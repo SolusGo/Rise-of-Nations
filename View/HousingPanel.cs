@@ -73,7 +73,8 @@ public sealed partial class Game
         Ui.Text(contents, $"{demand.Beds} beds · {demand.Residents} residents · {demand.QueuedBeds} beds queued", 15);
         Ui.Text(contents, $"{demand.ProjectedSpare} projected spare beds · target {demand.Target} · {demand.Builders} idle builders",
             14, demand.ProjectedSpare < demand.Target ? Ui.Gold : Ui.Muted);
-        string state = owner.Administration.Paused ? "Automation is paused in Overview."
+        string state = selected is not null && Sim.HousingAccessProblem(nation, selected) is string restriction ? restriction
+            : owner.Administration.Paused ? "Automation is paused in Overview."
             : !owner.ConstructionAutomation ? "Automatic housing is off."
             : selected?.Paused == true ? "This zone is paused."
             : demand.ProjectedSpare >= demand.Target ? "Projected beds meet the target."
@@ -81,6 +82,23 @@ public sealed partial class Game
             : selected?.LastBlocker ?? "Housing is eligible to plan when land and materials are available.";
         var status = Ui.Text(contents, state, 14, Ui.Muted);
         status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        if (!Spectating)
+        {
+            var links = Ui.Row(contents, 6);
+            MenuButton(links, "Review crews", ShowAutomation);
+            if (Sim.HasLocalInventories) MenuButton(links, "Materials and freight", ShowFreight);
+            foreach (var site in Sim.State.Buildings.Values.Where(site => site.Nation == nation && site.Kind == BuildingKind.House &&
+                         !site.Complete && site.Health > 0 && (selected is null || site.HousingDistrict == selected.Id ||
+                         site.HousingDistrict == 0 && selected.Bounds.Contains(site.Position))))
+            {
+                var project = Ui.Row(contents, 5);
+                var description = Ui.Text(project, $"House #{site.Id} · {site.Progress:P0} · {ProjectProgress(site)}", 13, Ui.Muted);
+                description.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                description.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                MenuButton(project, "Locate", () => Locate(site));
+                MenuButton(project, "Crew", () => ShowStaffing(site));
+            }
+        }
         if (selected is not null)
         {
             var actions = Ui.Row(contents, 6);

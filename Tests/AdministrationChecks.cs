@@ -19,6 +19,14 @@ internal static class AdministrationChecks
             var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = local });
             var nation = world.State.Nations[0];
             Point seat = nation.Capital;
+            var margins = new float[world.State.Nations.Count];
+            for (int i = 0; i < 512; i++)
+            {
+                var point = seat + Point.Polar(i * 2.39f, i * .4f);
+                world.Borders.SignedMargins(point, margins);
+                for (int n = 0; n < margins.Length; n++)
+                    Check(margins[n] == world.Borders.Signed(n, point), "Map border differs from reference query");
+            }
             var edgeCase = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = local });
             float edge = rules.Buildings[BuildingKind.House].Radius + .5f;
             bool found = false;
@@ -240,6 +248,23 @@ internal static class AdministrationChecks
             Check(sim.DesignateHousing(0, center + new Point(-10, -18), center + new Point(10, -8)), "Town zone");
         var zones = sim.State.Nations[0].HousingDistricts.Values.ToArray();
         Check(zones[0].Settlement != zones[1].Settlement, "Distinct catchments");
+        var boundary = Simulation.Load(rules, sim.Save());
+        var original = boundary.State.Nations[0];
+        var displaced = original.HousingDistricts[zones[1].Id];
+        displaced.Settlement = zones[0].Settlement;
+        boundary.RefreshHousingCatchments(original);
+        Check(displaced.Settlement == far.Id, "New catchment must inherit its own local demand");
+        Check(boundary.BuildDistrictHouse(0, displaced.Id, out var error), error);
+        int paid = boundary.State.Buildings.Values.Last().Id;
+        boundary.State.Settlements[far.Id].Nation = 1;
+        boundary.RefreshHousingCatchments(original);
+        Check(!boundary.BuildDistrictHouse(0, displaced.Id, out _) && boundary.State.Buildings.ContainsKey(paid) &&
+            !boundary.State.Nations[1].HousingDistricts.ContainsKey(displaced.Id), "Lost town retains the paid site and blocks further building");
+        var detached = Simulation.Load(rules, sim.Save());
+        var outskirts = detached.State.Nations[0].HousingDistricts[zones[0].Id];
+        outskirts.Bounds = new HousingZone(new Point(-180, -180), new Point(-166, -166));
+        detached.RefreshHousingCatchments(detached.State.Nations[0]);
+        Check(outskirts.Settlement == 0 && !detached.BuildDistrictHouse(0, outskirts.Id, out _), "Detached district waits for access");
         zones[0].Paused = true;
         sim.SetConstructionAutomation(0, true);
         RunTicks(sim, 40);

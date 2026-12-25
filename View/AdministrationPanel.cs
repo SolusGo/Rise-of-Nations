@@ -8,6 +8,29 @@ public sealed partial class Game
 {
     private readonly HashSet<string> _readAlerts = new(StringComparer.Ordinal);
     private int _alertDay = -1;
+
+    private string ProjectProgress(Building site)
+    {
+        int crew = Sim.State.Citizens.Values.Count(person => person.Nation == site.Nation && person.Health > 0 &&
+            person.Workplace == site.Id && (!site.Complete || person.WorkOrder == WorkerOrder.Build));
+        var details = new List<string>();
+        if (crew > 0) details.Add($"{crew} builders");
+        else if (site.BlockAutomaticCrew) details.Add("Manual crew only");
+        else if (!site.Complete && !Sim.CanAutoStaff(site)) details.Add("Assign a crew");
+        else details.Add("Waiting for builders");
+        if (Sim.HasLocalInventories && !site.Complete && site.Progress == 0)
+            foreach (var (resource, amount) in Sim.Rules.Buildings[site.Kind].Cost)
+            {
+                if (resource == Resource.Gold) continue;
+                float required = amount - Sim.ConstructionMaterials(site, resource);
+                if (required <= .001f) continue;
+                float incoming = Sim.State.Citizens.Values.Where(person => person.Health > 0 &&
+                    person.Supply is { } trip && trip.Site == site.Id && trip.Material == resource)
+                    .Sum(person => person.Supply!.Collected ? person.Cargo : person.Supply.Quantity);
+                details.Add($"{required:0.#} {resource} needed ({incoming:0.#} assigned)");
+            }
+        return string.Join(" · ", details);
+    }
     private VBoxContainer AdministrationRows(Control body)
     {
         var scroll = new ScrollContainer
@@ -78,8 +101,9 @@ public sealed partial class Game
         }
         foreach (var site in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && b.Health > 0))
         {
-            if (Simulation.NeedsConstruction(site) && Sim.Workers(site.Id) == 0)
-                entries.Add(($"{Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · waiting for a crew", 1, "Locate", () => Locate(site)));
+            if (Simulation.NeedsConstruction(site))
+                entries.Add(($"{Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · {ProjectProgress(site)}",
+                    Sim.Workers(site.Id) == 0 ? 1 : 0, "Staffing", () => ShowStaffing(site)));
             if (!Sim.HasLocalInventories || Sim.DepotCapacity(site, Resource.Food) <= 0) continue;
             entries.Add(($"{Sim.SettlementOf(site)?.Name} · {Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · " +
                 $"{Sim.LocalStock(site, Resource.Food):0.#} food stored locally", 0, "Locate", () => Locate(site)));
@@ -212,8 +236,12 @@ public sealed partial class Game
         {
             var row = Ui.Row(rows, 6);
             string name = $"{Sim.SettlementOf(site)?.Name} · {Sim.Rules.Buildings[site.Kind].Name} #{site.Id}";
-            string work = Simulation.NeedsConstruction(site) ? $" · {site.Improvement?.Progress ?? site.Progress:P0} built" : "";
-            Ui.Text(row, $"{name}{work} · {Sim.Workers(site.Id)}/{Sim.StaffingLimit(site)} staff", 14).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            string work = Simulation.NeedsConstruction(site)
+                ? $"{site.Improvement?.Progress ?? site.Progress:P0} · {ProjectProgress(site)}"
+                : $"{Sim.Workers(site.Id)}/{Sim.StaffingLimit(site)} staff · {Math.Max(0, site.MinimumWorkers - Sim.Workers(site.Id))} below minimum";
+            var line = Ui.Text(row, $"{name} · {work}", 14);
+            line.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             MenuButton(row, "Staffing", () => ShowStaffing(site));
             MenuButton(row, "Locate", () => Locate(site));
             filters.Add((row, name));

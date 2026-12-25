@@ -127,7 +127,7 @@ public sealed partial class Simulation
 
     private IEnumerable<Citizen> AvailableHousingBuilders(int nation, int town) =>
         IdleWorkers(nation).Where(person => person.WorkOrder == WorkerOrder.Automatic &&
-            person.Freight is null && person.Resupply is null &&
+            person.Freight is null && person.Resupply is null && person.PendingTasks is not { Count: > 0 } &&
             (town == 0 || HousingTown(nation, person.Position)?.Id == town));
 
     public HousingDemand HousingNeeds(int nation, int settlement)
@@ -140,12 +140,41 @@ public sealed partial class Simulation
             (settlement == 0 || (c.Home != 0 && State.Buildings.TryGetValue(c.Home, out var home) && home.Settlement != 0
                 ? home.Settlement : HousingTown(nation, c.Position)?.Id) == settlement));
         return new HousingDemand(buildings.Where(b => b.Complete).Sum(Capacity), residents,
-            buildings.Where(b => !b.Complete && b.Kind == BuildingKind.House && (Workers(b.Id) > 0 || CanAutoStaff(b) && b.AutoStaffConstruction))
+            buildings.Where(b => !b.Complete && b.Kind == BuildingKind.House && (Workers(b.Id) > 0 || CanAutoStaff(b) && StaffingLimit(b) > 0))
                 .Sum(Capacity), AvailableHousingBuilders(nation, settlement).Count(), town?.SpareBedTarget ?? 2);
+    }
+
+    public string? HousingAccessProblem(int nation, HousingDistrict district)
+    {
+        if (district.Settlement == 0) return "Outside a town. Redraw near a settlement or wait for a new town.";
+        if (!State.Settlements.TryGetValue(district.Settlement, out var town) || town.Nation != nation)
+            return "Town no longer controlled. Redraw in a town you control.";
+        if (town.AbandonedDay is not null) return "Town abandoned. Redraw in an inhabited town.";
+        if (Occupant(town) is not null) return "Town occupied. Construction will wait for liberation.";
+        if (!town.CapitalAccess) return "Restore the town's connection to the capital.";
+        return null;
+    }
+
+    internal void RefreshHousingCatchments(Nation nation)
+    {
+        foreach (var district in nation.HousingDistricts.Values)
+        {
+            // Never transfer a player's zoning instructions to a successor state.
+            if (district.Settlement != 0 &&
+                (!State.Settlements.TryGetValue(district.Settlement, out var town) || town.Nation != nation.Id ||
+                    Occupant(town) is not null || !town.CapitalAccess)) continue;
+            int next = HousingTown(nation.Id, district.Bounds.Center)?.Id ?? 0;
+            if (district.Settlement == next) continue;
+            district.Settlement = next;
+            district.SearchCursor = 0;
+            district.SearchedZone = false;
+            district.LastBlocker = null;
+        }
     }
 
     private void PlanDistrictHousing(Nation nation)
     {
+        RefreshHousingCatchments(nation);
         var districts = nation.HousingDistricts.Values.ToLookup(district => district.Settlement);
         var towns = State.Settlements.Values.Where(t => t.Nation == nation.Id && t.AbandonedDay is null).ToArray();
         // Limit planning to four towns and 4 × 48 candidate plots per town per planning turn.
@@ -193,10 +222,9 @@ public sealed partial class Simulation
 
     private bool TryDistrictHouse(int nation, HousingDistrict district, bool manual, out string reason)
     {
-        if (district.Settlement != 0 && (!State.Settlements.TryGetValue(district.Settlement, out var town) ||
-            town.Nation != nation || town.AbandonedDay is not null || Occupant(town) is not null || !town.CapitalAccess))
+        if (HousingAccessProblem(nation, district) is string problem)
         {
-            reason = "Town unavailable. Redraw the zone in a town you control.";
+            reason = problem;
             return false;
         }
         var rule = Rules.Buildings[BuildingKind.House];

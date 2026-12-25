@@ -10,6 +10,9 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     private readonly MeshInstance3D _political = new() { MaterialOverride = Art.VertexPaint(true, true), Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private int _revision = -1;
     private int _knownBorders = -1;
+    private int _borderViewer = int.MinValue;
+    private bool _hasPoliticalFill;
+    private readonly List<float[,]> _margins = [];
     private readonly List<GroundCover> _groundCover = [];
     private int _coverPercent = -1;
 
@@ -347,25 +350,33 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     public void ShowBorders(bool political)
     {
         _political.Visible = political;
-        if (_revision == game.Borders.Revision && _knownBorders == game.SightRevision)
+        if (_revision == game.Borders.Revision && _knownBorders == game.SightRevision &&
+            _borderViewer == game.ObservationNation && (!political || _hasPoliticalFill))
             return;
+        _borderViewer = game.ObservationNation;
+        _hasPoliticalFill = political;
         _revision = game.Borders.Revision;
         _knownBorders = game.SightRevision;
         const int cells = 152;
-        var fill = new SurfaceTool();
-        var outline = new SurfaceTool();
-        fill.Begin(Mesh.PrimitiveType.Triangles);
+        using var fill = political ? new SurfaceTool() : null;
+        using var outline = new SurfaceTool();
+        fill?.Begin(Mesh.PrimitiveType.Triangles);
         outline.Begin(Mesh.PrimitiveType.Triangles);
         float step = Terrain.Half * 2 / cells;
-        for (int nation = 0; nation < game.State.Nations.Count; nation++)
+        int count = game.State.Nations.Count;
+        while (_margins.Count < count) _margins.Add(new float[cells + 1, cells + 1]);
+        Span<float> scores = stackalloc float[count];
+        for (int y = 0; y <= cells; y++)
+        for (int x = 0; x <= cells; x++)
         {
-            var field = new float[cells + 1, cells + 1];
-            for (int y = 0; y <= cells; y++)
-            for (int x = 0; x <= cells; x++)
-            {
-                var point = new Point(x * step - Terrain.Half, y * step - Terrain.Half);
-                field[x, y] = game.VisibilityAt(game.ObservationNation, point) == Sight.Visible ? game.Borders.Signed(nation, point) : -1;
-            }
+            var point = new Point(x * step - Terrain.Half, y * step - Terrain.Half);
+            if (game.VisibilityAt(_borderViewer, point) == Sight.Visible) game.Borders.SignedMargins(point, scores);
+            else scores.Fill(-1);
+            for (int i = 0; i < count; i++) _margins[i][x, y] = scores[i];
+        }
+        for (int nation = 0; nation < count; nation++)
+        {
+            var field = _margins[nation];
             Color edge = visuals.Color(nation).Lightened(0.15f);
             Color wash = new(edge, 0.25f);
             for (int y = 0; y < cells; y++)
@@ -379,14 +390,15 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
                 Clip(fill, outline, new(a, field[x, y]), new(c, field[x + 1, y + 1]), new(d, field[x, y + 1]), wash, edge);
             }
         }
-        _political.Mesh = fill.Commit();
+        if (fill is not null) _political.Mesh = fill.Commit();
         _outlines.Mesh = outline.Commit();
     }
 
     private readonly record struct EdgePoint(Point Point, float Score);
 
-    private void Clip(SurfaceTool fill, SurfaceTool outline, EdgePoint a, EdgePoint b, EdgePoint c, Color wash, Color edge)
+    private void Clip(SurfaceTool? fill, SurfaceTool outline, EdgePoint a, EdgePoint b, EdgePoint c, Color wash, Color edge)
     {
+        if (fill is null && a.Score >= 0 && b.Score >= 0 && c.Score >= 0) return;
         ReadOnlySpan<EdgePoint> triangle = [a, b, c];
         Span<Point> polygon = stackalloc Point[4];
         Span<Point> cut = stackalloc Point[2];
@@ -404,7 +416,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
             if (current.Score >= 0)
                 polygon[n++] = current.Point;
         }
-        for (int i = 1; i + 1 < n; i++)
+        for (int i = 1; fill is not null && i + 1 < n; i++)
             Art.Triangle(fill, Ground(polygon[0], 0.47f), Ground(polygon[i], 0.47f), Ground(polygon[i + 1], 0.47f), wash);
         if (k == 2)
             Ribbon(outline, cut[0], cut[1], 0.44f, 0.6f, edge);

@@ -72,6 +72,27 @@ public sealed class Territory(Simulation simulation)
         return score <= 0 ? score : Math.Min(score, simulation.Terrain.Height(p) * 0.22f);
     }
 
+    // The map requests every nation's margin at one point. Sample each influence
+    // field once and keep both leaders, including equal scores at a shared border.
+    public void SignedMargins(Point p, Span<float> margins)
+    {
+        margins.Fill(-Threshold);
+        int leader = -1;
+        float best = Threshold, second = Threshold;
+        for (int i = 0; i < _scores.Count; i++)
+        {
+            float value = Sample(i, p);
+            margins[i] = value;
+            if (value > best) (leader, best, second) = (i, value, best);
+            else if (value > second) second = value;
+        }
+        for (int i = 0; i < _scores.Count; i++)
+        {
+            float score = margins[i] - (i == leader ? second : best);
+            margins[i] = score <= 0 ? score : Math.Min(score, simulation.Terrain.Height(p) * .22f);
+        }
+    }
+
     private float Sample(int nation, Point p)
     {
         float x = Math.Clamp((p.X + Half) / Spacing, 0, Resolution - 1.001f);

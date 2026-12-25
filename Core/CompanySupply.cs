@@ -20,6 +20,7 @@ public sealed partial class Simulation
             if (!State.Citizens.TryGetValue(id, out var worker) || !CanOrder(worker, nation) || worker.Cargo > .001f ||
                 TravelRoute(worker.Position, Entrance(store, id), nation).Count == 0) continue;
             Release(worker);
+            worker.PendingTasks = null;
             worker.WorkOrder = WorkerOrder.Resupply;
             worker.Resupply = new CompanySupply(depotId, companyId, automatic);
             assigned++;
@@ -109,7 +110,11 @@ public sealed partial class Simulation
             float moved = Math.Min(worker.Cargo, RationCapacity - soldier.Rations);
             soldier.Rations += moved;
             worker.Cargo -= moved;
-            if (moved > 0) company.LastRationDelivery = Tick;
+            if (moved > 0)
+            {
+                company.LastRationDelivery = Tick;
+                company.DeliveredSinceReview += moved;
+            }
         }
         if (worker.Cargo <= .01f)
         {
@@ -168,27 +173,44 @@ public sealed partial class Simulation
                 .ThenByDescending(depot => depot.Id == company.BackupFoodDepot)
                 .ThenBy(depot => depot.Position.DistanceTo(front.Position)).Take(6);
             Building? best = null;
-            float travel = float.PositiveInfinity;
+            float travel = float.PositiveInfinity, bestScore = float.PositiveInfinity;
+            float payload = 10 + ShippingBonus(company.Nation);
             foreach (var depot in depots)
             {
                 Point door = BuildingEntrance(depot);
                 var route = TravelRoute(door, front.Position, company.Nation);
                 if (route.Count == 0) continue;
                 float cost = TravelCost(door, route);
-                if (cost >= travel && depot.Id != company.PreferredFoodDepot) continue;
+                int competing = State.Companies.Values.Count(other => other.Id != company.Id && other.Nation == company.Nation &&
+                    other.AutoResupply && !other.Archived && other.SupplyDepot == depot.Id && other.Members.Length > 0);
+                float availableLoads = RationStock(depot, company.CivilianFoodReserve) / payload;
+                float score = cost * (1 + (competing + 1) / (1 + availableLoads));
+                if (score >= bestScore) continue;
+                bestScore = score;
                 (best, travel) = (depot, cost);
                 if (depot.Id == company.PreferredFoodDepot || depot.Id == company.BackupFoodDepot) break;
             }
             company.SupplyDepot = best?.Id ?? 0;
             company.ExpectedRoundTrip = best is null ? 0 : travel * 2 / Rules.WalkingSpeed + 2;
             float dailyMeal = Rules.Meal * (PolicyActive(company.Nation, CivicPolicy.Rationing) ? .86f : 1);
-            int estimated = best is null ? 0 : Math.Max(1, (int)MathF.Ceiling(soldiers.Length * dailyMeal *
-                company.ExpectedRoundTrip / Rules.SecondsPerDay / (10 + ShippingBonus(company.Nation))));
+            float dailyDemand = soldiers.Length * dailyMeal;
+            float days = (Tick - company.SupplyReviewTick) / (Rules.TickRate * (float)Rules.SecondsPerDay);
+            if (company.SupplyReviewTick > 0 && days > 0)
+                company.DeliveredPerDay = .6f * company.DeliveredPerDay + .4f * company.DeliveredSinceReview / days;
+            company.SupplyReviewTick = Tick;
+            company.DeliveredSinceReview = 0;
+            int estimated = best is null ? 0 : Math.Max(1,
+                (int)MathF.Ceiling(dailyDemand * company.ExpectedRoundTrip / Rules.SecondsPerDay / payload));
+            if (best is not null && risk > 0 && company.DeliveredPerDay < dailyDemand && carriers.Length >= estimated &&
+                !carriers.Any(c => c.Cargo > 0)) estimated++;
             company.EstimatedCarriers = Math.Max(estimated, company.EstimatedCarriers - 1);
             company.SupplyBlocker = best is null ? "No reachable depot with food above the civilian reserve." : null;
             int target = best is null ? 0 : Math.Min(company.CarrierLimit, company.EstimatedCarriers);
+            if (carriers.Length <= target) company.SurplusCarrierSince = 0;
+            else if (company.SurplusCarrierSince == 0) company.SurplusCarrierSince = Tick;
+            bool sustained = company.SurplusCarrierSince > 0 && Tick - company.SurplusCarrierSince >= 16 * Rules.TickRate;
             var releasable = carriers.LastOrDefault(worker => worker.Resupply is { Automatic: true } && worker.Cargo <= 0 &&
-                (carriers.Length > target || worker.Resupply.Depot != company.SupplyDepot));
+                (sustained || best is not null && worker.Resupply.Depot != company.SupplyDepot));
             if (releasable is not null)
                 UnassignFreight(releasable, "Company supply requirements changed");
             else if (best is not null && carriers.Length < target)
@@ -201,8 +223,8 @@ public sealed partial class Simulation
                     company.SupplyBlocker = "No free carriers above the labour reserve.";
                     continue;
                 }
-                foreach (var worker in available)
-                    if (AssignCompanySupply(company.Nation, [worker.Id], best.Id, company.Id, automatic: true) != 0) break;
+                if (!available.Any(worker => AssignCompanySupply(company.Nation, [worker.Id], best.Id, company.Id, automatic: true) != 0))
+                    company.SupplyBlocker = "Available carriers cannot reach the selected depot.";
             }
         }
     }
@@ -210,6 +232,8 @@ public sealed partial class Simulation
     public void SetAutomaticSupply(Company company, bool enabled)
     {
         company.AutoResupply = enabled;
+        company.SupplyReviewTick = company.SurplusCarrierSince = 0;
+        company.DeliveredSinceReview = company.DeliveredPerDay = 0;
         if (!enabled)
             foreach (var worker in State.Citizens.Values.Where(worker => worker.Resupply is { Automatic: true } run && run.Company == company.Id))
                 UnassignFreight(worker, "Automatic company supply paused");

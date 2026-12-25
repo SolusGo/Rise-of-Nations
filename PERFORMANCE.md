@@ -40,11 +40,35 @@ The mature checkpoint used one warm-up day and five measured days to day 1,152. 
 
 Mature p95 spread was 19.11–21.28 ms before and 17.31–19.02 ms after. Headless speed ranged from 9.37–10.04× before and 9.70–10.03× after. Median worst day boundary was 109.6 → 100.0 ms. Median synchronous checkpoint time was 311 → 336 ms. Allocations rose and the smallest workload regressed. In one mature candidate run movement took 3.23 of 6.66 simulation seconds and civilian work took 2.15 seconds. The 12-stale-replans budget did not remove the crowd backlog. These measurements do not establish sustainable capacity above 5,000 citizens.
 
+## Mature camera path
+
+The extended camera sequence used a copy of day 1,146, 1280 × 720, 4× requested, three warm-up seconds, 20 measured seconds, a zoomed city, battle location or capital fallback, shore, pan, distant zoom, housing panel and daily autosaves. This path was unavailable in 0.11.8. The first two rows are exploratory single runs on successive candidates. The last row uses three runs. It is a heavier workload than the stationary opening.
+
+| Candidate | FPS | p95 frame ms | Speed | Peak draw calls |
+| --- | ---: | ---: | ---: | ---: |
+| Before combining static parts | 21.58 | 110.30 | 3.19× | 83,569 |
+| Shared building meshes | 28.82 | 74.69 | 3.33× | 12,553 |
+| Shared meshes and border sampling | 27.59 | 84.72 | 3.39× | 12,663 |
+
+After sharing meshes the isolated render-only sequence ran at 57.70 FPS. The simulation-only window ran at 63.04 FPS and achieved 3.99×. After the border change, map CPU time dropped from 1,747 ms total to a median 318 ms. Combined performance ranged from 23.80 to 29.23 FPS and 3.39× to 3.56×. The median last autosave took 21.11 ms to capture and 2,284 ms to encode and write. Working set ranged from 1,587 to 1,664 MiB. These results fall short of both the mature 4× goal and the 60 FPS target. The next profiling pass should isolate daily serialization pressure and the cost of drawing the distant capital. The UI can still pause while draining an outstanding write.
+
 ## Later verification
 
 The second Core series ran on the same machine with substantially more timing variation. Mature medians across three runs were 17.79 ms per tick and 72.21 ms p95 without a cache. With the optional `--route-cache` probe they were 14.38 ms and 68.78 ms. Cached run p95 ranged from 18.58 to 92.50 ms. All three cache runs reused 3,220 of 10,992 requests. A complete migrated save comparison matched at day 1,152. This probe is disabled during ordinary gameplay. The experiment keys exact endpoints and nation, clears on travel revision changes, bypasses ramparts and floods, and retains at most 2,048 paths of at most 64 waypoints. Run the mature command again with the flag and fresh output paths to assess it.
 
 All five candidate checkpoints in the later series matched the corresponding migrated reference, including 31,721,593 characters for the mature campaign. The second 5,000-person synthetic run reached 5,088 citizens and measured 6.63 ms median and 10.89 ms p95. The divergent timing trends warrant fresh interleaved comparisons on an idle desktop.
+
+## Larger opening stress probes
+
+The final Core suite used one warm-up day and one measured day per population, with 112 timed ticks. Each run used all citizens and the normal 8 Hz simulation. There were four births per run. These short synthetic openings had no stale replan backlog. They cannot predict steady-state war, mature trade or rendered capacity.
+
+| Initial citizens | Tick median / p95 / p99 ms | Achieved headless speed | End working set MiB |
+| ---: | --- | ---: | ---: |
+| 10,000 | 22.65 / 37.71 / 52.85 | 5.10× | 77.7 |
+| 25,000 | 62.76 / 105.11 / 176.44 | 1.77× | 91.0 |
+| 50,000 | 160.59 / 205.91 / 276.56 | 0.73× | 114.9 |
+
+The highest tested opening ended at 50,004 people. Only the two smaller probes sustained real time in Core. Reproduce with the synthetic command below using each population in turn, `--warmup-days 1 --days 1`, no checkpoint option and distinct outputs. Stop increasing population if the previous run falls below 1×, exceeds 250 ms p95 or exceeds 750 MiB working set.
 
 ## Reproduction
 

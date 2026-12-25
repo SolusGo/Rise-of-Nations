@@ -279,7 +279,7 @@ public sealed partial class Simulation
             }
 
             var urgent = jobs.FirstOrDefault(b => !b.Complete && (b.Priority > 0 || b.Kind == BuildingKind.House));
-            if (urgent is null)
+            if (urgent is null || !nation.Computer)
                 continue;
             var helper = citizens.Where(c => c.Cargo == 0 && (nation.Computer || c.WorkOrder == WorkerOrder.Automatic) &&
                 !c.Moving && c.Activity == Activity.Working && State.Buildings.TryGetValue(c.Workplace, out var site) &&
