@@ -5,14 +5,14 @@ public sealed partial class Simulation
     private const int ReplansPerTick = 12;
     private const float ArrivalRadius = .64f;
     private readonly SpatialIndex<Citizen> _traffic;
+    private readonly List<(Point Position, Citizen Person)> _startingPositions = [];
+    private readonly TrafficGrid _steps = new();
     private readonly List<Citizen>[] _movementPriority = Enumerable.Range(0, 121).Select(_ => new List<Citizen>()).ToArray();
     private readonly List<Citizen> _unusualMovementPriority = [];
     // Keep the twelve best requests. The lowest priority in this min-heap
     // is the most recent arrival, with the highest ID losing an exact tie.
     private readonly PriorityQueue<int, (long Time, int Wait, int Id)> _requests = new(ReplansPerTick);
     private readonly HashSet<int> _granted = [];
-    private const float BodySpacing = .45f;
-    private float _trafficSearchRadius;
 
     public int PendingReplans { get; private set; }
     public long OldestReplanTicks { get; private set; }
@@ -23,20 +23,20 @@ public sealed partial class Simulation
     {
         long start = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         _traffic.Clear();
+        _startingPositions.Clear();
+        _steps.Clear();
         _requests.Clear();
         _granted.Clear();
         _civilianSlice.Clear();
         int current = (int)(Tick % batch);
         foreach (var bucket in _movementPriority) bucket.Clear();
         _unusualMovementPriority.Clear();
-        float maximumSpeed = Math.Max(Rules.WalkingSpeed, Rules.Units.Values.Max(rule => rule.Speed));
-        // The index contains start-of-tick positions. Include any step a neighbour may already have taken.
-        _trafficSearchRadius = Math.Min(2.8f, BodySpacing + maximumSpeed * Paving.Speed * Step + .02f);
         foreach (var person in State.Citizens.Values)
         {
             if (person.Id % batch == current) _civilianSlice.Add(person);
             if (person.Health <= 0 || person.Embarked != 0) continue;
-            _traffic.Add(person.Position, person);
+            _startingPositions.Add((person.Position, person));
+            _steps.Add(person);
             if (!person.Moving)
             {
                 person.RouteDeferredAt = 0;
@@ -123,7 +123,9 @@ public sealed partial class Simulation
                 OldestReplanTicks = Math.Max(OldestReplanTicks, Tick - person.ReplanWaitStart + 1);
             }
         }
+        Point from = person.Position;
         Move(person, Step);
+        _steps.Moved(person, from);
         if (!person.Moving)
         {
             person.GuardDestination = 0;
@@ -236,16 +238,7 @@ public sealed partial class Simulation
         if (advanced || !c.Moving) c.TrafficWait = 0;
     }
 
-    private bool RoomToStep(Citizen traveler, Point next)
-    {
-        var extent = new Point(_trafficSearchRadius, _trafficSearchRadius);
-        return !_traffic.AnyOver(next - extent, next + extent, (Traveler: traveler, Next: next), static (other, step) =>
-        {
-            if (other.Id == step.Traveler.Id || other.Nation != step.Traveler.Nation || other.Health <= 0) return false;
-            float gap = (other.Position - step.Next).LengthSquared;
-            return gap < BodySpacing * BodySpacing && gap <= (other.Position - step.Traveler.Position).LengthSquared + .0001f;
-        });
-    }
+    private bool RoomToStep(Citizen traveler, Point next) => _steps.RoomToStep(traveler, next);
 
     private bool YieldToTraffic(Citizen person, Point heading, float length, RouteObstacles obstacle)
     {

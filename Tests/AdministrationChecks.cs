@@ -101,8 +101,58 @@ internal static class AdministrationChecks
               archer.Rations == rules.Meal, "Empty stores reconcile rounding without creating or losing a load");
     }
 
+    private static void CrossingTraffic()
+    {
+        var grid = new TrafficGrid();
+        var people = Enumerable.Range(1, 1600).Select(id => new Citizen
+        {
+            Id = id, Nation = id % 3, Health = id % 23 == 0 ? 0 : 100,
+            Position = new((id % 40 - 20) * .39f + (id % 7 == 0 ? 256 : 0), (id / 40 - 20) * .47f)
+        }).ToArray();
+        foreach (var person in people) grid.Add(person);
+        foreach (var person in people)
+        {
+            var from = person.Position;
+            var next = from + Point.Polar(person.Id * 1.34f, 1.13f);
+            bool room = !people.Any(other =>
+            {
+                if (other == person || person.Nation != other.Nation || other.Health <= 0) return false;
+                float gap = (other.Position - next).LengthSquared;
+                return gap < .45f * .45f && gap <= (other.Position - from).LengthSquared + .0001f;
+            });
+            Check(grid.RoomToStep(person, next) == room, $"Live spacing for traveler {person.Id}");
+            person.Position = next;
+            grid.Moved(person, from);
+        }
+        grid.Clear();
+        foreach (var person in people) Check(grid.RoomToStep(new Citizen { Nation = person.Nation }, person.Position),
+            "Previously occupied cell survived a new tick");
+        Console.WriteLine("Live movement matches a full scan across negative coordinates and wrapped cells.");
+    }
+
+    private static void CapitalTerrain()
+    {
+        foreach (var geography in Enum.GetValues<Geography>())
+        foreach (var world in new[] { WorldSettings.Standard, new WorldSettings(MapSize.Huge, 20) })
+        {
+            var terrain = new Terrain(2412, world with { Geography = geography });
+            foreach (var town in terrain.Capitals)
+            for (int i = 0; i < 128; i++)
+            foreach (float radius in new[] { i % 41, 40.99f, 41f, 41.01f, 42f, 56f })
+            {
+                Point p = town + Point.Polar(i * MathF.Tau / 128, radius);
+                bool expected = Math.Abs(p.X) < terrain.Half - 1 && Math.Abs(p.Y) < terrain.Half - 1 &&
+                    terrain.Height(p) > .36f && terrain.Slope(p) < 1.2f;
+                Check(terrain.Walkable(p) == expected, $"Walkability at {p} in {geography}");
+            }
+        }
+        Console.WriteLine("Capital terrain and boundary samples match full height and slope checks.");
+    }
+
     internal static void Run(Balance rules)
     {
+        CapitalTerrain();
+        CrossingTraffic();
         IndependentRations(rules);
         DailyReport(rules);
         LossReports(rules);

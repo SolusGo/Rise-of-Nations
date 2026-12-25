@@ -147,6 +147,10 @@ public sealed partial class Simulation
     private void ClearCompletedFootprint(Building site)
     {
         if (BuildingFootprint(site.Kind, site.Position) is not Footprint footprint) return;
+        // Only completion needs the old broad buckets and start-of-tick
+        // traversal order. Build once on demand, even for simultaneous sites.
+        foreach (var start in _startingPositions) _traffic.Add(start.Position, start.Person);
+        _startingPositions.Clear();
         foreach (var person in _traffic.Around(site.Position, Rules.Buildings[site.Kind].Radius + 2))
         {
             if (person.Health <= 0 || person.Moving || person.Workplace == site.Id || !footprint.Contains(person.Position))

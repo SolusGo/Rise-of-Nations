@@ -14,7 +14,7 @@ public sealed class Terrain
     private readonly Point[] _lakes;
     private readonly Geography _geography;
     private readonly (Point Centre, float Radius)[] _outerIslands;
-    private readonly SpatialIndex<Point> _towns = new(44);
+    private readonly SpatialIndex<Point> _towns = new(44, 11);
     private readonly WalkabilitySample[] _walkability = new WalkabilitySample[1 << 15];
     private readonly record struct WalkabilitySample(int X, int Y, byte Result);
     public Point[] Capitals { get; }
@@ -130,6 +130,13 @@ public sealed class Terrain
     public bool Walkable(Point p)
     {
         if (!(MathF.Abs(p.X) < Half - 1 && MathF.Abs(p.Y) < Half - 1)) return false;
+        // Height fully blends to gentle within 42 m, including both 0.8 m
+        // slope samples for points inside 41 m. Gentle is at least 3.8 m.
+        // Smooth's maximum derivative is 1.5, so each axis is bounded by
+        // 1.5 * (4/40 + 1.8/12) = .375 and total slope stays below .54.
+        var towns = _towns.At(p);
+        for (int i = 0; i < towns.Count; i++)
+            if ((towns[i] - p).LengthSquared <= 41 * 41) return true;
         // Many routes revisit the exact same grid and entrance coordinates. Use the full float bits as the cache key.
         int x = BitConverter.SingleToInt32Bits(p.X), y = BitConverter.SingleToInt32Bits(p.Y);
         uint key = unchecked((uint)x * 0x9E3779B1u + BitOperations.RotateLeft((uint)y * 0x85EBCA77u, 11));

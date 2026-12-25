@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.42 · Movement through crowded towns
+
+- Workers and soldiers now check their immediate neighbours as they move. Crowded streets and the level ground around capitals take less time to simulate.
+- The field company panel drops soldiers who return to civilian life, change allegiance or board a transport. It also clears armed orders when no troops remain selected.
+
 ## 0.11.41 · Briar Crossing
 
 - Choose **Lead Briar Reach instead** in the Frontier scenario to govern an established town with a strained harvest. The other two governments decide how to handle the mine.

@@ -1,5 +1,43 @@
 # Administration update measurements
 
+## 0.11.42 · Traffic and terrain
+
+Matched Release simulation runs against `b08a9e7`, local reports `.tools/{briar,step-grid}/base-*.json`. One warm-up day followed by every-tick profiling. The established seed 2412 Huge day 1,146 campaign ran for five measured days (560 ticks). Each synthetic population used the same seed, Huge, 20 AI nations and one measured day (112 ticks). One run per case. All nine daily JSON checkpoints matched their counterparts byte for byte by SHA-256. Each 50,000-person run ended with 50,004 residents.
+
+| Population at setup | Median tick before → after, ms | p95 before → after, ms | Mean movement time before → after, ms |
+| --- | ---: | ---: | ---: |
+| Established campaign | 8.37 → 3.58 | 15.85 → 20.32 | 4.60 → 1.78 |
+| 500 | 0.392 → 0.194 | 2.38 → 1.62 | 0.26 → 0.11 |
+| 5,000 | 7.28 → 3.12 | 11.60 → 6.57 | 6.86 → 2.62 |
+| 10,000 | 21.76 → 6.85 | 32.36 → 16.95 | 21.40 → 6.71 |
+| 50,000 | 175.16 → 57.34 | 209.40 → 81.66 | 172.80 → 55.61 |
+
+The synthetic cases crowd starting towns, favouring the terrain shortcut. The 50k simulation alone took 7.07 seconds for 112 ticks, down from 20.19. The established campaign's p95 increased in this sample despite faster median movement. These short tests don't establish long-run frame pacing.
+
+Reproduce with `--campaign --all-ai --size Huge --nations 20 --seed 2412 --stress-citizens 50000 --warmup-days 1 --days 1 --profile --all-ticks --checkpoint <folder> --checkpoint-every 1 --output <report.json>` in the Release simulation runner. For the established case substitute `--resume <save> --days 5` for the world and population arguments and measured day count.
+
+### Matched Windows comparison
+
+Same seed 2412 save, Ultra, AMD Radeon RX 5700 XT, i7-12700KF, Compatibility renderer, combined camera path, selection, 4×, daily saves, three seconds of warm-up and 20 measured seconds. Three runs per size per version. No concurrent builds or benchmarks. Each figure is the median of the three trial statistics. Windows again capped 1080 at 1061. The population ranged from 5,074 to 5,105, with no pending simulation ticks at the end.
+
+| Release and actual window | FPS (range) | Speed | Frame p50 / p95 / p99 / worst, ms | Tick p50 / p95 / p99 / worst, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 0.11.41 · 1280 × 720 | 60.70 (59.72 to 62.11) | 3.986× | 14.20 / 28.48 / 87.44 / 206.68 | 8.15 / 16.29 / 66.12 / 125.59 |
+| 0.11.42 · 1280 × 720 | 82.61 (82.35 to 83.61) | 3.992× | 10.55 / 21.09 / 60.33 / 174.94 | 3.36 / 10.66 / 44.46 / 97.38 |
+| 0.11.41 · 1920 × 1061 | 58.15 (55.07 to 61.67) | 3.986× | 15.35 / 29.60 / 89.62 / 196.12 | 7.90 / 15.82 / 64.09 / 116.90 |
+| 0.11.42 · 1920 × 1061 | 76.56 (76.11 to 77.35) | 3.985× | 11.56 / 21.83 / 62.26 / 194.89 | 3.30 / 11.02 / 45.09 / 109.58 |
+
+| Release and actual window | Save capture p50 / worst, ms | Encode / verify / disk p50, ms | Allocated MiB | Final working set MiB | Peak requests / oldest wait in ticks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.11.41 · 1280 × 720 | 21.5 / 49.8 | 275.6 / 27.4 / 475.6 | 1630.1 | 1240.7 | 1394 / 74 |
+| 0.11.42 · 1280 × 720 | 24.7 / 44.6 | 278.1 / 26.5 / 678.6 | 1633.1 | 1337.3 | 1394 / 74 |
+| 0.11.41 · 1920 × 1061 | 24.1 / 50.6 | 271.1 / 26.6 / 424.0 | 1630.0 | 1316.5 | 1394 / 74 |
+| 0.11.42 · 1920 × 1061 | 28.1 / 52.9 | 270.3 / 26.4 / 547.3 | 1632.7 | 1342.6 | 1394 / 74 |
+
+Logs for 0.11.41 showed a selection error after demobilisation. The traffic changes alone with the old panel still produced those errors and reached 80.24 and 75.63 FPS. All six final 0.11.42 runs completed with clean logs. Timing the entire patch includes the corrected HUD. The save capture is synchronous. Encoding, verification and disk figures describe the background job. High frame times around day changes remain an issue. Reports are in `.tools/{briar,step-grid,traffic-release}/mature-*.json`.
+
+Single ten-second Windows checks using the stationary capital command below at 1920 × 1061. High at 10,000 reached 81.99 FPS, 1.987×, 566 visible, 18.49 ms p95 frames, 12.12 ms p95 ticks and 393 MiB. Strategic spectator at 50,000 reached 45.50 FPS, 0.985×, 2,972 visible, 75.10 ms p95 frames, 80.72 ms p95 ticks and 429 MiB. Both ended without tick debt. The latter had a 192.77 ms worst tick. These short synthetic runs establish neither sustained performance nor natural growth to this scale. See `.tools/traffic-release/travel-*.json`.
+
 ## 0.11.25 · Living World repeat
 
 Windows Release at `82ac541`, same i7-12700KF, Radeon RX 5700 XT, Godot 4.4.1 Compatibility, .NET 8 and disposable seed 2412 day 1,146 input as the comparison below. Three runs per size with Ultra, continuous camera path, selection, combined rendering and simulation, daily autosaves, 3 seconds of warm-up and 20 seconds measured. No concurrent builds or other benchmarks. World progression now differs by design. Population ranged from 5,074 to 5,104. Local reports are `.tools/bays-d46d290/mature82-*.json`.

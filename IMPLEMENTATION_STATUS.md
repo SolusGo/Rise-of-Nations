@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.42 · Movement through crowded towns
+
+Administration P2–P4 follow-up. The 1,600-person crossing test compares each step with a full scan. The terrain test checks 52,992 locations across all geographies on Standard and Huge. The five mature and four synthetic checkpoints matched b08a9e7 byte for byte. The first Windows trial series revealed an exception in the field company panel when a selected soldier demobilised. The corrected build prunes the stale selection before rendering. Release suites, both 20-nation freight soaks, 30-day Standard and 10-day Huge daily reloads, Debug smoke and Windows smoke passed. See PERFORMANCE.md for timings, including the slower mature headless p95.
+
 ## 0.11.41 · Briar Crossing
 
 Living World F2. Select the new Crossing role for the established-town variant. Run dotnet run --project Tests/SimulationChecks.csproj -c Release -- --frontier-replay .tools/crossing-repeat to write the six ledgers and terminal saves. For a hands-off run use --campaign --frontier-scenario --crossing --all-ai --days 100. Add --negotiated to open with the iron offer. The original Ironwood role still uses the smaller migrating household.

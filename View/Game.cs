@@ -252,13 +252,12 @@ public sealed partial class Game : Node
         float renderDt = _renderWindow;
         _renderWindow = 0;
 
-        Soldiers.RemoveWhere(id => !Sim.State.Citizens.ContainsKey(id));
+        PruneMilitarySelection();
         Workers.RemoveWhere(id => !Sim.State.Citizens.TryGetValue(id, out var worker) || !Sim.CanOrder(worker, 0));
         if (Person != 0 && !Sim.State.Citizens.ContainsKey(Person)) Person = 0;
         if (Site != 0 && !Sim.State.Buildings.ContainsKey(Site)) Site = 0;
         if (Person != 0 && !Sim.CanSeeCitizen(Sim.ObservationNation, Sim.State.Citizens[Person])) Person = 0;
         if (Site != 0 && !Sim.CanSeeBuilding(Sim.ObservationNation, Sim.State.Buildings[Site])) Site = 0;
-        if (Soldiers.Count == 0) AttackArmed = PatrolArmed = false;
         if (_dragCamera && !Input.IsMouseButtonPressed(MouseButton.Middle)) _dragCamera = false;
         if (_dragSelection && !Input.IsMouseButtonPressed(MouseButton.Left)) StopMarquee();
 
@@ -733,6 +732,15 @@ public sealed partial class Game : Node
             else _audio?.CitizenReply(Workers.First(), Reply.Select);
         }
         _hud?.Refresh();
+    }
+
+    private void PruneMilitarySelection()
+    {
+        // A selected soldier can demobilise, change allegiance or board a
+        // transport during a simulation update, before the next HUD refresh.
+        Soldiers.RemoveWhere(id => !Sim.State.Citizens.TryGetValue(id, out var person) ||
+            person.Unit is null || person.Nation != 0 || person.Health <= 0 || person.Embarked != 0);
+        if (Soldiers.Count == 0) AttackArmed = PatrolArmed = false;
     }
 
     private void ClearSelection()
@@ -1331,6 +1339,11 @@ public sealed partial class Game : Node
             if (pending.Progress != 0 || Sim.Workers(pending.Id) != 0 || Sim.State.Nations[0].ConstructionAutomation)
                 throw new InvalidOperationException("Player construction did not stay unstaffed.");
             var worker = Sim.State.Citizens.Values.First(c => Sim.CanOrder(c, 0));
+            Soldiers.Add(worker.Id);
+            AttackArmed = true;
+            PruneMilitarySelection();
+            if (Soldiers.Contains(worker.Id) || AttackArmed)
+                throw new InvalidOperationException("A former soldier remained in the military selection.");
             Workers.Add(worker.Id);
             HandleRtsShortcut(new InputEventKey { PhysicalKeycode = Key.Key3, CtrlPressed = true });
             Workers.Clear();

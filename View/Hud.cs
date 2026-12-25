@@ -726,10 +726,10 @@ internal sealed class Hud
         }
         else
         {
-            var selected = _game.Soldiers.Where(sim.State.Citizens.ContainsKey).Select(id => sim.State.Citizens[id]).ToArray();
+            var selected = _game.Soldiers.Select(id => sim.State.Citizens.GetValueOrDefault(id)?.Unit).OfType<UnitKind>().ToArray();
             _title.Text = "Field company";
-            _summary.Text = $"{selected.Length} selected\n" + string.Join("\n", selected.GroupBy(c => c.Unit)
-                .Select(g => $"{Simulation.UnitName(g.Key!.Value)}  ×{g.Count()}")) +
+            _summary.Text = $"{selected.Length} selected\n" + string.Join("\n", selected.GroupBy(kind => kind)
+                .Select(g => $"{Simulation.UnitName(g.Key)}  ×{g.Count()}")) +
                 $"\n\nRight-click to move. Shift+right-click to queue.\nFormation  {_game.Formation}";
         }
     }
