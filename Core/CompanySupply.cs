@@ -63,6 +63,13 @@ public sealed partial class Simulation
         {
             if (RationStock(depot) < Rules.Meal || FindEnemy(soldier.Nation, depot.Position, 9, true) is not null) continue;
             var goal = Entrance(depot, soldier.Id);
+            if (TryRationApproach(soldier, depot, out var nearby))
+            {
+                goal = nearby;
+                // This approach has a verified route. A failed trip to the old
+                // destination can otherwise block even a new order for days.
+                soldier.RetryRouteAt = 0;
+            }
             // A crowded service position can stop a soldier just around the
             // corner. Walk to the actual ration door instead of repeatedly
             // requesting the same offset or handing food through a wall.
@@ -77,6 +84,38 @@ public sealed partial class Simulation
             soldier.Stance = SoldierStance.Passive;
             return;
         }
+    }
+
+    private const float RationReach = 4.5f;
+
+    // A clear doorway may still have a gridlocked approach. Near the store,
+    // compare eight possible pickup points within the normal 4.5 m reach.
+    // This only chooses a destination. RefillNearbyRations still rechecks
+    // distance, obstructions, live stock and reservations on arrival.
+    private bool TryRationApproach(Citizen soldier, Building depot, out Point target)
+    {
+        var door = BuildingEntrance(depot);
+        target = default;
+        if (soldier.Position.DistanceTo(door) > 12) return false;
+        float best = float.PositiveInfinity;
+        var barrier = TravelBarrier(soldier.Nation);
+        for (int i = 0; i < 8; i++)
+        {
+            // Movement can finish one arrival radius short in a crowd.
+            Point point = door + Point.Polar(i * MathF.Tau / 8, RationReach - ArrivalRadius - .01f);
+            if (!Terrain.Walkable(point) || barrier.Blocks(point) || !Navigation.Clear(point, door, barrier)) continue;
+            var route = TravelRoute(soldier.Position, point, soldier.Nation);
+            if (route.Count == 0) continue;
+            float cost = TravelCost(soldier.Position, route);
+            foreach (var node in route)
+                foreach (var other in _people.Around(node, 2))
+                    if (other.Nation == soldier.Nation && other.Id != soldier.Id && other.Position.DistanceTo(node) < 2)
+                        cost += other.TrafficWait > 0 ? 5 : 1;
+            if (cost >= best) continue;
+            best = cost;
+            target = point;
+        }
+        return float.IsFinite(best);
     }
 
     private float RationStock(Building depot, float reserve = 0) =>
@@ -94,7 +133,7 @@ public sealed partial class Simulation
         var depot = _sites.Around(soldier.Position, 11).Where(site => site.Nation == soldier.Nation &&
                 DepotCapacity(site, Resource.Food) > 0 && RationStock(site, reserve) > .01f)
             .Select(site => (Site: site, Door: BuildingEntrance(site)))
-            .Where(site => site.Door.DistanceTo(soldier.Position) <= 4.5f && Navigation.Clear(soldier.Position, site.Door, TravelBarrier(soldier.Nation)))
+            .Where(site => site.Door.DistanceTo(soldier.Position) <= RationReach && Navigation.Clear(soldier.Position, site.Door, TravelBarrier(soldier.Nation)))
             .OrderBy(site => site.Door.DistanceTo(soldier.Position)).ThenBy(site => site.Site.Id).FirstOrDefault();
         if (depot.Site is not null) soldier.Rations += CollectRations(depot.Site, RationCapacity - soldier.Rations, reserve);
     }

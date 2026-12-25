@@ -11,6 +11,7 @@ internal static class FieldSupplyChecks
     {
         Simulation.VerifyMealDistribution(rules);
         Simulation.VerifyCrowdedBend(rules);
+        Simulation.VerifyRationApproach(rules);
         var sim = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
         foreach (var country in sim.State.Nations)
         {
@@ -84,6 +85,48 @@ namespace Sovereign.Core
 {
     public sealed partial class Simulation
     {
+        internal static void VerifyRationApproach(Balance rules)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
+            var hall = game.State.Buildings.Values.First();
+            var citizens = game.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+            var unit = citizens[0];
+            Point door = game.BuildingEntrance(hall);
+            unit.Unit = UnitKind.Infantry;
+            unit.Position = door + new Point(0, 10);
+            unit.Rations = 0;
+            float before = game.LocalStock(hall, Resource.Food);
+            foreach (var person in citizens.Skip(1)) person.Position = door + new Point(20, 0);
+            game.RefreshPeople();
+            if (!game.TryRationApproach(unit, hall, out var first))
+                throw new InvalidOperationException("The open hall must offer a reachable pickup.");
+            foreach (var waiting in citizens.Skip(1))
+            {
+                waiting.Position = first;
+                waiting.TrafficWait = 20;
+            }
+            game.RefreshPeople();
+            if (!game.TryRationApproach(unit, hall, out var next) || next.DistanceTo(first) < 2 ||
+                next.DistanceTo(door) + ArrivalRadius > RationReach || !game.Navigation.Clear(next, door, game.TravelBarrier(0)))
+                throw new InvalidOperationException("A queue should divert a guard to another valid pickup point.");
+            unit.NextAction = 0;
+            unit.RouteFailures = 6;
+            unit.RetryRouteAt = game.Tick + 256;
+            unit.RouteRoadRevision = game.State.RoadRevision;
+            game.ReturnForProvisions(unit);
+            if (!unit.Moving || !unit.ReturningToSafety || unit.RetryRouteAt > game.Tick || unit.OrderPoint != next)
+                throw new InvalidOperationException("An old failed route must not delay a verified alternative.");
+            game.RefillNearbyRations(unit);
+            if (unit.Rations != 0 || game.LocalStock(hall, Resource.Food) != before)
+                throw new InvalidOperationException("Planning a detour cannot withdraw supplies early.");
+            unit.Position = next + (next - door) * (ArrivalRadius / next.DistanceTo(door));
+            game.RefillNearbyRations(unit);
+            if (unit.Rations != game.RationCapacity ||
+                Math.Abs(game.LocalStock(hall, Resource.Food) + unit.Rations - before) > .001f)
+                throw new InvalidOperationException("A diverted guard must withdraw only the carried rations.");
+            Console.WriteLine("Crowded ration pickup, reachable alternative, arrival and exact stock debit passed.");
+        }
+
         internal static void VerifyCrowdedBend(Balance rules)
         {
             var sim = New(rules, 42, world: new WorldSettings(LocalStores: true));

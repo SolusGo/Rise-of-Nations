@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+With local stores enabled, lone AI guards and scouts low on food look for space around a depot entrance. A returning soldier can go around a busy corner when the next stretch is clear. Food leaves the store only when the soldier is in reach with a clear path to the door. Your own orders and company supply settings still take priority.
+
 For detailed AI timing, run a headless campaign with `--profile --all-ticks`. The report’s `performance.decisions` breaks down housing, service, strategic priorities, research, logistics, construction, armed forces and monuments within the overall strategy time.
 
 **Fleet → Avoid patrols** is an opt-in order for each cargo ship and troop transport. It checks new sightings along the course. A manual voyage stops for orders if a detour is impossible. Turning the setting off allows you to risk a direct crossing. Enemy ships outside reconnaissance can still surprise a convoy.

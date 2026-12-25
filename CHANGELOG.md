@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.76 · Ration queues and a 500-year campaign
+
+- Independent AI soldiers now approach food stores from a less crowded direction. They can take a verified route after an earlier trip failed and stop close enough to pick up food.
+- Six soldiers who previously deserted in three saved campaigns stayed in service through day 181. Five fresh campaigns and four replays recorded no starvation deaths or desertions.
+- The original 20-nation campaign reached year 500 with 6,497 people. All 20 nations remained sovereign. [Measurements and test settings](PERFORMANCE.md) distinguish the long campaign from the local supply trials.
+
 ## 0.11.75 · Faster decisions in mature nations
 
 - AI builders skip occupied ground before expensive terrain and monument checks. Research planners use the current workforce once per review.

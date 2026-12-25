@@ -1,5 +1,17 @@
 # Administration update measurements
 
+## 0.11.76 · Ration access with local inventories
+
+Five 180-day Standard Archipelago campaigns used seeds 2, 19, 42, 58 and 2412, three AI nations, diplomacy, reconnaissance, local stores, hostile starts, seasons, currency and communities. Prior to the change, seed 42 lost a scout, infantryman and archer to desertion on days 123 and 125. In the new fresh starts there were no starvation deaths or desertions. These new starts saw no battles. Changed troop movements affect later decisions, so the fresh starts alone cannot establish performance under fire.
+
+Four daily reload comparisons resumed day 91 and ran to day 181. Seed 42 used the earlier release, and seeds 2, 58 and 2412 used saves from a development build that waited for visible queues before diverting guards. In seed 58 an old route failure blocked orders for a reachable farmhouse. In 2412 a scout counted as arrived just outside pickup range. All six previously affected guards in these three saves finished in service with food. The fourth replay, seed 2, recorded 34 battles and 35 combat deaths. None of the four recorded desertion or starvation.
+
+## Year 500 · First compressed endurance interval
+
+The year 450 save continued on the 0.11.72 Release runner through day 12,001. The ten new 120-day audits had full meal coverage and no carrier retained an unchanged load for a full interval. The lowest sampled reserve was 2.85 days. Across 1,200 days, 4,333 births and 4,300 old-age deaths took the population from 6,464 to 6,497. All 20 nations remained sovereign. No other cause of death was recorded in this branch.
+
+The 134,400 ticks took 1,024.56 s, median 3.860 ms and p95 13.677 ms over 26,880 samples. There were 15,676 failed route requests. Checkpoint working sets ranged from 1,880 to 3,935 MiB. The last 232,834,313-byte save used 27,110,353 bytes on disk. The 0.11.75 and 0.11.76 runners each loaded the compressed slot and matched their daily reload branches for six days through 12,007. The second test finished with 6,499 residents. The 500-year run uses national inventories. See the separate local inventory trials for physical deliveries, hostile starts, seasons and currencies.
+
 ## 0.11.75 · Planning at year 450
 
 Release, Huge Classic Island, 20 AI nations, national stores and diplomacy. All six processes resumed the same day 10,801 and measured all 896 ticks to day 10,809 with `--days 8 --all-ticks --profile`. Each process started with cold caches. The first process of each set also wrote an audited compressed slot at the end. The baseline used 0.11.74 decisions plus the new decision timers. Another long campaign ran concurrently, so absolute speeds include background load.

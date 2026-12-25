@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Independent AI troops within 12 metres of a stocked door compare eight walkable approaches at most once per four seconds per soldier at each candidate depot. Each score includes travel cost and queues at waypoints. Pickups account for the movement arrival radius. A successful route search clears the delay from an earlier failed journey. Collection separately checks distance, access, stock and reservations. The decision uses existing state and adds no save fields.
+
 Placement previews and AI site searches share the exact footprint test. AI searches can test occupancy before terrain and borders because only their acceptance matters. Settlement reach only needs one qualifying building. A research review derives the highest staffed facility from its existing population slice, then uses the same prerequisite and financing checks as the player. No eligibility or staffing results survive the review.
 
 Water navigation accepts a directed test for every edge, including endpoint anchors and smoothing. Automated convoys plan around visible, crewed hostile vessels. Rechecks happen on combat ticks for moving ships. A ship already inside a danger area may escape outwards. A failed diversion preserves passengers, cargo and escort linkage during the existing recall procedure. Manual avoidance is an optional saved hull preference.

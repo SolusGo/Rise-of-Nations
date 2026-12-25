@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.76 · Ration queues and a 500-year campaign
+
+Q3, Living World A and M9.3. The original 20-nation campaign reached day 12,001. A six-day comparison matched daily reloads through day 12,007. In separate local supply tests all six affected soldiers across seeds 42, 58 and 2412 finished day 181 on duty with rations. Tested a blocked approach, retry delay, arrival tolerance, no early withdrawal and the final stock debit. Five fresh starts and four day-91 replays passed. [Measurements](PERFORMANCE.md) include settings and combat coverage.
+
+Release checks, interrupted saves, both administration soaks, 30 days with local stores, the 5,000-person comparison, Godot Debug, Windows smoke and exported supply, overview and fleet controls passed. Continue from [year 500](#continue-the-long-campaign). Next verify supply across a prolonged siege with civilian reserves and manual orders, then measure daily review spikes again. The 1,000-year endurance target and full campaign demonstration remain open.
+
 ## 0.11.75 · Faster decisions in mature nations
 
 P1, P4 and Living World A. Across three paired 896-tick trials at year 450, planning time fell by 85.8% and median p95 tick time fell from 19.61 to 15.87 ms. Slow daily reviews remain open. Day 10,809 matched byte for byte. The administration suite passed 2,262 placement and research comparisons. All Release checks, both soaks, continuous versus daily reload, Debug, Windows smoke and the Fleet render passed. Five 180-day Archipelago tests with communities, local stores, fog, seasons, currencies and hostile starts had no starvation deaths. Seed 42 had three independent soldiers desert near the capital. Reproduce from day 91 and check depot reach before treating the logistics work as finished.
@@ -63,22 +69,22 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Functional pass. Direct housing, staffing, company management, supply, alerts and input checks. | Sustained siege supply, additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognised governments in exile and autonomous island settlements. | Unscripted hostile crossings, coalition behaviour, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves and campaign restart. | Sustained field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 550 more years of endurance. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves and campaign restart. | Sustained field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 500 more years of endurance. |
 
 ### Continue the long campaign
 
-Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 10,801 is 450 elapsed years, or 45% of the endurance target.** This fraction measures simulated time only. The run spans releases. All 20 nations remained sovereign at the latest checkpoint, with 6,464 people, 326,916 events, 41,182 retained biographies, 1,081 atlas frames and 209,999,639 save bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off. The separate test campaigns below exercise those options.
+Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 12,001 is 500 elapsed years, or 50% of the endurance target.** This fraction measures simulated time only. The run spans releases. All 20 nations remained sovereign at the latest checkpoint, with 6,497 people, 364,299 events, 45,482 retained biographies and 1,201 atlas frames. The 232,834,313-byte save occupies 27,110,353 bytes as a compressed checkpoint. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off. The separate test campaigns below exercise those options.
 
-The latest verified rotating directory is local and excluded from Git. Use .NET 8 from this checkout and write into a fresh run folder. The day 9,601 fallback is `.tools/years400/checks/run-7c73fc74b6674d5b987ac97de8ceb036`. The newest directory has three verified slots covering days 10,561, 10,681 and 10,801. Keep the directory intact. For a 15-year continuation change the target to `--until-day 11161`.
+The latest verified rotating directory is local and excluded from Git. Use .NET 8 from this checkout and write into a fresh run folder. The day 10,801 fallback is `.tools/years450/checks/run-128056ce60c04ce996ffa9a6fa61607f`. The newest directory has three verified compressed slots covering days 11,761, 11,881 and 12,001. Keep the directory intact. For a 15-year continuation change the target to `--until-day 12361`.
 
 ```powershell
-dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/years450/checks/run-128056ce60c04ce996ffa9a6fa61607f --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/endurance-next.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/years500/checks/run-e7a0703895f44d94a408e423f1c2c679 --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/endurance-next.json
 ```
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/counsel/checked`. For headless comparisons use `--profile --all-ticks`. Start with the strategy pass and cold settlement route calculations.
-4. For the next gameplay work, exercise prolonged supply and relief under fire, check surrender during an active siege, and run the campaign narrative. Recheck guarded island landings under hostile blockades.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/approach/checked`. For headless comparisons use `--profile --all-ticks`. Recheck cold settlement route calculations and the long civilian work frames on this build.
+4. For the next gameplay work, exercise prolonged supply and relief under fire, check surrender during an active siege, and run the campaign narrative. The scripted guarded recall passed in 0.11.74. Look for unscripted blockades and test longer land escorts.
 
 ## 0.11.61 · Governments in exile
 
