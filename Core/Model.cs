@@ -165,6 +165,7 @@ public sealed class Nation
     public bool ConstructionAutomation { get; set; }
     public SortedDictionary<int, int[]> ControlGroups { get; set; } = [];
     public Intelligence Intel { get; set; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int CounterWatchUntil { get; set; }
     public CampaignOperation? Operation { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StrategicPlan? Strategy { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public BorderDemand? Demand { get; set; }

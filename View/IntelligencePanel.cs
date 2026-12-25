@@ -10,6 +10,14 @@ public sealed partial class Game
         var body = CampaignPanel($"Intelligence · {Sim.State.Nations[target].Name}", 407, 245);
         if (message is not null) NationText.Paragraph(body, message, 14, Ui.Gold);
         NationText.Paragraph(body, "Agents travel on the map and leave their normal job. Reports cover the surveyed district and arrive after the agent returns.");
+        if (Sim.State.Nations[0].CounterWatchUntil > Sim.Day)
+            Ui.Text(body, $"Counterintelligence funded until {new CampaignDate(Sim.State.Nations[0].CounterWatchUntil)}", 14, Ui.Gold);
+        else
+            MenuButton(body, $"Fund local counterintelligence · {Simulation.CounterWatchCost} gold · {Simulation.ReportLifetime} days",
+                () => ShowIntelligence(target, Sim.FundCounterWatch(0) ?? "Staffed watchtowers and civic offices now check for agents nearby."));
+        if (Sim.CurrentMilitaryReport(0, target) is IntelligenceReport assessment)
+            NationText.Paragraph(body, $"{assessment.Area} · {assessment.Lower:0}–{assessment.Upper:0} troops " +
+                $"· {assessment.Confidence:P0} current confidence from returning agents", 14, Ui.Gold);
         var options = Ui.Row(body, 8);
         var subject = new OptionButton();
         foreach (ReportSubject kind in Enum.GetValues<ReportSubject>()) subject.AddItem(kind.ToString(), (int)kind);

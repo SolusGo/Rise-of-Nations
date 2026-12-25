@@ -3,7 +3,11 @@ namespace Sovereign.Core;
 public enum Season { Spring, Summer, Autumn, Winter }
 public enum WeatherHazard { Drought, Flood, Storm, Wildfire }
 public sealed record WeatherIncident(int Id, int Nation, WeatherHazard Kind, int WarnedDay, int Starts, int Ends,
-    Point Center, float Severity, int Site);
+    Point Center, float Severity, int Site)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Prepared { get; init; }
+}
 
 public sealed partial class Simulation
 {
@@ -24,7 +28,7 @@ public sealed partial class Simulation
         };
         float effect = State.Weather.Values.Where(hazard => Day >= hazard.Starts && Day < hazard.Ends &&
                 hazard.Kind is WeatherHazard.Drought or WeatherHazard.Flood && hazard.Center.DistanceTo(position) < 20)
-            .Select(hazard => hazard.Severity).DefaultIfEmpty().Max();
+            .Select(EffectiveSeverity).DefaultIfEmpty().Max();
         return season * (1 - effect);
     }
 
@@ -37,7 +41,7 @@ public sealed partial class Simulation
                 hazard.Starts <= Day && Day < hazard.Ends).ToArray();
         }
         foreach (var hazard in _floods)
-            if ((hazard.Center - position).LengthSquared < 23) return true;
+            if ((hazard.Center - position).LengthSquared < (hazard.Prepared ? 7 : 23)) return true;
         return false;
     }
 
@@ -60,7 +64,7 @@ public sealed partial class Simulation
             }
             if (Day >= hazard.Starts && Day < hazard.Ends && hazard.Kind != WeatherHazard.Drought &&
                 State.Buildings.TryGetValue(hazard.Site, out var exposed) && exposed.Health > 1)
-                exposed.Health = Math.Max(1, exposed.Health - Rules.Buildings[exposed.Kind].Health * hazard.Severity * .16f);
+                exposed.Health = Math.Max(1, exposed.Health - Rules.Buildings[exposed.Kind].Health * EffectiveSeverity(hazard) * .16f);
         }
 
         if (Day < 30) return;
@@ -80,6 +84,15 @@ public sealed partial class Simulation
                 kind == WeatherHazard.Flood ? BuildingEntrance(site) : site.Position, .18f + RandomInt(salt + 33013, 10) * .01f, site.Id);
             State.Weather.Add(forecast.Id, forecast);
             RecordWeather(forecast, $"{kind} forecast near the {Rules.Buildings[site.Kind].Name}. Check food reserves and routes.");
+            if (nation.Computer)
+            {
+                var response = WeatherResponse(forecast);
+                if (nation.Amount(Resource.Gold) >= 16 + response.Cost.GetValueOrDefault(Resource.Gold) &&
+                    nation.Amount(Resource.Wood) >= 24 + response.Cost.GetValueOrDefault(Resource.Wood))
+                    PrepareWeather(nation.Id, forecast.Id);
+                if (forecast.Kind is WeatherHazard.Flood or WeatherHazard.Wildfire)
+                    EvacuateWeather(nation.Id, forecast.Id);
+            }
         }
     }
 
@@ -88,16 +101,43 @@ public sealed partial class Simulation
         if (!State.World.Seasons || State.Weather.Count == 0) return 1;
         float storm = State.Weather.Values.Where(hazard => hazard.Kind == WeatherHazard.Storm && hazard.Starts <= Day &&
                 Day < hazard.Ends && hazard.Center.DistanceTo(position) <= 28)
-            .Select(hazard => hazard.Severity).DefaultIfEmpty().Max();
+            .Select(EffectiveSeverity).DefaultIfEmpty().Max();
         return 1 - storm;
+    }
+
+    private static float EffectiveSeverity(WeatherIncident hazard) => hazard.Severity * (hazard.Prepared ? .45f : 1);
+
+    public static (string Name, Dictionary<Resource, float> Cost) WeatherResponse(WeatherIncident hazard) => hazard.Kind switch
+    {
+        WeatherHazard.Flood => ("Raise embankments", new() { [Resource.Stone] = 12, [Resource.Wood] = 4 }),
+        WeatherHazard.Wildfire => ("Clear firebreaks", new() { [Resource.Gold] = 6 }),
+        WeatherHazard.Drought => ("Line irrigation channels", new() { [Resource.Stone] = 8, [Resource.Gold] = 3 }),
+        _ => ("Brace the quay", new() { [Resource.Wood] = 10, [Resource.Gold] = 3 })
+    };
+
+    public string? PrepareWeather(int nation, int id)
+    {
+        if (!State.World.Seasons || State.World.CalmWeather || !State.Weather.TryGetValue(id, out var hazard) ||
+            hazard.Nation != nation || Day < hazard.WarnedDay || Day >= hazard.Starts || hazard.Prepared ||
+            !State.Buildings.TryGetValue(hazard.Site, out var site) || site.Health <= 0 || site.Nation != nation)
+            return "Protection needs an outstanding forecast at one of your sites";
+        var response = WeatherResponse(hazard);
+        if (!CanPayNearby(nation, response.Cost, hazard.Center)) return "Bring materials to a nearby depot and check the treasury";
+        foreach (var item in response.Cost) SpendNear(nation, item.Key, item.Value, hazard.Center);
+        State.Weather[id] = hazard with { Prepared = true };
+        RecordWeather(hazard, $"{response.Name} completed before the {hazard.Kind.ToString().ToLowerInvariant()}. Expected severity reduced by 55%.");
+        return null;
     }
 
     public int EvacuateWeather(int nation, int id)
     {
-        if (!State.Weather.TryGetValue(id, out var hazard) || hazard.Nation != nation || hazard.Ends <= Day ||
+        if (!State.World.Seasons || State.World.CalmWeather || !State.Weather.TryGetValue(id, out var hazard) || hazard.Nation != nation || hazard.Ends <= Day ||
             hazard.Kind == WeatherHazard.Drought) return 0;
         var people = State.Citizens.Values.Where(person => CanOrder(person, nation) && person.Cargo <= .001f &&
-                person.Migration is null && State.Buildings.TryGetValue(person.Home, out var home) &&
+                person.Migration is null && person.Freight is null && person.Resupply is null && person.Supply is null &&
+                person.PendingTasks is not { Count: > 0 } && (!State.Nations[nation].Computer || person.WorkOrder == WorkerOrder.Automatic &&
+                    (!State.Buildings.TryGetValue(person.Workplace, out var job) || !FoodWork(job))) &&
+                State.Buildings.TryGetValue(person.Home, out var home) &&
                 home.Position.DistanceTo(hazard.Center) < 17)
             .OrderBy(person => person.Position.DistanceTo(hazard.Center)).ThenBy(person => person.Id).Take(6).ToArray();
         int evacuated = 0;
@@ -113,6 +153,7 @@ public sealed partial class Simulation
                 break;
             }
         }
+        if (evacuated > 0) RecordWeather(hazard, $"{evacuated} residents left for reserved beds beyond the hazard.");
         return evacuated;
     }
 

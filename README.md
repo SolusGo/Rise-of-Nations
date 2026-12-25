@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Open the weather forecast to prepare a town or move up to six willing residents to available beds. The intelligence panel offers an eight-day watch for six gold at a staffed civic office or watchtower. Conflicting reports widen the estimate and reduce confidence.
+
 When a developed rival has less than four days of food, watch for additional harvesters and construction near farms. Food still has to reach a depot before it can feed residents. Temporary shifts only apply to AI nations.
 
 With local stores enabled, have the importing country offer freight access and an iron or grain agreement. As exporter, research rail engineering and open Railways. Connect a local station to a visible destination, commission a train for the agreed goods, staff both stations and stock the origin with goods and fuel for both legs. An eligible train takes priority over road or sea dispatch.

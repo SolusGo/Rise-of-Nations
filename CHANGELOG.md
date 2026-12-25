@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.21 · Weather preparation and local intelligence
+
+- Prepare threatened towns before storms, fire, drought and flooding. Evacuees need real beds and local crews need supplies.
+- Fund eight days of counterintelligence at staffed civic offices and watchtowers. Ageing reports lose reliability, and conflicting observations show a range.
+
 ## 0.11.20 · Food recovery in dense capitals
 
 - Developed AI settlements running low on food can use idle workers for three-day harvest shifts. They leave four free workers, honour direct orders and deliver actual crops before returning to other work.

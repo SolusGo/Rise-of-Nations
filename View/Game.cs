@@ -1802,6 +1802,16 @@ public sealed partial class Game : Node
             }
             if (OS.GetCmdlineUserArgs().Contains("--successor-demo"))
                 StageSuccessor(OS.GetCmdlineUserArgs().Contains("--community-detail"));
+            if (OS.GetCmdlineUserArgs().Contains("--forecast-demo") || OS.GetCmdlineUserArgs().Contains("--agents-demo"))
+            {
+                Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: false), true);
+                SetSpeed(0);
+                var seat = Sim.State.Buildings.Values.First(site => site.Nation == 0 && site.Kind == BuildingKind.TownHall);
+                Sim.State.Weather[1] = new WeatherIncident(1, 0, WeatherHazard.Flood, Sim.Day, Sim.Day + 2, Sim.Day + 5,
+                    Sim.BuildingEntrance(seat), .25f, seat.Id);
+                if (OS.GetCmdlineUserArgs().Contains("--forecast-demo")) ShowWeather();
+                else ShowIntelligence(1);
+            }
             if (OS.GetCmdlineUserArgs().Contains("--negotiation-demo") || OS.GetCmdlineUserArgs().Contains("--economy-demo"))
             {
                 Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: true), true);

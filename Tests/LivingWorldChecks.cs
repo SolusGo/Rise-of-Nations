@@ -511,10 +511,37 @@ internal static class LivingWorldChecks
         var save = world.Save();
         var replica = Simulation.Load(rules, save);
         Check(!world.BlocksMovement(0, flood), "The forecast does not close a route before floodwater arrives");
+        var protectedTown = Simulation.Load(rules, save);
+        float stone = protectedTown.State.Nations[0].Amount(Resource.Stone);
+        Check(protectedTown.PrepareWeather(1, 1) is not null && protectedTown.PrepareWeather(0, 1) is null &&
+            protectedTown.PrepareWeather(0, 1) is not null && protectedTown.State.Nations[0].Amount(Resource.Stone) == stone - 12,
+            "Only the owner can fund protection and only once");
+        var protectedReplay = Simulation.Load(rules, protectedTown.Save());
+        var evacuation = Simulation.Load(rules, save);
+        var shelter = Place(evacuation, 0, BuildingKind.House);
+        shelter.Position = hall.Position + new Point(-14, 0);
+        evacuation.State.RoadRevision++;
+        int evacuated = evacuation.EvacuateWeather(0, 1);
+        Check(evacuated > 0 && evacuated <= evacuation.Capacity(shelter) &&
+            evacuation.State.Citizens.Values.Count(person => person.Migration?.Destination == shelter.Id) == evacuated,
+            "The warning reserves real beds at an unaffected home");
+        var travellers = Simulation.Load(rules, evacuation.Save());
+        Advance(evacuation, duration * 3);
+        Advance(travellers, duration * 3);
+        Check(evacuation.Save() == travellers.Save() && evacuation.Residents(shelter.Id) == evacuated,
+            "Evacuees complete real journeys after a reload");
+        Advance(protectedTown, duration);
+        Advance(protectedReplay, duration);
         Advance(world, duration);
         Advance(replica, duration);
         Check(world.BlocksMovement(0, flood) && world.Save() == replica.Save() && world.CropWeather(flood) < 1,
             "The flood blocks a route and reduces crop growth identically after reload");
+        var edge = flood + new Point(3.5f, 0);
+        Check(protectedReplay.Save() == protectedTown.Save() && protectedTown.BlocksMovement(0, flood) &&
+            !protectedTown.BlocksMovement(0, edge) && world.BlocksMovement(0, edge) &&
+            protectedTown.CropWeather(flood) > world.CropWeather(flood) &&
+            protectedTown.State.Buildings[hall.Id].Health > hall.Health && world.PrepareWeather(0, 1) is not null,
+            "The same flood leaves prepared land passable at the edge, with less crop and structural damage");
         Advance(world, duration * 2);
         Check(world.State.Weather.Count == 0 && !world.BlocksMovement(0, flood) &&
             world.State.History.Count(e => e.Kind == HistoricalEventKind.Weather) == 2,
@@ -540,6 +567,54 @@ internal static class LivingWorldChecks
         Check(world.Save() == replica.Save() && mission.Stage is MissionStage.Delivered or MissionStage.Detected &&
             agent.AgentMission == 0 && !agent.Reserved && (mission.Report is null || mission.Report is { Confidence: < 1 }),
             $"The agent returns and yields the same bounded outcome after reload. Stage {mission.Stage}");
+        Check(world.FundCounterWatch(0) is not null, "Counterintelligence needs a staffed post");
+        var post = Place(world, 0, BuildingKind.CivicOffice);
+        agent.Position = world.BuildingEntrance(post);
+        agent.Workplace = post.Id;
+        agent.Activity = Activity.Working;
+        var station = Simulation.Load(rules, world.Save());
+        float funds = station.State.Nations[0].Amount(Resource.Gold);
+        Check(station.FundCounterWatch(0) is null && station.FundCounterWatch(0) is not null &&
+            station.State.Nations[0].Amount(Resource.Gold) == funds - Simulation.CounterWatchCost,
+            "A paid watch only charges once");
+        station.State.Missions.Clear();
+        bool intercepted = false;
+        string watched = station.Save();
+        for (int trial = 1; trial <= 24 && !intercepted; trial++)
+        {
+            var guard = Simulation.Load(rules, watched);
+            var control = Simulation.Load(rules, watched);
+            control.State.Nations[0].CounterWatchUntil = 0;
+            float trust = guard.Attitude(0, 1).Trust;
+            foreach (var run in new[] { guard, control })
+            {
+                var visitor = run.State.Citizens.Values.First(person => person.Nation == 1 && run.CanOrder(person, 1));
+                visitor.Reserved = true;
+                visitor.AgentMission = trial;
+                visitor.Position = run.BuildingEntrance(post);
+                visitor.Path.Clear();
+                visitor.Waypoint = 0;
+                var observer = run.State.Citizens[agent.Id];
+                observer.NextAction = run.Time + 3;
+                run.State.Missions.Add(trial, new IntelligenceMission { Id = trial, Agent = visitor.Id, Nation = 1, Target = 0,
+                    Site = post.Id, Subject = ReportSubject.Forces, Objective = visitor.Position, ReadyDay = run.Day,
+                    ReturnTo = run.State.Nations[1].Capital, Stage = MissionStage.Observing });
+                Advance(run, rules.TickRate);
+            }
+            intercepted = guard.State.Missions[trial] is { ReturnOutcome: MissionStage.Detected, Report: null } &&
+                control.State.Missions[trial].Report is not null && guard.Attitude(0, 1).Trust < trust;
+        }
+        Check(intercepted, "A staffed local watch can intercept a mission, withhold the report and reduce trust");
+        foreach (int id in new[] { 1, 2, 3 })
+            station.State.Missions.Add(id, new IntelligenceMission { Id = id, Nation = 0, Target = 1, Site = mission.Site,
+                Stage = id == 3 ? MissionStage.Returning : MissionStage.Delivered,
+                Report = new IntelligenceReport(ReportSubject.Forces, 1, station.Day - (id == 2 ? 1 : 0),
+                    id * 4, id * 4 + 1, .7f, "Watchtower") });
+        var estimates = Simulation.Load(rules, station.Save());
+        Check(estimates.CurrentMilitaryReport(0, 1) is { Lower: 4, Upper: 9, Confidence: < .5f } &&
+            estimates.CurrentMilitaryReport(2, 1) is null, "Conflicting local evidence widens the range without revealing undelivered reports");
+        estimates.State.Tick += (long)((Simulation.ReportLifetime + 1) * rules.TickRate * rules.SecondsPerDay);
+        Check(estimates.CurrentMilitaryReport(0, 1) is null, "Stale observations cannot guide military decisions");
     }
     private static void HarvestRecovery(string balance, string nations)
     {

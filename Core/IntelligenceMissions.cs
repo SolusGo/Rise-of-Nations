@@ -25,6 +25,21 @@ public sealed partial class Simulation
 {
     public const float IntelligenceCost = 7;
     public const int ReportLifetime = 8;
+    public const int CounterWatchCost = 6;
+
+    public string? FundCounterWatch(int nation)
+    {
+        if (!HasDiplomacy || nation < 0 || nation >= State.Nations.Count) return "Diplomacy is disabled";
+        var country = State.Nations[nation];
+        if (country.CounterWatchUntil > Day) return "The watch is already funded";
+        if (country.Amount(Resource.Gold) < CounterWatchCost) return "The treasury needs six gold";
+        if (!State.Buildings.Values.Any(site => site.Nation == nation && site.Complete && site.Health > 0 &&
+                site.Kind is BuildingKind.Watchtower or BuildingKind.CivicOffice && OnDuty(site)))
+            return "Staff a watchtower or civic office before organising a watch";
+        country.Spend(Resource.Gold, CounterWatchCost);
+        country.CounterWatchUntil = Day + ReportLifetime;
+        return null;
+    }
 
     public string? SendIntelligenceMission(int nation, int target, int agent, ReportSubject subject)
     {
@@ -125,12 +140,23 @@ public sealed partial class Simulation
             person.Health > 0 && person.Position.DistanceTo(mission.Objective) <= 28).ToArray();
         var sites = _sites.Around(mission.Objective, 28).Where(site => site.Nation == mission.Target &&
             site.Health > 0 && site.Complete && site.Position.DistanceTo(mission.Objective) <= 28).ToArray();
-        int patrols = local.Count(person => person.Unit is not null);
-        int towers = sites.Count(site => site.Kind == BuildingKind.Watchtower && Workers(site.Id) > 0);
-        int risk = Math.Min(75, 10 + patrols * 4 + towers * 11);
+        if (State.Nations[mission.Target].AbsorbedBy is not null ||
+            !State.Buildings.TryGetValue(mission.Site, out var observed) || observed.Nation != mission.Target || observed.Health <= 0)
+        {
+            ReturnAgent(mission, MissionStage.Recalled);
+            return;
+        }
+        int patrols = local.Count(person => person.Unit is not null && person.Embarked == 0);
+        int towers = sites.Count(site => site.Kind == BuildingKind.Watchtower && OnDuty(site));
+        var host = State.Nations[mission.Target];
+        bool watch = host.CounterWatchUntil > Day && (towers > 0 ||
+            sites.Any(site => site.Kind == BuildingKind.CivicOffice && OnDuty(site)));
+        int risk = Math.Min(90, 10 + patrols * 4 + towers * 11 + (watch ? 30 : 0));
         if (RandomInt(unchecked(1297292791 + mission.Id * 11057 + mission.ReadyDay * 571), 100) < risk)
         {
             ChangeRelation(mission.Target, mission.Nation, -12, 14);
+            if (host.Computer && host.Amount(Resource.Gold) >= Rules.Conflict.GoldReserve + CounterWatchCost &&
+                !FoodPressure(host, Population(host.Id))) FundCounterWatch(host.Id);
             RecordDiplomacy(mission.Target, mission.Nation, mission.Id, "A foreign intelligence agent was detected");
             ReturnAgent(mission, MissionStage.Detected);
             return;
@@ -146,7 +172,7 @@ public sealed partial class Simulation
             _ => sites.Count(site => site.Kind is BuildingKind.Warehouse or BuildingKind.Farmhouse or BuildingKind.FreightStation)
         };
         float spread = Math.Max(1, MathF.Ceiling(measured * .25f));
-        string area = State.Buildings.TryGetValue(mission.Site, out var site) ? Rules.Buildings[site.Kind].Name : "surveyed district";
+        string area = Rules.Buildings[observed.Kind].Name;
         mission.Report = new IntelligenceReport(mission.Subject, mission.Target, Day, Math.Max(0, measured - spread),
             measured + spread, Math.Clamp(.78f - risk * .005f, .35f, .75f), area);
         ReturnAgent(mission, MissionStage.Delivered);
@@ -164,8 +190,22 @@ public sealed partial class Simulation
         }
     }
 
-    private IntelligenceReport? CurrentMilitaryReport(int viewer, int target) => State.Missions.Values.Where(mission =>
-            mission.Nation == viewer && mission.Target == target && mission.Stage == MissionStage.Delivered &&
-            mission.Report is { Subject: ReportSubject.Forces } report && Day - report.ObservedDay <= ReportLifetime)
-        .Select(mission => mission.Report!).LastOrDefault();
+    public IntelligenceReport? CurrentMilitaryReport(int viewer, int target)
+    {
+        var reports = State.Missions.Values.Where(mission => mission.Nation == viewer && mission.Target == target &&
+                mission.Stage == MissionStage.Delivered && mission.Report is { Subject: ReportSubject.Forces } report &&
+                report.Target == target && report.ObservedDay <= Day && Day - report.ObservedDay <= ReportLifetime)
+            .OrderByDescending(mission => mission.Report!.ObservedDay).ThenByDescending(mission => mission.Id).ToArray();
+        if (reports.Length == 0) return null;
+        var latest = reports[0].Report!;
+        float confidence = latest.Confidence * (1 - (Day - latest.ObservedDay) * .055f);
+        // Compare only observations of the same district. A returning older agent
+        // cannot overwrite fresher intelligence or certify a new deployment.
+        var other = reports.Skip(1).FirstOrDefault(mission => mission.Site == reports[0].Site &&
+            latest.ObservedDay - mission.Report!.ObservedDay <= 2 &&
+            (mission.Report.Lower > latest.Upper || mission.Report.Upper < latest.Lower))?.Report;
+        if (other is null) return latest with { Confidence = confidence };
+        return latest with { Confidence = confidence * .65f, Lower = Math.Min(latest.Lower, other.Lower),
+            Upper = Math.Max(latest.Upper, other.Upper), Area = $"{latest.Area} · conflicting reports" };
+    }
 }
