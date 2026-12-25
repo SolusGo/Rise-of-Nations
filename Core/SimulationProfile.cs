@@ -19,6 +19,19 @@ public sealed class SimulationProfile
     public readonly record struct RouteTiming(long Requests, long Failed, double TotalMs, double WorstMs);
     public SortedDictionary<string, RouteTiming> RouteSources { get; } = new(StringComparer.Ordinal);
 
+    // Nested totals for the strategy pass. They are included in TickStage.Strategy.
+    public readonly record struct DecisionTiming(long Reviews, double TotalMs, double WorstMs);
+    public SortedDictionary<string, DecisionTiming> Decisions { get; } = new(StringComparer.Ordinal);
+
+    internal long Decision(string name, long start)
+    {
+        long now = Stopwatch.GetTimestamp();
+        double elapsed = Stopwatch.GetElapsedTime(start, now).TotalMilliseconds;
+        var prior = Decisions.GetValueOrDefault(name);
+        Decisions[name] = new(prior.Reviews + 1, prior.TotalMs + elapsed, Math.Max(prior.WorstMs, elapsed));
+        return now;
+    }
+
     internal void RouteCost(string caller, long start, bool failed)
     {
         double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;

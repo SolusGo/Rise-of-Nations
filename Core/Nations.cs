@@ -20,6 +20,7 @@ public sealed partial class Simulation
                 ReviewMandates(nation, people.Length);
                 if (nation.Administration.Recruit) ReviewEnlistment(nation, buildings);
             }
+            long mark = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             var inventory = new Dictionary<BuildingKind, int>();
             foreach (var building in buildings)
                 inventory[building.Kind] = inventory.GetValueOrDefault(building.Kind) + 1;
@@ -31,18 +32,23 @@ public sealed partial class Simulation
                 Plan(nation, BuildingKind.House, nation.HousingArea?.Center ?? nation.Capital, true);
             if (!nation.Computer)
                 continue;
+            if (ProfileTicks is not null) mark = ProfileTicks.Decision("Housing", mark);
             ReviewServicePay(nation, people);
             OpenBarracksLane(nation, buildings, people);
+            if (ProfileTicks is not null) mark = ProfileTicks.Decision("Service", mark);
             var strategy = ReviewStrategicPlan(nation, buildings, people.Length);
+            if (ProfileTicks is not null) mark = ProfileTicks.Decision("Goals", mark);
             if (nation.Expedition is not null) ReviewExpedition(nation, buildings, people);
             MaintainLocalWorks(nation, buildings, people);
-            PlanResearch(nation, people.Length, strategy);
+            if (ProfileTicks is not null) mark = ProfileTicks.Decision("Works", mark);
+            PlanResearch(nation, people, strategy);
             if (strategy.Goal is not (StrategicGoal.Survival or StrategicGoal.Rebuilding))
             {
                 PlanIndustrialFreight(nation, buildings, people);
                 PlanNavalActivity(nation, buildings, people.Length);
             }
 
+            if (ProfileTicks is not null) mark = ProfileTicks.Decision("Research and logistics", mark);
             var focusPolicy = Policy(nation.Id).Government.Focus;
             var priority = new List<BuildingKind>();
             bool foodPressure = FoodPressure(nation, people.Length);
@@ -57,7 +63,9 @@ public sealed partial class Simulation
                     worker.Workplace == 0 && worker.Cargo <= .001f && worker.Migration is null) >= 4 &&
                 PlanFoodRecovery(nation, buildings, people.Length))
             {
+                if (ProfileTicks is not null) mark = ProfileTicks.Decision("Priorities", mark);
                 DirectTroops(nation, buildings, people);
+                ProfileTicks?.Decision("Forces", mark);
                 continue;
             }
             bool expandFood = foodPressure && people.Length >= 12;
@@ -123,6 +131,7 @@ public sealed partial class Simulation
                     nation.Research.Completed.Contains("steam-engines")) priority.Add(BuildingKind.ResearchInstitute);
             }
 
+            if (ProfileTicks is not null) mark = ProfileTicks.Decision("Priorities", mark);
             bool survival = strategy.Goal == StrategicGoal.Survival;
             if (survival)
             {
@@ -151,8 +160,11 @@ public sealed partial class Simulation
                     if (wagePressure && kind == BuildingKind.Marketplace && Count(kind) >= 1 &&
                         PlanOutlyingMarket(nation, buildings)) break;
                 }
+            if (ProfileTicks is not null) mark = ProfileTicks.Decision("Construction", mark);
             DirectTroops(nation, buildings, people);
+            if (ProfileTicks is not null) mark = ProfileTicks.Decision("Forces", mark);
             if (Day % 3 == nation.Id % 3) PlanMonument(nation, buildings, people.Length, strategy);
+            ProfileTicks?.Decision("Monuments", mark);
         }
     }
 
@@ -202,7 +214,7 @@ public sealed partial class Simulation
             var p = focus + Point.Polar(turn + i * 2.399963f, 1 + MathF.Sqrt(i) * 3.3f);
             if (kind == BuildingKind.House && nation.Computer && nation.HousingArea is HousingZone zone && !zone.Contains(p, rule.Radius))
                 continue;
-            if (PlacementProblem(nation.Id, kind, p, false) is not null)
+            if (PlacementProblem(nation.Id, kind, p, checkFunds: false, overseas: false, planning: true) is not null)
                 continue;
             if (!nation.Computer && kind == BuildingKind.House && HousingTown(nation.Id, p)?.Center != focus)
                 continue;

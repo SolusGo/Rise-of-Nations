@@ -70,18 +70,26 @@ public sealed partial class Simulation
 
     public void PauseResearch(int nation, bool pause) => State.Nations[nation].Research.Paused = pause;
 
-    public int ResearchStaff(int nation, int required) =>
-        State.Citizens.Values.Count(c => c.Nation == nation && c.Health > 0 && c.Unit is null && c.Activity == Activity.Working &&
-            State.Buildings.TryGetValue(c.Workplace, out var office) && office.Complete && office.Health > 0 && Facility(office.Kind) >= required &&
-            (!IsMonument(office.Kind) || ActiveMonument(office)));
+    private int StaffedTier(Citizen person)
+    {
+        if (person.Health <= 0 || person.Unit is not null || person.Activity != Activity.Working ||
+            !State.Buildings.TryGetValue(person.Workplace, out var office) || !office.Complete || office.Health <= 0 ||
+            IsMonument(office.Kind) && !ActiveMonument(office)) return int.MinValue;
+        return Facility(office.Kind);
+    }
 
-    public string ResearchProblem(int nation, string id)
+    public int ResearchStaff(int nation, int required) =>
+        State.Citizens.Values.Count(c => c.Nation == nation && StaffedTier(c) >= required);
+
+    public string ResearchProblem(int nation, string id) => ResearchProblem(nation, id, null);
+
+    private string ResearchProblem(int nation, string id, int? staffedTier)
     {
         var programme = State.Nations[nation].Research;
         if (programme.Paused) return "Research paused";
         var rule = Rules.Technologies[id];
         if (rule.Requires.Any(key => !programme.Completed.Contains(key))) return "Waiting for prerequisites";
-        if (ResearchStaff(nation, rule.Facility) == 0)
+        if (staffedTier is int tier ? tier < rule.Facility : ResearchStaff(nation, rule.Facility) == 0)
             return $"Needs a working scholar in a {FacilityName(rule.Facility)} or higher";
         Point here = ResearchLocation(nation, rule.Facility);
         if (!programme.Funded.Contains(id) && !CanPayNearby(nation, rule.Cost, here))
@@ -149,10 +157,15 @@ public sealed partial class Simulation
         return 0;
     }
 
-    private void PlanResearch(Nation nation, int population, StrategicPlan strategy)
+    private void PlanResearch(Nation nation, Citizen[] people, StrategicPlan strategy)
     {
-        if (nation.Research.Queue.Count > 0 || nation.Amount(Resource.Gold) < Math.Max(28, strategy.GoldReserve) ||
-            ResearchStaff(nation.Id, 1) == 0) return;
+        if (nation.Research.Queue.Count > 0 || nation.Amount(Resource.Gold) < Math.Max(28, strategy.GoldReserve)) return;
+        // The planner only needs to know whether someone can staff each tier.
+        // Use this review's people, once, without caching across job changes.
+        int population = people.Length;
+        int highest = 0;
+        foreach (var person in people) highest = Math.Max(highest, StaffedTier(person));
+        if (highest == 0) return;
         ResearchField priority = nation.MealCoverage < .99f || FoodDays(nation.Id, population) < 5
             ? ResearchField.Agriculture : Policy(nation.Id).Government.Focus switch
             {
@@ -172,7 +185,7 @@ public sealed partial class Simulation
                 _ => priority
             };
         var definition = Rules.Technologies.Where(candidate => !nation.Research.Completed.Contains(candidate.Key) &&
-                ResearchProblem(nation.Id, candidate.Key).Length == 0 &&
+                ResearchProblem(nation.Id, candidate.Key, highest).Length == 0 &&
                 (candidate.Value.Field != ResearchField.Navigation || HasReconnaissance || candidate.Value.Capacity > 0))
             .OrderByDescending(candidate => candidate.Value.Field == priority)
             .ThenBy(candidate => candidate.Value.Work).ThenBy(candidate => candidate.Key, StringComparer.Ordinal).FirstOrDefault();

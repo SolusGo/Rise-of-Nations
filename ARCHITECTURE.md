@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Placement previews and AI site searches share the exact footprint test. AI searches can test occupancy before terrain and borders because only their acceptance matters. Settlement reach only needs one qualifying building. A research review derives the highest staffed facility from its existing population slice, then uses the same prerequisite and financing checks as the player. No eligibility or staffing results survive the review.
+
 Water navigation accepts a directed test for every edge, including endpoint anchors and smoothing. Automated convoys plan around visible, crewed hostile vessels. Rechecks happen on combat ticks for moving ships. A ship already inside a danger area may escape outwards. A failed diversion preserves passengers, cargo and escort linkage during the existing recall procedure. Manual avoidance is an optional saved hull preference.
 
 National reports collect inbound construction materials once per opening. Company warning counts inspect members without scanning all carrier assignments. A page of 24 reusable controls reads from the current filtered array. Search, ordering and acknowledgements rebuild the filtered view. Page navigation only changes the visible slice.

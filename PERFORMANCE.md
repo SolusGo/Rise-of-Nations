@@ -1,5 +1,20 @@
 # Administration update measurements
 
+## 0.11.75 · Planning at year 450
+
+Release, Huge Classic Island, 20 AI nations, national stores and diplomacy. All six processes resumed the same day 10,801 and measured all 896 ticks to day 10,809 with `--days 8 --all-ticks --profile`. Each process started with cold caches. The first process of each set also wrote an audited compressed slot at the end. The baseline used 0.11.74 decisions plus the new decision timers. Another long campaign ran concurrently, so absolute speeds include background load.
+
+| Build | Total across 28 strategy passes (ms) | Slowest strategy pass (ms) | Median tick (ms) | p95 tick (ms) | p99 tick (ms) | Worst day boundary (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before 1 | 2,148.48 | 216.82 | 4.630 | 22.421 | 121.409 | 274.898 |
+| Before 2 | 1,937.18 | 189.91 | 3.967 | 19.607 | 110.169 | 237.649 |
+| Before 3 | 1,946.89 | 227.74 | 3.900 | 18.341 | 93.380 | 223.186 |
+| After 1 | 276.31 | 34.95 | 3.682 | 15.874 | 55.568 | 238.013 |
+| After 2 | 281.18 | 34.48 | 3.649 | 15.792 | 57.548 | 238.123 |
+| After 3 | 268.01 | 33.12 | 3.512 | 16.080 | 54.495 | 251.736 |
+
+Median total planning time dropped 85.8%. Its measured components include housing (587.39 to 79.89 ms), monuments (456.91 to 6.03 ms) and research and logistics (554.40 to 21.18 ms). These are nested in Strategy. The overall median p95 tick fell from 19.607 to 15.874 ms. Day-boundary spikes persist. Decompressed day 10,809 saves from the original, instrumented baseline and new planner matched across all 210,231,560 bytes. All ended with 6,460 residents.
+
 ## 0.11.73 · National overview and year 450
 
 Godot 4.4.1 Debug, 1280×720, seed 42, local inventories. The synthetic `--render-check --overview-check` fixture adds 4,000 soldiers to 500 companies, one under a day of food in each, two companies sharing each name. Five timed opens follow a warm open. Paging includes 20 successive Next presses and input lookup. Measurements cover synchronous UI work and exclude subsequent rendering. The long campaign ran concurrently.

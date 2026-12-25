@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.75 · Faster decisions in mature nations
+
+- AI builders skip occupied ground before expensive terrain and monument checks. Research planners use the current workforce once per review.
+- In a matched year-450 test, the median time spent on 28 planning passes fell from 1,947 ms to 276 ms. All three tested builds produced the same day-10,809 save. [Full results](PERFORMANCE.md) include slow day transitions.
+
 ## 0.11.74 · Detours around naval patrols
 
 - In Fleet, turn on **Avoid patrols** for an individual cargo ship or troop transport. A blocked manual course can stop safely for new orders. Ordinary sailing remains available.

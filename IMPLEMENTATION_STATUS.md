@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.75 · Faster decisions in mature nations
+
+P1, P4 and Living World A. Across three paired 896-tick trials at year 450, planning time fell by 85.8% and median p95 tick time fell from 19.61 to 15.87 ms. Slow daily reviews remain open. Day 10,809 matched byte for byte. The administration suite passed 2,262 placement and research comparisons. All Release checks, both soaks, continuous versus daily reload, Debug, Windows smoke and the Fleet render passed. Five 180-day Archipelago tests with communities, local stores, fog, seasons, currencies and hostile starts had no starvation deaths. Seed 42 had three independent soldiers desert near the capital. Reproduce from day 91 and check depot reach before treating the logistics work as finished.
+
 ## 0.11.74 · Detours around naval patrols
 
 Living World B, M7.2. A ship on an initially clear course waited for actual sight, routed outside gun range and reached the exact destination. A separate day 80 branch of the organic Archipelago replay added a friendly escort and a hostile blockade after departure. All passengers returned on day 81, the hold emptied and the escort stood down identically across reload. Debug, Windows smoke, exported 1280×720 Fleet controls, Release suites and both soaks passed. This is a controlled blockade. Observe spontaneous hostile expeditions separately. Boarding, capture and diplomatic exchange remain open.
@@ -73,7 +77,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/safer/checked`. For headless comparisons use `--profile --all-ticks`. Start with the strategy pass and cold settlement route calculations.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/counsel/checked`. For headless comparisons use `--profile --all-ticks`. Start with the strategy pass and cold settlement route calculations.
 4. For the next gameplay work, exercise prolonged supply and relief under fire, check surrender during an active siege, and run the campaign narrative. Recheck guarded island landings under hostile blockades.
 
 ## 0.11.61 · Governments in exile

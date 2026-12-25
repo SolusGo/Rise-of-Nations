@@ -5,11 +5,14 @@ public sealed partial class Simulation
     public string? PlacementProblem(int nation, BuildingKind kind, Point p, bool checkFunds = true) =>
         PlacementProblem(nation, kind, p, checkFunds, overseas: false);
 
-    private string? PlacementProblem(int nation, BuildingKind kind, Point p, bool checkFunds, bool overseas)
+    private string? PlacementProblem(int nation, BuildingKind kind, Point p, bool checkFunds, bool overseas, bool planning = false)
     {
         var replacing = kind == BuildingKind.Gate ? WallAt(nation, p) : null;
         if (replacing is not null) p = replacing.Position;
         var rule = Rules.Buildings[kind];
+        // Most late-game search points are already occupied. The planner
+        // needs a yes/no answer. Keep normal feedback order for player previews.
+        if (planning && FootprintOccupied(kind, p, rule.Radius, replacing)) return "This footprint overlaps construction";
         if (MonumentProblem(nation, kind, p) is string monumentProblem) return monumentProblem;
         if (kind == BuildingKind.FreightStation && !HasLocalInventories) return "Rail freight needs local inventories";
         if (rule.Technology is string technology && !State.Nations[nation].Research.Completed.Contains(technology))
@@ -26,16 +29,20 @@ public sealed partial class Simulation
         int owner = Borders.OwnerAt(p);
         if (owner >= 0 && owner != nation)
             return "Claimed by a rival nation";
-        var foothold = _sites.Around(p, 82).Where(b => b.Nation == nation && b.Complete &&
+        if (!overseas && !_sites.Around(p, 82).Any(b => b.Nation == nation && b.Complete &&
             b.Health > 0 && b.Kind != BuildingKind.Road &&
-            b.Position.DistanceTo(p) < MathF.Max(26, Rules.Buildings[b.Kind].Influence + 15))
-            .MinBy(b => b.Position.DistanceTo(p));
-        if (foothold is null && !overseas)
+            b.Position.DistanceTo(p) < MathF.Max(26, Rules.Buildings[b.Kind].Influence + 15)))
             return "Build closer to a completed settlement";
         if (kind is BuildingKind.Farm or BuildingKind.Pasture && Terrain.Fertility(p) < 0.31f)
             return "Farms require fertile ground";
         if (rule.Deposit is DepositKind deposit && !Terrain.NearDeposit(p, deposit))
             return $"Build near a {deposit.ToString().ToLowerInvariant()} deposit";
+        if (!planning && FootprintOccupied(kind, p, rule.Radius, replacing)) return "This footprint overlaps construction";
+        return AccessProblem(kind, p, nation);
+    }
+
+    private bool FootprintOccupied(BuildingKind kind, Point p, float radius, Building? replacing)
+    {
         foreach (var site in _sites.Around(p, 15))
         {
             if (site.Health <= 0 || site.Id == replacing?.Id)
@@ -43,11 +50,10 @@ public sealed partial class Simulation
             float gap = kind == BuildingKind.Road && site.Kind == BuildingKind.Road ? 1.05f :
                 IsRampart(kind) && IsRampart(site.Kind) ? 1.18f :
                 (IsRampart(kind) && site.Kind == BuildingKind.Watchtower || kind == BuildingKind.Watchtower && IsRampart(site.Kind))
-                    ? 2.48f : rule.Radius + Rules.Buildings[site.Kind].Radius + 0.55f;
-            if (site.Position.DistanceTo(p) < gap)
-                return "This footprint overlaps construction";
+                    ? 2.48f : radius + Rules.Buildings[site.Kind].Radius + 0.55f;
+            if (site.Position.DistanceTo(p) < gap) return true;
         }
-        return AccessProblem(kind, p, nation);
+        return false;
     }
 
     private readonly Dictionary<(Point, float), string?> _housingGround = [];
