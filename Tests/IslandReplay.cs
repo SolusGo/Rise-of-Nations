@@ -9,6 +9,8 @@ internal static class IslandReplay
 
     internal static void Run(Balance rules)
     {
+        Simulation.VerifyPatrolDetour(rules);
+        bool checkedRecall = false;
         var settings = new WorldSettings(Reconnaissance: true, LocalStores: true, Diplomacy: true,
             Geography: Geography.Archipelago);
         var game = Simulation.New(rules, 42, world: settings, allComputer: true);
@@ -66,6 +68,11 @@ internal static class IslandReplay
                 sailed = true;
                 Resume("loaded transport at sea");
                 CrewLost(rules, game.Save(), transport, settlers);
+                if (!checkedRecall)
+                {
+                    Simulation.VerifyLandingRecall(rules, game.Save(), transport, settlers);
+                    checkedRecall = true;
+                }
             }
             if (!landed && expedition.Landing != 0)
             {

@@ -73,6 +73,14 @@ public sealed partial class Game
             Ui.Text(identity, $"{hull.Name} #{ship.Id}", 18, Ui.Gold, true);
             Ui.Text(identity, $"{ship.Health:0} integrity · {ship.Crew.Length} crew · {ship.Passengers.Length}/{hull.Seats} passengers", 13);
             Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{hull.Cargo:0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
+            if (ship.Kind is VesselKind.CargoShip or VesselKind.TroopTransport)
+                MenuButton(identity, ship.AvoidPatrols ? "Avoid patrols on" : "Avoid patrols off", () =>
+                {
+                    if (!Sim.SetPatrolAvoidance(0, ship.Id, !ship.AvoidPatrols)) return;
+                    ShowFleet(port.GetSelectedId(), ship.AvoidPatrols ?
+                        "This ship will steer around sighted enemy guns or stop if the route closes. Unseen ships remain a risk." :
+                        "Manual courses can pass through enemy gun range.");
+                });
             if (ship.Patrolling) Ui.Text(identity, "Patrolling both ways", 13, Ui.Gold);
             if (ship.Commerce is CommercialVoyage commercial)
                 Ui.Text(identity, commercial.Returning ? "Commercial voyage returning to port" : "Carrying a treaty shipment", 13, Ui.Gold);

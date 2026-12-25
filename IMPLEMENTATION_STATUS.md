@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.74 · Detours around naval patrols
+
+Living World B, M7.2. A ship on an initially clear course waited for actual sight, routed outside gun range and reached the exact destination. A separate day 80 branch of the organic Archipelago replay added a friendly escort and a hostile blockade after departure. All passengers returned on day 81, the hold emptied and the escort stood down identically across reload. Debug, Windows smoke, exported 1280×720 Fleet controls, Release suites and both soaks passed. This is a controlled blockade. Observe spontaneous hostile expeditions separately. Boarding, capture and diplomatic exchange remain open.
+
 ## 0.11.73 · Faster national reports and year 450
 
 Q5 and P1. The 500-company graphical test exposed two reports disappearing from a single acknowledgement. Both Debug and Windows now retain 499, clamp the last page after a bulk action, search and open the correct company and restore a report. Release suites, interrupted saves, island replay, local and 5,000-person daily checks, both soaks and Windows smoke passed. M9.3 reached day 10,801 and matched six days of daily reloads on a separate branch. The first compressed long run continues from year 450.
@@ -54,7 +58,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | --- | --- | --- |
 | Administration Q1–Q6 | Functional pass. Direct housing, staffing, company management, supply, alerts and input checks. | Sustained siege supply, additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
-| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognised governments in exile and autonomous island settlements. | Escorted voyages through hostile waters, coalition behaviour, long-term integration, natural capital recovery and sustained economic tuning. |
+| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognised governments in exile and autonomous island settlements. | Unscripted hostile crossings, coalition behaviour, long-term integration, natural capital recovery and sustained economic tuning. |
 | Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves and campaign restart. | Sustained field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 550 more years of endurance. |
 
 ### Continue the long campaign
@@ -69,7 +73,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/reports/checked`. For headless comparisons use `--profile --all-ticks`. Start with the strategy pass and cold settlement route calculations.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/safer/checked`. For headless comparisons use `--profile --all-ticks`. Start with the strategy pass and cold settlement route calculations.
 4. For the next gameplay work, exercise prolonged supply and relief under fire, check surrender during an active siege, and run the campaign narrative. Recheck guarded island landings under hostile blockades.
 
 ## 0.11.61 · Governments in exile

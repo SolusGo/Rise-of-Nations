@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Water navigation accepts a directed test for every edge, including endpoint anchors and smoothing. Automated convoys plan around visible, crewed hostile vessels. Rechecks happen on combat ticks for moving ships. A ship already inside a danger area may escape outwards. A failed diversion preserves passengers, cargo and escort linkage during the existing recall procedure. Manual avoidance is an optional saved hull preference.
+
 National reports collect inbound construction materials once per opening. Company warning counts inspect members without scanning all carrier assignments. A page of 24 reusable controls reads from the current filtered array. Search, ordering and acknowledgements rebuild the filtered view. Page navigation only changes the visible slice.
 
 The campaign runner can gzip rotating slots before publication. Verification streams the decoded staging file against the entire source and compares the reserialised simulation to that source. The latest index is published after the verified slot. New indices carry length and compression fields. Missing fields default to the original plain format.

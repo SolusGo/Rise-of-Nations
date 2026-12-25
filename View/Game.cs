@@ -492,7 +492,9 @@ public sealed partial class Game : Node
                             break;
                         }
                         bool sailed = Sim.Sail(0, _selectedVessel, where);
-                        _hud?.Log(sailed ? "Vessel under way." : "Choose reachable water with enough depth.");
+                        _hud?.Log(sailed ? "Vessel under way." :
+                            Sim.State.Vessels.GetValueOrDefault(_selectedVessel)?.AvoidPatrols == true ?
+                            "No safe route. Check depth, crew and enemy patrols." : "Choose reachable water with enough depth.");
                         break;
                     }
                     if (Workers.Count > 0 && !AttackArmed && PickBuilding(click.Position) is { Nation: 0 } site &&
@@ -2303,6 +2305,9 @@ public sealed partial class Game : Node
             foreach (int id in guard.Crew) Sim.State.Citizens[id].Embarked = guard.Id;
             Sim.State.Vessels.Add(guard.Id, guard);
             ShowFleet(dock.Id);
+            Press(_overlay!, "Avoid patrols off");
+            if (!vessel.AvoidPatrols) throw new InvalidOperationException("Fleet failed to toggle safe passage.");
+            GD.Print("Fleet verified patrol avoidance for a cargo vessel.");
             Press(_overlay!, "Escort");
             if (guard.Escort?.Ship != vessel.Id) throw new InvalidOperationException("Fleet controls failed to issue escort orders.");
             Press(_overlay!, "Stand down");

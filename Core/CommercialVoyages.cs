@@ -20,8 +20,8 @@ public sealed partial class Simulation
             foreach (var landing in receiving.OrderBy(port => port.Water!.Value.DistanceTo(ship.Position)).ThenBy(port => port.Port.Id))
             {
                 Point berth = landing.Water!.Value;
-                if (NavalBlockade(seller, berth) || NavalBlockade(buyer, berth)) continue;
-                var route = Water.Route(ship.Position, berth);
+                if (NavalBlockade(buyer, berth)) continue;
+                var route = ConvoyRoute(seller, ship.Position, berth);
                 if (route.Count == 0 || Rules.Vessels[ship.Kind].Cargo - ship.Hold.Sum() < quantity) continue;
                 if (TransferShipCargo(seller, ship.Id, source.Id, material, quantity, load: true) != quantity) continue;
                 ship.Path = route;

@@ -18,12 +18,13 @@ public sealed class WaterNavigation(Terrain terrain)
         return true;
     }
 
-    public List<Point> Route(Point from, Point to)
+    public List<Point> Route(Point from, Point to, Func<Point, Point, bool>? passage = null)
     {
+        bool Cross(Point first, Point last) => Clear(first, last) && (passage is null || passage(first, last));
         if (!Open(from) || !Open(to)) return [];
-        if (Clear(from, to)) return [to];
-        var origin = Anchor(from);
-        var destination = Anchor(to);
+        if (Cross(from, to)) return [to];
+        var origin = Anchor(from, passage, false);
+        var destination = Anchor(to, passage, true);
         if (origin is null || destination is null) return [];
         var queue = new PriorityQueue<(int X, int Y), (float Total, int X, int Y)>();
         var costs = new Dictionary<(int X, int Y), float> { [origin.Value] = 0 };
@@ -45,7 +46,7 @@ public sealed class WaterNavigation(Terrain terrain)
                 var smooth = new List<Point>();
                 for (int i = 0; i < points.Count; i++)
                 {
-                    while (i + 1 < points.Count && Clear(from, points[i + 1])) i++;
+                    while (i + 1 < points.Count && Cross(from, points[i + 1])) i++;
                     from = points[i];
                     smooth.Add(from);
                 }
@@ -56,7 +57,7 @@ public sealed class WaterNavigation(Terrain terrain)
             {
                 var next = (X: current.X + dx, Y: current.Y + dy);
                 Point p = Position(next);
-                if (tested.Contains(next) || !Clear(at, p)) continue;
+                if (tested.Contains(next) || !Cross(at, p)) continue;
                 float number = costs[current] + at.DistanceTo(p);
                 if (costs.TryGetValue(next, out var known) && known <= number) continue;
                 costs[next] = number;
@@ -67,7 +68,7 @@ public sealed class WaterNavigation(Terrain terrain)
         return [];
     }
 
-    private (int X, int Y)? Anchor(Point p)
+    private (int X, int Y)? Anchor(Point p, Func<Point, Point, bool>? passage, bool destination)
     {
         (int X, int Y)? closest = null;
         float best = float.PositiveInfinity;
@@ -78,7 +79,8 @@ public sealed class WaterNavigation(Terrain terrain)
             var node = (x + dx, y + dy);
             Point at = Position(node);
             float distance = at.DistanceTo(p);
-            if (distance < best && Clear(at, p)) (best, closest) = (distance, node);
+            if (distance < best && Clear(at, p) && (passage is null ||
+                (destination ? passage(at, p) : passage(p, at)))) (best, closest) = (distance, node);
         }
         return closest;
     }

@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Fleet → Avoid patrols** is an opt-in order for each cargo ship and troop transport. It checks new sightings along the course. A manual voyage stops for orders if a detour is impossible. Turning the setting off allows you to risk a direct crossing. Enemy ships outside reconnaissance can still surprise a convoy.
+
 In **Overview**, use **Unread alerts** and search to narrow the list. **Read page** affects just that page of matching alerts. Turn off the unread filter to undo an acknowledgement. Company numbers distinguish identically named units.
 
 For long headless runs add `--compress-checkpoints` alongside `--checkpoint <directory> --checkpoint-slots 3`. Pass the resulting `run-*` folder or a single `.json.gz` slot to `--resume`. Individual slots decode automatically. The normal campaign save menu continues to use its existing files.

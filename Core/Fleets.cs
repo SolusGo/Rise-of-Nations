@@ -30,6 +30,7 @@ public sealed class Vessel
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CommercialVoyage? Commerce { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EscortDuty? Escort { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Patrolling { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AvoidPatrols { get; set; }
     public bool Moving => Waypoint < Path.Count;
 }
 
@@ -86,7 +87,7 @@ public sealed partial class Simulation
     public bool Sail(int nation, int id, Point target)
     {
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 || !HasCrew(ship)) return false;
-        if (!SetCourse(ship, target)) return false;
+        if (!SetCourse(ship, target, ship.AvoidPatrols)) return false;
         ship.Commerce = null;
         ship.Escort = null;
         ship.Patrolling = false;
@@ -123,9 +124,9 @@ public sealed partial class Simulation
         return null;
     }
 
-    private bool SetCourse(Vessel ship, Point target)
+    private bool SetCourse(Vessel ship, Point target, bool avoidGuns = false)
     {
-        var path = Water.Route(ship.Position, target);
+        var path = avoidGuns ? ConvoyRoute(ship.Nation, ship.Position, target) : Water.Route(ship.Position, target);
         if (path.Count == 0) return false;
         ship.Path = path;
         ship.Waypoint = 0;
@@ -301,6 +302,7 @@ public sealed partial class Simulation
                 if (vessel.Escort is not null) StandDown(vessel, false);
                 continue;
             }
+            if (combat && vessel.Moving && vessel.Kind is VesselKind.CargoShip or VesselKind.TroopTransport) CheckConvoyCourse(vessel);
             if (vessel.Escort is { } duty) FollowVessel(vessel, duty);
             bool underWay = vessel.Moving;
             float budget = Step * rule.Speed * SailingWeather(vessel.Position) *

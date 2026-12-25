@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.74 · Detours around naval patrols
+
+- In Fleet, turn on **Avoid patrols** for an individual cargo ship or troop transport. A blocked manual course can stop safely for new orders. Ordinary sailing remains available.
+- AI expeditions and merchant ships try to steer around sighted enemy guns. If no route remains, the ship looks for a safe harbour with room for the cargo. The Chronicle records diversions.
+- Tested a hidden patrol, a mid-crossing change of route and an escorted expedition recalled after departure.
+
 ## 0.11.73 · Faster national reports and year 450
 
 - The national overview distinguishes companies with identical names. **Read page** acknowledges only the visible page of filtered alerts. You can still mark individual reports unread.

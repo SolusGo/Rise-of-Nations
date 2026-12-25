@@ -34,11 +34,11 @@ public sealed partial class Simulation
         {
             Point shore = scout.Position + Point.Polar(step * 2.399963f, Rules.Vision.ScoutRadius * MathF.Sqrt((step + 1) / 220f));
             if (shore.Length < Terrain.Half * .75f || VisibilityAt(country.Id, shore) != Sight.Visible ||
-                !Terrain.Walkable(shore) || Berth(shore) is not Point water || NavalBlockade(country.Id, water) ||
+                !Terrain.Walkable(shore) || Berth(shore) is not Point water ||
                 State.Settlements.Values.Any(t => t.Nation == country.Id && t.AbandonedDay is null &&
                     t.Center.DistanceTo(shore) < Rules.Settlements.IndependenceDistance) ||
                 PlacementProblem(country.Id, BuildingKind.Dock, shore, checkFunds: false, overseas: true) is not null ||
-                Navigation.ConnectedByLand(port.Position, shore) || Water.Route(start, water).Count == 0) continue;
+                Navigation.ConnectedByLand(port.Position, shore) || ConvoyRoute(country.Id, start, water).Count == 0) continue;
             country.Expedition = new IslandExpedition { Started = Day, Origin = port.Id, Shore = shore };
             Record(HistoricalEventKind.Voyage, country.Id, scout.Id, Rules.Vessels[scout.Kind].Name, shore,
                 "Scouted an independent island landing", port.Id);
@@ -198,8 +198,8 @@ public sealed partial class Simulation
             if (!person.Moving) Travel(person, Entrance(port, id));
             return;
         }
-        if (Berth(plan.Shore) is not Point destination || NavalBlockade(nation, destination)) return;
-        var route = Water.Route(ship.Position, destination);
+        if (Berth(plan.Shore) is not Point destination) return;
+        var route = ConvoyRoute(nation, ship.Position, destination);
         if (route.Count == 0 || Embark(nation, ship.Id, port.Id, plan.Settlers) != plan.Settlers.Length)
         {
             Recall("No safe passage");

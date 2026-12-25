@@ -31,7 +31,7 @@ public sealed partial class Simulation
                      .ThenBy(b => b.Position.DistanceTo(ship.Position)).ThenBy(b => b.Id))
         {
             if (!CanReceiveShip(ship, port, unload) || Berth(port.Position) is not Point berth ||
-                !SetCourse(ship, berth)) continue;
+                !SetCourse(ship, berth, unload && (ship.AvoidPatrols || State.Nations[ship.Nation].Computer))) continue;
             if (ship.HomePort != port.Id)
             {
                 Record(HistoricalEventKind.Voyage, ship.Nation, ship.Id, Rules.Vessels[ship.Kind].Name,
