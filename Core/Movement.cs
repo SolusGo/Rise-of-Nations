@@ -275,7 +275,11 @@ public sealed partial class Simulation
     // queue. Try a bounded route around the blockage, keeping the real goal.
     private bool LeaveQueue(Citizen person, Point heading, RouteObstacles obstacle)
     {
-        if (!HasLocalInventories || person.Unit is not null || person.WorkOrder != WorkerOrder.Automatic ||
+        // A commercial shipment still has to reach its contracted depot.
+        // Only change the path. Payment and ownership stay with the freight order.
+        bool shipment = person.WorkOrder == WorkerOrder.Freight && State.Nations[person.Nation].Computer &&
+            person.Freight is { Loaded: true } && person.Cargo > 0;
+        if (!HasLocalInventories || person.Unit is not null || (person.WorkOrder != WorkerOrder.Automatic && !shipment) ||
             person.Supply is { Collected: false } || person.Migration is not null || person.Reserved ||
             person.Position.DistanceTo(person.Destination) < 3) return false;
         if (person.Home != 0 && Day - person.RestedDay >= 8 && person.Path.Count - person.Waypoint is > 0 and <= 6 &&

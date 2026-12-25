@@ -45,7 +45,7 @@ public sealed partial class Game
             }
             else
             {
-                simulation = Simulation.Load(rules, File.ReadAllText(checkpoint));
+                simulation = Simulation.LoadCheckpoint(rules, checkpoint);
                 simulation.State.World = simulation.State.World with { Spectator = true };
             }
             Mount(simulation, true);

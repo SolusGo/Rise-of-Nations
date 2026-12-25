@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.96 · Open a campaign checkpoint
+
+M3, M9. The Windows build and Debug smoke opened a compressed campaign with a new ID and a stopped clock, rechecked the original and rejected damaged data without losing the active campaign. A plain checkpoint rendered successfully. The Release suites passed, including reloading plain and compressed rolling saves. The player replay matched both published logs and all 38 daily comparisons.
+
+Starting from the 0.11.94 day-481 checkpoint, the 48-day freight test matched reloads and cleared both prior loads of cloth and fuel by day 505. The follow-up ended on day 529 with 4,659 people and two other flagged workers, 504 with wood and 1606 with iron. On a second branch the two flagged food loads cleared. Inspect dense two-way civilian traffic next. The 0.11.87 endurance run has reached year 985.
+
 ## 0.11.95 · Faster supply checks and map surveys
 
 P1–P6. [Paired profiles](PERFORMANCE.md) on a 4,032-person world recorded a reduction of 49.7% in total time for a game year. The six-day median tick rose 29.8%, while the 24-day median fell 27.2%. Day-boundary stalls remain. The before and after saves were identical at day 487 and day 505. Release checks, including in-tick reservation invalidation and research, passed. Both soaks, Living World, island replay, Frontier, access, interrupted saves, the 38-day comparison, Debug and Windows smoke, atlas and victory renders passed.
@@ -183,7 +189,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/capacity/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/archive/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
 4. Repeat local distribution trials in denser cities and on islands. Continue prisoner exchanges and evacuation by sea. Rerun the player story after any balance or AI changes.
 
 ## 0.11.61 · Governments in exile

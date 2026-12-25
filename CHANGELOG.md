@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.96 · Open a campaign checkpoint
+
+- Choose **Load campaign → Open checkpoint** to explore a plain or compressed checkpoint from the simulation runner. The game opens it paused as a separate campaign. Use **Save as** to keep a copy.
+- AI freight carriers can detour around crowds while keeping their cargo and original destination. This works for contracted deliveries too.
+- The Windows renderer and frame benchmark can open compressed archives directly.
+
 ## 0.11.95 · Faster supply checks and map surveys
 
 - Reduced repeated scans for building supplies during meal service, field resupply and factory work. Each scout and worker now has their map cell calculated once per survey. Detection still depends on the observing nation.

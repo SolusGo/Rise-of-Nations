@@ -139,6 +139,20 @@ public sealed partial class Simulation
     public static Simulation Load(Balance rules, string data, bool localInventory = false) =>
         RestoreWorld(rules, JsonSerializer.Deserialize<GameState>(data, Balance.Json), localInventory);
 
+    internal static Stream OpenCheckpointStream(string path)
+    {
+        var file = File.OpenRead(path);
+        if (!path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase) &&
+            !path.EndsWith(".gz.tmp", StringComparison.OrdinalIgnoreCase)) return file;
+        return new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
+    }
+
+    public static Simulation LoadCheckpoint(Balance rules, string path, bool localInventory = false)
+    {
+        using var stream = OpenCheckpointStream(path);
+        return LoadStream(rules, stream, localInventory);
+    }
+
     internal static Simulation LoadStream(Balance rules, Stream data, bool localInventory = false) =>
         RestoreWorld(rules, JsonSerializer.Deserialize<GameState>(data, Balance.Json), localInventory);
 

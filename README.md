@@ -127,6 +127,10 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+### Open a checkpoint from a simulation
+
+Choose **Load campaign → Open checkpoint** and select the actual `.json` or `.json.gz` save. In a rotating directory, read the slot number in `latest.json` and open the matching `slot-N.json.gz` or `slot-N.json`. The pointer, reports and audit files only describe the run. Large worlds load in the background. The game pauses the imported world with its own campaign ID and leaves the source file alone. Use **Save as** for a permanent copy. An all-AI world opens in spectator mode. For a desktop shortcut append `-- "--open-checkpoint=C:\Campaigns\slot-1.json.gz"` to the executable path.
+
 For simulation profiling, add `--all-ticks --profile` to a headless campaign. In the output, `performance.details` breaks down daily meals, citizens, markets, supply, production and leadership. These times are already included in the totals for the parent stages.
 
 AI nations with local stores move cloth from mills to staffed marketplaces when there are shoppers. A worker carries each shipment. If you take control of a country, a worker already carrying cloth will deliver it and then return to automatic work. In the campaign audits, `marketDays` counts transaction days per nation. A basket requires sales of both grain and clothing on the same day. A daily change also requires the previous day's basket.

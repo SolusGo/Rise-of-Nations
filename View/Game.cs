@@ -79,6 +79,9 @@ public sealed partial class Game : Node
         _music = new GameMusic(this);
         Mount(Simulation.New(_rules, DefaultSeed), false);
         ShowFront();
+        if (!smoke && !renderCheck && !housingCheck && !frameBenchmark &&
+            OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--open-checkpoint=")) is string path)
+            _ = ImportCheckpoint(path["--open-checkpoint=".Length..]);
         if (smoke)
             CallDeferred(MethodName.Smoke);
         if (renderCheck)
@@ -1583,6 +1586,7 @@ public sealed partial class Game : Node
                 { Kind: TreatyKind.WhitePeace, Proposer: 0, Receiver: 2 })
                 throw new InvalidOperationException("Mediation did not open bilateral talks.");
             GD.Print("Mediation verified conflict selection, neutral sponsor, invited non-member and separate ratification.");
+            await VerifyCheckpointImport();
             GD.Print("Godot smoke passed: government filtering, exclusive traits, preset reuse, construction, workers, road snaps, control groups, audio, spectator speed, perspective and historical panels.");
             _audio?.Stop();
             _music?.Stop();
@@ -1863,7 +1867,7 @@ public sealed partial class Game : Node
         var args = OS.GetCmdlineUserArgs();
         if (args.FirstOrDefault(a => a.StartsWith("--campaign-save=")) is string source)
         {
-            Mount(Simulation.Load(_rules, System.IO.File.ReadAllText(source["--campaign-save=".Length..])), true);
+            Mount(Simulation.LoadCheckpoint(_rules, source["--campaign-save=".Length..]), true);
             Speed = 0;
             int OptionId(string prefix) => int.TryParse(args.FirstOrDefault(a => a.StartsWith(prefix))?[prefix.Length..],
                 out int id) ? id : 0;

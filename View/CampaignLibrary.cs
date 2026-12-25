@@ -188,6 +188,8 @@ public sealed partial class Game
         }
         var buttons = Ui.Row(body, 8);
         MenuButton(buttons, "Back", CampaignBack);
+        MenuButton(buttons, "Open checkpoint", ChooseCheckpoint).TooltipText =
+            "Open a simulation checkpoint (.json or .json.gz) as a separate paused campaign. The original file stays unchanged.";
         if (_playing) MenuButton(buttons, "Save as", () => ShowSaveName(), true);
     }
 
@@ -243,6 +245,77 @@ public sealed partial class Game
                 ShowCampaignLibrary($"Delete failed. {error.Message}");
             }
         });
+    }
+
+    private void ChooseCheckpoint()
+    {
+        var dialog = new FileDialog
+        {
+            Title = "Open a campaign checkpoint",
+            FileMode = FileDialog.FileModeEnum.OpenFile, Access = FileDialog.AccessEnum.Filesystem,
+            UseNativeDialog = true, Filters = ["*.json,*.json.gz ; Campaign checkpoints"]
+        };
+        _overlay!.AddChild(dialog);
+        dialog.FileSelected += path => _ = ImportCheckpoint(path);
+        dialog.Canceled += dialog.QueueFree;
+        dialog.PopupCenteredRatio(.75f);
+    }
+
+    private async Task ImportCheckpoint(string path)
+    {
+        var body = CampaignPanel("Opening checkpoint", 280, 116);
+        var progress = _overlay;
+        Ui.Text(body, "Reading the world and its history. Large campaigns may take a moment.", 16, Ui.Muted)
+            .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        MenuButton(body, "Back to saves", () => ShowCampaignLibrary());
+        Simulation world;
+        try
+        {
+            // The simulation is pure C#. Only the main thread may mount it.
+            var rules = _rules;
+            world = await Task.Run(() => Simulation.LoadCheckpoint(rules, path));
+        }
+        catch (Exception error)
+        {
+            if (IsInstanceValid(this) && _overlay == progress)
+                ShowCampaignLibrary($"Could not open this checkpoint. {error.Message}");
+            return;
+        }
+        if (!IsInstanceValid(this) || _overlay != progress || !IsInsideTree()) return;
+        _campaignId = Guid.NewGuid();
+        _campaignName = $"Seed {world.State.Seed} · day {world.Day}";
+        _pausedThumbnail = null;
+        Mount(world, true);
+        SetSpeed(0);
+        _hud?.Log("Checkpoint opened as a separate campaign. Use Save as to keep a copy.");
+    }
+
+    private async Task VerifyCheckpointImport()
+    {
+        SetSpeed(0);
+        var original = Sim;
+        string checkpoint = ProjectSettings.GlobalizePath($"user://import-{Guid.NewGuid():N}.json.gz");
+        try
+        {
+            string expected = original.Save();
+            Guid previous = _campaignId;
+            ShowCampaignLibrary();
+            if (!_overlay!.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text == "Open checkpoint"))
+                throw new InvalidOperationException("Missing checkpoint importer.");
+            File.WriteAllText(checkpoint, "damaged");
+            await ImportCheckpoint(checkpoint);
+            if (Sim != original || _campaignId != previous || _overlay is null)
+                throw new InvalidOperationException("A damaged import replaced the current campaign.");
+            using (var file = File.Create(checkpoint))
+            using (var zip = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionLevel.Fastest))
+                JsonSerializer.Serialize(zip, original.State, Balance.Json);
+            await ImportCheckpoint(checkpoint);
+            if (Sim == original || Sim.Save() != expected || _campaignId == previous || Speed != 0 ||
+                _overlay is not null || Simulation.LoadCheckpoint(_rules, checkpoint).Save() != expected)
+                throw new InvalidOperationException("The checkpoint must open paused with a separate save identity.");
+            GD.Print("Checkpoint import verified damaged file, original bytes, separate campaign and paused clock.");
+        }
+        finally { File.Delete(checkpoint); }
     }
 
     private void OpenSlot(Guid id)

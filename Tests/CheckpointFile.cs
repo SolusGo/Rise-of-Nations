@@ -20,25 +20,14 @@ internal static class CheckpointFile
         return writer.Length;
     }
 
-    private static Stream Open(string path)
-    {
-        bool zip = path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase) ||
-            path.EndsWith(".gz.tmp", StringComparison.OrdinalIgnoreCase);
-        var file = File.OpenRead(path);
-        return zip ? new GZipStream(file, CompressionMode.Decompress) : file;
-    }
-
-    internal static Simulation Read(string path, Balance rules, bool local = false)
-    {
-        using var stream = Open(path);
-        return Simulation.LoadStream(rules, stream, local);
-    }
+    internal static Simulation Read(string path, Balance rules, bool local = false) =>
+        Simulation.LoadCheckpoint(rules, path, local);
 
     // Compare uncompressed bytes in bounded chunks, including any surplus
     // after the final JSON token. Never retain the full archive as a string.
     internal static bool Matches<T>(string path, T snapshot)
     {
-        using var input = Open(path);
+        using var input = Simulation.OpenCheckpointStream(path);
         using var verifier = new CheckpointSink(input, compare: true);
         JsonSerializer.Serialize(verifier, snapshot, Balance.Json);
         return verifier.Equal && input.ReadByte() == -1;

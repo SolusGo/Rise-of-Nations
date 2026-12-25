@@ -364,7 +364,25 @@ namespace Sovereign.Core
             sim.Move(carrier, .1f);
             if (carrier.Moving || carrier.Position != start || carrier.Cargo != 4)
                 throw new InvalidOperationException("A hauler within unloading reach must stop following stale bends.");
-            Console.WriteLine("Opposing traffic, crowded doors, protected manual route and temporary detour passed.");
+            // A freight detour cannot change the contract, settle a sale
+            // early, take a second load or redirect a human player's order.
+            var shipment = new FreightOrder { Loaded = true, TreatyId = 17, Origin = 9, Destination = 41, Material = Resource.Food };
+            carrier.Freight = shipment;
+            carrier.WorkOrder = WorkerOrder.Freight;
+            carrier.CargoAlreadyCounted = true;
+            carrier.Storehouse = 0;
+            sim.FollowRoute(carrier, destination, [destination]);
+            if (sim.LeaveQueue(carrier, heading, barrier))
+                throw new InvalidOperationException("A manual freight order must retain its route.");
+            var owner = sim.State.Nations[0];
+            owner.Computer = true;
+            double treasury = owner.Treasury;
+            if (!sim.LeaveQueue(carrier, heading, barrier) || carrier.Path.Count < 2 ||
+                carrier.Path[^1] != destination || carrier.Position != start || carrier.Freight != shipment ||
+                shipment.TreatyId != 17 || shipment.Origin != 9 || shipment.Destination != 41 ||
+                !shipment.Loaded || carrier.Cargo != 4 || owner.Treasury != treasury)
+                throw new InvalidOperationException("AI freight may only change its approach to the contracted depot.");
+            Console.WriteLine("Opposing traffic, crowded doors, protected manual orders and loaded freight detours passed.");
         }
 
         internal static void VerifyMealDistribution(Balance rules)
