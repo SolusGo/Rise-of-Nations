@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.45 · Neutral peace talks
+
+- Council members can propose mediation between two known governments at war. Select the conflict and the government that should open talks.
+- A successful vote gives the invited government six days to offer a 20-day white peace. It can decline. The other side must accept through normal diplomacy.
+- AI delegates can initiate talks for a partner. Governments weigh the terms and their own war exhaustion.
+
 ## 0.11.44 · Rail diversions and returned freight
 
 - A damaged domestic line can send freight and passengers over two working tracks through a third station. Railways shows the diversion, distance and fuel. Closing a line still halts its service.

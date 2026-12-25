@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+OrganisationMotion ties a mediation request to its original war and saves a six-day invitation deadline. A neutral sponsor must know both parties, remain outside the fighting and, with reconnaissance, have witnessed the declaration. The new request contains no delegated signing rights. Only the invited government can create the normal white peace offer. Direct proposals by an original party retain their existing flow. Legacy motions without a war ID still resolve through the prior bilateral path.
+
 Railways caches directed composite paths for one intermediate platform. The negative path IDs exist only in the local signal cache. A moving train saves the intermediate station ID when diverted. Freight, rail passengers, the population map and rolling stock follow the reserved path to arrival, even across a mid-trip repair and reload. The two physical links incur wear. Incoming freight reserves capacity at dispatch. A rejected load returning to its origin is restored to the physical depot without sales or delivery credit. International contracts retain separate acceptance, payment and recall rules.
 
 IndustrialRail estimates the walking time for four loads against a train and its two feeder journeys. A profitable estimate still requires local funding for both the track and the engine, rail engineering, food reserves, fuel and a crew. Governments use ordinary planning, paid construction, commissioning and actual freight orders. Empty orders can end when their target fills or the source runs out. A spare station or factory hand may haul above the staffing minimum. Loaded cargo stays with its carrier. No new persistence fields.

@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.45 · Neutral peace talks
+
+Living World E5. The --living-world seed 42 cases check conflict eligibility, duplicate motions, independent consent, refusal, expiry, withdrawal, AI sponsorship and war weariness. Saving one tick before the council session yields the same result. Godot smoke selects a war via the actual controls, checks sponsor restrictions and opens talks for a non-member. Reviewed the staged --render-check --mediation-demo at 1280×720 in .tools/mediation/status.png. Release suites, both soaks, daily save comparisons on Standard and Huge, Debug and Windows smoke passed.
+
+The cumulative endurance run on 28bcb3e reached day 3,038, or 3,037 elapsed days. Latest 300 days had 633 births and 642 old age deaths. All 20 sovereign populations remained present, 6,468 residents and full meal service on the last day. The smallest reserve fell to 2.60 days. Check that shortage next. The 59,386,707-byte schema 24 checkpoint and 304 atlas samples are documented in .tools/rail-diversions/continuation.json. Resume with `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/rail-diversions/continuation/day-003038.json --days 20963 --checkpoint .tools/later --checkpoint-every 120 --output .tools/later.json`. The full 1,000-year goal is still open.
+
 ## 0.11.44 · Rail diversions and returned freight
 
 M8.2 and Living World F3. The three-station diversion fixture uses two reverse links, damaged direct track, explicit closures, a coach, a second locomotive, an in-flight repair, a full depot branch and a mid-trip save. The trip uses the full fuel cost and both reservations. Excess steel comes back once without throughput credit. The staged 1280×720 panel in .tools/rail-diversions/status.png shows the 43 m bypass, 2 fuel and repair bill. Run --render-check --rail --coach --coach-panel --rail-diversion. Six Release suites, both freight soaks, 30-day Standard and 10-day Huge daily reloads, six Frontier replays, Debug and Windows smoke passed. Longer diversions and international rerouting remain unverified.

@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In a diplomacy campaign, open Nations → Organisations → Propose → Mediate. Choose a dispute and which government to invite. An approved motion appears under Organisations for the invited side, even if it is outside the council. Choose Offer peace or Decline talks before the listed deadline. The other government receives an ordinary treaty offer. A vote alone never ends fighting.
+
 Keep two routes between important industrial towns. If a direct track falls below 20% condition, trains automatically use the shortest working connection through one other domestic station. Both sections need to be clear and fuel covers the longer trip. A deliberate closure suspends departures. Repairing the direct line affects the next departure. If a depot fills while a train is moving, keep the return platform staffed and fuelled. After one day the surplus can travel back when there is room at home.
 
 In local inventory games, open Railways with R by default. Each domestic departure uses one fuel per 35 m rounded up. Stock both stations to let a locomotive return. For an international contract, put the round trip's fuel at the origin. The panel shows repair costs. AI governments now weigh track and engine costs against repeated deliveries, and can switch to worker freight when a route is unavailable. Your own contracts and worker orders remain under your control.

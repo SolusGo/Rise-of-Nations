@@ -90,6 +90,7 @@ internal static class LivingWorldChecks
         FiscalAndPassage(balance, nations);
         RetailPrices(balance, nations);
         Organisations(balance, nations);
+        Mediation(balance, nations);
         MonumentRace(balance, nations);
         FamineResponse(balance, nations);
         IndustrialRecovery(balance, nations);
@@ -640,6 +641,65 @@ internal static class LivingWorldChecks
             "Citizenship changes only at arrival and birth origins survive. " + string.Join(", ", migrants.Select(id =>
                 world.State.Citizens.TryGetValue(id, out var person) ? $"{id} nation {person.Nation}, home {person.Home}, " +
                     $"moving to {person.Migration?.Destination}, health {person.Health:0.#}" : $"{id} absent")));
+    }
+
+    private static void Mediation(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        foreach (var country in world.State.Nations) country.Computer = false;
+        var body = world.FoundOrganisation(0, OrganisationKind.InternationalCongress)!;
+        Check(world.SubmitOrganisationMotion(0, body.Id, OrganisationProposal.Mediate, 1) is null,
+            "Neutral talks need a real conflict");
+        Check(world.DeclareWar(1, 2, "Frontier crossing") is null, "Bilateral dispute for a neutral sponsor");
+        var war = world.State.Wars.Values.Single();
+        var item = world.SubmitOrganisationMotion(0, body.Id, OrganisationProposal.Mediate, 1, war.Id)!;
+        Check(item.MediationWar == war.Id && world.SubmitOrganisationMotion(0, body.Id, OrganisationProposal.Mediate, 2) is null,
+            "Only one mediation per war per session");
+        int period = (int)(rules.SecondsPerDay * rules.TickRate);
+        Advance(world, period * 6 - 1);
+        var resumed = Simulation.Load(rules, world.Save());
+        world.Advance();
+        resumed.Advance();
+        Check(item.Passed && world.OpenMediation(body, item) && world.Save() == resumed.Save() &&
+            !world.State.DiplomaticOffers.Any() && world.MayFight(1, 2), "A vote may start talks but cannot compel a treaty");
+        var saved = world.Save();
+        var decline = Simulation.Load(rules, saved);
+        Check(decline.AnswerMediation(2, body.Id, item.Id, true) is not null &&
+            decline.AnswerMediation(1, body.Id, item.Id, false) is null && decline.MayFight(1, 2) &&
+            decline.AnswerMediation(1, body.Id, item.Id, true) is not null, "Only the invited government can open or refuse talks");
+        var withdraw = Simulation.Load(rules, saved);
+        Check(withdraw.LeaveOrganisation(0, body.Id) && withdraw.AnswerMediation(1, body.Id, item.Id, true) is not null,
+            "A sponsor leaving closes the invitation");
+        var expiry = Simulation.Load(rules, saved);
+        Advance(expiry, period * 6);
+        Check(expiry.AnswerMediation(1, body.Id, item.Id, true) is not null && expiry.State.DiplomaticOffers.Count == 0,
+            "Expired mediation cannot authorise an offer");
+        var ai = Simulation.Load(rules, saved);
+        ai.State.Nations[1].Computer = true;
+        ai.State.Wars[war.Id].AttackerExhaustion = 100;
+        Advance(ai, period);
+        Check(ai.State.DiplomaticOffers.Values.Any(o => o.Kind == TreatyKind.WhitePeace && o.Proposer == 1 &&
+            o.Receiver == 2), "An exhausted government may open talks");
+        Check(resumed.AnswerMediation(1, body.Id, item.Id, true) is null && resumed.MayFight(1, 2) &&
+            resumed.AnswerMediation(1, body.Id, item.Id, true) is not null, "The second government must ratify peace independently");
+        var offer = resumed.State.DiplomaticOffers.Values.Single();
+        Check(offer.Proposer == 1 && offer.Receiver == 2 && offer.Kind == TreatyKind.WhitePeace &&
+            resumed.AnswerTreaty(2, offer.Id, true) is null && !resumed.MayFight(1, 2) &&
+            resumed.State.Treaties.Values.Single().Expires == resumed.Day + 20,
+            "Neutral mediation uses the original belligerents and normal ceasefire");
+        var neutral = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        foreach (var country in neutral.State.Nations) country.Computer = false;
+        var league = neutral.FoundOrganisation(0, OrganisationKind.RegionalLeague)!;
+        neutral.SubmitOrganisationMotion(0, league.Id, OrganisationProposal.Admit, 1);
+        Advance(neutral, period * 6);
+        Check(neutral.AcceptOrganisationInvitation(1, league.Id) &&
+            neutral.DeclareWar(1, 2, "Disputed crossing") is null, "Set up an allied mediator");
+        neutral.State.Nations[0].Computer = true;
+        Advance(neutral, period * 12);
+        Check(league.Motions.Values.Any(m => m.Proposer == 0 && m.Target == 1 && m.MediationWar > 0),
+            "An AI delegate should table talks during a prolonged dispute involving a partner");
+        Console.WriteLine("Third-party mediation, AI sponsorship, refusal, expiry, AI consent, withdrawal, ratification and reload passed.");
     }
 
     private static void Organisations(string balance, string nations)

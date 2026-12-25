@@ -1528,6 +1528,15 @@ public sealed partial class Game : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (DisplayServer.GetName() != "headless") await VerifyDisplayModes();
             VerifyLivingDiplomacy();
+            StageMediation(true);
+            if (_overlay!.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text == "Offer peace"))
+                throw new InvalidOperationException("The mediator was given authority to sign peace.");
+            StageMediation(false);
+            Press(_overlay!, "Offer peace");
+            if (!Sim.MayFight(0, 2) || Sim.State.DiplomaticOffers.Values.Single() is not
+                { Kind: TreatyKind.WhitePeace, Proposer: 0, Receiver: 2 })
+                throw new InvalidOperationException("Mediation did not open bilateral talks.");
+            GD.Print("Mediation verified conflict selection, neutral sponsor, invited non-member and separate ratification.");
             GD.Print("Godot smoke passed: government filtering, exclusive traits, preset reuse, construction, workers, road snaps, control groups, audio, spectator speed, perspective and historical panels.");
             _audio?.Stop();
             _music?.Stop();
@@ -1554,6 +1563,32 @@ public sealed partial class Game : Node
             File.Delete(_presetPath);
             if (_shortcutFile != SpeedSettingsFile) File.Delete(ProjectSettings.GlobalizePath(_shortcutFile));
         }
+    }
+
+    private void StageMediation(bool sponsor)
+    {
+        Mount(Simulation.New(_rules, 42, world: WorldSettings.Standard with { Diplomacy = true }), true);
+        SetSpeed(0);
+        foreach (var country in Sim.State.Nations) country.Computer = false;
+        int neutral = sponsor ? 0 : 1;
+        int target = sponsor ? 1 : 0;
+        var group = Sim.FoundOrganisation(neutral, OrganisationKind.InternationalCongress)!;
+        if (Sim.DeclareWar(target, 2, "Frontier dispute") is not null)
+            throw new InvalidOperationException("Mediation needs an active dispute.");
+        if (sponsor)
+        {
+            ShowOrganisations();
+            Press(_overlay!, "Propose");
+            var picker = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().First();
+            ChooseOption(picker, picker.GetItemIndex((int)OrganisationProposal.Mediate));
+            Press(_overlay!, "Submit for the next session");
+        }
+        else Sim.SubmitOrganisationMotion(neutral, group.Id, OrganisationProposal.Mediate, target);
+        int session = group.NextSession;
+        while (Sim.Day < session) Sim.Advance();
+        if (!Sim.OpenMediation(group, group.Motions.Values.Single()))
+            throw new InvalidOperationException("Mediation did not reach the invited government.");
+        ShowOrganisations();
     }
 
     private void VerifyLivingDiplomacy()
@@ -1921,6 +1956,7 @@ public sealed partial class Game : Node
                 Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: false), true);
                 ShowTownDetails(Sim.State.Settlements.Values.Single(town => town.Nation == 0 && town.Capital));
             }
+            if (OS.GetCmdlineUserArgs().Contains("--mediation-demo")) StageMediation(false);
             if (OS.GetCmdlineUserArgs().Contains("--negotiation-demo") || OS.GetCmdlineUserArgs().Contains("--economy-demo"))
             {
                 Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: true), true);

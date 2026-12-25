@@ -21,6 +21,10 @@ public sealed class OrganisationMotion
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool InvitationClosed { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int MediationWar { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int MediationUntil { get; set; }
     public int Id { get; set; }
     public int Proposer { get; set; }
     public int Target { get; set; }
@@ -72,7 +76,55 @@ public sealed partial class Simulation
         return true;
     }
 
-    public OrganisationMotion? SubmitOrganisationMotion(int nation, int id, OrganisationProposal proposal, int target)
+    public static int OtherPrincipal(War war, int target) => target == war.Declarer ? war.Defender : war.Declarer;
+
+    public IEnumerable<War> MediationConflicts(int mediator, int target)
+    {
+        if (!HasDiplomacy || !ValidParties(mediator, target) || !KnowsNation(mediator, target)) yield break;
+        foreach (var war in State.Wars.Values)
+        {
+            if (war.Ended is not null || war.Declarer != target && war.Defender != target) continue;
+            int other = OtherPrincipal(war, target);
+            if (mediator != other && (war.Attackers.Contains(mediator) || war.Defenders.Contains(mediator) ||
+                MayFight(mediator, target) || MayFight(mediator, other) || !KnowsNation(mediator, other) ||
+                !KnowsNation(target, mediator) || HasReconnaissance && !KnownHistory(mediator).Any(entry =>
+                    entry.Kind == HistoricalEventKind.Diplomacy && entry.Subject == war.Id && entry.Day == war.Since))) continue;
+            yield return war;
+        }
+    }
+
+    private bool SupportsPeace(War war, int nation) =>
+        TreatyWillingness(new TreatyOffer { Proposer = OtherPrincipal(war, nation), Receiver = nation,
+            Kind = TreatyKind.WhitePeace, Duration = 20 }) >= 50;
+
+    public bool OpenMediation(DiplomaticOrganization body, OrganisationMotion item) =>
+        !body.Dissolved && item.Passed && item.MediationUntil > Day && body.Members.Contains(item.Proposer) &&
+        MediationConflicts(item.Proposer, item.Target).Any(w => w.Id == item.MediationWar);
+
+    private void CloseMediation(DiplomaticOrganization body, OrganisationMotion item, string outcome)
+    {
+        item.MediationUntil = 0;
+        item.Result = outcome;
+        RecordOrganisation(body, item.Proposer, outcome, item.Target);
+    }
+
+    public string? AnswerMediation(int nation, int id, int motion, bool accept)
+    {
+        if (!State.Organisations.TryGetValue(id, out var body) || !body.Motions.TryGetValue(motion, out var item) ||
+            item.Target != nation || !OpenMediation(body, item)) return "This invitation to talks is no longer available";
+        if (!accept)
+        {
+            CloseMediation(body, item, "The invited government declined talks");
+            return null;
+        }
+        int opponent = OtherPrincipal(State.Wars[item.MediationWar], nation);
+        var response = ProposeTreaty(nation, opponent, TreatyKind.WhitePeace, 20);
+        if (response.Problem is not null) return response.Problem;
+        CloseMediation(body, item, "Peace offer sent for separate acceptance");
+        return null;
+    }
+
+    public OrganisationMotion? SubmitOrganisationMotion(int nation, int id, OrganisationProposal proposal, int target, int warId = 0)
     {
         if (!State.Organisations.TryGetValue(id, out var body) || body.Dissolved || !body.Members.Contains(nation) ||
             !ValidParties(nation, target) || !KnowsNation(nation, target) || !Enum.IsDefined(proposal) ||
@@ -80,7 +132,16 @@ public sealed partial class Simulation
                 HasOpenInvitation(target, body) || body.Sanctions.GetValueOrDefault(target) > Day) ||
             proposal == OrganisationProposal.Sanction && body.Members.Contains(target) ||
             body.Motions.Values.Any(motion => motion.ResolvedDay is null && motion.Proposal == proposal && motion.Target == target)) return null;
-        var motion = new OrganisationMotion { Id = State.NextOrganisationId++, Proposer = nation, Target = target, Proposal = proposal };
+        if (proposal == OrganisationProposal.Mediate)
+        {
+            var war = MediationConflicts(nation, target).FirstOrDefault(w => warId == 0 || warId == w.Id);
+            if (war is null || body.Motions.Values.Any(m => m.MediationWar == war.Id &&
+                    (m.ResolvedDay is null || m.MediationUntil > Day))) return null;
+            warId = war.Id;
+        }
+        else if (warId != 0) return null;
+        var motion = new OrganisationMotion { Id = State.NextOrganisationId++, Proposer = nation, Target = target,
+            Proposal = proposal, MediationWar = warId };
         motion.Votes[nation] = true;
         body.Motions.Add(motion.Id, motion);
         return motion;
@@ -112,6 +173,8 @@ public sealed partial class Simulation
             motion.Result = "Sponsor withdrew before the vote";
             RecordOrganisation(organisation, nation, motion.Result, motion.Target);
         }
+        foreach (var motion in organisation.Motions.Values.Where(m => m.MediationUntil > 0 && m.Proposer == nation))
+            CloseMediation(organisation, motion, "The mediator withdrew");
         if (organisation.Members.Count == 0)
         {
             State.Nations[nation].Store(Resource.Gold, organisation.Budget, float.PositiveInfinity);
@@ -145,13 +208,22 @@ public sealed partial class Simulation
             foreach (int id in body.Members.Where(id => Population(id) == 0 || State.Nations[id].Computer &&
                          body.Members.Any(other => other != id && MayFight(id, other))).ToArray())
                 LeaveOrganisation(id, body.Id);
-            if (body.Dissolved || body.NextSession > Day) continue;
+            if (body.Dissolved) continue;
+            foreach (var item in body.Motions.Values.Where(m => m.MediationUntil > 0))
+            {
+                if (!OpenMediation(body, item))
+                    CloseMediation(body, item, "Mediation lapsed without an offer");
+                else if (State.Nations[item.Target].Computer)
+                    AnswerMediation(item.Target, body.Id, item.Id, SupportsPeace(State.Wars[item.MediationWar], item.Target));
+            }
+            if (body.NextSession > Day) continue;
             body.NextSession = Day + 6;
             // The electorate is fixed when a session opens. A new delegate votes next session.
             int[] electorate = body.Members.ToArray();
             foreach (var motion in body.Motions.Values.Where(motion => motion.ResolvedDay is null))
             {
-                if (!body.Members.Contains(motion.Proposer) || Population(motion.Target) == 0)
+                if (!body.Members.Contains(motion.Proposer) || Population(motion.Target) == 0 ||
+                    motion.MediationWar != 0 && !MediationConflicts(motion.Proposer, motion.Target).Any(war => war.Id == motion.MediationWar))
                 {
                     motion.Passed = false;
                     motion.ResolvedDay = Day;
@@ -164,6 +236,16 @@ public sealed partial class Simulation
                     var nation = State.Nations[member];
                     if (!nation.Computer || nation.Leader is null || motion.Votes.ContainsKey(member)) continue;
                     if (!KnowsNation(member, motion.Target)) continue;
+                    if (motion.MediationWar != 0)
+                    {
+                        var conflict = State.Wars[motion.MediationWar];
+                        int other = OtherPrincipal(conflict, motion.Target);
+                        if (KnowsNation(member, other))
+                            motion.Votes[member] = member == motion.Target || member == other
+                                ? SupportsPeace(conflict, member)
+                                : !MayFight(member, motion.Target) && !MayFight(member, other);
+                        continue;
+                    }
                     var relation = Attitude(member, motion.Target);
                     motion.Votes[member] = motion.Proposal == OrganisationProposal.Sanction
                         ? relation.Grievance > 20 : !MayFight(member, motion.Target) && relation.Grievance < 30;
@@ -208,6 +290,11 @@ public sealed partial class Simulation
                 if (body.Budget >= 10 && SubmitOrganisationMotion(delegateId, body.Id, OrganisationProposal.Relief, partner) is not null)
                     return;
             }
+            var dispute = MediationConflicts(delegateId, partner).FirstOrDefault(w =>
+                OtherPrincipal(w, partner) != delegateId && w.Since <= Day - 6 &&
+                !body.Motions.Values.Any(m => m.MediationWar == w.Id && (m.ResolvedDay is null || m.ResolvedDay > Day - 18)));
+            if (dispute is not null &&
+                SubmitOrganisationMotion(delegateId, body.Id, OrganisationProposal.Mediate, partner, dispute.Id) is not null) return;
             if (Attitude(delegateId, partner).Trust < 15) continue;
             var proposal = HasLocalInventories && !CommercialPassage(partner, delegateId)
                 ? OrganisationProposal.Corridor : OrganisationProposal.Research;
@@ -224,6 +311,12 @@ public sealed partial class Simulation
         int target = motion.Target;
         switch (motion.Proposal)
         {
+            case OrganisationProposal.Mediate when motion.MediationWar != 0 &&
+                OtherPrincipal(State.Wars[motion.MediationWar], target) != motion.Proposer:
+                // Delegates may open talks, never sign for either belligerent.
+                motion.MediationUntil = Day + 6;
+                Tell(target, $"{body.Name} invites you to open peace talks. Review the motion under International organisations.");
+                return "Awaiting consent to propose a 20-day white peace";
             case OrganisationProposal.Admit:
                 if (State.Nations[target].Computer && Attitude(target, motion.Proposer).Trust >= 8)
                     return AcceptOrganisationInvitation(target, body.Id) ? "Invitation accepted" : "Admission terms could not be met";

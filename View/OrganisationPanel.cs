@@ -21,9 +21,27 @@ public sealed partial class Game
         var entries = Ui.Column(scroll, 8);
         entries.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         int viewer = Sim.ObservationNation;
+        int invitations = 0;
+        if (!Spectating && viewer == 0)
+        foreach (var league in Sim.State.Organisations.Values.Where(league => !league.Dissolved))
+        foreach (var request in league.Motions.Values.Where(item => item.Target == viewer && Sim.OpenMediation(league, item)))
+        {
+            var war = Sim.State.Wars[request.MediationWar];
+            int opponent = Simulation.OtherPrincipal(war, viewer);
+            if (!Sim.KnowsNation(viewer, opponent)) continue;
+            invitations++;
+            Ui.Text(entries, $"{league.Name} · Mediation", 18, Ui.Gold, true);
+            NationText.Paragraph(entries, $"Offer {Sim.State.Nations[opponent].Name} a 20-day white peace before " +
+                $"{new CampaignDate(request.MediationUntil)}. Fighting continues until they accept.");
+            var response = Ui.Row(entries, 8);
+            MenuButton(response, "Offer peace", () => ShowOrganisations(Sim.AnswerMediation(0, league.Id, request.Id, true)
+                ?? "Peace terms sent to the other government."), true);
+            MenuButton(response, "Decline talks", () => ShowOrganisations(Sim.AnswerMediation(0, league.Id, request.Id, false)
+                ?? "Talks declined."));
+        }
         var organisations = Sim.State.Organisations.Values.Where(organisation => !organisation.Dissolved && (viewer < 0 ||
             organisation.Members.Contains(viewer) || Sim.HasOpenInvitation(viewer, organisation))).ToArray();
-        if (organisations.Length == 0) NationText.Paragraph(entries, "No organisations have invited this nation or admitted it.", 15);
+        if (organisations.Length == 0 && invitations == 0) NationText.Paragraph(entries, "No organisations have invited this nation or admitted it.", 15);
         foreach (var organisation in organisations)
         {
             Ui.Text(entries, organisation.Name, 19, Ui.Gold, true);
@@ -59,8 +77,15 @@ public sealed partial class Game
                     NationText.Paragraph(entries, "Motion concerns an uncontacted nation.");
                     continue;
                 }
+                string recipient = Sim.State.Nations[motion.Target].Name;
+                if (motion.MediationWar != 0 && Sim.State.Wars.TryGetValue(motion.MediationWar, out var conflict))
+                {
+                    int other = Simulation.OtherPrincipal(conflict, motion.Target);
+                    if (other != motion.Proposer)
+                        recipient += Sim.KnowsNation(viewer, other) ? $" and {Sim.State.Nations[other].Name}" : " and an unknown nation";
+                }
                 var row = Ui.Row(entries, 7);
-                NationText.Paragraph(row, $"{Sim.State.Nations[motion.Proposer].Name} · {motion.Proposal} · {Sim.State.Nations[motion.Target].Name} · " +
+                NationText.Paragraph(row, $"{Sim.State.Nations[motion.Proposer].Name} · {motion.Proposal} · {recipient} · " +
                     (motion.ResolvedDay is null ? $"Awaiting vote{(!Spectating && motion.Votes.TryGetValue(viewer, out bool voted) ? voted ? " · You voted yes" : " · You voted no" : "")}" : motion.Result))
                     .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 if (!Spectating && member && motion.ResolvedDay is null)
@@ -86,16 +111,41 @@ public sealed partial class Game
         foreach (var choice in Enum.GetValues<OrganisationProposal>()) proposal.AddItem(choice.ToString(), (int)choice);
         body.AddChild(proposal);
         var targets = new OptionButton();
-        foreach (var nation in Sim.State.Nations.Where(nation => nation.Id != 0 && Sim.KnowsNation(0, nation.Id)))
-            targets.AddItem(nation.Name, nation.Id);
+        var options = new List<(int Nation, int War)>();
         body.AddChild(targets);
         NationText.Paragraph(body, "Relief draws from the budget. Sanctions suspend commercial shipments. " +
             "Corridors allow freight only. All treaty offers need separate acceptance.");
         var buttons = Ui.Row(body, 8);
         var submit = MenuButton(buttons, "Submit for the next session", () => ShowOrganisations(
-            Sim.SubmitOrganisationMotion(0, organisation.Id, (OrganisationProposal)proposal.GetSelectedId(), targets.GetSelectedId()) is null
+            Sim.SubmitOrganisationMotion(0, organisation.Id, (OrganisationProposal)proposal.GetSelectedId(),
+                options[targets.Selected].Nation, options[targets.Selected].War) is null
                 ? "That motion is unavailable." : "Motion scheduled."), true);
-        submit.Disabled = targets.ItemCount == 0;
+        void RefreshTargets()
+        {
+            options.Clear();
+            targets.Clear();
+            foreach (var nation in Sim.State.Nations.Where(nation => nation.Id != 0 && Sim.KnowsNation(0, nation.Id)))
+            {
+                if ((OrganisationProposal)proposal.GetSelectedId() != OrganisationProposal.Mediate)
+                {
+                    options.Add((nation.Id, 0));
+                    targets.AddItem(nation.Name);
+                    continue;
+                }
+                foreach (var war in Sim.MediationConflicts(0, nation.Id))
+                {
+                    int other = Simulation.OtherPrincipal(war, nation.Id);
+                    options.Add((nation.Id, war.Id));
+                    targets.AddItem(other == 0 ? $"Offer peace to {nation.Name}" :
+                        $"Ask {nation.Name} to offer peace to {Sim.State.Nations[other].Name}");
+                }
+            }
+            submit.Disabled = options.Count == 0;
+            if (options.Count == 0) targets.AddItem("No eligible parties");
+            targets.Select(0);
+        }
+        proposal.ItemSelected += _ => RefreshTargets();
+        RefreshTargets();
         MenuButton(buttons, "Back", () => ShowOrganisations());
     }
 }
