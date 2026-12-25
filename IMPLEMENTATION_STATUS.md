@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.94 · From the mill to the marketplace
+
+M3, M5 and Living World E1. Two 480-day runs used seed 2412, Huge, 20 AI nations, local inventories, currency, diplomacy, reconnaissance, communities and seasons. Comparing 0.11.93 to this release, the 400 year-end observations went from zero to 79 complete baskets and from zero to 19 daily changes. Both runs ended with 20 populated nations. The final population rose from 4,032 to 4,320 and recorded starvation deaths fell from 18 to zero. The lowest single-day meal coverage fell from 90.1% to 77.2%. Two loads stayed within four metres without rest on day 481, workers 3776 and 3954. More seeds and investigations into shortages are still needed. Multiple changes affect AI outcomes.
+
+Resuming 0.11.93 day 481 for 24 days with daily comparisons cleared all three previously flagged loads and finished the watchtower. The audit counted 154 complete baskets in 480 possible observations across 15 nations, with 62 changes from the preceding day. Observed indices ranged from 86.36 to 111.10 with a peak absolute change of 17.07%. There were 20 observations below 99.9% meal coverage. This is too short to establish long-term stability.
+
+Release checks, both administration soaks, island, six Frontier and three access branches, interrupted saves, 38 player campaign comparisons, both four-day port comparisons, Debug and Windows smoke and six renders passed. Next, profile the day transition with the day-481 local save. The separate national inventory run reached year 940.
+
 ## 0.11.93 · Full stores and the march home
 
 M3, M4, M9. The day-193 save from 0.11.92 that had failed the ledger check on day 195 passed 24 days with matching reloads. A fresh 20-nation run with local stores, seasonal weather, currency, living population, diplomacy and reconnaissance passed 480 days and 20 archive audits. The day-193 count of similar loads near the previous position fell from 41 to zero. Three remain at day 481 including builder 1226 near guards in nation 8. Investigate those routes next. All 20 nations had residents, 4,032 in total. There were 30 battle events and 66 deaths from all causes. Exchange rates were reported but the price basket was absent at every sample.
@@ -169,7 +177,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/weigh/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/shop/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
 4. Repeat local distribution trials in denser cities and on islands. Continue prisoner exchanges and evacuation by sea. Rerun the player story after any balance or AI changes.
 
 ## 0.11.61 · Governments in exile

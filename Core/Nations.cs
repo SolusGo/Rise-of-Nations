@@ -34,7 +34,7 @@ public sealed partial class Simulation
                 continue;
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Housing", mark);
             ReviewServicePay(nation, people);
-            OpenBarracksLane(nation, buildings, people);
+            OpenServiceLane(nation, buildings, people);
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Service", mark);
             var strategy = ReviewStrategicPlan(nation, buildings, people.Length);
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Goals", mark);

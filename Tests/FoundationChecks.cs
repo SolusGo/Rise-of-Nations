@@ -1922,6 +1922,11 @@ internal static class FoundationChecks
             foreach (string audit in Directory.GetFiles(run, "*.audit.json"))
             {
                 using var report = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(audit));
+                var market = report.RootElement.GetProperty("nations")[0].GetProperty("marketDays");
+                Check(market.GetProperty("Occupied").GetInt32() == 1 &&
+                    market.GetProperty("Baskets").GetInt32() == 0 &&
+                    market.GetProperty("MinimumBasket").ValueKind == System.Text.Json.JsonValueKind.Null,
+                    "Reset market observations at each checkpoint and preserve missing prices.");
                 Check(report.RootElement.GetProperty("daysObserved").GetInt32() == 1 &&
                     report.RootElement.GetProperty("lowestMealCoverage").GetSingle() >= 0,
                     "Audit observes every day including days omitted from the downsampled report");

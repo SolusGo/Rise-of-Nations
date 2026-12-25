@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.94 · From the mill to the marketplace
+
+- AI nations can now send a worker to fetch cloth for a staffed shop when households want it. Food shortages take priority. The carrier completes one trip and is available for other jobs.
+- Workers can take short detours around a crowded doorway and stop following an old route when already within unloading range. AI commanders can ask idle defenders to clear blocked warehouses and town halls. Posted guards and manual orders stay protected.
+- Campaign audits now count days with grain sales, cloth sales, complete price baskets and comparable prices. Missing prices remain unknown.
+- Replayed the [player campaign](Docs/Campaign/README.md) with the new routes. Aurelia received 78 grain including nine deliveries by sea and won with 255.8 points.
+
 ## 0.11.93 · Full stores and the march home
 
 - Automatic workers wait to cut a new load until there is space. If the last store fills while a worker is already on the road, the load can wait at a receiving platform. People can return home without losing the delivery.

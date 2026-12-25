@@ -11,6 +11,7 @@ internal static class FieldSupplyChecks
     {
         Simulation.VerifyMealDistribution(rules);
         Simulation.VerifyCrowdedBend(rules);
+        Simulation.VerifyRetailFreight(rules);
         Simulation.VerifyRationApproach(rules);
         Simulation.VerifyRecruitMeals(rules);
         var sim = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
@@ -86,6 +87,64 @@ namespace Sovereign.Core
 {
     public sealed partial class Simulation
     {
+        internal static void VerifyRetailFreight(Balance rules)
+        {
+            var sim = New(rules, 42, world: new WorldSettings(LocalStores: true));
+            var nation = sim.State.Nations[0];
+            var shop = sim.AddBuilding(0, BuildingKind.Marketplace, nation.Capital + new Point(11, 0), 1);
+            var mill = sim.AddBuilding(0, BuildingKind.TextileMill, nation.Capital + new Point(11, 11), 1);
+            sim.State.RoadRevision++;
+            var people = sim.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+            var sites = new[] { shop, mill };
+            const int cloth = (int)Resource.Textiles;
+            mill.Inventory = new float[Nation.ResourceCount];
+            shop.Inventory = new float[Nation.ResourceCount];
+            mill.Inventory[cloth] = nation.Stock[cloth] = 12;
+            shop.Retail = new RetailMarket { Customers = 2 };
+            shop.LastStaffedDay = sim.Day;
+            sim.SupplyTextileShops(nation, sites, people);
+            if (people.Any(c => c.Freight != null))
+                throw new InvalidOperationException("AI shop requests must not order player workers.");
+            nation.Computer = true;
+            nation.MealCoverage = .7f;
+            sim.SupplyTextileShops(nation, sites, people);
+            if (people.Any(c => c.Freight != null))
+                throw new InvalidOperationException("Food shortages must take priority over shopping.");
+            nation.MealCoverage = 1;
+            sim.SupplyTextileShops(nation, sites, people);
+            sim.SupplyTextileShops(nation, sites, people);
+            var driver = people.Single(c => c.Freight is { RetailDelivery: true });
+            if (mill.Inventory[cloth] != 12 || shop.Inventory[cloth] != 0)
+                throw new InvalidOperationException("Planning a delivery cannot create an instant transfer.");
+            nation.Computer = false;
+            sim.CarryFreight(driver, driver.Freight!);
+            if (driver.WorkOrder != WorkerOrder.Automatic || driver.Freight != null)
+                throw new InvalidOperationException("Unused shop trips should release the hauler on a control change.");
+            nation.Computer = true;
+            sim.SupplyTextileShops(nation, sites, people);
+            driver = people.Single(c => c.Freight is { RetailDelivery: true });
+            driver.Position = sim.Entrance(mill, driver.Id);
+            sim.CarryFreight(driver, driver.Freight!);
+            if (driver.Cargo <= 0 || driver.Cargo + mill.Inventory[cloth] != 12 || shop.Inventory[cloth] != 0)
+                throw new InvalidOperationException("The load must leave the mill exactly once.");
+            nation.Computer = false;
+            var replay = Load(rules, sim.Save());
+            foreach (var copy in new[] { sim, replay })
+            {
+                var worker = copy.State.Citizens[driver.Id];
+                var destination = copy.State.Buildings[shop.Id];
+                worker.Position = copy.Entrance(destination, driver.Id);
+                copy.CarryFreight(worker, worker.Freight!);
+                copy.CarryFreight(worker, worker.Freight!);
+                if (worker.Freight != null || worker.Cargo != 0 || worker.WorkOrder != WorkerOrder.Automatic ||
+                    destination.Inventory![cloth] <= 0 || destination.Inventory[cloth] + mill.Inventory[cloth] != 12 ||
+                    copy.State.Nations[0].Stock[cloth] != 12)
+                    throw new InvalidOperationException("Finish a loaded order after handover, then release the hauler.");
+            }
+            if (sim.Save() != replay.Save()) throw new InvalidOperationException("Mid-delivery reload diverged.");
+            Console.WriteLine("AI shop request, food priority, one load, change of control and reload passed.");
+        }
+
         internal static void VerifyStoreTotals(Balance rules)
         {
             var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
@@ -246,7 +305,32 @@ namespace Sovereign.Core
             }
             if (sim.TravelRoute(start, destination, 0).Count != 1)
                 throw new InvalidOperationException("A temporary queue must never poison the shared route cache.");
-            Console.WriteLine("Opposing traffic, protected manual route and temporary detour passed.");
+            // Reproduce a long delivery blocked immediately by a stationary
+            // defender. The ordinary grid search can miss a narrow side lane.
+            sim.FollowRoute(carrier, destination, [destination]);
+            if (!sim.WalkAroundCrowd(carrier, heading, barrier) || carrier.Position != start ||
+                carrier.Path.Count < 3 || carrier.Destination != destination || carrier.Cargo != 4)
+                throw new InvalidOperationException("Planning a short bypass must preserve cargo and position.");
+            for (int i = 0; i < 100 && carrier.Moving; i++)
+            {
+                Point before = carrier.Position;
+                sim.Move(carrier, .1f);
+                if (carrier.Position.DistanceTo(waiting.Position) < .45f ||
+                    !sim.Navigation.Clear(before, carrier.Position, barrier) ||
+                    before.DistanceTo(carrier.Position) > rules.WalkingSpeed * .1f + .001f)
+                    throw new InvalidOperationException("A bypass must respect walls, movement speed and guard spacing.");
+            }
+            if (carrier.Moving || carrier.Position.DistanceTo(destination) > .01f || carrier.Cargo != 4)
+                throw new InvalidOperationException("A bypass must rejoin the original route.");
+            carrier.Position = start;
+            carrier.Storehouse = carrier.Home;
+            carrier.Activity = Activity.Hauling;
+            sim.FollowRoute(carrier, start + new Point(0, .65f), [waiting.Position, start + new Point(0, .65f)]);
+            carrier.TrafficWait = 8;
+            sim.Move(carrier, .1f);
+            if (carrier.Moving || carrier.Position != start || carrier.Cargo != 4)
+                throw new InvalidOperationException("A hauler within unloading reach must stop following stale bends.");
+            Console.WriteLine("Opposing traffic, crowded doors, protected manual route and temporary detour passed.");
         }
 
         internal static void VerifyMealDistribution(Balance rules)

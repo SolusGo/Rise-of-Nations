@@ -302,5 +302,6 @@ public sealed partial class Simulation
                     return;
             }
         }
+        SupplyTextileShops(faction, buildings, people);
     }
 }

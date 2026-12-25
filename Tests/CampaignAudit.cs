@@ -11,6 +11,39 @@ internal sealed class CampaignAudit
     private int _previousDay;
     private int _previousEvents;
     private int _daysObserved;
+
+    // A price at the end of an interval misses most purchases because
+    // a household that just bought clothing waits five days to buy again.
+    private sealed class MarketDays
+    {
+        public int Occupied { get; set; }
+        public int ShortMeals { get; set; }
+        public int Grain { get; set; }
+        public int Textiles { get; set; }
+        public int Baskets { get; set; }
+        public int PriceChanges { get; set; }
+        public float? MinimumBasket { get; set; }
+        public float? MaximumBasket { get; set; }
+        public float? PeakAbsoluteChange { get; set; }
+
+        public void Observe(Nation nation, bool monetary)
+        {
+            Occupied++;
+            if (nation.MealCoverage < .999f) ShortMeals++;
+            if (!monetary) return;
+            var money = nation.Money;
+            if (money.GrainPrice.HasValue) Grain++;
+            if (money.TextilePrice.HasValue) Textiles++;
+            if (money.BasketIndex is not float index) return;
+            Baskets++;
+            MinimumBasket = Math.Min(MinimumBasket ?? index, index);
+            MaximumBasket = Math.Max(MaximumBasket ?? index, index);
+            if (money.PriceChange is not float change) return;
+            PriceChanges++;
+            PeakAbsoluteChange = Math.Max(PeakAbsoluteChange ?? 0, Math.Abs(change));
+        }
+    }
+    private readonly Dictionary<int, MarketDays> _marketDays = [];
     private const int Gold = (int)Resource.Gold;
     private double _openingTreasury, _reportedGoldFlow;
 
@@ -37,9 +70,13 @@ internal sealed class CampaignAudit
         _daysObserved++;
         _reportedGoldFlow += game.State.Nations.Sum(n => (double)n.Production[Gold] - n.Consumption[Gold]);
         foreach (var nation in game.State.Nations)
-            if (nation.Viability is { Population: > 0 } && nation.AbsorbedBy is null &&
-                (!_lowestMeal.HasValue || nation.MealCoverage < _lowestMeal.Value.Fraction))
+        {
+            if (nation.Viability is not { Population: > 0 } || nation.AbsorbedBy is not null) continue;
+            if (!_lowestMeal.HasValue || nation.MealCoverage < _lowestMeal.Value.Fraction)
                 _lowestMeal = (nation.MealCoverage, nation.Id, game.Day);
+            if (!_marketDays.TryGetValue(nation.Id, out var days)) _marketDays[nation.Id] = days = new MarketDays();
+            days.Observe(nation, game.HasMonetaryEconomy);
+        }
     }
 
     internal bool StillCarrying(int id) => _previous.ContainsKey(id);
@@ -110,6 +147,7 @@ internal sealed class CampaignAudit
                 workers = residents.Count(c => game.CanOrder(c, n.Id)),
                 foodDays = game.FoodDays(n.Id, count), n.MealCoverage, gold = n.Treasury,
                 n.Money.UnitsPerGold, n.Money.BasketIndex, n.Money.PriceChange,
+                marketDays = _marketDays.GetValueOrDefault(n.Id),
                 leadershipTerm = n.Leader?.Sequence, settlements = s.Settlements.Values.Count(t => t.Nation == n.Id)
             };
         }).ToArray();
@@ -138,6 +176,7 @@ internal sealed class CampaignAudit
         _openingTreasury = ClosedTreasury(game);
         _reportedGoldFlow = 0;
         _daysObserved = 0;
+        _marketDays.Clear();
         _lowestMeal = null;
         _previousDay = game.Day;
         _previousEvents = s.History.Count;

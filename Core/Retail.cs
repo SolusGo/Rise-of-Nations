@@ -10,6 +10,33 @@ public sealed class RetailMarket
 
 public sealed partial class Simulation
 {
+    // One trip per request. The next decision can use the hauler elsewhere
+    // if food or industry needs attention or the market has lost its staff.
+    private void SupplyTextileShops(Nation nation, Building[] sites, Citizen[] people)
+    {
+        if (!nation.Computer || !HasLocalInventories || nation.Amount(Resource.Textiles) < 1 ||
+            FoodPressure(nation, people.Length)) return;
+        const Resource cloth = Resource.Textiles;
+        float target = Math.Min(70, 8 + people.Length * .2f);
+        foreach (var shop in sites.Where(b => b.Kind == BuildingKind.Marketplace && b.Complete && b.Health > 0 &&
+                     b.Retail is { Customers: > 0 } && b.LastStaffedDay >= Day - 1 && LocalStock(b, cloth) < target - .5f)
+                     .OrderBy(b => LocalStock(b, cloth)).ThenBy(b => b.Id))
+        {
+            if (people.Any(c => c.Freight is { Material: cloth } delivery && delivery.Destination == shop.Id))
+                continue;
+            foreach (var mill in sites.Where(b => b.Kind == BuildingKind.TextileMill && b.Complete && b.Health > 0 &&
+                         LocalStock(b, cloth) - ReservedAt(b.Id, cloth) >= 1)
+                         .OrderBy(b => b.Position.DistanceTo(shop.Position)).ThenBy(b => b.Id))
+            {
+                var carrier = IndustrialHauler(nation, people, mill, shop);
+                if (carrier is null || TravelRoute(carrier.Position, Entrance(mill, carrier.Id), nation.Id).Count == 0 ||
+                    AssignFreight(nation.Id, [carrier.Id], mill.Id, shop.Id, cloth, 0, target) == 0) continue;
+                carrier.Freight!.RetailDelivery = true;
+                return;
+            }
+        }
+    }
+
     private void StaffMarkets()
     {
         if (!HasLocalInventories) return;

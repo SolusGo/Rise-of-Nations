@@ -4,17 +4,28 @@ public sealed partial class Simulation
 {
     // A recruit without a company or rally point can hold its training position
     // indefinitely. Move at most one guard off the entrance every four planning reviews.
-    private void OpenBarracksLane(Nation nation, Building[] sites, Citizen[] people)
+    private void OpenServiceLane(Nation nation, Building[] sites, Citizen[] people)
     {
         if (!nation.Computer || nation.Operation is not null || Tick / (Rules.TickRate * 4) % 4 != nation.Id % 4) return;
         foreach (var carrier in people)
         {
-            if (carrier.Activity != Activity.Hauling || carrier.Cargo <= 0 || carrier.Embarked != 0 ||
-                carrier.TrafficWait == 0 || Time - carrier.NextAction < 4 * Rules.SecondsPerDay) continue;
-            var yard = sites.FirstOrDefault(s => s.Kind == BuildingKind.Barracks && s.Complete &&
-                s.Position.DistanceTo(carrier.Position) <= 7);
+            if (carrier.Cargo <= 0 || carrier.Embarked != 0 || carrier.TrafficWait == 0) continue;
+            bool builder = carrier.Activity == Activity.GoingToWork && carrier.Supply is { Collected: true };
+            if (!builder && carrier.Activity != Activity.Hauling) continue;
+            var yard = !builder && Time - carrier.NextAction >= 4 * Rules.SecondsPerDay
+                ? sites.FirstOrDefault(s => s.Kind == BuildingKind.Barracks && s.Complete &&
+                    s.Position.DistanceTo(carrier.Position) <= 7)
+                : null;
+            // Only reposition idle defenders after ordinary queue avoidance
+            // has failed. Leave active garrisons, companies and orders intact.
+            if (yard is null && HasLocalInventories && carrier.TrafficWait >= 24 &&
+                carrier.WorkOrder == WorkerOrder.Automatic && Day - carrier.RestedDay >= 8)
+                yard = sites.FirstOrDefault(s => s.Complete && s.Health > 0 &&
+                    s.Kind is BuildingKind.Warehouse or BuildingKind.TownHall &&
+                    BuildingEntrance(s).DistanceTo(carrier.Position) <= 3);
             if (yard is null) continue;
-            var guard = people.Where(c => c.Unit is not null && c.Order == Order.Hold &&
+            var guard = people.Where(c => c.Unit is not null &&
+                    (c.Order == Order.Hold || yard.Kind != BuildingKind.Barracks && c.Order == Order.Move) &&
                     c.Activity == Activity.Guarding && !c.Moving && c.Company == 0 && c.Embarked == 0 &&
                     !c.ManualMilitaryOrder && c.JoiningCompany == 0 && c.DeploymentRally is null &&
                     !c.ReturningToSafety && c.GuardDestination == 0 && c.Orders.Count == 0 &&
@@ -25,7 +36,7 @@ public sealed partial class Simulation
             int attempts = 0;
             for (int i = 0; i < 24; i++)
             {
-                // Remain on defence at the same barracks. Avoid roads, doors,
+                // Remain on defence near the same building. Avoid roads, doors,
                 // other guards, and any location outside the home territory.
                 var post = yard.Position + Point.Polar((i + guard.Id % 24) * 2.399963f, 6.5f + i % 4);
                 if (!Terrain.Walkable(post) || BlocksMovement(nation.Id, post) ||

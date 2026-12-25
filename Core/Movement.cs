@@ -199,6 +199,15 @@ public sealed partial class Simulation
 
             if (!RoomToStep(c, next))
             {
+                // A crowd or a replaced route can leave the hauler already in
+                // unloading range while its next bend leads away from the door.
+                if (c.TrafficWait >= 8 && c.Activity == Activity.Hauling && c.Cargo > 0 &&
+                    !c.CargoAlreadyCounted && c.WorkOrder == WorkerOrder.Automatic && c.Storehouse > 0 &&
+                    c.Position.DistanceTo(c.Destination) <= .7f && Navigation.Clear(c.Position, c.Destination, obstacle))
+                {
+                    c.Waypoint = c.Path.Count;
+                    break;
+                }
                 if (c.Waypoint == c.Path.Count - 1 && distance <= ArrivalRadius)
                 {
                     c.Waypoint++;
@@ -235,7 +244,8 @@ public sealed partial class Simulation
                         // Long detours cannot open a lane if even the first step is boxed in.
                         // Stagger yielding and leave the rest of this tick to the oncoming queue.
                         if ((Tick + c.Id) % 32 == 0 && (c.TrafficWait >= 32 ||
-                            c.Cargo > 0 && c.Home != 0 && Day - c.RestedDay >= 5) && LeaveQueue(c, direction, obstacle))
+                            c.Home != 0 && (c.Cargo > 0 && Day - c.RestedDay >= 5 ||
+                            c.TrafficWait >= 24 && HasLocalInventories && Day - c.RestedDay >= 8)) && LeaveQueue(c, direction, obstacle))
                             return;
                         if (c.TrafficWait >= 16 && YieldToTraffic(c, direction, traveled, obstacle))
                             c.TrafficWait = 0;
@@ -268,6 +278,9 @@ public sealed partial class Simulation
         if (!HasLocalInventories || person.Unit is not null || person.WorkOrder != WorkerOrder.Automatic ||
             person.Supply is { Collected: false } || person.Migration is not null || person.Reserved ||
             person.Position.DistanceTo(person.Destination) < 3) return false;
+        if (person.Home != 0 && Day - person.RestedDay >= 8 && person.Path.Count - person.Waypoint is > 0 and <= 6 &&
+            person.Position.DistanceTo(person.Path[person.Waypoint]) > 3 && WalkAroundCrowd(person, heading, obstacle))
+            return true;
         var jam = new Footprint(person.Position + heading * 1.35f, new Point(.86f, .86f));
         var around = new RouteObstacles(p => jam.Contains(p) || obstacle.Blocks(p),
             (a, b) => jam.Intersects(a, b) || obstacle.CrossesBuilding(a, b), obstacle.HasRamparts);
@@ -279,6 +292,50 @@ public sealed partial class Simulation
         if (first.Length < .001f || !RoomToStep(person, person.Position + first * Math.Min(1, .44f / first.Length))) return false;
         FollowRoute(person, person.Destination, path);
         return true;
+    }
+
+    // Map cells can be several metres apart. A worker pinned between a
+    // stationary guard and a facade may have to step back before going
+    // around them, even if the next map waypoint is a long way off.
+    private bool WalkAroundCrowd(Citizen person, Point forward, RouteObstacles obstacle)
+    {
+        const int radius = 10, side = 2 * radius + 1, size = side * side, origin = size / 2;
+        const float stride = .25f;
+        Point start = person.Position, target = person.Path[person.Waypoint];
+        Point right = new(-forward.Y, forward.X);
+        Point At(int i) => start + right * (stride * (i % side - radius)) +
+            forward * (stride * (i / side - radius));
+        Span<int> queue = stackalloc int[size];
+        Span<int> parent = stackalloc int[size];
+        parent.Fill(-1);
+        parent[origin] = origin;
+        queue[0] = origin;
+        int count = 1;
+        ReadOnlySpan<int> steps = [side, side + 1, side - 1, 1, -1, 1 - side, -1 - side, -side];
+        for (int read = 0; read < count; read++)
+        {
+            int index = queue[read];
+            Point here = At(index);
+            if (index / side >= radius + 5 && Navigation.Clear(here, target, obstacle))
+            {
+                var path = new List<Point>();
+                for (int i = index; i != origin; i = parent[i]) path.Add(At(i));
+                path.Reverse();
+                for (int i = person.Waypoint; i < person.Path.Count; i++) path.Add(person.Path[i]);
+                FollowRoute(person, person.Destination, path);
+                return true;
+            }
+            foreach (int delta in steps)
+            {
+                int next = index + delta;
+                if ((uint)next >= size || parent[next] >= 0 || Math.Abs(next % side - index % side) > 1) continue;
+                Point p = At(next);
+                if (!RoomToStep(person, p) || !Navigation.Clear(here, p, obstacle)) continue;
+                parent[next] = index;
+                queue[count++] = next;
+            }
+        }
+        return false;
     }
 
     private bool YieldToTraffic(Citizen person, Point heading, float length, RouteObstacles obstacle)

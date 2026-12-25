@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+AI nations with local stores move cloth from mills to staffed marketplaces when there are shoppers. A worker carries each shipment. If you take control of a country, a worker already carrying cloth will deliver it and then return to automatic work. In the campaign audits, `marketDays` counts transaction days per nation. A basket requires sales of both grain and clothing on the same day. A daily change also requires the previous day's basket.
+
 With local storage, automatic harvesters check that there is room for a load before cutting. A store can hold late arrivals on its receiving platform while space opens up. That stock becomes available for spending and meals only when it enters the store. You can still direct a worker by hand.
 
 **Life on map** — Open a citizen's biography and choose **Life on map**. Select an event to see its location on the nearest recorded map. Return through **Biography** or use **Follow citizen** on a living resident.
