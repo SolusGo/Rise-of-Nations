@@ -661,9 +661,19 @@ public sealed partial class Game : Node
     private void InspectRuin(RuinedSite ruin)
     {
         ClearSelection();
-        var body = CampaignPanel($"{Sim.Rules.Buildings[ruin.Kind].Name} ruins", 272, 124);
+        var body = CampaignPanel($"{Sim.Rules.Buildings[ruin.Kind].Name} ruins", 315, 162);
         Ui.Text(body, $"{Sim.State.Nations[ruin.Nation].Name} · Lost {new CampaignDate(ruin.Day)}", 15, Ui.Muted);
         Ui.Text(body, $"Former level {ruin.Level} · {Art.ThemeName(ruin.Architecture)} architecture", 14);
+        if (!Spectating && ruin.Nation == 0)
+        {
+            string stock = string.Join(" · ", Sim.SalvageRemaining(ruin)
+                .Select(item => $"{item.Amount:0.#} {item.Material.ToString().ToLowerInvariant()}"));
+            if (stock.Length > 0)
+            {
+                Ui.Text(body, $"Salvage remaining · {stock}", 16, Ui.Gold);
+                NationText.Paragraph(body, "Select workers and right-click these ruins to recover materials. Clearing the last load ends the restoration option. You can still build here.", 14, Ui.Muted);
+            }
+        }
         var buttons = Ui.Row(body);
         if (!Spectating && ruin.Nation == 0)
             MenuButton(buttons, "Rebuild", () =>
@@ -675,6 +685,7 @@ public sealed partial class Game : Node
                 _hud?.Log(problem ?? "Rebuilding queued. Assign workers to the site.");
                 _hud?.Refresh();
             }, true);
+        MenuButton(buttons, "Site history", () => ShowChronicleForSite(ruin.Id));
         MenuButton(buttons, "Return to map", CloseOverlay);
     }
 
@@ -888,6 +899,7 @@ public sealed partial class Game : Node
             });
         }
         _hud?.Log(accepted == 0 ? "Workers could not reach that destination." :
+            source is { Ruin: > 0 } ? $"{accepted} workers sent to salvage the ruins." :
             source is GatherSource gather ? $"{accepted} workers sent to gather {gather.Resource.ToString().ToLowerInvariant()}." :
             $"{accepted} workers ordered to move.");
     }
@@ -1791,6 +1803,21 @@ public sealed partial class Game : Node
                 ShowTownDetails(Sim.State.Settlements.Values.Single(t => t.Nation == 0 && t.Capital));
             }
             if (OS.GetCmdlineUserArgs().Contains("--themes")) StageArchitecturalThemes();
+            if (OS.GetCmdlineUserArgs().Contains("--ruins"))
+            {
+                SetSpeed(0);
+                var centre = Sim.State.Nations[0].Capital;
+                Point at = centre + new Point(14, -10);
+                if (!Sim.Place(0, BuildingKind.CivicOffice, at, out string issue)) throw new InvalidOperationException(issue);
+                var office = Sim.At(at)!;
+                office.Progress = 1;
+                office.Health = 0;
+                for (int tick = 0; tick < Sim.Rules.TickRate; tick++) Sim.Advance();
+                Camera.Focus(at, true);
+                Camera.Zoom(8);
+                InspectRuin(Sim.State.Ruins[office.Id]);
+                if (OS.GetCmdlineUserArgs().Contains("--site-history")) ShowChronicleForSite(office.Id);
+            }
             if (OS.GetCmdlineUserArgs().Contains("--atlas"))
             {
                 for (int i = 0; i < Sim.Rules.TickRate * Sim.Rules.SecondsPerDay * 11; i++) Sim.Advance();

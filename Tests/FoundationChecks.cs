@@ -68,6 +68,8 @@ internal static class FoundationChecks
         MarchUnderFire(marketRules);
         Improvements(marketRules);
         WorkingLandscape(marketRules);
+        Salvage(marketRules, false);
+        Salvage(marketRules, true);
         Reconnaissance(marketRules);
         Companies(marketRules);
         LocalInventory(marketRules);
@@ -938,6 +940,56 @@ internal static class FoundationChecks
         Check(world.Cancel(0, world.At(officeAt)!.Id) && world.RuinAt(officeAt)?.Id == office.Id,
             "Cancelling restoration puts the historical ruin back");
         Console.WriteLine("Working landscape: pasture food is hauled and ruins remain recoverable across interrupted restoration.");
+    }
+
+    private static void Salvage(Balance rules, bool local)
+    {
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = local });
+        var owner = world.State.Nations[0];
+        Point at = owner.Capital + new Point(14, -10);
+        Check(world.Place(0, BuildingKind.CivicOffice, at, out _), "Place the recovery site");
+        var site = world.At(at)!;
+        site.Progress = 1;
+        site.Health = 0;
+        for (int i = 0; i < rules.TickRate; i++) world.Advance();
+        var recovered = world.State.Ruins[site.Id];
+        var target = world.GatherAt(at, 0);
+        var crew = world.State.Citizens.Values.Where(p => p.Nation == 0).Take(3).ToArray();
+        var foreign = world.State.Citizens.Values.First(p => p.Nation == 1);
+        Check(target?.Ruin == site.Id && world.OrderWorkers(1, [foreign.Id], at, target) == 0,
+            "A rival cannot salvage a claimed ruin");
+        var available = world.SalvageRemaining(recovered).ToArray();
+        Check(available.SequenceEqual(new[] { (Resource.Wood, 12f), (Resource.Stone, 7f) }), "Finite base material yield");
+        float wood = owner.Amount(Resource.Wood), stone = owner.Amount(Resource.Stone);
+        Check(world.OrderWorkers(0, crew.Select(p => p.Id), at, target) == 3, "Three workers can salvage the same building");
+        for (int tick = 0; tick < rules.TickRate * 25 && crew.All(c => c.Cargo == 0); tick++) world.Advance();
+        Check(crew.Any(c => c.Cargo > 0) && owner.Amount(Resource.Wood) == wood &&
+            world.State.Ruins[site.Id].Salvaged > 0, "Collection creates cargo, not national stock");
+        var branch = Simulation.Load(rules, world.Save());
+        Check(branch.Rebuild(0, site.Id) is null && branch.OrderWorkers(0, [crew[0].Id], at, target) == 0,
+            "Reconstruction closes a partially recovered site to new salvage orders");
+        float taken = branch.State.Ruins[site.Id].Salvaged;
+        for (int i = 0; i < rules.TickRate * 12; i++) branch.Advance();
+        Check(branch.State.Ruins[site.Id].Salvaged == taken && branch.Cancel(0, branch.At(at)!.Id) &&
+            branch.State.Ruins[site.Id].Salvaged == taken, "Cancelling work cannot regenerate spent salvage");
+        var copy = Simulation.Load(rules, world.Save());
+        for (int tick = 0; tick < rules.TickRate * 90 && crew.Any(p => p.GatherTarget?.Ruin == site.Id || p.Cargo > 0); tick++)
+        {
+            world.Advance();
+            copy.Advance();
+        }
+        Check(world.Save() == copy.Save() && world.RuinAt(at) is null && world.State.Ruins[site.Id].ClearedDay > 0 &&
+            world.State.History.Count(e => e.Kind == HistoricalEventKind.Salvage && e.Subject == site.Id) == 1 &&
+            world.OrderWorkers(0, [crew[1].Id], at, target) == 0 && world.Rebuild(0, site.Id) is not null,
+            "A cleared site remains in history and cannot be exhausted twice");
+        Check(Math.Abs(owner.Amount(Resource.Wood) - wood - 12) < .001f &&
+            Math.Abs(owner.Amount(Resource.Stone) - stone - 7) < .001f, "Crews deliver exactly the shared material quota");
+        if (local)
+            foreach (var (material, _) in available)
+                Check(Math.Abs(owner.Amount(material) - owner.LegacyReserve[(int)material] -
+                    world.State.Buildings.Values.Where(b => b.Nation == 0).Sum(b => world.LocalStock(b, material))) < .001f,
+                    "Salvaged materials reconcile with depot stocks");
+        Console.WriteLine($"Salvage: three workers, local stores {local}, cargo, restoration, cancellation and reload passed.");
     }
 
     private static void Improvements(Balance rules)

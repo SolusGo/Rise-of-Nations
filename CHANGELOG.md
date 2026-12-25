@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.31 · Worker salvage and site history
+
+- Select workers and right-click your own ruins to recover a limited supply of wood, stone and iron. Crews carry it to a compatible depot before it enters stock.
+- Open a ruin to see recoverable materials, the site’s history and the rebuild option. Rebuilding stops salvage. Clearing the last load leaves ordinary construction available.
+- Keep unique world wonder restoration rights protected.
+
 ## 0.11.30 · Paying the standing army
 
 - AI governments protect a civilian payday and two days of military upkeep when recruiting. Unpaid service blocks further enlistment until the debt pressure clears.

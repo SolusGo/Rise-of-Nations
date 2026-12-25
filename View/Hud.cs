@@ -427,6 +427,7 @@ internal sealed class Hud
         _minimap.QueueRedraw();
         _dispatch.Visible = _game.Soldiers.Count > 0 || _game.Workers.Count > 0;
         _ordersCaption.Text = _game.HoveredConstruction is Building target ? $"BUILD {sim.Rules.Buildings[target.Kind].Name.ToUpperInvariant()}" :
+            _game.HoveredResource is { Ruin: > 0 } salvage ? $"SALVAGE {salvage.Resource.ToString().ToUpperInvariant()}" :
             _game.HoveredResource is GatherSource gather ? $"GATHER {gather.Resource.ToString().ToUpperInvariant()}" :
             _game.Workers.Count > 0 ? $"{_game.Workers.Count} WORKERS" : "ORDERS";
         _releaseWorkers.Visible = _game.Workers.Count > 0;
@@ -717,7 +718,7 @@ internal sealed class Hud
         else if (_game.Workers.Count > 0 && _game.Soldiers.Count == 0)
         {
             _title.Text = "Work crew";
-            _summary.Text = $"{_game.Workers.Count} workers selected\n\nRight-click a site to build.\nRight-click a deposit or farm to gather.\nRight-click open ground to move.";
+            _summary.Text = $"{_game.Workers.Count} workers selected\n\nRight-click a site to build.\nRight-click deposits, farms or ruins to gather.\nRight-click open ground to move.";
         }
         else
         {

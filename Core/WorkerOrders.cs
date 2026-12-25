@@ -1,7 +1,11 @@
 namespace Sovereign.Core;
 
 public enum WorkerOrder { Automatic, Hold, Gather, Build, Freight, Resupply }
-public readonly record struct GatherSource(Resource Resource, Point Position, float Radius, int Farm = 0);
+public readonly record struct GatherSource(Resource Resource, Point Position, float Radius, int Farm = 0)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Ruin { get; init; }
+}
 public sealed record WorkerTask(Point Destination, GatherSource? Resource = null, int Construction = 0);
 public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer }
 
@@ -16,6 +20,8 @@ public sealed partial class Simulation
     {
         if (At(p) is { Complete: true, Health: > 0 } farm && farm.Nation == nation && Rules.Buildings[farm.Kind].Crops > 0)
             return SourceForBuilding(farm);
+        if (State.Ruins.Count != 0 && RuinAt(p) is { } ruin && SalvageSource(nation, ruin.Id) is { } salvage)
+            return salvage;
         Deposit? match = null;
         float nearest = float.PositiveInfinity;
         foreach (var deposit in Terrain.Deposits)
@@ -67,6 +73,12 @@ public sealed partial class Simulation
 
     public int OrderWorkers(int nation, IEnumerable<int> ids, Point destination, GatherSource? source = null, bool preserveQueue = false)
     {
+        if (source is { Ruin: not 0 } request)
+        {
+            source = SalvageSource(nation, request.Ruin);
+            if (source is null) return 0;
+            destination = source.Value.Position;
+        }
         int accepted = 0;
         foreach (int id in ids.Distinct())
         {
@@ -189,7 +201,20 @@ public sealed partial class Simulation
 
     private void Harvest(Citizen worker, GatherSource source, Point target, float dt)
     {
-        if (source.Resource == Resource.Iron && MineWorkSuspended(worker.Nation, source.Position))
+        if (source.Ruin != 0)
+        {
+            if (SalvageSource(worker.Nation, source.Ruin) is not { } current)
+            {
+                Release(worker);
+                worker.WorkOrder = WorkerOrder.Automatic;
+                worker.GatherTarget = null;
+                AdvanceWorkerQueue(worker);
+                return;
+            }
+            source = current;
+            worker.GatherTarget = current;
+        }
+        else if (source.Resource == Resource.Iron && MineWorkSuspended(worker.Nation, source.Position))
         {
             worker.Activity = Activity.Resting;
             worker.NextAction = Time + 2;
@@ -239,6 +264,7 @@ public sealed partial class Simulation
             var nation = State.Nations[worker.Nation];
             if (!nation.Computer) nation.HarvestToday += rate;
         }
+        if (source.Ruin != 0) rate = LoadSalvage(worker, source, rate);
         worker.CargoKind = resource;
         worker.Cargo = rate;
         worker.CargoAlreadyCounted = false;

@@ -13,9 +13,12 @@ public sealed partial class Game
         HistoricalEventKind.Relocation, HistoricalEventKind.Inheritance];
 
     internal void ShowChronicle()
+        => ShowChronicleForSite(null);
+
+    private void ShowChronicleForSite(int? site)
     {
         if (!_playing) return;
-        var body = CampaignPanel("National chronicle", 479, 276);
+        var body = CampaignPanel(site is null ? "National chronicle" : "Site history", 479, 276);
         var header = Ui.Row(body, 8);
         var filter = new OptionButton();
         filter.AddItem("All events");
@@ -45,6 +48,9 @@ public sealed partial class Game
             Ui.Clear(rows);
             string query = search.Text.Trim();
             var data = Sim.KnownHistory(Sim.ObservationNation).Where(entry =>
+                (site is null || entry.Subject == site && entry.Kind is HistoricalEventKind.StructureDestroyed or
+                    HistoricalEventKind.StructureImproved or HistoricalEventKind.StructureCompleted or HistoricalEventKind.Salvage ||
+                    entry.Related == site && entry.Kind == HistoricalEventKind.StructureImproved && entry.Cause == "Rebuilding a historic ruin") &&
                 (filter.Selected == 0 || filter.GetSelectedId() == (int)entry.Kind + 1) &&
                 $"{entry.Name} {entry.Cause} {EventLabel(entry.Kind)}".Contains(query, StringComparison.OrdinalIgnoreCase))
                 .Reverse().ToArray();
@@ -345,6 +351,7 @@ public sealed partial class Game
     {
         HistoricalEventKind.StructureCompleted => "Construction",
         HistoricalEventKind.StructureDestroyed => "Structure lost",
+        HistoricalEventKind.Salvage => "Ruins cleared",
         HistoricalEventKind.StructureImproved => "Repairs and upgrades",
         HistoricalEventKind.SettlementFounded => "Settlement founded",
         HistoricalEventKind.SettlementRenamed => "Settlement renamed",

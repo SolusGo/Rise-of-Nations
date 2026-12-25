@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Left-click rubble to inspect its former level, architecture, remaining materials and site history. Select workers and right-click the rubble for salvage. You can still rebuild until the final load leaves, at the usual full construction cost. Unique world wonders are reserved for restoration.
+
 Computer governments consider civilian wages, service costs, recruits in training and current arrears before sponsoring new soldiers. They can release a repeatedly unpaid guard near a safe capital. Human players retain their existing controls over recruitment and demobilisation.
 
 **Towns → Details** shows what households earned at the last payroll and how much tax was collected. Food cover uses local inventory less reserved supplies when local stores are enabled. Other campaigns label the national reserve. The freight rows count completed inter-town shipments by land or rail and treaty deliveries by sea.

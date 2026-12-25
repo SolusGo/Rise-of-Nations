@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+GatherSource can identify a ruin. Each pickup validates ownership, an uncovered site and remaining stock. RuinedSite tracks the total taken across a fixed material order, with up to one quarter of the original wood, stone and iron costs rounded down for each material. The last load closes the original claim once and records the site and worker IDs. Salvage uses ordinary hauling, save data and delivery rules.
+
 ServiceBudget shares WageDue with the daily payroll, including industrial wages, monetary pressure and wage tax. SustainableForce now uses net production after all recorded spending. UnpaidServiceDays is optional on citizens and resets on payment or demobilisation. The fallback market search uses normal siting checks and construction costs. This is an intentional AI change. Wage rates, upkeep, health penalties and player orders are unchanged.
 
 TownAccounts stores yesterday’s earnings and two pairs of optional sorted goods totals. NewDay closes freight before payroll. Payments attach to a worker’s home and accepted deliveries attach to the current origin and destination settlements. Returned shipments and internal moves earn no trade evidence. The inspector derives household and staffed service counts on demand. The eligible governor filter applies both to incumbents and new candidates.

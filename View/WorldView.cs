@@ -254,7 +254,7 @@ internal sealed class WorldView
     {
         foreach (var ruin in _sim.State.Ruins.Values)
         {
-            if (ruin.RestoredBy != 0 || _sim.At(ruin.Position) is not null || _sim.VisibilityAt(_sim.ObservationNation, ruin.Position) != Sight.Visible)
+            if (ruin.RestoredBy != 0 || ruin.ClearedDay != 0 || _sim.At(ruin.Position) is not null || _sim.VisibilityAt(_sim.ObservationNation, ruin.Position) != Sight.Visible)
             {
                 if (_ruins.Remove(ruin.Id, out var covered)) covered.QueueFree();
                 continue;

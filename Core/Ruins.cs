@@ -5,17 +5,74 @@ public sealed record RuinedSite(int Id, int Nation, BuildingKind Kind, Point Pos
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int Settlement { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float Salvaged { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int ClearedDay { get; init; }
 }
 
 public sealed partial class Simulation
 {
-    public RuinedSite? RuinAt(Point position) => State.Ruins.Values.Where(ruin => ruin.RestoredBy == 0 &&
-            ruin.Position.DistanceTo(position) < Rules.Buildings[ruin.Kind].Radius)
-        .MinBy(ruin => ruin.Position.DistanceTo(position));
+    public RuinedSite? RuinAt(Point position)
+    {
+        RuinedSite? closest = null;
+        float best = float.PositiveInfinity;
+        foreach (var ruin in State.Ruins.Values)
+        {
+            if (ruin.RestoredBy != 0 || ruin.ClearedDay != 0) continue;
+            float distance = ruin.Position.DistanceTo(position);
+            if (distance >= best || distance >= Rules.Buildings[ruin.Kind].Radius || At(ruin.Position) is not null) continue;
+            closest = ruin;
+            best = distance;
+        }
+        return closest;
+    }
+
+    private static readonly Resource[] ReclaimedMaterials = [Resource.Wood, Resource.Stone, Resource.Iron];
+
+    // A single cursor over the original construction materials makes every
+    // pickup finite even if several crews work the same rubble on one tick.
+    public IEnumerable<(Resource Material, float Amount)> SalvageRemaining(RuinedSite ruin)
+    {
+        if (ruin.ClearedDay != 0 || ruin.RestoredBy != 0 || WorldWonder(ruin.Kind)) yield break;
+        float taken = ruin.Salvaged;
+        foreach (var material in ReclaimedMaterials)
+        {
+            float quota = MathF.Floor(Rules.Buildings[ruin.Kind].Cost.GetValueOrDefault(material) * .25f);
+            float remaining = quota - taken;
+            taken = Math.Max(0, taken - quota);
+            if (remaining > .0001f) yield return (material, remaining);
+        }
+    }
+
+    private GatherSource? SalvageSource(int nation, int id)
+    {
+        if (!State.Ruins.TryGetValue(id, out var ruin) || ruin.Nation != nation || At(ruin.Position) is not null) return null;
+        var next = SalvageRemaining(ruin).FirstOrDefault();
+        return next.Amount > 0 ? new GatherSource(next.Material, ruin.Position, Rules.Buildings[ruin.Kind].Radius)
+            { Ruin = id } : null;
+    }
+
+    private float LoadSalvage(Citizen worker, GatherSource source, float capacity)
+    {
+        var ruin = State.Ruins[source.Ruin];
+        float amount = Math.Min(capacity, SalvageRemaining(ruin).First().Amount);
+        ruin = ruin with { Salvaged = ruin.Salvaged + amount };
+        if (!SalvageRemaining(ruin).Any())
+        {
+            ruin = ruin with { ClearedDay = Day };
+            Record(HistoricalEventKind.Salvage, ruin.Nation, ruin.Id, Rules.Buildings[ruin.Kind].Name,
+                ruin.Position, $"Cleared by {worker.PersonalName}. Crews collected {ruin.Salvaged:0.#} units of building materials",
+                worker.Id, ruin.Salvaged);
+            Tell(ruin.Nation, $"The {Rules.Buildings[ruin.Kind].Name} ruins have been cleared.");
+        }
+        State.Ruins[ruin.Id] = ruin;
+        return amount;
+    }
 
     public string? Rebuild(int nation, int id)
     {
-        if (!State.Ruins.TryGetValue(id, out var ruin) || ruin.RestoredBy != 0 || ruin.Nation != nation)
+        if (!State.Ruins.TryGetValue(id, out var ruin) || ruin.RestoredBy != 0 || ruin.ClearedDay != 0 || ruin.Nation != nation)
             return "This ruin cannot be rebuilt by your nation";
         if (!Place(nation, ruin.Kind, ruin.Position, out var problem))
             return problem;
