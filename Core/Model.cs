@@ -282,6 +282,7 @@ public sealed class Building
     public bool FoundingPort { get; set; }
     public FactoryOperation? Factory { get; set; }
     public RetailMarket? Retail { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TapestryDay { get; set; }
     public int LastStaffedDay { get; set; }
     public int MonumentPaidDay { get; set; }
     // Harvest waiting on the loading platform is neither spendable stock

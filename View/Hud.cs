@@ -700,6 +700,10 @@ internal sealed class Hud
                 work += $"\n{sim.Rules.Vessels[hull.Kind].Name} · {hull.Progress / sim.Rules.Vessels[hull.Kind].Work:P0} built";
             if (site.Retail is RetailMarket retail)
                 work += $"\nTextiles {retail.TextilePrice:0.00} gold per unit · {retail.Sold:0.0} sold · {retail.Revenue:0.0} gold received last day";
+            if (site.Retail is { TapestryRevenue: > 0 } artisan)
+                work += $"\nTapestry · {Simulation.TapestryCloth:0.0} textiles · {artisan.TapestryRevenue:0.00} gold last day";
+            if (sim.TapestryDays(site) > 0)
+                work += $"\nWoven tapestry · +2 resident happiness · {sim.TapestryDays(site)} days remaining";
             if (rule.Recipe is { } recipe)
             {
                 string output = recipe.Product is { } good ? good.ToString().ToLowerInvariant() : "seconds of power";

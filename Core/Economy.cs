@@ -402,6 +402,8 @@ public sealed partial class Simulation
                 }
                 target -= Math.Min(20, exposure * 2.2f);
                 if (c.LastClothedDay > 0 && Day - c.LastClothedDay <= 4) target += 4;
+                if (HasLocalInventories && c.Home != 0 && c.Embarked == 0 &&
+                    State.Buildings.TryGetValue(c.Home, out var dwelling) && TapestryDays(dwelling) > 0) target += 2;
                 if (congestion > 0)
                     target -= Math.Min(56, 13 + congestion * 72);
                 if (c.Unit is UnitKind unit)

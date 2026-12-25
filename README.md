@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+With **Local stores**, a staffed marketplace can finish one tapestry per day from 2.5 surplus textiles. A nearby home needs recently clothed, fed residents and an adult who can still afford four daily wages after paying. A tapestry lasts 24 days and adds two points to target happiness for residents at home in the country. The market and house inspection panels report the sale and remaining days.
+
 For late-campaign diagnostics the headless runner supports **--profile --all-ticks**. See [Performance](PERFORMANCE.md) for results from a 20-nation campaign after 1,011 years.
 
 When local stores are active, AI shipyards can request a delivery from another depot. Island Realms uses the same option for early scout boats. Each delivery needs a carrier and an accessible route. Under reconnaissance, a remembered dock can attract a scout, and the transport still needs a visible enemy port to land troops.

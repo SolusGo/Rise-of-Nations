@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.107 · Woven tapestries for furnished homes
+
+- Staffed local markets can use surplus cloth to furnish nearby homes. A tapestry adds two points to residents' target happiness for one year.
+- Merchants sell clothing first and keep a three-unit cloth reserve. Hunger, rationing, low savings and blocked routes can stop a luxury purchase.
+- Select a marketplace to see the day's tapestry receipt or a house to see the remaining benefit. Luxury receipts stay out of the essential textile price.
+
 ## 0.11.106 · Less work in crowded campaigns
 
 - Movement and visibility reuse citizens in the same order between changes to the population.

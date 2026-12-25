@@ -12,6 +12,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyMealDistribution(rules);
         Simulation.VerifyCrowdedBend(rules);
         Simulation.VerifyRetailFreight(rules);
+        Simulation.VerifyFurnishings(rules);
         Simulation.VerifyProjectCarriers(rules);
         Simulation.VerifyRationApproach(rules);
         Simulation.VerifyRecruitMeals(rules);
@@ -88,6 +89,53 @@ namespace Sovereign.Core
 {
     public sealed partial class Simulation
     {
+        internal static void VerifyFurnishings(Balance rules)
+        {
+            foreach (bool currency in new[] { false, true })
+            {
+                var sim = New(rules, 42, world: new WorldSettings(LocalStores: true, MonetaryEconomy: currency));
+                var nation = sim.State.Nations[0];
+                var shop = sim.AddBuilding(0, BuildingKind.Marketplace, nation.Capital + new Point(11, 0), 1);
+                var house = sim.AddBuilding(0, BuildingKind.House, nation.Capital + new Point(11, 11), 1);
+                sim.State.RoadRevision++;
+                var people = sim.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+                var buyer = people.First(c => c.Adult);
+                buyer.Home = house.Id;
+                foreach (var p in people) { p.Wealth = 0; p.LastClothedDay = sim.Day; }
+                nation.MealCoverage = 1;
+                shop.LastStaffedDay = sim.Day;
+                const int cloth = (int)Resource.Textiles;
+                shop.Inventory = new float[Nation.ResourceCount];
+                shop.Inventory[cloth] = nation.Stock[cloth] = 10;
+                sim.ReviewRetail(nation, people);
+                if (house.TapestryDay > 0) throw new InvalidOperationException("An unfunded luxury sale succeeded.");
+
+                buyer.Wealth = 100;
+                buyer.LastClothedDay = 0;
+                shop.Inventory[cloth] = nation.Stock[cloth] = TapestryCloth + 3;
+                sim.ReviewRetail(nation, people);
+                if (house.TapestryDay > 0 || buyer.LastClothedDay != sim.Day || shop.Retail!.Sold <= 0)
+                    throw new InvalidOperationException("Clothing and the cloth reserve must come first.");
+                shop.Inventory[cloth] = nation.Stock[cloth] = 10;
+                float treasury = nation.Amount(Resource.Gold), cash = buyer.Wealth;
+                sim.ReviewRetail(nation, people);
+                var sale = shop.Retail.TapestryRevenue;
+                if (sale <= 0 || shop.Retail.Sold != 0 || shop.Retail.Revenue != 0 ||
+                    Math.Abs(nation.Amount(Resource.Gold) - treasury - sale) > .001f || Math.Abs(cash - buyer.Wealth - sale) > .001f ||
+                    shop.Inventory[cloth] != 10 - TapestryCloth || nation.Stock[cloth] != shop.Inventory[cloth] ||
+                    sim.TapestryDays(house) != CampaignDate.DaysPerYear)
+                    throw new InvalidOperationException("A sale lost cash, consumed extra goods or polluted the essentials basket.");
+                var copy = Load(rules, sim.Save());
+                var saved = copy.State.Buildings[house.Id];
+                copy.ReviewRetail(copy.State.Nations[0], copy.State.Citizens.Values.Where(p => p.Nation == 0).ToArray());
+                if (copy.TapestryDays(saved) != CampaignDate.DaysPerYear || copy.State.Nations[0].Stock[cloth] != 10 - TapestryCloth)
+                    throw new InvalidOperationException("A furnished home repurchased after reload.");
+                copy.State.Tick += (long)(rules.TickRate * rules.SecondsPerDay * CampaignDate.DaysPerYear);
+                if (copy.TapestryDays(saved) != 0) throw new InvalidOperationException("Furnishings never expired.");
+            }
+            Console.WriteLine("Household tapestry, clothing reserve, cash and cloth conservation, separate receipts, expiry and reload passed.");
+        }
+
         internal static void VerifyRetailFreight(Balance rules)
         {
             var sim = New(rules, 42, world: new WorldSettings(LocalStores: true));

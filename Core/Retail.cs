@@ -6,6 +6,8 @@ public sealed class RetailMarket
     public float Sold { get; set; }
     public float Revenue { get; set; }
     public int Customers { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float TapestryRevenue { get; set; }
 }
 
 public sealed partial class Simulation
@@ -79,7 +81,7 @@ public sealed partial class Simulation
                 float target = 1.25f + Math.Min(shop.Customers, 30) * .10f + (stock < 3 ? 1.65f : 0) - Math.Min(stock, 35) * .018f;
                 shop.TextilePrice = Math.Clamp(shop.TextilePrice * .80f + target * .20f, .7f, 5);
             }
-            shop.Sold = shop.Revenue = 0;
+            shop.Sold = shop.Revenue = shop.TapestryRevenue = 0;
             shop.Customers = 0;
         }
         if (!shops.Any(m => m.LastStaffedDay > 0 && m.LastStaffedDay >= Day - 1)) return;
@@ -113,6 +115,49 @@ public sealed partial class Simulation
             trade.Sold += amount;
             trade.Revenue += price;
             foreach (var resident in household) resident.LastClothedDay = Day;
+        }
+        FurnishHomes(faction, population, shops);
+    }
+
+    public const float TapestryCloth = 2.5f;
+    public int TapestryDays(Building house) => house.TapestryDay == 0 ? 0 :
+        Math.Max(0, CampaignDate.DaysPerYear - (Day - house.TapestryDay));
+
+    // A staffed market can finish one commission after clothing sales.
+    // Receipts are separate so the price of necessities remains comparable.
+    private void FurnishHomes(Nation nation, Citizen[] people, Building[] shops)
+    {
+        if (nation.MealCoverage < .99f || PolicyActive(nation.Id, CivicPolicy.Rationing) ||
+            nation.Amount(Resource.Textiles) < TapestryCloth + 3) return;
+        var eligible = shops.Where(s => s.LastStaffedDay > 0 && s.LastStaffedDay >= Day - 1 &&
+            FactoryStock(s, Resource.Textiles) >= TapestryCloth + 3).ToArray();
+        if (eligible.Length == 0) return;
+        int left = eligible.Length;
+        float pressure = HasMonetaryEconomy ? nation.Money.PricePressure : 1;
+        foreach (var group in people.Where(p => p.Home != 0 && p.Embarked == 0).GroupBy(p => p.Home))
+        {
+            if (!State.Buildings.TryGetValue(group.Key, out var house) || house.Nation != nation.Id ||
+                house.Kind != BuildingKind.House || !house.Complete || house.Health <= 0 || TapestryDays(house) > 0 ||
+                group.Any(p => p.Hunger > 0 || p.LastClothedDay == 0 || Day - p.LastClothedDay > 4)) continue;
+            var buyer = group.Where(p => p.Adult).OrderByDescending(p => p.Wealth).ThenBy(p => p.Id).FirstOrDefault();
+            if (buyer is null) continue;
+            Point door = BuildingEntrance(house);
+            foreach (var shop in eligible.Where(b => b.Retail!.TapestryRevenue == 0 && b.Position.DistanceTo(door) <= 30)
+                         .OrderBy(b => b.Position.DistanceTo(door)).ThenBy(b => b.Id))
+            {
+                var market = shop.Retail!;
+                float price = (TapestryCloth * market.TextilePrice + 1.5f) * pressure;
+                if (buyer.Wealth < price + 4 * Rules.DailyWage * pressure ||
+                    TravelRoute(door, BuildingEntrance(shop), nation.Id).Count == 0) continue;
+                buyer.Wealth -= price;
+                nation.Store(Resource.Gold, price, float.PositiveInfinity);
+                shop.Inventory![(int)Resource.Textiles] -= TapestryCloth;
+                nation.Spend(Resource.Textiles, TapestryCloth);
+                house.TapestryDay = Day;
+                market.TapestryRevenue = price;
+                if (--left == 0) return;
+                break;
+            }
         }
     }
 }

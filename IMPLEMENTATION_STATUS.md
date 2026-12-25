@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.107 · Woven tapestries for furnished homes
+
+M4.2 and E1. Day 577 to 601 on the local-inventory, currency, reconnaissance, communities and weather campaign matched every daily reload. 5,167 people and 169 furnished homes in 16 nations at the end. The focused test exercised standard and monetary accounting, clothing priority, retained savings, stock, expiry and reload. All twelve Release checks passed and the day-160 story matched the published logs.
+
+Resume the local campaign at `.tools/facets/checks/run-86337ac317e54946befc3e202e1c6c5a`. Of 238 overdue travellers, 15 carried loads near earlier positions. Workers 538 and 4656 rested on day 599. Follow up on 2336, 3127 and 3617. Worker 3127 was carrying 6.53 wood to depot 2262 and last rested on day 536. Compare loading positions and settlement routes before changing the walking rules.
+
 ## 0.11.106 · Less work in crowded campaigns
 
 P3–P6. The two baseline and two retained candidate runs from day 24,265 produced identical compressed day-24,289 files. Average traffic indexing time dropped from 1,732 to 1,182 ms per simulated year. Whole-year simulation times varied from 14.92 to 16.62 seconds. See [matched runs](PERFORMANCE.md) for the discarded variant and limits. Added tests for replacing a citizen without changing population, same-tick offers and expiry, and keeping public history complete.
