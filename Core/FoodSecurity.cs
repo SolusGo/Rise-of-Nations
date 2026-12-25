@@ -9,6 +9,109 @@ public sealed partial class Simulation
             population >= 12 && reserve < 14 && nation.Production[(int)Resource.Food] < population * Rules.Meal * .90f);
     }
 
+    private void ReviewHarvestShifts(Nation nation, Building[] sites, Citizen[] people, bool relief)
+    {
+        int active = 0;
+        foreach (var worker in people)
+        {
+            if (worker.HarvestShiftEnds == 0) continue;
+            if (worker.WorkOrder != WorkerOrder.Gather || worker.GatherTarget is not GatherSource task)
+            {
+                worker.HarvestShiftEnds = 0;
+                continue;
+            }
+            if (relief && Day < worker.HarvestShiftEnds && State.Buildings.TryGetValue(task.Farm, out var field) &&
+                field.Nation == nation.Id && field.Health > 0 && field.CropStock >= 2)
+            {
+                active++;
+                continue;
+            }
+            // Finish a loaded trip before going back into the automatic job pool.
+            if (worker.Cargo > 0) { active++; continue; }
+            Release(worker);
+            worker.WorkOrder = WorkerOrder.Automatic;
+            worker.GatherTarget = null;
+        }
+        if (!relief) return;
+        int need = Math.Min(4, people.Length / 10 - active);
+        if (need <= 0) return;
+        var helpers = people.Where(worker => CanOrder(worker, nation.Id) && worker.Workplace == 0 &&
+                worker.WorkOrder == WorkerOrder.Automatic && worker.Cargo == 0 && !worker.Moving &&
+                worker.Activity == Activity.Idle && worker.PendingTasks is not { Count: > 0 } && worker.Migration is null &&
+                worker.StrikeUntilDay <= Day && worker.Id != nation.Leader?.Citizen && worker.RestedDay >= Day - 2)
+            .Skip(4).Take(need).ToArray();
+        if (helpers.Length == 0) return;
+        var fields = sites.Where(site => site.Kind == BuildingKind.Farm && site.Complete && site.CropStock >= 12).ToArray();
+        var assigned = people.Where(worker => worker.HarvestShiftEnds != 0 && worker.GatherTarget is not null)
+            .GroupBy(worker => worker.GatherTarget!.Value.Farm).ToDictionary(group => group.Key, group => group.Count());
+        foreach (var helper in helpers)
+        {
+            var field = fields.Where(plot => assigned.GetValueOrDefault(plot.Id) < 4)
+                .OrderBy(plot => assigned.GetValueOrDefault(plot.Id))
+                .ThenBy(plot => plot.Position.DistanceTo(helper.Position)).ThenBy(plot => plot.Id).FirstOrDefault();
+            if (field is null) break;
+            if (OrderWorkers(nation.Id, [helper.Id], field.Position, SourceForBuilding(field)) == 0) continue;
+            assigned[field.Id] = assigned.GetValueOrDefault(field.Id) + 1;
+            helper.HarvestShiftEnds = Day + 3;
+        }
+    }
+
+    // Developed capitals can exhaust every legal placement in the normal
+    // construction spiral while still having fertile ground near their depots.
+    private bool PlanFoodRecovery(Nation nation, Building[] sites, int population)
+    {
+        var fields = sites.Where(site => site.Kind == BuildingKind.Farm && site.Complete).ToArray();
+        if (fields.Length < 3) return false;
+        var mills = sites.Where(site => site.Kind == BuildingKind.Windmill).ToArray();
+        float reach = Rules.Buildings[BuildingKind.Windmill].ProcessingRange;
+        var unserved = fields.Where(field => Workers(field.Id) > 0 &&
+            mills.All(mill => mill.Position.DistanceTo(field.Position) > reach)).ToArray();
+        var depots = sites.Where(site => site.Complete && (site.Kind == BuildingKind.Farmhouse ||
+            Rules.Buildings[site.Kind].Storage > 0)).ToArray();
+        if (depots.Length == 0) return false;
+        float turn = RandomInt(nation.Id * 1103 + (int)Tick, 628) * .01f;
+        if (unserved.Length >= 2 && nation.CanAfford(Rules.Buildings[BuildingKind.Windmill].Cost))
+        {
+            var centre = unserved.OrderByDescending(plot => unserved.Count(other =>
+                    plot.Position.DistanceTo(other.Position) <= reach)).ThenBy(plot => plot.Id).First();
+            var positions = Enumerable.Range(0, 36).Select(i => centre.Position + Point.Polar(turn + i * 2.399963f, 8 + i * .38f))
+                .Select(p => (At: p, Served: unserved.Count(field => field.Position.DistanceTo(p) <= reach)))
+                .Where(candidate => candidate.Served >= 2).OrderByDescending(candidate => candidate.Served);
+            foreach (var candidate in positions)
+                if (Fund(BuildingKind.Windmill, candidate.At)) return true;
+        }
+
+        int limit = Math.Clamp((population + 14) / 15 + 2, 3, 24);
+        if (fields.Length >= limit || !nation.CanAfford(Rules.Buildings[BuildingKind.Farm].Cost)) return false;
+        Point? best = null;
+        float high = float.NegativeInfinity;
+        for (int i = 0; i < 64; i++)
+        {
+            var depot = depots[i % depots.Length];
+            Point point = depot.Position + Point.Polar(turn + i * 2.399963f, 9 + i % 17);
+            float distance = depots.Min(stop => stop.Position.DistanceTo(point));
+            float score = Terrain.Fertility(point) * 20 - distance +
+                (mills.Any(mill => mill.Position.DistanceTo(point) <= reach) ? 6 : 0);
+            if (score <= high || PlacementProblem(nation.Id, BuildingKind.Farm, point, false) is not null) continue;
+            high = score;
+            best = point;
+        }
+        return best.HasValue && Fund(BuildingKind.Farm, best.Value);
+
+        bool Fund(BuildingKind kind, Point point)
+        {
+            if (PlacementProblem(nation.Id, kind, point, false) is not null ||
+                HasLocalInventories && !CanPayNearby(nation.Id, Rules.Buildings[kind].Cost, point) ||
+                !Place(nation.Id, kind, point, out _)) return false;
+            var project = State.Buildings.Values.Last();
+            project.Priority = 1;
+            Record(HistoricalEventKind.Strategy, nation.Id, project.Id, Rules.Buildings[kind].Name, point,
+                kind == BuildingKind.Windmill ? "Food shortage. Improve the harvest of nearby working fields." :
+                    "Food shortage. Expand production along an existing depot route.");
+            return true;
+        }
+    }
+
     private Building? RemoteFoodPlot(Building[] sites)
     {
         var depots = sites.Where(site => site.Kind == BuildingKind.Farmhouse ||

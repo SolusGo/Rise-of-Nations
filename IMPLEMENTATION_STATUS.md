@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.20 · Food recovery in dense capitals
+
+Living World B4 and C. Core/FoodSecurity, Nations, Model and Construction plus Tests/LivingWorldChecks. Release --living-world passed reserve recovery, direct orders and saved shifts. A six-day daily reload from day 731 also passed. From .tools/living-f26eba5/huge730-saves/day-000731.json, repeat --campaign --resume with --days 24 --all-ticks --profile. Control at 3241904, construction-only and the full change respectively recorded 144, 136 and 8 country-days under 99.9% meal coverage out of 480. Mean coverage rose from 94.31% to 99.70%. At day 755 the six initially hungry nations averaged 3.31 reserve days versus 0.04 in the control. All 20 reported full meals. Births increased from 7 to 35. Median ticks 5.60 → 5.94 ms, p95 17.33 → 15.23 ms over 2,688 ticks. Preserve this branch with --campaign --resume .tools/harvest-3241904/shifts-saves/day-000755.json --days 23246 --checkpoint .tools/harvest-endurance --checkpoint-every 30 --output .tools/harvest-endurance.json. Verify longer trends, local stores and other seeds. Next implement regional weather preparation and reconcile conflicting field reports.
+
 ## 0.11.19 · Treaty trains
 
 Living World E1 and F3. Core/CommercialRail, Railways, CommercialFreight, Nations and StrategicDiplomacy, plus View/RailPanel. Release Tests/FoundationChecks --late-campaign passed real track construction, rejection without terms, the shared signal test, material restrictions, round-trip fuel, in-flight reload, one 3-iron delivery for 4 gold and a separate revoked shipment returning unpaid. Full default, --foundations, --living-world and --administration also passed. AI investment and relief by rail still need longer natural scenarios.

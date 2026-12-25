@@ -301,6 +301,7 @@ public sealed class Citizen
     public float Wealth { get; set; }
     public WorkerOrder WorkOrder { get; set; }
     public GatherSource? GatherTarget { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int HarvestShiftEnds { get; set; }
     public Point WorkPoint { get; set; }
     public Activity Activity { get; set; }
     public UnitKind? Unit { get; set; }

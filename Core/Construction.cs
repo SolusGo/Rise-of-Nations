@@ -212,6 +212,7 @@ public sealed partial class Simulation
 
     private static void Release(Citizen c)
     {
+        c.HarvestShiftEnds = 0;
         c.GuardDestination = 0;
         c.RouteDeferredAt = 0;
         c.Workplace = 0;

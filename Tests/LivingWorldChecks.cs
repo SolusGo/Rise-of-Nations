@@ -75,6 +75,7 @@ internal static class LivingWorldChecks
                     "Actual iron delivery satisfies the demand");
         }
         Independence(balance, nations);
+        HarvestRecovery(balance, nations);
         CapitalStrike(balance, nations);
         Weather(balance, nations);
         Intelligence(balance, nations);
@@ -540,6 +541,33 @@ internal static class LivingWorldChecks
             agent.AgentMission == 0 && !agent.Reserved && (mission.Report is null || mission.Report is { Confidence: < 1 }),
             $"The agent returns and yields the same bounded outcome after reload. Stage {mission.Stage}");
     }
+    private static void HarvestRecovery(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        rules.StartingCitizens = 60;
+        var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        var nation = game.State.Nations[0];
+        nation.Computer = true;
+        var field = Place(game, 0, BuildingKind.Farm);
+        field.CropStock = rules.Buildings[field.Kind].Crops;
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        people[0].WorkOrder = WorkerOrder.Hold;
+        nation.Stock[(int)Resource.Food] = 20;
+        game.State.Tick = rules.TickRate * 4 - 1;
+        game.Advance();
+        var helpers = people.Where(person => person.HarvestShiftEnds > 0).ToArray();
+        Check(helpers.Length is > 0 and <= 4 && helpers.All(person => person.GatherTarget?.Farm == field.Id) &&
+            people[0].WorkOrder == WorkerOrder.Hold, "Emergency harvesters use spare labour and respect direct orders");
+        var restored = Simulation.Load(rules, game.Save());
+        Advance(game, rules.TickRate * 4);
+        Advance(restored, rules.TickRate * 4);
+        Check(game.Save() == restored.Save(), "Harvest shifts resume deterministically");
+        nation.Stock[(int)Resource.Food] = 500;
+        Advance(game, rules.TickRate * 22);
+        Check(helpers.All(person => person.HarvestShiftEnds == 0) && people[0].WorkOrder == WorkerOrder.Hold,
+            "Temporary shifts release helpers after real deliveries or reserve recovery");
+    }
+
     private static void CapitalStrike(string balance, string nations)
     {
         var rules = Balance.Read(balance, nations);

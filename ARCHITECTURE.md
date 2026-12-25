@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+FoodSecurity uses ordinary gathering orders for surplus automatic workers at 45 or more residents. The optional Citizen.HarvestShiftEnds survives reload and clears on reassignment. Helpers are limited to four per farm, four new orders per planning pass and a tenth of the population overall. PlanFoodRecovery checks crop throughput, population, local payment and existing projects before funding a mill or plot.
+
 CommercialRail uses the ordinary RailLine path, signal blocks and physical FreightTrain.Load. The optional TreatyId reserves one shipment across dispatch, delivery and return. The seller loads both legs' fuel. Payment and inventory transfer run through CompleteCommercialDelivery once, after checking the border, embargo, treaty, destination and capacity again. Refused loads return even when freight access has expired.
 
 PoliticalTransitions stores an optional CapitalChallenge in the capital. Daily reviews require a real strike, a civilian spokesperson, six adult residents, 60% support and loyalty below 50. After three days a dissatisfied military majority near the seat can install a Directorate. Otherwise support of 75% with loyalty below 35 can establish a Commonwealth. Both outcomes rebuild the campaign policy and retain compatible traits, flag and visual identity. Early ballots retain the existing government and succession rules.

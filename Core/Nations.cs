@@ -43,6 +43,18 @@ public sealed partial class Simulation
             var focusPolicy = Policy(nation.Id).Government.Focus;
             var priority = new List<BuildingKind>();
             bool foodPressure = FoodPressure(nation, people.Length);
+            bool relief = foodPressure && people.Length >= 45 && FoodDays(nation.Id, people.Length) < 4;
+            if (people.Length >= 45 || people.Any(person => person.HarvestShiftEnds > 0))
+                ReviewHarvestShifts(nation, buildings, people, relief);
+            if (relief && !buildings.Any(site => !site.Complete && site.Kind is BuildingKind.Farm or
+                BuildingKind.Farmhouse or BuildingKind.Windmill) && buildings.Count(site => !site.Complete) < 3 &&
+                people.Count(worker => CanOrder(worker, nation.Id) && worker.WorkOrder == WorkerOrder.Automatic &&
+                    worker.Workplace == 0 && worker.Cargo <= .001f && worker.Migration is null) >= 4 &&
+                PlanFoodRecovery(nation, buildings, people.Length))
+            {
+                DirectTroops(nation, buildings, people);
+                continue;
+            }
             bool expandFood = foodPressure && people.Length >= 12;
             Building? remote = expandFood ? RemoteFoodPlot(buildings) : null;
             bool wagePressure = people.Length >= 12 && nation.Amount(Resource.Gold) < people.Length * Rules.DailyWage * 3;

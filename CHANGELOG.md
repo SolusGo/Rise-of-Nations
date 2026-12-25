@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.20 · Food recovery in dense capitals
+
+- Developed AI settlements running low on food can use idle workers for three-day harvest shifts. They leave four free workers, honour direct orders and deliver actual crops before returning to other work.
+- Rival planners look for fertile ground near storage and add staffed windmills where at least two working fields benefit. Projects still cost normal materials and labour.
+
 ## 0.11.19 · Treaty trains
 
 - Freight access plus a supply contract unlocks surveyed links to a visible partner's freight station. Schedule iron, grain or emergency aid from the exporting end.
