@@ -12,10 +12,16 @@ public sealed partial class Game
     private string? _campaignName;
     private byte[]? _pausedThumbnail;
     private AutosaveOptions _autosaves = new(true, 10, 5);
+    private readonly Dictionary<Guid, CampaignSaves.CapturedSave> _pendingAutosaves = [];
+    private Task<(SaveSlot Slot, double Milliseconds)>? _autosaveWrite;
+    private double _lastSaveWriteMs;
+    private double _lastSaveCaptureMs;
+    private string _autosaveStatus = "Idle";
     private sealed record AutosaveOptions(bool Enabled, int Days, int Slots);
 
     private void ReadCampaignLibrary(bool smoke)
     {
+        CampaignSnapshot.Prepare();
         _campaignSaves = new CampaignSaves(ProjectSettings.GlobalizePath(smoke
             ? $"user://campaign-test-{Guid.NewGuid():N}" : "user://campaigns"), smoke ? null : ProjectSettings.GlobalizePath(SaveFile));
         string config = ProjectSettings.GlobalizePath(AutosaveSettingsPath);
@@ -69,12 +75,50 @@ public sealed partial class Game
         if (index < 0) return;
         try
         {
-            _campaignSaves.Write(Sim, _campaignId, CampaignName, SaveSlotKind.Automatic, index, SaveThumbnail());
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            var capture = _campaignSaves.Capture(Sim, _campaignId, CampaignName, SaveSlotKind.Automatic, index, SaveThumbnail());
+            _lastSaveCaptureMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            _pendingAutosaves[capture.Slot.Id] = capture;
+            PumpAutosaves();
         }
         catch (Exception error) when (CampaignSaves.IsSaveError(error))
         {
             _hud?.Log($"Autosave failed. {error.Message}");
         }
+    }
+
+    private void PumpAutosaves(bool drain = false)
+    {
+        do
+        {
+            if (_autosaveWrite is not null)
+            {
+                if (!drain && !_autosaveWrite.IsCompleted) return;
+                try
+                {
+                    var (completed, duration) = _autosaveWrite.GetAwaiter().GetResult();
+                    _lastSaveWriteMs = duration;
+                    _autosaveStatus = $"Day {completed.Day} saved";
+                }
+                catch (Exception error) when (CampaignSaves.IsSaveError(error))
+                {
+                    _autosaveStatus = "Failed";
+                    _hud?.Log($"Autosave failed. {error.Message}");
+                }
+                _autosaveWrite = null;
+            }
+            var next = _pendingAutosaves.Values.MinBy(capture => capture.Tick);
+            if (next is null) return;
+            _pendingAutosaves.Remove(next.Slot.Id);
+            _autosaveStatus = $"Writing day {next.Slot.Day}";
+            var saves = _campaignSaves;
+            _autosaveWrite = Task.Run(() =>
+            {
+                long start = System.Diagnostics.Stopwatch.GetTimestamp();
+                var slot = saves.Write(next);
+                return (slot, System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+            });
+        } while (drain);
     }
 
     private VBoxContainer CampaignPanel(string title, float halfWidth, float halfHeight)
@@ -96,6 +140,7 @@ public sealed partial class Game
 
     private void ShowCampaignLibrary(string? message = null)
     {
+        PumpAutosaves(drain: true);
         var body = CampaignPanel("Campaign saves", 505, 284);
         if (message is not null) Ui.Text(body, message, 14, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,

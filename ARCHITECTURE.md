@@ -1,5 +1,13 @@
 # Architecture
 
+## Administration and command
+
+Schema 24 migrates the former rectangle into a numbered district without changing the nation's automation preference. Housing.cs keeps the compatibility bounds and stores each district's search cursor. Automatic planning checks town demand, access, spare beds and available workers. Construction.cs handles separate permissions for citizen projects and player sites. Administration.cs applies workforce policy to the human nation. Company IDs, target counts, assignments and carrier preferences live in campaign state. Reinforcements.cs counts training reservations and people en route before requesting replacements through Military.Recruit. CompanySupply.cs uses physical depot inventory, including reservations, and the existing freight release path.
+
+The main thread owns the simulation and scene. CampaignSnapshot builds typed copy operations at startup for the acyclic save model. Entities link by ID. The copy owns its mutable collections, arrays and nested records. A completed tick and main-thread thumbnail go into a per-slot queue. One writer encodes the detached state, envelope and integrity data and installs the file through CampaignSaves. Switching worlds, listing slots and exiting drain pending writes. Manual and quick saves remain synchronous. When adding a save model, keep mutable properties writable and extend the copier and continuation tests for new collection types.
+
+Movement uses descending wait buckets with ascending citizen IDs. The per-pass worker and building groups are rebuilt from authoritative collections. Rendering filters citizens by visibility and camera before generating poses. Zoom affects presentation only. The fixed-step clock slows under overload and retains already scheduled ticks. Read [the benchmark notes](PERFORMANCE.md) for workloads, measurement boundaries and remaining work.
+
 ## Simulation
 
 The Godot-independent **Core/** sources own campaign state and rules. Each call to **Simulation.Advance()** advances one fixed tick. The Godot controller accumulates elapsed time and submits ticks at the selected speed. Rendering, menus, and input live outside the simulation.

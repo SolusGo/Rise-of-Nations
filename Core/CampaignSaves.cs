@@ -15,7 +15,9 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
 {
     private static readonly Guid LegacyCampaign = Guid.Parse("03c1fdff-a284-4a24-b776-8d98d75eb47e");
     private sealed record Snapshot(SaveSlot Slot, string World);
+    internal sealed record CapturedSave(SaveSlot Slot, GameState World, long Tick);
     private sealed record Envelope(int Format, string Integrity, string Data);
+    private readonly Dictionary<Guid, (long Length, DateTime Stamp, SaveSlot Slot)> _metadata = [];
 
     public IReadOnlyList<SaveSlotEntry> List(Balance rules)
     {
@@ -31,7 +33,15 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
                 if (!Guid.TryParseExact(name, "N", out var id)) continue;
                 try
                 {
+                    var file = new FileInfo(PathFor(id));
+                    if (file.Exists && _metadata.TryGetValue(id, out var cached) &&
+                        cached.Length == file.Length && cached.Stamp == file.LastWriteTimeUtc)
+                    {
+                        entries.Add(new SaveSlotEntry(cached.Slot, id, null, false));
+                        continue;
+                    }
                     var (snapshot, recovered) = Read(id);
+                    if (!recovered && file.Exists) _metadata[id] = (file.Length, file.LastWriteTimeUtc, snapshot.Slot);
                     entries.Add(new SaveSlotEntry(snapshot.Slot, id, null, recovered));
                 }
                 catch (Exception error) when (IsSaveError(error))
@@ -57,13 +67,21 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
     }
 
     public SaveSlot Write(Simulation world, Guid campaign, string title, SaveSlotKind kind, int rotation = 0, byte[]? thumbnail = null)
+        => Write(Capture(world, campaign, title, kind, rotation, thumbnail));
+
+    internal CapturedSave Capture(Simulation world, Guid campaign, string title, SaveSlotKind kind, int rotation, byte[]? thumbnail)
     {
         if (campaign == Guid.Empty || kind == SaveSlotKind.Legacy)
             throw new ArgumentException("A new save needs a campaign ID and a writable slot type.");
         Guid id = kind == SaveSlotKind.Manual ? Guid.NewGuid() : FixedSlot(campaign, kind, rotation);
-        var slot = Describe(id, campaign, CleanName(title), kind, world, DateTimeOffset.UtcNow, thumbnail);
-        WriteSnapshot(new Snapshot(slot, world.Save()));
-        return slot;
+        var slot = Describe(id, campaign, CleanName(title), kind, world, DateTimeOffset.UtcNow, thumbnail?.ToArray());
+        return new CapturedSave(slot, CampaignSnapshot.Capture(world.State), world.Tick);
+    }
+
+    internal SaveSlot Write(CapturedSave capture)
+    {
+        WriteSnapshot(new Snapshot(capture.Slot, JsonSerializer.Serialize(capture.World, Balance.Json)));
+        return capture.Slot;
     }
 
     public (SaveSlot Slot, Simulation World, bool Recovered) Load(Balance rules, Guid id)
@@ -89,6 +107,7 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
 
     public void Delete(Guid id)
     {
+        _metadata.Remove(id);
         string path = PathFor(id);
         File.Delete(path + ".tmp");
         File.Delete(path + ".bak");

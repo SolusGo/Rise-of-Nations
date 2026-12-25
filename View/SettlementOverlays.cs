@@ -13,6 +13,8 @@ internal sealed class SettlementOverlays
     private readonly Label3D _label = new() { Text = "HOUSING AREA", FontSize = 28, PixelSize = 0.03f,
         Modulate = new Color("#ccefc9"), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled };
     private HousingZone? _shown;
+    public string PreviewMessage { get; private set; } = "";
+    private readonly List<(HousingZone Bounds, bool Selected)> _districts = [];
     private DefenseLink[] _linked = [];
 
     public SettlementOverlays(Node3D parent, Landscape land, Simulation sim)
@@ -25,22 +27,45 @@ internal sealed class SettlementOverlays
         _label.Hide();
     }
 
-    public void Housing(HousingZone? zone)
+    public void Housing(HousingZone? zone, bool showDistricts, int selectedDistrict)
     {
-        if (zone == _shown) return;
+        var districts = _sim.State.Nations[Math.Max(0, _sim.ObservationNation)].HousingDistricts;
+        int count = showDistricts ? districts.Count : 0;
+        if (zone == _shown && _districts.Count == count && (!showDistricts ||
+            districts.Values.Select(district => (district.Bounds, district.Id == selectedDistrict)).SequenceEqual(_districts))) return;
         _shown = zone;
-        _zone.Visible = _label.Visible = zone is not null;
-        if (zone is not HousingZone active) return;
+        _districts.Clear();
+        if (showDistricts)
+            foreach (var district in districts.Values) _districts.Add((district.Bounds, district.Id == selectedDistrict));
+        _zone.Visible = zone is not null || count > 0;
+        _label.Visible = zone is not null;
+        if (!_zone.Visible) return;
         var mesh = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
+        foreach (var (bounds, selected) in _districts)
+            DrawZone(mesh, bounds, selected ? new Color("#97d98545") : new Color("#97d9851a"));
+        if (zone is HousingZone active)
+        {
+            var preview = _sim.PreviewHousing(Math.Max(0, _sim.ObservationNation), active);
+            PreviewMessage = preview.Message;
+            DrawZone(mesh, active, preview.Plots.Count == 0 ? new Color("#e16c5532") : new Color("#dfbd7c26"));
+            float radius = _sim.Rules.Buildings[BuildingKind.House].Radius;
+            var half = new Point(radius, radius);
+            foreach (var center in preview.Plots)
+                Fill(mesh, new HousingZone(center - half, center + half), new Color("#93ef8580"));
+            _label.Position = _land.Ground(active.Center, .9f);
+        }
+        _zone.Mesh = mesh.Commit();
+    }
+
+    private void DrawZone(SurfaceTool mesh, HousingZone active, Color tint)
+    {
         var a = active.Min;
         var b = new Point(active.Max.X, active.Min.Y);
         var c = active.Max;
         var d = new Point(active.Min.X, active.Max.Y);
-        Fill(mesh, active, new Color("#97d98532"));
+        Fill(mesh, active, tint);
         Outline(mesh, a, b); Outline(mesh, b, c); Outline(mesh, c, d); Outline(mesh, d, a);
-        _zone.Mesh = mesh.Commit();
-        _label.Position = _land.Ground(active.Center, 0.9f);
     }
 
     private void Fill(SurfaceTool mesh, HousingZone zone, Color tint)

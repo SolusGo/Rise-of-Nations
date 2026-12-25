@@ -2,7 +2,8 @@ using System.Diagnostics;
 
 namespace Sovereign.Core;
 
-public enum TickStage { Workforce, DailyEconomy, LocalPolitics, Treaties, DailyHistory, Visibility, Combat, Movement, CivilianWork, Services, Strategy, Rail }
+public enum TickStage { Workforce, DailyEconomy, LocalPolitics, Treaties, DailyHistory, Visibility, Combat, Movement, CivilianWork, Services, Strategy, Rail,
+    Weather, Air, SettlementLinks, Labour, Council, Victory, TrafficIndex, MoverOrder }
 
 public sealed record StageTiming(TickStage Stage, long Samples, double TotalMs, double WorstMs);
 
@@ -12,7 +13,18 @@ public sealed class SimulationProfile
     private readonly long[] _total = new long[Enum.GetValues<TickStage>().Length];
     private readonly long[] _worst = new long[Enum.GetValues<TickStage>().Length];
     public long RouteRequests { get; internal set; }
+    public long RouteHits { get; internal set; }
     public long RouteFailures { get; internal set; }
+    public readonly record struct RouteTiming(long Requests, long Failed, double TotalMs, double WorstMs);
+    public SortedDictionary<string, RouteTiming> RouteSources { get; } = new(StringComparer.Ordinal);
+
+    internal void RouteCost(string caller, long start, bool failed)
+    {
+        double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        var prior = RouteSources.GetValueOrDefault(caller);
+        RouteSources[caller] = new RouteTiming(prior.Requests + 1, prior.Failed + (failed ? 1 : 0),
+            prior.TotalMs + elapsed, Math.Max(prior.WorstMs, elapsed));
+    }
 
     internal long Record(TickStage stage, long start)
     {

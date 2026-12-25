@@ -18,8 +18,9 @@ public sealed partial class Simulation
         CommandMorale(soldier) + (int)Rank(soldier) * 3 - soldier.Fatigue * .16f - (UsesFieldRations(soldier) ? soldier.Hunger * .20f : 0), 0, 100);
     public static string UnitName(UnitKind unit) => unit == UnitKind.FlagBearer ? "Flag Bearer" : unit.ToString();
 
-    public string? Recruit(int nation, int site, UnitKind kind)
+    public string? Recruit(int nation, int site, UnitKind kind, int company = 0)
     {
+        if (company != 0 && ActiveCompany(nation, company) is null) return "Company unavailable";
         if (!State.Buildings.TryGetValue(site, out var barracks) || barracks.Nation != nation ||
             barracks.Kind != BuildingKind.Barracks || !barracks.Complete || barracks.Health <= 0)
             return "Select a completed barracks";
@@ -33,7 +34,8 @@ public sealed partial class Simulation
             return HasLocalInventories ? "Supplies for recruitment are missing nearby" : "Insufficient resources for recruitment";
         var candidate = State.Citizens.Values.Where(c => c.Nation == nation && c.Adult && c.Age < Rules.RetirementAge &&
             c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site && c.StrikeUntilDay <= Day &&
-            c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 && c.Id != faction.Leader?.Citizen)
+            c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 && c.Id != faction.Leader?.Citizen &&
+            (company == 0 || c.Workplace == 0 && c.Activity == Activity.Idle && !c.Moving))
             .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(barracks.Position)).FirstOrDefault();
         if (candidate is null)
             return "No eligible civilian recruits";
@@ -47,7 +49,7 @@ public sealed partial class Simulation
         candidate.Workplace = 0;
         candidate.Worked = 0;
         candidate.Activity = Activity.Training;
-        barracks.Queue.Add(new Training { Citizen = candidate.Id, Kind = kind });
+        barracks.Queue.Add(new Training { Citizen = candidate.Id, Kind = kind, Company = company });
         return null;
     }
 
@@ -60,6 +62,16 @@ public sealed partial class Simulation
             var recruitment = barracks.Queue[0];
             if (!State.Citizens.TryGetValue(recruitment.Citizen, out var recruit))
             {
+                barracks.Queue.RemoveAt(0);
+                continue;
+            }
+            if (recruit.Nation != barracks.Nation || !recruit.Reserved || recruit.Health <= 0 || barracks.Health <= 0)
+            {
+                if (recruit.Reserved)
+                {
+                    recruit.Reserved = false;
+                    Release(recruit);
+                }
                 barracks.Queue.RemoveAt(0);
                 continue;
             }
@@ -81,10 +93,15 @@ public sealed partial class Simulation
             recruit.Order = Order.Hold;
             recruit.OrderPoint = recruit.Position;
             recruit.Activity = Activity.Guarding;
+            recruit.JoiningCompany = ActiveCompany(recruit.Nation, recruitment.Company)?.Id ?? 0;
+            if (UsesFieldRations(recruit)) RefillNearbyRations(recruit);
+            if (recruit.JoiningCompany == 0) recruit.DeploymentRally = barracks.Rally;
             barracks.Queue.RemoveAt(0);
             Record(HistoricalEventKind.Enlistment, recruit.Nation, recruit.Id, recruit.PersonalName, recruit.Position,
                 UnitName(recruitment.Kind), barracks.Id);
-            Tell(recruit.Nation, $"{UnitName(recruitment.Kind)} ready for orders.");
+            Tell(recruit.Nation, UsesFieldRations(recruit) && recruit.Rations < Rules.Meal
+                ? $"{recruit.PersonalName} is awaiting rations. Refill near a stocked depot before moving out."
+                : $"{UnitName(recruitment.Kind)} ready for orders.");
         }
     }
 
@@ -128,7 +145,17 @@ public sealed partial class Simulation
                 if (!Travel(c, destination))
                     continue;
             }
-            if (!preserveQueue) c.Orders.Clear();
+            if (!preserveQueue)
+            {
+                if (!State.Nations[nation].Computer)
+                {
+                    c.ManualMilitaryOrder = true;
+                    EndRetreat(c);
+                }
+                c.Orders.Clear();
+                c.JoiningCompany = 0;
+                c.DeploymentRally = null;
+            }
             c.Order = order;
             c.OrderPoint = destination;
             c.PatrolReturn = order == Order.Patrol ? c.Position : null;
@@ -330,7 +357,9 @@ public sealed partial class Simulation
             State.Citizens.Remove(c.Id);
             RegisterCompanyLoss(c);
             Record(HistoricalEventKind.Death, c.Nation, c.Id, c.PersonalName, c.Position, c.DeathCause ?? "Unrecorded cause", c.FinalBattle);
-            Tell(c.Nation, c.Unit is UnitKind unit ? $"{unit} lost in service." : $"{c.Name} died.");
+            string company = State.Companies.TryGetValue(c.Company, out var force) ? $" of {force.Name}" : "";
+            string cause = c.DeathCause ?? "Unrecorded cause";
+            Tell(c.Nation, $"{c.PersonalName}{company} died. {cause}. See Chronicle [Y].");
         }
         var ruins = State.Buildings.Values.Where(b => b.Health <= 0).ToArray();
         if (ruins.Length == 0)

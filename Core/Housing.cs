@@ -7,19 +7,264 @@ public readonly record struct HousingZone(Point Min, Point Max)
         p.Y >= Min.Y + setback && p.Y <= Max.Y - setback;
 }
 
+public sealed class HousingDistrict
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public HousingZone Bounds { get; set; }
+    public int Settlement { get; set; }
+    public int Priority { get; set; }
+    public int CapacityLimit { get; set; }
+    public bool Compact { get; set; }
+    public bool Paused { get; set; }
+    public int SearchCursor { get; set; }
+    public bool SearchedZone { get; set; }
+    public string? LastBlocker { get; set; }
+}
+
+public readonly record struct HousingDemand(int Beds, int Residents, int QueuedBeds, int Builders, int Target)
+{
+    public int ProjectedSpare => Beds + QueuedBeds - Residents;
+}
+
 public sealed partial class Simulation
 {
-    public bool DesignateHousing(int nation, Point a, Point b)
+    // Sample disjoint footprints for the drag preview. The planner searches more finely and checks live routes.
+    public (List<Point> Plots, string Message) PreviewHousing(int nation, HousingZone zone)
+    {
+        float width = zone.Max.X - zone.Min.X, depth = zone.Max.Y - zone.Min.Y;
+        if (!OnMap(zone.Min) || !OnMap(zone.Max) || width < 8 || depth < 8)
+            return ([], "Minimum 8 × 8 m inside the map");
+        var rule = Rules.Buildings[BuildingKind.House];
+        float spacing = rule.Radius * 2 + 1;
+        int columns = Math.Clamp((int)(width / spacing), 1, 7);
+        int rows = Math.Clamp((int)(depth / spacing), 1, 7);
+        string blocked = "No room for a house";
+        var plots = new List<Point>();
+        for (int y = 0; y < rows; y++)
+        for (int x = 0; x < columns; x++)
+        {
+            var point = zone.Min + new Point((x + .5f) * width / columns, (y + .5f) * depth / rows);
+            if (!zone.Contains(point, rule.Radius + .5f)) continue;
+            if (PlacementProblem(nation, BuildingKind.House, point, checkFunds: false) is string problem) blocked = problem;
+            else plots.Add(point);
+        }
+        return (plots, plots.Count == 0 ? blocked :
+            $"{plots.Count} potential plots · ~{plots.Count * rule.Housing} beds before access checks");
+    }
+
+    private string? HousingShortage(int nation, Point point)
+    {
+        var owner = State.Nations[nation];
+        foreach (var (resource, required) in Rules.Buildings[BuildingKind.House].Cost)
+        {
+            bool local = HasLocalInventories && resource != Resource.Gold;
+            float available = local ? StoresNear(nation, resource, point, LocalReach)
+                .Sum(store => Math.Max(0, LocalStock(store, resource) - ReservedAt(store.Id, resource))) +
+                (owner.Capital.DistanceTo(point) <= LocalReach ? owner.LegacyReserve[(int)resource] : 0) : owner.Amount(resource);
+            if (available + .001f < required)
+                return $"Need {Math.Ceiling(required - available)} more {resource.ToString().ToLowerInvariant()}{(local ? " locally" : "")}.";
+        }
+        return null;
+    }
+
+    public bool DesignateHousing(int nation, Point a, Point b, int districtId = 0)
     {
         var zone = new HousingZone(new Point(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y)),
             new Point(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)));
-        if (zone.Max.X - zone.Min.X < 8 || zone.Max.Y - zone.Min.Y < 8)
+        if (!OnMap(zone.Min) || !OnMap(zone.Max) || zone.Max.X - zone.Min.X < 8 || zone.Max.Y - zone.Min.Y < 8)
             return false;
-        State.Nations[nation].HousingArea = zone;
+        var profile = State.Nations[nation];
+        if (districtId == 0)
+            AddHousingDistrict(profile, zone);
+        else
+        {
+            if (!profile.HousingDistricts.TryGetValue(districtId, out var district)) return false;
+            district.Bounds = zone;
+            district.Settlement = HousingTown(nation, zone.Center)?.Id ?? 0;
+            district.SearchCursor = 0;
+            district.SearchedZone = false;
+            district.LastBlocker = null;
+        }
+        UpdateLegacyHousingBounds(profile);
         return true;
     }
 
-    public void ClearHousing(int nation) => State.Nations[nation].HousingArea = null;
+    private bool OnMap(Point p) => MathF.Abs(p.X) <= Terrain.Half && MathF.Abs(p.Y) <= Terrain.Half;
+
+    private Settlement? HousingTown(int nation, Point p) => State.Settlements.Values
+        .Where(town => town.Nation == nation && town.AbandonedDay is null &&
+            town.Center.DistanceTo(p) <= Rules.Settlements.CatchmentRadius)
+        .MinBy(town => town.Center.DistanceTo(p));
+
+    private void AddHousingDistrict(Nation nation, HousingZone bounds)
+    {
+        int id = State.NextHousingDistrictId++;
+        nation.HousingDistricts.Add(id, new HousingDistrict
+        {
+            Id = id, Name = $"Housing zone {id}", Bounds = bounds,
+            Settlement = HousingTown(nation.Id, bounds.Center)?.Id ?? 0
+        });
+    }
+
+    private void MigrateHousingDistricts()
+    {
+        foreach (var nation in State.Nations)
+            if (nation.HousingArea is HousingZone bounds && nation.HousingDistricts.Count == 0)
+                AddHousingDistrict(nation, bounds);
+    }
+
+    public void ClearHousing(int nation, int districtId = 0)
+    {
+        var owner = State.Nations[nation];
+        if (districtId == 0) owner.HousingDistricts.Clear();
+        else owner.HousingDistricts.Remove(districtId);
+        UpdateLegacyHousingBounds(owner);
+    }
+
+    private static void UpdateLegacyHousingBounds(Nation nation) =>
+        nation.HousingArea = nation.HousingDistricts.Values.LastOrDefault()?.Bounds;
+
+    private IEnumerable<Citizen> AvailableHousingBuilders(int nation, int town) =>
+        IdleWorkers(nation).Where(person => person.WorkOrder == WorkerOrder.Automatic &&
+            person.Freight is null && person.Resupply is null &&
+            (town == 0 || HousingTown(nation, person.Position)?.Id == town));
+
+    public HousingDemand HousingNeeds(int nation, int settlement)
+    {
+        var town = State.Settlements.GetValueOrDefault(settlement);
+        var buildings = State.Buildings.Values.Where(b => b.Nation == nation && b.Health > 0 &&
+            (settlement == 0 || b.Settlement == settlement ||
+                b.Settlement == 0 && HousingTown(nation, b.Position)?.Id == settlement)).ToArray();
+        int residents = State.Citizens.Values.Count(c => c.Nation == nation && c.Health > 0 &&
+            (settlement == 0 || (c.Home != 0 && State.Buildings.TryGetValue(c.Home, out var home) && home.Settlement != 0
+                ? home.Settlement : HousingTown(nation, c.Position)?.Id) == settlement));
+        return new HousingDemand(buildings.Where(b => b.Complete).Sum(Capacity), residents,
+            buildings.Where(b => !b.Complete && b.Kind == BuildingKind.House && (Workers(b.Id) > 0 || CanAutoStaff(b) && b.AutoStaffConstruction))
+                .Sum(Capacity), AvailableHousingBuilders(nation, settlement).Count(), town?.SpareBedTarget ?? 2);
+    }
+
+    private void PlanDistrictHousing(Nation nation)
+    {
+        var districts = nation.HousingDistricts.Values.ToLookup(district => district.Settlement);
+        var towns = State.Settlements.Values.Where(t => t.Nation == nation.Id && t.AbandonedDay is null).ToArray();
+        // Limit planning to four towns and 4 × 48 candidate plots per town per planning turn.
+        int first = (int)(Tick / (Rules.TickRate * 4L) * 4 % Math.Max(1, towns.Length));
+        for (int index = 0; index < Math.Min(towns.Length, 4); index++)
+        {
+            var town = towns[(first + index) % towns.Length];
+            if (Occupant(town) is not null || !town.CapitalAccess || town.PauseHousing) continue;
+            var demand = HousingNeeds(nation.Id, town.Id);
+            if (demand.ProjectedSpare >= demand.Target || demand.Builders <= nation.Administration.FreeWorkers) continue;
+            var zones = districts[town.Id].Concat(town.Capital ? districts[0] : [])
+                .OrderByDescending(district => district.Priority).ThenBy(district => district.Id).ToArray();
+            bool placed = false;
+            int start = Math.Max(0, town.NextHousingZone) % Math.Max(1, zones.Length);
+            int processed = 0;
+            for (int i = start; i < zones.Length && processed < 4; i++)
+            {
+                var district = zones[i];
+                town.NextHousingZone = (i + 1) % zones.Length;
+                if (district.Paused) continue;
+                processed++;
+                placed = TryDistrictHouse(nation.Id, district, manual: false, out string message);
+                district.LastBlocker = placed ? null : message;
+                if (district.SearchCursor == 0) district.SearchedZone = true;
+                if (placed)
+                {
+                    foreach (var zone in zones) zone.SearchedZone = false;
+                    town.NextHousingZone = 0;
+                    break;
+                }
+            }
+            if (placed || zones.Length > 0 && (!town.AllowOutsideHousing || town.NextHousingZone > 0 ||
+                zones.Any(zone => !zone.Paused && !zone.SearchedZone))) continue;
+            if (Plan(nation, BuildingKind.House, town.Center, autonomous: true))
+                foreach (var zone in zones) zone.SearchedZone = false;
+        }
+    }
+
+    public bool BuildDistrictHouse(int nation, int id, out string reason)
+    {
+        reason = "Select a housing zone";
+        return State.Nations[nation].HousingDistricts.TryGetValue(id, out var district) &&
+            TryDistrictHouse(nation, district, manual: true, out reason);
+    }
+
+    private bool TryDistrictHouse(int nation, HousingDistrict district, bool manual, out string reason)
+    {
+        if (district.Settlement != 0 && (!State.Settlements.TryGetValue(district.Settlement, out var town) ||
+            town.Nation != nation || town.AbandonedDay is not null || Occupant(town) is not null || !town.CapitalAccess))
+        {
+            reason = "Town unavailable. Redraw the zone in a town you control.";
+            return false;
+        }
+        var rule = Rules.Buildings[BuildingKind.House];
+        float edge = rule.Radius + (district.Compact ? 0 : .5f);
+        var bounds = district.Bounds;
+        float width = bounds.Max.X - bounds.Min.X - edge * 2, depth = bounds.Max.Y - bounds.Min.Y - edge * 2;
+        if (width < 0 || depth < 0)
+        {
+            reason = "Enlarge the zone to fit a house footprint.";
+            return false;
+        }
+        if (district.CapacityLimit > 0 && _sites.Around(bounds.Center, bounds.Min.DistanceTo(bounds.Max) / 2)
+            .Count(site => site.Nation == nation && site.Kind == BuildingKind.House && site.Health > 0 && bounds.Contains(site.Position))
+            >= district.CapacityLimit)
+        {
+            reason = "Zone has reached its house limit.";
+            district.SearchCursor = 0;
+            return false;
+        }
+        var crew = AvailableHousingBuilders(nation, district.Settlement).Take(rule.Builders).Select(person => person.Id).ToArray();
+        if (crew.Length == 0)
+        {
+            reason = "No free builders in reach of the zone.";
+            return false;
+        }
+        int columns = (int)MathF.Ceiling(width / 2) + 1, rows = (int)MathF.Ceiling(depth / 2) + 1;
+        int cells = columns * rows;
+        reason = "No buildable footprint found in this search pass.";
+        district.SearchCursor = Math.Max(0, district.SearchCursor) % cells;
+        int attempts = Math.Min(cells - district.SearchCursor, 48);
+        for (int i = 0; i < attempts; i++)
+        {
+            int cell = district.SearchCursor % cells;
+            district.SearchCursor = (cell + 1) % cells;
+            var point = bounds.Min + new Point(edge + width * (cell % columns) / Math.Max(1, columns - 1),
+                edge + depth * (cell / columns) / Math.Max(1, rows - 1));
+            if (PlacementProblem(nation, BuildingKind.House, point, checkFunds: false) is string blocker)
+            {
+                reason = blocker;
+                continue;
+            }
+            if (HousingShortage(nation, point) is string shortage)
+            {
+                reason = shortage;
+                continue;
+            }
+            var proposed = new Building { Nation = nation, Kind = BuildingKind.House, Position = point, Id = State.NextId };
+            if (!crew.Any(id => TravelRoute(State.Citizens[id].Position, WorkPosition(proposed, State.Citizens[id]), nation).Count > 0))
+            {
+                reason = "No free builder can reach this plot.";
+                continue;
+            }
+            int siteId = State.NextId;
+            if (!Place(nation, BuildingKind.House, point, out reason, autonomous: !manual)) continue;
+            var site = State.Buildings[siteId];
+            site.HousingDistrict = district.Id;
+            district.SearchedZone = false;
+            site.Settlement = district.Settlement;
+            if (manual && OrderConstruction(nation, crew, siteId) == 0)
+            {
+                reason = "House queued. Assign a crew with access to the entrance.";
+                return true;
+            }
+            reason = "House queued for construction.";
+            return true;
+        }
+        return false;
+    }
 
     private void UpdatePopulation(Nation nation, Citizen[] people, float foodCoverage)
     {

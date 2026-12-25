@@ -32,6 +32,10 @@ public sealed class Settlement
     public int FoundedDay { get; set; }
     public int? AbandonedDay { get; set; }
     public int Residents { get; set; }
+    public int SpareBedTarget { get; set; } = 2;
+    public bool PauseHousing { get; set; }
+    public bool AllowOutsideHousing { get; set; }
+    public int NextHousingZone { get; set; }
     public int ResidentsEmployed { get; set; }
     public float Happiness { get; set; }
     public SettlementTier Tier { get; set; }

@@ -1,0 +1,280 @@
+using Godot;
+using Sovereign.Core;
+using Resource = Sovereign.Core.Resource;
+
+namespace Sovereign.View;
+
+public sealed partial class Game
+{
+    private readonly HashSet<string> _readAlerts = new(StringComparer.Ordinal);
+    private int _alertDay = -1;
+    private VBoxContainer AdministrationRows(Control body)
+    {
+        var scroll = new ScrollContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        body.AddChild(scroll);
+        var rows = Ui.Column(scroll, 8);
+        rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        return rows;
+    }
+
+    internal void ShowOverview()
+    {
+        if (!_playing || Spectating) return;
+        var nation = Sim.State.Nations[0];
+        if (_alertDay != Sim.Day) _readAlerts.Clear();
+        _alertDay = Sim.Day;
+        var body = CampaignPanel("National overview", 410, 263);
+        var actions = Ui.Row(body, 6);
+        MenuButton(actions, "Automation", ShowAutomation, true);
+        MenuButton(actions, "Housing", ShowHousing);
+        MenuButton(actions, "Companies", ShowCompanies);
+        MenuButton(actions, "Chronicle", ShowChronicle);
+        if (Sim.HasLocalInventories) MenuButton(actions, "Freight", ShowFreight);
+        var people = Sim.State.Citizens.Values.Where(person => person.Nation == 0 && person.Health > 0).ToArray();
+        var military = people.Where(person => person.Unit is not null).ToArray();
+        float upkeep = military.Sum(person => Sim.Rules.Units[person.Unit!.Value].Upkeep) * Sim.Policy(0).Factor(NationEffect.Upkeep);
+        Ui.Text(body, $"{people.Length} residents · {Sim.Beds(0)} beds · {Sim.IdleWorkers(0).Count()} idle workers · {nation.BirthProgress:P0} toward next birth", 15);
+        Ui.Text(body, $"Next day at current strength · {military.Length} enlisted · {upkeep:0.#} gold upkeep · " +
+            $"{Sim.FoodDays(0, people.Length):0.#} days of national food at standard meals", 14, Ui.Muted);
+        var tools = Ui.Row(body, 6);
+        var search = new LineEdit { PlaceholderText = "Filter by name, resource, occupation or cause", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        tools.AddChild(search);
+        var warnings = new CheckButton { Text = "Alerts only" };
+        tools.AddChild(warnings);
+        var sort = new OptionButton();
+        sort.AddItem("Urgency");
+        sort.AddItem("Name");
+        tools.AddChild(sort);
+        var unread = new CheckButton { Text = "Unread alerts" };
+        tools.AddChild(unread);
+        var rows = AdministrationRows(body);
+        MenuButton(body, "Return to campaign", CloseOverlay);
+        var entries = new List<(string Text, int Severity, string Action, Action? Open)>();
+        var deaths = Sim.KnownHistory(0).Where(e => e.Nation == 0 && e.Kind == HistoricalEventKind.Death).ToArray();
+        entries.Add(($"Last completed day · meals served {nation.MealCoverage:P0} · {deaths.Length} recorded deaths in the campaign",
+            nation.MealCoverage < .99f ? 2 : 0, "Towns", ShowSettlements));
+        foreach (var resource in Enum.GetValues<Resource>())
+        {
+            int index = (int)resource;
+            float balance = nation.Production[index] - nation.Consumption[index];
+            float amount = nation.Amount(resource);
+            if (amount == 0 && nation.Production[index] == 0 && nation.Consumption[index] == 0 &&
+                resource is not (Resource.Food or Resource.Gold)) continue;
+            string forecast = Sim.Day > 1 ? $"3-day projection {amount + balance * 3:0.#}" : "Projection pending";
+            string flows = Sim.Day > 1 ? $"last day +{nation.Production[index]:0.#} −{nation.Consumption[index]:0.#}" : "First day";
+            entries.Add(($"{resource} · {amount:0.#} national · {flows} · {forecast}",
+                amount + balance * 3 < 0 ? 2 : 0, Sim.HasLocalInventories ? "Depots" : "Towns", Sim.HasLocalInventories ? ShowFreight : ShowSettlements));
+        }
+        foreach (var force in Sim.State.Companies.Values.Where(force => !force.Archived && force.Nation == 0))
+        {
+            int risk = Sim.HasLocalInventories ? Sim.FieldSupply(force).AtRisk : 0;
+            string food = Sim.HasLocalInventories ? $" · {risk} below one day of food" : "";
+            entries.Add(($"{force.Name} · {force.Casualties} casualties{food}", risk > 0 ? 2 : 0, "Company",
+                () => { if (Sim.HasLocalInventories) ShowCompanySupply(force); else ManageCompany(force); }));
+        }
+        foreach (var site in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && b.Health > 0))
+        {
+            if (Simulation.NeedsConstruction(site) && Sim.Workers(site.Id) == 0)
+                entries.Add(($"{Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · waiting for a crew", 1, "Locate", () => Locate(site)));
+            if (!Sim.HasLocalInventories || Sim.DepotCapacity(site, Resource.Food) <= 0) continue;
+            entries.Add(($"{Sim.SettlementOf(site)?.Name} · {Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · " +
+                $"{Sim.LocalStock(site, Resource.Food):0.#} food stored locally", 0, "Locate", () => Locate(site)));
+        }
+        foreach (var occupation in people.GroupBy(Sim.Occupation).OrderByDescending(group => group.Count()))
+            entries.Add(($"{occupation.Key} · {occupation.Count()}", 0, "", null));
+        foreach (var group in deaths.GroupBy(entry => entry.Cause))
+            entries.Add(($"{group.Key} · {group.Count()} recorded deaths · latest {group.Last().Name}", 0, "Biography", () => ShowBiography(group.Last().Subject)));
+        void Refresh()
+        {
+            Ui.Clear(rows);
+            var matches = entries.Where(entry => (!warnings.ButtonPressed || entry.Severity > 0) &&
+                (!unread.ButtonPressed || entry.Severity > 0 && !_readAlerts.Contains(entry.Text)) &&
+                entry.Text.Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+            foreach (var item in matches.OrderByDescending(entry => sort.Selected == 0 ? entry.Severity : 0)
+                .ThenBy(entry => entry.Text, StringComparer.OrdinalIgnoreCase))
+            {
+                var row = Ui.Row(rows, 6);
+                var label = Ui.Text(row, (item.Severity > 0 ? "! " : "") + item.Text, 14,
+                    item.Severity == 2 ? Ui.Red : item.Severity == 1 ? Ui.Gold : Ui.Paper);
+                label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                if (item.Severity > 0)
+                    MenuButton(row, _readAlerts.Contains(item.Text) ? "Mark unread" : "Acknowledge", () =>
+                    {
+                        if (!_readAlerts.Add(item.Text)) _readAlerts.Remove(item.Text);
+                        Refresh();
+                    });
+                if (item.Open is not null) MenuButton(row, item.Action, item.Open);
+            }
+        }
+        search.TextChanged += _ => Refresh();
+        warnings.Toggled += _ => Refresh();
+        unread.Toggled += _ => Refresh();
+        sort.ItemSelected += _ => Refresh();
+        Refresh();
+    }
+
+    private void Locate(Building site)
+    {
+        CloseOverlay();
+        FocusSite(site.Id);
+    }
+
+    private void ShowAutomation()
+    {
+        if (Spectating) return;
+        var nation = Sim.State.Nations[0];
+        var admin = nation.Administration;
+        var body = CampaignPanel("Automation", 374, 245);
+        var header = Ui.Row(body, 6);
+        MenuButton(header, admin.Paused ? "Resume automation" : "Pause automation", () =>
+        {
+            Sim.SetAdministrationPause(0, !admin.Paused);
+            ShowAutomation();
+        });
+        var search = new LineEdit { PlaceholderText = "Find a task, site or town", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        header.AddChild(search);
+        Ui.Text(body, "Select workers and press X to return them to automatic assignments.", 14, Ui.Muted);
+        if (admin.LastAction.Length > 0) Ui.Text(body, admin.LastAction, 14, Ui.Gold);
+        var rows = AdministrationRows(body);
+        var filters = new List<(Control Row, string Key)>();
+        void Option(string title, bool state, Action<bool> apply)
+        {
+            var option = new CheckButton { Text = title, ButtonPressed = state };
+            option.Toggled += enabled =>
+            {
+                apply(enabled);
+                if (!enabled) Sim.ReconcileWorkforce(0);
+            };
+            rows.AddChild(option);
+            filters.Add((option, title));
+        }
+        Option("Auto housing", nation.ConstructionAutomation, enabled => Sim.SetConstructionAutomation(0, enabled));
+        Option("Auto staff my construction", nation.StaffManualConstruction, enabled => Sim.SetManualConstructionStaffing(0, enabled));
+        Option("Repair damaged buildings", admin.Repair, enabled => admin.Repair = enabled);
+        Option("Fill open service jobs", admin.AllocateJobs, enabled => admin.AllocateJobs = enabled);
+        Option("Gather at lumber camps, quarries and mines", admin.Gather, enabled => admin.Gather = enabled);
+        Option("Staff farms and pastures", admin.ProduceFood, enabled => admin.ProduceFood = enabled);
+        Option("Prioritise farming after missed meals", admin.EmergencyFood, enabled => admin.EmergencyFood = enabled);
+        Option("Permit company reinforcement orders", admin.Reinforce, enabled => admin.Reinforce = enabled);
+        if (Sim.HasLocalInventories)
+            Option("Permit automatic company supply runs", admin.Supply, enabled => Sim.SetSupplyPermission(0, enabled));
+        Option("Permit company defensive orders", admin.AllowDefensiveOrders, enabled => admin.AllowDefensiveOrders = enabled);
+        AddLimit(rows, "Free worker reserve", admin.FreeWorkers, 200, value => admin.FreeWorkers = value);
+        AddLimit(rows, "Additional workers reserved for construction", admin.DedicatedBuilders, 200, value => admin.DedicatedBuilders = value);
+        if (Sim.HasDiplomacy)
+        {
+            var partners = Sim.State.Nations.Where(other => other.Id != 0 && Sim.KnowsNation(0, other.Id)).ToArray();
+            foreach (var kind in new[] { TreatyKind.GrainSupply, TreatyKind.NonAggression })
+            {
+                var row = Ui.Row(rows, 5);
+                filters.Add((row, "Trade diplomacy " + Simulation.TreatyName(kind)));
+                if (admin.Mandates.TryGetValue(kind, out var pending))
+                {
+                    Ui.Text(row, $"{Simulation.TreatyName(kind)} · {Sim.State.Nations[pending.Partner].Name} · expires day {pending.Deadline}", 14);
+                    MenuButton(row, "Revoke authority", () => { admin.Mandates.Remove(kind); ShowAutomation(); });
+                    continue;
+                }
+                var partner = FreightPicker(row, Simulation.TreatyName(kind));
+                foreach (var candidate in partners) partner.AddItem(candidate.Name, candidate.Id);
+                if (partners.Length > 0) partner.Select(0);
+                MenuButton(row, "Review delegation", () => ConfirmMandate(kind, partner.GetSelectedId())).Disabled = partners.Length == 0;
+            }
+        }
+        foreach (var town in Sim.State.Settlements.Values.Where(t => t.Nation == 0 && t.AbandonedDay is null))
+        {
+            var local = admin.Towns.GetValueOrDefault(town.Id);
+            var row = Ui.Row(rows, 6);
+            filters.Add((row, town.Name + " staffing override"));
+            Ui.Text(row, town.Name, 15, Ui.Gold);
+            MenuButton(row, local is null ? "Override national staffing" : "Restore national staffing", () =>
+            {
+                if (!admin.Towns.Remove(town.Id))
+                    admin.Towns[town.Id] = new TownStaffing { Jobs = admin.AllocateJobs, Food = admin.ProduceFood,
+                        Gathering = admin.Gather, Repairs = admin.Repair, ManualSites = nation.StaffManualConstruction };
+                Sim.ReconcileWorkforce(0);
+                ShowAutomation();
+            });
+            if (local is null) continue;
+            Option($"{town.Name} · service jobs", local.Jobs, enabled => local.Jobs = enabled);
+            Option($"{town.Name} · food production", local.Food, enabled => local.Food = enabled);
+            Option($"{town.Name} · resource gathering", local.Gathering, enabled => local.Gathering = enabled);
+            Option($"{town.Name} · repairs", local.Repairs, enabled => local.Repairs = enabled);
+            Option($"{town.Name} · staff my sites", local.ManualSites, enabled => local.ManualSites = enabled);
+        }
+        foreach (var site in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && b.Health > 0 &&
+            (Simulation.NeedsConstruction(b) || Sim.Rules.Buildings[b.Kind].Jobs > 0 || b.Health < Sim.MaxStructureHealth(b)))
+            .OrderByDescending(b => b.Priority).ThenByDescending(Simulation.NeedsConstruction))
+        {
+            var row = Ui.Row(rows, 6);
+            string name = $"{Sim.SettlementOf(site)?.Name} · {Sim.Rules.Buildings[site.Kind].Name} #{site.Id}";
+            string work = Simulation.NeedsConstruction(site) ? $" · {site.Improvement?.Progress ?? site.Progress:P0} built" : "";
+            Ui.Text(row, $"{name}{work} · {Sim.Workers(site.Id)}/{Sim.StaffingLimit(site)} staff", 14).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            MenuButton(row, "Staffing", () => ShowStaffing(site));
+            MenuButton(row, "Locate", () => Locate(site));
+            filters.Add((row, name));
+        }
+        search.TextChanged += query =>
+        {
+            foreach (var filter in filters) filter.Row.Visible = filter.Key.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase);
+        };
+        MenuButton(body, "Overview", ShowOverview);
+    }
+
+    private void ConfirmMandate(TreatyKind kind, int partner)
+    {
+        var body = CampaignPanel("Authorise one offer?", 285, 148);
+        string terms = kind == TreatyKind.GrainSupply
+            ? "Offer an eight-day grain agreement at 4 gold per shipment when food falls below three days and the treasury holds at least 32 gold."
+            : "Offer an eight-day non-aggression pact when at peace.";
+        Ui.Text(body, $"{Sim.State.Nations[partner].Name} · {terms} Permission expires in ten days. Acceptance binds your nation. Pausing automation cannot withdraw a sent offer.", 15)
+            .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        MenuButton(body, "Authorise this offer", () => { Sim.AuthoriseOffer(0, partner, kind); ShowAutomation(); });
+        MenuButton(body, "Cancel", ShowAutomation);
+    }
+
+    internal void ShowStaffing(Building site)
+    {
+        if (Spectating || site.Nation != 0) return;
+        var policy = Sim.State.Nations[0].Administration;
+        var rule = Sim.Rules.Buildings[site.Kind];
+        var body = CampaignPanel($"{rule.Name} #{site.Id}", 285, 211);
+        int limit = site.Complete ? rule.Jobs : rule.Builders;
+        Ui.Text(body, $"{Sim.Workers(site.Id)} assigned · {limit} positions · limits apply to new assignments", 14, Ui.Muted);
+        AddLimit(body, "Minimum staffing priority", site.MinimumWorkers, limit, value => site.MinimumWorkers = value);
+        AddLimit(body, "Maximum workers", site.MaximumWorkers ?? limit, limit, value => site.MaximumWorkers = value);
+        AddLimit(body, $"National priority for {rule.Name}", policy.Priorities.GetValueOrDefault(site.Kind), 9, value => policy.Priorities[site.Kind] = value);
+        MenuButton(body, site.BlockAutomaticCrew ? "Allow automatic staffing" : "Lock to manual crews", () =>
+        {
+            Sim.SetCrewLock(site, !site.BlockAutomaticCrew);
+            ShowStaffing(site);
+        });
+        if (Simulation.NeedsConstruction(site))
+        {
+            MenuButton(body, "Assign idle crew", () => { Sim.AssignIdleCrew(site); ShowStaffing(site); });
+            MenuButton(body, site.Priority == 0 ? "Prioritise construction" : "Clear priority", () =>
+            {
+                Sim.TogglePriority(0, site.Id);
+                ShowStaffing(site);
+            });
+        }
+        if (site.Kind == BuildingKind.Barracks && site.Complete)
+        {
+            MenuButton(body, "Rally recruits at camera", () =>
+            {
+                var point = Camera.FocusPoint;
+                if (!Sim.Terrain.Walkable(point) || Sim.BlocksMovement(0, point)) return;
+                site.Rally = point;
+                CloseOverlay();
+                _hud?.Log($"Barracks rally set at {MapPoint(point)}.");
+            });
+            MenuButton(body, "Clear recruit rally", () => { site.Rally = null; ShowStaffing(site); }).Disabled = site.Rally is null;
+        }
+        MenuButton(body, "Automation", ShowAutomation);
+        MenuButton(body, "Locate", () => Locate(site));
+    }
+}

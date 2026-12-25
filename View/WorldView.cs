@@ -32,9 +32,22 @@ internal sealed class WorldView
     internal Landscape Land { get; }
     internal NationVisuals Nations { get; }
     internal PopulationDensityView Density { get; }
+    internal int VisibleCitizens => _units.DrawnCount;
+    internal UnitView Units => _units;
 
     private sealed record SiteModel(Node3D Root, Node3D Structure, Node3D Stakes, Node3D Foundation, Node3D Frame, Node3D Scaffolding,
-        Node3D Damage, BuildingKind Kind, int Level, int Nation);
+        Node3D Damage, BuildingKind Kind, int Level, int Nation)
+    {
+        public Node3D? Animated { get; } = Kind switch
+        {
+            BuildingKind.Farm => Structure.GetNodeOrNull<Node3D>("Crops"),
+            BuildingKind.Windmill => Structure.GetNodeOrNull<Node3D>("Sails"),
+            BuildingKind.Pasture => Structure.GetNodeOrNull<Node3D>("Herd"),
+            BuildingKind.Gate => Structure.GetNodeOrNull<Node3D>("Portcullis"),
+            _ => null
+        };
+        public (bool Visible, float Progress, bool Damage, bool Improving, float Crops)? LastState { get; set; }
+    }
     private readonly record struct Shot(CombatStrike Strike, float Start);
 
     public WorldView(Node3D root, Simulation sim, StrategyCamera camera)
@@ -65,10 +78,25 @@ internal sealed class WorldView
         };
     }
 
+    internal readonly record struct PhaseTiming(long Frames, double TotalMs, double WorstMs);
+    internal Dictionary<string, PhaseTiming> Phases { get; } = [];
+
+    private long Mark(string stage, long start)
+    {
+        if (start == 0) return 0;
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        double elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(start, now).TotalMilliseconds;
+        var previous = Phases.GetValueOrDefault(stage);
+        Phases[stage] = new(previous.Frames + 1, previous.TotalMs + elapsed, Math.Max(previous.WorstMs, elapsed));
+        return now;
+    }
+
     public void Render(float dt, int speed, bool political, HashSet<int> soldiers, HashSet<int> workers, int person, int site, Point? preview,
         BuildingKind? kind, bool valid, GatherSource? hover, HousingZone? housing = null, IReadOnlyList<Point>? line = null,
-        Point? anchor = null, Point? gap = null, bool constantDaylight = false, bool reducedEffects = false)
+        Point? anchor = null, Point? gap = null, bool constantDaylight = false, bool reducedEffects = false,
+        bool showHousing = false, int selectedDistrict = 0, bool shadows = true, int unitDetail = 2, bool profile = false)
     {
+        long clock = profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         if (_seenTick != _sim.Tick || _siteCount != _sim.State.Buildings.Count || _observer != _sim.ObservationNation ||
             _siteRevision != _sim.State.RoadRevision)
         {
@@ -78,27 +106,31 @@ internal sealed class WorldView
             _siteRevision = _sim.State.RoadRevision;
             RenderSites();
         }
+        clock = Mark("Buildings", clock);
         if (speed > 0) _animation += dt;
+        Land.SetShadows(shadows);
         Land.UpdateLight(constantDaylight);
         RenderWindows();
-        _units.Render(dt, speed, _camera);
-        _overlays.Housing(housing ?? _sim.State.Nations[0].HousingArea);
+        clock = Mark("Lighting", clock);
+        _units.Render(dt, speed, _camera, unitDetail, profile);
+        clock = Mark("Citizens", clock);
+        _overlays.Housing(housing, showHousing, selectedDistrict);
         Land.ShowBorders(political);
         _settlements.Update();
+        clock = Mark("Map", clock);
         _recon.Update();
+        clock = Mark("Reconnaissance", clock);
         _fleet.Update();
         _rail.Update();
+        clock = Mark("Transport", clock);
         _ghost.Show(kind, preview, valid);
         RenderMarkers(soldiers, workers, person, site, preview, kind, valid, hover, line, anchor, gap);
-        if (reducedEffects)
-        {
-            _effects.Clear();
-            _shots.Hide();
-        }
-        else RenderEffects();
+        RenderEffects(reducedEffects);
+        Mark("MarkersAndEffects", clock);
     }
 
     public Vector3 PersonPoint(Citizen citizen) => Land.Ground(_units.At(citizen), 1.16f);
+    public string HousingPreview => _overlays.PreviewMessage;
 
     private void RenderSites()
     {
@@ -119,8 +151,13 @@ internal sealed class WorldView
                 view = DrawSite(site);
                 _sites.Add(site.Id, view);
             }
-            view.Root.Visible = _sim.CanSeeBuilding(_sim.ObservationNation, site);
-            if (!view.Root.Visible) continue;
+            bool seen = _sim.CanSeeBuilding(_sim.ObservationNation, site);
+            bool damaged = site.Complete && site.Health < _sim.MaxStructureHealth(site) * .72f;
+            var state = (seen, site.Progress, damaged, site.Improvement is not null, site.CropStock);
+            if (view.LastState == state && site.Kind is not (BuildingKind.Windmill or BuildingKind.Pasture or BuildingKind.Gate)) continue;
+            view.LastState = state;
+            view.Root.Visible = seen;
+            if (!seen) continue;
             bool staged = _sim.BuildingFootprint(site.Kind, site.Position) is not null;
             view.Stakes.Visible = !site.Complete && site.Progress < .2f;
             view.Foundation.Visible = staged && !site.Complete && site.Progress is >= .12f and < .76f;
@@ -128,11 +165,11 @@ internal sealed class WorldView
             view.Scaffolding.Visible = staged && ((!site.Complete && site.Progress is >= .44f and < .97f) || site.Improvement is not null);
             view.Damage.Visible = staged && site.Complete && site.Health < _sim.MaxStructureHealth(site) * .72f;
             view.Structure.Visible = site.Complete || site.Progress >= (staged ? .76f : .43f);
-            if (site.Kind == BuildingKind.Farm && view.Structure.GetNodeOrNull<Node3D>("Crops") is Node3D crops)
+            if (site.Kind == BuildingKind.Farm && view.Animated is Node3D crops)
                 crops.Scale = new Vector3(1, Math.Max(.08f, site.CropStock / _sim.Rules.Buildings[site.Kind].Crops), 1);
-            if (site.Kind == BuildingKind.Windmill && view.Structure.GetNodeOrNull<Node3D>("Sails") is Node3D sails)
+            if (site.Kind == BuildingKind.Windmill && view.Animated is Node3D sails)
                 sails.Rotation = new Vector3(0, 0, _sim.Workers(site.Id) > 0 && !ClothFlags.ReducedMotion ? -_sim.Time * .75f : 0);
-            if (site.Kind == BuildingKind.Pasture && view.Structure.GetNodeOrNull<Node3D>("Herd") is Node3D herd)
+            if (site.Kind == BuildingKind.Pasture && view.Animated is Node3D herd)
             {
                 float animation = ClothFlags.ReducedMotion ? 0 : _sim.Time;
                 int visible = Math.Clamp((int)MathF.Ceiling(site.CropStock / 14), 1, 5);
@@ -149,7 +186,7 @@ internal sealed class WorldView
             {
                 view.Root.Rotation = _sim.DefenseAxis(site.Nation, site.Position) is Point facing
                     ? new Vector3(0, Mathf.Atan2(-facing.Y, facing.X), 0) : Vector3.Zero;
-                if (view.Structure.GetNodeOrNull<Node3D>("Portcullis") is Node3D gate)
+                if (view.Animated is Node3D gate)
                     gate.Position = gate.Position.Lerp(new Vector3(0, _sim.GateOpens(site) ? 2.25f : 0, 0), .25f);
             }
         }
@@ -185,12 +222,14 @@ internal sealed class WorldView
         }
     }
 
+    private readonly Dictionary<StructureKey, ArrayMesh> _structureMeshes = [];
+
     private SiteModel DrawSite(Building site)
     {
         var root = new Node3D { Position = Land.Ground(site.Position, 0.07f) };
         _root.AddChild(root);
         var architecture = site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture;
-        var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation), site.Level, architecture);
+        var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation), site.Level, architecture, _structureMeshes);
         var stakes = new Node3D();
         root.AddChild(structure);
         root.AddChild(stakes);
@@ -260,6 +299,8 @@ internal sealed class WorldView
         }
     }
 
+    public int[] TracedCitizens { get; set; } = [];
+
     private void RenderMarkers(HashSet<int> selected, HashSet<int> workers, int person, int site, Point? preview,
         BuildingKind? kind, bool valid, GatherSource? hover, IReadOnlyList<Point>? line, Point? anchor, Point? gap)
     {
@@ -271,6 +312,21 @@ internal sealed class WorldView
         _markers.Visible = true;
         var mesh = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
+        foreach (int id in TracedCitizens)
+        {
+            if (!_sim.State.Citizens.TryGetValue(id, out var traveler) || traveler.Nation != 0 ||
+                !traveler.Moving || traveler.Embarked != 0) continue;
+            var fromPoint = traveler.Position;
+            for (int index = traveler.Waypoint; index < traveler.Path.Count; index++)
+            {
+                var toPoint = traveler.Path[index];
+                int count = Math.Clamp((int)Math.Ceiling(fromPoint.DistanceTo(toPoint) / 2), 1, 100);
+                for (int part = 0; part < count; part++)
+                    Land.Ribbon(mesh, Point.Lerp(fromPoint, toPoint, part / (float)count),
+                        Point.Lerp(fromPoint, toPoint, (part + .84f) / count), .19f, .46f, Ui.Gold);
+                fromPoint = toPoint;
+            }
+        }
         foreach (int id in selected)
             if (_units.TryPosition(id, out var p))
             {
@@ -335,9 +391,11 @@ internal sealed class WorldView
                 p + Point.Polar(MathF.Tau * (i + 1) / sides, radius), width, 0.52f, color);
     }
 
+    public bool WindowLights { get; set; } = true;
+
     private void RenderWindows()
     {
-        _windows.Visible = Land.Night;
+        _windows.Visible = WindowLights && Land.Night;
         long second = _sim.Tick / _sim.Rules.TickRate;
         if (!_windows.Visible || _lastLights == second) return;
         _lastLights = second;
@@ -367,7 +425,7 @@ internal sealed class WorldView
         _windows.Mesh = windows.Commit();
     }
 
-    private void RenderEffects()
+    private void RenderEffects(bool reduced)
     {
         _effects.RemoveAll(shot => _animation - shot.Start > 0.32f);
         _shots.Visible = _effects.Count > 0;
@@ -378,6 +436,11 @@ internal sealed class WorldView
         foreach (var shot in _effects)
         {
             var strike = shot.Strike;
+            if (reduced)
+            {
+                Ring(mesh, strike.To, .62f, .13f, Ui.Gold, 6);
+                continue;
+            }
             float age = _animation - shot.Start;
             Vector3 target = Land.Ground(strike.To, .97f);
             if (strike.Ranged && age <= .24f)

@@ -40,8 +40,11 @@ internal static partial class Art
         parent.AddChild(new MeshInstance3D { Mesh = Shape("roof", new Vector3(width, height, depth)),
             Position = at, Rotation = new Vector3(0, turn, 0), MaterialOverride = Paint(color, true) });
 
-    public static void Part(Node3D parent, Mesh mesh, Vector3 p, Color color, float turn = 0) =>
+    public static void Part(Node3D parent, Mesh mesh, Vector3 p, Color color, float turn = 0)
+    {
+        if (parent is BuildingParts batch && batch.Collect(mesh, p, color, turn)) return;
         parent.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = Paint(color), Position = p, Rotation = new Vector3(0, turn, 0) });
+    }
 
     public static Mesh Shape(string shape, Vector3 size)
     {
@@ -108,9 +111,10 @@ internal static partial class Art
     }
 
     public static Node3D BuildingModel(BuildingKind kind, Color banner, Texture2D flag, int level = 1,
-        ArchitectureTheme theme = ArchitectureTheme.Mediterranean)
+        ArchitectureTheme theme = ArchitectureTheme.Mediterranean, Dictionary<StructureKey, ArrayMesh>? cache = null)
     {
-        var model = new Node3D();
+        Node3D model = cache is null ? new Node3D() : new BuildingParts();
+        var key = new StructureKey(kind, level, banner, theme, false);
         var (pale, roof) = ThemeColours(theme, banner);
         switch (kind)
         {
@@ -141,7 +145,9 @@ internal static partial class Art
                 HouseModel(model, level, pale, roof, banner);
                 break;
             case BuildingKind.Farm:
-                var crops = new Node3D { Name = "Crops", Position = new Vector3(0, 0.22f, 0) };
+                Node3D crops = cache is null ? new Node3D() : new BuildingParts();
+                crops.Name = "Crops";
+                crops.Position = new Vector3(0, 0.22f, 0);
                 model.AddChild(crops);
                 Box(model, new(6.2f, 0.17f, 4.8f), new(0, 0.055f, 0), new("#80613b"));
                 for (int i = 0; i < 7; i++)
@@ -373,6 +379,12 @@ internal static partial class Art
                 break;
         }
         ArchitectureDetails(model, kind, level, theme, banner, pale, roof);
+        if (cache is not null && model is BuildingParts batch)
+        {
+            batch.Finish(cache, key);
+            if (kind == BuildingKind.Farm && model.GetNodeOrNull<Node3D>("Crops") is BuildingParts field)
+                field.Finish(cache, key with { Crops = true });
+        }
         return model;
     }
 

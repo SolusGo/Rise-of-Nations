@@ -1,5 +1,28 @@
 using Sovereign.Core;
 
+if (args is ["--compare-checkpoints", string reference, string candidate])
+{
+    var comparisonRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    string prior = Simulation.Load(comparisonRules, File.ReadAllText(reference)).Save();
+    string current = Simulation.Load(comparisonRules, File.ReadAllText(candidate)).Save();
+    if (prior != current)
+    {
+        int first = 0;
+        while (first < Math.Min(prior.Length, current.Length) && prior[first] == current[first]) first++;
+        throw new InvalidDataException($"Gameplay differs at normalised character {first}.");
+    }
+    Console.WriteLine($"All {prior.Length} characters of the two migrated states match.");
+    return;
+}
+
+if (args.Contains("--administration"))
+{
+    AdministrationChecks.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args.FirstOrDefault() == "--campaign")
 {
     CampaignRunner.Run(args[1..]);

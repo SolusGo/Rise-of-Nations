@@ -13,6 +13,10 @@ internal sealed partial class Minimap : Control
     private int _revision = -1;
     private int _sight = -1;
     private bool _coloured;
+    private int _lastObserver = int.MinValue;
+    private long _markerTick = -1;
+    private int _buildingCount;
+    private readonly List<(Point Position, float Radius, Color Tint, bool Site)> _markers = [];
     private NationVisuals _nations = null!;
     public bool Political { get; set; }
     public event Action<Point>? Pan;
@@ -40,7 +44,8 @@ internal sealed partial class Minimap : Control
     {
         if (_map is null)
             return;
-        if ((Political || _sim.HasReconnaissance) && (_revision != _sim.Borders.Revision ||
+        bool viewpointChanged = _lastObserver != _sim.ObservationNation || _sight != _sim.SightRevision;
+        if ((Political || _sim.HasReconnaissance) && (viewpointChanged || _revision != _sim.Borders.Revision ||
             _sight != _sim.SightRevision || _coloured != Political))
         {
             _revision = _sim.Borders.Revision;
@@ -60,18 +65,26 @@ internal sealed partial class Minimap : Control
             _map.Update(atlas);
         }
         DrawTextureRect(Political || _sim.HasReconnaissance ? _map : _groundTexture(), new Rect2(Vector2.Zero, Size), false);
-        foreach (var building in _sim.State.Buildings.Values)
+        if (viewpointChanged || _markerTick != _sim.Tick || _buildingCount != _sim.State.Buildings.Count)
         {
-            if (building.Kind == BuildingKind.Road || !_sim.CanSeeBuilding(_sim.ObservationNation, building))
-                continue;
-            Vector2 mark = Pixel(building.Position);
-            float r = building.Kind == BuildingKind.TownHall ? 3 : 1.25f;
-            DrawCircle(mark, r + 0.6f, new Color("#1b2320"));
-            DrawCircle(mark, r, _nations.Color(building.Nation));
+            _lastObserver = _sim.ObservationNation;
+            _sight = _sim.SightRevision;
+            _markerTick = _sim.Tick;
+            _buildingCount = _sim.State.Buildings.Count;
+            _markers.Clear();
+            foreach (var building in _sim.State.Buildings.Values)
+                if (building.Kind != BuildingKind.Road && _sim.CanSeeBuilding(_lastObserver, building))
+                    _markers.Add((building.Position, building.Kind == BuildingKind.TownHall ? 3 : 1.25f, _nations.Color(building.Nation), true));
+            foreach (var c in _sim.State.Citizens.Values)
+                if (c.Unit is not null && _sim.CanSeeCitizen(_lastObserver, c))
+                    _markers.Add((c.Position, 1.75f, _nations.Color(c.Nation).Lightened(.27f), false));
         }
-        foreach (var c in _sim.State.Citizens.Values)
-            if (c.Unit is not null && _sim.CanSeeCitizen(_sim.ObservationNation, c))
-                DrawCircle(Pixel(c.Position), 1.75f, _nations.Color(c.Nation).Lightened(0.27f));
+        foreach (var mark in _markers)
+        {
+            var location = Pixel(mark.Position);
+            if (mark.Site) DrawCircle(location, mark.Radius + .6f, new Color("#1b2320"));
+            DrawCircle(location, mark.Radius, mark.Tint);
+        }
         var viewport = _camera.GetViewport().GetVisibleRect().Size;
         Vector2[]? footprint = new[] { Vector2.Zero, new Vector2(viewport.X, 0), viewport, new Vector2(0, viewport.Y) }
             .Select(_camera.PickGround).Where(p => p.HasValue).Select(p => Pixel(p!.Value)).ToArray();

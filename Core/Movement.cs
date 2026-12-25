@@ -5,17 +5,21 @@ public sealed partial class Simulation
     private const int ReplansPerTick = 12;
     private const float ArrivalRadius = .64f;
     private readonly SpatialIndex<Citizen> _traffic = new(3);
-    private readonly List<Citizen> _movers = [];
+    private readonly List<Citizen>[] _movementPriority = Enumerable.Range(0, 121).Select(_ => new List<Citizen>()).ToArray();
+    private readonly List<Citizen> _unusualMovementPriority = [];
     private const float BodySpacing = .45f;
     private float _trafficSearchRadius;
 
     public int PendingReplans { get; private set; }
+    public long OldestReplanTicks { get; private set; }
     public long FailedRoutes { get; private set; }
 
     private void AdvanceMovement()
     {
+        long start = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         _traffic.Clear();
-        _movers.Clear();
+        foreach (var bucket in _movementPriority) bucket.Clear();
+        _unusualMovementPriority.Clear();
         float maximumSpeed = Math.Max(Rules.WalkingSpeed, Rules.Units.Values.Max(rule => rule.Speed));
         // The index contains start-of-tick positions. Include any step a neighbour may already have taken.
         _trafficSearchRadius = Math.Min(2.8f, BodySpacing + maximumSpeed * Paving.Speed * Step + .02f);
@@ -23,30 +27,51 @@ public sealed partial class Simulation
         {
             if (person.Health <= 0 || person.Embarked != 0) continue;
             _traffic.Add(person.Position, person);
-            if (person.Moving) _movers.Add(person);
+            if (!person.Moving) continue;
+            if ((uint)person.TrafficWait < _movementPriority.Length)
+                _movementPriority[person.TrafficWait].Add(person);
+            else _unusualMovementPriority.Add(person);
         }
 
-        _movers.Sort((a, b) =>
+        if (ProfileTicks is not null) start = ProfileTicks.Record(TickStage.TrafficIndex, start);
+        int budget = ReplansPerTick;
+        PendingReplans = 0;
+        OldestReplanTicks = 0;
+        // Citizen keys are in ascending ID order. Save data outside the usual wait range
+        // still follows the same priority as normal simulation data.
+        _unusualMovementPriority.Sort((a, b) =>
         {
             int priority = b.TrafficWait.CompareTo(a.TrafficWait);
             return priority == 0 ? a.Id.CompareTo(b.Id) : priority;
         });
-        int budget = ReplansPerTick;
-        PendingReplans = 0;
-        foreach (var person in _movers)
+        ProfileTicks?.Record(TickStage.MoverOrder, start);
+        foreach (var person in _unusualMovementPriority)
+            if (person.TrafficWait >= _movementPriority.Length) AdvanceTraveler(person, ref budget);
+        for (int priority = _movementPriority.Length - 1; priority >= 0; priority--)
+            foreach (var person in _movementPriority[priority])
+                AdvanceTraveler(person, ref budget);
+        foreach (var person in _unusualMovementPriority)
+            if (person.TrafficWait < 0) AdvanceTraveler(person, ref budget);
+    }
+
+    private void AdvanceTraveler(Citizen person, ref int budget)
+    {
+        if (person.RouteRoadRevision != State.RoadRevision)
         {
-            if (person.RouteRoadRevision != State.RoadRevision)
+            if (budget > 0 && (person.TrafficWait > 0 || person.Id % Rules.TickRate == Tick % Rules.TickRate))
             {
-                if (budget > 0 && (person.TrafficWait > 0 || person.Id % Rules.TickRate == Tick % Rules.TickRate))
-                {
-                    budget--;
-                    Replan(person);
-                }
-                else
-                    PendingReplans++;
+                budget--;
+                Replan(person);
             }
-            Move(person, Step);
+            else
+            {
+                PendingReplans++;
+                if (person.LastReplanWaitTick != Tick - 1) person.ReplanWaitStart = Tick;
+                person.LastReplanWaitTick = Tick;
+                OldestReplanTicks = Math.Max(OldestReplanTicks, Tick - person.ReplanWaitStart + 1);
+            }
         }
+        Move(person, Step);
     }
 
     private void Replan(Citizen person)
@@ -153,7 +178,7 @@ public sealed partial class Simulation
     private void BypassTraffic(Citizen traveler, Point direction, RouteObstacles obstacle)
     {
         var side = new Point(-direction.Y, direction.X);
-        foreach (int sign in new[] { 1, -1 })
+        for (int sign = 1; sign >= -1; sign -= 2)
         for (float span = .85f; span <= 2.6f; span += .55f)
         {
             Point turn = traveler.Position + side * (span * sign) + direction * .38f;
@@ -170,13 +195,13 @@ public sealed partial class Simulation
         }
     }
 
-    private bool Travel(Citizen c, Point p)
+    private bool Travel(Citizen c, Point p, [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
     {
         if (c.Moving && c.Destination.DistanceTo(p) < .55f)
             return true;
         if (c.RouteRoadRevision == State.RoadRevision && Tick < c.RetryRouteAt)
             return false;
-        FollowRoute(c, p, TravelRoute(c.Position, p, c.Nation));
+        FollowRoute(c, p, TravelRoute(c.Position, p, c.Nation, caller));
         if (!c.Moving) DelayRoute(c);
         return c.Moving;
     }

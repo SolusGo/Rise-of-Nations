@@ -7,6 +7,10 @@ public sealed partial class Simulation
     private const float EntranceApproach = 4.8f;
     private RoadNetwork? _roadNetwork;
     private int _cachedRoadRevision = -1;
+    // Optional exact-path experiment. Only reuse routes without dynamic gates or flood hazards.
+    internal bool MeasureRouteReuse { get; set; }
+    private readonly Dictionary<(Point From, Point To, int Nation), Point[]> _recentRoutes = [];
+    private int _recentRouteRevision = -1;
 
     private RoadNetwork Paving
     {
@@ -83,12 +87,15 @@ public sealed partial class Simulation
         _sites.Around(RoadApron(building), 2.05f).Any(road => road is { Kind: BuildingKind.Road, Complete: true, Health: > 0 } &&
             road.Nation == building.Nation && road.Position.DistanceTo(RoadApron(building)) <= 2.05f);
 
-    public List<Point> TravelRoute(Point from, Point to, int nation = 0)
+    public List<Point> TravelRoute(Point from, Point to, int nation = 0,
+        [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
     {
+        long start = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         var route = FindTravelRoute(from, to, nation);
         if (ProfileTicks is not null)
         {
             ProfileTicks.RouteRequests++;
+            ProfileTicks.RouteCost(caller, start, route.Count == 0);
             if (route.Count == 0) ProfileTicks.RouteFailures++;
         }
         return route;
@@ -97,6 +104,23 @@ public sealed partial class Simulation
     private List<Point> FindTravelRoute(Point from, Point to, int nation)
     {
         var obstacles = TravelBarrier(nation);
+        if (MeasureRouteReuse && !obstacles.HasRamparts)
+        {
+            if (_recentRouteRevision != State.RoadRevision)
+            {
+                _recentRoutes.Clear();
+                _recentRouteRevision = State.RoadRevision;
+            }
+            if (_recentRoutes.TryGetValue((from, to, nation), out var path))
+            {
+                if (ProfileTicks is not null) ProfileTicks.RouteHits++;
+                return [..path];
+            }
+            var computed = Navigation.Route(from, to, Paving, obstacles);
+            if (_recentRoutes.Count >= 2048) _recentRoutes.Clear();
+            if (computed.Count <= 64) _recentRoutes[(from, to, nation)] = computed.ToArray();
+            return computed;
+        }
         var route = Navigation.Route(from, to, Paving, obstacles);
         if (route.Count == 1 || !obstacles.HasRamparts || obstacles.Blocks(to))
             return route;

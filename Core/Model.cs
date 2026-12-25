@@ -175,6 +175,11 @@ public sealed class Nation
     public float Tax { get; set; }
     public int LastBirthDay { get; set; }
     public HousingZone? HousingArea { get; set; }
+    public SortedDictionary<int, HousingDistrict> HousingDistricts { get; set; } = [];
+    public bool StaffManualConstruction { get; set; }
+    public Administration Administration { get; set; } = new();
+    public SortedDictionary<string, SortedDictionary<UnitKind, int>> CompanyTemplates { get; set; } = [];
+    public List<BuildingKind> FavouriteBuildings { get; set; } = [];
     public float BirthProgress { get; set; }
     public int CrowdedDays { get; set; }
     public float MealCoverage { get; set; } = 1;
@@ -227,6 +232,11 @@ public sealed class Building
     public float NextShot { get; set; }
     public int Priority { get; set; }
     public bool AutoStaffConstruction { get; set; }
+    public bool BlockAutomaticCrew { get; set; }
+    public int MinimumWorkers { get; set; }
+    public int? MaximumWorkers { get; set; }
+    public Point? Rally { get; set; }
+    public int HousingDistrict { get; set; }
     public int? HousingCapacity { get; set; }
     public float CropStock { get; set; }
     public bool GateClosed { get; set; }
@@ -251,6 +261,7 @@ public sealed class Training
     public int Citizen { get; set; }
     public UnitKind Kind { get; set; }
     public float Progress { get; set; }
+    public int Company { get; set; }
 }
 
 public sealed class Citizen
@@ -302,6 +313,16 @@ public sealed class Citizen
     public bool CargoAlreadyCounted { get; set; }
     public float Rations { get; set; }
     public CompanySupply? Resupply { get; set; }
+    public int JoiningCompany { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<WorkerTask>? PendingTasks { get; set; }
+    public Point? DeploymentRally { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ManualMilitaryOrder { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AutomaticRepair { get; set; }
+    [JsonIgnore] internal long ReplanWaitStart { get; set; }
+    [JsonIgnore] internal long LastReplanWaitTick { get; set; } = -1;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ReturningToSafety { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public SoldierStance PreRetreatStance { get; set; }
     public int LastClothedDay { get; set; }
     public int FinalBattle { get; set; }
     public int StrikeUntilDay { get; set; }
@@ -338,6 +359,7 @@ public sealed class GameState
     public SortedDictionary<int, Building> Buildings { get; set; } = [];
     public List<HistoricalEvent> History { get; set; } = [];
     public int NextSettlementId { get; set; } = 1;
+    public int NextHousingDistrictId { get; set; } = 1;
     public SortedDictionary<int, Settlement> Settlements { get; set; } = [];
     public SortedDictionary<int, int> SettlementCandidates { get; set; } = [];
     public SortedDictionary<int, RuinedSite> Ruins { get; set; } = [];

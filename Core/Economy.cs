@@ -16,6 +16,7 @@ public sealed partial class Simulation
             ContinueRelocation(c);
             return;
         }
+        if (AdvanceWorkerQueue(c)) return;
         if (c.WorkOrder == WorkerOrder.Hold)
         {
             c.Activity = Activity.Idle;
@@ -156,6 +157,8 @@ public sealed partial class Simulation
         if (!site.Complete)
             return;
         site.CropStock = Rules.Buildings[site.Kind].Crops;
+        site.MaximumWorkers = null;
+        site.MinimumWorkers = 0;
         CompleteMonument(site);
         if (!IsRouteSegment(site.Kind))
             Record(HistoricalEventKind.StructureCompleted, site.Nation, site.Id, rule.Name, site.Position, "Construction", worker.Id);
@@ -231,11 +234,12 @@ public sealed partial class Simulation
         State.LastDay = Day;
         var nearbyIndustry = State.Buildings.Values.Where(b => b.Factory is { Pollution: > .01f }).ToArray();
         var householdExposure = new Dictionary<int, float>();
+        var census = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
         foreach (var nation in State.Nations)
         {
             var policy = Policy(nation.Id);
             MaintainStructures(nation);
-            var population = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0).ToArray();
+            var population = census[nation.Id].ToArray();
             if (HasMonetaryEconomy) nation.Money.GrainVolume = nation.Money.GrainRevenue = 0;
             ReviewRetail(nation, population);
             bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);

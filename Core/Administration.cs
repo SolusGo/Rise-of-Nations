@@ -1,0 +1,177 @@
+namespace Sovereign.Core;
+
+public sealed class TownStaffing
+{
+    public bool Jobs { get; set; }
+    public bool Food { get; set; }
+    public bool Gathering { get; set; }
+    public bool Repairs { get; set; }
+    public bool ManualSites { get; set; }
+}
+
+public sealed record DiplomaticMandate(int Partner, TreatyKind Kind, int Deadline);
+
+public sealed class Administration
+{
+    public SortedDictionary<int, TownStaffing> Towns { get; set; } = [];
+    public SortedDictionary<TreatyKind, DiplomaticMandate> Mandates { get; set; } = [];
+    public bool Paused { get; set; }
+    public bool AllocateJobs { get; set; } = true;
+    public bool Gather { get; set; }
+    public bool ProduceFood { get; set; }
+    public bool Repair { get; set; }
+    public bool EmergencyFood { get; set; }
+    public bool Reinforce { get; set; } = true;
+    public bool Supply { get; set; } = true;
+    public bool AllowDefensiveOrders { get; set; } = true;
+    public int FreeWorkers { get; set; }
+    public int DedicatedBuilders { get; set; }
+    public SortedDictionary<BuildingKind, int> Priorities { get; set; } = [];
+    public string LastAction { get; set; } = "";
+}
+
+public sealed partial class Simulation
+{
+    public bool AuthoriseOffer(int nation, int partner, TreatyKind kind)
+    {
+        if (!HasDiplomacy || State.Nations[nation].Computer || partner < 0 || partner >= State.Nations.Count ||
+            partner == nation || !KnowsNation(nation, partner) || kind is not (TreatyKind.GrainSupply or TreatyKind.NonAggression))
+            return false;
+        State.Nations[nation].Administration.Mandates[kind] = new DiplomaticMandate(partner, kind, Day + 10);
+        return true;
+    }
+
+    private void ReviewMandates(Nation nation, int population)
+    {
+        var policy = nation.Administration;
+        if (!HasDiplomacy || policy.Paused || nation.Computer || policy.Mandates.Count == 0) return;
+        foreach (var (kind, permission) in policy.Mandates.ToArray())
+        {
+            if (permission.Deadline <= Day || permission.Kind != kind ||
+                kind is not (TreatyKind.GrainSupply or TreatyKind.NonAggression))
+            {
+                policy.Mandates.Remove(kind);
+                policy.LastAction = "The authority to make an offer has expired.";
+                continue;
+            }
+            bool trade = kind == TreatyKind.GrainSupply;
+            if (trade && (FoodDays(nation.Id, population) >= 3 || nation.Amount(Resource.Gold) < 32))
+            {
+                policy.LastAction = "Grain imports wait for less than three days of food and at least 32 gold.";
+                continue;
+            }
+            var result = ProposeTreaty(nation.Id, permission.Partner, kind, 8, trade ? 4 : 0);
+            if (result.Problem is string reason)
+            {
+                policy.LastAction = $"{TreatyName(kind)} delayed. {reason}.";
+                continue;
+            }
+            policy.Mandates.Remove(kind);
+            policy.LastAction = $"Proposed {TreatyName(kind)} to {State.Nations[permission.Partner].Name}.";
+            Tell(nation.Id, policy.LastAction);
+        }
+    }
+
+    private static TownStaffing? StaffingOverride(Nation owner, Building site) =>
+        site.Settlement == 0 ? null : owner.Administration.Towns.GetValueOrDefault(site.Settlement);
+
+    private static bool RepairAllowed(Nation owner, Building site) =>
+        StaffingOverride(owner, site)?.Repairs ?? owner.Administration.Repair;
+
+    public void SetAdministrationPause(int nation, bool paused)
+    {
+        var owner = State.Nations[nation];
+        if (owner.Computer) return;
+        owner.Administration.Paused = paused;
+        if (!paused) return;
+        ReconcileWorkforce(nation);
+        foreach (var worker in State.Citizens.Values.Where(c => c.Nation == nation && c.Resupply is { Automatic: true }))
+            UnassignFreight(worker, "Automatic supply paused");
+    }
+
+    public void SetCrewLock(Building site, bool locked)
+    {
+        site.BlockAutomaticCrew = locked;
+        if (locked) ReconcileWorkforce(site.Nation);
+    }
+
+    public void ReconcileWorkforce(int nation)
+    {
+        var owner = State.Nations[nation];
+        if (owner.Computer) return;
+        var admin = owner.Administration;
+        foreach (var worker in State.Citizens.Values)
+        {
+            if (worker.Nation != nation || worker.Reserved || worker.Migration is not null ||
+                !State.Buildings.TryGetValue(worker.Workplace, out var site)) continue;
+            if (worker.AutomaticRepair && (admin.Paused || !RepairAllowed(owner, site) || site.BlockAutomaticCrew) ||
+                worker.WorkOrder == WorkerOrder.Automatic && !AutomaticJob(owner, site))
+                Release(worker);
+        }
+        RefreshAssignments();
+    }
+
+    public void SetSupplyPermission(int nation, bool enabled)
+    {
+        State.Nations[nation].Administration.Supply = enabled;
+        if (enabled) return;
+        foreach (var worker in State.Citizens.Values.Where(c => c.Nation == nation && c.Resupply is { Automatic: true }))
+            UnassignFreight(worker, "Automatic supply disabled");
+    }
+
+    public int AssignIdleCrew(Building site)
+    {
+        var workers = AvailableHousingBuilders(site.Nation, 0).OrderBy(c => c.Position.DistanceTo(site.Position))
+            .Take(Rules.Buildings[site.Kind].Builders).Select(c => c.Id).ToArray();
+        return OrderConstruction(site.Nation, workers, site.Id);
+    }
+
+    private void ReviewRepairs(Nation nation, Building[] buildings)
+    {
+        var admin = nation.Administration;
+        if (admin.Paused || !admin.Repair && admin.Towns.Count == 0 ||
+            !AvailableHousingBuilders(nation.Id, 0).Skip(admin.FreeWorkers).Any()) return;
+        var site = buildings.Where(b => !b.BlockAutomaticCrew && b.Complete && RepairAllowed(nation, b) &&
+                (b.Improvement?.Kind == ImprovementKind.Repair || b.Improvement is null && b.Health < MaxStructureHealth(b) * .95f))
+            .OrderByDescending(b => b.Priority).ThenBy(b => b.Health / MaxStructureHealth(b)).FirstOrDefault();
+        if (site is null) return;
+        if (site.Improvement is null && StartImprovement(nation.Id, site.Id, ImprovementKind.Repair) is string reason)
+        {
+            admin.LastAction = $"Repair #{site.Id} waiting. {reason}";
+            return;
+        }
+        if (site.Improvement?.Kind != ImprovementKind.Repair) return;
+        var available = AvailableHousingBuilders(nation.Id, 0).OrderBy(c => c.Position.DistanceTo(site.Position)).ToArray();
+        int count = 0;
+        foreach (var worker in available.Take(Math.Max(0, available.Length - admin.FreeWorkers)))
+        {
+            if (Workers(site.Id) >= Rules.Buildings[site.Kind].Builders) break;
+            if (!SendBuilder(worker, site)) continue;
+            worker.AutomaticRepair = true;
+            count++;
+        }
+        admin.LastAction = count > 0 ? $"Assigned {count} to repair #{site.Id}." : $"Repair #{site.Id} waiting for access or a free slot.";
+    }
+
+    public int StaffingLimit(Building site)
+    {
+        var rule = Rules.Buildings[site.Kind];
+        int capacity = site.Complete ? rule.Jobs : rule.Builders;
+        return Math.Clamp(site.MaximumWorkers ?? capacity, 0, capacity);
+    }
+
+    private bool AutomaticJob(Nation nation, Building site)
+    {
+        if (!site.Complete) return CanAutoStaff(site);
+        if (nation.Computer) return true;
+        var policy = nation.Administration;
+        if (policy.Paused || site.BlockAutomaticCrew) return false;
+        var local = StaffingOverride(nation, site);
+        return site.Kind switch
+        {
+            BuildingKind.Farm or BuildingKind.Pasture => local?.Food ?? (policy.ProduceFood || policy.EmergencyFood && nation.MealCoverage < .99f),
+            BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine => local?.Gathering ?? policy.Gather,
+            _ => local?.Jobs ?? policy.AllocateJobs
+        };
+    }
+}

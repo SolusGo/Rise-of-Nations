@@ -109,26 +109,39 @@ public sealed partial class Simulation
     }
 
     public bool CanAutoStaff(Building building) =>
-        building.AutoStaffConstruction && State.Nations[building.Nation].ConstructionAutomation;
+        !building.BlockAutomaticCrew && !State.Nations[building.Nation].Administration.Paused && (building.AutoStaffConstruction
+            ? State.Nations[building.Nation].ConstructionAutomation
+            : StaffingOverride(State.Nations[building.Nation], building)?.ManualSites ?? State.Nations[building.Nation].StaffManualConstruction);
 
     public void SetConstructionAutomation(int nation, bool enabled)
     {
         State.Nations[nation].ConstructionAutomation = enabled;
         if (enabled)
             return;
+        ReleaseIneligibleConstructionCrews(nation);
+    }
+
+    private void ReleaseIneligibleConstructionCrews(int nation)
+    {
         foreach (var worker in State.Citizens.Values)
             if (worker.Nation == nation && worker.WorkOrder == WorkerOrder.Automatic &&
-                State.Buildings.TryGetValue(worker.Workplace, out var site) && !site.Complete)
+                State.Buildings.TryGetValue(worker.Workplace, out var site) && !site.Complete && !CanAutoStaff(site))
                 Release(worker);
         RefreshAssignments();
     }
 
+    public void SetManualConstructionStaffing(int nation, bool enabled)
+    {
+        State.Nations[nation].StaffManualConstruction = enabled;
+        if (!enabled) ReleaseIneligibleConstructionCrews(nation);
+    }
+
     public void TogglePriority(int nation, int site)
     {
-        if (State.Buildings.TryGetValue(site, out var building) && building.Nation == nation && !building.Complete)
+        if (State.Buildings.TryGetValue(site, out var building) && building.Nation == nation && NeedsConstruction(building))
         {
             building.Priority = building.Priority == 0 ? 1 : 0;
-            if (!CanAutoStaff(building))
+            if (building.Complete || !CanAutoStaff(building))
                 return;
             foreach (var citizen in State.Citizens.Values)
                 if (citizen.Nation == nation && citizen.WorkOrder == WorkerOrder.Automatic &&
@@ -195,26 +208,31 @@ public sealed partial class Simulation
         c.Freight = null;
         c.Resupply = null;
         c.Migration = null;
-        if (c.WorkOrder == WorkerOrder.Build) c.WorkOrder = c.Cargo > 0 ? WorkerOrder.Automatic : WorkerOrder.Hold;
+        if (c.WorkOrder == WorkerOrder.Build) c.WorkOrder = c.AutomaticRepair || c.Cargo > 0 ? WorkerOrder.Automatic : WorkerOrder.Hold;
+        c.AutomaticRepair = false;
     }
 
     private void AssignJobsAndHomes()
     {
+        var workersByNation = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
+        var buildingsByNation = State.Buildings.Values.Where(b => b.Health > 0).ToLookup(b => b.Nation);
         foreach (var nation in State.Nations)
         {
-            var sites = State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Health > 0).ToArray();
+            var sites = buildingsByNation[nation.Id];
             var homes = sites.Where(b => b.Complete && Capacity(b) > 0).ToArray();
-            var citizens = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0).ToArray();
+            var citizens = workersByNation[nation.Id].ToArray();
+            var policy = nation.Administration;
+            int available = nation.Computer || policy.FreeWorkers + policy.DedicatedBuilders == 0 ? int.MaxValue :
+                citizens.Count(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic && c.Workplace == 0 && c.Cargo == 0);
             bool foodPressure = nation.Computer && FoodPressure(nation, citizens.Length);
             bool wagePressure = nation.Computer && citizens.Length >= 12 &&
                 nation.Amount(Resource.Gold) < citizens.Length * Rules.DailyWage * 3 &&
                 nation.Production[(int)Resource.Gold] < citizens.Length * Rules.DailyWage;
-            var jobs = sites.Where(b => b.Complete
-                ? Workers(b.Id) < Rules.Buildings[b.Kind].Jobs &&
-                    (nation.Computer || b.Kind is not (BuildingKind.Farm or BuildingKind.Pasture or BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine))
-                : CanAutoStaff(b) && Workers(b.Id) < Rules.Buildings[b.Kind].Builders)
-                .OrderByDescending(b => foodPressure && FoodWork(b))
+            var jobs = sites.Where(b => Workers(b.Id) < StaffingLimit(b) && AutomaticJob(nation, b))
+                .OrderByDescending(b => (foodPressure || !nation.Computer && policy.EmergencyFood && nation.MealCoverage < .99f) && FoodWork(b))
                 .ThenByDescending(b => wagePressure && b.Kind == BuildingKind.Marketplace)
+                .ThenByDescending(b => Workers(b.Id) < b.MinimumWorkers)
+                .ThenByDescending(b => policy.Priorities.GetValueOrDefault(b.Kind))
                 .ThenByDescending(b => b.Priority).ThenBy(b => b.Complete).ThenBy(b => b.Id).ToList();
 
             foreach (var c in citizens)
@@ -233,10 +251,12 @@ public sealed partial class Simulation
                     continue;
                 if ((c.Workplace != 0 && State.Buildings.ContainsKey(c.Workplace)) || c.Cargo > 0 || jobs.Count == 0)
                     continue;
-                var job = jobs[0];
+                if (available <= policy.FreeWorkers) continue;
+                var job = available <= policy.FreeWorkers + policy.DedicatedBuilders ? jobs.FirstOrDefault(b => !b.Complete) : jobs[0];
+                if (job is null) continue;
                 Assign(c, job);
-                if (Workers(job.Id) >= (job.Complete ? Rules.Buildings[job.Kind].Jobs : Rules.Buildings[job.Kind].Builders))
-                    jobs.RemoveAt(0);
+                available--;
+                if (Workers(job.Id) >= StaffingLimit(job)) jobs.Remove(job);
             }
 
             Building? provision = foodPressure ? jobs.FirstOrDefault(FoodWork) : null;
@@ -261,15 +281,15 @@ public sealed partial class Simulation
             var urgent = jobs.FirstOrDefault(b => !b.Complete && (b.Priority > 0 || b.Kind == BuildingKind.House));
             if (urgent is null)
                 continue;
-            var available = citizens.Where(c => c.Cargo == 0 &&
+            var helper = citizens.Where(c => c.Cargo == 0 && (nation.Computer || c.WorkOrder == WorkerOrder.Automatic) &&
                 !c.Moving && c.Activity == Activity.Working && State.Buildings.TryGetValue(c.Workplace, out var site) &&
                 site.Complete && Workers(site.Id) > 1 && (site.Kind != BuildingKind.Farm || nation.Amount(Resource.Food) > 160))
                 .MinBy(c => c.Position.DistanceTo(urgent.Position));
-            if (available is not null)
+            if (helper is not null)
             {
-                _assigned[available.Workplace]--;
-                Release(available);
-                Assign(available, urgent);
+                _assigned[helper.Workplace]--;
+                Release(helper);
+                Assign(helper, urgent);
             }
         }
     }

@@ -11,6 +11,16 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     private int _revision = -1;
     private int _knownBorders = -1;
     private readonly List<GroundCover> _groundCover = [];
+    private int _coverPercent = -1;
+
+    public void SetGroundCover(int percent)
+    {
+        percent = Math.Clamp(percent, 0, 100);
+        if (_coverPercent == percent) return;
+        _coverPercent = percent;
+        foreach (var batch in _groundCover)
+            batch.Mesh.VisibleInstanceCount = batch.Poses.Count * percent / 100;
+    }
     private DirectionalLight3D _sun = null!;
     private Godot.Environment _sky = null!;
     private float _lastSun = -1;
@@ -47,6 +57,10 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     }
 
     public Vector3 Ground(Point p, float offset = 0) => new(p.X, Terrain.Height(p) + offset, p.Y);
+    public void SetShadows(bool enabled)
+    {
+        if (_sun.ShadowEnabled != enabled) _sun.ShadowEnabled = enabled;
+    }
 
     public void Create()
     {

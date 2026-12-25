@@ -1,0 +1,50 @@
+using Godot;
+using Sovereign.Core;
+
+namespace Sovereign.View;
+
+internal readonly record struct StructureKey(BuildingKind Kind, int Level, Color Banner, ArchitectureTheme Theme, bool Crops);
+
+// Only fixed, opaque parts enter this local mesh. Flags, gates, livestock, sails and
+// construction stages retain separate transforms and their original materials.
+internal sealed partial class BuildingParts : Node3D
+{
+    private readonly List<(Mesh Shape, Transform3D Pose, Color Tint)> _parts = [];
+    private bool _sealed;
+
+    public bool Collect(Mesh shape, Vector3 at, Color color, float turn)
+    {
+        if (_sealed || shape is not (BoxMesh or CylinderMesh)) return false;
+        _parts.Add((shape, new Transform3D(new Basis(Vector3.Up, turn), at), color));
+        return true;
+    }
+
+    public void Finish(Dictionary<StructureKey, ArrayMesh> cache, StructureKey key)
+    {
+        _sealed = true;
+        if (_parts.Count == 0) return;
+        if (!cache.TryGetValue(key, out var mesh))
+        {
+            using var surface = new SurfaceTool();
+            surface.Begin(Mesh.PrimitiveType.Triangles);
+            foreach (var (shape, pose, color) in _parts)
+            {
+                using var arrays = shape.SurfaceGetArrays(0);
+                var vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+                var normals = arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();
+                var indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+                surface.SetColor(color.SrgbToLinear());
+                for (int i = 0; i < (indices.Length == 0 ? vertices.Length : indices.Length); i++)
+                {
+                    int index = indices.Length == 0 ? i : indices[i];
+                    surface.SetNormal(pose.Basis * normals[index]);
+                    surface.AddVertex(pose * vertices[index]);
+                }
+            }
+            surface.Index();
+            cache.Add(key, mesh = surface.Commit());
+        }
+        _parts.Clear();
+        AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = Art.Paint(Colors.White, true) });
+    }
+}

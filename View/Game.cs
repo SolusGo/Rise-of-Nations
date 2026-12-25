@@ -43,6 +43,11 @@ public sealed partial class Game : Node
     internal bool AttackArmed { get; private set; }
     internal bool PatrolArmed { get; private set; }
     internal bool DrawingHousing { get; private set; }
+    internal HousingZone? HousingDraft { get; private set; }
+    internal string HousingPreview => _view.HousingPreview;
+    private int _editHousingDistrict;
+    private int _selectedHousingDistrict;
+    private bool _showHousingZones;
     internal Formation Formation { get; private set; }
     internal HashSet<int> Soldiers { get; } = [];
     internal HashSet<int> Workers { get; } = [];
@@ -58,14 +63,16 @@ public sealed partial class Game : Node
         _marquee = new ColorRect { Color = new Color("#e5d29255"), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         _canvas.AddChild(_marquee);
         bool smoke = OS.GetCmdlineUserArgs().Contains("--smoke");
+        bool housingCheck = OS.GetCmdlineUserArgs().Contains("--housing-check");
         bool renderCheck = OS.GetCmdlineUserArgs().Contains("--render-check");
         bool frameBenchmark = OS.GetCmdlineUserArgs().Contains("--frame-benchmark");
         if (!smoke && !frameBenchmark)
         {
             ReadSpeedKeys();
             ReadVisualSettings();
+            if (!housingCheck && !renderCheck && !smoke) ReadPerformanceSettings();
         }
-        ReadDisplaySettings(smoke || renderCheck || frameBenchmark);
+        ReadDisplaySettings(smoke || renderCheck || frameBenchmark || housingCheck);
         ReadCampaignLibrary(smoke || frameBenchmark);
         _presetPath = ProjectSettings.GlobalizePath(smoke ? $"user://nation-presets-smoke-{Guid.NewGuid():N}.json" : PresetFile);
         _music = new GameMusic(this);
@@ -77,10 +84,13 @@ public sealed partial class Game : Node
             CallDeferred(MethodName.RenderCheck);
         if (frameBenchmark)
             CallDeferred(MethodName.FrameBenchmark);
+        if (housingCheck)
+            CallDeferred(MethodName.HousingCheck);
     }
 
     private void Mount(Simulation sim, bool live)
     {
+        PumpAutosaves(drain: true);
         _audio?.SetMuted(true);
         CloseOverlay();
         if (_hud is not null)
@@ -118,6 +128,9 @@ public sealed partial class Game : Node
         ResetInfrastructure();
         _housingStart = null;
         DrawingHousing = false;
+        _editHousingDistrict = _selectedHousingDistrict = 0;
+        _readAlerts.Clear();
+        _showHousingZones = false;
         Placement = null;
         PlacementMessage = null;
         Political = false;
@@ -149,6 +162,7 @@ public sealed partial class Game : Node
 
     public override void _ExitTree()
     {
+        PumpAutosaves(drain: true);
         _audio?.Stop();
         _music?.Stop();
     }
@@ -157,8 +171,10 @@ public sealed partial class Game : Node
     {
         if (_world is null)
             return;
+        if (_autosaveWrite is not null) PumpAutosaves();
         float dt = Math.Min(0.12f, (float)delta);
         bool active = _playing && _overlay is null;
+        long frameStart = MeasurePresentation ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         var (pan, rotation) = CameraInput();
         if (_followCitizen != 0 && !WorldInputBlocked)
         {
@@ -171,17 +187,26 @@ public sealed partial class Game : Node
         if (active && Speed != 0)
         {
             bool unlimited = Speed < 0;
-            if (!unlimited) _accumulator += (float)delta * Speed;
-            long batchStart = unlimited ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            // Slow the game clock under load. Already scheduled ticks remain due across pause and speed changes.
+            if (!unlimited && _accumulator < 24 * Sim.Step) _accumulator += Math.Min(.25, delta) * Speed;
+            bool limitBatch = unlimited || Speed > 10 || _accumulator > 3 * Sim.Step;
+            long batchStart = limitBatch ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             int ticks = 0;
-            while (ticks < 24 && (unlimited ? System.Diagnostics.Stopwatch.GetElapsedTime(batchStart).TotalMilliseconds < 12 : _accumulator >= Sim.Step))
+            while (ticks < 24 && (unlimited || _accumulator >= Sim.Step) &&
+                (!limitBatch || ticks == 0 || System.Diagnostics.Stopwatch.GetElapsedTime(batchStart).TotalMilliseconds < 12))
             {
                 int day = Sim.Day;
                 bool concluded = Sim.State.VictoryOutcome is not null;
+                long tickStart = MeasurePresentation ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
                 Sim.Advance();
+                if (tickStart != 0)
+                {
+                    _lastTickMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(tickStart).TotalMilliseconds;
+                    _benchmarkTicks?.Add(_lastTickMilliseconds);
+                }
                 ticks++;
                 if (Sim.Day != day) Autosave();
-                if (!unlimited) _accumulator -= Sim.Step;
+                if (_accumulator >= Sim.Step) _accumulator -= Sim.Step;
                 if (!concluded && Sim.State.VictoryOutcome is not null)
                 {
                     SetSpeed(0);
@@ -200,12 +225,19 @@ public sealed partial class Game : Node
             _rateTicks += ticks;
         }
         _rateWindow += (float)delta;
+        if (frameStart != 0) _lastFrameMilliseconds = delta * 1000;
         if (_rateWindow >= 1)
         {
             _spectatorRate = _rateTicks / _rateWindow;
             _rateWindow = 0;
             _rateTicks = 0;
         }
+        if (_firstInput != 0)
+        {
+            _inputDelay?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(_firstInput).TotalMilliseconds);
+            _firstInput = 0;
+        }
+        if (_benchmarkSimulationOnly) return;
         _renderWindow += dt;
         if (active && Speed < 0 && _renderWindow < .13f) return;
         float renderDt = _renderWindow;
@@ -221,7 +253,6 @@ public sealed partial class Game : Node
         if (_dragCamera && !Input.IsMouseButtonPressed(MouseButton.Middle)) _dragCamera = false;
         if (_dragSelection && !Input.IsMouseButtonPressed(MouseButton.Left)) StopMarquee();
         if (_lastRoad is not null && !Input.IsMouseButtonPressed(MouseButton.Left)) ResetInfrastructure();
-        if (_housingStart is not null && !Input.IsMouseButtonPressed(MouseButton.Left)) _housingStart = null;
 
         Point? preview = null;
         PlacementMessage = null;
@@ -251,19 +282,28 @@ public sealed partial class Game : Node
             HoveredConstruction = Sim.At(hover) is { Nation: 0 } site && Simulation.NeedsConstruction(site) ? site : null;
             if (HoveredConstruction is null && Sim.VisibilityAt(Sim.ObservationNation, hover) == Sight.Visible) HoveredResource = Sim.GatherAt(hover, 0);
         }
-        HousingZone? draft = _housingStart is Point start && Camera.PickGround(GetViewport().GetMousePosition()) is Point end
+        HousingDraft = _housingStart is Point start && Camera.PickGround(GetViewport().GetMousePosition()) is Point end
             ? new HousingZone(new Point(Math.Min(start.X, end.X), Math.Min(start.Y, end.Y)),
                 new Point(Math.Max(start.X, end.X), Math.Max(start.Y, end.Y))) : null;
         PlacementPoint = preview;
+        long presentationStart = frameStart == 0 ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+        _view.Land.SetGroundCover(_performance.Foliage);
+        _view.WindowLights = _performance.WindowLights;
         _view.Render(renderDt, active ? Speed < 0 ? 1 : Speed : 0, Political, Soldiers, Workers, Person, Site, preview, Placement, PlacementMessage is null,
-            HoveredResource, draft, InfrastructureDraft, InfrastructureOrigin, InvalidSegment,
-            constantDaylight: _visualOptions.Daylight || !_playing, reducedEffects: _visualOptions.ReduceEffects);
+            HoveredResource, HousingDraft, InfrastructureDraft, InfrastructureOrigin, InvalidSegment,
+            constantDaylight: _visualOptions.Daylight || !_playing, reducedEffects: _visualOptions.ReduceEffects || !_performance.Effects,
+            showHousing: DrawingHousing || _showHousingZones, selectedDistrict: _selectedHousingDistrict,
+            shadows: _performance.Shadows, unitDetail: _performance.UnitDetail, profile: _benchmarkTicks is not null);
         _view.Density.Update(DensityMode);
+        if (presentationStart != 0)
+            _benchmarkPresentation?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(presentationStart).TotalMilliseconds);
         _refresh += dt;
         if (_refresh >= 0.19f)
         {
             _refresh = 0;
+            long hudStart = _hudRefresh is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             _hud?.Refresh();
+            if (hudStart != 0) _hudRefresh?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(hudStart).TotalMilliseconds);
             if (DensityMode != PopulationMap.Off)
             {
                 var cursor = active && GetViewport().GuiGetHoveredControl() is null
@@ -271,6 +311,29 @@ public sealed partial class Game : Node
                 _hud?.ReadDensity(cursor is Point point ? _view.Density.CountNear(point) : null);
             }
         }
+    }
+
+    public override void _Input(InputEvent input)
+    {
+        if (_inputDelay is not null && _firstInput == 0) _firstInput = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (_housingStart is null || input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release)
+            return;
+        // Release may arrive over a panel even when the original press was on terrain.
+        var hovered = GetViewport().GuiGetHoveredControl();
+        if (WorldInputBlocked || !GetViewport().GetVisibleRect().HasPoint(release.Position) ||
+            hovered is not null && hovered.GetGlobalRect().HasPoint(release.Position))
+        {
+            _housingStart = null;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        MouseButtonInput(release);
+        _housingStart = null;
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationApplicationFocusOut) _housingStart = null;
     }
 
     public override void _UnhandledInput(InputEvent input)
@@ -313,6 +376,9 @@ public sealed partial class Game : Node
                 case WorldAction.Political: TogglePolitical(); break;
                 case WorldAction.Nations: ShowNations(); break;
                 case WorldAction.Towns: ShowSettlements(); break;
+                case WorldAction.Housing: ShowHousing(); break;
+                case WorldAction.Overview when !Spectating: ShowOverview(); break;
+                case WorldAction.Orders when !Spectating: ShowSelectedOrders(); break;
                 case WorldAction.Companies when !Spectating: ShowCompanies(); break;
                 case WorldAction.Railways when !Spectating && Sim.HasLocalInventories: ShowRailways(); break;
                 case WorldAction.Fleet when !Spectating: ShowFleet(); break;
@@ -352,15 +418,20 @@ public sealed partial class Game : Node
                 if (click.Pressed) ToggleHousingArea();
             }
             else if (click.Pressed)
+            {
                 _housingStart = Camera.PickGround(click.Position);
+            }
             else if (_housingStart is Point start && Camera.PickGround(click.Position) is Point end)
             {
-                if (Sim.DesignateHousing(0, start, end))
+                if (Sim.DesignateHousing(0, start, end, _editHousingDistrict))
                 {
                     DrawingHousing = false;
-                    _hud?.Log("Housing area set. Automatic homes will be built inside it.");
+                    _selectedHousingDistrict = _editHousingDistrict != 0 ? _editHousingDistrict : Sim.State.NextHousingDistrictId - 1;
+                    _hud?.Log(Sim.State.Nations[0].ConstructionAutomation
+                        ? "Zone saved for automatic housing." : "Housing zone saved. Enable Auto housing to let residents build.");
+                    if (!Sim.State.Nations[0].ConstructionAutomation) OfferHousingAutomation();
                 }
-                else _hud?.Log("Drag a housing area at least eight metres wide and deep.");
+                else _hud?.Log("Drag a housing zone at least 8 × 8 metres inside the map.");
                 _housingStart = null;
             }
             GetViewport().SetInputAsHandled();
@@ -398,12 +469,17 @@ public sealed partial class Game : Node
                         (Simulation.NeedsConstruction(site) || Simulation.IsRouteSegment(site.Kind) &&
                             Sim.RoadRoute(site).Any(Simulation.NeedsConstruction)))
                     {
-                        SendBuilders(site);
+                        if (click.ShiftPressed) QueueWorkers(new WorkerTask(site.Position, Construction: site.Id));
+                        else SendBuilders(site);
                         break;
                     }
                     var source = Workers.Count > 0 && !AttackArmed && Sim.VisibilityAt(Sim.ObservationNation, where) == Sight.Visible
                         ? Sim.GatherAt(where, 0) : null;
-                    if (Workers.Count > 0 && !AttackArmed) OrderWorkers(where, source);
+                    if (Workers.Count > 0 && !AttackArmed)
+                    {
+                        if (click.ShiftPressed) QueueWorkers(new WorkerTask(where, source));
+                        else OrderWorkers(where, source);
+                    }
                     if (source is null) OrderAt(where, AttackArmed ? Order.AttackMove : Order.Move, click.ShiftPressed);
                 }
                 break;
@@ -441,6 +517,11 @@ public sealed partial class Game : Node
                     OrderAt(patrol, Order.Patrol);
                     PatrolArmed = false;
                 }
+                else if (click.DoubleClick && PickCitizen(click.Position) is { Nation: 0 } unit &&
+                    (unit.Unit is not null || Sim.CanOrder(unit, 0)))
+                {
+                    SelectArea(GetViewport().GetVisibleRect(), click.ShiftPressed, unit);
+                }
                 else if (click.DoubleClick && PickBuilding(click.Position) is Building building)
                 {
                     InspectSite(building);
@@ -457,7 +538,9 @@ public sealed partial class Game : Node
                     CommitInfrastructure(Placement.Value, click.Position);
                 if (!_dragSelection)
                     break;
-                if (_mouseStart.DistanceTo(click.Position) > 8)
+                if (_mouseStart.DistanceTo(click.Position) > 8 && click.AltPressed)
+                    ShowBuildingList(new Rect2(_mouseStart, click.Position - _mouseStart).Abs());
+                else if (_mouseStart.DistanceTo(click.Position) > 8)
                     SelectArea(new Rect2(_mouseStart, click.Position - _mouseStart).Abs(), click.ShiftPressed);
                 else
                     ClickInspect(click.Position, click.ShiftPressed);
@@ -505,12 +588,15 @@ public sealed partial class Game : Node
         _marquee.Visible = false;
     }
 
-    private void ClickInspect(Vector2 screen, bool additive)
-    {
-        Citizen? person = Sim.State.Citizens.Values.Where(c => c.Health > 0 && c.Embarked == 0 && Sim.CanSeeCitizen(Sim.ObservationNation, c) &&
+    private Citizen? PickCitizen(Vector2 screen) =>
+        Sim.State.Citizens.Values.Where(c => c.Health > 0 && c.Embarked == 0 && Sim.CanSeeCitizen(Sim.ObservationNation, c) &&
                 !Camera.IsPositionBehind(_view.PersonPoint(c)))
             .Select(c => (Citizen: c, Distance: Camera.UnprojectPosition(_view.PersonPoint(c)).DistanceTo(screen)))
             .Where(c => c.Distance <= 9).OrderBy(c => c.Distance).FirstOrDefault().Citizen;
+
+    private void ClickInspect(Vector2 screen, bool additive)
+    {
+        Citizen? person = PickCitizen(screen);
         if (person is not null)
         {
             if (!additive) ClearSelection();
@@ -598,12 +684,13 @@ public sealed partial class Game : Node
         _hud?.Refresh();
     }
 
-    private void SelectArea(Rect2 area, bool additive)
+    private void SelectArea(Rect2 area, bool additive, Citizen? match = null)
     {
         if (!additive) ClearSelection();
         Person = Site = 0;
         foreach (var c in Sim.State.Citizens.Values)
-            if (c.Nation == 0 && c.Health > 0 && area.HasPoint(Camera.UnprojectPosition(_view.PersonPoint(c))))
+            if (c.Nation == 0 && c.Health > 0 && c.Embarked == 0 && (match is null || match.Unit == c.Unit) &&
+                Sim.CanSeeCitizen(0, c) && area.HasPoint(Camera.UnprojectPosition(_view.PersonPoint(c))))
             {
                 if (c.Unit is not null) Soldiers.Add(c.Id);
                 else if (Sim.CanOrder(c, 0)) Workers.Add(c.Id);
@@ -618,6 +705,7 @@ public sealed partial class Game : Node
 
     private void ClearSelection()
     {
+        _view.TracedCitizens = [];
         Soldiers.Clear();
         Workers.Clear();
         Person = Site = 0;
@@ -639,8 +727,7 @@ public sealed partial class Game : Node
 
     internal void SetSpeed(int speed)
     {
-        if (!Spectating && (speed < 0 || speed > 4)) return;
-        if (Speed != speed) _accumulator = Math.Min(_accumulator, Sim.Step);
+        if (speed is not (0 or 1 or 2 or 4) && (!Spectating || speed is not (-1 or 5 or 10 or 20 or 50))) return;
         Speed = speed;
         if (speed != 0) _resumeSpeed = speed;
         _hud?.Refresh();
@@ -719,7 +806,9 @@ public sealed partial class Game : Node
 
     internal void ToggleHousingArea()
     {
+        if (Spectating) return;
         DrawingHousing = !DrawingHousing;
+        _editHousingDistrict = 0;
         Placement = null;
         AttackArmed = false;
         PatrolArmed = false;
@@ -773,9 +862,26 @@ public sealed partial class Game : Node
             $"{accepted} workers ordered to move.");
     }
 
-    private void OrderAt(Point where, Order order, bool queue = false)
+    private void QueueWorkers(WorkerTask task)
+    {
+        int accepted = Sim.QueueWorkerTask(0, Workers, task);
+        _hud?.Log($"{accepted} workers accepted the queued task.");
+    }
+
+    private void OrderAt(Point where, Order order, bool queue = false, bool confirmed = false)
     {
         if (Soldiers.Count == 0) return;
+        if (!confirmed && Sim.HasLocalInventories && order != Order.Hold && Soldiers.Any(id =>
+            Sim.State.Citizens.TryGetValue(id, out var soldier) && soldier.Rations < Sim.Rules.Meal))
+        {
+            var panel = CampaignPanel("Awaiting rations", 240, 115);
+            Ui.Text(panel, "Some soldiers carry less than one meal. Moving out can leave them without food.", 14, Ui.Gold)
+                .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            MenuButton(panel, "Proceed anyway", () => { CloseOverlay(); OrderAt(where, order, queue, confirmed: true); });
+            MenuButton(panel, "Review company supplies", ShowCompanies);
+            MenuButton(panel, "Cancel order", CloseOverlay);
+            return;
+        }
         int orders = queue ? Sim.QueueOrders(0, Soldiers, order, where, Formation) : Sim.Command(0, Soldiers, order, where, Formation);
         if (orders > 0)
         {
@@ -973,6 +1079,7 @@ public sealed partial class Game : Node
         Ui.Button(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         Ui.Button(settings, "Visual settings", VisualSettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         if (Sim.State.World.Seasons) Ui.Button(settings, "Weather", () => ShowWeather());
+        Ui.Button(body, "Performance", ShowPerformance);
         MusicButton(body);
         Ui.Button(body, _soundMuted ? "Unmute sound effects" : "Mute sound effects", () =>
         {
@@ -1119,6 +1226,18 @@ public sealed partial class Game : Node
             MouseButtonInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = areaEnd });
             if (Sim.State.Nations[0].HousingArea is null)
                 throw new InvalidOperationException("The housing designation control did not create an area.");
+            Press(_overlay!, "Keep manual control");
+            if (Sim.State.Nations[0].ConstructionAutomation ||
+                ValidBindings(new SpeedSettings(false, Key.Minus, Key.Equal, Housing: Key.F3)))
+                throw new InvalidOperationException("Manual housing or duplicate shortcut validation failed.");
+            Press(_hud.Root, "Overview");
+            Press(_overlay!, "Automation");
+            Press(_overlay!, "Overview");
+            Press(_overlay!, "Return to campaign");
+            ShowPerformance();
+            Press(_overlay!, "Reset defaults");
+            Press(_overlay!, "Back");
+            CloseOverlay();
             Press(_hud.Root, "Food");
             Press(_hud!.Root, "Farm");
             var farm = Sim.State.Nations[0].Capital + new Point(12, 1);

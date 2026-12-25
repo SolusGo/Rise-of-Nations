@@ -2,6 +2,7 @@ namespace Sovereign.Core;
 
 public enum WorkerOrder { Automatic, Hold, Gather, Build, Freight, Resupply }
 public readonly record struct GatherSource(Resource Resource, Point Position, float Radius, int Farm = 0);
+public sealed record WorkerTask(Point Destination, GatherSource? Resource = null, int Construction = 0);
 public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer }
 
 public sealed partial class Simulation
@@ -29,7 +30,42 @@ public sealed partial class Simulation
         return match is Deposit node ? new GatherSource(DepositResource(node.Kind), node.Position, node.Radius) : null;
     }
 
-    public int OrderWorkers(int nation, IEnumerable<int> ids, Point destination, GatherSource? source = null)
+    public int QueueWorkerTask(int nation, IEnumerable<int> ids, WorkerTask task)
+    {
+        int queued = 0;
+        foreach (int id in ids.Distinct())
+        {
+            if (!State.Citizens.TryGetValue(id, out var person) || !CanOrder(person, nation) ||
+                person.PendingTasks?.Count >= 8 || person.WorkOrder is WorkerOrder.Freight or WorkerOrder.Resupply) continue;
+            if (person.PendingTasks is not { Count: > 0 } && person.WorkOrder == WorkerOrder.Automatic && person.Cargo <= 0)
+            {
+                queued += IssueTask(person, task);
+                continue;
+            }
+            (person.PendingTasks ??= []).Add(task);
+            queued++;
+        }
+        return queued;
+    }
+
+    private int IssueTask(Citizen person, WorkerTask task) => task.Construction != 0
+        ? OrderConstruction(person.Nation, [person.Id], task.Construction, preserveQueue: true)
+        : OrderWorkers(person.Nation, [person.Id], task.Destination, task.Resource, preserveQueue: true);
+
+    private bool AdvanceWorkerQueue(Citizen person)
+    {
+        if (person.PendingTasks is not { Count: > 0 } tasks || person.Cargo > 0 ||
+            person.WorkOrder is WorkerOrder.Build or WorkerOrder.Freight or WorkerOrder.Resupply ||
+            person.WorkOrder == WorkerOrder.Gather && person.Activity != Activity.Hauling) return false;
+        var task = tasks[0];
+        tasks.RemoveAt(0);
+        if (tasks.Count == 0) person.PendingTasks = null;
+        if (IssueTask(person, task) == 0)
+            Tell(person.Nation, $"{person.PersonalName} could not start a queued task.");
+        return true;
+    }
+
+    public int OrderWorkers(int nation, IEnumerable<int> ids, Point destination, GatherSource? source = null, bool preserveQueue = false)
     {
         int accepted = 0;
         foreach (int id in ids.Distinct())
@@ -45,6 +81,7 @@ public sealed partial class Simulation
             if (route.Count == 0)
                 continue;
             Release(worker);
+            if (!preserveQueue) worker.PendingTasks = null;
             worker.WorkOrder = source is null ? WorkerOrder.Hold : WorkerOrder.Gather;
             worker.GatherTarget = source;
             worker.WorkPoint = target;
@@ -56,7 +93,7 @@ public sealed partial class Simulation
         return accepted;
     }
 
-    public int OrderConstruction(int nation, IEnumerable<int> ids, int siteId)
+    public int OrderConstruction(int nation, IEnumerable<int> ids, int siteId, bool preserveQueue = false)
     {
         if (!State.Buildings.TryGetValue(siteId, out var site) || site.Nation != nation ||
             site.Health <= 0 || (!NeedsConstruction(site) && !IsRouteSegment(site.Kind)))
@@ -81,6 +118,7 @@ public sealed partial class Simulation
                     continue;
                 if (!SendBuilder(worker, project))
                     continue;
+                if (!preserveQueue) worker.PendingTasks = null;
                 if (previous != project.Id)
                 {
                     if (previous != 0) filled[previous] = Math.Max(0, filled.GetValueOrDefault(previous) - 1);
@@ -116,6 +154,7 @@ public sealed partial class Simulation
             if (State.Citizens.TryGetValue(id, out var worker) && CanOrder(worker, nation))
             {
                 Release(worker);
+                worker.PendingTasks = null;
                 worker.WorkOrder = WorkerOrder.Automatic;
                 worker.GatherTarget = null;
                 changed = true;

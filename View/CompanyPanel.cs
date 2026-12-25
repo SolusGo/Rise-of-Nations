@@ -14,7 +14,8 @@ public sealed partial class Game
         body.AddChild(scroll);
         var rows = Ui.Column(scroll, 9);
         rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        var companies = Sim.State.Companies.Values.Where(force => force.Nation == 0 && force.Members.Length > 0).ToArray();
+        var companies = Sim.State.Companies.Values.Where(force => force.Nation == 0 && !force.Archived).ToArray();
+        var eligible = Sim.CompanyCandidates(0, Soldiers).ToArray();
         if (Sim.HasLocalInventories)
             Ui.Text(rows, "Select civilians, then assign them to carry rations to a company. Soldiers also refill when near a food depot.", 14,
                 Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -22,7 +23,8 @@ public sealed partial class Game
             Ui.Text(rows, "Select soldiers to form your first company.", 15, Ui.Muted);
         foreach (var force in companies)
         {
-            var row = Ui.Row(rows, 8);
+            var card = Ui.Column(rows, 3);
+            var row = Ui.Row(card, 8);
             NationFlags.Add(row, new Vector2(40, 25), _view.Nations.Flag(0));
             var identity = Ui.Column(row, 2);
             identity.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -31,12 +33,18 @@ public sealed partial class Game
             Ui.Text(identity, $"{force.Members.Length} soldiers · {commander} · {force.Casualties} casualties", 14, Ui.Muted);
             if (Sim.HasLocalInventories)
             {
-                float rations = force.Members.Sum(id => Sim.State.Citizens.GetValueOrDefault(id)?.Rations ?? 0);
-                Ui.Text(identity, $"{rations / Math.Max(1, force.Members.Length) / Sim.Rules.Meal:0.0} days of rations per soldier", 13, Ui.Muted);
-                if (Workers.Count > 0) MenuButton(row, "Assign supply carriers", () => ShowCompanySupply(force));
+                var supply = Sim.FieldSupply(force);
+                Ui.Text(identity, $"Rations {supply.AverageDays:0.0} days average · {supply.LowestDays:0.0} lowest · {supply.AtRisk} at risk",
+                    13, supply.AtRisk > 0 ? Ui.Gold : Ui.Muted);
             }
-            MenuButton(row, "Select", () => SelectCompany(force), true);
-            MenuButton(row, "Rally at camera", () =>
+            MenuButton(row, "Manage", () => ManageCompany(force), true);
+            var commands = Ui.Row(card, 6);
+            MenuButton(commands, "Select", () => SelectCompany(force)).Disabled = force.Members.Length == 0;
+            if (eligible.Any(id => Sim.State.Citizens[id].Company != force.Id))
+                MenuButton(commands, "Add selected", () => AddSelectedToCompany(force), true);
+            if (Sim.HasLocalInventories)
+                MenuButton(commands, "Supply", () => ShowCompanySupply(force));
+            MenuButton(commands, "Rally at camera", () =>
             {
                 bool adjusted = Sim.SetCompanyRally(0, force.Id, Camera.FocusPoint);
                 CloseOverlay();
@@ -52,13 +60,219 @@ public sealed partial class Game
         MenuButton(action, "Return to campaign", CloseOverlay);
     }
 
+    private void AddSelectedToCompany(Company company)
+    {
+        var members = Sim.CompanyCandidates(0, Soldiers).Where(id => Sim.State.Citizens[id].Company != company.Id).ToArray();
+        int transfers = members.Count(id => Sim.State.Citizens[id].Company != 0);
+        void Apply()
+        {
+            int count = Sim.AddCompanyMembers(0, company.Id, members);
+            _hud?.Log($"{count} soldiers joined {company.Name}.");
+            ShowCompanies();
+        }
+        if (transfers == 0)
+        {
+            Apply();
+            return;
+        }
+        var body = CampaignPanel($"Add to {company.Name}?", 274, 101);
+        Ui.Text(body, $"{transfers} of the {members.Length} soldiers will transfer from their current companies.", 14, Ui.Muted)
+            .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var buttons = Ui.Row(body, 6);
+        MenuButton(buttons, "Confirm transfer", Apply, true);
+        MenuButton(buttons, "Back", ShowCompanies);
+    }
+
+    private void ManageCompany(Company company)
+    {
+        var body = CampaignPanel(company.Name, 410, 253);
+        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        body.AddChild(scroll);
+        var options = Ui.Column(scroll, 6);
+        options.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var identity = Ui.Row(options, 6);
+        var name = new LineEdit { Text = company.Name, MaxLength = 36, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        identity.AddChild(name);
+        var status = Ui.Text(options, company.ReplacementBlocker ?? "", 14, Ui.Muted);
+        status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        MenuButton(identity, "Rename", () =>
+        {
+            if (Sim.RenameCompany(0, company.Id, name.Text)) ManageCompany(company);
+            else status.Text = "Enter a unique company name.";
+        });
+        var pref = Ui.Row(options, 6);
+        MenuButton(pref, company.MaintainStrength ? "Maintain strength on" : "Maintain strength off", () =>
+        {
+            company.MaintainStrength = !company.MaintainStrength;
+            ManageCompany(company);
+        });
+        var barracks = FreightPicker(pref, "Assigned barracks");
+        barracks.AddItem("Unassigned", 0);
+        foreach (var site in Sim.State.Buildings.Values.Where(site => site.Nation == 0 && site.Kind == BuildingKind.Barracks && site.Complete))
+            barracks.AddItem($"{Sim.SettlementOf(site)?.Name ?? "Barracks"} #{site.Id}", site.Id);
+        barracks.Select(Math.Max(0, barracks.GetItemIndex(company.ReinforcementBarracks)));
+        barracks.ItemSelected += _ => company.ReinforcementBarracks = barracks.GetSelectedId();
+        var alternate = FreightPicker(options, "Alternate barracks if blocked");
+        for (int i = 0; i < barracks.ItemCount; i++) alternate.AddItem(barracks.GetItemText(i), barracks.GetItemId(i));
+        alternate.Select(Math.Max(0, alternate.GetItemIndex(company.AlternateBarracks)));
+        alternate.ItemSelected += _ => company.AlternateBarracks = alternate.GetSelectedId();
+        AddLimit(options, "Recruitment priority (higher first)", company.RecruitmentPriority, 10, value => company.RecruitmentPriority = value);
+        foreach (var kind in Enum.GetValues<UnitKind>())
+        {
+            var strength = Sim.StrengthOf(company, kind);
+            AddLimit(options, $"{Simulation.UnitName(kind)} · {strength.Active} active · {strength.Training} training · " +
+                $"{strength.Travelling} travelling · {strength.Missing} missing · target", strength.Target, 300,
+                value => company.Targets[kind] = value);
+        }
+        var templates = Sim.State.Nations[0].CompanyTemplates;
+        var saveRow = Ui.Row(options, 6);
+        var templateName = new LineEdit { PlaceholderText = "New template name", MaxLength = 36, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        saveRow.AddChild(templateName);
+        MenuButton(saveRow, "Save targets", () =>
+        {
+            string key = templateName.Text.Trim();
+            if (key.Length == 0 || templates.ContainsKey(key)) status.Text = "Enter a new template name.";
+            else
+            {
+                templates.Add(key, new(company.Targets));
+                ManageCompany(company);
+            }
+        });
+        if (templates.Count > 0)
+        {
+            var loadRow = Ui.Row(options, 6);
+            var choices = FreightPicker(loadRow, "Templates");
+            foreach (var key in templates.Keys) choices.AddItem(key);
+            choices.Select(0);
+            MenuButton(loadRow, "Apply targets", () =>
+            {
+                company.Targets = new(templates[choices.GetItemText(choices.Selected)]);
+                ManageCompany(company);
+            });
+        }
+        AddLimit(options, "Reserve free workers", company.ReserveWorkers, 200, value => company.ReserveWorkers = value);
+        AddLimit(options, "Reserve treasury", (int)company.ReserveTreasury, 5000, value => company.ReserveTreasury = value);
+        AddLimit(options, "Daily gold budget", (int)company.DailyRecruitmentBudget, 5000, value => company.DailyRecruitmentBudget = value);
+        AddLimit(options, "Minimum meal coverage (%)", (int)(company.MinimumMealCoverage * 100), 100,
+            value => company.MinimumMealCoverage = value / 100f);
+        var roster = Ui.Row(options, 6);
+        var selected = Soldiers.Where(company.Members.Contains).ToArray();
+        MenuButton(roster, "Remove selected", () =>
+        {
+            Sim.RemoveCompanyMembers(0, company.Id, selected);
+            ManageCompany(company);
+        }).Disabled = selected.Length == 0;
+        MenuButton(roster, "Split selected", () => FormSelectedCompany(selected)).Disabled = selected.Length == 0;
+        MenuButton(roster, "Merge into…", () => ConfirmCompanyChange(company, merge: true));
+        MenuButton(roster, "Disband and archive", () => ConfirmCompanyChange(company, merge: false));
+        var defence = Ui.Row(options, 6);
+        MenuButton(defence, company.DefendRally ? "Defend rally on" : "Defend rally off", () =>
+        {
+            company.DefendRally = !company.DefendRally;
+            ManageCompany(company);
+        });
+        MenuButton(defence, company.ReturnWhenCritical ? "Auto-retreat on" : "Auto-retreat off", () =>
+        {
+            company.ReturnWhenCritical = !company.ReturnWhenCritical;
+            ManageCompany(company);
+        });
+        MenuButton(defence, "Resume company orders", () =>
+        {
+            foreach (int id in company.Members)
+                if (Sim.State.Citizens.TryGetValue(id, out var soldier)) soldier.ManualMilitaryOrder = false;
+            ManageCompany(company);
+        });
+        AddLimit(options, "Defence radius (m)", company.DefenceRadius, 100, value => company.DefenceRadius = value);
+        AddLimit(options, "Retreat below health (%)", company.MinimumHealth, 100, value => company.MinimumHealth = value);
+        AddLimit(options, "Retreat below morale", company.MinimumMorale, 100, value => company.MinimumMorale = value);
+        if (Sim.HasLocalInventories)
+            AddLimit(options, "Retreat below meals", company.MinimumMeals, 4, value => company.MinimumMeals = value);
+        MenuButton(body, "Back", ShowCompanies);
+    }
+
+    private void ConfirmCompanyChange(Company company, bool merge)
+    {
+        var body = CampaignPanel(merge ? "Merge companies" : "Disband company?", 270, 145);
+        Ui.Text(body, merge ? "Soldiers transfer to the destination. The source retains its casualty history and is archived."
+            : "Soldiers stay enlisted and keep their orders. The company is archived and its carriers return to civilian work.", 14, Ui.Muted)
+            .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        OptionButton? destination = null;
+        if (merge)
+        {
+            destination = FreightPicker(body, "Destination");
+            foreach (var other in Sim.State.Companies.Values.Where(force => force.Nation == 0 && !force.Archived && force.Id != company.Id))
+                destination.AddItem(other.Name, other.Id);
+            if (destination.ItemCount > 0) destination.Select(0);
+        }
+        var actions = Ui.Row(body, 6);
+        MenuButton(actions, merge ? "Merge and archive" : "Disband", () =>
+        {
+            if (destination is not null) Sim.MergeCompanies(0, company.Id, destination.GetSelectedId());
+            else Sim.ArchiveCompany(0, company.Id);
+            ShowCompanies();
+        }).Disabled = destination?.ItemCount == 0;
+        MenuButton(actions, "Back", () => ManageCompany(company));
+    }
+
     private void ShowCompanySupply(Company company)
     {
-        var body = CampaignPanel($"Supply {company.Name}", 315, 126);
+        var body = AdministrationRows(CampaignPanel($"Supply {company.Name}", 400, 265));
         var depots = FreightPicker(body, "Food depot");
         foreach (var building in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && Sim.DepotCapacity(b, Resource.Food) > 0))
             depots.AddItem($"{Sim.Rules.Buildings[building.Kind].Name} #{building.Id} · {Sim.LocalStock(building, Resource.Food):0.#} food", building.Id);
         if (depots.ItemCount > 0) depots.Select(0);
+        var supply = Sim.FieldSupply(company);
+        var carriers = Sim.State.Citizens.Values.Where(c => c.Nation == 0 && c.Resupply?.Company == company.Id && c.Health > 0).ToArray();
+        float eta = carriers.Where(c => c.Moving && c.Cargo > 0).Select(c =>
+        {
+            Point start = c.Position;
+            float distance = 0;
+            foreach (var waypoint in c.Path.Skip(c.Waypoint))
+            {
+                distance += start.DistanceTo(waypoint);
+                start = waypoint;
+            }
+            return distance / Sim.Rules.WalkingSpeed;
+        }).DefaultIfEmpty(-1).Min();
+        string delivery = eta < 0 ? "No inbound route" : $"Loaded carrier ~{eta:0.#} s at walking speed";
+        Ui.Text(body, $"Rations · {supply.AverageDays:0.#} days average · {supply.LowestDays:0.#} lowest · {delivery}", 14, Ui.Muted);
+        if (company.SupplyDepot != 0)
+            Ui.Text(body, $"Depot #{company.SupplyDepot} · estimated round trip {company.ExpectedRoundTrip:0.#} s · {company.FailedDeliveries} failed runs", 14, Ui.Muted);
+        Ui.Text(body, $"Carriers {supply.Assigned} assigned · {company.EstimatedCarriers} estimated · {supply.AtRisk} soldiers below one day", 14);
+        if (company.SupplyBlocker is string issue) Ui.Text(body, issue, 14, Ui.Gold);
+        if (company.LastRationDelivery > 0)
+            Ui.Text(body, $"Last delivery {(Sim.Tick - company.LastRationDelivery) / (float)Sim.Rules.TickRate:0} simulation seconds ago", 14, Ui.Muted);
+        var auto = Ui.Row(body, 6);
+        MenuButton(auto, company.AutoResupply ? "Auto-resupply on" : "Auto-resupply off", () =>
+        {
+            Sim.SetAutomaticSupply(company, !company.AutoResupply);
+            ShowCompanySupply(company);
+        });
+        MenuButton(auto, "Pin selected depot", () =>
+        {
+            company.PreferredFoodDepot = depots.GetSelectedId();
+            ShowCompanySupply(company);
+        }).Disabled = depots.ItemCount == 0;
+        MenuButton(auto, "Clear pin", () =>
+        {
+            company.PreferredFoodDepot = 0;
+            ShowCompanySupply(company);
+        }).Disabled = company.PreferredFoodDepot == 0;
+        var backup = Ui.Row(body, 5);
+        MenuButton(backup, "Trace carriers", () => TraceOrders(carriers)).Disabled = carriers.Length == 0;
+        MenuButton(backup, "Set selected as fallback", () =>
+        {
+            company.BackupFoodDepot = depots.GetSelectedId();
+            ShowCompanySupply(company);
+        }).Disabled = depots.ItemCount == 0;
+        if (company.BackupFoodDepot > 0) MenuButton(backup, $"Clear fallback #{company.BackupFoodDepot}", () =>
+        {
+            company.BackupFoodDepot = 0;
+            ShowCompanySupply(company);
+        });
+        if (company.PreferredFoodDepot != 0) depots.Select(Math.Max(0, depots.GetItemIndex(company.PreferredFoodDepot)));
+        AddLimit(body, "Maximum automatic carriers", company.CarrierLimit, 100, value => company.CarrierLimit = value);
+        AddLimit(body, "Civilian food reserve per depot", (int)company.CivilianFoodReserve, 5000, value => company.CivilianFoodReserve = value);
         var status = Ui.Text(body, $"{Workers.Count} selected workers", 14, Ui.Muted);
         var buttons = Ui.Row(body, 7);
         MenuButton(buttons, "Start supply runs", () =>
@@ -67,9 +281,18 @@ public sealed partial class Game
             status.Text = count > 0 ? $"{count} carriers assigned to {company.Name}." : "Choose a reachable food depot and workers with empty hands.";
         }, true).Disabled = depots.ItemCount == 0;
         MenuButton(buttons, "Back", ShowCompanies);
+        MenuButton(buttons, "Return to rally", () =>
+        {
+            int recalled = Sim.Retreat(0, company.Members);
+            CloseOverlay();
+            _hud?.Log($"{recalled} soldiers returning to the company rally.");
+        });
+        MenuButton(buttons, "Locate", () => SelectCompany(company));
     }
 
-    private void FormSelectedCompany()
+    private void FormSelectedCompany() => FormSelectedCompany(Soldiers.ToArray());
+
+    private void FormSelectedCompany(int[] members)
     {
         var body = CampaignPanel("Form a company", 258, 107);
         var name = new LineEdit { Text = $"Company {Sim.State.NextCompanyId}", MaxLength = 36 };
@@ -78,7 +301,7 @@ public sealed partial class Game
         var actions = Ui.Row(body, 8);
         void Create()
         {
-            var company = Sim.FormCompany(0, Soldiers, name.Text);
+            var company = Sim.FormCompany(0, members, name.Text);
             if (company is null) status.Text = "Select active soldiers and enter a unique company name.";
             else SelectCompany(company);
         }

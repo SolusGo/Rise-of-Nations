@@ -14,6 +14,37 @@ public sealed class Company
     public Point Rally { get; set; }
     public int Casualties { get; set; }
     public int LastLossDay { get; set; }
+    public bool Archived { get; set; }
+    public bool MaintainStrength { get; set; }
+    public int ReinforcementBarracks { get; set; }
+    public int AlternateBarracks { get; set; }
+    public int RecruitmentPriority { get; set; }
+    public SortedDictionary<UnitKind, int> Targets { get; set; } = [];
+    public int ReserveWorkers { get; set; } = 4;
+    public float ReserveTreasury { get; set; } = 20;
+    public float MinimumMealCoverage { get; set; } = .95f;
+    public float DailyRecruitmentBudget { get; set; } = 60;
+    public int RecruitmentDay { get; set; }
+    public float RecruitmentSpent { get; set; }
+    public string? ReplacementBlocker { get; set; }
+    public bool AutoResupply { get; set; }
+    public float CivilianFoodReserve { get; set; } = 10;
+    public int CarrierLimit { get; set; } = 8;
+    public int PreferredFoodDepot { get; set; }
+    public int SupplyDepot { get; set; }
+    public int EstimatedCarriers { get; set; }
+    public string? SupplyBlocker { get; set; }
+    public int LastSupplyWarningDay { get; set; }
+    public long LastRationDelivery { get; set; }
+    public int FailedDeliveries { get; set; }
+    public int BackupFoodDepot { get; set; }
+    public float ExpectedRoundTrip { get; set; }
+    public bool ReturnWhenCritical { get; set; }
+    public int MinimumHealth { get; set; } = 30;
+    public int MinimumMorale { get; set; } = 25;
+    public int MinimumMeals { get; set; } = 1;
+    public bool DefendRally { get; set; }
+    public int DefenceRadius { get; set; } = 12;
 }
 
 public sealed class ServiceRules
@@ -34,27 +65,90 @@ public sealed partial class Simulation
     public Company? FormCompany(int nation, IEnumerable<int> ids, string title)
     {
         string name = title.Trim();
-        int[] members = ids.Distinct().Where(id => State.Citizens.TryGetValue(id, out var person) &&
-            person.Nation == nation && person.Health > 0 && person.Unit is not null).Order().ToArray();
-        if (members.Length == 0 || name.Length is < 1 or > 36 || name.Any(char.IsControl) ||
-            State.Companies.Values.Any(c => c.Nation == nation && c.Members.Length > 0 &&
-                c.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        int[] members = CompanyCandidates(nation, ids).ToArray();
+        if (members.Length == 0 || !ValidCompanyName(nation, name, 0))
             return null;
         var company = new Company
         {
-            Id = State.NextCompanyId++, Nation = nation, Name = name, Members = members, Rally = State.Nations[nation].Capital
+            Id = State.NextCompanyId++, Nation = nation, Name = name, Rally = State.Nations[nation].Capital
         };
+        State.Companies.Add(company.Id, company);
+        AddCompanyMembers(nation, company.Id, members);
+        Record(HistoricalEventKind.Company, nation, company.Id, name, company.Rally, "Company mustered", company.Commander, members.Length);
+        return company;
+    }
+
+    public IEnumerable<int> CompanyCandidates(int nation, IEnumerable<int> ids) =>
+        ids.Distinct().Where(id => State.Citizens.TryGetValue(id, out var person) &&
+            person.Nation == nation && person.Health > 0 && person.Unit is not null && !person.Reserved).Order();
+
+    private bool ValidCompanyName(int nation, string name, int exception) =>
+        name.Length is >= 1 and <= 36 && !name.Any(char.IsControl) &&
+        !State.Companies.Values.Any(c => c.Nation == nation && !c.Archived && c.Id != exception &&
+            c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    private Company? ActiveCompany(int nation, int id) =>
+        State.Companies.TryGetValue(id, out var company) && company.Nation == nation && !company.Archived ? company : null;
+
+    public bool RenameCompany(int nation, int id, string title)
+    {
+        string name = title.Trim();
+        if (ActiveCompany(nation, id) is not Company company || !ValidCompanyName(nation, name, id)) return false;
+        company.Name = name;
+        return true;
+    }
+
+    public int AddCompanyMembers(int nation, int id, IEnumerable<int> ids)
+    {
+        if (ActiveCompany(nation, id) is not Company company) return 0;
+        var members = CompanyCandidates(nation, ids).Where(member => State.Citizens[member].Company != id).ToArray();
+        if (members.Length == 0) return 0;
         foreach (int member in members)
         {
             var soldier = State.Citizens[member];
-            if (State.Companies.TryGetValue(soldier.Company, out var former))
-                former.Members = former.Members.Where(id => id != member).ToArray();
             soldier.Company = company.Id;
+            soldier.JoiningCompany = 0;
+            soldier.DeploymentRally = null;
+            EndRetreat(soldier);
         }
-        State.Companies.Add(company.Id, company);
+        company.Members = company.Members.Concat(members).Distinct().Order().ToArray();
         ReviewCompanies();
-        Record(HistoricalEventKind.Company, nation, company.Id, name, company.Rally, "Company mustered", company.Commander, members.Length);
-        return company;
+        return members.Length;
+    }
+
+    public int RemoveCompanyMembers(int nation, int id, IEnumerable<int> ids)
+    {
+        if (ActiveCompany(nation, id) is not Company company) return 0;
+        var removed = CompanyCandidates(nation, ids).Where(member => State.Citizens[member].Company == id).ToArray();
+        foreach (int member in removed)
+        {
+            var person = State.Citizens[member];
+            person.Company = 0;
+            EndRetreat(person);
+        }
+        if (removed.Length > 0) ReviewCompanies();
+        return removed.Length;
+    }
+
+    public int MergeCompanies(int nation, int sourceId, int destinationId)
+    {
+        if (sourceId == destinationId || ActiveCompany(nation, sourceId) is not Company source ||
+            ActiveCompany(nation, destinationId) is null) return 0;
+        int transferred = AddCompanyMembers(nation, destinationId, source.Members);
+        ArchiveCompany(nation, sourceId);
+        Record(HistoricalEventKind.Company, nation, sourceId, source.Name, source.Rally, "Company merged", destinationId, transferred);
+        return transferred;
+    }
+
+    public bool ArchiveCompany(int nation, int id)
+    {
+        if (ActiveCompany(nation, id) is not Company company) return false;
+        RemoveCompanyMembers(nation, id, company.Members);
+        company.Archived = true;
+        foreach (var worker in State.Citizens.Values.Where(worker => worker.Resupply?.Company == id))
+            UnassignFreight(worker, "The company was archived");
+        Record(HistoricalEventKind.Company, nation, id, company.Name, company.Rally, "Company archived");
+        return true;
     }
 
     public int SetStance(int nation, IEnumerable<int> units, SoldierStance stance)
@@ -65,6 +159,8 @@ public sealed partial class Simulation
         {
             if (!State.Citizens.TryGetValue(id, out var soldier) || soldier.Nation != nation || soldier.Health <= 0 ||
                 soldier.Unit is null) continue;
+            EndRetreat(soldier);
+            if (!State.Nations[nation].Computer) soldier.ManualMilitaryOrder = true;
             soldier.Stance = stance;
             if (stance == SoldierStance.Passive) soldier.CombatAim = null;
             changed++;
@@ -74,7 +170,7 @@ public sealed partial class Simulation
 
     public bool SetCompanyRally(int nation, int company, Point target)
     {
-        if (!State.Companies.TryGetValue(company, out var force) || force.Nation != nation ||
+        if (ActiveCompany(nation, company) is not Company force ||
             !Terrain.Walkable(target) || BlocksMovement(nation, target))
             return false;
         force.Rally = target;
@@ -93,6 +189,10 @@ public sealed partial class Simulation
             person.Health = Math.Clamp(person.Health * 100 / Rules.Units[unit].Health, 1, 100);
             person.Unit = null;
             person.Company = 0;
+            person.JoiningCompany = 0;
+            person.DeploymentRally = null;
+            EndRetreat(person);
+            person.ManualMilitaryOrder = false;
             person.Order = Order.Hold;
             person.Orders.Clear();
             person.PatrolReturn = null;
@@ -126,6 +226,13 @@ public sealed partial class Simulation
                 queued += Command(nation, [unit.Id], order, destination, formation);
             else
             {
+                if (!State.Nations[nation].Computer)
+                {
+                    EndRetreat(unit);
+                    unit.ManualMilitaryOrder = true;
+                    unit.JoiningCompany = 0;
+                    unit.DeploymentRally = null;
+                }
                 unit.Orders.Add(new PlannedOrder(order, destination, formation));
                 queued++;
             }

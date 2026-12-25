@@ -1,13 +1,15 @@
 namespace Sovereign.Core;
 
-public sealed record CompanySupply(int Depot, int Company);
+public sealed record CompanySupply(int Depot, int Company, bool Automatic = false);
+
+public readonly record struct FieldSupplyStatus(float AverageDays, float LowestDays, int AtRisk, int Assigned);
 
 public sealed partial class Simulation
 {
     private bool UsesFieldRations(Citizen c) => HasLocalInventories && c.Unit is not null && c.Embarked == 0;
     public float RationCapacity => Rules.Meal * 4;
 
-    public int AssignCompanySupply(int nation, IEnumerable<int> workers, int depotId, int companyId)
+    public int AssignCompanySupply(int nation, IEnumerable<int> workers, int depotId, int companyId, bool automatic = false)
     {
         if (!HasLocalInventories || !State.Companies.TryGetValue(companyId, out var company) || company.Nation != nation ||
             !State.Buildings.TryGetValue(depotId, out var store) || store.Nation != nation || DepotCapacity(store, Resource.Food) <= 0 ||
@@ -19,7 +21,7 @@ public sealed partial class Simulation
                 TravelRoute(worker.Position, Entrance(store, id), nation).Count == 0) continue;
             Release(worker);
             worker.WorkOrder = WorkerOrder.Resupply;
-            worker.Resupply = new CompanySupply(depotId, companyId);
+            worker.Resupply = new CompanySupply(depotId, companyId, automatic);
             assigned++;
         }
         return assigned;
@@ -31,18 +33,42 @@ public sealed partial class Simulation
         foreach (var soldier in State.Citizens.Values)
         {
             if (soldier.Health <= 0 || !UsesFieldRations(soldier) || soldier.Rations >= Rules.Meal * 2) continue;
-            var depot = _sites.Around(soldier.Position, 11).Where(site => site.Nation == soldier.Nation &&
-                    DepotCapacity(site, Resource.Food) > 0 && LocalStock(site, Resource.Food) > .01f)
-                .Select(site => (Site: site, Door: BuildingEntrance(site)))
-                .Where(site => site.Door.DistanceTo(soldier.Position) <= 4.5f && Navigation.Clear(soldier.Position, site.Door, TravelBarrier(soldier.Nation)))
-                .OrderBy(site => site.Door.DistanceTo(soldier.Position)).ThenBy(site => site.Site.Id).FirstOrDefault();
-            if (depot.Site is not null) soldier.Rations += CollectRations(depot.Site, RationCapacity - soldier.Rations);
+            RefillNearbyRations(soldier);
         }
     }
 
-    private float CollectRations(Building depot, float requested)
+    private float RationStock(Building depot, float reserve = 0) =>
+        Math.Max(0, LocalStock(depot, Resource.Food) - ReservedAt(depot.Id, Resource.Food) - reserve);
+
+    private void RefillNearbyRations(Citizen soldier)
     {
-        float amount = Math.Min(requested, Math.Max(0, LocalStock(depot, Resource.Food) - ReservedAt(depot.Id, Resource.Food)));
+        int companyId = soldier.JoiningCompany != 0 ? soldier.JoiningCompany : soldier.Company;
+        float reserve = State.Companies.TryGetValue(companyId, out var joining) && joining.AutoResupply
+            ? joining.CivilianFoodReserve : 0;
+        var depot = _sites.Around(soldier.Position, 11).Where(site => site.Nation == soldier.Nation &&
+                DepotCapacity(site, Resource.Food) > 0 && RationStock(site, reserve) > .01f)
+            .Select(site => (Site: site, Door: BuildingEntrance(site)))
+            .Where(site => site.Door.DistanceTo(soldier.Position) <= 4.5f && Navigation.Clear(soldier.Position, site.Door, TravelBarrier(soldier.Nation)))
+            .OrderBy(site => site.Door.DistanceTo(soldier.Position)).ThenBy(site => site.Site.Id).FirstOrDefault();
+        if (depot.Site is not null) soldier.Rations += CollectRations(depot.Site, RationCapacity - soldier.Rations, reserve);
+    }
+
+    private void SendRecruitToFood(Citizen soldier)
+    {
+        if (Time < soldier.NextAction) return;
+        soldier.NextAction = Time + 4;
+        float reserve = State.Companies.TryGetValue(soldier.JoiningCompany, out var joining) && joining.AutoResupply
+            ? joining.CivilianFoodReserve : 0;
+        var depots = State.Buildings.Values.Where(depot => depot.Nation == soldier.Nation && DepotCapacity(depot, Resource.Food) > 0 &&
+                RationStock(depot, reserve) >= Rules.Meal).OrderBy(depot => depot.Position.DistanceTo(soldier.Position)).Take(6);
+        foreach (var depot in depots)
+            if (Command(soldier.Nation, [soldier.Id], Order.Move, BuildingEntrance(depot), Formation.Column, preserveQueue: true) > 0)
+                return;
+    }
+
+    private float CollectRations(Building depot, float requested, float reserve = 0)
+    {
+        float amount = Math.Min(requested, RationStock(depot, reserve));
         if (amount <= 0) return 0;
         depot.Inventory![(int)Resource.Food] -= amount;
         State.Nations[depot.Nation].Stock[(int)Resource.Food] -= amount;
@@ -66,11 +92,12 @@ public sealed partial class Simulation
         {
             if (!ReachSupply(worker, Entrance(depot, worker.Id)))
             {
-                if (worker.RouteFailures >= 3) UnassignFreight(worker, "The company supply depot cannot be reached");
+                if (worker.RouteFailures >= 3) ReportFailedDelivery(worker, company, "The company supply depot cannot be reached");
                 return;
             }
             worker.CargoKind = Resource.Food;
-            worker.Cargo = CollectRations(depot, Math.Min(10 + ShippingBonus(worker.Nation), needy.Sum(c => RationCapacity - c.Rations)));
+            worker.Cargo = CollectRations(depot, Math.Min(10 + ShippingBonus(worker.Nation), needy.Sum(c => RationCapacity - c.Rations)),
+                assignment.Automatic ? company.CivilianFoodReserve : 0);
             worker.CargoAlreadyCounted = worker.Cargo > 0;
             worker.Activity = worker.Cargo > 0 ? Activity.Hauling : Activity.Idle;
             if (worker.Cargo <= .01f) worker.NextAction = Time + 1.5f;
@@ -82,6 +109,7 @@ public sealed partial class Simulation
             float moved = Math.Min(worker.Cargo, RationCapacity - soldier.Rations);
             soldier.Rations += moved;
             worker.Cargo -= moved;
+            if (moved > 0) company.LastRationDelivery = Tick;
         }
         if (worker.Cargo <= .01f)
         {
@@ -93,6 +121,97 @@ public sealed partial class Simulation
         if (front is null) { worker.NextAction = Time + 1; return; }
         worker.Activity = Activity.Hauling;
         if (!Travel(worker, AccessiblePoint(worker.Nation, front.Position, 2.5f, worker.Position)) && worker.RouteFailures >= 3)
-            UnassignFreight(worker, "The supply carrier cannot reach the company");
+            ReportFailedDelivery(worker, company, "The supply carrier cannot reach the company");
+    }
+
+    private void ReportFailedDelivery(Citizen worker, Company company, string reason)
+    {
+        company.FailedDeliveries++;
+        company.SupplyBlocker = reason;
+        UnassignFreight(worker, reason);
+    }
+
+    public FieldSupplyStatus FieldSupply(Company company)
+    {
+        var soldiers = FieldMembers(company).ToArray();
+        return new FieldSupplyStatus(soldiers.Length == 0 ? 0 : soldiers.Average(soldier => soldier.Rations) / Rules.Meal,
+            soldiers.Length == 0 ? 0 : soldiers.Min(soldier => soldier.Rations) / Rules.Meal,
+            soldiers.Count(soldier => soldier.Rations < Rules.Meal),
+            State.Citizens.Values.Count(worker => worker.Health > 0 && worker.Resupply?.Company == company.Id));
+    }
+
+    private IEnumerable<Citizen> FieldMembers(Company company) => company.Members
+        .Select(State.Citizens.GetValueOrDefault)
+        .OfType<Citizen>().Where(soldier => soldier.Health > 0 && UsesFieldRations(soldier));
+
+    private void ReviewCompanySupply()
+    {
+        if (!HasLocalInventories) return;
+        long second = Tick / Rules.TickRate;
+        foreach (var company in State.Companies.Values)
+        {
+            if (company.Archived || company.Id % 8 != second % 8) continue;
+            var soldiers = FieldMembers(company).ToArray();
+            if (soldiers.Length == 0) continue;
+            int risk = soldiers.Count(soldier => soldier.Rations < Rules.Meal);
+            if (risk > 0 && company.LastSupplyWarningDay != Day)
+            {
+                company.LastSupplyWarningDay = Day;
+                Tell(company.Nation, $"{company.Name}: {risk} soldiers have less than one day of rations. Open Companies [K].");
+            }
+            if (!company.AutoResupply || State.Nations[company.Nation].Administration is { Paused: true } or { Supply: false }) continue;
+            var carriers = State.Citizens.Values.Where(worker => worker.Health > 0 && worker.Resupply?.Company == company.Id).ToArray();
+            var front = soldiers.MinBy(soldier => soldier.Rations)!;
+            var depots = State.Buildings.Values.Where(depot => depot.Nation == company.Nation && DepotCapacity(depot, Resource.Food) > 0 &&
+                    RationStock(depot, company.CivilianFoodReserve) >= Rules.Meal && FindEnemy(company.Nation, depot.Position, 10, true) is null)
+                .OrderByDescending(depot => depot.Id == company.PreferredFoodDepot)
+                .ThenByDescending(depot => depot.Id == company.BackupFoodDepot)
+                .ThenBy(depot => depot.Position.DistanceTo(front.Position)).Take(6);
+            Building? best = null;
+            float travel = float.PositiveInfinity;
+            foreach (var depot in depots)
+            {
+                Point door = BuildingEntrance(depot);
+                var route = TravelRoute(door, front.Position, company.Nation);
+                if (route.Count == 0) continue;
+                float cost = TravelCost(door, route);
+                if (cost >= travel && depot.Id != company.PreferredFoodDepot) continue;
+                (best, travel) = (depot, cost);
+                if (depot.Id == company.PreferredFoodDepot || depot.Id == company.BackupFoodDepot) break;
+            }
+            company.SupplyDepot = best?.Id ?? 0;
+            company.ExpectedRoundTrip = best is null ? 0 : travel * 2 / Rules.WalkingSpeed + 2;
+            float dailyMeal = Rules.Meal * (PolicyActive(company.Nation, CivicPolicy.Rationing) ? .86f : 1);
+            int estimated = best is null ? 0 : Math.Max(1, (int)MathF.Ceiling(soldiers.Length * dailyMeal *
+                company.ExpectedRoundTrip / Rules.SecondsPerDay / (10 + ShippingBonus(company.Nation))));
+            company.EstimatedCarriers = Math.Max(estimated, company.EstimatedCarriers - 1);
+            company.SupplyBlocker = best is null ? "No reachable depot with food above the civilian reserve." : null;
+            int target = best is null ? 0 : Math.Min(company.CarrierLimit, company.EstimatedCarriers);
+            var releasable = carriers.LastOrDefault(worker => worker.Resupply is { Automatic: true } && worker.Cargo <= 0 &&
+                (carriers.Length > target || worker.Resupply.Depot != company.SupplyDepot));
+            if (releasable is not null)
+                UnassignFreight(releasable, "Company supply requirements changed");
+            else if (best is not null && carriers.Length < target)
+            {
+                int reserve = State.Nations[company.Nation].Administration.FreeWorkers;
+                var available = AvailableHousingBuilders(company.Nation, 0)
+                    .OrderBy(worker => worker.Position.DistanceTo(best.Position)).Take(reserve + 4).ToArray();
+                if (available.Length <= reserve)
+                {
+                    company.SupplyBlocker = "No free carriers above the labour reserve.";
+                    continue;
+                }
+                foreach (var worker in available)
+                    if (AssignCompanySupply(company.Nation, [worker.Id], best.Id, company.Id, automatic: true) != 0) break;
+            }
+        }
+    }
+
+    public void SetAutomaticSupply(Company company, bool enabled)
+    {
+        company.AutoResupply = enabled;
+        if (!enabled)
+            foreach (var worker in State.Citizens.Values.Where(worker => worker.Resupply is { Automatic: true } run && run.Company == company.Id))
+                UnassignFreight(worker, "Automatic company supply paused");
     }
 }

@@ -4,7 +4,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public const int SaveVersion = 23;
+    public const int SaveVersion = 24;
     public Balance Rules { get; }
     public SimulationProfile? ProfileTicks { get; set; }
     public Terrain Terrain { get; }
@@ -194,6 +194,7 @@ public sealed partial class Simulation
                 person.Household = person.Parent != 0 && state.Citizens.TryGetValue(person.Parent, out var kin) && kin.Household != 0
                     ? kin.Household : person.Parent != 0 ? person.Parent : person.Id;
         if (state.Version < 18) ExpandMaterialLedgers(state);
+        bool migrateHousing = state.Version < 24;
         state.Version = SaveVersion;
         var simulation = new Simulation(rules, state);
         foreach (var person in state.Citizens.Values.Where(person => person.BirthNation is null))
@@ -203,6 +204,7 @@ public sealed partial class Simulation
         }
         if (migrateLeaders) simulation.ReviewLeadership();
         if (addCapitals) simulation.EstablishCapitals(record: false);
+        if (migrateHousing) simulation.MigrateHousingDistricts();
         if (migrateInventory) simulation.SeedInventories(existingConstruction: true);
         if (simulation.State.Atlas.Count == 0) simulation.ArchiveAtlas();
         return simulation;
@@ -231,13 +233,17 @@ public sealed partial class Simulation
         if (Day > State.LastDay)
         {
             ReviewWeather();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Weather, profile);
             ReviewIndustrialAir();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Air, profile);
             NewDay();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.DailyEconomy, profile);
             ReviewSettlements();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.SettlementLinks, profile);
             ReviewOccupations();
             ReviewDisplacedSeats();
             ReviewLabourDisputes();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Labour, profile);
             ReviewRegionalMovements();
             ReviewCommunities();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.LocalPolitics, profile);
@@ -245,7 +251,9 @@ public sealed partial class Simulation
             ReviewOrganisations();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Treaties, profile);
             ReviewCouncil();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Council, profile);
             ReviewVictory();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Victory, profile);
             ReviewCampaignViability();
             if ((Day - 1) % AtlasIntervalDays == 0) ArchiveAtlas();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.DailyHistory, profile);
@@ -280,6 +288,14 @@ public sealed partial class Simulation
             CloseBattles();
             AdvanceTraining();
             ResupplyAtDepots();
+            foreach (var soldier in State.Citizens.Values)
+            {
+                if (soldier.DeploymentRally is not Point rally || soldier.Unit is null || soldier.Embarked != 0 ||
+                    soldier.Moving || soldier.Activity == Activity.Fighting || Time < soldier.NextAction) continue;
+                if (UsesFieldRations(soldier) && soldier.Rations < Rules.Meal) SendRecruitToFood(soldier);
+                else if (Command(soldier.Nation, [soldier.Id], Order.Move, rally, Formation.Column) == 0)
+                    soldier.NextAction = Time + 4;
+            }
             AdvanceResearch();
             AdvanceShipyards();
             AdvanceIntelligenceMissions();
@@ -288,6 +304,8 @@ public sealed partial class Simulation
             DispatchTrains();
             ReviewLeadership();
             ReviewCompanies();
+            if (State.Companies.Count > 0) ReviewReinforcements();
+            if (State.Companies.Count > 0) ReviewCompanySupply();
             PruneControlGroups();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Services, profile);
         }

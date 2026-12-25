@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.9 · Administration and command
+
+- Fixed housing drags that ended before mouse release. Add, edit and pause individual zones, set town targets or request one paid house. Manual site staffing has its own switch.
+- Manage named companies, templates and replacement budgets. Recruits travel to their unit. With local inventories, soldiers take real food and can receive deliveries from automatic carriers.
+- Added a searchable national overview, workforce controls, low-ration warnings, worker queues and route inspection. New panel shortcuts default to F2–F4.
+- Added detail presets, ground cover control, HUD scaling, a performance readout and faster spectator settings. Reduced off-camera unit work and moved automatic save encoding and writing off the main thread.
+- Upgraded campaign saves to schema 24. See [performance results and limits](PERFORMANCE.md) and [implementation status](IMPLEMENTATION_STATUS.md) for outstanding expansion work.
+
 ## 0.11.8
 
 - Signing or ending a treaty that leaves gate access unchanged no longer triggers a global route refresh. Military passage and its withdrawal window still update routes. The mature 5,000-person comparison requested about 19% fewer routes.

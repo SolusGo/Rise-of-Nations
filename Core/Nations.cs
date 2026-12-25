@@ -4,15 +4,24 @@ public sealed partial class Simulation
 {
     private void DevelopNations()
     {
+        var peopleByNation = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
         foreach (var nation in State.Nations)
         {
-            var people = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0).ToArray();
+            var people = peopleByNation[nation.Id].Where(c => c.Health > 0).ToArray();
             if (people.Length == 0)
                 continue;
             var buildings = State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Health > 0).ToArray();
+            if (!nation.Computer && nation.Administration.Paused) continue;
+            if (!nation.Computer)
+            {
+                ReviewRepairs(nation, buildings);
+                ReviewMandates(nation, people.Length);
+            }
             int Count(BuildingKind kind) => buildings.Count(b => b.Kind == kind);
             bool housingDue = _beds[nation.Id] <= people.Length + 2 && !buildings.Any(b => !b.Complete && b.Kind == BuildingKind.House);
-            if (nation.ConstructionAutomation && housingDue && people.Count(c => c.Adult && c.Unit is null && !c.Reserved) >= 3)
+            if (nation.ConstructionAutomation && !nation.Computer)
+                PlanDistrictHousing(nation);
+            else if (nation.ConstructionAutomation && housingDue && people.Count(c => c.Adult && c.Unit is null && !c.Reserved) >= 3)
                 Plan(nation, BuildingKind.House, nation.HousingArea?.Center ?? nation.Capital, true);
             if (!nation.Computer)
                 continue;
@@ -151,9 +160,11 @@ public sealed partial class Simulation
         for (int i = 0; i < 90; i++)
         {
             var p = focus + Point.Polar(turn + i * 2.399963f, 1 + MathF.Sqrt(i) * 3.3f);
-            if (kind == BuildingKind.House && nation.HousingArea is HousingZone zone && !zone.Contains(p, rule.Radius))
+            if (kind == BuildingKind.House && nation.Computer && nation.HousingArea is HousingZone zone && !zone.Contains(p, rule.Radius))
                 continue;
             if (PlacementProblem(nation.Id, kind, p, false) is not null)
+                continue;
+            if (!nation.Computer && kind == BuildingKind.House && HousingTown(nation.Id, p)?.Center != focus)
                 continue;
             float rank = p.DistanceTo(focus) - (kind == BuildingKind.Farm ? Terrain.Fertility(p) * 28 : 0);
             float exposure = 0;
@@ -164,7 +175,8 @@ public sealed partial class Simulation
                 continue;
             (score, best) = (rank, p);
         }
-        return best is Point at && Place(nation.Id, kind, at, out _, autonomous);
+        return best is Point at && (nation.Computer || CanPayNearby(nation.Id, rule.Cost, at)) &&
+            Place(nation.Id, kind, at, out _, autonomous);
     }
 
     private void DirectTroops(Nation nation, Building[] buildings, Citizen[] people)

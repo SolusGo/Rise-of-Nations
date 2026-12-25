@@ -21,7 +21,7 @@ internal sealed class Hud
     private readonly Label _population, _calendar, _message, _tax, _title;
     private readonly Button _mode, _attack, _hold, _formation, _queueButton;
     private readonly Button _autoHousing;
-    private readonly Button _housingArea, _clearArea;
+    private readonly Button _housingArea;
     private readonly Label _foodStatus;
     private readonly ProgressBar _populationFill;
     private readonly Button _releaseWorkers;
@@ -87,7 +87,7 @@ internal sealed class Hud
         Ui.Space(top);
         var system = Ui.Column(top, 4);
         var speed = Ui.Row(system, 3);
-        foreach (int setting in game.Spectating ? new[] { 0, 1, 2, 4, 5, 10, -1 } : new[] { 0, 1, 2, 4 })
+        foreach (int setting in game.Spectating ? new[] { 0, 1, 2, 4, 5, 10, 20, 50, -1 } : new[] { 0, 1, 2, 4 })
         {
             int current = setting;
             var button = Ui.Button(speed, setting switch { 0 => "Ⅱ", -1 => "Uncapped", _ => $"{setting}×" }, () => game.SetSpeed(current),
@@ -95,13 +95,14 @@ internal sealed class Hud
             button.ToggleMode = true;
             _speeds.Add(setting, button);
         }
-        _watchRate = Ui.Text(speed, "", 12, Ui.Muted);
+        _watchRate = Ui.Text(system, "", 12, Ui.Muted);
         _watchRate.Visible = game.Spectating;
         var toggles = Ui.Row(system, 5);
         _mode = Ui.Button(toggles, "Political", game.TogglePolitical, "Political map (M)");
         _mode.ToggleMode = true;
         Ui.Button(toggles, "Nations", game.ShowNations, "Review flags, governments and traits (N)");
         Ui.Button(toggles, "Towns", game.ShowSettlements, "Find and inspect settlements (J)");
+        if (game.Spectating) Ui.Button(toggles, "Housing", game.ShowHousing, "Inspect housing zones and beds");
         if (game.Spectating || game.Sim.State.World.Victory != VictoryMode.Sandbox)
             Ui.Button(toggles, game.Spectating ? "Observe" : "Victory", game.ShowCampaignResult, "Campaign conditions and results (Z)");
         Ui.Button(toggles, "Menu", game.ToggleMenu, "Pause menu (Esc)");
@@ -113,6 +114,11 @@ internal sealed class Hud
         NationFlags.Add(dispatchHeader, new Vector2(25, 15), visuals.Flag(0));
         Ui.Text(dispatchHeader, "DISPATCHES", 11, Ui.Gold);
         Ui.Space(dispatchHeader);
+        if (!game.Spectating)
+        {
+            var overview = Ui.Button(dispatchHeader, "Overview", game.ShowOverview, "National overview");
+            overview.MouseEntered += () => overview.TooltipText = $"National overview [{game.OverviewShortcut}]";
+        }
         Ui.Button(dispatchHeader, "Chronicle", game.ShowChronicle);
         _message = Ui.Text(reportsBody, "", 13, Ui.Paper);
         _message.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -176,6 +182,8 @@ internal sealed class Hud
             _patrol = Ui.Button(_dispatch, "Patrol [P]", game.TogglePatrol, "Choose a patrol destination");
         }
         _company = Ui.Button(_dispatch, "Companies [K]", game.ShowCompanies);
+        var orders = Ui.Button(_dispatch, "Orders", game.ShowSelectedOrders);
+        orders.MouseEntered += () => orders.TooltipText = $"Orders [{game.OrdersShortcut}]";
         _releaseWorkers = Ui.Button(_dispatch, "Release [X]", game.ReleaseWorkers, "Return selected workers to civic assignments");
         if (game.Sim.HasLocalInventories)
             _freight = Ui.Button(_dispatch, "Freight [L]", game.ShowFreight, "Assign selected workers to a depot-to-depot delivery route");
@@ -196,14 +204,15 @@ internal sealed class Hud
         var catalogBody = Ui.Column(catalog, 7);
         var catalogHeader = Ui.Row(catalogBody, 7);
         NationFlags.Add(catalogHeader, new Vector2(25, 16), visuals.Flag(0));
-        Ui.Text(catalogHeader, "Construction", 18, Ui.Gold, true);
+        Ui.Button(catalogHeader, "Construction", () => game.ShowBuildingList(null), "Search buildings and favourites");
         Ui.Space(catalogHeader);
         _autoHousing = Ui.Button(catalogHeader, "Auto housing: Off", game.ToggleConstructionAutomation,
-            "Allow residents to plan and build their own houses. Sites you place always require a manual crew.");
+            "Allow residents to plan and build their own houses.");
         _autoHousing.ToggleMode = true;
         _housingArea = Ui.Button(catalogHeader, "Housing area", game.ToggleHousingArea, "Drag to designate where automatic housing is built");
         _housingArea.ToggleMode = true;
-        _clearArea = Ui.Button(catalogHeader, "Clear", game.ClearHousingArea, "Remove the housing area designation");
+        var housing = Ui.Button(catalogHeader, "Housing", game.ShowHousing, "Manage housing zones and available beds");
+        housing.MouseEntered += () => housing.TooltipText = $"Manage housing zones and available beds [{game.HousingShortcut}]";
         _queueButton = Ui.Button(catalogHeader, "Queue", ToggleQueue, "Show or hide your construction sites");
         _queueButton.ToggleMode = true;
 
@@ -235,6 +244,7 @@ internal sealed class Hud
             button.ToggleMode = true;
             _build.Add(kind, button);
         }
+        Ui.Button(_buildTabs[BuildTab.Civic].Buildings, "Manage housing", game.ShowHousing);
         OpenBuildTab(BuildTab.Civic);
 
         var treasury = Ui.Card(Root, 1, 0, 1, 0, -297, 106, -18, 174);
@@ -335,8 +345,9 @@ internal sealed class Hud
         var sim = _game.Sim;
         RefreshMinimapLegend(sim);
         var nation = sim.State.Nations[Math.Max(0, sim.ObservationNation)];
-        _watchRate.Text = sim.ObservationNation < 0 ? $"All nations · {_game.SpectatorRate:0.0} ticks/s" :
-            $"{nation.Name} · {_game.SpectatorRate:0.0} ticks/s";
+        _watchRate.Visible = _game.Spectating || _game.PerformanceReadout;
+        _watchRate.Text = _game.PerformanceReadout ? _game.PerformanceSummary :
+            $"{(sim.ObservationNation < 0 ? "All nations" : nation.Name)} · {_game.SpectatorRate / sim.Rules.TickRate:0.0}× achieved";
         int idle = sim.IdleWorkers(0).Count();
         _idle.Text = $"Idle workers [I]  {idle}";
         _idle.Disabled = idle == 0;
@@ -386,7 +397,6 @@ internal sealed class Hud
         _autoHousing.Text = nation.ConstructionAutomation ? "Auto housing: On" : "Auto housing: Off";
         _autoHousing.SetPressedNoSignal(nation.ConstructionAutomation);
         _housingArea.SetPressedNoSignal(_game.DrawingHousing);
-        _clearArea.Visible = nation.HousingArea is not null;
         RefreshQueue();
         _mode.SetPressedNoSignal(_game.Political);
         _density.Text = _game.DensityMode switch
@@ -438,7 +448,9 @@ internal sealed class Hud
         else if (_game.DrawingHousing)
         {
             _sitePreviewTitle.Text = "Housing area";
-            _sitePreviewDetails.Text = "Drag on the map to designate an area for automatic housing.";
+            _sitePreviewDetails.Text = _game.HousingDraft is HousingZone draft
+                ? $"{draft.Max.X - draft.Min.X:0.#} × {draft.Max.Y - draft.Min.Y:0.#} m\n{_game.HousingPreview}"
+                : "Drag on the map to draw the boundaries. Esc cancels.";
             _sitePreviewDetails.AddThemeColorOverride("font_color", Ui.Muted);
         }
         Inspect(selection);
@@ -534,12 +546,19 @@ internal sealed class Hud
             _upgrade = _repair = null;
             _summary = Ui.Text(_details, "", 14);
             _summary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            if (site is { Nation: 0, Complete: false })
+            if (!_game.Spectating && site is { Nation: 0, Complete: false })
             {
                 var row = Ui.Row(_details);
                 if (sim.CanAutoStaff(site))
                     Ui.Button(row, site.Priority == 0 ? "Prioritize" : "Clear priority", () => sim.TogglePriority(0, site.Id));
                 Ui.Button(row, "Cancel site", () => sim.Cancel(0, site.Id));
+                Ui.Button(_details, "Assign idle crew", () => Log($"{sim.AssignIdleCrew(site)} workers assigned."));
+            }
+            if (!_game.Spectating && site is { Nation: 0 })
+            {
+                var actions = Ui.Row(_details, 5);
+                Ui.Button(actions, "Staffing", () => _game.ShowStaffing(site));
+                Ui.Button(actions, "Copy type", () => _game.ChooseBuild(site.Kind));
             }
             if (!_game.Spectating && site is { Nation: 0, Kind: BuildingKind.Barracks, Complete: true })
             {

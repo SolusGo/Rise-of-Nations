@@ -23,6 +23,9 @@ internal sealed class UnitView
         private const int Stride = 16;
         private float[] _buffer = [];
         private int _used;
+        private int _underusedFrames;
+        private readonly Dictionary<Color, Color> _linearColors = [];
+        public int UploadedBytes => _used == 0 ? 0 : _buffer.Length * sizeof(float);
 
         private static MultiMesh Create(Node3D root, Mesh mesh)
         {
@@ -54,7 +57,11 @@ internal sealed class UnitView
             _buffer[offset + 9] = basis.Y.Z;
             _buffer[offset + 10] = basis.Z.Z;
             _buffer[offset + 11] = origin.Z;
-            Color tint = color.SrgbToLinear();
+            if (!_linearColors.TryGetValue(color, out var tint))
+            {
+                tint = color.SrgbToLinear();
+                if (_linearColors.Count < 2048) _linearColors.Add(color, tint);
+            }
             _buffer[offset + 12] = tint.R;
             _buffer[offset + 13] = tint.G;
             _buffer[offset + 14] = tint.B;
@@ -63,6 +70,15 @@ internal sealed class UnitView
 
         public void End()
         {
+            if (_buffer.Length > 64 * Stride && _used * 4 * Stride < _buffer.Length)
+            {
+                if (++_underusedFrames >= 90)
+                {
+                    Array.Resize(ref _buffer, Math.Max(64, _used * 2) * Stride);
+                    _underusedFrames = 0;
+                }
+            }
+            else _underusedFrames = 0;
             if (_used > 0)
             {
                 if (_mesh.InstanceCount != _buffer.Length / Stride) _mesh.InstanceCount = _buffer.Length / Stride;
@@ -86,6 +102,11 @@ internal sealed class UnitView
     private static readonly Color Boot = new("#433631"), Trouser = new("#58524a"), String = new("#c8bb9b");
     private static readonly Color[] WorkerCloth = [new("#b9a383"), new("#72847a"), new("#a17e68"), new("#77879a"), new("#c8b78b")];
     private float _time;
+    private bool _simplified;
+    internal int DrawnCount => _drawnCitizens.Count;
+    internal int UploadedBytes => _single.Sum(batch => batch.UploadedBytes) + _limb.UploadedBytes + _hand.UploadedBytes + _boot.UploadedBytes;
+    internal double PoseMilliseconds { get; private set; }
+    internal double UploadMilliseconds { get; private set; }
 
     public UnitView(Node3D root, Simulation sim, Landscape land, NationVisuals nations)
     {
@@ -143,17 +164,24 @@ internal sealed class UnitView
             _motion.Remove(id);
     }
 
-    public void Render(float dt, int speed, StrategyCamera camera)
+    public void Render(float dt, int speed, StrategyCamera camera, int detail, bool profile)
     {
+        long start = profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         EnsureStandards();
         var viewport = camera.GetViewport().GetVisibleRect().Size;
         float reach = camera.Size * Math.Max(1.4f, viewport.X / Math.Max(1, viewport.Y)) + 16;
         float reachSquared = reach * reach;
+        var cameraFrame = camera.GlobalTransform;
+        float halfHeight = camera.Size * .5f + 7;
+        float halfWidth = camera.Size * .5f * viewport.X / Math.Max(1, viewport.Y) + 7;
+        float detailDistance = detail switch { 0 => 48, 1 => 88, 2 => 158, _ => float.PositiveInfinity };
+        _simplified = camera.Size > detailDistance * (_simplified ? .93f : 1.07f);
         _drawnCitizens.Clear();
         foreach (var citizen in _sim.State.Citizens.Values)
         {
             if (citizen.Embarked == 0 && (citizen.Position - camera.FocusPoint).LengthSquared <= reachSquared &&
-                _sim.CanSeeCitizen(_sim.ObservationNation, citizen))
+                _sim.CanSeeCitizen(_sim.ObservationNation, citizen) &&
+                (InView(citizen.Position) || _motion.TryGetValue(citizen.Id, out var pose) && InView(pose.Position)))
                 _drawnCitizens.Add(citizen);
             else _motion.Remove(citizen.Id);
         }
@@ -173,16 +201,30 @@ internal sealed class UnitView
         if (speed > 0) _time += dt * (1 + (speed - 1) * 0.35f);
         foreach (var citizen in _drawnCitizens)
         {
-            Figure(citizen, dt, speed);
+            Figure(citizen, dt, speed, _simplified && citizen.Unit != UnitKind.FlagBearer);
             if (citizen.Unit == UnitKind.FlagBearer)
                 DrawStandard(citizen, standards[citizen.Nation]++);
         }
         for (int i = 0; i < _standards.Count; i++)
             _standards[i].VisibleInstanceCount = standards[i];
+        if (profile)
+        {
+            PoseMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            start = System.Diagnostics.Stopwatch.GetTimestamp();
+        }
         foreach (var batch in _single) batch.End();
         _limb.End();
         _hand.End();
         _boot.End();
+        if (profile) UploadMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+
+        bool InView(Point point)
+        {
+            var offset = new Vector3(point.X - cameraFrame.Origin.X, 0, point.Y - cameraFrame.Origin.Z);
+            if (MathF.Abs(cameraFrame.Basis.X.Dot(offset)) > halfWidth) return false;
+            offset.Y = _sim.Terrain.Height(point) - cameraFrame.Origin.Y;
+            return MathF.Abs(cameraFrame.Basis.Y.Dot(offset)) <= halfHeight;
+        }
     }
 
     private void DrawStandard(Citizen c, int index)
@@ -199,7 +241,7 @@ internal sealed class UnitView
         instance.SetInstanceTransform(index, new Transform3D(cloth, ground * (top - new Vector3(0, .46f, 0))));
     }
 
-    private void Figure(Citizen citizen, float dt, int speed)
+    private void Figure(Citizen citizen, float dt, int speed, bool simplified)
     {
         if (!_motion.TryGetValue(citizen.Id, out var state))
         {
@@ -244,6 +286,18 @@ internal sealed class UnitView
             : banner.Lerp(new Color("#3b4650"), .22f + citizen.Id % 5 * .09f);
         Color skin = new Color("#e7c39c").Lerp(new Color("#8c593c"), citizen.Id % 7 / 8f);
         _body.Put(chest, cloth);
+        if (simplified)
+        {
+            _head.Put(chest * Offset(0, .59f, .015f), skin);
+            var strideOffset = Mathf.Sin(state.Stride) * state.Pace * .24f;
+            _limb.Put(root * new Transform3D(Basis.Identity.Scaled(new Vector3(.22f, .88f, .23f)),
+                new Vector3(-.14f, .47f, strideOffset)), Trouser);
+            _limb.Put(root * new Transform3D(Basis.Identity.Scaled(new Vector3(.22f, .88f, .23f)),
+                new Vector3(.14f, .47f, -strideOffset)), Trouser);
+            if (citizen.Unit == UnitKind.Infantry) _shield.Put(chest * Offset(-.37f, -.28f, .1f), banner);
+            else if (citizen.Unit == UnitKind.Archer) _quiver.Put(chest * Offset(.18f, -.035f, -.26f), Colors.White);
+            return;
+        }
         _belt.Put(chest * Offset(0, -.25f, 0), Colors.White);
         var head = chest * new Transform3D(Basis.FromEuler(new Vector3(-lean * .31f, Mathf.Sin(_time + citizen.Id) * .06f, 0)),
             new Vector3(0, .59f, .015f));
