@@ -9,7 +9,7 @@ internal static class CampaignRunner
     {
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
         string[] parameters = ["seed", "size", "nations", "days", "controllers", "output", "checkpoint", "checkpoint-every", "resume",
-            "stress-citizens", "victory", "endurance-day", "geography", "warmup-days", "until-day"];
+            "stress-citizens", "victory", "endurance-day", "geography", "warmup-days", "until-day", "checkpoint-slots"];
         for (int i = 0; i < args.Length; i++)
         {
             string key = args[i].TrimStart('-');
@@ -32,6 +32,9 @@ internal static class CampaignRunner
         if (days < 1) throw new ArgumentException("Days must be positive.");
         int interval = Number("checkpoint-every", 10);
         if (interval < 1) throw new ArgumentException("Checkpoint interval must be positive.");
+        int slots = Number("checkpoint-slots", 0);
+        if (options.ContainsKey("checkpoint-slots") && (slots < 2 || !options.ContainsKey("checkpoint")))
+            throw new ArgumentException("Use --checkpoint-slots with at least two slots and a --checkpoint directory.");
         bool allAi = options.ContainsKey("all-ai");
         var rules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
@@ -47,7 +50,7 @@ internal static class CampaignRunner
         var game = options.ContainsKey("frontier-scenario") ? Simulation.FrontierScenario(rules, allAi,
             options.ContainsKey("negotiated"), options.ContainsKey("crossing")) :
             options.TryGetValue("resume", out string? resume)
-            ? Simulation.Load(rules, File.ReadAllText(resume), options.ContainsKey("local-stores"))
+            ? Resume(rules, resume, options.ContainsKey("local-stores"))
             : Simulation.New(rules, seed, world: new WorldSettings(size, nations, options.ContainsKey("reconnaissance"),
                 options.ContainsKey("local-stores"), options.ContainsKey("diplomacy"), options.ContainsKey("hostile-start"),
                 Victory: victory, EnduranceDay: Number("endurance-day", 365), Geography: geography,
@@ -100,11 +103,19 @@ internal static class CampaignRunner
         bool sampleAllTicks = options.ContainsKey("all-ticks");
         string? firstSnapshot = options.ContainsKey("compare") ? game.Save() : null;
         var replica = firstSnapshot is not null ? Simulation.Load(rules, firstSnapshot) : null;
-        var audit = options.ContainsKey("audit-checkpoints") ? new CampaignAudit(game) : null;
+        var audit = slots > 0 || options.ContainsKey("audit-checkpoints") ? new CampaignAudit(game) : null;
+        int sequence = 0;
         long saveBytes = 0;
         double saveMs = 0;
         if (options.TryGetValue("checkpoint", out string? checkpoint))
+        {
+            if (slots > 0)
+            {
+                checkpoint = Path.Combine(checkpoint, $"run-{Guid.NewGuid():N}");
+                Console.WriteLine($"Rotating {slots} verified checkpoints under {checkpoint}");
+            }
             Directory.CreateDirectory(checkpoint);
+        }
 
         while (game.Day < startDay + days)
         {
@@ -155,14 +166,26 @@ internal static class CampaignRunner
             }
             if (checkpoint is not null && ((game.Day - startDay) % interval == 0 || game.Day == startDay + days))
             {
-                string path = Path.Combine(checkpoint, $"day-{game.Day:000000}.json");
+                int slot = slots == 0 ? 0 : sequence++ % slots + 1;
+                string dayName = $"day-{game.Day:000000}";
+                string path = Path.Combine(checkpoint, slots == 0 ? dayName + ".json" : $"slot-{slot}.json");
                 long saveStart = Stopwatch.GetTimestamp();
                 string snapshot = game.Save();
                 File.WriteAllText(path + ".tmp", snapshot);
-                File.Move(path + ".tmp", path, overwrite: true);
+                if (slots > 0)
+                {
+                    // Check the staged copy before reusing a slot. Publish the pointer last.
+                    // With two or more slots the previous latest file is always left intact.
+                    audit!.Checkpoint(game, path + ".tmp", snapshot, Path.Combine(checkpoint, dayName + ".audit.json"));
+                    File.Move(path + ".tmp", path, overwrite: true);
+                    string index = Path.Combine(checkpoint, "latest.json");
+                    File.WriteAllText(index + ".tmp", JsonSerializer.Serialize(new Latest(game.Day, slot), Balance.Json));
+                    File.Move(index + ".tmp", index, overwrite: true);
+                }
+                else File.Move(path + ".tmp", path, overwrite: true);
                 saveMs = Stopwatch.GetElapsedTime(saveStart).TotalMilliseconds;
                 saveBytes = new FileInfo(path).Length;
-                audit?.Checkpoint(game, path, snapshot);
+                if (slots == 0) audit?.Checkpoint(game, path, snapshot);
             }
             // Daily records are enough for change over time. Keep one in ten after the first hundred days.
             if (game.Day - startDay <= 100 || (game.Day - startDay) % 10 == 0 || game.Day == startDay + days)
@@ -229,7 +252,7 @@ internal static class CampaignRunner
                 retainedBiographies = game.State.CitizenArchive.Count,
                 borderBytes = archive.Sum(frame => (long)frame.Borders.Length + frame.KnownBorders.Values.Sum(map => (long)map.Length)),
                 flagBytes = game.State.AtlasFlags.Values.Sum(flag => (long)flag.Length), seek },
-            comparedDailyReload = replica is not null, days = results
+            rollingDirectory = slots > 0 ? checkpoint : null, comparedDailyReload = replica is not null, days = results
         };
         if (options.TryGetValue("output", out string? output))
             File.WriteAllText(output, JsonSerializer.Serialize(report, Balance.Json));
@@ -258,6 +281,18 @@ internal static class CampaignRunner
         if (samples.Count == 0) return 0;
         var ordered = samples.Order().ToArray();
         return ordered[(int)Math.Ceiling((ordered.Length - 1) * fraction)];
+    }
+
+    private sealed record Latest(int Day, int Slot);
+
+    private static Simulation Resume(Balance rules, string path, bool local)
+    {
+        if (!Directory.Exists(path)) return Simulation.Load(rules, File.ReadAllText(path), local);
+        var latest = JsonSerializer.Deserialize<Latest>(File.ReadAllText(Path.Combine(path, "latest.json")), Balance.Json);
+        if (latest is not { Slot: > 0, Day: > 0 }) throw new InvalidDataException("Invalid checkpoint index.");
+        var save = Simulation.Load(rules, File.ReadAllText(Path.Combine(path, $"slot-{latest.Slot}.json")), local);
+        if (save.Day != latest.Day) throw new InvalidDataException("The latest checkpoint does not match the indexed day.");
+        return save;
     }
 
     private static long FindDivergence(Balance rules, string initial, int lastMatchingDay, long until, string? checkpoint)

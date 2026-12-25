@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.57 · Rotating endurance checkpoints
+
+- Use **--checkpoint-slots 3** to keep three recent headless saves and all dated audit reports in a new run directory. Resume directly from that folder.
+- The Huge campaign passed 202 elapsed years. All 20 nations survived, with 6,468 residents at the latest checkpoint.
+
 ## 0.11.56 · Barracks access
 
 - When workers are trapped near a barracks, the computer can move an unassigned guard to a nearby defensive position. Soldiers walk to the new post and keep roads and doors free.

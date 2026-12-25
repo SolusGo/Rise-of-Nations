@@ -58,6 +58,7 @@ internal static class FoundationChecks
             string.Join(", ", waiting.Select(p => $"{p.Id} {p.Activity} at {p.Position} to {p.Destination} waits {p.TrafficWait} failed {p.RouteFailures} cargo {p.Cargo}")));
         Console.WriteLine($"Foundations: solid footprint detours, persistent control groups and {unloaded.Count} workers using one depot.");
         SaveLibrary(rules, world);
+        RollingCampaign();
         var marketRules = Balance.Read(balanceText, nationText);
         WorldSizes(marketRules);
         RemoteSettlement(marketRules);
@@ -1735,6 +1736,40 @@ internal static class FoundationChecks
         Check(new WorldSettings(MapSize.Small, 20).Problem is not null, "Invalid combinations show a reason");
         Console.WriteLine("Configurable worlds: 1, 2, 3, 8, 12 and 20 nations open and preserve their maps on reload.");
     }
+    private static void RollingCampaign()
+    {
+        string directory = Directory.CreateTempSubdirectory("sovereign-rolling-").FullName;
+        try
+        {
+            string[] start = ["--all-ai", "--seed", "42", "--diplomacy", "--reconnaissance", "--local-stores"];
+            CampaignRunner.Run([.. start, "--days", "3", "--checkpoint", directory,
+                "--checkpoint-every", "1", "--checkpoint-slots", "2"]);
+            string run = Directory.GetDirectories(directory, "run-*").Single();
+            Check(Directory.GetFiles(run, "slot-*.json").Length == 2 && Directory.GetFiles(run, "*.audit.json").Length == 3,
+                "Rotate large saves but retain each small report");
+            File.WriteAllText(Path.Combine(run, "latest.json.tmp"), "unfinished");
+            File.WriteAllText(Path.Combine(run, "slot-2.json.tmp"), "unfinished");
+            string next = Path.Combine(directory, "resumed");
+            CampaignRunner.Run(["--resume", run, "--until-day", "5", "--checkpoint", next, "--compare"]);
+            CampaignRunner.Run([.. start, "--days", "4", "--checkpoint", directory]);
+            var uninterrupted = File.ReadAllBytes(Path.Combine(directory, "day-000005.json"));
+            Check(uninterrupted.SequenceEqual(File.ReadAllBytes(Path.Combine(next, "day-000005.json"))),
+                "Resuming the latest published slot must ignore temporary files");
+            File.WriteAllText(Path.Combine(run, "latest.json"), "{\"Day\":99,\"Slot\":1}");
+            try
+            {
+                CampaignRunner.Run(["--resume", run, "--days", "1"]);
+                throw new InvalidOperationException("A mismatched day cannot be silently accepted");
+            }
+            catch (InvalidDataException error) when (error.Message.Contains("indexed day")) { }
+            Console.WriteLine("Rolling campaigns kept audits and recovered byte-identically from interrupted staging.");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static void SaveLibrary(Balance rules, Simulation world)
     {
         string directory = Path.Combine(Path.GetTempPath(), $"sovereign-slots-{Guid.NewGuid():N}");

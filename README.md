@@ -225,6 +225,8 @@ Launch `SOVEREIGN.exe` from the output directory. Keep the executable, PCK and .
 
 ## Verification
 
+For a long headless campaign, add **--checkpoint .tools/endurance --checkpoint-every 120 --checkpoint-slots 3**. The runner prints its new directory and records it as `rollingDirectory` in the output report. Pass that directory to **--resume** to load the newest verified save. An individual `slot-1.json` or another saved campaign is also accepted. Keep at least two slots. Dated audit reports remain available after their full saves rotate. Omitting the slot option preserves the original dated saves.
+
 Use **--frame-benchmark --benchmark-exclusive** for a desktop-sized test on Windows. This affects the benchmark session only. Check `viewportWidth`, `viewportHeight` and `renderScale` in the JSON report. The logical dimensions are UI coordinates.
 
 **--audit-checkpoints** records matching cargo and position samples. The new `sameLoadNearby` entries include the previous and current receiving site, distance moved between observations and the last rest day. They flag deliveries to inspect. Workers can complete multiple deliveries between two samples.

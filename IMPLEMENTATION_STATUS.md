@@ -1,5 +1,32 @@
 # SOVEREIGN implementation status
 
+## 0.11.57 · Rotating endurance checkpoints
+
+## Current scope and next checks
+
+| Area | Verified through this release | Still open |
+| --- | --- | --- |
+| Administration Q1–Q6 | Functional pass. Direct housing, staffing, company management, supply, alerts and input checks. | Sustained siege supply, very large alert lists, additional keyboard layouts. |
+| Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves, display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, abrupt process interruption and sustained large-population trials. |
+| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade and political transitions. | Unscripted island expeditions, coalition behaviour, long-term integration, capital recovery and sustained economic tuning. |
+| Master milestones M1–M9 | See the detailed entries below. Most recently tested guard traffic, escorts, patrols, focused orders, historical playback and campaign restart. | Siege equipment, field logistics, deeper domestic markets, political and biographical history, rescue at sea, exile, the full end-to-end campaign demonstration and the remaining 798 years of endurance. |
+
+### Continue the long campaign
+
+Seed 2412 Huge, initially five citizens in each of 20 AI nations, now **day 4,849 or 202 elapsed years**. This is 20.2% of the endurance horizon. Overall project effort is unscored. The campaign spans versions. The last 42 days had 375 births, 368 old-age deaths and full meals every day. The minimum food reserve was 14.01 days. All nations remained populated. Final totals are 6,468 people, 127,992 events, 485 atlas frames, 91,989,925 save bytes and zero pending route requests.
+
+From this checkout the following command uses the latest verified slot and writes the next leg to a fresh directory. It requires the .NET 8 SDK. The generated saves are local and excluded from Git.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/rolling/final/run-889dedb81e914c04a78ee3623519ef53 --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --output .tools/endurance-next.json
+```
+
+To test a shorter continuation, replace `--until-day 24001` with `--days 6 --compare`. Inspect worker 19,380 of nation 13 on the next leg. The worker rested on day 4,826 but matched the later nearby-load check. Look at the current queue, farm and warehouse access, and the next two rest dates. The separate day 4,801 file remains a fallback. On a clean checkout generate a fresh run with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy` in place of `--resume` and its directory. This cannot reproduce all decisions from the earlier executable versions.
+
+### Rotation checks
+
+Seed 42, two slots with six audit reports, day 16 matched uninterrupted execution byte for byte after simulated interrupted writes. The foundations suite adds a stale-index case. The 200-year save passed daily reload comparisons over six more days, wrote three checkpoints into two slots and resumed through day 4,849. See `.tools/rolling/{huge,final}.json`. The latest full Windows build was tested before this runner-only update in `.tools/guard-lane`.
+
 ## 0.11.56 · Barracks access
 
 Administration, M1.1 and M3.3. The same 20 days from seed 2412 day 4,418 showed five nearby loads without rest before and one after. Carrier 16,031 unloaded by day 4,448. On the subsequent ten-day checks the counts were 1, 2, 0 and 0 through day 4,478. See `.tools/native-test/inspection`, `.tools/guard-lane/inspection` and `.tools/guard-lane/follow`. This is a separate replay from the 200-year run below. Walking to the post, manual orders, company protection, the player branch, recent delays and a saved review passed the focused tests. All Release suites, both daily comparisons, Debug, Windows and both command panel checks passed.
@@ -13,7 +40,7 @@ The Huge all-AI seed 2412 run reached **day 4,801, or 200 of 1,000 elapsed years
 The latest save and its audit are local to this checkout. The remaining 19,200 days represent 2,150,400 ticks. Keep the checkpoint files on a volume with room for archive growth. The path below is local, and the output folder can be changed. For short checks use `--days 2 --compare` in place of `--until-day 24001`.
 
 ```powershell
-dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/timber/long/day-004801.json --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 240 --audit-checkpoints --output .tools/endurance-next.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/timber/long/day-004801.json --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 240 --checkpoint-slots 3 --output .tools/endurance-next.json
 ```
 
 ## 0.11.54 · Receiving lanes for raw materials
@@ -371,7 +398,7 @@ In the schema 19 endurance report, seven surviving nations means seven entries h
 | C | `Core/SimulationProfile.cs` measures stage timing and routes. Traffic and footprint indexes preserved terminal checkpoints. Regional invalidation and shared corridors matched five saves. Stale requests are age ordered with twelve admissions per tick. | Profile mature active war, freight and idle workloads separately. Bound the 3,186 peak queued replans seen during the synthetic 5,000-person run, and repeat timings on the current build. |
 | D | Playable partial. `Core/RegionalMovements.cs` conserves ownership and resources through peaceful independence at 21 nations. A contested movement with local military support can declare civil war, and `Core/Reintegration.cs` returns a successor state through bilateral ratification. Population maps, historical standings and household journeys retain the original identities. | Maritime and rail splits, repeated independence, ballots and military coups passed fixtures. Meeting houses now support lessons, shared meals and rotating speakers. Check natural reunification, long-term integration and regional loyalty under shortages. |
 | E | Playable partial. Fiscal and weather mechanics, intelligence reports, four monuments, and funded sessions are implemented. Land and sea freight move real stock across borders, and funded relief votes can send grain to an affected settlement. Focused fixtures cover payment on arrival, a third-party blockade, a contested vote, and aid reaching a drought-affected town. | Paid and recalled train shipments, disaster preparation and counterintelligence now have focused cases. The fiscal ledger records both sides at settlement. Repairs, restoration and successor claims have focused coverage. Check organisation succession and more natural trade routes. |
-| F | The playable Frontier and Crossing campaigns include economic, relief, war and independence branches. The six Crossing branches reached day 101. Linked Chronicle reports preserve observer privacy. The staged Windows views cover density, standings, economics, intelligence, negotiations, weather, community and succession. | Finish further window and scale checks, natural conflict and long-run acceptance. Windows clamped 1080 to 1061. |
+| F | The playable Frontier and Crossing campaigns include economic, relief, war and independence branches. The six Crossing branches reached day 101. Linked Chronicle reports preserve observer privacy. The staged Windows views cover density, standings, economics, intelligence, negotiations, weather, community and succession. | Verify more scale and conflict cases. Exclusive fullscreen reporting verified native 1080p in 0.11.55. |
 
 ### Food recovery and settlement peace
 
@@ -530,7 +557,7 @@ The completed Huge run is `.tools/living-world-release-f69df5c853f84006a2469b559
 | M8.2 Rail | M1.1, M4.1, M8.1 | Staffed stations, funded track, block reservation, trade, freight, passenger and military service, fuel, damage and repairs. The 0.11.43–44 cases cover a funded AI steel service, a damaged direct link, a third-station diversion, restored track and surplus return. | Exercise natural investment, longer routes, repeated closures and first and last legs. |
 | M9.1 Victory | M2–M8 | Playable. Measured scenarios cover all five competitive victory modes, disqualifying openings, an empty-world loss, occupied capitals, shared federation victory and continuation after load. Sandbox remains available. | Extend negotiated surrender and exiled-government behaviour, and validate balance in natural long-running games. |
 | M9.2 Spectator and replay | M1.4, M1.5, M6.4, M9.1 | Partial. All-AI setup, selectable perspective, citizen follow, 5×/10×/uncapped, ten-day maps, date jumps, persistent campaign bookmarks, event focus and pause. Graphical checks exercised the historical panels and CSV and JSON exports. | Two-nation comparisons, filtered exports and 376-frame seek verified in 0.11.49. Extend delayed intelligence comparisons and measure UI latency at the full horizon. |
-| M9.3 Endurance and export | M1.5, M9.2 | The Windows x64 release exported and passed graphical smoke, including playback through the Windows audio mixer. Godot reported an ObjectDB warning at process exit. A Huge all-AI diplomacy branch reached day 4,801 (200 elapsed years). The last six audited saves reloaded with full meal service and no pending replans. | Continue endurance to the target and measure archive growth, long-run memory and late-game simulation speed. |
+| M9.3 Endurance and export | M1.5, M9.2 | The Windows x64 release exported and passed graphical smoke, including playback through the Windows audio mixer. Godot reported an ObjectDB warning at process exit. A Huge all-AI diplomacy branch reached day 4,849 (202 elapsed years). The last six audited saves reloaded with full meal service and no pending replans. | Continue endurance to the target and measure archive growth, long-run memory and late-game simulation speed. |
 
 ## Earlier checkpoints and reproduction
 

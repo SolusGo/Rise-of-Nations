@@ -11,7 +11,7 @@ internal sealed class CampaignAudit
     private int _previousDay;
     private int _previousEvents;
 
-    public void Checkpoint(Simulation game, string path, string snapshot)
+    public void Checkpoint(Simulation game, string path, string snapshot, string? reportPath = null)
     {
         string disk = File.ReadAllText(path);
         if (disk != snapshot || Simulation.Load(game.Rules, disk).Save() != snapshot)
@@ -91,7 +91,7 @@ internal sealed class CampaignAudit
             waitingTrains = s.Trains.Values.Where(t => !t.Moving && t.Load > 0).Select(t => new { t.Id, t.Load, t.Status }),
             nations
         };
-        string report = Path.ChangeExtension(path, ".audit.json");
+        string report = reportPath ?? Path.ChangeExtension(path, ".audit.json");
         File.WriteAllText(report + ".tmp", JsonSerializer.Serialize(summary, Balance.Json));
         File.Move(report + ".tmp", report, overwrite: true);
         _previous = loads;
