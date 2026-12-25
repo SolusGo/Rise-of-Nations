@@ -1,5 +1,16 @@
 # Administration update measurements
 
+## 0.11.69 · Year 360
+
+Same original Huge seed 2412 campaign and settings as year 300 below. Five consecutive runs covering day 6,025 to day 8,641 recorded 11,962 births and 11,995 old-age deaths, ending at 6,477 residents. All 29 audit intervals had full daily meal coverage across all 2,616 new days. No worker carried an unchanged load for an entire audit interval. Shorter delays are possible. The lowest sampled food reserve in the last ten years was 1.83 days.
+
+| Simulation build | Years | Ticks | Seconds | Median / p95 tick (ms) | Failed route requests | Checkpoint working set (MiB) | Ending save bytes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.11.65 | 325–350 | 67,200 | 568.51 | 3.991 / 14.861 | 6,398 | 2,110–3,367 | 159,251,116 |
+| 0.11.67 | 350–360 | 26,880 | 210.09 | 3.815 / 14.170 | 3,433 | 2,165–2,715 | 163,941,494 |
+
+Both runs shared hardware with builds and other tests. Intervals and simulated circumstances differ. Use the matched profiles below to assess the optimisation. At year 360 the archive held 247,434 events, 31,512 biographies and 865 atlas frames. Save size increased by 55,193,235 bytes since year 251. Continue tracking archive growth, peak memory and route retries. The year 360 snapshot and its two immediate fallbacks are on the local machine only.
+
 ## 0.11.67 · Choosing between overlapping towns
 
 Matched Release profiles used the year 325 save, seed 2412 and all 1,120 ticks over ten days. Each build ran three times. The first run of each wrote the final checkpoint. The next two only profiled. The identical day 7,811 saves were compared byte for byte. Measurements include first-use costs and other development activity. They describe headless simulation, not frame rate.

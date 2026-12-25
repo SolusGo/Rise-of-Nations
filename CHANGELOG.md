@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.69 · Year 360 checkpoint
+
+- Resumed the original 251-year world and verified 109 additional years. All 20 nations remained sovereign at day 8,641, with 6,477 residents. All 2,616 new daily meal checks passed.
+- Reopened year 360 with the surrender update. Daily reloads matched uninterrupted play for six more days. The [continuation instructions](IMPLEMENTATION_STATUS.md) and [performance record](PERFORMANCE.md) include the remaining checks and limitations.
+
 ## 0.11.68 · Surrender and relief
 
 - While fighting a diplomatic war, open **Towns → Details → Demand surrender** at a contested enemy town. The embassy shows who keeps the town, who transfers local assets and when the demand expires.
