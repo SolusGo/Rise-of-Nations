@@ -11,6 +11,13 @@ internal sealed class CampaignAudit
     private int _previousDay;
     private int _previousEvents;
     private int _daysObserved;
+    private const int Gold = (int)Resource.Gold;
+    private double _openingTreasury, _reportedGoldFlow;
+
+    // Operations since the last close already affect stock, but belong to
+    // tomorrow's flow statement. Compare like-for-like daily boundaries.
+    private static double ClosedTreasury(Simulation game) => game.State.Nations.Sum(n =>
+        n.Treasury - n.ProducedToday[Gold] + n.UsedToday[Gold]);
     private (float Fraction, int Nation, int Day)? _lowestMeal;
 
     // A commuter can pick up an identical load and arrive at exactly the
@@ -28,6 +35,7 @@ internal sealed class CampaignAudit
         }
         if (!dayChanged) return;
         _daysObserved++;
+        _reportedGoldFlow += game.State.Nations.Sum(n => (double)n.Production[Gold] - n.Consumption[Gold]);
         foreach (var nation in game.State.Nations)
             if (nation.Viability is { Population: > 0 } && nation.AbsorbedBy is null &&
                 (!_lowestMeal.HasValue || nation.MealCoverage < _lowestMeal.Value.Fraction))
@@ -100,7 +108,7 @@ internal sealed class CampaignAudit
                 n.Id, n.Name, population = count, children = residents.Count(c => !c.Adult),
                 retired = residents.Count(c => c.Age >= game.Rules.RetirementAge),
                 workers = residents.Count(c => game.CanOrder(c, n.Id)),
-                foodDays = game.FoodDays(n.Id, count), n.MealCoverage, gold = n.Amount(Resource.Gold),
+                foodDays = game.FoodDays(n.Id, count), n.MealCoverage, gold = n.Treasury,
                 n.Money.UnitsPerGold, n.Money.BasketIndex, n.Money.PriceChange,
                 leadershipTerm = n.Leader?.Sequence, settlements = s.Settlements.Values.Count(t => t.Nation == n.Id)
             };
@@ -114,6 +122,8 @@ internal sealed class CampaignAudit
             workingSet = Environment.WorkingSet, managedBytes = GC.GetTotalMemory(false),
             frames = s.Atlas.Count, history = s.History.Count, biographies = s.CitizenArchive.Count,
             sinceDay = _previousDay, changes, game.PendingReplans, game.OldestReplanTicks, game.FailedRoutes,
+            reportedGoldFlow = _reportedGoldFlow, actualGoldFlow = ClosedTreasury(game) - _openingTreasury,
+            goldDifference = ClosedTreasury(game) - _openingTreasury - _reportedGoldFlow,
             daysObserved = _daysObserved, lowestMealCoverage = _lowestMeal?.Fraction,
             lowestMealNation = _lowestMeal?.Nation, lowestMealDay = _lowestMeal?.Day,
             continuousLoads = _previous.Count, carrying = loads.Count,
@@ -125,6 +135,8 @@ internal sealed class CampaignAudit
         File.WriteAllText(report + ".tmp", JsonSerializer.Serialize(summary, Balance.Json));
         File.Move(report + ".tmp", report, overwrite: true);
         _previous = loads;
+        _openingTreasury = ClosedTreasury(game);
+        _reportedGoldFlow = 0;
         _daysObserved = 0;
         _lowestMeal = null;
         _previousDay = game.Day;
@@ -134,6 +146,7 @@ internal sealed class CampaignAudit
 
     public CampaignAudit(Simulation game)
     {
+        _openingTreasury = ClosedTreasury(game);
         foreach (var person in game.State.Citizens.Values)
             if (person.Cargo > .001f) _previous.Add(person.Id, Sample(person));
         _previousDay = game.Day;

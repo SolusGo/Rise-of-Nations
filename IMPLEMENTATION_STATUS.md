@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.88 · Small transactions in large treasuries
+
+Living World E1. Large wage, tax and refund sequences, a mid-payroll reload, overdraw, fractional independence and all Release suites passed. Both soaks, daily replays, Godot Debug, Windows smoke and the exile and supply renders passed. See the [year-700 accounting comparison](PERFORMANCE.md). The original marathon uses 0.11.87 throughout this leg and does not include the treasury correction. A wider local-store test exposed a separate crop failure on seed 4. Inspect `.tools/copper/checks` around days 65–89, then rerun seeds 1–16, 19, 42, 58 and 2412.
+
 ## 0.11.87 · Lower memory use in long campaign tests
 
 P6 and M9.3. All three day-16,803 through 16,807 JSON snapshots matched 0.11.86 in full. Truncation, trailing bytes, an altered byte at 32 KiB, indexed recovery, all Release suites, both soaks, short daily comparisons, Debug and Windows smoke and exported exile, boarding and supply controls passed. The [matched trial](PERFORMANCE.md) measured lower memory use and longer verification. A new continuation from year 700 is running with the streaming 0.11.87 runner. The local directory is `.tools/years1000/checks/run-2ab64b28ba47487f97217fe714d81db5`. Check `.tools/years1000/years.log` and latest.json for progress before restarting. Never start two writers on one slot directory.

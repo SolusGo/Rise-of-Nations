@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Hover over Treasury to see the balance to two decimal places. Payments smaller than the counter's visible precision carry over to later transactions. Loading an old campaign preserves its recorded balance.
+
 The headless campaign runner can continue a rolling archive with `--resume <directory>`. Use `--checkpoint <new-folder> --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints` for long tests. Keep the last published directory intact. The runner streams verification and checks every byte before updating latest.json.
 
 In Victory conditions, choose **Evacuate leader** after an ally recognises your government in exile. The leader needs a land route, must be available for civilian work and must be free of manual orders, cargo and other missions. The journey uses normal movement. Use End journey to resume ordinary duties. If the leader stays on the mission, restoring your seat sends them home.

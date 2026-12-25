@@ -310,7 +310,13 @@ public sealed partial class Simulation
         foreach (var resource in Enum.GetValues<Resource>())
         {
             int index = (int)resource;
-            if (resource == Resource.Gold || !HasLocalInventories)
+            if (resource == Resource.Gold)
+            {
+                double transfer = parent.Treasury * share;
+                country.SetTreasury(country.Treasury + transfer);
+                parent.SetTreasury(parent.Treasury - transfer);
+            }
+            else if (!HasLocalInventories)
             {
                 float transfer = parent.Stock[index] * share;
                 country.Stock[index] += transfer;

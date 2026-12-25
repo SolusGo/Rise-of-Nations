@@ -1838,8 +1838,39 @@ internal static class FoundationChecks
         Check(new WorldSettings(MapSize.Small, 20).Problem is not null, "Invalid combinations show a reason");
         Console.WriteLine("Configurable worlds: 1, 2, 3, 8, 12 and 20 nations open and preserve their maps on reload.");
     }
+    private static void TreasuryPrecision(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42);
+        var nation = sim.State.Nations[0];
+        const int gold = (int)Resource.Gold;
+        nation.Stock[gold] = 4_719_027;
+        double expected = nation.Treasury;
+        var original = sim.Save();
+        Check(!original.Contains("TreasuryRemainder"), "Legacy balances need no migration field");
+        for (int i = 0; i < 1001; i++)
+        {
+            nation.Spend(Resource.Gold, .9f);
+            nation.Store(Resource.Gold, .108f, float.PositiveInfinity);
+            nation.Refund(Resource.Gold, .025f, float.PositiveInfinity);
+            expected += (double).108f + .025f - .9f;
+            if (i == 514)
+            {
+                var save = sim.Save();
+                sim = Simulation.Load(rules, save);
+                nation = sim.State.Nations[0];
+                Check(sim.Save() == save && Math.Abs(nation.Treasury - expected) < .00001,
+                    "Sub-unit treasury credits must survive a mid-payroll reload");
+            }
+        }
+        Check(Math.Abs(nation.Treasury - expected) < .00001, "A large treasury cannot lose small wage payments and refunds");
+        nation.Spend(Resource.Gold, 10_000_000);
+        Check(nation.Amount(Resource.Gold) == 0 && nation.Treasury == 0, "Large withdrawals cannot overdraw the treasury");
+        Console.WriteLine("Large treasury debits, credits, refunds and reload passed.");
+    }
+
     private static void CargoContinuity(Balance rules)
     {
+        TreasuryPrecision(rules);
         var game = Simulation.New(rules, 42);
         var people = game.State.Citizens.Values.Take(3).ToArray();
         foreach (var citizen in people)

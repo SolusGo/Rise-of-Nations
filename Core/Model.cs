@@ -204,6 +204,21 @@ public sealed class Nation
     public ViabilityReport? Viability { get; set; }
     public ViabilityReport? FinalViableCensus { get; set; }
     public float[] Stock { get; set; } = new float[ResourceCount];
+
+    // Keep the existing resource array and save layout. Above two million gold
+    // even a single payroll tax payment can round away in that float array.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double TreasuryRemainder { get; set; }
+    [JsonIgnore] public double Treasury => Stock[(int)Resource.Gold] + TreasuryRemainder;
+
+    internal void SetTreasury(double balance)
+    {
+        int i = (int)Resource.Gold;
+        balance = Math.Max(0, balance);
+        Stock[i] = (float)balance;
+        TreasuryRemainder = balance - Stock[i];
+    }
+
     public float[] LegacyReserve { get; set; } = new float[ResourceCount];
     public float[] ProducedToday { get; set; } = new float[ResourceCount];
     public float[] UsedToday { get; set; } = new float[ResourceCount];
@@ -216,7 +231,8 @@ public sealed class Nation
     {
         int i = (int)resource;
         float paid = Math.Clamp(amount, 0, Stock[i]);
-        Stock[i] -= paid;
+        if (resource == Resource.Gold) SetTreasury(amount >= Treasury ? 0 : Treasury - paid);
+        else Stock[i] -= paid;
         UsedToday[i] += paid;
     }
 
@@ -224,18 +240,13 @@ public sealed class Nation
     {
         int i = (int)resource;
         float deposited = Math.Clamp(amount, 0, Math.Max(0, capacity - Stock[i]));
-        Stock[i] += deposited;
+        if (resource == Resource.Gold) SetTreasury(Treasury + deposited);
+        else Stock[i] += deposited;
         ProducedToday[i] += deposited;
         return deposited;
     }
 
-    public void Refund(Resource resource, float amount, float capacity)
-    {
-        int i = (int)resource;
-        float received = Math.Clamp(amount, 0, Math.Max(0, capacity - Stock[i]));
-        Stock[i] += received;
-        ProducedToday[i] += received;
-    }
+    public void Refund(Resource resource, float amount, float capacity) => Store(resource, amount, capacity);
 }
 
 public sealed class Building

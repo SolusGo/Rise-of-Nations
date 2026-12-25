@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Gold keeps the existing float stock entry for resource APIs and a signed double TreasuryRemainder to recover the difference after each transaction. The optional field defaults to zero. Splitting regional assets divides the combined amount. CampaignAudit compares completed-day reports to balances adjusted for the current open day.
+
 CheckpointFile streams GameState through a counting output stream or a verifier backed by a 32 KiB buffer. The first comparison covers the staged bytes against the live state. The second reopens that staged file, passes it through the ordinary simulation migration and restoration code, then compares the resulting state with the original file. The ordinary string loader and campaign save envelope remain compatible.
 
 Recognition still changes no citizen coordinates. An optional CourtJourney records a civilian leader's destination and progress while the normal hold order and route handle movement. The host must retain a pact and a safe governing seat. A new worker command clears the trip. Domestic restoration replaces the outbound order with a physical return to the new seat. The commander and household systems keep the same citizen ID.

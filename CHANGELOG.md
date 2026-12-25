@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.88 · Small transactions in large treasuries
+
+- Wage deductions, tax receipts, refunds and other small payments now accumulate accurately when a nation's balance reaches millions. Hover over the treasury for the balance to two decimal places.
+- Independence and reunification share the fractional balance along with the rest of the treasury.
+- A 12-day comparison from year 700 reduced the gap between treasury changes and daily reports from 2,209.80 gold to under 0.04 gold. [Accounting results](PERFORMANCE.md) include the method.
+
 ## 0.11.87 · Lower memory use in long campaign tests
 
 - Long-campaign checks now stream large checkpoints to disk and compare the complete saved and restored data before publishing each rotating slot.

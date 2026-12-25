@@ -1,5 +1,11 @@
 # Administration update measurements
 
+## 0.11.88 · Accounting for large balances
+
+In the original year-700 world, 10 of the 20 treasuries had balances large enough to round a single deposit of 0.1 gold to zero. A 12-day continuation from day 16,801 to 16,813 recorded aggregate net receipts of 79,086.2047 gold. The change in actual balances was 76,876.4054 before and 79,086.1696 after retaining fractional payments. Both trials ended with 6,465 residents. The absolute discrepancy fell from 2,209.7993 to 0.0351 gold. The daily summary counters still use floats. The residual is observable in the audit.
+
+Compare closed days by subtracting the current day's unclosed net flow from each treasury at both endpoints. The audit reports the sum of the daily production and consumption differences, the actual treasury change and the difference between them. Reproduce on 0.11.88 with the year-700 directory, `--days 12 --checkpoint <new-folder> --checkpoint-every 12 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints`. The local result is in `.tools/cash/checks`. This correction does not address the source of long-term surpluses or reconstruct past transactions.
+
 ## 0.11.87 · Streaming large checkpoints
 
 Starting from the same day-16,801 archive in separate Release processes, both runners advanced six days and published three compressed checkpoints two days apart. All three pairs of decompressed JSON streams compared byte for byte, with lengths 334,978,818, 335,028,298 and 335,086,985. Both runs ended on day 16,807 with 6,469 residents. Run with `--days 6 --checkpoint <fresh-directory> --checkpoint-every 2 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints` after the year-700 resume argument. Reports are local under `.tools/archivecontrol` and `.tools/archivecandidate`.

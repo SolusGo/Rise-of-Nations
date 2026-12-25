@@ -1289,6 +1289,13 @@ internal static class LivingWorldChecks
             concession.State.Settlements[id].Movement?.Stage == MovementStage.Conceded &&
             !concession.SetLocalPriority(0, id, LocalPriority.Defence), "The same dispute can end through a real local concession");
 
+        var rich = Simulation.Load(rules, baseline);
+        rich.State.Nations[0].SetTreasury(4_719_027.108);
+        Check(rich.RecogniseIndependence(0, id) is null, "Treasury split requires a legal referendum");
+        var richReload = Simulation.Load(rules, rich.Save());
+        Check(Math.Abs(richReload.State.Nations[0].Treasury + richReload.State.Nations[20].Treasury - 4_719_027.108) < .000001,
+            "An independence settlement must preserve the fractional treasury across both nations and a save");
+
         var separation = Simulation.Load(rules, baseline);
         float gold = separation.State.Nations[0].Amount(Resource.Gold);
         int people = separation.State.Citizens.Count;
