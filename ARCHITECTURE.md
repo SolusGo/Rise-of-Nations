@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+A PowerStation uses a production recipe with no material product. Grid capacity is measured in seconds of service. DispatchPower reserves the nearest eligible domestic customers before factories progress, breaking ties by site ID. PowerSeconds and PoweredBy default to zero for older saves. A plant draws unreserved fuel through the ordinary recipe ledger and shares repair, freight, filtering and air controls. Living citizens discard obsolete provisional causes on load and on recovery.
+
 Factory controls preserve batch work. OperatorPause and FilterInstalled are optional fields on FactoryOperation. A transfer clears the outgoing operator's orders and the temporary safety closure. Filters stay in place. Local purchases use the same reservation-aware preflight and spending rules as research. Emissions are reduced at production, before daily policy and decay. The AI uses a lower domestic threshold when a home includes someone aged 76 or over or below 30 health. ResidentialAir reports only occupied domestic homes.
 
 RelatedHistory checks the reader’s access to the selected report and each linked entry. It returns at most four earlier and four later reports within 45 days, matching the diplomatic pair, settlement or domestic issue. Meal service uses a 99% threshold. A price movement of 5% needs comparable sales for at least two goods. FoodSupply and MarketPrices are appended history kinds.

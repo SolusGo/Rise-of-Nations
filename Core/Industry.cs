@@ -2,7 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace Sovereign.Core;
 
-public sealed record ProductionRecipe(Dictionary<Resource, float> Inputs, Resource Product, float Output, float Work, float Emissions);
+// A station supplies seconds of service, never a storable or tradable commodity.
+public sealed record ProductionRecipe(Dictionary<Resource, float> Inputs, Resource? Product, float Output, float Work, float Emissions);
 
 public sealed class FactoryOperation
 {
@@ -15,6 +16,8 @@ public sealed class FactoryOperation
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AirPause { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool FilterInstalled { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool OperatorPause { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int PowerSeconds { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int PoweredBy { get; set; }
 }
 
 public sealed partial class Simulation
@@ -90,6 +93,17 @@ public sealed partial class Simulation
             return "Production paused until air near occupied homes improves";
         if (factory.Health < Rules.Buildings[factory.Kind].Health * .35f) return "Repair the facility before restarting";
         if (!OnDuty(factory)) return "Waiting for workers to report for duty";
+        if (factory.Kind == BuildingKind.PowerStation)
+        {
+            if (findSource)
+            {
+                var demand = GridCustomers(factory, null).ToArray();
+                if (demand.Length == 0) return "Standby · no working factory within 32 m";
+                if (demand.All(b => PowerSource(b) is > 0 and var source && source != factory.Id))
+                    return "Standby · nearby factories already have power";
+            }
+            if (factory.Factory is { PowerSeconds: > 0 }) return "";
+        }
         foreach (var (material, amount) in recipe.Inputs)
         {
             if (FactoryStock(factory, material) >= amount) continue;
@@ -106,38 +120,90 @@ public sealed partial class Simulation
             }
             return $"{message} · no depot currently holds it";
         }
-        if (FactoryFreeSpace(factory, recipe.Product) < recipe.Output) return "Output storage full";
+        if (recipe.Product is { } product && FactoryFreeSpace(factory, product) < recipe.Output) return "Output storage full";
         return "";
+    }
+
+    public const float GridRadius = 32;
+    public const int GridCapacity = 4;
+
+    private IEnumerable<Building> GridCustomers(Building station, Dictionary<int, int>? allocated) =>
+        _sites.Around(station.Position, GridRadius).Where(b => b.Nation == station.Nation && b.Complete &&
+            b.Health > 0 && State.Buildings.ContainsKey(b.Id) &&
+            Rules.Buildings[b.Kind].Recipe?.Product is not null && b.Position.DistanceTo(station.Position) <= GridRadius &&
+            allocated?.ContainsKey(b.Id) != true && FactoryStatus(b).Length == 0);
+
+    public int PowerSource(Building site)
+    {
+        if (site.Factory is not { PoweredBy: > 0, Working: true } op ||
+            !State.Buildings.TryGetValue(op.PoweredBy, out var station) || station.Nation != site.Nation ||
+            station.Health <= 0 || station.Factory is not { Working: true }) return 0;
+        return station.Id;
+    }
+
+    private Dictionary<int, int>? DispatchPower()
+    {
+        Dictionary<int, int>? powered = null;
+        foreach (var site in State.Buildings.Values)
+        {
+            if (site.Kind != BuildingKind.PowerStation || !site.Complete || site.Health <= 0) continue;
+            var op = site.Factory ??= new FactoryOperation();
+            op.Working = false;
+            if (FactoryStatus(site).Length != 0) continue;
+            var customers = GridCustomers(site, powered).OrderBy(b => site.Position.DistanceTo(b.Position))
+                .ThenBy(b => b.Id).Take(GridCapacity).ToArray();
+            if (customers.Length == 0) continue;
+            op.Working = true;
+            op.LastWorkedDay = Day;
+            if (op.PowerSeconds == 0)
+            {
+                var recipe = Rules.Buildings[site.Kind].Recipe!;
+                if (!ProcessBatch(site, op, recipe, 1)) continue;
+                op.PowerSeconds = (int)recipe.Output;
+            }
+            op.PowerSeconds--;
+            powered ??= [];
+            foreach (var customer in customers) powered.Add(customer.Id, site.Id);
+        }
+        return powered;
+    }
+
+    private bool ProcessBatch(Building site, FactoryOperation op, ProductionRecipe recipe, float speed)
+    {
+        op.Work += ResearchFactor(site.Nation, NationEffect.Materials) * LocalFactor(site, NationEffect.Materials) * speed;
+        if (op.Work < recipe.Work) return false;
+        op.Work -= recipe.Work;
+        op.Batches++;
+        op.EmissionsToday += recipe.Emissions * (op.FilterInstalled ? .35f : 1);
+        foreach (var (material, amount) in recipe.Inputs)
+        {
+            if (HasLocalInventories && material != Resource.Gold) site.Inventory![(int)material] -= amount;
+            State.Nations[site.Nation].Spend(material, amount);
+        }
+        return true;
     }
 
     private void AdvanceFactories()
     {
+        var grid = DispatchPower();
         foreach (var site in State.Buildings.Values)
         {
-            if (Rules.Buildings[site.Kind].Recipe is not { } recipe || !site.Complete || site.Health <= 0) continue;
+            if (Rules.Buildings[site.Kind].Recipe is not { Product: { } product } recipe || !site.Complete || site.Health <= 0) continue;
             var operation = site.Factory ??= new FactoryOperation();
             operation.Working = FactoryStatus(site).Length == 0;
+            operation.PoweredBy = operation.Working ? grid?.GetValueOrDefault(site.Id) ?? 0 : 0;
             if (!operation.Working) continue;
             operation.LastWorkedDay = Day;
-            operation.Work += ResearchFactor(site.Nation, NationEffect.Materials) * LocalFactor(site, NationEffect.Materials);
-            if (operation.Work < recipe.Work) continue;
-            operation.Work -= recipe.Work;
-            operation.Batches++;
-            operation.EmissionsToday += recipe.Emissions * (operation.FilterInstalled ? .35f : 1);
+            if (!ProcessBatch(site, operation, recipe, operation.PoweredBy != 0 ? 1.35f : 1)) continue;
             var faction = State.Nations[site.Nation];
-            foreach (var (material, amount) in recipe.Inputs)
-            {
-                if (HasLocalInventories && material != Resource.Gold) site.Inventory![(int)material] -= amount;
-                faction.Spend(material, amount);
-            }
             if (HasLocalInventories)
             {
                 site.Inventory ??= new float[Nation.ResourceCount];
-                site.Inventory[(int)recipe.Product] += recipe.Output;
-                faction.Stock[(int)recipe.Product] += recipe.Output;
-                faction.ProducedToday[(int)recipe.Product] += recipe.Output;
+                site.Inventory[(int)product] += recipe.Output;
+                faction.Stock[(int)product] += recipe.Output;
+                faction.ProducedToday[(int)product] += recipe.Output;
             }
-            else faction.Store(recipe.Product, recipe.Output, Storage(site.Nation, recipe.Product));
+            else faction.Store(product, recipe.Output, Storage(site.Nation, product));
         }
     }
 
@@ -220,7 +286,7 @@ public sealed partial class Simulation
                      b.Factory is not { AirPause: true } && b.Factory is not { OperatorPause: true }))
         {
             var recipe = Rules.Buildings[factory.Kind].Recipe!;
-            if (LocalStock(factory, recipe.Product) >= DepotCapacity(factory, recipe.Product) - recipe.Output) continue;
+            if (recipe.Product is { } product && LocalStock(factory, product) >= DepotCapacity(factory, product) - recipe.Output) continue;
             foreach (var (material, amount) in recipe.Inputs)
             {
                 if (LocalStock(factory, material) >= amount * 2 || people.Any(p => p.Freight is { } f &&

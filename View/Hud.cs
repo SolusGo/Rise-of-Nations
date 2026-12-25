@@ -308,7 +308,8 @@ internal sealed class Hud
         BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Warehouse or BuildingKind.Marketplace => BuildTab.Economy,
         BuildingKind.Barracks or BuildingKind.Watchtower or BuildingKind.Wall or BuildingKind.Gate => BuildTab.Defence,
         BuildingKind.Road or BuildingKind.Dock or BuildingKind.Shipyard or BuildingKind.FreightStation => BuildTab.Transport,
-        BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.TextileMill => BuildTab.Industry,
+        BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.TextileMill or
+            BuildingKind.PowerStation => BuildTab.Industry,
         BuildingKind.TerracedReservoir or BuildingKind.MeridianObservatory or BuildingKind.HarbourBeacon or BuildingKind.HallOfRecords => BuildTab.Monuments,
         _ => BuildTab.Civic
     };
@@ -681,11 +682,14 @@ internal sealed class Hud
                 work += $"\nTextiles {retail.TextilePrice:0.00} gold per unit · {retail.Sold:0.0} sold · {retail.Revenue:0.0} gold received last day";
             if (rule.Recipe is { } recipe)
             {
-                work += $"\n{Ui.Cost(recipe.Inputs)} → {recipe.Output:0.#} {recipe.Product.ToString().ToLowerInvariant()}";
+                string output = recipe.Product is { } good ? good.ToString().ToLowerInvariant() : "seconds of power";
+                work += $"\n{Ui.Cost(recipe.Inputs)} → {recipe.Output:0.#} {output}";
                 if (site.Complete && site.Nation == 0)
                 {
                     string status = sim.FactoryStatus(site, findSource: true);
-                    work += status.Length > 0 ? $"\n{status}" : $"\nWorking · {(site.Factory?.Work ?? 0) / recipe.Work:P0} of batch";
+                    work += status.Length > 0 ? $"\n{status}" : site.Factory is { PowerSeconds: > 0 } turbine ?
+                        $"\nGenerating · {turbine.PowerSeconds}s remaining" : $"\nWorking · {(site.Factory?.Work ?? 0) / recipe.Work:P0} of batch";
+                    if (sim.PowerSource(site) is > 0 and var source) work += $"\nStation #{source} · +35% work";
                     if (site.Factory is { } factory)
                         work += $"\n{factory.Batches} batches · Local pollution {factory.Pollution:0.0}";
                 }

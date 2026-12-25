@@ -193,6 +193,8 @@ public sealed partial class Simulation
             {
                 operation.OperatorPause = false;
                 operation.AirPause = false;
+                operation.PoweredBy = 0;
+                operation.Working = false;
             }
             if (IsMonument(site.Kind))
             {

@@ -112,7 +112,8 @@ public sealed partial class Simulation
                 BuildingKind.MeetingHouse => SettlementSpeciality.Religious,
                 BuildingKind.TownHall or BuildingKind.CivicOffice or BuildingKind.School or BuildingKind.University or BuildingKind.ResearchInstitute
                     => SettlementSpeciality.Administration,
-                BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.TextileMill => SettlementSpeciality.Industry,
+                BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.TextileMill or
+                    BuildingKind.PowerStation => SettlementSpeciality.Industry,
                 _ => SettlementSpeciality.Mixed
             };
             if (type == SettlementSpeciality.Mixed) continue;

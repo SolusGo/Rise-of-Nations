@@ -7,8 +7,8 @@ namespace Sovereign.View;
 // flag materials as live buildings and a level surface for grade comparisons.
 public sealed partial class Game
 {
-    // A working foundry and an identical paused foundry share the same frame.
-    private void StageChimneys()
+    // Compare two foundries, or a station and a nearby factory.
+    private void StageChimneys(bool grid = false)
     {
         SetSpeed(0);
         _hud!.Root.Hide();
@@ -16,12 +16,14 @@ public sealed partial class Game
         Point centre = Sim.State.Nations[0].Capital + new Point(13, -4);
         for (int side = -1; side <= 1; side += 2)
         {
+            var kind = grid && side < 0 ? BuildingKind.PowerStation : BuildingKind.Foundry;
             int id = Sim.State.NextId++;
             Sim.State.Buildings[id] = new Building
             {
-                Id = id, Nation = 0, Kind = BuildingKind.Foundry, Progress = 1,
-                Position = centre + new Point(side * 5, side * -1.5f), Health = _rules.Buildings[BuildingKind.Foundry].Health,
-                Factory = new FactoryOperation { Working = side < 0, AirPause = side > 0 }
+                Id = id, Nation = 0, Kind = kind, Progress = 1,
+                Position = centre + new Point(side * 5, side * -1.5f), Health = _rules.Buildings[kind].Health,
+                Factory = new FactoryOperation { Working = grid || side < 0, AirPause = !grid && side > 0,
+                    FilterInstalled = grid && side > 0 }
             };
         }
         Camera.Focus(centre + new Point(0, -3), true);

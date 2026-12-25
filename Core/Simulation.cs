@@ -215,8 +215,11 @@ public sealed partial class Simulation
         bool migrateHousing = state.Version < 24;
         state.Version = SaveVersion;
         var simulation = new Simulation(rules, state);
-        foreach (var person in state.Citizens.Values.Where(person => person.BirthNation is null))
+        foreach (var person in state.Citizens.Values)
         {
+            // Older campaigns could keep a provisional cause after the resident recovered.
+            if (person.Health > 0) person.DeathCause = null;
+            if (person.BirthNation is not null) continue;
             person.BirthNation = person.Nation;
             person.Culture = simulation.FoundingCulture(person.Nation);
         }

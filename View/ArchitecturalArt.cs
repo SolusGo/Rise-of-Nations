@@ -39,6 +39,7 @@ internal static partial class Art
             BuildingKind.Dock => new Vector3(3.65f, 2.16f, 3.30f),
             BuildingKind.Shipyard => new Vector3(4.95f, 2.65f, 3.85f),
             BuildingKind.Foundry => new Vector3(5.2f, 3.2f, 3.9f),
+            BuildingKind.PowerStation => new Vector3(5.6f, 3.2f, 3.9f),
             BuildingKind.CharcoalKiln or BuildingKind.Toolworks or BuildingKind.TextileMill => new Vector3(4.25f, 2.2f, 3.25f),
             BuildingKind.FreightStation => new Vector3(6.1f, 2.4f, 3.85f),
             BuildingKind.Gate => new Vector3(2.30f, 3.38f, 1.12f),

@@ -5,10 +5,12 @@ internal static class LivingWorldChecks
     internal static void Run(string balance, string nations)
     {
         ServicePay(Balance.Read(balance, nations));
+        RecoveredGuard(Balance.Read(balance, nations));
         GrainPurchases(Balance.Read(balance, nations));
         MillerRetirement(Balance.Read(balance, nations));
         ContextReports(Balance.Read(balance, nations));
         FactoryControls(Balance.Read(balance, nations));
+        PowerService(Balance.Read(balance, nations));
         foreach (bool fog in new[] { false, true })
         foreach (bool diplomacy in new[] { false, true })
         {
@@ -170,6 +172,71 @@ internal static class LivingWorldChecks
             !simulation.State.Citizens.ContainsKey(missed.Id) && simulation.State.History.Any(entry =>
                 entry.Subject == missed.Id && entry.Kind == HistoricalEventKind.Death && entry.Cause == "Starvation"),
             "A full meal stabilises a hungry resident while continuing deprivation can still be fatal");
+    }
+
+    private static void PowerService(Balance rules)
+    {
+        foreach (bool local in new[] { false, true })
+        {
+            var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = local });
+            var owner = game.State.Nations[0];
+            Check(game.QueueTechnology(0, "electricity") != null &&
+                game.PlacementProblem(0, BuildingKind.PowerStation, owner.Capital, false)?.Contains("Electricity") == true,
+                "Power needs research before construction");
+            owner.Research.Completed.UnionWith(["charcoal-ovens", "steam-engines", "precision-tools"]);
+            Check(game.QueueTechnology(0, "electricity") == null, "Steam and precision tools open the electricity route");
+            owner.Research.Queue.Clear();
+            owner.Research.Completed.Add("electricity");
+            var hall = game.State.Buildings.Values.Single(b => b.Nation == 0);
+            void Supply(Building store, Resource kind, float quantity)
+            {
+                owner.Stock[(int)kind] += quantity;
+                if (!local) return;
+                store.Inventory ??= new float[Nation.ResourceCount];
+                store.Inventory[(int)kind] += quantity;
+            }
+            owner.Stock[(int)Resource.Gold] += 200;
+            Supply(hall, Resource.Steel, 50);
+            Supply(hall, Resource.Tools, 30);
+            var kiln = Place(game, 0, BuildingKind.CharcoalKiln);
+            var first = Place(game, 0, BuildingKind.PowerStation);
+            var second = Place(game, 0, BuildingKind.PowerStation);
+            kiln.MaximumWorkers = first.MaximumWorkers = second.MaximumWorkers = 1;
+            game.State.RoadRevision++;
+            Supply(kiln, Resource.Wood, 60);
+            Supply(first, Resource.Fuel, 6);
+            Supply(second, Resource.Fuel, 6);
+            game.SetFactoryPause(0, kiln.Id, true);
+            Advance(game, rules.TickRate * 20);
+            Check(first.Factory?.Batches == 0 && second.Factory?.Batches == 0 && owner.Amount(Resource.Fuel) == 12,
+                "No fuel is burnt with every customer paused");
+            game.SetFactoryPause(0, kiln.Id, false);
+            for (int i = 0; i < rules.TickRate * 35 && game.PowerSource(kiln) == 0; i++) game.Advance();
+            int supplier = game.PowerSource(kiln);
+            Check(supplier != 0 && first.Factory!.Batches + second.Factory!.Batches == 1 &&
+                (!local || game.LocalStock(first, Resource.Fuel) + game.LocalStock(second, Resource.Fuel) == 9),
+                $"Overlapping stations consume one lot. Local {local}, {game.FactoryStatus(first)}, {game.FactoryStatus(second)}, {game.FactoryStatus(kiln)}");
+            var active = game.State.Buildings[supplier];
+            Check(active.Factory!.PowerSeconds == 13 && active.Factory.EmissionsToday > 0, "Paid generation starts immediately");
+            var restored = Simulation.Load(rules, game.Save());
+            var control = Simulation.Load(rules, game.Save());
+            control.SetFactoryPause(0, first.Id, true);
+            control.SetFactoryPause(0, second.Id, true);
+            Advance(game, rules.TickRate);
+            Advance(control, rules.TickRate);
+            Advance(restored, rules.TickRate);
+            var plain = control.State.Buildings[kiln.Id];
+            float Work(Building site) => site.Factory!.Batches * rules.Buildings[site.Kind].Recipe!.Work + site.Factory.Work;
+            Check(Work(kiln) > Work(plain) && game.PowerSource(kiln) == supplier && control.PowerSource(plain) == 0,
+                "An active electrical connection accelerates an otherwise identical batch");
+            Advance(game, rules.TickRate * 21);
+            Advance(restored, rules.TickRate * 21);
+            Check(game.Save() == restored.Save(), "Reload part way through a power cycle preserves service and fuel");
+            first.Health = second.Health = 1;
+            Advance(game, rules.TickRate);
+            Check(game.PowerSource(kiln) == 0, "Damaged stations drop service");
+        }
+        Console.WriteLine("Power: prerequisites, idle fuel, competing stations, acceleration, physical stores, damage and reload passed.");
     }
 
     private static void FactoryControls(Balance rules)
@@ -1292,6 +1359,28 @@ internal static class LivingWorldChecks
         Check(farmers.Count(c => c.Unit is not null) == 3 && farmers[0].Unit is not null &&
             crisis.Population(0) == 60, "Emergency farm labour preserves the home reserve, explicit orders and population");
         Console.WriteLine("Emergency grain: seller protection, full receiver, conserved payment, food and reserve labour passed.");
+    }
+
+    private static void RecoveredGuard(Balance rules)
+    {
+        var game = Simulation.New(rules, 42);
+        var guard = game.State.Citizens.Values.First(p => p.Nation == 0);
+        guard.Unit = UnitKind.Archer;
+        guard.Health = 2.5f;
+        game.State.Nations[0].Stock[(int)Resource.Gold] = 0;
+        int daily = (int)(rules.SecondsPerDay * rules.TickRate);
+        Advance(game, daily);
+        Check(guard is { Health: > 0, UnpaidServiceDays: 1, DeathCause: null },
+            "A missed payment followed by recovery cannot mark a living soldier dead");
+        guard.DeathCause = "Unpaid military upkeep";
+        guard.Age = 78;
+        guard.Health = 1;
+        game.State.Nations[0].Stock[(int)Resource.Gold] = 60;
+        var saved = Simulation.Load(rules, game.Save());
+        Check(saved.State.Citizens[guard.Id].DeathCause is null, "Loading clears obsolete provisional causes on living citizens");
+        Advance(saved, daily + rules.TickRate);
+        Check(saved.State.History.Any(e => e.Kind == HistoricalEventKind.Death && e.Subject == guard.Id && e.Cause == "Old age"),
+            "The Chronicle records the actual later death");
     }
 
     private static void ServicePay(Balance rules)

@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.39 · Electricity and the factory district
+
+M8.1. Added electricity, industrial placement, service dispatch, staffed production, damage, loss of power and resumption tests. In both inventory modes, overlapping stations used one lot for one customer. A mid-cycle reload matched the uninterrupted run. All Release suites, transfer and ordinary administration soaks and Standard and Huge save comparisons passed. Debug and exported Windows smoke passed. Inspected .tools/power-grid/final.png.
+
+The 0.11.38 endurance replay reached day 2,018 with all 20 nations, 6,447 residents, 58,439 reports, full meals and no starvation or pollution deaths over 240 days. Its p95 of 63.416 ms includes concurrent build contention. An old record for citizen 5178 still had a provisional unpaid upkeep cause despite positive health. Correcting that single field on day 1,978 and replaying 40 days on the original binary changed only History and CitizenArchive. The soldier died of old age on day 2,013. All 1,438 deaths in that period were age-related. Original and corrected checkpoints are in .tools/air-quality/beyond and .tools/power-grid/clean.
+
+The updated 40-day branch started at the same day 1,978 save. All 20 AIs researched Electricity. Nineteen started construction, eighteen completed a plant and ran at least one paid cycle. The army record now reports old age on the same day. All 156 deaths were from age. The population reached 6,446. Resume with --campaign --resume .tools/power-grid/ai/day-002018.json --days 21983 --checkpoint .tools/continued --checkpoint-every 120 --output .tools/continued.json. 24,000 elapsed days remain an unverified target. Finish passenger and military transport, railway failure recovery and the connected political scenario.
+
 ## 0.11.38 · Industrial air and factory controls
 
 M8.1 and Living World economic stability. In .tools/air-quality, replayed .tools/grain-validation/beyond/day-001748.json for 30 days from the same 6,368 residents. The control ran 4265d7f, the comparison includes Chronicle and filter changes. These concurrent runs measure campaign outcomes. They do not establish a performance improvement.

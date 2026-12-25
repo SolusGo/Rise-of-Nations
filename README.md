@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Research **Electricity** at a university, then build a **Power Station** from the Industry tab. Staff it, deliver fuel and keep workshops within 32 metres. It warms up when a customer can work and conserves its remaining service time during shutdowns. The nearest four eligible factories share the bonus. Gaps in coverage leave the workshops at their usual speed.
+
 In **Industry**, check the actual ingredients and available output storage beside each production line. Locate the most exposed occupied home and check the air reading. Exposure above 3 damages health. Pause the source, request Clean Air in Council or fit a permanent filter. In campaigns with physical stores, the tools and steel must be available within 37 metres. Staff stay assigned during a pause.
 
 Use **Chronicle → Context** to read an event alongside earlier and later reports. For example, follow the mine dispute from demand to occupation and peace in the Frontier scenario. The atlas opens near the report date. Food reports record the start and end of a shortage, including how many residents and soldiers went short.

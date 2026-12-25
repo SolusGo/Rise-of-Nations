@@ -9,7 +9,7 @@ public enum BuildingKind
 {
     TownHall, House, Farm, LumberCamp, Quarry, IronMine, Warehouse, Marketplace, Barracks, Watchtower, Road, Farmhouse, Wall, Gate,
     MeetingHouse, CivicOffice, Pasture, Windmill, School, University, Dock, Shipyard, CharcoalKiln, Foundry, Toolworks, TextileMill,
-    ResearchInstitute, FreightStation, TerracedReservoir, MeridianObservatory, HarbourBeacon, HallOfRecords
+    ResearchInstitute, FreightStation, TerracedReservoir, MeridianObservatory, HarbourBeacon, HallOfRecords, PowerStation
 }
 public enum UnitKind { Infantry, Archer, Scout, FlagBearer }
 public enum Order { Move, AttackMove, Hold, Explore, Patrol }
@@ -90,10 +90,13 @@ public sealed class Balance
             throw new InvalidDataException("Military doctrine values must describe a feasible force and commitment.");
         Simulation.VerifyTechnologies(balance.Technologies);
         foreach (var (kind, rule) in balance.Buildings)
-            if (rule.Technology is string key && !balance.Technologies.ContainsKey(key) || rule.Recipe is { } recipe &&
+            if (rule.Technology is string key && !balance.Technologies.ContainsKey(key) ||
+                kind == BuildingKind.PowerStation && rule.Recipe is not { Product: null } || rule.Recipe is { } recipe &&
                 (recipe.Work <= 0 || recipe.Output <= 0 || recipe.Emissions < 0 || recipe.Inputs.Count == 0 ||
                  recipe.Inputs.Any(p => p.Value <= 0 || !Enum.IsDefined(p.Key) || p.Key == recipe.Product) ||
-                 !Enum.IsDefined(recipe.Product) || rule.Jobs <= 0 || rule.Storage <= 0))
+                 (recipe.Product is { } product ? !Enum.IsDefined(product) : kind != BuildingKind.PowerStation ||
+                     recipe.Output != MathF.Truncate(recipe.Output) || !recipe.Inputs.ContainsKey(Resource.Fuel)) ||
+                 rule.Jobs <= 0 || rule.Storage <= 0))
                 throw new InvalidDataException($"Invalid research unlock or recipe for {kind}.");
         foreach (var (kind, hull) in balance.Vessels)
             if (!Enum.IsDefined(kind) || hull.Crew < 1 || hull.Seats < 0 || hull.Cargo < 0 || hull.Health <= 0 ||

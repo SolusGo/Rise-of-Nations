@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.39 · Electricity and the factory district
+
+- Research Electricity after Steam engines and Precision tools. A staffed Power Station uses three fuel per 14 seconds of service to accelerate up to four nearby factories by 35%. Multiple stations share work without stacking bonuses.
+- The industrial panel and site inspector show local connections and capacity. AI nations look for active industry, available fuel and a safe reserve before funding a station.
+- Fixed a surviving soldier's temporary cause of death lingering in an older save and being copied into the Chronicle years later.
+
 ## 0.11.38 · Industrial air and factory controls
 
 - Industry shows input stocks, free output space, crews, batch progress and emissions. Follow the highest home exposure to its map location, pause individual plants and resume their unfinished work.

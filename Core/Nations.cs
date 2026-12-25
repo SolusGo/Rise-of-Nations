@@ -103,6 +103,11 @@ public sealed partial class Simulation
                 foreach (var kind in new[] { BuildingKind.CharcoalKiln, BuildingKind.Foundry, BuildingKind.Toolworks, BuildingKind.TextileMill })
                     if (Count(kind) == 0 && Rules.Buildings[kind].Technology is string key && nation.Research.Completed.Contains(key))
                         priority.Add(kind);
+                if (!foodPressure && people.Length >= 48 && Count(BuildingKind.PowerStation) == 0 &&
+                    nation.Research.Completed.Contains("electricity") && nation.Amount(Resource.Fuel) >= 18 &&
+                    nation.Amount(Resource.Gold) >= 95 && nation.CanAfford(Rules.Buildings[BuildingKind.PowerStation].Cost) &&
+                    buildings.Count(b => b.Factory is { LastWorkedDay: > 0 } op && Day - op.LastWorkedDay <= 5) >= 2)
+                    priority.Add(BuildingKind.PowerStation);
                 if (HasLocalInventories && !foodPressure && Count(BuildingKind.FreightStation) == 0 &&
                     nation.Research.Completed.Contains("rail-engineering") && nation.Amount(Resource.Gold) >= 60 &&
                     nation.CanAfford(Rules.Buildings[BuildingKind.FreightStation].Cost) &&
@@ -134,6 +139,8 @@ public sealed partial class Simulation
                     {
                         BuildingKind.Watchtower => Point.Lerp(nation.Capital, new Point(0, 0), 0.35f + 0.12f * Count(kind)),
                         BuildingKind.Farmhouse when remote is not null => remote.Position,
+                        BuildingKind.PowerStation => buildings.Where(b => b.Factory is { LastWorkedDay: > 0 })
+                            .OrderByDescending(b => b.Factory!.LastWorkedDay).ThenBy(b => b.Id).First().Position,
                         _ => nation.Capital
                     };
                     if (Plan(nation, kind, focus))
@@ -180,6 +187,9 @@ public sealed partial class Simulation
         Point? best = null;
         float score = float.PositiveInfinity;
         float turn = RandomInt(nation.Id * 1823 + (int)Tick, 314) / 50f;
+        var customers = kind != BuildingKind.PowerStation ? [] : State.Buildings.Values.Where(b =>
+            b.Nation == nation.Id && b.Health > 0 && b.Factory is { LastWorkedDay: > 0 } op &&
+            Day - op.LastWorkedDay <= 5 && b.Position.DistanceTo(focus) <= GridRadius + 33).ToArray();
         Building[] airSensitive = rule.Recipe is null && (kind != BuildingKind.House || !nation.Computer) ? [] :
             State.Buildings.Values.Where(site => site.Health > 0 && site.Position.DistanceTo(focus) < 60 &&
                 (rule.Recipe is null ? Rules.Buildings[site.Kind].Recipe is not null : Capacity(site) > 0) &&
@@ -198,6 +208,12 @@ public sealed partial class Simulation
             foreach (var nearby in airSensitive)
                 exposure = Math.Max(exposure, ExposureAtDistance(p.DistanceTo(nearby.Position)));
             rank += 48 * exposure;
+            if (kind == BuildingKind.PowerStation)
+            {
+                int served = customers.Count(b => p.DistanceTo(b.Position) <= GridRadius);
+                if (served < 2) continue;
+                rank -= 12 * Math.Min(served, GridCapacity);
+            }
             if (rank >= score)
                 continue;
             (score, best) = (rank, p);

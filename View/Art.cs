@@ -322,16 +322,45 @@ internal static partial class Art
             case BuildingKind.Foundry:
             case BuildingKind.Toolworks:
             case BuildingKind.TextileMill:
+            case BuildingKind.PowerStation:
             {
-                bool foundry = kind == BuildingKind.Foundry;
+                bool power = kind == BuildingKind.PowerStation;
+                bool foundry = kind == BuildingKind.Foundry || power;
                 bool kiln = kind == BuildingKind.CharcoalKiln;
-                Color brick = new Color(kiln ? "#765b4c" : "#946954");
-                Shed(model, foundry ? 5.2f : 4.25f, foundry ? 3.9f : 3.25f, foundry ? 3.2f : 2.2f, brick, roof.Darkened(.15f), theme);
+                Color brick = new Color(power ? "#725049" : kiln ? "#765b4c" : "#946954");
+                Shed(model, power ? 5.6f : foundry ? 5.2f : 4.25f, foundry ? 3.9f : 3.25f, foundry ? 3.2f : 2.2f, brick, roof.Darkened(.15f), theme);
+                if (power)
+                {
+                    Color copper = new("#b57a48");
+                    Box(model, new(1.46f, .35f, 1.85f), new(1.85f, 3.87f, -.65f), Dark);
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        float z = -.65f + i * .62f;
+                        Box(model, new(1.22f, .58f, .4f), new(1.85f, 4.31f, z), new Color("#467372"));
+                        Box(model, new(1.36f, .11f, .48f), new(1.85f, 4.68f, z), copper);
+                        for (int side = -1; side <= 1; side += 2)
+                        {
+                            float x = 1.85f + side * .41f;
+                            Box(model, new(.12f, .57f, .12f), new(x, 4.97f, z), Stone.Lightened(.35f));
+                            Box(model, new(.22f, .09f, .22f), new(x, 5.12f, z), copper);
+                        }
+                    }
+                    for (int side = -1; side <= 1; side += 2)
+                        Box(model, new(.07f, .07f, 1.57f), new(1.85f + side * .41f, 5.28f, -.65f), copper);
+                }
                 float stack = ChimneyHeight(kind);
                 Box(model, new(.77f, stack, .77f), new(-1.48f, stack / 2, -.91f), brick.Darkened(.20f));
                 Box(model, new(.92f, .21f, .90f), new(-1.48f, stack, -.91f), Stone.Darkened(.28f));
                 Box(model, new(.57f, .08f, .56f), new(-1.48f, stack + .11f, -.91f), new Color("#211e1c"));
                 Box(model, new(.80f, .18f, .80f), new(-1.48f, stack - .54f, -.91f), Stone);
+                if (power)
+                {
+                    for (int stripe = 0; stripe < 2; stripe++)
+                        Box(model, new(.80f, .34f, .80f), new(-1.48f, stack - 1.22f - stripe * .7f, -.91f), new Color("#dfc7a3"));
+                    Box(model, new(1.2f, .32f, .18f), new(.12f, 2.03f, 2.02f), Dark);
+                    for (int pane = -1; pane <= 1; pane++)
+                        Box(model, new(.27f, .22f, .08f), new(.12f + pane * .35f, 2.03f, 2.13f), new Color("#f2b850"));
+                }
                 if (!kiln)
                 {
                     float ridge = foundry ? 4.84f : 3.50f;
@@ -352,7 +381,7 @@ internal static partial class Art
                 }
                 Box(model, new(.86f, .15f, .28f), new(.18f, 1.39f, face + .08f), Stone.Lightened(.12f));
                 Box(model, new(1.04f, .14f, .46f), new(.18f, .12f, face + .21f), Stone);
-                Flag(model, flag, new(1.84f, foundry ? 3.94f : 2.82f, .36f));
+                Flag(model, flag, power ? new(.1f, 4.86f, 1.46f) : new(1.84f, foundry ? 3.94f : 2.82f, .36f));
                 break;
             }
             case BuildingKind.FreightStation:
@@ -431,6 +460,7 @@ internal static partial class Art
 
     internal static float ChimneyHeight(BuildingKind kind) => kind switch
     {
+        BuildingKind.PowerStation => 7.2f,
         BuildingKind.Foundry => 6.25f,
         BuildingKind.CharcoalKiln => 4.55f,
         BuildingKind.Toolworks or BuildingKind.TextileMill => 4.84f,

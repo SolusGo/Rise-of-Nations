@@ -1811,6 +1811,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--grades")) StageGradeComparison(false);
             if (OS.GetCmdlineUserArgs().Contains("--workshops")) StageGradeComparison(true);
             if (OS.GetCmdlineUserArgs().Contains("--chimneys")) StageChimneys();
+            if (OS.GetCmdlineUserArgs().Contains("--power-demo")) StageChimneys(grid: true);
             if (OS.GetCmdlineUserArgs().Contains("--ruins"))
             {
                 SetSpeed(0);

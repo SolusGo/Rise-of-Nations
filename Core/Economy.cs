@@ -382,7 +382,11 @@ public sealed partial class Simulation
                     if (c.Health <= 0) c.DeathCause ??= "Old age";
                 }
                 else
+                {
                     c.Health = Math.Min(c.Unit is UnitKind type ? Rules.Units[type].Health : 100, c.Health + 2);
+                    // An unpaid guard can recover in this same daily update.
+                    if (c.Health > 0) c.DeathCause = null;
+                }
                 if (exposure > 3)
                 {
                     c.Health -= Math.Min(5, (exposure - 3) * .6f);

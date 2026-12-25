@@ -52,9 +52,20 @@ public sealed partial class Game
                 continue;
             }
             string inputs = string.Join("   +   ", recipe.Inputs.Select(i => $"{i.Value:0.#} {i.Key} ({Sim.FactoryStock(site, i.Key):0.#} available)"));
-            NationText.Paragraph(card, $"{inputs}   →   {recipe.Output:0.#} {recipe.Product} ({Math.Max(0, Sim.FactoryFreeSpace(site, recipe.Product)):0.#} space)");
+            string output = recipe.Product is { } product ?
+                $"{product} ({Math.Max(0, Sim.FactoryFreeSpace(site, product)):0.#} space)" : "s of power   ·   4 factories within 32 m";
+            NationText.Paragraph(card, $"{inputs}   →   {recipe.Output:0.#} {output}");
             string status = Sim.FactoryStatus(site, findSource: true);
-            NationText.Paragraph(card, $"{(status.Length == 0 ? "Operating" : status)}   ·   Batch {(op?.Work ?? 0) / recipe.Work:P0}   ·   {op?.Batches ?? 0} finished", 14, Ui.Gold);
+            if (status.Length == 0) status = "Operating";
+            string progress = $"Batch {(op?.Work ?? 0) / recipe.Work:P0}   ·   {op?.Batches ?? 0} finished";
+            if (site.Kind == BuildingKind.PowerStation)
+            {
+                int served = Sim.State.Buildings.Values.Count(b => b.Nation == 0 && Sim.PowerSource(b) == site.Id);
+                if (op is { PowerSeconds: > 0 }) progress = $"{op.PowerSeconds}s of power left";
+                progress += $"   ·   Serving {served}/4";
+            }
+            if (Sim.PowerSource(site) is > 0 and var station) progress += $"   ·   +35% from station #{station}";
+            NationText.Paragraph(card, $"{status}   ·   {progress}", 14, Ui.Gold);
             var actions = new HFlowContainer();
             card.AddChild(actions);
             bool paused = op?.OperatorPause ?? false;
