@@ -1566,6 +1566,8 @@ public sealed partial class Game : Node
                 Sim.SetObservationNation(-1);
                 ShowWorldStandings();
             }
+            if (OS.GetCmdlineUserArgs().Contains("--successor-demo"))
+                StageSuccessor(OS.GetCmdlineUserArgs().Contains("--community-detail"));
             if (OS.GetCmdlineUserArgs().Contains("--negotiation-demo") || OS.GetCmdlineUserArgs().Contains("--economy-demo"))
             {
                 Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: true), true);
@@ -1601,6 +1603,31 @@ public sealed partial class Game : Node
         Camera.Focus(clearing, true);
         Camera.Zoom(6);
         ShowEngagement(Sim.State.Battles.Values.First());
+    }
+
+    private void StageSuccessor(bool showCommunity)
+    {
+        var stage = Simulation.FrontierScenario(_rules, spectator: true, negotiate: true);
+        Mount(stage, true);
+        SetSpeed(0);
+        var frontier = stage.State.Settlements.Values.Single(town => town.Name == "Briar Crossing");
+        for (int i = 0; i < _rules.TickRate * _rules.SecondsPerDay * 6; i++) stage.Advance();
+        var voters = stage.State.Citizens.Values.Where(person => person.Adult && person.Health > 0 &&
+            stage.State.Buildings.TryGetValue(person.Home, out var home) && home.Settlement == frontier.Id).ToArray();
+        var spokesperson = voters.First();
+        frontier.Movement = new RegionalMovement(spokesperson.Id, spokesperson.PersonalName, stage.Day, stage.Day,
+            voters.Length - 1, voters.Length, MovementStage.Referendum);
+        if (stage.RecogniseIndependence(frontier.Nation, frontier.Id) is string problem)
+            throw new InvalidOperationException($"The staged successor could not be recognised. {problem}");
+        Camera.Focus(frontier.Center, true);
+        Camera.Zoom(6);
+        if (showCommunity) ShowTownDetails(frontier);
+        else
+        {
+            for (int i = 0; i < _rules.TickRate * _rules.SecondsPerDay * 11 &&
+                stage.State.Atlas[^1].Nations.Length < stage.State.Nations.Count; i++) stage.Advance();
+            ShowWorldStandings();
+        }
     }
 
     private void StageHarbour()

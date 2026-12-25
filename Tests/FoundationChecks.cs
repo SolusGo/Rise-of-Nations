@@ -662,19 +662,29 @@ internal static class FoundationChecks
             var (offer, problem) = world.ProposeTreaty(proposer, receiver, type, duration, tribute);
             Check(offer is not null && world.AnswerTreaty(receiver, offer.Id, true) is null, $"Sign {type}. {problem}");
         }
+        int beforePassage = world.State.RoadRevision;
         Sign(1, 0, TreatyKind.MilitaryAccess, 3);
-        Check(!world.BlocksMovement(1, at), "An access treaty opens the same gate used by navigation");
+        Check(!world.BlocksMovement(1, at) && world.State.RoadRevision > beforePassage,
+            "An access treaty opens the same gate used by navigation and refreshes its routes");
+        int openRevision = world.State.RoadRevision;
         Sign(1, 0, TreatyKind.NonAggression);
+        Check(world.State.RoadRevision == openRevision, "Non-aggression does not invalidate routes through unchanged gates");
         Check(world.DeclareWar(1, 0, "Attack") is not null && !world.MayFight(1, 0), "A pact requires explicit acceptance of the breach");
         Sign(1, 0, TreatyKind.DefensiveAlliance);
         Check(world.DeclareWar(2, 1, "Border dispute") is null && world.MayFight(2, 0),
             "An ally joins the defence without making the original signatories hostile");
         Sign(1, 2, TreatyKind.WhitePeace);
         Check(!world.MayFight(2, 1) && !world.MayFight(2, 0), "An agreed white peace ends the coalition's war");
+        int settledRevision = world.State.RoadRevision;
         Sign(0, 1, TreatyKind.Tribute, 12, 4);
+        Check(world.State.RoadRevision == settledRevision, "Treasury agreements do not invalidate road routes");
         float treasury = world.State.Nations[0].Amount(Resource.Gold);
         for (int i = 0; i < rules.TickRate * rules.SecondsPerDay + 1; i++) world.Advance();
         Check(world.State.Nations[0].Amount(Resource.Gold) >= treasury + 4, "Tribute is transferred from the other treasury");
+        int paidRevision = world.State.RoadRevision;
+        var tribute = world.State.Treaties.Values.Single(treaty => treaty.Kind == TreatyKind.Tribute);
+        Check(world.RevokeTreaty(0, tribute.Id) && world.State.RoadRevision == paidRevision,
+            "Cancelling a treasury agreement leaves travel routes available");
         var clone = Simulation.Load(rules, world.Save());
         Check(clone.Save() == world.Save() && clone.MayUseGate(1, 0), "Pending obligations and permissions survive save/load");
         for (int i = 0; i < 8 * rules.TickRate * rules.SecondsPerDay; i++) world.Advance();

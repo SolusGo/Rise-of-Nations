@@ -254,7 +254,7 @@ public sealed partial class Simulation
             EnforceDemilitarisation(agreement);
             RecordDiplomacy(offer.Proposer, nation, agreement.Id, $"Settlement terms signed for {town.Name}");
         }
-        State.RoadRevision++;
+        if (agreement.Kind == TreatyKind.MilitaryAccess) State.RoadRevision++;
         ChangeRelation(offer.Proposer, nation, 8, -2);
         ChangeRelation(nation, offer.Proposer, 6, -2);
         string payment = offer.Kind == TreatyKind.WhitePeace && offer.Tribute > 0 ? $" with {offer.Tribute:0.#} gold in reparations" : "";
@@ -291,7 +291,7 @@ public sealed partial class Simulation
         int other = nation == agreement.Proposer ? agreement.Receiver : agreement.Proposer;
         ChangeRelation(other, nation, -12, 10);
         RecordDiplomacy(nation, other, id, $"{TreatyName(agreement.Kind)} revoked");
-        State.RoadRevision++;
+        if (agreement.Kind == TreatyKind.MilitaryAccess) State.RoadRevision++;
         return true;
     }
 
@@ -369,7 +369,7 @@ public sealed partial class Simulation
             if (Day >= treaty.Expires || lostParty)
             {
                 treaty.Ended = Day;
-                State.RoadRevision++;
+                if (treaty.Kind == TreatyKind.MilitaryAccess) State.RoadRevision++;
                 RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id, lostParty
                     ? $"{TreatyName(treaty.Kind)} ended after a party lost its last resident" : $"{TreatyName(treaty.Kind)} expired");
                 continue;

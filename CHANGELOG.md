@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.8
+
+- Signing or ending a treaty that leaves gate access unchanged no longer triggers a global route refresh. Military passage and its withdrawal window still update routes. The mature 5,000-person comparison requested about 19% fewer routes.
+
 ## 0.11.7
 
 - Embassies and funded relief votes can pledge emergency grain to a named settlement. Workers or cargo ships deliver the food from actual donor stock. The receiving treasury pays nothing, and the chronicle links the delivery to the affected town.
