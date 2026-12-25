@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.51 · Naval escorts
+
+- Use **Fleet** to assign escorts and warships to cargo ships or troop transports. Both rows show the assignment, and the guard reports distance to its ship.
+- Nearby guards can take incoming fire. A crewed guard needs a clear line across water and must be within six metres of the transport and within enemy firing range.
+- AI merchants can leave with a healthy, available armed ship from a nearby berth. The escort covers the return voyage, then goes home.
+
 ## 0.11.50 · Keep delayed harvests moving
 
 - Give AI harvesters another route when yielding to traffic resets their wait counter without clearing the road.

@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In **Fleet**, select a cargo ship or troop transport under the guard’s name and press **Escort**. **Stand down** stops the guard. A valid **Sail** order takes it off escort duty. Guards need crews and a reachable route. A guard following a ship beyond a headland may fall behind. A guard under blockade orders is unavailable.
+
 When a computer-controlled food carrier is still waiting four days after its last action was due, the worker can try a different receiving site. The worker must walk there with the original load. The rule leaves your delivery orders intact.
 
 Open **Statistics**, select a nation and choose **Compare with…** to add a second available nation. The legend gives the most recent value and form of government in the selected period. Exports include all measures for those nations and dates. A restricted perspective keeps exact foreign numbers private. Combat deaths count combat and watchtower fire since the preceding sample. Government changes count differences between successive recorded forms of government from the start. Changes that reverse within ten days may be missed.

@@ -2062,6 +2062,22 @@ public sealed partial class Game : Node
         Camera.Zoom(8);
         SetSpeed(0);
         _hud!.Root.Hide();
+        if (OS.GetCmdlineUserArgs().Contains("--escort"))
+        {
+            var hull = Sim.Rules.Vessels[VesselKind.Escort];
+            var guard = new Vessel { Id = Sim.State.NextId++, Nation = 0, Kind = VesselKind.Escort, Position = berth,
+                Health = hull.Health, HomePort = dock.Id, Crew = Sim.State.Citizens.Values.Where(p => p.Nation == 0 &&
+                    p.Embarked == 0).Take(hull.Crew).Select(p => p.Id).ToArray() };
+            foreach (int id in guard.Crew) Sim.State.Citizens[id].Embarked = guard.Id;
+            Sim.State.Vessels.Add(guard.Id, guard);
+            ShowFleet(dock.Id);
+            Press(_overlay!, "Escort");
+            if (guard.Escort?.Ship != vessel.Id) throw new InvalidOperationException("Fleet controls failed to issue escort orders.");
+            Press(_overlay!, "Stand down");
+            if (guard.Escort is not null) throw new InvalidOperationException("Fleet controls failed to end escort orders.");
+            Press(_overlay!, "Escort");
+            GD.Print("Fleet controls verified escort and stand down orders.");
+        }
     }
 
     private void StageRailway()

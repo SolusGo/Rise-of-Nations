@@ -10,7 +10,7 @@ public sealed partial class Game
 
     internal void ShowFleet(int preferredPort = 0, string? message = null)
     {
-        if (!_playing) return;
+        if (!_playing || Spectating) return;
         var body = CampaignPanel("Fleet and coastal yards", 487, 281);
         var ports = Sim.State.Buildings.Values.Where(site => site.Nation == 0 && site.Complete &&
             site.Health > 0 && Simulation.IsPort(site.Kind)).ToArray();
@@ -74,6 +74,10 @@ public sealed partial class Game
             Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{hull.Cargo:0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
             if (ship.Commerce is CommercialVoyage commercial)
                 Ui.Text(identity, commercial.Returning ? "Commercial voyage returning to port" : "Carrying a treaty shipment", 13, Ui.Gold);
+            if (ship.Escort is { } duty && Sim.State.Vessels.TryGetValue(duty.Ship, out var escorted))
+                Ui.Text(identity, $"Guarding #{duty.Ship}  ·  {ship.Position.DistanceTo(escorted.Position):0.#} m away", 13, Ui.Gold);
+            foreach (var guard in ships.Where(v => v.Escort?.Ship == ship.Id))
+                Ui.Text(identity, $"Escorted by #{guard.Id}", 13, Ui.Gold);
             if (Sim.NavalBlockade(0, ship.Position)) Ui.Text(identity, "Enemy blockade", 13, Ui.Red);
             MenuButton(row, "Sail", () =>
             {
@@ -104,6 +108,23 @@ public sealed partial class Game
                     CloseOverlay();
                     _hud?.Log($"Choose an independent shore within reach of the ship. Bring two settlers and {Ui.Cost(Sim.Rules.Buildings[BuildingKind.Dock].Cost)}.");
                 });
+            if (ship.Kind is not (VesselKind.Warship or VesselKind.Escort)) continue;
+            var orders = Ui.Row(list, 8);
+            Ui.Text(orders, $"Guard orders for #{ship.Id}", 14, Ui.Muted);
+            var targets = new OptionButton();
+            orders.AddChild(targets);
+            foreach (var target in ships.Where(v => v.Kind is VesselKind.CargoShip or VesselKind.TroopTransport))
+            {
+                targets.AddItem($"{Sim.Rules.Vessels[target.Kind].Name} #{target.Id}", target.Id);
+                if (target.Id == ship.Escort?.Ship) targets.Select(targets.ItemCount - 1);
+            }
+            if (targets.ItemCount == 0) targets.AddItem("No transports available");
+            var assign = MenuButton(orders, "Escort", () => ShowFleet(port.GetSelectedId(),
+                Sim.OrderEscort(0, ship.Id, targets.GetSelectedId()) ?? $"Guard #{ship.Id} ordered to escort #{targets.GetSelectedId()}."), true);
+            assign.Disabled = !ships.Any(v => v.Kind is VesselKind.CargoShip or VesselKind.TroopTransport);
+            assign.TooltipText = "Keep within six metres of the transport and draw incoming fire when in range. A sailing order ends the escort.";
+            MenuButton(orders, "Stand down", () => ShowFleet(port.GetSelectedId(),
+                Sim.OrderEscort(0, ship.Id, 0) ?? $"Guard #{ship.Id} holding position.")).Disabled = ship.Escort is null;
         }
         MenuButton(body, "Return to campaign", CloseOverlay, true);
     }

@@ -7,7 +7,7 @@ public sealed partial class Simulation
     private BlockadePlan? PlanBlockade(int nation, KnownStructure mine, float availableGold, float reserveDays)
     {
         var rules = Rules.Conflict;
-        var ships = State.Vessels.Values.Where(ship => ship.Nation == nation && !ship.Moving &&
+        var ships = State.Vessels.Values.Where(ship => ship.Nation == nation && !ship.Moving && ship.Escort is null &&
                 Rules.Vessels[ship.Kind].Damage > 0 && ship.Health >= .6f * Rules.Vessels[ship.Kind].Health &&
                 HasCrew(ship) && ship.Passengers.Length == 0 && ship.Commerce is null && ship.Hold.All(load => load <= .001f) &&
                 Docked(ship, ship.HomePort) is not null)

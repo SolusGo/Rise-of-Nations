@@ -28,6 +28,7 @@ public sealed class Vessel
     public int Waypoint { get; set; }
     public float[] Hold { get; set; } = new float[Sovereign.Core.Nation.ResourceCount];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CommercialVoyage? Commerce { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EscortDuty? Escort { get; set; }
     public bool Moving => Waypoint < Path.Count;
 }
 
@@ -86,6 +87,7 @@ public sealed partial class Simulation
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 || !HasCrew(ship)) return false;
         if (!SetCourse(ship, target)) return false;
         ship.Commerce = null;
+        ship.Escort = null;
         return true;
     }
 
@@ -245,8 +247,10 @@ public sealed partial class Simulation
                 vessel.Path.Clear();
                 vessel.Waypoint = 0;
                 vessel.Commerce = null;
+                if (vessel.Escort is not null) StandDown(vessel, false);
                 continue;
             }
+            if (vessel.Escort is { } duty) FollowVessel(vessel, duty);
             bool underWay = vessel.Moving;
             float budget = Step * rule.Speed * SailingWeather(vessel.Position) *
                 NearbyMonument(vessel.Nation, vessel.Position, BuildingKind.HarbourBeacon, 1.18f);
@@ -266,13 +270,13 @@ public sealed partial class Simulation
                     break;
                 }
             }
-            if (underWay && !vessel.Moving)
+            if (underWay && !vessel.Moving && vessel.Escort is null)
                 Record(HistoricalEventKind.Voyage, vessel.Nation, vessel.Id, rule.Name, vessel.Position, "Voyage completed");
             if (vessel.Commerce is not null && Tick % Rules.TickRate == 0) AdvanceCommercialVessel(vessel);
             if (!combat || rule.Damage <= 0) continue;
             var enemy = State.Vessels.Values.FirstOrDefault(other => MayFight(vessel.Nation, other.Nation) && other.Health > 0 &&
                 vessel.Position.DistanceTo(other.Position) <= rule.Range && Water.Clear(vessel.Position, other.Position));
-            if (enemy is not null) enemy.Health -= rule.Damage;
+            if (enemy is not null) ScreenedTarget(vessel, enemy, rule.Range).Health -= rule.Damage;
         }
         if (!combat) return;
         foreach (var vessel in State.Vessels.Values.Where(ship => ship.Health <= 0).ToArray())
@@ -286,6 +290,9 @@ public sealed partial class Simulation
                 }
             Record(HistoricalEventKind.Voyage, vessel.Nation, vessel.Id, Rules.Vessels[vessel.Kind].Name, vessel.Position, "Vessel lost");
             State.Vessels.Remove(vessel.Id);
+            foreach (var guard in State.Vessels.Values)
+                if (guard.Health > 0 && guard.Escort is { } order && order.Ship == vessel.Id)
+                    StandDown(guard, order.Commercial);
         }
     }
 }

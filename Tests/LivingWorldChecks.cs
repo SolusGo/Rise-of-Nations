@@ -416,6 +416,82 @@ internal static class LivingWorldChecks
         var ship = game.State.Vessels[cargo.Id];
         float buyerGold = BuyerBalances(game);
         int dayTicks = (int)(rules.TickRate * rules.SecondsPerDay);
+        CheckArmedConvoy(Simulation.Load(rules, game.Save()));
+
+        void CheckArmedConvoy(Simulation run)
+        {
+            var merchant = run.State.Vessels[cargo.Id];
+            Vessel Arm(Simulation branch, int nation, Point position)
+            {
+                var hull = rules.Vessels[VesselKind.Escort];
+                var sailors = branch.State.Citizens.Values.Where(c => c.Nation == nation && c.Embarked == 0)
+                    .Take(hull.Crew).ToArray();
+                Check(sailors.Length == hull.Crew, "The escort needs real sailors");
+                var armed = new Vessel { Id = branch.State.NextId++, Kind = VesselKind.Escort, Nation = nation,
+                    Health = hull.Health, Position = position, HomePort = source.Id, Crew = sailors.Select(p => p.Id).ToArray() };
+                foreach (var member in sailors) member.Embarked = armed.Id;
+                branch.State.Vessels.Add(armed.Id, armed);
+                return armed;
+            }
+
+            var guard = Arm(run, 0, merchant.Position);
+            Check(run.OrderEscort(1, guard.Id, merchant.Id) is not null &&
+                run.OrderEscort(0, merchant.Id, guard.Id) is not null && run.OrderEscort(0, guard.Id, guard.Id) is not null,
+                "Only the shipowner may assign a suitable naval escort");
+            string ready = run.Save();
+            Check(run.OrderEscort(0, guard.Id, merchant.Id) is null && !run.Sail(0, guard.Id, origin.Shore) &&
+                guard.Escort?.Ship == merchant.Id, "A rejected course leaves the escort intact");
+            var clash = Simulation.Load(rules, run.Save());
+            var foe = Arm(clash, 2, guard.Position);
+            Check(clash.DeclareWar(2, 0, "Raid on the convoy") is null, "A hostile escort approaches");
+            var defending = clash.State.Vessels[guard.Id];
+            var protectedShip = clash.State.Vessels[merchant.Id];
+            Advance(clash, rules.TickRate);
+            Check(defending.Health < guard.Health && protectedShip.Health == merchant.Health &&
+                foe.Health < rules.Vessels[foe.Kind].Health, "A close armed screen takes and returns fire");
+            var distant = Simulation.Load(rules, clash.Save());
+            var remoteGuard = distant.State.Vessels[guard.Id];
+            remoteGuard.Position = destination.Water!.Value;
+            distant.State.Vessels[merchant.Id].Path.Clear();
+            Advance(distant, rules.TickRate);
+            Check(distant.State.Vessels[merchant.Id].Health < protectedShip.Health && remoteGuard.Health == defending.Health,
+                "A distant escort cannot intercept incoming fire");
+            var split = Simulation.Load(rules, run.Save());
+            split.State.Vessels[merchant.Id].Nation = 1;
+            split.Advance();
+            Check(split.State.Vessels[guard.Id].Escort is null, "A change of allegiance ends the escort order");
+            protectedShip.Health = 0;
+            Advance(clash, rules.TickRate);
+            Check(!clash.State.Vessels.ContainsKey(merchant.Id) && defending.Escort is null,
+                "A sunk merchant releases its escort");
+            Check(run.Sail(0, guard.Id, destination.Water!.Value) && guard.Escort is null &&
+                run.OrderEscort(0, guard.Id, merchant.Id) is null && run.OrderEscort(0, guard.Id, 0) is null && !guard.Moving,
+                "A manual sail or stand-down order supersedes escorting");
+            run = Simulation.Load(rules, ready);
+            run.State.Nations[0].Computer = true;
+            merchant = run.State.Vessels[cargo.Id];
+            guard = run.State.Vessels[guard.Id];
+            for (int i = 0; i < dayTicks * 3 && merchant.Commerce is null; i++) run.Advance();
+            Check(merchant.Commerce is { Returning: false } && guard.Escort == new EscortDuty(merchant.Id, true),
+                "The computer sends an available escort with the next loaded trade voyage");
+            Advance(run, rules.TickRate * 2);
+            var replay = Simulation.Load(rules, run.Save());
+            bool protectedAtArrival = false;
+            for (int i = 0; i < dayTicks * 15 && (guard.Escort is not null || guard.Moving); i++)
+            {
+                run.Advance();
+                replay.Advance();
+                if (merchant.Position.DistanceTo(destination.Water.Value) < 5 &&
+                    guard.Position.DistanceTo(merchant.Position) <= 6) protectedAtArrival = true;
+                Check(run.Water.Open(guard.Position), "Escorts cannot take shortcuts across land");
+            }
+            Check(protectedAtArrival && guard.Escort is null && guard.Position.DistanceTo(origin.Water!.Value) < 4 &&
+                run.State.Treaties[agreement.Id].IronDelivered >= 3 && run.Save() == replay.Save(),
+                $"A protected commercial voyage returns to port across reload. Arrival {protectedAtArrival}, order {guard.Escort}, " +
+                $"home distance {guard.Position.DistanceTo(origin.Water!.Value)}, delivered {run.State.Treaties[agreement.Id].IronDelivered}");
+            Console.WriteLine("Sea escort orders, interception, sinking, AI shipments, homecoming and mid-voyage reload passed.");
+        }
+
         for (int i = 0; i < dayTicks * 3 && ship.Commerce is null; i++) game.Advance();
         Check(ship.Commerce is { Returning: false } && ship.Hold[(int)Resource.Iron] == 3 &&
             game.LocalStock(game.State.Buildings[source.Id], Resource.Iron) == 15 && Math.Abs(BuyerBalances(game) - buyerGold) < .001f,

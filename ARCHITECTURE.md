@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+`EscortDuty` persists the protected vessel ID and commercial assignment on the guard. `FollowVessel` uses the normal vessel movement budget and water navigation. Long detours are staggered. `ScreenedTarget` checks both water segments, owner, crew, firing range and proximity before transferring a hit. An active guard cannot launch an AI blockade. A missing ship or a new owner releases its guard. AI dispatch chooses available local vessels without buying another hull.
+
 `AdvanceTraveler` checks delayed automatic food hauls on the existing per-person daily schedule. Newly due trips retain the original wait threshold. `RedirectHarvest` excludes counted freight and full receiving platforms, keeping the three-route budget and physical delivery. There are no additional save fields.
 
 `AtlasSeries` joins events and recorded statistics in tick order, counts combat deaths and sampled regime changes, and filters exact series by viewer. `AtlasIndex` uses binary search with earlier ties. Format zero keeps the legacy border layout. An incompatible format stops playback. The atlas builds one RGB buffer per map, including its settlement markers, before uploading to Godot.

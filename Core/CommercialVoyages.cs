@@ -27,6 +27,7 @@ public sealed partial class Simulation
                 ship.Path = route;
                 ship.Waypoint = 0;
                 ship.Commerce = new CommercialVoyage(treaty.Id, source.Id, landing.Port.Id);
+                ProtectShipment(ship);
                 Record(HistoricalEventKind.Voyage, seller, ship.Id, Rules.Vessels[ship.Kind].Name, ship.Position,
                     "Commercial shipment sailed with physical cargo", landing.Port.Id, quantity, [seller, buyer]);
                 return;
