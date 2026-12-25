@@ -551,6 +551,28 @@ internal static class LivingWorldChecks
             $"A restored commercial voyage should settle once at the foreign dock. Day {game.Day}, replay matches {equivalent}, " +
             $"delivered {agreement.IronDelivered}, hold {ship.Hold[(int)Resource.Iron]}, dock {game.LocalStock(game.State.Buildings[target.Id], Resource.Iron)}, " +
             $"buyer treasury {game.State.Nations[1].Amount(Resource.Gold):0.##}/{treasuryBeforeArrival - 4:0.##}, voyage {ship.Commerce}.");
+        var stranded = Simulation.Load(rules, revoked.Save());
+        var old = stranded.State.Buildings[source.Id];
+        old.Health = 0;
+        var diverted = stranded.State.Vessels[cargo.Id];
+        Advance(stranded, rules.TickRate * 5);
+        Check(diverted.Commerce is { Returning: true, Origin: 0 } && !diverted.Moving &&
+            diverted.Hold[(int)Resource.Iron] == 3, "No port remains, so the undelivered load stays offshore");
+        var refuge = new Building { Id = stranded.State.NextId++, Kind = BuildingKind.Dock, Nation = 0,
+            Position = origin.Shore, Progress = 1, Health = rules.Buildings[BuildingKind.Dock].Health,
+            Inventory = new float[Nation.ResourceCount] };
+        stranded.State.Buildings.Add(refuge.Id, refuge);
+        var rescued = Simulation.Load(rules, stranded.Save());
+        for (int i = 0; i < dayTicks * 5 && diverted.Commerce is not null; i++)
+        {
+            stranded.Advance();
+            rescued.Advance();
+        }
+        Check(diverted.HomePort == refuge.Id && diverted.Commerce is null && diverted.Hold.Sum() == 0 &&
+            stranded.LocalStock(refuge, Resource.Iron) == 3 && stranded.State.Treaties[agreement.Id].IronDelivered == 0 &&
+            stranded.State.History.Count(e => e.Kind == HistoricalEventKind.Voyage && e.Related == refuge.Id) == 1 &&
+            stranded.Save() == rescued.Save(), "A ship waiting at sea discovers the replacement dock and unloads once across a reload");
+        Console.WriteLine("Lost port, retained shipment, replacement harbour and reload passed.");
         Advance(revoked, dayTicks * 8);
         Check(revoked.State.Treaties[agreement.Id] is { IronDelivered: 0, LastDeliveryDay: 0 } &&
             revoked.State.Nations[0].Amount(Resource.Iron) + revoked.State.Vessels[cargo.Id].Hold[(int)Resource.Iron] == 18,

@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Returning merchant ships.** Check the Chronicle under Voyage for a diversion. A ship without a suitable port retains its goods and checks again every four simulation seconds. Opening a reachable, unblocked port with storage lets it return.
+
 **Reading an endurance report.** With rotating checkpoints or `--audit-checkpoints`, each dated audit reports `daysObserved`, the lowest daily meal coverage and its nation and day. The runner tracks each original cargo quantity and material every tick. A nearby load without rest is a reason to investigate. A worker might have been moving throughout that interval.
 
 **Losing a capital.** The government first seeks a working Town Hall or Civic Office in an inhabited, unoccupied settlement. After two days without a domestic seat, a defensive ally or federation partner with a safe capital can recognise the government in exile. See Campaign results for your host. Rebuilding a domestic seat ends that mission. Recognition is diplomatic. You retain control of your citizens and holdings.

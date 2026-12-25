@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.63 · Home ports and diverted shipping
+
+- A merchant returning from an interrupted trade can divert to another friendly port if the original berth is destroyed, full or blockaded.
+- Ships keep their unsold cargo offshore when no port can receive it. Commercial escorts also look for a safe harbour when released.
+
 ## 0.11.62 · Continuous freight checks
 
 - The campaign runner tracks each sampled load between checkpoints. A worker who unloads and returns with the same quantity no longer looks stuck.

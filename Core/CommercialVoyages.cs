@@ -46,12 +46,16 @@ public sealed partial class Simulation
         var voyage = ship.Commerce!;
         if (voyage.Returning)
         {
+            if (voyage.Origin == 0 && Tick % (Rules.TickRate * 4) != 0) return;
+            if (!State.Buildings.TryGetValue(voyage.Origin, out var home) || !CanReceiveShip(ship, home, unload: true) ||
+                !ship.Moving && Docked(ship, home.Id) is null)
+            {
+                ReturnCommercialVessel(ship, voyage);
+                return;
+            }
             if (ship.Moving) return;
-            if (NavalBlockade(ship.Nation, ship.Position)) return;
             ship.Commerce = null;
-            foreach (var resource in Enum.GetValues<Resource>())
-                if (ship.Hold[(int)resource] > .001f)
-                    TransferShipCargo(ship.Nation, ship.Id, voyage.Origin, resource, ship.Hold[(int)resource], load: false);
+            UnloadHold(ship, home.Id);
             return;
         }
 
@@ -81,14 +85,10 @@ public sealed partial class Simulation
 
     private void ReturnCommercialVessel(Vessel ship, CommercialVoyage voyage)
     {
-        ship.Commerce = null;
-        if (State.Buildings.TryGetValue(voyage.Origin, out var port) && port.Nation == ship.Nation && port.Complete &&
-            port.Health > 0 && Berth(port.Position) is Point berth && SetCourse(ship, berth))
-            ship.Commerce = voyage with { Returning = true };
-        else
-        {
-            ship.Path.Clear();
-            ship.Waypoint = 0;
-        }
+        int port = RouteToHarbour(ship, voyage.Origin > 0 ? voyage.Origin : ship.HomePort, unload: true);
+        if (port == 0 && voyage.Origin != 0)
+            Record(HistoricalEventKind.Voyage, ship.Nation, ship.Id, Rules.Vessels[ship.Kind].Name, ship.Position,
+                "Waiting offshore for a safe port with storage");
+        ship.Commerce = voyage with { Returning = true, Origin = port };
     }
 }

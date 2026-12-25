@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.63 · Home ports and diverted shipping
+
+M7.2. Reopened the day 6,025 checkpoint from 0.11.62 in a fresh rotating directory. Baseline Archipelago seeds 2, 19, 42, 58 and 2412, 100 days each, three normal AI starts, fog, diplomacy and local stores produced 13 scouts, no overseas settlements and no starvation. The AI lacked an expedition planner. The lost-port regression revokes passage with three iron underway, destroys the origin, then provides a replacement after waiting offshore. The restored and original campaigns both unload exactly once without paying the buyer. Living World checks and Godot Debug smoke passed. Next implement the autonomous voyage.
+
 ## 0.11.62 · Continuous freight checks
 
 M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6,013, 6,019 and 6,025. Repeated positions fell from 2, 1 and 1 to zero at all three checkpoints after excluding cargo that changed between samples. Two deliveries still warranted investigation and subsequently emptied. The foundations suite covers repeated trips and daily audit resets. [Performance evidence](PERFORMANCE.md) includes limits of this run. The latest Windows game is 0.11.61.

@@ -56,10 +56,7 @@ public sealed partial class Simulation
         guard.Escort = null;
         guard.Path.Clear();
         guard.Waypoint = 0;
-        bool returning = returnHome && HasCrew(guard) &&
-            State.Buildings.TryGetValue(guard.HomePort, out var port) && port.Nation == guard.Nation &&
-            port.Complete && port.Health > 0 && IsPort(port.Kind) && Berth(port.Position) is Point berth &&
-            SetCourse(guard, berth);
+        bool returning = returnHome && RouteToHarbour(guard, guard.HomePort, unload: false) > 0;
         Record(HistoricalEventKind.Voyage, guard.Nation, guard.Id, Rules.Vessels[guard.Kind].Name, guard.Position,
             returning ? $"Escort of #{ship} ended, returning to port" : $"Escort of #{ship} ended", ship);
     }
