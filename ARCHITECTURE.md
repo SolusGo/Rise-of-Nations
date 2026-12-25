@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+ResearchFactor caches each nation's additive effect for one simulation step. The technology count detects additions during the step and summation still follows the original sorted order. Advance clears the entries even after an exception. Commands outside a tick always read current data. Weather, access rights and approach points are still checked normally.
+
 LatePedestrian checks time since recorded rest, the automatic order, travel status and queued work. Overdue civilians can skip a blocked intermediate bend after checking the next leg for obstructions. A staggered local search can reconnect to the route beyond the bend. The new branch bounds route growth and follows the normal movement budget and spacing rules. A detour does not mark a citizen rested or change a shipment.
 
 MarketReserve is fixed from the latest daily census, or from the population at first work for older saves. EarnMarketIncome limits only newly produced merchant gold, using the precise treasury balance. Transactions between accounts and goods already in transit follow the normal ledgers. MarketIncomeToday rolls into LastMarketIncome on the same boundary as resource flows.

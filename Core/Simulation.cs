@@ -262,6 +262,7 @@ public sealed partial class Simulation
     public void Advance()
     {
         // Do not retain a snapshot across commands, loads or a failed tick.
+        _inTick = true;
         _inLocalTick = HasLocalInventories;
         try { AdvanceTick(); }
         finally
@@ -269,6 +270,8 @@ public sealed partial class Simulation
             _inLocalTick = _projectCarriersCurrent = false;
             _projectCarriers.Clear();
             _storageResearch.Clear();
+            _inTick = false;
+            _researchFactors.Clear();
         }
     }
 

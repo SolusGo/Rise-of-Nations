@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.102 · Year 1,011 and faster research calculations
+
+- The [continued world](Docs/Endurance/README.md#beyond-the-first-millennium) reached day 24,265 with 6,806 residents, 20 sovereign countries and 98,452 biographies. All 24 daily reloads in the final year matched.
+- The same year ended with 130 overdue travellers, down from 902 on the old movement rules. Longer queues still occur. All 20 countries maintained full meals during this comparison.
+- Workers and other systems reuse completed research effects during each tick. Discoveries and mergers still take effect immediately. In the [matched performance runs](PERFORMANCE.md), the average of the two median tick times fell from 4.41 to 4.25 ms. Peak delays remain.
+- The entire year produced the same 491,006,934 bytes of uncompressed campaign data with and without this optimisation.
+
 ## 0.11.101 · A way home through crowded streets
 
 - Late workers in both inventory modes can pass a crowded bend when the next leg is clear. Otherwise they can take a short detour. Empty-handed commuters who miss repeated nights can walk home and keep their job. Delivery destinations and explicit orders remain intact.

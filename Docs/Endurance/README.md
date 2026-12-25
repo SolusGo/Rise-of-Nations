@@ -6,9 +6,37 @@ Seed **2412** reached day **24,001** at tick **2,688,000**. All 20 nations were 
 
 ![The day 24,001 historical atlas in the Windows build](atlas.png)
 
+## Beyond the first millennium
+
+The follow-up continued from the original archive. Day 24,265 is the first morning of year 1,012, after **1,011 complete years**. The first 240 days used 0.11.99. The final 24 days used the 0.11.101 movement rules. Every day of that last year matched a parallel simulation restored from saves. Each row below begins at the preceding checkpoint.
+
+| Years elapsed | Day | Tick | Residents | Biographies | Events | Atlas frames |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 24,001 | 2,688,000 | 6,490 | 97,336 | 787,979 | 2,401 |
+| 1,010 | 24,241 | 2,714,880 | 6,810 | 98,220 | 800,095 | 2,425 |
+| 1,011 | 24,265 | 2,717,568 | 6,806 | 98,452 | 801,878 | 2,427 |
+
+The continuation recorded 1,432 births and 1,116 old-age deaths. All 20 nations remained sovereign. No country started another war. Governments completed 66 building improvements in the first ten years but changed strategy only twice in the final year. These improvements do not establish sustainable diplomatic variety.
+
+The final 24 days began with 874 overdue travellers. Replaying that same interval with 0.11.100 left 902 overdue. The new version ended with 130, including 127 without cargo. The audit counts automatic journeys to work, home or a depot with at least eight days since the last recorded rest. It cannot tell a slow walk from a deadlock. Both replays ended with 6,806 residents and full meals. No continuously held load ended within four metres of its start without a recorded rest during the final 24 days. Shorter checks still detected temporary queues.
+
+The Windows atlas below shows day 24,261, the latest ten-day snapshot before the save. Its 6,807 residents include one more person than the live game four days later.
+
+![Historical atlas from the continued Windows campaign](year-1011.png)
+
+### Reopen the campaign
+
+The local Windows launcher is `.tools/supply/Explore Year 1011.cmd`. It uses a checked copy of the last compressed file and opens the campaign paused. From the game choose **Load campaign → Open checkpoint** and select `Year-1011.json.gz`. Save files and exported executables stay local.
+
+For a matched comparison use the same day-24,241 input in both builds. This installation keeps it in `.tools/year1010/checks/run-86e2e9dd367b49248cdc51b1cfbebc3a`. The following command writes to a fresh run directory.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/year1010/checks/run-86e2e9dd367b49248cdc51b1cfbebc3a --days 24 --compare --checkpoint .tools/verify-1011 --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/verify-1011.json
+```
+
 The atlas reports both the historical census of 6,490 living people and 6,460 names on 54 settlement rolls. Settlement records and the living census are separate measurements. Only an unrestricted observer can see the full census. The game recorded 2,401 border maps and verified seeks at days 1, 12,001 and 24,001.
 
-## What changed
+## What changed between years 600 and 1,000
 
 | Measure | Year 600 | Year 1,000 |
 | --- | ---: | ---: |

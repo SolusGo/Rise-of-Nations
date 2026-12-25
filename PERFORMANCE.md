@@ -1,5 +1,20 @@
 # Administration update measurements
 
+## 0.11.102 · Research effects after 1,010 years
+
+Release runner, Huge Classic Island, 20 AI countries, seed 2412, national inventories, diplomacy, day 24,241 with 6,810 residents. Each fresh process simulated the same 896 ticks in eight days. The two 0.11.101 runs bracketed two runs with per-tick research reuse. Each requested 28,532 routes. Times are headless simulation measurements, excluding archive loading and saves.
+
+| Build in trial order | Median ms | p95 ms | p99 ms | Worst day change ms | Civilian work total ms | Allocated MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.11.101 | 4.366 | 22.146 | 74.61 | 189.55 | 1,784 | 604.7 |
+| 0.11.102 | 4.246 | 19.606 | 67.88 | 191.20 | 1,681 | 591.0 |
+| 0.11.102 | 4.247 | 21.891 | 73.64 | 188.72 | 1,735 | 591.0 |
+| 0.11.101 | 4.444 | 20.075 | 63.71 | 180.08 | 1,754 | 604.3 |
+
+The average of the two medians fell about 3.6%. Mean allocations fell 13.5 MiB. Worst day changes and p99 varied, with slightly higher averages in the new build. Two trials do not establish a GPU improvement or eliminate transition spikes. A separate experiment reusing building approaches showed little consistent gain and was discarded.
+
+Reproduce from the day-24,241 save with `--campaign --resume <directory> --days 8 --all-ticks --profile --output <report.json>`. Local reports are in `.tools/furnish/{old1,new1,new2,old2}.json`. Separate 24-day continuations before and after the optimisation produced 491,006,934 identical bytes after decompression. See the [archive report](Docs/Endurance/README.md#beyond-the-first-millennium) for the input and full-year command.
+
 ## 0.11.97 · Matched Windows frame times
 
 The exported game ran six full-screen 1920×1080 trials on the same mature day-1,146 save as the 0.11.55 native tests. Ultra, 1.0 scale, Compatibility renderer, RX 5700 XT. Each trial had three seconds of warm-up and 20 measured seconds at 4×, with selection, camera movement and daily saves. The order was old, new, new, old, old, new. Other campaign runs and builds were stopped. Every trial advanced 639 ticks, finished with zero pending ticks and covered 5,074–5,101 residents.

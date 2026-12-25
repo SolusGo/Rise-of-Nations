@@ -7,6 +7,7 @@ public sealed partial class Simulation
         int trials = 0;
         foreach (bool local in new[] { false, true })
         {
+            VerifyResearchFactors(rules, local);
             VerifyCivicPlanning(rules, local);
             var game = New(rules, 42, world: new WorldSettings(LocalStores: local, Diplomacy: true));
             var nation = game.State.Nations[0];
@@ -45,6 +46,28 @@ public sealed partial class Simulation
             }
         }
         Console.WriteLine($"Verified {trials} planning and preview comparisons, both inventories, civic investment and changing research staff.");
+    }
+
+    private static void VerifyResearchFactors(Balance rules, bool local)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: local));
+        var known = sim.State.Nations[0].Research.Completed;
+        known.Add("crop-selection");
+        sim._inTick = true;
+        float crops = sim.ResearchFactor(0, NationEffect.Food);
+        if (crops <= 1 || sim.ResearchFactor(1, NationEffect.Food) != 1 ||
+            sim.ResearchFactor(0, NationEffect.Storage) != 1)
+            throw new InvalidOperationException("An effect leaked across technologies or borders.");
+        known.Add("crop-rotation");
+        if (sim.ResearchFactor(0, NationEffect.Food) <= crops)
+            throw new InvalidOperationException("New technology must apply in the same tick.");
+        sim.Advance();
+        if (sim._inTick || sim._researchFactors.Count != 0)
+            throw new InvalidOperationException("Research values persisted across a simulation step.");
+        known.Clear();
+        known.Add("warehouse-inventory");
+        if (sim.ResearchFactor(0, NationEffect.Food) != 1 || sim.ResearchFactor(0, NationEffect.Storage) <= 1)
+            throw new InvalidOperationException("Commands must use current research.");
     }
 
     private static void VerifyCivicPlanning(Balance rules, bool local)

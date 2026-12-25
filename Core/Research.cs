@@ -205,11 +205,21 @@ public sealed partial class Simulation
         BuildingKind.School => 2, BuildingKind.CivicOffice or BuildingKind.HallOfRecords => 1, _ => 0
     };
 
+    // Completed technologies are additive during a tick, including
+    // mergers. Key by count as well so a discovery takes effect immediately.
+    private readonly Dictionary<(int Nation, NationEffect Effect), (int Count, float Factor)> _researchFactors = [];
+    private bool _inTick;
+
     private float ResearchFactor(int nation, NationEffect effect)
     {
+        var completed = State.Nations[nation].Research.Completed;
+        if (completed.Count == 0) return 1;
+        if (_inTick && _researchFactors.TryGetValue((nation, effect), out var prior) && prior.Count == completed.Count)
+            return prior.Factor;
         float bonus = 1;
-        foreach (string key in State.Nations[nation].Research.Completed)
+        foreach (string key in completed)
             if (Rules.Technologies.TryGetValue(key, out var node)) bonus += node.Effects.GetValueOrDefault(effect);
+        if (_inTick) _researchFactors[(nation, effect)] = (completed.Count, bonus);
         return bonus;
     }
 

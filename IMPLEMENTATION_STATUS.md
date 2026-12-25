@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.102 · Year 1,011 and faster research calculations
+
+P3–P6 and M9. [Year 1,011](Docs/Endurance/README.md#beyond-the-first-millennium) is complete. Day 24,265 has 6,806 residents, 801,878 events, 98,452 biographies and 2,427 atlas snapshots. The new route rules left 130 overdue journeys, down from 902 on 0.11.100 for the same year. Carrier 104189 unloaded and last rested on day 24,259. The full interval had 228 births, 232 old-age deaths, full meals, no new war and just two strategy changes. Five-year audits and the original year-1,000 file are unchanged.
+
+All 24 daily reloads matched. Repeating the year with the research optimisation matched all 491,006,934 uncompressed bytes. The end-of-year Windows atlas shows the previous ten-day snapshot correctly. [Matched timings](PERFORMANCE.md) show modest improvements in median tick cost and allocations. Slow day transitions, old queues and long periods of strategic inactivity remain open.
+
+Resume with `--campaign --resume .tools/households/checks/run-291c9c81422348c5b08140fff1df271d --days 24 --compare --checkpoint .tools/next-year --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/next-year.json`. Inspect workers 102896 and 104320. For a player-facing inspection use `.tools/supply/Explore Year 1011.cmd`. The final Release runner is in `.tools/envoys/checked`.
+
 ## 0.11.101 · A way home through crowded streets
 
 M4, P3 and M9. Resumed the original day-24,001 checkpoint through day 24,241 on 0.11.99. Its 6,810 residents included 874 automatic travellers still moving at least eight days after their last recorded rest. Carrier 104189 last rested on day 24,024. Its position changed by less than half a metre between the last two checkpoints while carrying the same food load. The same six days from day 24,241 ended with 870 overdue travellers before and 60 with the route changes. This is a snapshot of journeys, not a count of proven deadlocks.
@@ -205,9 +213,9 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements. | Unscripted hostile crossings, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and a 1,000-year run with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,011 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
-### Reopen the completed long campaign
+### Reopen the original 1,000-year checkpoint
 
 [Endurance results and the 81 checkpoint rows](Docs/Endurance/README.md) cover the year-600 to year-1,000 continuation. The target is complete. The last day is **24,001** and its tick is **2,688,000**. The final leg ran on 0.11.87. Neither the long test nor its completion percentage measures completion of the remaining gameplay work.
 
@@ -223,7 +231,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 1. Recheck the strategic plateau once the new construction programme ends. Inspect historic diplomacy and known expansion opportunities. All wars in this seed were over by day 94. Compare several seeds with the same configuration and no imposed war quotas.
 2. Continue with `--campaign --resume .tools/nightshift/checks/run-d1f1525ee85d4a62a0b59c0ea0cc7dd1 --days 24 --compare --checkpoint .tools/rest-followup --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/rest-followup.json`. Inspect workers 538, 2336, 3127, 3617 and 4656 around the affected depots. Check oldestTravellers separately. Extend price and meal observations beyond the opening decades.
-3. Repeat the large world trial in [PERFORMANCE.md](PERFORMANCE.md). Profile visibility, civilian work and the remaining long day transitions using `--profile --all-ticks`. The latest Windows export is in `.tools/supply` and the Release runner is in `.tools/campaignplus/checked`.
+3. Repeat the large world trial in [PERFORMANCE.md](PERFORMANCE.md). Profile visibility, civilian work and the remaining long day transitions using `--profile --all-ticks`. The latest Windows export is in `.tools/supply` and the Release runner is in `.tools/envoys/checked`.
 4. Continue the remaining scope in the table above, especially autonomous hostile landings, long-term integration and recovery. Rerun `--campaign-story .tools/replay-next` after balance or AI changes and refresh the published account if its numbers change.
 
 ## 0.11.61 · Governments in exile
