@@ -183,21 +183,13 @@ public sealed partial class Simulation
         if (c.Migration is not null) return "Relocating resident";
         if (!c.Adult) return "Child";
         if (c.Age >= Rules.RetirementAge) return "Retired";
-        if (c.GatherTarget is GatherSource source) return $"{source.Resource} gatherer";
+        if (c.GatherTarget is GatherSource source) return GatheringTrade(source, State.Buildings.GetValueOrDefault(source.Farm));
         if (c.Freight is not null) return "Freight carrier";
         if (c.Resupply is not null) return "Company supply carrier";
         if (c.WorkOrder == WorkerOrder.Hold) return "Directed worker";
         if (!State.Buildings.TryGetValue(c.Workplace, out var site)) return "Unemployed";
         if (!site.Complete) return "Builder";
-        return site.Kind switch
-        {
-            BuildingKind.Farm => "Farmer", BuildingKind.LumberCamp => "Forester",
-            BuildingKind.Quarry => "Quarrier", BuildingKind.IronMine => "Miner",
-            BuildingKind.Marketplace => "Merchant", BuildingKind.Barracks => "Trainer",
-            BuildingKind.Watchtower => "Sentinel", BuildingKind.MeetingHouse => "Attendant",
-            BuildingKind.CivicOffice => "Clerk", BuildingKind.Pasture => "Herder", BuildingKind.Windmill => "Miller",
-            BuildingKind.School or BuildingKind.University => "Scholar", _ => "Laborer"
-        };
+        return TradeAt(site.Kind);
     }
 
     private Building AddBuilding(int nation, BuildingKind kind, Point p, float progress)

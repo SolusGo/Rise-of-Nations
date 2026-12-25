@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+**Personal history.** Work at a site or loading real cargo establishes a trade. The last trade is saved to suppress repeated events. Active engagements count hits per soldier and record attacker and military target once each. The counters disappear at close and the events keep the engagement ID. The in-memory register indexes witnessed records once per visit and renders 25 entries per page.
+
 **Lineage.** Parent IDs join active citizens to the archive across generations. Missing records terminate a branch at the last known ID. A visited set bounds traversal even for a damaged cycle. Surnames are display text. Clan rotation uses the oldest recorded ancestor ID. Ballots give a family preference to parents, children and siblings. An emigration is distinct from a death and does not award an estate.
 
 `RedirectHarvest` selects by the cargo kind for automatic raw material deliveries. A candidate in local mode must accept the entire remaining load. The national path uses the matching receiving platform when saturated. There is no new simulation state.

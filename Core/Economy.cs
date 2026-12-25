@@ -133,6 +133,7 @@ public sealed partial class Simulation
             return;
         var rule = Rules.Buildings[job.Kind];
         c.Activity = Activity.Working;
+        WorkedAs(c, TradeAt(job.Kind), job.Id);
         if (rule.Product is not Resource resource)
             return;
 
@@ -171,6 +172,7 @@ public sealed partial class Simulation
         if (!ReachWork(worker, site))
             return;
         worker.Activity = Activity.Building;
+        WorkedAs(worker, "Builder", site.Id);
         worker.Worked += dt;
         if (worker.Worked >= 1.8f)
         {
@@ -335,12 +337,14 @@ public sealed partial class Simulation
             foreach (var c in population)
             {
                 bool wasAdult = c.Adult;
+                bool belowRetirement = c.Age < Rules.RetirementAge;
                 if (c.MaturesOn > 0 && !c.Adult)
                     c.Age = Day >= c.MaturesOn ? 16 : Math.Min(15.9f, c.Age + 16f / Rules.ChildhoodDays);
                 else
                     c.Age += 1f / CampaignDate.DaysPerYear;
                 if (!wasAdult && c.Adult)
                     Record(HistoricalEventKind.Adulthood, nation.Id, c.Id, c.PersonalName, c.Position, "Reached working age");
+                if (belowRetirement && c.Age >= Rules.RetirementAge && c.Unit is null && !c.Reserved) Retire(c);
                 if (c.Age >= Rules.RetirementAge && c.Unit is null && !c.Reserved &&
                     (c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Build or WorkerOrder.Resupply))
                 {

@@ -20,6 +20,8 @@ public sealed class Engagement
     public long LastAction { get; set; }
     public int? EndedDay { get; set; }
     public int Attacks { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<int, int>? ServiceHits { get; set; }
     public BattleSide First { get; set; } = new();
     public BattleSide Second { get; set; } = new();
     public int[] Witnesses { get; set; } = [];
@@ -38,8 +40,9 @@ public sealed partial class Simulation
 
     public Engagement? BattleRecord(int id) => State.ActiveBattles.GetValueOrDefault(id) ?? State.Battles.GetValueOrDefault(id);
 
-    private void RecordCombat(int attacker, Citizen? soldier, Point from, int defender, Point to, Citizen? casualty, bool destroyed)
+    private void RecordCombat(int attacker, Citizen? soldier, Point from, int defender, Point to, Citizen? target, bool destroyed)
     {
+        var casualty = target is { Health: <= 0 } ? target : null;
         Point centre = Point.Lerp(from, to, .5f);
         var engagement = State.ActiveBattles.Values.Where(b =>
                 (b.First.Nation == attacker && b.Second.Nation == defender || b.Second.Nation == attacker && b.First.Nation == defender) &&
@@ -60,6 +63,20 @@ public sealed partial class Simulation
         }
         engagement.LastAction = Tick;
         engagement.Attacks++;
+        var hits = engagement.ServiceHits ??= [];
+        if (soldier is not null) Participate(soldier, target?.Unit is not null);
+        if (target?.Unit is not null) Participate(target, false);
+
+        void Participate(Citizen member, bool hitSoldier)
+        {
+            // A shot or a hit establishes service. Proximity by itself does not.
+            if (hits.TryAdd(member.Id, 0))
+                Record(HistoricalEventKind.MilitaryService, member.Nation, member.Id, member.PersonalName,
+                    member.Position, $"{UnitName(member.Unit!.Value)} · {engagement.Name}", engagement.Id);
+            if (hitSoldier && ++hits[member.Id] == 5)
+                Record(HistoricalEventKind.Honour, member.Nation, member.Id, member.PersonalName,
+                    member.Position, $"Distinguished service · {engagement.Name}", engagement.Id, 5);
+        }
         var takingDamage = engagement.First.Nation == defender ? engagement.First : engagement.Second;
         if (casualty is not null && casualty.FinalBattle == 0)
         {
@@ -85,6 +102,7 @@ public sealed partial class Simulation
         foreach (var engagement in State.ActiveBattles.Values.Where(b => Tick - b.LastAction > BattleGap).ToArray())
         {
             engagement.EndedDay = Day;
+            engagement.ServiceHits = null;
             State.ActiveBattles.Remove(engagement.Id);
             State.Battles.Add(engagement.Id, engagement);
             int militaryDeaths = engagement.First.MilitaryLosses + engagement.Second.MilitaryLosses;

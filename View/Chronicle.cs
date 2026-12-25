@@ -9,7 +9,8 @@ public sealed partial class Game
     private static readonly HistoricalEventKind[] PersonalEvents = [HistoricalEventKind.Birth, HistoricalEventKind.Adulthood,
         HistoricalEventKind.Death, HistoricalEventKind.Departure, HistoricalEventKind.Office, HistoricalEventKind.Enlistment,
         HistoricalEventKind.Governor, HistoricalEventKind.Command, HistoricalEventKind.Promotion, HistoricalEventKind.Demobilisation,
-        HistoricalEventKind.Relocation, HistoricalEventKind.Inheritance, HistoricalEventKind.LeftOffice];
+        HistoricalEventKind.Relocation, HistoricalEventKind.Inheritance, HistoricalEventKind.LeftOffice,
+        HistoricalEventKind.Employment, HistoricalEventKind.Retirement, HistoricalEventKind.MilitaryService, HistoricalEventKind.Honour];
 
     internal void ShowChronicle()
         => ShowChronicleForSite(null);
@@ -291,74 +292,6 @@ public sealed partial class Game
         Show();
     }
 
-    private void ShowRegister()
-    {
-        var body = CampaignPanel("Citizen register", 418, 257);
-        var search = new LineEdit { PlaceholderText = "Find a living or recorded citizen" };
-        body.AddChild(search);
-        var scroller = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        body.AddChild(scroller);
-        var rows = Ui.Column(scroller, 5);
-        rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        MenuButton(body, "Chronicle", ShowChronicle, true);
-        var records = Sim.KnownHistory(Sim.ObservationNation).Where(e => PersonalEvents.Contains(e.Kind))
-            .GroupBy(e => e.Subject).ToDictionary(g => g.Key, g => g.Last().Name);
-        foreach (var citizen in Sim.State.Citizens.Values.Where(p => Sim.ObservationNation < 0 || p.Nation == Sim.ObservationNation))
-            records[citizen.Id] = citizen.PersonalName;
-        void Search()
-        {
-            Ui.Clear(rows);
-            var names = records.Where(entry => entry.Value.Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase))
-                .OrderBy(e => e.Value, StringComparer.OrdinalIgnoreCase).ThenBy(e => e.Key).Take(100);
-            foreach (var person in names)
-            {
-                bool alive = Sim.State.Citizens.ContainsKey(person.Key);
-                var row = Ui.Row(rows);
-                Ui.Text(row, $"{person.Value} · #{person.Key}{(alive ? "" : " · Archived")}", 15)
-                    .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-                MenuButton(row, "Biography", () => ShowBiography(person.Key));
-            }
-        }
-        search.TextChanged += _ => Search();
-        Search();
-    }
-
-    private void ShowBiography(int id)
-    {
-        Sim.State.Citizens.TryGetValue(id, out var person);
-        var transitions = Sim.KnownHistory(Sim.ObservationNation).Where(e => PersonalEvents.Contains(e.Kind) && e.Subject == id).ToArray();
-        if (person is not null && !Sim.CanSeeCitizen(Sim.ObservationNation, person)) person = null;
-        var retained = Sim.KnownArchive(Sim.ObservationNation, id);
-        string name = person?.PersonalName ?? retained?.Name ?? transitions.LastOrDefault()?.Name ?? $"Citizen {id}";
-        var body = CampaignPanel(name, 422, 254);
-        if (person is not null)
-            Ui.Text(body, $"{Sim.Occupation(person)} · Age {person.Age:0.#} · {person.Wealth:0.#} gold saved", 15, Ui.Gold);
-        else if (retained is not null)
-            Ui.Text(body, $"{retained.Occupation} · Age {retained.Age:0.#} · {(retained.Emigrated ? "Departed" : "Died")} {new CampaignDate(retained.LastDay)} · {retained.Cause}", 15, Ui.Gold);
-        else Ui.Text(body, "Archived citizen", 15, Ui.Gold);
-        var family = Ui.Row(body, 7);
-        int parent = person?.Parent ?? retained?.Parent ?? transitions.FirstOrDefault(e => e.Kind == HistoricalEventKind.Birth)?.Related ?? 0;
-        if (parent > 0) MenuButton(family, "Parent", () => ShowBiography(parent));
-        foreach (var child in Sim.KnownHistory(Sim.ObservationNation).Where(e => e.Kind == HistoricalEventKind.Birth && e.Related == id).Take(5))
-            MenuButton(family, child.Name, () => ShowBiography(child.Subject));
-        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        body.AddChild(scroll);
-        var details = Ui.Column(scroll, 5);
-        details.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        foreach (var entry in transitions.Reverse())
-            Ui.Text(details, $"{new CampaignDate(entry.Day)} · {EventLabel(entry.Kind)} · {entry.Cause}", 14)
-                .AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        if (transitions.Length == 0) Ui.Text(details, "No recorded life events yet.", 15, Ui.Muted);
-        var actions = Ui.Row(body);
-        if (person is not null)
-            MenuButton(actions, "Follow citizen", () => { _followCitizen = id; CloseOverlay(); }, true);
-        if (retained is { Battle: > 0 } && Sim.BattleRecord(retained.Battle) is Engagement battle)
-            MenuButton(actions, "Final engagement", () => ShowEngagement(battle));
-        MenuButton(actions, "Register", ShowRegister);
-        MenuButton(actions, "Chronicle", ShowChronicle);
-    }
-
     private void ShowEngagement(Engagement battle)
     {
         var body = CampaignPanel(battle.Name, 415, 233);
@@ -387,6 +320,7 @@ public sealed partial class Game
 
     private static string EventLabel(HistoricalEventKind type) => type switch
     {
+        HistoricalEventKind.LeftOffice => "Left office", HistoricalEventKind.MilitaryService => "Battle service",
         HistoricalEventKind.StructureCompleted => "Construction",
         HistoricalEventKind.StructureDestroyed => "Structure lost",
         HistoricalEventKind.Salvage => "Ruins cleared",

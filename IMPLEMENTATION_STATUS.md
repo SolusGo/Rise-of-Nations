@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.59 · Lives and service records
+
+M6.3 added personal work and land combat histories, retirement and family and service navigation. Thirty farmers, repeated harvests, retirement, passive defenders, one award across a mid-battle load and private records passed. All six simulation suites, transfer soak, both replay checks and Debug smoke passed. The older Huge day 5,425 checkpoint also matched daily reloads for six days with 1,943 employment records, 17 retirements and 29 deaths. The Windows check walks from an ID-filtered military register into family, service, engagement and commander panels. New service events cover land combat, with no reconstruction of past jobs or strikes. Naval rescue and exile remain open.
+
 ## 0.11.58 · Lines of succession
 
 M6.3 now tracks office departures and preserves emigrants in the national inventory rules. The foundation regression saves after an intermediate generation dies, restores, then checks the grandchild beats an unrelated namesake and a line without relatives starts a new dynasty. Hidden archives remain private. Debug smoke and the simulation checks cover government behaviour and campaign compatibility. Existing saves have no retroactive emigrant data. Next add careers, service events and register navigation.

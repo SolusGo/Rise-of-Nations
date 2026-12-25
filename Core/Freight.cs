@@ -104,6 +104,7 @@ public sealed partial class Simulation
         worker.CargoKind = order.Material;
         worker.CargoAlreadyCounted = true;
         order.Loaded = true;
+        WorkedAs(worker, "Freight carrier", source.Id);
         worker.Activity = Activity.Hauling;
     }
 

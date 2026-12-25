@@ -42,6 +42,8 @@ internal static class FoundationChecks
         rules.CropRegrowth = 90;
         var source = world.GatherAt(field, 0);
         Check(world.OrderWorkers(0, ids, field, source) == 30, "Every worker accepts the harvest");
+        Check(!world.State.History.Any(e => e.Kind == HistoricalEventKind.Employment),
+            "Issuing an order alone does not create a job history");
         var carried = new HashSet<int>();
         var unloaded = new HashSet<int>();
         for (int i = 0; i < rules.TickRate * 100 && unloaded.Count < 30; i++)
@@ -57,6 +59,16 @@ internal static class FoundationChecks
         Check(unloaded.Count == 30, $"Thirty workers unload at one depot ({unloaded.Count} delivered). " +
             string.Join(", ", waiting.Select(p => $"{p.Id} {p.Activity} at {p.Position} to {p.Destination} waits {p.TrafficWait} failed {p.RouteFailures} cargo {p.Cargo}")));
         Console.WriteLine($"Foundations: solid footprint detours, persistent control groups and {unloaded.Count} workers using one depot.");
+        Check(workers.All(c => c.LastTrade == "Farmer" &&
+            world.State.History.Count(e => e.Kind == HistoricalEventKind.Employment && e.Subject == c.Id) == 1),
+            "Each farmer records real work exactly once even across repeated harvests");
+        var career = Simulation.Load(rules, world.Save());
+        var retiree = career.State.Citizens[workers[0].Id];
+        retiree.Age = rules.RetirementAge - .01f;
+        for (int i = 0; i < rules.TickRate * rules.SecondsPerDay * 2; i++) career.Advance();
+        Check(retiree.LastTrade == "Farmer" &&
+            career.State.History.Count(e => e.Subject == retiree.Id && e.Kind == HistoricalEventKind.Retirement) == 1,
+            "The archived occupation survives reload and the citizen retires only once");
         SaveLibrary(rules, world);
         RollingCampaign();
         var marketRules = Balance.Read(balanceText, nationText);
@@ -84,6 +96,7 @@ internal static class FoundationChecks
         SharedResearch(marketRules);
         BattleAndInheritance(marketRules);
         RecordedLineage(marketRules);
+        DistinguishedService(marketRules);
         LabourDisputeChecks(marketRules);
         Fleet(marketRules);
         OverseasExpedition(marketRules);
@@ -128,6 +141,36 @@ internal static class FoundationChecks
             peaceReloaded.State.Nations[0].Amount(Resource.Gold) == recipientGold + 5,
             "The settlement's demilitarisation and one-time payment survive reload");
         Console.WriteLine("Occupation: sustained garrison, saved control, Dominion contribution, reparations and demilitarisation.");
+    }
+
+    private static void DistinguishedService(Balance rules)
+    {
+        var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        var attacker = game.State.Citizens.Values.First(c => c.Nation == 0);
+        var defender = game.State.Citizens.Values.First(c => c.Nation == 1);
+        attacker.Unit = defender.Unit = UnitKind.Infantry;
+        defender.Stance = SoldierStance.Passive;
+        defender.Health = 200;
+        attacker.Position = game.State.Nations[0].Capital + new Point(9, 4);
+        defender.Position = attacker.Position + new Point(.6f, 0);
+        Check(game.DeclareWar(0, 1, "Field service") is null, "Service fixture war");
+        for (int i = 0; i < rules.TickRate * 10 && game.State.ActiveBattles.Values.FirstOrDefault()?.Attacks is not >= 3; i++)
+            game.Advance();
+        var battle = game.State.ActiveBattles.Values.Single();
+        Check(battle.Attacks == 3 && game.KnownHistory(0).Count(e => e.Kind == HistoricalEventKind.MilitaryService) == 1 &&
+            game.KnownHistory(1).Count(e => e.Kind == HistoricalEventKind.MilitaryService) == 1 &&
+            !game.KnownHistory(2).Any(e => e.Kind == HistoricalEventKind.MilitaryService),
+            "Actual combatants have separate and private service records");
+        var restored = Simulation.Load(rules, game.Save());
+        for (int i = 0; i < rules.TickRate * 12; i++)
+        {
+            game.Advance();
+            restored.Advance();
+        }
+        Check(game.Save() == restored.Save() && game.State.History.Count(e => e.Kind == HistoricalEventKind.MilitaryService) == 2 &&
+            game.State.History.Single(e => e.Kind == HistoricalEventKind.Honour) is { } medal &&
+            medal.Subject == attacker.Id && medal.Related == battle.Id, "One honour for five hits on soldiers across a mid-battle reload");
+        Console.WriteLine("Private service, target participation and once-only honours passed.");
     }
 
     private static void RecordedLineage(Balance rules)

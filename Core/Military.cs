@@ -343,7 +343,7 @@ public sealed partial class Simulation
                         if (foe.Health <= 0) foe.DeathCause = "Combat";
                     }
                     if (structure is not null) structure.Health -= damage * 0.72f;
-                    RecordCombat(c.Nation, c, c.Position, foe?.Nation ?? structure!.Nation, point, foe is { Health: <= 0 } ? foe : null,
+                    RecordCombat(c.Nation, c, c.Position, foe?.Nation ?? structure!.Nation, point, foe,
                         structure is { Health: <= 0 });
                     AddExperience(c, foe is { Health: <= 0 } ? 3.2f : 1f);
                 }
@@ -385,7 +385,7 @@ public sealed partial class Simulation
                 continue;
             target.Health -= rule.Damage * Policy(tower.Nation).Factor(NationEffect.Damage) * LocalFactor(tower, NationEffect.Damage);
             if (target.Health <= 0) target.DeathCause = "Watchtower fire";
-            RecordCombat(tower.Nation, null, tower.Position, target.Nation, target.Position, target.Health <= 0 ? target : null, false);
+            RecordCombat(tower.Nation, null, tower.Position, target.Nation, target.Position, target, false);
             tower.NextShot = Time + rule.AttackSeconds;
             Strike?.Invoke(new CombatStrike(0, target.Id, tower.Position, target.Position, tower.Nation, true, 5.8f));
             Sound?.Invoke(GameCue.Archer, tower.Position, tower.Nation);

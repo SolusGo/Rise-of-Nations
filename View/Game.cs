@@ -1942,6 +1942,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--rail")) StageRailway();
             if (OS.GetCmdlineUserArgs().Contains("--harbour")) StageHarbour();
             if (OS.GetCmdlineUserArgs().Contains("--battle-history")) StageBattleHistory();
+            if (OS.GetCmdlineUserArgs().Contains("--biography")) StageBiography();
             if (OS.GetCmdlineUserArgs().Contains("--field-orders")) StageFieldOrders();
             if (OS.GetCmdlineUserArgs().Contains("--construction-demo"))
             {
@@ -2055,6 +2056,22 @@ public sealed partial class Game : Node
             throw new InvalidOperationException("Control-shift-click did not queue the escort.");
         ShowSelectedOrders();
         GD.Print("Field commands verified selection, mouse shortcuts and queued orders.");
+    }
+
+    private void StageBiography()
+    {
+        StageBattleHistory();
+        int id = Sim.State.Citizens.Values.First(c => c.Nation == 0 && c.Unit is not null).Id;
+        OpenRegister($"#{id}", 3, 0);
+        Press(_overlay!, "Biography");
+        Press(_overlay!, "Family tree");
+        Press(_overlay!, "Military service");
+        Press(_overlay!, "Engagement");
+        Press(_overlay!, "Commander biography");
+        Press(_overlay!, "Military service");
+        if (!_overlay!.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text == "Engagement"))
+            throw new InvalidOperationException("Missing service record link");
+        GD.Print("Biography verified service, register search, family tab, field engagement and commander.");
     }
 
     private void StageBattleHistory()

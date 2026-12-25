@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.59 · Lives and service records
+
+- Search the entire register by name or exact citizen number, page through all results and filter by residents, leaders, military service or archives. Follow parents, siblings, grandparents, children and grandchildren.
+- Biographies now record actual work, changes of trade, retirement, participation in land engagements and distinguished service. Open the battle from a service entry or the commander from a battle.
+- The register keeps a previous resident's current status private after they move abroad.
+
 ## 0.11.58 · Lines of succession
 
 - Hereditary governments can pass power through a deceased child to a living grandchild. Clan rotation follows recorded branches. Ballots recognise close family ties by identity.

@@ -272,6 +272,7 @@ public sealed partial class Simulation
             if (!nation.Computer) nation.HarvestToday += rate;
         }
         if (source.Ruin != 0) rate = LoadSalvage(worker, source, rate);
+        if (rate > 0) WorkedAs(worker, GatheringTrade(source, field), source.Farm);
         worker.CargoKind = resource;
         worker.Cargo = rate;
         worker.CargoAlreadyCounted = false;

@@ -233,6 +233,7 @@ public sealed partial class Simulation
                 person.Rations = 0;
             }
             Record(HistoricalEventKind.Demobilisation, nation, person.Id, person.PersonalName, person.Position, UnitName(unit));
+            if (person.Age >= Rules.RetirementAge) Retire(person);
             released++;
         }
         if (released > 0) ReviewCompanies();
