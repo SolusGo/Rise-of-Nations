@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.19 · Treaty trains
+
+Living World E1 and F3. Core/CommercialRail, Railways, CommercialFreight, Nations and StrategicDiplomacy, plus View/RailPanel. Release Tests/FoundationChecks --late-campaign passed real track construction, rejection without terms, the shared signal test, material restrictions, round-trip fuel, in-flight reload, one 3-iron delivery for 4 gold and a separate revoked shipment returning unpaid. Full default, --foundations, --living-world and --administration also passed. AI investment and relief by rail still need longer natural scenarios.
+
+Endurance at fc0cf97 with --seed 2412 --size Huge --nations 20 --days 730 --all-ai --diplomacy --all-ticks --profile --checkpoint-every 30. All 20 remained sovereign, with 4,249 total residents, seven mine wars concluded, 46 combat deaths, 28 from age and five from pollution. No recorded starvation death. Six nations fell below full meal coverage on day 731. Address dense capitals and measure recovery from .tools/living-f26eba5/huge730-saves/day-000731.json. Schema 24, 81,760 ticks, 74 atlas frames, 17,981 events, 18,905,436 bytes. Median 4.82 ms, p95 9.71, p99 30.37, worst day boundary 76.76, 1,314 peak stale routes and zero at finish. This endurance run overlapped development checks and is unsuitable as an isolated throughput baseline. To continue this branch, use --campaign --resume .tools/living-f26eba5/huge730-saves/day-000731.json --days 23270 --checkpoint .tools/living-next --checkpoint-every 30 --output .tools/living-next.json.
+
 ## 0.11.18 · Leadership ballots and revolutions
 
 Living World D1 and E5. Core/PoliticalTransitions, LabourDisputes, Settlements, RegionalMovements, InternationalOrganisations and View/SettlementDirectory now handle leadership ballots, government change and withdrawn sponsors. Tests/LivingWorldChecks passed four branches of a staged capital strike including reload before the decision, plus a 20 → 21 → reunification → 22 historical ID sequence with a closed line, train load, crew, passenger, hold and league motion. Release --living-world and Godot headless --smoke passed. The transport test stages the assets and checks ownership. Natural coups, repeated organic breakaways and historical government rendering still need observation. Next extend trade to physical rail delivery and check cancelled transfers.

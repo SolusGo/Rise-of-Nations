@@ -89,6 +89,12 @@ public sealed partial class Simulation
                 foreach (var kind in new[] { BuildingKind.CharcoalKiln, BuildingKind.Foundry, BuildingKind.Toolworks, BuildingKind.TextileMill })
                     if (Count(kind) == 0 && Rules.Buildings[kind].Technology is string key && nation.Research.Completed.Contains(key))
                         priority.Add(kind);
+                if (HasLocalInventories && !foodPressure && Count(BuildingKind.FreightStation) == 0 &&
+                    nation.Research.Completed.Contains("rail-engineering") && nation.Amount(Resource.Gold) >= 60 &&
+                    nation.CanAfford(Rules.Buildings[BuildingKind.FreightStation].Cost) &&
+                    State.Treaties.Values.Any(treaty => IsSupplyTreaty(treaty.Kind) && treaty.Ended is null &&
+                        treaty.Expires > Day + 5 && (treaty.Proposer == nation.Id || treaty.Receiver == nation.Id)))
+                    priority.Add(BuildingKind.FreightStation);
                 if (Count(BuildingKind.University) == 0 && people.Length >= 38 && nation.Research.Completed.Count >= 5)
                     priority.Add(BuildingKind.University);
                 if (State.World.Victory == VictoryMode.Scientific && Count(BuildingKind.ResearchInstitute) == 0 &&

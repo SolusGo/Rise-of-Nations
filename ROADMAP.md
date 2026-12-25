@@ -23,6 +23,6 @@ The milestone checklist, evidence and next implementation steps live in [IMPLEME
 ## Living World validation and follow-through
 
 1. Exercise strategic restraint and recovery across identical seed matrices, coastal campaigns, and hostile starts. A staged blockade and a natural mine war passed. Exercise autonomous naval deployment and relief on more island maps.
-2. Complete successor-state stress cases with divided rail service, embarking households, multi-party wars and repeated independence. Exercise ratified reunification in a longer campaign and expand contested electoral and regime transitions.
-3. Extend physical trade to rail and exercise crewed maritime trade in more natural campaigns. Verify emergency grain delivery during floods and coordinate aid with a Frontier recovery branch.
+2. The staged ballot, coup, divided railway, crew, passenger, reunification and repeated independence checks pass. Observe organic movements and multi-party settlements in long campaigns.
+3. Measure rail and maritime trade in natural campaigns. Verify emergency grain delivery during floods and coordinate aid with a Frontier recovery branch.
 4. Repeat active-workload and rendered performance tests after each systems pass. Resume the recorded endurance checkpoint toward 24,000 elapsed days.

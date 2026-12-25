@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+With local stores enabled, have the importing country offer freight access and an iron or grain agreement. As exporter, research rail engineering and open Railways. Connect a local station to a visible destination, commission a train for the agreed goods, staff both stations and stock the origin with goods and fuel for both legs. An eligible train takes priority over road or sea dispatch.
+
 In a diplomacy campaign, open Towns and select your capital when a leadership challenge appears. A ballot changes the leader. Relief pays the workers. Leaving the strike unresolved for three days can change the form of government. A coup requires at least three disaffected soldiers near the capital and a majority of the country's troops. Changes apply to the current campaign.
 
 When an iron demand threatens a blockade, grant freight access and agree on an iron shipment before the deadline. An outbound shipment can buy time. If negotiations fail, check Fleet for closed ports. Drive off the blockading ship or negotiate peace through the embassy. Two days of control encourages the attacker to seek a ceasefire.

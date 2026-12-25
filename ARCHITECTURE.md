@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+CommercialRail uses the ordinary RailLine path, signal blocks and physical FreightTrain.Load. The optional TreatyId reserves one shipment across dispatch, delivery and return. The seller loads both legs' fuel. Payment and inventory transfer run through CompleteCommercialDelivery once, after checking the border, embargo, treaty, destination and capacity again. Refused loads return even when freight access has expired.
+
 PoliticalTransitions stores an optional CapitalChallenge in the capital. Daily reviews require a real strike, a civilian spokesperson, six adult residents, 60% support and loyalty below 50. After three days a dissatisfied military majority near the seat can install a Directorate. Otherwise support of 75% with loyalty below 35 can establish a Commonwealth. Both outcomes rebuild the campaign policy and retain compatible traits, flag and visual identity. Early ballots retain the existing government and succession rules.
 
 BlockadePlans only evaluates observed ports and crewed, docked armed ships. StrategicDiplomacy validates a water route, estimated return costs, reserves, opposition and treaty terms before calling DeclareWar. The optional War.BlockadeShip identifies the expedition, and ObjectiveSite identifies the receiving port. LimitedConflicts records consecutive days in range. CommercialVoyages checks both recipient and carrier before unloading. Naval pressure alone cannot suspend work at a mine.

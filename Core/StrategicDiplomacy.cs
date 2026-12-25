@@ -160,7 +160,8 @@ public sealed partial class Simulation
                     !TradeRestricted(id, target) && CommercialPassage(target, id) &&
                     LiveTreaties(id, target, TreatyKind.IronSupply).Any(treaty => treaty.Proposer == id &&
                         (State.Citizens.Values.Any(person => person.Health > 0 && person.Freight?.TreatyId == treaty.Id) ||
-                        State.Vessels.Values.Any(ship => ship.Health > 0 && ship.Commerce is { Returning: false } cargo && cargo.TreatyId == treaty.Id))))
+                        State.Vessels.Values.Any(ship => ship.Health > 0 && ship.Commerce is { Returning: false } cargo && cargo.TreatyId == treaty.Id) ||
+                        State.Trains.Values.Any(train => train.TreatyId == treaty.Id && !train.Returning && train.Load > 0))))
                 {
                     nation.Demand = demand with { Deadline = extendedDeadline };
                     RecordDiplomacy(id, target, demand.Mine, "Extended the deadline while the contracted iron shipment is under way");

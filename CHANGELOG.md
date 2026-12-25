@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.19 · Treaty trains
+
+- Freight access plus a supply contract unlocks surveyed links to a visible partner's freight station. Schedule iron, grain or emergency aid from the exporting end.
+- The seller provides round-trip fuel. The buyer pays when the receiving crew unloads the shipment. A cancelled deal returns unpaid stock to the origin without counting a sale.
+- AI partners with the technology and materials can invest in stations, track, loading crews and trains for active trade agreements.
+
 ## 0.11.18 · Leadership ballots and revolutions
 
 - Sustained strikes in a disloyal capital can trigger a leadership challenge. Town details now show the spokesperson, supporters, military backing and review date.

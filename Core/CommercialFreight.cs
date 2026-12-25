@@ -10,10 +10,14 @@ public sealed partial class Simulation
     {
         int seller = treaty.Receiver, buyer = treaty.Proposer;
         var (material, quantity) = SupplyCargo(treaty);
+        if (State.Nations[seller].Computer && Day % 3 == seller % 3 && CommercialPassage(seller, buyer))
+            PlanExportRail(treaty, material, quantity);
         if (!CommercialPassage(seller, buyer) || State.Nations[buyer].Amount(Resource.Gold) < treaty.Tribute ||
             !CommercialSurplus(seller, material, quantity) || State.Citizens.Values.Any(person =>
                 person.Health > 0 && person.Freight?.TreatyId == treaty.Id) ||
-            State.Vessels.Values.Any(vessel => vessel.Health > 0 && vessel.Commerce?.TreatyId == treaty.Id)) return;
+            State.Vessels.Values.Any(vessel => vessel.Health > 0 && vessel.Commerce?.TreatyId == treaty.Id) ||
+            State.Trains.Values.Any(train => train.TreatyId == treaty.Id) ||
+            DispatchTreatyTrain(treaty, material, quantity)) return;
 
         var capital = State.Nations[seller].Capital;
         var source = State.Buildings.Values.Where(site => site.Nation == seller && DepotCapacity(site, material) > 0 &&

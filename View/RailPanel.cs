@@ -10,7 +10,7 @@ public sealed partial class Game
     {
         if (!_playing || Spectating || !Sim.HasLocalInventories) return;
         var body = CampaignPanel("Railways", 457, 271);
-        Ui.Text(body, message ?? "Connect completed freight stations. Staff the stations and haul fuel and freight to their depots.",
+        Ui.Text(body, message ?? "Staff both stations. For foreign deliveries, sign freight access and a supply treaty. Load round-trip fuel at the origin.",
             14, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var stations = Sim.State.Buildings.Values.Where(b => b.Nation == 0 && b.Kind == BuildingKind.FreightStation && b.Complete && b.Health > 0).ToArray();
         var endpoints = Ui.Row(body, 10);
@@ -22,8 +22,11 @@ public sealed partial class Game
             from.AddItem(name, station.Id);
             to.AddItem(name, station.Id);
         }
+        foreach (var foreign in Sim.State.Buildings.Values.Where(site => site.Nation != 0 && site.Kind == BuildingKind.FreightStation &&
+                     Sim.RailDestination(0, site.Id)))
+            to.AddItem($"#{foreign.Id} · {Sim.State.Nations[foreign.Nation].Name}", foreign.Id);
         if (stations.Length > 0) from.Select(0);
-        if (stations.Length > 1) to.Select(1);
+        if (to.ItemCount > 1) to.Select(1);
         var note = Ui.Text(body, "", 14, Ui.Gold);
         var plan = MenuButton(body, "Fund track construction", () => ShowRailways(Sim.BuildRail(0, from.GetSelectedId(), to.GetSelectedId()) ??
             "Construction funded. The origin crew lays track while on duty."));

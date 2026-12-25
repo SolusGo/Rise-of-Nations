@@ -24,6 +24,8 @@ public sealed class FreightTrain
     public float Distance { get; set; }
     public bool Returning { get; set; }
     public bool Moving { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int TreatyId { get; set; }
     public long ReadySince { get; set; }
     public string Status { get; set; } = "Waiting for track";
 }
@@ -41,7 +43,7 @@ public sealed partial class Simulation
     {
         if (!HasLocalInventories || !State.Nations[nation].Research.Completed.Contains("rail-engineering"))
             return new([], 0, [], "Railways need local inventories and rail engineering");
-        if (from == to || !RailStation(nation, from) || !RailStation(nation, to))
+        if (from == to || !RailStation(nation, from) || !RailDestination(nation, to))
             return new([], 0, [], "Select two distinct completed freight stations");
         if (State.Railways.Values.Any(r => r.From == from && r.To == to || r.From == to && r.To == from))
             return new([], 0, [], "The stations are already connected");
@@ -72,7 +74,7 @@ public sealed partial class Simulation
     public string? CommissionTrain(int nation, int id, Resource goods, float reserve)
     {
         if (!State.Railways.TryGetValue(id, out var line) || line.Nation != nation || line.Construction < 1 ||
-            !RailStation(nation, line.From) || !RailStation(nation, line.To) || goods == Resource.Gold || !Enum.IsDefined(goods) ||
+            !RailStation(nation, line.From) || !RailDestination(nation, line.To, goods) || goods == Resource.Gold || !Enum.IsDefined(goods) ||
             !float.IsFinite(reserve) || reserve < 0)
             return "Select a completed route and a freight material";
         if (State.Trains.Values.Count(t => t.Line == id) >= 3) return "The station sidings are full";
@@ -87,7 +89,7 @@ public sealed partial class Simulation
     public bool ToggleRail(int nation, int id)
     {
         if (!State.Railways.TryGetValue(id, out var line) || line.Nation != nation) return false;
-        if (!RailStation(nation, line.From) || !RailStation(nation, line.To)) return false;
+        if (line.Closed && (!RailStation(nation, line.From) || !RailDestination(nation, line.To))) return false;
         line.Closed = !line.Closed;
         return true;
     }
@@ -138,19 +140,26 @@ public sealed partial class Simulation
     private void DispatchTrains()
     {
         foreach (var line in State.Railways.Values)
-            if (line.Construction < 1 && RailStation(line.Nation, line.From) && OnDuty(State.Buildings[line.From]))
+            if (line.Construction < 1 && !line.Closed && RailStation(line.Nation, line.From) &&
+                RailDestination(line.Nation, line.To) && OnDuty(State.Buildings[line.From]))
                 line.Construction = Math.Min(1, line.Construction + 3f / line.Length);
 
         var occupied = State.Trains.Values.Where(t => t.Moving).Select(t => State.Railways[t.Line]).ToList();
         foreach (var train in State.Trains.Values.Where(t => !t.Moving).OrderBy(t => t.ReadySince).ThenBy(t => t.Id))
         {
             var line = State.Railways[train.Line];
+            if (train.TreatyId != 0)
+            {
+                ServiceTreatyTrain(train, line, occupied);
+                continue;
+            }
             if (!RailStation(line.Nation, line.From) || !RailStation(line.Nation, line.To))
             {
                 if (line.Closed && train.Load > 0 && State.Buildings.TryGetValue(train.Returning ? line.To : line.From, out var platform) &&
                     RailStation(platform.Nation, platform.Id) && OnDuty(platform))
                     DischargeTrain(train, platform);
-                train.Status = train.Load > 0 ? "Route suspended · cargo held at platform" : "Station unavailable";
+                train.Status = train.Load > 0 ? "Route suspended · cargo held at platform" : line.Closed ? "Track closed" :
+                    RailDestination(line.Nation, line.To, train.Material) ? "Waiting for treaty shipment" : "Station or freight agreement unavailable";
                 continue;
             }
             var station = State.Buildings[train.Returning ? line.To : line.From];
@@ -182,7 +191,7 @@ public sealed partial class Simulation
         }
     }
 
-    private void DischargeTrain(FreightTrain train, Building station)
+    private void DischargeTrain(FreightTrain train, Building station, bool returned = false)
     {
         float delivered = Math.Min(train.Load, Math.Max(0, DepotCapacity(station, train.Material) - LocalStock(station, train.Material)));
         if (delivered <= 0) return;
@@ -190,7 +199,7 @@ public sealed partial class Simulation
         station.Inventory[(int)train.Material] += delivered;
         State.Nations[station.Nation].Stock[(int)train.Material] += delivered;
         train.Load -= delivered;
-        train.Delivered += delivered;
+        if (!returned) train.Delivered += delivered;
     }
 
     private void AdvanceTrains()

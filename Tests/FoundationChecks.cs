@@ -397,6 +397,7 @@ internal static class FoundationChecks
         Supply(origin, Resource.Steel, 130);
         Supply(origin, Resource.Tools, 90);
         Supply(origin, Resource.Fuel, 60);
+        InternationalRail(Simulation.Load(railRules, world.Save()), origin.Id, destination.Id);
         Supply(destination, Resource.Fuel, 55);
         var plan = world.SurveyRail(0, origin.Id, destination.Id);
         Check(plan.Problem is null && world.BuildRail(0, origin.Id, destination.Id) is null, $"The freight corridor can be funded. {plan.Problem}");
@@ -442,6 +443,71 @@ internal static class FoundationChecks
             site.Inventory[(int)material] += amount;
             faction.Stock[(int)material] += amount;
         }
+    }
+
+    private static void InternationalRail(Simulation world, int origin, int destination)
+    {
+        var rules = world.Rules;
+        world.State.World = world.State.World with { Diplomacy = true };
+        foreach (var country in world.State.Nations) country.Computer = false;
+        var source = world.State.Buildings[origin];
+        var receiver = world.State.Buildings[destination];
+        receiver.Nation = 1;
+        receiver.Settlement = world.State.Settlements.Values.Single(town => town.Nation == 1 && town.Capital).Id;
+        source.Inventory![(int)Resource.Iron] = 18;
+        world.State.Nations[0].Stock[(int)Resource.Iron] += 18;
+        foreach (var station in new[] { source, receiver })
+        {
+            var worker = world.State.Citizens.Values.First(c => c.Nation == station.Nation);
+            worker.Workplace = station.Id;
+            worker.Position = world.BuildingEntrance(station);
+            worker.Activity = Activity.Working;
+        }
+        Check(world.SurveyRail(0, origin, destination).Problem is not null, "A foreign rail station requires permission");
+        int Sign(TreatyKind kind, int amount)
+        {
+            var proposal = world.ProposeTreaty(1, 0, kind, 24, amount);
+            Check(proposal.Offer is not null && world.AnswerTreaty(0, proposal.Offer.Id, true) is null, $"Rail agreement {proposal.Problem}");
+            return proposal.Offer!.Id;
+        }
+        int access = Sign(TreatyKind.FreightAccess, 0);
+        Check(world.SurveyRail(0, origin, destination).Problem is not null, "Freight access alone cannot fund a foreign railway");
+        int contract = Sign(TreatyKind.IronSupply, 4);
+        string? issue = world.BuildRail(0, origin, destination);
+        Check(issue is null, $"A freight agreement enables construction. {issue}");
+        var line = world.State.Railways.Values.Single();
+        int dayTicks = (int)(rules.SecondsPerDay * rules.TickRate);
+        for (int i = 0; i < dayTicks && line.Construction < 1; i++) world.Advance();
+        Check(world.CommissionTrain(0, line.Id, Resource.Wood, 0) is not null &&
+            world.CommissionTrain(0, line.Id, Resource.Iron, 4) is null, $"Commission contracted goods only. Progress {line.Construction}");
+        var train = world.State.Trains.Values.Single();
+        float fuel = world.LocalStock(source, Resource.Fuel);
+        for (int i = 0; i < dayTicks * 3 && train.TreatyId == 0; i++) world.Advance();
+        Check(train.Moving && train.TreatyId == contract && train.Load == 3 && world.LocalStock(source, Resource.Iron) == 15 &&
+            world.State.Treaties[contract].IronDelivered == 0 &&
+            world.LocalStock(source, Resource.Fuel) == fuel - 2 * MathF.Ceiling(line.Length / 35) &&
+            !world.State.Citizens.Values.Any(c => c.Freight?.TreatyId == contract),
+            $"Pay round-trip fuel at dispatch and avoid duplicate carriers. {train.Status}, freight {train.Load}, fuel {world.LocalStock(source, Resource.Fuel)}");
+        var restored = Simulation.Load(rules, world.Save());
+        var recalled = Simulation.Load(rules, world.Save());
+        Check(recalled.RevokeTreaty(1, access), "Revoke rail access in transit");
+        float before = world.State.Nations[1].Amount(Resource.Gold);
+        float seller = world.State.Nations[0].Amount(Resource.Gold);
+        for (int i = 0; i < dayTicks - 1 && (train.TreatyId != 0 || recalled.State.Trains[train.Id].TreatyId != 0); i++)
+        {
+            world.Advance();
+            restored.Advance();
+            recalled.Advance();
+        }
+        Check(world.Save() == restored.Save() && train.Load == 0 && train.Delivered == 3 && train.TreatyId == 0 &&
+            world.State.Treaties[contract].IronDelivered == 3 && world.LocalStock(receiver, Resource.Iron) == 3 &&
+            world.State.Nations[1].Amount(Resource.Gold) == before - 4 && world.State.Nations[0].Amount(Resource.Gold) == seller + 4,
+            $"One payment on arrival after a reload. {train.Status}, delivered {train.Delivered}, balance {before} → {world.State.Nations[1].Amount(Resource.Gold)}");
+        Check(recalled.State.Treaties[contract].IronDelivered == 0 && recalled.State.Trains[train.Id] is { Load: 0, Delivered: 0, TreatyId: 0 } &&
+            recalled.LocalStock(recalled.State.Buildings[origin], Resource.Iron) == 18 &&
+            recalled.State.Nations[1].Amount(Resource.Gold) == before && recalled.State.Nations[0].Amount(Resource.Gold) == seller,
+            "A revoked shipment returns to its staffed origin without charging either party");
+        Console.WriteLine("Treaty rail delivery, fuel, reload and unpaid recall passed.");
     }
 
     private static void Victory(Balance rules)
