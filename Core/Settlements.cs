@@ -203,19 +203,38 @@ public sealed partial class Simulation
     private void RefreshSettlementLinks()
     {
         var byNation = State.Settlements.Values.Where(town => town.AbandonedDay is null).ToLookup(town => town.Nation);
+        // The settlements are ordered by ID. Insert after ties to preserve the
+        // distance/ID ordering without sorting an array for each site.
+        var nearest = new Settlement[3];
+        Span<float> distances = stackalloc float[3];
         foreach (var building in State.Buildings.Values)
         {
-            var nearby = byNation[building.Nation].Where(town => town.Center.DistanceTo(building.Position) <= Rules.Settlements.CatchmentRadius)
-                .OrderBy(town => town.Center.DistanceTo(building.Position)).ThenBy(town => town.Id).Take(3).ToArray();
-            if (nearby.Length < 2)
+            int count = 0;
+            foreach (var town in byNation[building.Nation])
             {
-                building.Settlement = nearby.FirstOrDefault()?.Id ?? 0;
+                float distance = town.Center.DistanceTo(building.Position);
+                if (distance > Rules.Settlements.CatchmentRadius) continue;
+                int rank = 0;
+                while (rank < count && distances[rank] <= distance) rank++;
+                if (rank == 3) continue;
+                for (int i = Math.Min(count, 2); i > rank; i--)
+                {
+                    nearest[i] = nearest[i - 1];
+                    distances[i] = distances[i - 1];
+                }
+                nearest[rank] = town;
+                distances[rank] = distance;
+                count = Math.Min(3, count + 1);
+            }
+            if (count < 2)
+            {
+                building.Settlement = count == 0 ? 0 : nearest[0].Id;
                 continue;
             }
             float best = float.PositiveInfinity;
             Settlement? preferred = null;
             Point from = BuildingEntrance(building);
-            foreach (var town in nearby)
+            foreach (var town in nearest.AsSpan(0, count))
             {
                 Point to = State.Buildings.TryGetValue(town.AnchorBuilding, out var around)
                     ? BuildingEntrance(around) : town.Center;
@@ -232,16 +251,26 @@ public sealed partial class Simulation
 
     private void UpdateSettlementTotals(bool advance)
     {
-        var locals = State.Citizens.Values.Where(p => p.Health > 0 && p.Home != 0 && State.Buildings.ContainsKey(p.Home))
-            .ToLookup(p => State.Buildings[p.Home].Settlement);
+        var totals = new Dictionary<int, (int People, int Jobs, double Happiness)>();
+        foreach (var person in State.Citizens.Values)
+        {
+            if (person.Health <= 0 || person.Home == 0 || !State.Buildings.TryGetValue(person.Home, out var home)) continue;
+            var total = totals.GetValueOrDefault(home.Settlement);
+            total.People++;
+            if (person.Workplace != 0 || person.WorkOrder == WorkerOrder.Gather) total.Jobs++;
+            total.Happiness += person.Happiness;
+            totals[home.Settlement] = total;
+        }
         foreach (var town in State.Settlements.Values.Where(s => s.AbandonedDay is null))
         {
-            var people = locals[town.Id].ToArray();
-            town.Residents = people.Length;
-            town.ResidentsEmployed = people.Count(p => p.Workplace != 0 || p.WorkOrder == WorkerOrder.Gather);
-            town.Happiness = people.Select(p => p.Happiness).DefaultIfEmpty().Average();
+            var total = totals.GetValueOrDefault(town.Id);
+            town.Residents = total.People;
+            town.ResidentsEmployed = total.Jobs;
+            town.Happiness = (float)(total.Happiness / Math.Max(1, total.People));
+            System.Diagnostics.Debug.Assert(town.Residents == State.Citizens.Values.Count(p => p.Health > 0 &&
+                p.Home != 0 && State.Buildings.TryGetValue(p.Home, out var home) && home.Settlement == town.Id));
             if (!advance) continue;
-            town.VacantDays = people.Length == 0 ? town.VacantDays + 1 : 0;
+            town.VacantDays = town.Residents == 0 ? town.VacantDays + 1 : 0;
             if (!town.Capital && town.VacantDays >= Rules.Settlements.AbandonmentDays)
             {
                 town.AbandonedDay = Day;
@@ -249,7 +278,7 @@ public sealed partial class Simulation
                 Tell(town.Nation, $"{town.Name} has been abandoned.");
                 continue;
             }
-            int level = Array.FindLastIndex(Rules.Settlements.ResidentsByTier, needed => needed <= people.Length);
+            int level = Array.FindLastIndex(Rules.Settlements.ResidentsByTier, needed => needed <= town.Residents);
             var proposed = (SettlementTier)Math.Max(0, level);
             if (proposed == town.Tier)
             {

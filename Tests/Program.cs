@@ -16,6 +16,13 @@ if (args is ["--compare-checkpoints", string reference, string candidate])
     return;
 }
 
+if (args is ["--isolation-check", string checkpoint])
+{
+    IsolationCheck.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), File.ReadAllText(checkpoint));
+    return;
+}
+
 if (args.Contains("--administration-soak"))
 {
     AdministrationChecks.Soak(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

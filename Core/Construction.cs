@@ -213,6 +213,7 @@ public sealed partial class Simulation
     private static void Release(Citizen c)
     {
         c.GuardDestination = 0;
+        c.RouteDeferredAt = 0;
         c.Workplace = 0;
         c.Worked = 0;
         c.Path.Clear();
@@ -232,12 +233,21 @@ public sealed partial class Simulation
 
     private void AssignJobsAndHomes()
     {
+        var reserved = new Dictionary<int, int>();
+        if (HasLocalInventories || State.World.Seasons)
+            foreach (var migrant in State.Citizens.Values)
+                if (migrant.Health > 0 && migrant.Migration is { } move)
+                    reserved[move.Destination] = reserved.GetValueOrDefault(move.Destination) + 1;
         var workersByNation = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
         var buildingsByNation = State.Buildings.Values.Where(b => b.Health > 0).ToLookup(b => b.Nation);
         foreach (var nation in State.Nations)
         {
             var sites = buildingsByNation[nation.Id];
             var homes = sites.Where(b => b.Complete && Capacity(b) > 0).ToArray();
+#if DEBUG
+            foreach (var home in homes)
+                System.Diagnostics.Debug.Assert(ReservedHousing(home.Id) == reserved.GetValueOrDefault(home.Id));
+#endif
             var citizens = workersByNation[nation.Id].ToArray();
             var policy = nation.Administration;
             int available = nation.Computer || policy.FreeWorkers + policy.DedicatedBuilders == 0 ? int.MaxValue :
@@ -260,8 +270,16 @@ public sealed partial class Simulation
                 if (c.Migration is not null) continue;
                 if (c.Home == 0 || !State.Buildings.ContainsKey(c.Home))
                 {
-                    var home = homes.Where(h => Residents(h.Id) + ReservedHousing(h.Id) < Capacity(h))
-                        .MinBy(h => h.Position.DistanceTo(c.Position));
+                    Building? home = null;
+                    float nearest = float.PositiveInfinity;
+                    foreach (var house in homes)
+                    {
+                        if (Residents(house.Id) + reserved.GetValueOrDefault(house.Id) >= Capacity(house)) continue;
+                        float distance = house.Position.DistanceTo(c.Position);
+                        if (distance >= nearest) continue;
+                        nearest = distance;
+                        home = house;
+                    }
                     c.Home = home?.Id ?? 0;
                     if (home is not null)
                         _residents[home.Id] = Residents(home.Id) + 1;

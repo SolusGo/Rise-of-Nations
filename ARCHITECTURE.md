@@ -2,6 +2,8 @@
 
 ## Administration and command
 
+The movement pass populates a bounded cell array with sparse overflow, records the current civilian slice and grants up to twelve eligible stale replans. RouteDeferredAt is an optional simulation tick, with zero for legacy data and fresh paths. Entries rank by waiting time with a one-second advantage for manual commands and cargo, then traffic wait and ID. Movement still uses its original collision order. Reservations and settlement totals are rebuilt from live citizens. The transparent minimap layer rebuilds on observer, sight, size, site count and tick changes.
+
 WorldView batches healthy, completed dwellings and fields with separate zoom thresholds for entering and leaving the distant view. Strategic strength uses visible living members ashore. CampaignSaves preserves the format-1 envelope and SHA-256 integrity check. Replacement verifies the on-disk primary against the previous write or runs the full reader. PumpAutosaves drains a bounded queue per rotation before world switches, library access and shutdown.
 
 Workers tracks production staff or construction workers on an unfinished site. Builders reads a separate improvement count for completed sites. Both counts rebuild from live citizens on load and at workforce refresh. The staffing screen checks up to three reachable sources per missing material on request.

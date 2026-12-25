@@ -225,6 +225,38 @@ internal static class AdministrationChecks
         InterruptedConvoy(rules);
         Reinforcement(rules);
         TwoTowns(rules);
+        RouteAdmission(rules);
+    }
+
+    private static void RouteAdmission(Balance rules)
+    {
+        rules.StartingCitizens = 60;
+        var sim = Simulation.New(rules, 42);
+        var people = sim.IdleWorkers(0).Take(40).ToArray();
+        var goal = sim.State.Nations[0].Capital + new Point(12, 1);
+        Check(people.Length == 40, "Crowd fixture needs forty workers");
+        foreach (var person in people)
+        {
+            person.Destination = goal;
+            person.Path = [goal];
+            person.Waypoint = 0;
+            person.TrafficWait = 2;
+        }
+        people[^1].WorkOrder = WorkerOrder.Hold;
+        sim.State.RoadRevision++;
+        sim.Advance();
+        Check(people.Count(p => p.RouteRoadRevision == sim.State.RoadRevision) == 12 &&
+            people[^1].RouteRoadRevision == sim.State.RoadRevision && people[15].RouteDeferredAt == sim.Tick,
+            "Manual orders precede equal-age automatic work within the twelve-route budget");
+        var resumed = Simulation.Load(rules, sim.Save());
+        for (int i = 0; i < 7; i++)
+        {
+            sim.Advance();
+            resumed.Advance();
+            Check(sim.Save() == resumed.Save(), $"Deferred route order diverged at {sim.Tick}");
+        }
+        Check(people.All(p => p.RouteDeferredAt == 0), "Stale queue did not drain after the topology stabilised");
+        Console.WriteLine("Prioritised route admission, bounded crowd wait and mid-backlog reload passed.");
     }
 
     // A reproducible combined load, kept separate from the natural-population benchmark.

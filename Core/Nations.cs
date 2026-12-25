@@ -5,12 +5,14 @@ public sealed partial class Simulation
     private void DevelopNations()
     {
         var peopleByNation = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
+        var sitesByNation = State.Buildings.Values.Where(b => b.Health > 0).ToLookup(b => b.Nation);
         foreach (var nation in State.Nations)
         {
             var people = peopleByNation[nation.Id].Where(c => c.Health > 0).ToArray();
             if (people.Length == 0)
                 continue;
-            var buildings = State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Health > 0).ToArray();
+            var buildings = sitesByNation[nation.Id].Where(b => b.Health > 0 && b.Nation == nation.Id).ToArray();
+            System.Diagnostics.Debug.Assert(buildings.SequenceEqual(State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Health > 0)));
             if (!nation.Computer && nation.Administration.Paused) continue;
             if (!nation.Computer)
             {
@@ -18,7 +20,10 @@ public sealed partial class Simulation
                 ReviewMandates(nation, people.Length);
                 if (nation.Administration.Recruit) ReviewEnlistment(nation, buildings);
             }
-            int Count(BuildingKind kind) => buildings.Count(b => b.Kind == kind);
+            var inventory = new Dictionary<BuildingKind, int>();
+            foreach (var building in buildings)
+                inventory[building.Kind] = inventory.GetValueOrDefault(building.Kind) + 1;
+            int Count(BuildingKind kind) => inventory.GetValueOrDefault(kind);
             bool housingDue = _beds[nation.Id] <= people.Length + 2 && !buildings.Any(b => !b.Complete && b.Kind == BuildingKind.House);
             if (nation.ConstructionAutomation && !nation.Computer)
                 PlanDistrictHousing(nation);

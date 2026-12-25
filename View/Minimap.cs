@@ -16,7 +16,10 @@ internal sealed partial class Minimap : Control
     private int _lastObserver = int.MinValue;
     private long _markerTick = -1;
     private int _buildingCount;
-    private readonly List<(Point Position, float Radius, Color Tint, bool Site)> _markers = [];
+    private ImageTexture? _markers;
+    private byte[] _dots = [];
+    private Vector2I _dotSize;
+    internal Action<double>? MeasureDraw { get; set; }
     private NationVisuals _nations = null!;
     public bool Political { get; set; }
     public event Action<Point>? Pan;
@@ -44,6 +47,7 @@ internal sealed partial class Minimap : Control
     {
         if (_map is null)
             return;
+        long start = MeasureDraw is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         bool viewpointChanged = _lastObserver != _sim.ObservationNation || _sight != _sim.SightRevision;
         if ((Political || _sim.HasReconnaissance) && (viewpointChanged || _revision != _sim.Borders.Revision ||
             _sight != _sim.SightRevision || _coloured != Political))
@@ -65,26 +69,34 @@ internal sealed partial class Minimap : Control
             _map.Update(atlas);
         }
         DrawTextureRect(Political || _sim.HasReconnaissance ? _map : _groundTexture(), new Rect2(Vector2.Zero, Size), false);
-        if (viewpointChanged || _markerTick != _sim.Tick || _buildingCount != _sim.State.Buildings.Count)
+        // One transparent layer for all live contacts. Drawing every disc as a
+        // canvas command each frame is expensive even when the camera is still.
+        var extent = new Vector2I(Math.Clamp((int)(Size.X * 2), 1, 1024), Math.Clamp((int)(Size.Y * 2), 1, 1024));
+        if (viewpointChanged || _markerTick != _sim.Tick || _buildingCount != _sim.State.Buildings.Count || extent != _dotSize)
         {
             _lastObserver = _sim.ObservationNation;
             _sight = _sim.SightRevision;
             _markerTick = _sim.Tick;
             _buildingCount = _sim.State.Buildings.Count;
-            _markers.Clear();
+            bool resize = _dotSize != extent;
+            _dotSize = extent;
+            if (resize) _dots = new byte[4 * extent.X * extent.Y];
+            else Array.Clear(_dots);
             foreach (var building in _sim.State.Buildings.Values)
                 if (building.Kind != BuildingKind.Road && _sim.CanSeeBuilding(_lastObserver, building))
-                    _markers.Add((building.Position, building.Kind == BuildingKind.TownHall ? 3 : 1.25f, _nations.Color(building.Nation), true));
+                {
+                    float radius = building.Kind == BuildingKind.TownHall ? 3 : 1.25f;
+                    Dot(building.Position, radius + .6f, new Color("#1b2320"));
+                    Dot(building.Position, radius, _nations.Color(building.Nation));
+                }
             foreach (var c in _sim.State.Citizens.Values)
                 if (c.Unit is not null && _sim.CanSeeCitizen(_lastObserver, c))
-                    _markers.Add((c.Position, 1.75f, _nations.Color(c.Nation).Lightened(.27f), false));
+                    Dot(c.Position, 1.75f, _nations.Color(c.Nation).Lightened(.27f));
+            using var image = Image.CreateFromData(extent.X, extent.Y, false, Image.Format.Rgba8, _dots);
+            if (resize || _markers is null) _markers = ImageTexture.CreateFromImage(image);
+            else _markers.Update(image);
         }
-        foreach (var mark in _markers)
-        {
-            var location = Pixel(mark.Position);
-            if (mark.Site) DrawCircle(location, mark.Radius + .6f, new Color("#1b2320"));
-            DrawCircle(location, mark.Radius, mark.Tint);
-        }
+        DrawTextureRect(_markers, new Rect2(Vector2.Zero, Size), false);
         var viewport = _camera.GetViewport().GetVisibleRect().Size;
         Vector2[]? footprint = new[] { Vector2.Zero, new Vector2(viewport.X, 0), viewport, new Vector2(0, viewport.Y) }
             .Select(_camera.PickGround).Where(p => p.HasValue).Select(p => Pixel(p!.Value)).ToArray();
@@ -94,6 +106,26 @@ internal sealed partial class Minimap : Control
         else
             DrawArc(Pixel(_camera.FocusPoint), 4, 0, Mathf.Tau, 14, Ui.Paper, 1, true);
         DrawRect(new Rect2(Vector2.Zero, Size), new Color("#93815b"), false, 1);
+        MeasureDraw?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+    }
+
+    private void Dot(Point position, float radius, Color color)
+    {
+        float x = (.5f + .5f * position.X / _sim.Terrain.Half) * _dotSize.X;
+        float y = (.5f + .5f * position.Y / _sim.Terrain.Half) * _dotSize.Y;
+        float r = radius * 2;
+        byte red = (byte)color.R8, green = (byte)color.G8, blue = (byte)color.B8;
+        for (int j = Math.Max(0, (int)(y - r)); j <= Math.Min(_dotSize.Y - 1, (int)(y + r)); j++)
+        for (int i = Math.Max(0, (int)(x - r)); i <= Math.Min(_dotSize.X - 1, (int)(x + r)); i++)
+        {
+            float dx = i + .5f - x, dy = j + .5f - y;
+            if (dx * dx + dy * dy > r * r) continue;
+            int offset = 4 * (j * _dotSize.X + i);
+            _dots[offset] = red;
+            _dots[offset + 1] = green;
+            _dots[offset + 2] = blue;
+            _dots[offset + 3] = 255;
+        }
     }
 
     private ImageTexture? _natural;

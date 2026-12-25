@@ -66,6 +66,7 @@ public sealed partial class Game : Node
         bool housingCheck = OS.GetCmdlineUserArgs().Contains("--housing-check");
         bool renderCheck = OS.GetCmdlineUserArgs().Contains("--render-check");
         bool frameBenchmark = OS.GetCmdlineUserArgs().Contains("--frame-benchmark");
+        if (smoke) _shortcutFile = $"user://speed-keys-smoke-{Guid.NewGuid():N}.json";
         if (!smoke && !frameBenchmark)
         {
             ReadSpeedKeys();
@@ -1512,6 +1513,7 @@ public sealed partial class Game : Node
             File.Delete(imagePath);
             File.Delete(campaignPath);
             File.Delete(_presetPath);
+            if (_shortcutFile != SpeedSettingsFile) File.Delete(ProjectSettings.GlobalizePath(_shortcutFile));
         }
     }
 
@@ -1625,6 +1627,11 @@ public sealed partial class Game : Node
         Press(_overlay!, "Resume");
         if (BoundAction(Key.F8) != WorldAction.Hold || BoundAction(Key.H) is not null)
             throw new InvalidOperationException("The combat shortcut did not move.");
+        _railwaysKey = Key.C;
+        _commands[WorldAction.Hold] = Key.H;
+        ReadSpeedKeys();
+        if (_railwaysKey != Key.F6 || BoundAction(Key.F8) != WorldAction.Hold || BoundAction(Key.H) is not null)
+            throw new InvalidOperationException("Keyboard settings failed to reload from the isolated preferences file.");
         _commands[WorldAction.Hold] = Key.H;
         _hud!.RefreshShortcuts();
         _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.C, Pressed = true });

@@ -26,7 +26,7 @@ public readonly record struct Footprint(Point Center, Point HalfExtents)
 
 public sealed partial class Simulation
 {
-    private readonly SpatialIndex<Footprint> _footprints = new(5);
+    private readonly SpatialIndex<Footprint> _footprints;
     private int _footprintRevision = -1;
     private const float UnitClearance = .22f;
 

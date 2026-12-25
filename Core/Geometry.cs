@@ -14,14 +14,39 @@ public readonly record struct Point(float X, float Y)
     public static Point Lerp(Point a, Point b, float t) => a + (b - a) * t;
 }
 
-public sealed class SpatialIndex<T>(float bucketSize)
+public sealed class SpatialIndex<T>(float bucketSize, int halfCells = 0)
 {
     private readonly Dictionary<(int, int), List<T>> _buckets = new();
     private readonly Stack<List<T>> _spareBuckets = new();
+    // Hot indexes have a bounded flat centre. Outlying cells and other
+    // indexes retain the sparse representation and exactly the same ordering.
+    private readonly List<T>?[] _cells = new List<T>?[4 * halfCells * halfCells];
+    private readonly List<int> _occupied = [];
     private (int, int) Cell(Point p) => ((int)MathF.Floor(p.X / bucketSize), (int)MathF.Floor(p.Y / bucketSize));
+    private int Offset(int x, int y)
+    {
+        int size = 2 * halfCells;
+        int column = x + halfCells, row = y + halfCells;
+        return (uint)column < size && (uint)row < size ? row * size + column : -1;
+    }
+
+    private List<T>? Entries(int x, int y)
+    {
+        int index = Offset(x, y);
+        return index >= 0 ? _cells[index] : _buckets.GetValueOrDefault((x, y));
+    }
 
     public void Clear()
     {
+        foreach (int index in _occupied)
+        {
+            var bucket = _cells[index]!;
+            _cells[index] = null;
+            if (_spareBuckets.Count >= 8192) continue;
+            bucket.Clear();
+            _spareBuckets.Push(bucket);
+        }
+        _occupied.Clear();
         foreach (var bucket in _buckets.Values)
         {
             if (_spareBuckets.Count >= 2048) break;
@@ -39,6 +64,17 @@ public sealed class SpatialIndex<T>(float bucketSize)
 
     private void Add((int, int) cell, T item)
     {
+        int index = Offset(cell.Item1, cell.Item2);
+        if (index >= 0)
+        {
+            if (_cells[index] is null)
+            {
+                _cells[index] = _spareBuckets.Count > 0 ? _spareBuckets.Pop() : [];
+                _occupied.Add(index);
+            }
+            _cells[index]!.Add(item);
+            return;
+        }
         if (!_buckets.TryGetValue(cell, out var entries))
             _buckets[cell] = entries = _spareBuckets.Count > 0 ? _spareBuckets.Pop() : [];
         entries.Add(item);
@@ -53,7 +89,11 @@ public sealed class SpatialIndex<T>(float bucketSize)
             Add((x, y), item);
     }
 
-    public IReadOnlyList<T> At(Point p) => _buckets.TryGetValue(Cell(p), out var entries) ? entries : [];
+    public IReadOnlyList<T> At(Point p)
+    {
+        var (x, y) = Cell(p);
+        return Entries(x, y) is { } entries ? entries : [];
+    }
 
     public IEnumerable<T> Over(Point a, Point b)
     {
@@ -61,7 +101,7 @@ public sealed class SpatialIndex<T>(float bucketSize)
         var (x1, y1) = Cell(new Point(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)));
         for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++)
-            if (_buckets.TryGetValue((x, y), out var entries))
+            if (Entries(x, y) is { } entries)
                 foreach (var entry in entries)
                     yield return entry;
     }
@@ -72,7 +112,7 @@ public sealed class SpatialIndex<T>(float bucketSize)
         var (x1, y1) = Cell(p + new Point(radius, radius));
         for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++)
-            if (_buckets.TryGetValue((x, y), out var entries))
+            if (Entries(x, y) is { } entries)
                 foreach (var entry in entries)
                     yield return entry;
     }
@@ -83,7 +123,7 @@ public sealed class SpatialIndex<T>(float bucketSize)
         var (x1, y1) = Cell(new Point(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)));
         for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++)
-            if (_buckets.TryGetValue((x, y), out var entries))
+            if (Entries(x, y) is { } entries)
                 for (int i = 0; i < entries.Count; i++)
                     if (matches(entries[i], state)) return true;
         return false;

@@ -36,6 +36,7 @@ internal sealed class Hud
     private readonly Label _watchRate;
     private readonly Dictionary<int, Button> _queueEntries = [];
     private readonly Minimap _minimap;
+    internal void ProfileMap(Action<double> draw) => _minimap.MeasureDraw = draw;
     private readonly Button _density;
     private readonly Label _densityLegend;
     private readonly HBoxContainer _legend;

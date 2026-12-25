@@ -1,5 +1,83 @@
 # Administration update measurements
 
+## 0.11.15 · Continuous mature campaign
+
+Reference `156d437` and the candidate with map batching and route admission ran on the same Windows desktop, i7-12700KF, Radeon RX 5700 XT, .NET 8.0.15 and Godot 4.4.1 Compatibility. Each Windows Release run started from a disposable copy of day 1,146, seed 2412, Huge, 20 nations. This world has diplomacy enabled, pooled stores and 5,074–5,085 citizens in the measured interval. Ultra, requested 4×, three seconds of warm-up, 20 seconds of continuous camera playback, daily saves, one soldier selected during the battle visit. The later overview pagination and test controls were added after these measurements and are closed during this path.
+
+Each row gives the median of each statistic across three runs. FPS includes the range. Windows limited the borderless 1920 × 1080 request to 1920 × 1061. The results clear 60 FPS at the tested sizes. True 1080p, device-to-display latency and GPU duration remain unverified. All times below are milliseconds unless specified. Every run finished with zero pending simulation ticks and zero peak stale routes on this mature workload.
+
+| Window | FPS (range) | Speed | Frame p50 | p95 | p99 | Worst | Presentation p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before · 1280 × 720 | 54.40 (53.37–54.63) | 3.994 | 16.27 | 43.28 | 71.44 | 178.50 | 4.06 |
+| Before · 1920 × 1061 | 52.35 (52.27–52.43) | 3.992 | 16.79 | 44.54 | 70.37 | 179.27 | 3.91 |
+| After · 1280 × 720 | 79.05 (78.98–79.59) | 3.993 | 10.54 | 22.71 | 64.87 | 186.86 | 3.80 |
+| After · 1920 × 1061 | 74.00 (73.42–74.93) | 3.991 | 11.27 | 23.84 | 66.88 | 195.07 | 4.01 |
+
+| Window | Tick p50 | p95 | p99 | Worst | Peak draws | Peak visible | Upload MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before · 1280 × 720 | 6.83 | 13.24 | 48.05 | 107.37 | 11856 | 2350 | 734.1 |
+| Before · 1920 × 1061 | 6.79 | 13.64 | 47.81 | 102.86 | 12057 | 2377 | 717.9 |
+| After · 1280 × 720 | 6.09 | 12.17 | 46.88 | 109.49 | 2278 | 2353 | 949.6 |
+| After · 1920 × 1061 | 5.95 | 12.27 | 49.40 | 104.66 | 2318 | 2379 | 891.0 |
+
+| Window | Allocated MiB | End working set MiB | Last save capture | Last background write |
+| --- | ---: | ---: | ---: | ---: |
+| Before · 1280 × 720 | 5799.7 | 2120.8 | 16.33 | 1700.79 |
+| Before · 1920 × 1061 | 5799.8 | 2132.0 | 22.27 | 1802.59 |
+| After · 1280 × 720 | 1590.4 | 1331.6 | 18.53 | 570.06 |
+| After · 1920 × 1061 | 1589.9 | 1338.6 | 24.16 | 618.26 |
+
+The background write includes JSON encoding, validation of the previous primary and durable disk replacement. Capture includes the thumbnail and the detached simulation copy. The reference recorded only the last write and capture per run. The new runner also collects distributions. The following are medians of per-run percentiles over the new samples.
+
+| Window | Capture p50 | Capture p95 | Encoding p50 | Check p50 | Disk p50 | Minimap draw p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| After · 1280 × 720 | 19.53 | 43.48 | 264.81 | 25.90 | 391.04 | 1.18 |
+| After · 1920 × 1061 | 24.16 | 46.61 | 279.46 | 26.35 | 418.82 | 1.20 |
+
+The pilot before replacing individual minimap circles reached 53.6 FPS and 5,038 peak draws in one 1920 × 1061 run. The final version draws a transparent layer over the terrain and a separate camera outline. Up to 787 buildings used distant batches. Total citizen uploads rose with the frame count. Mid-frame capture and the slowest frames still exceed 16.67 ms. At the larger size the typical worst frame **increased** from 179 to 195 ms. Watch autosave capture and day transitions before promising smooth 60 FPS.
+
+### Simulation and queue checks
+
+A separate Release run warmed up one day and measured 560 ticks over five days, from 5,076 to 5,085 people. Both builds made 10,992 route requests with eight failures. All 31,721,593 bytes in the day 1,152 JSON checkpoint matched. The synchronous test-runner checkpoint and the game's background slot write have different formats.
+
+| Build | Tick p50 | p95 | p99 | Worst day | Headless speed | Allocated MiB | Working set MiB | Checkpoint ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before | 6.54 | 11.66 | 48.24 | 85.68 | 14.15× | 391.47 | 299.05 | 267.87 |
+| After | 5.73 | 11.34 | 48.01 | 96.01 | 15.33× | 339.21 | 300.06 | 274.17 |
+
+Synthetic opening runs used two warm-up days followed by 1,120 measured ticks. Single trials are indicative. The intermediate version with spatial and daily indexes and the old admission policy matched every reference checkpoint byte for byte. Oldest wait compares this instrumented intermediate build with the new scheduler because the earlier runner did not report that metric. Stale routes can advance along legal segments during their wait.
+
+| Start | Tick p50 before → after | p95 | Speed | Peak queue | End queue | Oldest wait in ticks |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 150 | 0.34 → 0.33 | 1.19 → 1.22 | 179.40× → 174.85× | 55 → 49 | 0 → 0 | 8 → 7 |
+| 500 | 1.96 → 2.01 | 4.24 → 4.23 | 45.92× → 45.36× | 321 → 287 | 0 → 7 | 42 → 20 |
+| 1,000 | 2.10 → 2.00 | 4.21 → 4.52 | 43.52× → 44.17× | 365 → 422 | 307 → 12 | 53 → 26 |
+| 5,000 | 5.72 → 3.99 | 8.52 → 6.80 | 19.89× → 26.45× | 3,177 → 3,177 | 1,258 → 1,472 | 966 → 257 |
+
+**Intentional change.** During contention the oldest eligible request now wins a place in the twelve-route budget, with up to one simulation second of priority for manual work and deliveries. This changes travel and construction timing. Two isolated Release assemblies ran the same starting scenarios. In ascending population order the first saved-state differences were ticks 770, 291, 303 and 379. Excluding the new optional RouteDeferredAt field, the first differences in routing were at 771, 291, 303 and 499. The 5,000-person run had 41 failed searches versus 29 previously. Daily reload verification in the new build passed all ten measured days. A scheduled request still checks the next segment for obstacles.
+
+Two 20-nation, 1,344-tick soaks each ended at 515 citizens with two completed player houses. The normal case carried 134.3 freight, observed 44 ration delivery ticks, 261 peak replans, oldest 23 ticks, 23 peak vacancies and 153 MiB peak daily managed sample. The treaty transfer case carried 40 freight with 38 delivery ticks, 278 peak replans, oldest 23 ticks, 25 peak vacancies and 187 MiB. Both verified daily continuation across rotating slots.
+
+### Isolated simulation experiment
+
+`dotnet $dll --isolation-check $inputSave` runs a serial simulation and a separate experimental simulation after two warm-up days. It checks two timestamped tax commands, 224 frames of immutable citizen data and the final saved state. The experiment uses at most two queued frames and a two-worker read-only count merged in a fixed order. Three runs matched exactly. Serial times were 1,788, 1,834 and 1,815 ms. Isolated times were 1,778, 1,764 and 1,742 ms. A 2.8% median difference in this small presentation workload does not demonstrate lower input latency in Godot. The live game retains a single simulation owner. Only detached autosave data crosses to the writer.
+
+### How to reproduce
+
+Use the same disposable input for both executables. The measured files are in `.tools/command-156d437` on the test machine. Replace the paths for another workstation. Run the first command three times for each requested size and build with distinct output files. The synthetic scale command uses Standard and three nations for 150, then Huge and twenty for 500, 1000 and 5000. Run the comparison separately to avoid double simulation in the timing samples.
+
+```powershell
+& $exe --borderless --resolution 1920x1080 -- --frame-benchmark "--benchmark-save=$inputSave" --benchmark-camera-path --benchmark-selection --benchmark-continuous --benchmark-mode=combined --speed=4 --seconds=20 "--output=$report"
+dotnet $dll --campaign --resume $inputSave --warmup-days 1 --days 5 --profile --all-ticks --checkpoint $checkpoint --output $report
+dotnet $dll --campaign --all-ai --seed 2412 --size Huge --nations 20 --stress-citizens 5000 --warmup-days 2 --days 10 --profile --all-ticks --checkpoint $checkpoint --output $report
+dotnet $dll --campaign --all-ai --seed 2412 --size Huge --nations 20 --stress-citizens 5000 --warmup-days 2 --days 10 --compare --output $report
+dotnet $dll --administration-soak
+dotnet $dll --administration-soak --transfer
+& $exe --resolution 1280x720 -- --frame-benchmark --benchmark-battle --benchmark-input --benchmark-selection --citizens=5000 --speed=1 --seconds=7 "--output=$report"
+```
+
+The separate pre-minimap battle trial at 1280 × 720 had 400 troops in 20 companies, 200 selected and 480 strike events. It reached 50.3 FPS and 0.96×. The 36 injected pointer events took 27.46 ms at p95 from input callback to game update. These probes measure software scheduling only.
+
 ## 0.11.11 combat and administration
 
 The before build is `39f4975` (0.11.10). Both Windows releases ran with Godot 4.4.1 .NET Compatibility on the same Radeon RX 5700 XT desktop. Each run loaded the same disposable day 1,146 Huge campaign, seed 2412, with 20 computer nations and about 5,074 people. The scripted combined path uses Ultra, 4× requested, daily autosaves, a three-second warm-up and 20 measured seconds. It zooms, pans, visits the capital and opens Housing. Selection is off. This is a mature campaign test, separate from the staged combat scene. Each rendered result uses the median of three runs per build and size, with FPS ranges. Times are milliseconds. Windows constrained the requested 1920 × 1080 window to 1920 × 1061.

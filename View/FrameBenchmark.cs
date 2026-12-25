@@ -85,6 +85,8 @@ public sealed partial class Game
             var samples = new SampleWindow();
             var poses = new SampleWindow();
             var uploads = new SampleWindow();
+            var minimap = new SampleWindow();
+            _hud!.ProfileMap(minimap.Add);
             long uploadBytes = 0;
             _benchmarkTicks = new SampleWindow();
             _benchmarkPresentation = new SampleWindow();
@@ -180,7 +182,8 @@ public sealed partial class Game
                 p95FrameMs = samples.Percentile(.95), worstFrameMs = worstFrame, minPopulation = min, maxPopulation = max,
                 width = GetWindow().Size.X, height = GetWindow().Size.Y, elapsed,
                 frameTiming = samples.Summary(), tickTiming = _benchmarkTicks.Summary(), presentationTiming = _benchmarkPresentation.Summary(),
-                selectionSize, inputToUpdate = _inputDelay.Summary(), hudRefresh = _hudRefresh.Summary(), viewPhases = _view.Phases,
+                selectionSize, inputToUpdate = _inputDelay.Summary(), hudRefresh = _hudRefresh.Summary(),
+                minimapDraw = minimap.Summary(), viewPhases = _view.Phases,
                 poses = poses.Summary(), uploads = uploads.Summary(), uploadBytes, lastAutosaveCaptureMs = _lastSaveCaptureMs,
                 peakReplans, peakVisible, oldestReplanTicks, peakDrawCalls, lastAutosaveWriteMs = _lastSaveWriteMs,
                 autosaveCapture = _captures.Summary(), autosaveEncoding = _encodings.Summary(),

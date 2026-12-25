@@ -6,6 +6,7 @@ namespace Sovereign.View;
 public sealed partial class Game
 {
     private const string SpeedSettingsFile = "user://speed-keys.json";
+    private string _shortcutFile = SpeedSettingsFile;
     private Key _slowerKey = Key.Minus, _fasterKey = Key.Equal, _railwaysKey = Key.C;
     private bool _legacySpeedKeys;
     private int _lastGroup, _lastIdleWorker;
@@ -130,7 +131,7 @@ public sealed partial class Game
 
     private void ReadSpeedKeys()
     {
-        string path = ProjectSettings.GlobalizePath(SpeedSettingsFile);
+        string path = ProjectSettings.GlobalizePath(_shortcutFile);
         if (!File.Exists(path)) return;
         try
         {
@@ -282,9 +283,8 @@ public sealed partial class Game
             }
             try
             {
-                if (!OS.GetCmdlineUserArgs().Contains("--smoke"))
-                    LocalJson.Write(ProjectSettings.GlobalizePath(SpeedSettingsFile),
-                        System.Text.Json.JsonSerializer.Serialize(keys, Balance.Json));
+                LocalJson.Write(ProjectSettings.GlobalizePath(_shortcutFile),
+                    System.Text.Json.JsonSerializer.Serialize(keys, Balance.Json));
                 _legacySpeedKeys = keys.Legacy;
                 _slowerKey = slow;
                 _fasterKey = fast;

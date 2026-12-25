@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.15 · Large settlements and fairer travel
+
+- The minimap draws building and unit contacts as one reusable layer. The overview shows 24 reports at a time. Long company names wrap, including at 110% HUD scale.
+- Route requests keep their place during congestion and across a save. Manual orders and loaded carriers get a short head start. Travel times can change when many people request a new path together.
+- The mature 5,000-person test reached median 79.05 FPS at 1280 × 720 and 74.00 at 1920 × 1061 at about 4× speed. Slow frames remain during saves and daily updates. See PERFORMANCE.md for the matched measurements.
+
 ## 0.11.14 · Strategic map and save performance
 
 - Performance has a 15-second preview with automatic rollback. Choose building detail, animation range, shadow quality and automatic zoom detail. Strategic labels show visible company strength.

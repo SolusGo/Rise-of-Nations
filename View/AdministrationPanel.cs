@@ -74,8 +74,16 @@ public sealed partial class Game
         var unread = new CheckButton { Text = "Unread alerts" };
         tools.AddChild(unread);
         var rows = AdministrationRows(body);
-        MenuButton(body, "Return to campaign", CloseOverlay);
+        const int pageSize = 24;
+        int page = 0;
         var entries = new List<(string Text, int Severity, string Action, Action? Open)>();
+        var footer = Ui.Row(body, 6);
+        Button previous = null!, next = null!;
+        var counter = Ui.Text(footer, "", 14, Ui.Muted);
+        counter.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        previous = MenuButton(footer, "Previous", () => { page--; Refresh(); });
+        next = MenuButton(footer, "Next", () => { page++; Refresh(); });
+        MenuButton(footer, "Return to campaign", CloseOverlay);
         var deaths = Sim.KnownHistory(0).Where(e => e.Nation == 0 && e.Kind == HistoricalEventKind.Death).ToArray();
         entries.Add(($"Last completed day · meals served {nation.MealCoverage:P0} · {deaths.Length} recorded deaths in the campaign",
             nation.MealCoverage < .99f ? 2 : 0, "Towns", ShowSettlements));
@@ -124,11 +132,19 @@ public sealed partial class Game
         void Refresh()
         {
             Ui.Clear(rows);
+            ((ScrollContainer)rows.GetParent()).ScrollVertical = 0;
+            string query = search.Text.Trim();
             var matches = entries.Where(entry => (!warnings.ButtonPressed || entry.Severity > 0) &&
                 (!unread.ButtonPressed || entry.Severity > 0 && !_readAlerts.Contains(entry.Text)) &&
-                entry.Text.Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase));
-            foreach (var item in matches.OrderByDescending(entry => sort.Selected == 0 ? entry.Severity : 0)
-                .ThenBy(entry => entry.Text, StringComparer.OrdinalIgnoreCase))
+                entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(entry => sort.Selected == 0 ? entry.Severity : 0)
+                .ThenBy(entry => entry.Text, StringComparer.OrdinalIgnoreCase).ToArray();
+            int pages = Math.Max(1, (matches.Length + pageSize - 1) / pageSize);
+            page = Math.Clamp(page, 0, pages - 1);
+            previous.Disabled = page == 0;
+            next.Disabled = page + 1 >= pages;
+            counter.Text = matches.Length == 0 ? "No matching reports" : $"{matches.Length} reports · page {page + 1} of {pages}";
+            foreach (var item in matches.Skip(page * pageSize).Take(pageSize))
             {
                 var row = Ui.Row(rows, 6);
                 var label = Ui.Text(row, (item.Severity > 0 ? "! " : "") + item.Text, 14,
@@ -144,10 +160,11 @@ public sealed partial class Game
                 if (item.Open is not null) MenuButton(row, item.Action, item.Open);
             }
         }
-        search.TextChanged += _ => Refresh();
-        warnings.Toggled += _ => Refresh();
-        unread.Toggled += _ => Refresh();
-        sort.ItemSelected += _ => Refresh();
+        void Restart() { page = 0; Refresh(); }
+        search.TextChanged += _ => Restart();
+        warnings.Toggled += _ => Restart();
+        unread.Toggled += _ => Restart();
+        sort.ItemSelected += _ => Restart();
         Refresh();
     }
 

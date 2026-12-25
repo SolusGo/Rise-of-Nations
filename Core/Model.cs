@@ -310,6 +310,7 @@ public sealed class Citizen
     public List<Point> Path { get; set; } = [];
     public int Waypoint { get; set; }
     public int RouteRoadRevision { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long RouteDeferredAt { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long RetryRouteAt { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RouteFailures { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TrafficWait { get; set; }

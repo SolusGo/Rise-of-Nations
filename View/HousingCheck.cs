@@ -63,7 +63,63 @@ public sealed partial class Game
                 CloseOverlay();
                 await NextFrame();
             }
+            var rules = Balance.Read(Godot.FileAccess.GetFileAsString("res://Data/balance.json"),
+                Godot.FileAccess.GetFileAsString("res://Data/nations.json"));
+            rules.StartingCitizens = 36;
+            Mount(Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true }), true);
+            SetSpeed(0);
+            _performance = _performance with { InterfaceScale = 110 };
+            ApplyInterfaceScale();
+            int count = 0;
+            foreach (var person in Sim.IdleWorkers(0).Take(30).ToArray())
+            {
+                person.Unit = UnitKind.Infantry;
+                if (Sim.FormCompany(0, [person.Id], $"{new string('W', 34)}{++count:D2}") is null)
+                    throw new InvalidOperationException("Long company name rejected.");
+            }
+            ShowCompanies();
+            await NextFrame();
+            await NextFrame();
+            var buttons = _overlay!.FindChildren("*", "Button", true, false).OfType<Button>().Where(b => b.Text == "Manage").ToArray();
+            if (buttons.Length != 30) throw new InvalidOperationException("Incomplete roster.");
+            var scroll = _overlay.FindChildren("*", "ScrollContainer", true, false).OfType<ScrollContainer>().First();
+            scroll.EnsureControlVisible(buttons[^1]);
+            await NextFrame();
+            var rect = buttons[^1].GetGlobalRect();
+            if (!scroll.GetGlobalRect().Encloses(rect) || !GetViewport().GetVisibleRect().Encloses(rect))
+                throw new InvalidOperationException($"Cannot reach the last company at {rect} inside {scroll.GetGlobalRect()}.");
+            buttons[^1].EmitSignal(BaseButton.SignalName.Pressed);
+            await NextFrame();
+            Press(_overlay!, "Back");
+            ShowOverview();
+            Press(_overlay!, "Next");
+            await NextFrame();
+            Press(_overlay!, "Previous");
+            await NextFrame();
+            Press(_overlay!, "Return to campaign");
+            GD.Print("Verified 30 maximum-length company names and the final management button at 110%.");
+            var observed = Simulation.New(_rules, 42, world: WorldSettings.Standard with { Spectator = true, Reconnaissance = true }, allComputer: true);
+            Mount(observed, true);
+            SetSpeed(0);
+            var reference = Simulation.Load(_rules, observed.Save());
+            for (int i = 0; i < PerformancePresets.Length; i++)
+            {
+                ApplyPerformance(PerformancePresets[i] with { FrameLimit = i % 2 == 0 ? 30 : 120 }, i % 2 == 0);
+                observed.SetObservationNation(i % 3 - 1);
+                Camera.Zoom(i % 2 == 0 ? -10 : 10);
+                for (int j = 0; j < 24; j++)
+                {
+                    observed.Advance();
+                    reference.Advance();
+                    if (j % 3 == 0) await NextFrame();
+                }
+                if (observed.Save() != reference.Save()) throw new InvalidOperationException($"Presentation changed tick {observed.Tick}.");
+            }
+            GD.Print("Verified campaign equality across five presets, three observers and 30/120 FPS caps.");
             GD.Print($"Housing viewport check passed for national and local inventories at {GetWindow().Size}.");
+            _audio?.Stop();
+            _music?.Stop();
+            await NextFrame();
             GetTree().Quit();
         }
         catch (Exception error)

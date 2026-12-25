@@ -77,6 +77,8 @@ Workers and soldiers compare predicted travel time on normal ground and complete
 
 ## Administration and command
 
+The **Overview** lists 24 reports per page. Search across all pages, filter for unread alerts or open a report to find the project, company, settlement or citizen. A busy route queue favours manual orders and deliveries while older requests keep their place.
+
 Use **Menu → Performance → Preview** and **Keep changes** within 15 seconds. The strategic spectator preset highlights borders, settlement labels and the number of visible troops in each company. Zoom in to restore detail.
 
 In **Automation**, choose a settlement and enable **Only construction and repairs**. Open **Staffing** to locate unreserved materials or adjust limits. A building's regular staff keep working while a separate crew repairs it.

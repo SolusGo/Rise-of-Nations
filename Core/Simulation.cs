@@ -34,6 +34,8 @@ public sealed partial class Simulation
         Rules = balance;
         State = state;
         Terrain = new Terrain(state.GenerationSeed ?? state.Seed, state.World);
+        _traffic = new(3, Math.Clamp((int)(Terrain.Half / 3) + 1, 1, 150));
+        _footprints = new(5, Math.Clamp((int)(Terrain.Half / 5) + 1, 1, 90));
         Navigation = new Navigation(Terrain);
         int capacity = Math.Max(state.World.Nations, state.Nations.Count);
         _storage = new float[capacity];
@@ -269,15 +271,15 @@ public sealed partial class Simulation
             ResolveCombat();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Combat, profile);
         }
-        AdvanceMovement();
+        int batch = Math.Min(4, Rules.TickRate);
+        AdvanceMovement(batch);
         AdvanceVessels(combat);
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Movement, profile);
-        foreach (var citizen in State.Citizens.Values)
+        // The traffic pass collected IDs before vessel movement. Read live
+        // embarkation and health now, including passengers who just landed.
+        foreach (var citizen in _civilianSlice)
         {
-            if (citizen.Health <= 0 || citizen.Embarked != 0)
-                continue;
-            int batch = Math.Min(4, Rules.TickRate);
-            if (citizen.Unit is null && !citizen.Reserved && citizen.Id % batch == Tick % batch)
+            if (citizen.Health > 0 && citizen.Embarked == 0 && citizen.Unit is null && !citizen.Reserved)
                 Civilian(citizen, Step * batch);
         }
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.CivilianWork, profile);
@@ -304,15 +306,17 @@ public sealed partial class Simulation
             StaffMarkets();
             DispatchTrains();
             ReviewLeadership();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Services, profile);
             ReviewCompanies();
             if (State.Companies.Count > 0) ReviewReinforcements();
             if (State.Companies.Count > 0) ReviewCompanySupply();
             PruneControlGroups();
-            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Services, profile);
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.CompanyOrders, profile);
         }
         if (Tick % (Rules.TickRate * 4) == 0)
         {
             Borders.Update();
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Borders, profile);
             DevelopNations();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Strategy, profile);
         }

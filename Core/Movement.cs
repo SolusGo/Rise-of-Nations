@@ -4,9 +4,13 @@ public sealed partial class Simulation
 {
     private const int ReplansPerTick = 12;
     private const float ArrivalRadius = .64f;
-    private readonly SpatialIndex<Citizen> _traffic = new(3);
+    private readonly SpatialIndex<Citizen> _traffic;
     private readonly List<Citizen>[] _movementPriority = Enumerable.Range(0, 121).Select(_ => new List<Citizen>()).ToArray();
     private readonly List<Citizen> _unusualMovementPriority = [];
+    // Keep the twelve best requests. The lowest priority in this min-heap
+    // is the most recent arrival, with the highest ID losing an exact tie.
+    private readonly PriorityQueue<int, (long Time, int Wait, int Id)> _requests = new(ReplansPerTick);
+    private readonly HashSet<int> _granted = [];
     private const float BodySpacing = .45f;
     private float _trafficSearchRadius;
 
@@ -14,10 +18,15 @@ public sealed partial class Simulation
     public long OldestReplanTicks { get; private set; }
     public long FailedRoutes { get; private set; }
 
-    private void AdvanceMovement()
+    private readonly List<Citizen> _civilianSlice = [];
+    private void AdvanceMovement(int batch)
     {
         long start = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         _traffic.Clear();
+        _requests.Clear();
+        _granted.Clear();
+        _civilianSlice.Clear();
+        int current = (int)(Tick % batch);
         foreach (var bucket in _movementPriority) bucket.Clear();
         _unusualMovementPriority.Clear();
         float maximumSpeed = Math.Max(Rules.WalkingSpeed, Rules.Units.Values.Max(rule => rule.Speed));
@@ -25,16 +34,31 @@ public sealed partial class Simulation
         _trafficSearchRadius = Math.Min(2.8f, BodySpacing + maximumSpeed * Paving.Speed * Step + .02f);
         foreach (var person in State.Citizens.Values)
         {
+            if (person.Id % batch == current) _civilianSlice.Add(person);
             if (person.Health <= 0 || person.Embarked != 0) continue;
             _traffic.Add(person.Position, person);
-            if (!person.Moving) continue;
+            if (!person.Moving)
+            {
+                person.RouteDeferredAt = 0;
+                continue;
+            }
+            if (person.RouteRoadRevision != State.RoadRevision && Eligible(person))
+            {
+                bool urgent = person.ManualMilitaryOrder || person.WorkOrder != WorkerOrder.Automatic ||
+                    person.Cargo > 0 || person.Supply is not null;
+                // A bounded head start gives way to even the least urgent older request.
+                long since = person.RouteDeferredAt == 0 ? Tick : person.RouteDeferredAt;
+                var priority = (-since + (urgent ? Rules.TickRate : 0), person.TrafficWait, -person.Id);
+                if (_requests.Count == ReplansPerTick) _requests.EnqueueDequeue(person.Id, priority);
+                else _requests.Enqueue(person.Id, priority);
+            }
             if ((uint)person.TrafficWait < _movementPriority.Length)
                 _movementPriority[person.TrafficWait].Add(person);
             else _unusualMovementPriority.Add(person);
         }
 
         if (ProfileTicks is not null) start = ProfileTicks.Record(TickStage.TrafficIndex, start);
-        int budget = ReplansPerTick;
+        foreach (var request in _requests.UnorderedItems) _granted.Add(request.Element);
         PendingReplans = 0;
         OldestReplanTicks = 0;
         // Citizen keys are in ascending ID order. Save data outside the usual wait range
@@ -46,15 +70,18 @@ public sealed partial class Simulation
         });
         ProfileTicks?.Record(TickStage.MoverOrder, start);
         foreach (var person in _unusualMovementPriority)
-            if (person.TrafficWait >= _movementPriority.Length) AdvanceTraveler(person, ref budget);
+            if (person.TrafficWait >= _movementPriority.Length) AdvanceTraveler(person);
         for (int priority = _movementPriority.Length - 1; priority >= 0; priority--)
             foreach (var person in _movementPriority[priority])
-                AdvanceTraveler(person, ref budget);
+                AdvanceTraveler(person);
         foreach (var person in _unusualMovementPriority)
-            if (person.TrafficWait < 0) AdvanceTraveler(person, ref budget);
+            if (person.TrafficWait < 0) AdvanceTraveler(person);
     }
 
-    private void AdvanceTraveler(Citizen person, ref int budget)
+    private bool Eligible(Citizen person) => person.RouteDeferredAt != 0 || person.TrafficWait > 0 ||
+        person.Id % Rules.TickRate == Tick % Rules.TickRate;
+
+    private void AdvanceTraveler(Citizen person)
     {
         // Ownership may change between scheduled company reviews.
         if (person.GuardDestination != 0 &&
@@ -63,6 +90,7 @@ public sealed partial class Simulation
              !State.Companies.TryGetValue(person.Company, out var force) || force.GarrisonSite != post.Id))
         {
             person.GuardDestination = 0;
+            person.RouteDeferredAt = 0;
             person.Path.Clear();
             person.Waypoint = 0;
             person.Order = Order.Hold;
@@ -72,13 +100,13 @@ public sealed partial class Simulation
         }
         if (person.RouteRoadRevision != State.RoadRevision)
         {
-            if (budget > 0 && (person.TrafficWait > 0 || person.Id % Rules.TickRate == Tick % Rules.TickRate))
+            if (_granted.Contains(person.Id))
             {
-                budget--;
                 Replan(person);
             }
             else
             {
+                if (person.RouteDeferredAt == 0 && Eligible(person)) person.RouteDeferredAt = Tick;
                 PendingReplans++;
                 if (person.LastReplanWaitTick != Tick - 1) person.ReplanWaitStart = Tick;
                 person.LastReplanWaitTick = Tick;
@@ -86,7 +114,11 @@ public sealed partial class Simulation
             }
         }
         Move(person, Step);
-        if (!person.Moving) person.GuardDestination = 0;
+        if (!person.Moving)
+        {
+            person.GuardDestination = 0;
+            person.RouteDeferredAt = 0;
+        }
     }
 
     private void Replan(Citizen person)
@@ -227,6 +259,7 @@ public sealed partial class Simulation
         c.Waypoint = 0;
         c.Destination = p;
         c.RouteRoadRevision = State.RoadRevision;
+        c.RouteDeferredAt = 0;
         if (route.Count == 0) return;
         c.RetryRouteAt = 0;
         c.RouteFailures = 0;

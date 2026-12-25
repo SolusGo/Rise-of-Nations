@@ -28,9 +28,10 @@ public sealed partial class Game
             NationFlags.Add(row, new Vector2(40, 25), _view.Nations.Flag(0));
             var identity = Ui.Column(row, 2);
             identity.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            Ui.Text(identity, force.Name, 20, Ui.Paper, true);
+            Ui.Text(identity, force.Name, 20, Ui.Paper, true).AutowrapMode = TextServer.AutowrapMode.WordSmart;
             string commander = Sim.State.Citizens.TryGetValue(force.Commander, out var officer) ? officer.PersonalName : "No commander";
-            Ui.Text(identity, $"{force.Members.Length} soldiers · {commander} · {force.Casualties} casualties", 14, Ui.Muted);
+            Ui.Text(identity, $"{force.Members.Length} soldiers · {commander} · {force.Casualties} casualties", 14, Ui.Muted)
+                .AutowrapMode = TextServer.AutowrapMode.WordSmart;
             if (Sim.HasLocalInventories)
             {
                 var supply = Sim.FieldSupply(force);
