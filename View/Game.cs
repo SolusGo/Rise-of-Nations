@@ -1949,6 +1949,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--siege-view")) StageSiege();
             if (OS.GetCmdlineUserArgs().Contains("--surrender-view")) StageSurrender();
             if (OS.GetCmdlineUserArgs().Contains("--supply-view")) StageFieldSupply();
+            if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
             if (OS.GetCmdlineUserArgs().Contains("--construction-demo"))
             {
                 StageSettlement();

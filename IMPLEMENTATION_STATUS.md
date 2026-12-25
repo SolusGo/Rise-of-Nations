@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.73 · Faster national reports and year 450
+
+Q5 and P1. The 500-company graphical test exposed two reports disappearing from a single acknowledgement. Both Debug and Windows now retain 499, clamp the last page after a bulk action, search and open the correct company and restore a report. Release suites, interrupted saves, island replay, local and 5,000-person daily checks, both soaks and Windows smoke passed. M9.3 reached day 10,801 and matched six days of daily reloads on a separate branch. The first compressed long run continues from year 450.
+
 ## 0.11.72 · Smaller endurance checkpoints
 
 P5 and M9.3. Rotating compression is opt-in for the test runner. The foundations suite verifies compressed and plain recovery, incomplete staging, a truncated publication, multi-buffer Unicode comparison and byte-identical continuation through a standalone file or directory. Day 9,602 measured 88.43% less disk usage for an identical payload. The in-game Windows build remains 0.11.71. Use the new runner for the next endurance continuation.
@@ -48,24 +52,24 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 
 | Area | Verified through this release | Still open |
 | --- | --- | --- |
-| Administration Q1–Q6 | Functional pass. Direct housing, staffing, company management, supply, alerts and input checks. | Sustained siege supply, very large alert lists, additional keyboard layouts. |
+| Administration Q1–Q6 | Functional pass. Direct housing, staffing, company management, supply, alerts and input checks. | Sustained siege supply, additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognised governments in exile and autonomous island settlements. | Escorted voyages through hostile waters, coalition behaviour, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves and campaign restart. | Sustained field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 600 more years of endurance. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves and campaign restart. | Sustained field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 550 more years of endurance. |
 
 ### Continue the long campaign
 
-Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 9,601 is 400 elapsed years, or 40% of the endurance target.** This fraction measures simulated time only. The run spans releases. All 20 nations remained sovereign at the latest checkpoint, with 6,473 people, 286,460 events, 36,668 retained biographies, 961 atlas frames and 186,004,486 save bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off. The separate test campaigns below exercise those options.
+Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 10,801 is 450 elapsed years, or 45% of the endurance target.** This fraction measures simulated time only. The run spans releases. All 20 nations remained sovereign at the latest checkpoint, with 6,464 people, 326,916 events, 41,182 retained biographies, 1,081 atlas frames and 209,999,639 save bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off. The separate test campaigns below exercise those options.
 
-The latest verified rotating directory is local and excluded from Git. Use .NET 8 from this checkout and write into a fresh run folder. The day 8,641 fallback is `.tools/years360/checks/run-59cf9e0dfecd43459872da218e35b0cf`. The newest directory has three verified slots covering days 9,361, 9,481 and 9,601. Keep the directory intact. For a 15-year continuation change the target to `--until-day 9961`.
+The latest verified rotating directory is local and excluded from Git. Use .NET 8 from this checkout and write into a fresh run folder. The day 9,601 fallback is `.tools/years400/checks/run-7c73fc74b6674d5b987ac97de8ceb036`. The newest directory has three verified slots covering days 10,561, 10,681 and 10,801. Keep the directory intact. For a 15-year continuation change the target to `--until-day 11161`.
 
 ```powershell
-dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/years400/checks/run-7c73fc74b6674d5b987ac97de8ceb036 --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/endurance-next.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/years450/checks/run-128056ce60c04ce996ffa9a6fa61607f --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/endurance-next.json
 ```
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/archive/checked`. For headless comparisons use `--profile --all-ticks`. Start with the strategy pass and cold settlement route calculations.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/reports/checked`. For headless comparisons use `--profile --all-ticks`. Start with the strategy pass and cold settlement route calculations.
 4. For the next gameplay work, exercise prolonged supply and relief under fire, check surrender during an active siege, and run the campaign narrative. Recheck guarded island landings under hostile blockades.
 
 ## 0.11.61 · Governments in exile
@@ -392,13 +396,13 @@ Living World paused at 0.11.8 and resumed at 0.11.17 after the twelve Administra
 | Q2 Companies | Reinforcements, Companies and Movement support alternate posts, protecting reserves, succession, manual override and captured garrisons. Merged trainees, embarked members and a 30-company enlarged roster passed. | Four window sizes passed at 110% scale. Monitor extreme company counts. |
 | Q3 Supply | CompanySupply protects free and dedicated workers. Convoys passed cargo conservation, death, blocked and reopened gates, treaty loss during travel, reload and a single hungry member. | Local orders continue through an unrelated cession. Monitor longer mobile wars. |
 | Q4 Workforce | Administration and Construction distinguish professional staff from repair crews, enforce competing minima and provide settlement overrides. Pausing preserves manual repairs. | Continue checking labour pressure under simultaneous supply and repair orders. |
-| Q5 Overview | AdministrationPanel reports harvest, losses, wage and upkeep shortfalls, projects, free stocks and nearby sources with map focus. Automation filters by town, work, company or project. | Stress deeply paged simultaneous alerts. |
+| Q5 Overview | AdministrationPanel reports harvest, losses, wage and upkeep shortfalls, projects, free stocks and nearby sources with map focus. Automation filters by town, work, company or project. | 500 alerts across 21 pages, individual acknowledgement, read page and drill-down passed in 0.11.73. Test mixed-language text and narrow windows. |
 | Q6 Controls | RtsControls and WorkerOrders preserve queue and camera shortcuts. Mixed move, construction, harvest, delivery and movement pass across reload. | Check isolated saved remaps and non-US physical hardware. |
 | P1 Measurement | FrameBenchmark now profiles terrain, shadow settings, minimap, save stages and a separate synthetic battle with input probes. GPU time and physical device latency are unmeasured. | See PERFORMANCE.md for matched 1061-height comparisons and the later verified 1920 × 1080 exclusive run. |
 | P2 Rendering | WorldView batches distant homes and fields, merges shaded roof tiles and keeps detailed projects. SettlementDirectory shows visible army strength. Minimap caches a transparent marker layer. | Measured through the zoom cycle. Track the remaining worst-frame spikes. |
 | P3 Routes | Movement grants up to twelve stale replans by age with a bounded head start for manual and cargo trips. Tick-level reload of forty applicants passed. Oldest synthetic wait fell from 966 to 257 ticks. | The end queue increased. Daily reloads passed. Regional edge invalidation and exact corridors matched five saves. Further reduce concentrated traffic at 50,000. |
 | P4 Daily work | Bounded flat traffic and footprint buckets, a shared civilian slice, migration reservations, nearest-three settlement candidates, per-nation building counts and a single town census pass. Debug assertions compare selected indexes with full scans. | All five index-only checkpoints matched. See PERFORMANCE.md for the scheduler's first intentional divergences. |
-| P5 Saves | Detached snapshots, compact format-1 encoding and verified replacement passed failure, retry and recovery. The Windows switch test coalesces obsolete slots, preserves a manual save and prevents deleted slots returning. | Keep single ownership after the isolation experiment. Check abrupt shutdown during a write. |
+| P5 Saves | Detached snapshots, compact format-1 encoding and verified replacement passed failure, retry and recovery. The Windows switch test coalesces obsolete slots, preserves a manual save and prevents deleted slots returning. | Keep single ownership after the isolation experiment. Abrupt writer exits are covered in 0.11.66 and compressed checkpoint continuity in 0.11.72. Real storage outages remain untested. |
 | P6 Settings | PerformancePanel has dynamic zoom, animation range, shadow tiers, building detail, rollback and spectator labels. Five presets and 30/120 FPS caps matched an unrendered reference for 120 ticks. | 20× reached 19.97× and 50× reached 39.4× at 500 people in short samples. Compatibility stays at native resolution. |
 
 ### Verification and continuation

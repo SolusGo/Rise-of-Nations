@@ -1,5 +1,16 @@
 # Administration update measurements
 
+## 0.11.73 · National overview and year 450
+
+Godot 4.4.1 Debug, 1280×720, seed 42, local inventories. The synthetic `--render-check --overview-check` fixture adds 4,000 soldiers to 500 companies, one under a day of food in each, two companies sharing each name. Five timed opens follow a warm open. Paging includes 20 successive Next presses and input lookup. Measurements cover synchronous UI work and exclude subsequent rendering. The long campaign ran concurrently.
+
+| Build | Open samples (ms) | Median open (ms) | 20 page turns (ms) | Unread after one acknowledgement |
+| --- | --- | ---: | ---: | ---: |
+| Before | 90.91, 89.01, 87.51, 78.65, 74.85 | 87.51 | 216.43 | 498 |
+| Updated | 23.74, 22.71, 25.60, 22.51, 26.17 | 23.74 | 68.66 | 499 |
+
+The original Huge campaign continued on the field-rations build from year 400 through 450. All ten 120-day intervals had full meal coverage. No cargo remained unchanged across an entire interval. Minimum sampled reserve was 3.36 days. There were 4,505 births and 4,514 old-age deaths. The 134,400 ticks ran in 1,052.53 seconds, median 3.996 ms and p95 13.893 ms from 26,880 samples. Checkpoint working sets ranged from 2,376 to 4,203 MiB. There were 14,384 failed route requests. The final uncompressed save was 209,999,639 bytes. The separate day 10,801 to 10,807 comparison using the updated runner matched daily reloads.
+
 ## 0.11.72 · Rotating checkpoint storage
 
 One matched pair resumed year 400 with the original settings and wrote day 9,602 with two rotating slots and full auditing. The 0.11.71 runner wrote 186,021,045 bytes in 4,118 ms. The new runner wrote 21,525,756 bytes in 3,696 ms using `--compress-checkpoints`. A separate streaming comparison matched all 186,021,045 decoded bytes. This is an 88.43% disk saving. The wall times include serialisation, disk writes, reload and audit. They are individual observations with a long simulation running concurrently. More trials would be needed to establish a speed or memory change.

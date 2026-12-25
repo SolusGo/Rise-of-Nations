@@ -9,7 +9,7 @@ public sealed partial class Game
     private readonly HashSet<string> _readAlerts = new(StringComparer.Ordinal);
     private int _alertDay = -1;
 
-    private string ProjectProgress(Building site)
+    private string ProjectProgress(Building site, ILookup<int, Citizen>? supplyBySite = null)
     {
         int crew = Sim.Builders(site);
         var details = new List<string>();
@@ -23,7 +23,7 @@ public sealed partial class Game
                 if (resource == Resource.Gold) continue;
                 float required = amount - Sim.ConstructionMaterials(site, resource);
                 if (required <= .001f) continue;
-                float incoming = Sim.State.Citizens.Values.Where(person => person.Health > 0 &&
+                float incoming = (supplyBySite?[site.Id] ?? Sim.State.Citizens.Values).Where(person => person.Health > 0 &&
                     person.Supply is { } trip && trip.Site == site.Id && trip.Material == resource)
                     .Sum(person => person.Supply!.Collected ? person.Cargo : person.Supply.Quantity);
                 details.Add($"{required:0.#} {resource} needed ({incoming:0.#} assigned)");
@@ -78,11 +78,19 @@ public sealed partial class Game
         int page = 0;
         var entries = new List<(string Text, int Severity, string Action, Action? Open)>();
         var footer = Ui.Row(body, 6);
-        Button previous = null!, next = null!;
+        var matches = entries.ToArray();
+        var controls = new List<(HBoxContainer Row, Label Label, Button Read, Button Open)>(pageSize);
+        Button previous = null!, next = null!, acknowledge = null!;
         var counter = Ui.Text(footer, "", 14, Ui.Muted);
         counter.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        previous = MenuButton(footer, "Previous", () => { page--; Refresh(); });
-        next = MenuButton(footer, "Next", () => { page++; Refresh(); });
+        acknowledge = MenuButton(footer, "Read page", () =>
+        {
+            foreach (var item in matches.Skip(page * pageSize).Take(pageSize))
+                if (item.Severity > 0) _readAlerts.Add(item.Text);
+            Refresh();
+        });
+        previous = MenuButton(footer, "Previous", () => { page--; Refresh(false); });
+        next = MenuButton(footer, "Next", () => { page++; Refresh(false); });
         MenuButton(footer, "Return to campaign", CloseOverlay);
         var deaths = Sim.KnownHistory(0).Where(e => e.Nation == 0 && e.Kind == HistoricalEventKind.Death).ToArray();
         entries.Add(($"Last completed day · meals served {nation.MealCoverage:P0} · {deaths.Length} recorded deaths in the campaign",
@@ -111,15 +119,17 @@ public sealed partial class Game
         }
         foreach (var force in Sim.State.Companies.Values.Where(force => !force.Archived && force.Nation == 0))
         {
-            int risk = Sim.HasLocalInventories ? Sim.FieldSupply(force).AtRisk : 0;
+            int risk = Sim.HasLocalInventories ? Sim.HungryMembers(force) : 0;
             string food = Sim.HasLocalInventories ? $" · {risk} below one day of food" : "";
-            entries.Add(($"{force.Name} · {force.Casualties} casualties{food}", risk > 0 ? 2 : 0, "Company",
+            entries.Add(($"{force.Name} #{force.Id} · {force.Casualties} casualties{food}", risk > 0 ? 2 : 0, "Company",
                 () => { if (Sim.HasLocalInventories) ShowCompanySupply(force); else ManageCompany(force); }));
         }
+        var supplyBySite = Sim.HasLocalInventories ? people.Where(p => p.Supply is not null)
+            .ToLookup(p => p.Supply!.Site) : null;
         foreach (var site in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && b.Health > 0))
         {
             if (Simulation.NeedsConstruction(site))
-                entries.Add(($"{Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · {ProjectProgress(site)}",
+                entries.Add(($"{Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · {ProjectProgress(site, supplyBySite)}",
                     Sim.Builders(site) == 0 ? 1 : 0, "Staffing", () => ShowStaffing(site)));
             if (!Sim.HasLocalInventories || Sim.DepotCapacity(site, Resource.Food) <= 0) continue;
             entries.Add(($"{Sim.SettlementOf(site)?.Name} · {Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · " +
@@ -129,35 +139,57 @@ public sealed partial class Game
             entries.Add(($"{occupation.Key} · {occupation.Count()}", 0, "", null));
         foreach (var group in deaths.GroupBy(entry => entry.Cause))
             entries.Add(($"{group.Key} · {group.Count()} recorded deaths · latest {group.Last().Name}", 0, "Biography", () => ShowBiography(group.Last().Subject)));
-        void Refresh()
+        void Refresh(bool filter = true)
         {
-            Ui.Clear(rows);
             ((ScrollContainer)rows.GetParent()).ScrollVertical = 0;
-            string query = search.Text.Trim();
-            var matches = entries.Where(entry => (!warnings.ButtonPressed || entry.Severity > 0) &&
-                (!unread.ButtonPressed || entry.Severity > 0 && !_readAlerts.Contains(entry.Text)) &&
-                entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(entry => sort.Selected == 0 ? entry.Severity : 0)
-                .ThenBy(entry => entry.Text, StringComparer.OrdinalIgnoreCase).ToArray();
+            if (filter)
+            {
+                string query = search.Text.Trim();
+                matches = entries.Where(entry => (!warnings.ButtonPressed || entry.Severity > 0) &&
+                    (!unread.ButtonPressed || entry.Severity > 0 && !_readAlerts.Contains(entry.Text)) &&
+                    entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(entry => sort.Selected == 0 ? entry.Severity : 0)
+                    .ThenBy(entry => entry.Text, StringComparer.OrdinalIgnoreCase).ToArray();
+            }
             int pages = Math.Max(1, (matches.Length + pageSize - 1) / pageSize);
             page = Math.Clamp(page, 0, pages - 1);
             previous.Disabled = page == 0;
             next.Disabled = page + 1 >= pages;
             counter.Text = matches.Length == 0 ? "No matching reports" : $"{matches.Length} reports · page {page + 1} of {pages}";
-            foreach (var item in matches.Skip(page * pageSize).Take(pageSize))
+            int start = page * pageSize, count = Math.Min(pageSize, matches.Length - start);
+            acknowledge.Disabled = true;
+            // Keep one page of controls. Callbacks resolve the current page and
+            // filtered index at click time, never a stale company or project.
+            while (controls.Count < count)
             {
+                int slot = controls.Count;
                 var row = Ui.Row(rows, 6);
-                var label = Ui.Text(row, (item.Severity > 0 ? "! " : "") + item.Text, 14,
-                    item.Severity == 2 ? Ui.Red : item.Severity == 1 ? Ui.Gold : Ui.Paper);
+                var label = Ui.Text(row, "", 14);
                 label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                if (item.Severity > 0)
-                    MenuButton(row, _readAlerts.Contains(item.Text) ? "Mark unread" : "Acknowledge", () =>
-                    {
-                        if (!_readAlerts.Add(item.Text)) _readAlerts.Remove(item.Text);
-                        Refresh();
-                    });
-                if (item.Open is not null) MenuButton(row, item.Action, item.Open);
+                var read = MenuButton(row, "Acknowledge", () =>
+                {
+                    string text = matches[page * pageSize + slot].Text;
+                    if (!_readAlerts.Add(text)) _readAlerts.Remove(text);
+                    Refresh();
+                });
+                var open = MenuButton(row, "View", () => matches[page * pageSize + slot].Open?.Invoke());
+                controls.Add((row, label, read, open));
+            }
+            for (int slot = 0; slot < controls.Count; slot++)
+            {
+                var row = controls[slot];
+                row.Row.Visible = slot < count;
+                if (slot >= count) continue;
+                var item = matches[start + slot];
+                row.Label.Text = (item.Severity > 0 ? "! " : "") + item.Text;
+                row.Label.AddThemeColorOverride("font_color", item.Severity == 2 ? Ui.Red : item.Severity == 1 ? Ui.Gold : Ui.Paper);
+                row.Read.Visible = item.Severity > 0;
+                bool read = _readAlerts.Contains(item.Text);
+                row.Read.Text = read ? "Mark unread" : "Acknowledge";
+                if (!read && item.Severity > 0) acknowledge.Disabled = false;
+                row.Open.Visible = item.Open is not null;
+                row.Open.Text = item.Action;
             }
         }
         void Restart() { page = 0; Refresh(); }

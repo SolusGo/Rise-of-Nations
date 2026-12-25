@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.73 · Faster national reports and year 450
+
+- The national overview distinguishes companies with identical names. **Read page** acknowledges only the visible page of filtered alerts. You can still mark individual reports unread.
+- Filtering and paging reuse controls. In the 500-company Debug test, median overview opening fell from 87.51 ms to 23.74 ms.
+- The original Huge campaign reached year 450 with 6,464 residents. [Performance notes](PERFORMANCE.md) record test settings and limitations.
+
 ## 0.11.72 · Smaller endurance checkpoints
 
 - Long simulations can keep compressed rotating checkpoints with full, dated audits. The runner accepts old checkpoint folders, individual JSON saves and compressed slots.

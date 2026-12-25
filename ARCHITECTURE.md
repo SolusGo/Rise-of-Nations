@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+National reports collect inbound construction materials once per opening. Company warning counts inspect members without scanning all carrier assignments. A page of 24 reusable controls reads from the current filtered array. Search, ordering and acknowledgements rebuild the filtered view. Page navigation only changes the visible slice.
+
 The campaign runner can gzip rotating slots before publication. Verification streams the decoded staging file against the entire source and compares the reserialised simulation to that source. The latest index is published after the verified slot. New indices carry length and compression fields. Missing fields default to the original plain format.
 
 Food pickup can request one nearby AI guard if a visible threat is near the departure point, midpoint or destination. Temporary escort targets expire when the loaded task ends. The combat pass checks escorts before a focused strike. Only legal close infantry and scout hits can transfer food. Physical cargo is already outside the national ledger, so interception updates the two people, cancels delivery, records witnesses and preserves the production flag on spare food.

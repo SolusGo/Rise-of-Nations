@@ -195,6 +195,10 @@ public sealed partial class Simulation
             State.Citizens.Values.Count(worker => worker.Health > 0 && worker.Resupply?.Company == company.Id));
     }
 
+    // Overview only needs the shortage count. Counting assigned carriers for
+    // every company would scan the whole population once per row.
+    public int HungryMembers(Company company) => FieldMembers(company).Count(soldier => FieldDays(soldier) < 1);
+
     private IEnumerable<Citizen> FieldMembers(Company company) => company.Members
         .Select(State.Citizens.GetValueOrDefault)
         .OfType<Citizen>().Where(soldier => soldier.Health > 0 && UsesFieldRations(soldier));
