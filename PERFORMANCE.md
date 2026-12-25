@@ -1,5 +1,59 @@
 # Administration update measurements
 
+## 0.11.11 combat and administration
+
+The before build is `39f4975` (0.11.10). Both Windows releases ran with Godot 4.4.1 .NET Compatibility on the same Radeon RX 5700 XT desktop. Each run loaded the same disposable day 1,146 Huge campaign, seed 2412, with 20 computer nations and about 5,074 people. The scripted combined path uses Ultra, 4× requested, daily autosaves, a three-second warm-up and 20 measured seconds. It zooms, pans, visits the capital and opens Housing. Selection is off. This is a mature campaign test, separate from the staged combat scene. Each rendered result uses the median of three runs per build and size, with FPS ranges. Times are milliseconds. Windows constrained the requested 1920 × 1080 window to 1920 × 1061.
+
+| Rendered size | Version | FPS (range) | Speed | Frame p95 | Frame p99 | Worst frame | Tick p95 | Presentation p95 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1280 × 720 | Before | 44.52 (43.80–47.19) | 3.48× | 53.08 | 80.73 | 187.91 | 16.88 | 7.80 |
+| 1280 × 720 | After | 54.99 (52.35–57.54) | 3.50× | 44.33 | 72.00 | 179.30 | 13.53 | 3.85 |
+| 1920 × 1061 | Before | 46.54 (45.54–47.65) | 3.49× | 52.28 | 82.30 | 208.21 | 16.96 | 8.95 |
+| 1920 × 1061 | After | 55.03 (53.44–57.07) | 3.49× | 42.95 | 70.02 | 173.08 | 12.66 | 3.76 |
+
+**The scripted path pauses simulation during the last eighth of each run.** FrameBenchmark opens Housing at phase 7. Game advances simulation only when the overlay is closed. Measured speed divides tick count by the full wall-clock duration, so a healthy 4× run of this script reports about 3.5×. No runs ended with pending simulation ticks. The speed column includes this pause and cannot measure uninterrupted throughput.
+
+For future comparisons the benchmark records `housingPauseSeconds` and `speedOutsideHousing` alongside the existing wall-clock rate. Add `--benchmark-continuous` to `--benchmark-camera-path` to follow the same camera movements and keep playing in the last phase. Match these options across builds. These extra fields were added after the matched series above.
+
+| Rendered size | Version | Citizen CPU ms/frame | Unit upload MiB/frame | Peak visible | Peak draw calls | Last capture ms | Last write ms | Allocated MiB | End working set MiB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1280 × 720 | Before | 1.93 | 1.10 | 2,349 | 12,027 | 23.77 | 1,603 | 5,032 | 2,117 |
+| 1280 × 720 | After | 1.48 | 0.72 | 2,348 | 11,898 | 21.22 | 1,665 | 5,003 | 2,128 |
+| 1920 × 1061 | Before | 2.08 | 1.13 | 2,379 | 12,133 | 29.63 | 994 | 5,034 | 2,221 |
+| 1920 × 1061 | After | 1.42 | 0.71 | 2,378 | 11,991 | 25.79 | 1,716 | 5,002 | 2,108 |
+
+The main-thread capture improved at both sizes. Background writing was slower by the median, particularly at 1920 × 1061. Individual write times varied widely (990–1,892 ms before, 1,665–1,884 ms after at the larger size). Both sizes showed zero peak pending replans in this sample. See the separate crowd exercise below.
+
+The dedicated Core comparison warmed up for one simulated day, then measured all 560 ticks for five days, from 5,076 to 5,085 people. These are single runs and susceptible to machine load. Both requested 10,992 routes with eight failed requests. The day 1,152 checkpoints matched byte for byte. The migrated-state comparison also matched all 31,721,593 characters.
+
+| Version | Headless rate | Median tick | p95 tick | p99 tick | Worst daily boundary | Movement total | Civilian work total | Allocated MiB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | 5.07× | 14.79 | 70.76 | 172.82 | 281.53 | 5,892 | 3,999 | 416.3 |
+| After | 6.74× | 12.09 | 39.70 | 113.12 | 154.87 | 4,240 | 2,892 | 391.5 |
+
+Simulation spikes and roughly 12,000 peak draw calls remain significant. The combined 60 FPS and 4× goal at exact 1080p is unverified. GPU timing was unavailable. Input-event counts varied with real device activity and do not support a matched input-latency claim. The old and new runs are stored locally under `.tools/muster` with the prefixes `base` and `final`.
+
+### Uninterrupted capital view
+
+Three interleaved before/after pairs at 1920 × 1061 used the same save and Ultra preset, with the camera stationary, ordinary autosave interval and no Housing panel. Each warmed up for three seconds and measured 15 seconds. Peak visible population was 430 in all six samples. The expected count was 480 simulation ticks. The comparison confirms near-4× simulation over this short sample, with substantial frame spikes still visible.
+
+| Version | FPS (range) | Speed (range) | Median tick count | Frame p95 | Frame p99 | Worst frame | Tick p95 | End working set MiB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | 41.09 (38.38–43.38) | 3.989× (3.988–3.990) | 479 | 49.99 | 73.92 | 168.84 | 15.33 | 1,267 |
+| After | 47.11 (46.38–48.11) | 3.998× (3.990–3.998) | 480 | 45.92 | 73.96 | 158.91 | 12.47 | 1,263 |
+
+For the matched scripted runs use `--borderless --resolution 1920x1080 -- --frame-benchmark --benchmark-mode=combined --benchmark-camera-path --speed=4 --seconds=20` with `--benchmark-save=<checkpoint>` and a distinct `--output=<file>`. For the uninterrupted pairs omit `--benchmark-camera-path` and use `--seconds=15`. Verify the emitted width and height each time.
+
+### Field supply and autosave exercise
+
+`--administration-soak` starts 480 people in 20 nations on Huge, with local stocks, diplomacy, automatic housing, a ten-soldier moving formation and manual inter-depot food freight. It ran 12 days (1,344 ticks). Every day the continuous run matched a second simulation restored from a detached write. Twelve writes rotated through three slots, retaining the final three days. The test waits for each write to validate that day's snapshot, so queue pressure and input latency are outside its scope. This is a synthetic correctness exercise.
+
+The run ended with 516 citizens. The player's workers completed two houses, delivered 134.3 food by freight and made field deliveries on 44 ticks. Peak pending replans reached 269 and the oldest waited 54 ticks. Daily samples peaked at 30 open positions across all nations. Managed memory peaked at 208 MiB in the first run and 321 MiB on repeat. The sampled value includes memory awaiting garbage collection. Both runs had identical gameplay counts.
+
+Running `--administration-soak --transfer` also started a war and transferred a populated border town by a signed settlement on day three. All 12 daily comparisons passed, with 514 final citizens, two completed player homes, 40 food moved by freight and field deliveries on 40 ticks. The queue peaked at 276 requests with a maximum wait of 61 ticks. Daily samples peaked at 24 openings and 267 MiB managed memory. Separate fixtures checked political transfer during paid construction, a blocked temporary file, intact primary and successful retry.
+
+## Earlier Administration measurements
+
 ## Scope
 
 Reference `8a3ecb0c46b2063434e346121edc512e30ca10a2` and candidate builds ran on the same Windows desktop with an i7-12700KF, Radeon RX 5700 XT, Godot 4.4.1 .NET Compatibility and .NET 8.0.15. The reference executable, Core build and a disposable copy of the Living World day 1,146 checkpoint were retained under the ignored `.tools` directory before optimisation. The earlier 17.8 FPS result used a different launch environment and is excluded.

@@ -147,11 +147,13 @@ public sealed partial class Game : Node
             var audio = new GameAudio(_world, _view.Land);
             _audio = audio;
             _view.Units.Footfall += audio.Footfall;
+            _view.Combat.Sound += audio.Battle;
             _view.Units.Impact += (cue, point, nation) => audio.Play(cue, point, nation);
             audio.Follow(Camera);
             audio.SetMuted(_soundMuted);
             Sim.Sound += (cue, point, nation) =>
             {
+                if (cue is GameCue.Archer or GameCue.Infantry) return;
                 // Detailed workers already make a sound when the tool lands.
                 if (cue is GameCue.Wood or GameCue.Stone or GameCue.Food or GameCue.Hammer &&
                     _view.Units.HasToolContact(point)) return;
@@ -610,7 +612,7 @@ public sealed partial class Game : Node
             {
                 Soldiers.Add(person.Id);
                 _audio?.Select();
-                _audio?.Voice("soldier-select");
+                _audio?.SoldierReply(person.Unit.Value, MilitaryReply.Select);
                 Person = additive ? 0 : person.Id;
             }
             else if (!Spectating && Sim.CanOrder(person, 0))
@@ -634,7 +636,7 @@ public sealed partial class Game : Node
         {
             ClearSelection();
             _selectedVessel = vessel.Id;
-            _hud?.Log("Right-click navigable water to sail. Press G for fleet orders.");
+            _hud?.Log($"Right-click navigable water to sail. Press {Shortcut(WorldAction.Fleet)} for fleet orders.");
         }
         else if (Camera.PickGround(screen) is Point at && Sim.VisibilityAt(Sim.ObservationNation, at) == Sight.Visible && Sim.RuinAt(at) is RuinedSite ruin)
             InspectRuin(ruin);
@@ -703,7 +705,7 @@ public sealed partial class Game : Node
         if (Workers.Count + Soldiers.Count > 0)
         {
             _audio?.Select();
-            if (Soldiers.Count > 0) _audio?.Voice("soldier-select");
+            if (Soldiers.Count > 0) MilitaryVoice(MilitaryReply.Select);
             else _audio?.CitizenReply(Workers.First(), Reply.Select);
         }
         _hud?.Refresh();
@@ -884,6 +886,19 @@ public sealed partial class Game : Node
         _hud?.Log($"{accepted} workers accepted the queued task.");
     }
 
+    private void MilitaryVoice(MilitaryReply reply)
+    {
+        if (Spectating) return;
+        // One speaker for the whole group, even for box selection or a recalled company.
+        foreach (int id in Soldiers)
+            if (Sim.State.Citizens.TryGetValue(id, out var soldier) && soldier is { Nation: 0, Health: > 0, Embarked: 0, Unit: UnitKind kind } &&
+                (reply != MilitaryReply.Explore || kind == UnitKind.Scout))
+            {
+                _audio?.SoldierReply(kind, reply);
+                return;
+            }
+    }
+
     private void OrderAt(Point where, Order order, bool queue = false, bool confirmed = false)
     {
         if (Soldiers.Count == 0) return;
@@ -902,7 +917,11 @@ public sealed partial class Game : Node
         if (orders > 0)
         {
             _audio?.Acknowledge();
-            _audio?.Voice(order == Order.AttackMove ? "soldier-attack" : order == Order.Hold ? "soldier-hold" : "soldier-move");
+            MilitaryVoice(order switch
+            {
+                Order.AttackMove => MilitaryReply.Attack, Order.Hold => MilitaryReply.Hold,
+                Order.Patrol => MilitaryReply.Patrol, Order.Explore => MilitaryReply.Explore, _ => MilitaryReply.Move
+            });
         }
         _hud?.Log(orders == 0 ? "No route to that destination." : order switch
         {
@@ -939,7 +958,8 @@ public sealed partial class Game : Node
         MusicButton(settings);
         Ui.Button(body, "Quit", () => GetTree().Quit());
         if (error is not null) Ui.Text(body, error, 13, Ui.Red).AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        var note = Ui.Text(_overlay, "WASD  Pan     Q/E  Rotate     Wheel  Zoom     Space  Pause", 14, Ui.Paper);
+        var note = Ui.Text(_overlay, $"{Shortcut(WorldAction.PanUp)}/{Shortcut(WorldAction.PanLeft)}/{Shortcut(WorldAction.PanDown)}/{Shortcut(WorldAction.PanRight)}  Pan     " +
+            $"{Shortcut(WorldAction.TurnLeft)}/{Shortcut(WorldAction.TurnRight)}  Rotate     Wheel  Zoom     {Shortcut(WorldAction.Pause)}  Pause", 14, Ui.Paper);
         note.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft);
         note.OffsetLeft = 50;
         note.OffsetTop = -46;
@@ -1086,7 +1106,7 @@ public sealed partial class Game : Node
         Ui.Button(body, "Resume", CloseOverlay, primary: true);
         var saves = Ui.Row(body);
         Ui.Button(saves, "Save as", () => ShowSaveName()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        Ui.Button(saves, "Quicksave [F5]", QuickSave).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        Ui.Button(saves, $"Quicksave [{Shortcut(WorldAction.Save)}]", QuickSave).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         Ui.Button(body, "Load campaign", () => ShowCampaignLibrary());
         Ui.Button(body, "Autosave settings", ShowAutosaveOptions);
         Ui.Button(body, "Keyboard shortcuts", ShowSpeedKeys);
@@ -1108,7 +1128,7 @@ public sealed partial class Game : Node
             Mount(Simulation.New(_rules, DefaultSeed), false);
             ShowFront();
         });
-        Ui.Text(body, status ?? "Space pauses time while leaving the map interactive.", 13, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        Ui.Text(body, status ?? $"{Shortcut(WorldAction.Pause)} pauses time while leaving the map interactive.", 13, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
     }
 
     private void MusicButton(Node parent)
@@ -1332,7 +1352,8 @@ public sealed partial class Game : Node
                 throw new InvalidOperationException("Muted sound played.");
             Press(_overlay!, "Unmute sound effects");
             Press(_overlay!, "Resume");
-            if (!_audio.Select() || !_audio.CitizenReply(worker.Id, Reply.Gather) || !_audio.Voice("soldier-attack"))
+            if (!_audio.Select() || !_audio.CitizenReply(worker.Id, Reply.Gather) ||
+                !_audio.SoldierReply(UnitKind.Infantry, MilitaryReply.Attack))
                 throw new InvalidOperationException("Selection sound did not start.");
             if (!_audio.Play(GameCue.Wood, Sim.State.Nations[0].Capital, 0) ||
                 !_audio.Play(GameCue.Infantry, Sim.State.Nations[0].Capital, 0) ||
@@ -1388,6 +1409,7 @@ public sealed partial class Game : Node
             ShowIndustry();
             Press(_overlay!, "Return to campaign");
             VerifyWorkerAnimation();
+            VerifyCombat();
             await VerifyRailInput();
             Mount(Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with
                 { Reconnaissance = true, Spectator = true }), true);
@@ -1428,6 +1450,10 @@ public sealed partial class Game : Node
             GD.Print("Godot smoke passed: government filtering, exclusive traits, preset reuse, construction, workers, road snaps, control groups, audio, spectator speed, perspective and historical panels.");
             _audio?.Stop();
             _music?.Stop();
+            // The headless driver mixes on a separate clock. One idle frame can be
+            // shorter than a mix buffer, leaving the final looping streams alive.
+            if (DisplayServer.GetName() == "headless")
+                await ToSignal(GetTree().CreateTimer(.18, ignoreTimeScale: true), SceneTreeTimer.SignalName.Timeout);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             GetTree().Quit();
         }
@@ -1544,8 +1570,18 @@ public sealed partial class Game : Node
         if (_overlay != preferences || _railwaysKey != Key.C)
             throw new InvalidOperationException("A conflicting rail binding replaced a speed shortcut.");
         picker.Select(picker.GetItemIndex((int)Key.F6));
+        var hold = (OptionButton)_overlay.FindChild("HoldKey", true, false);
+        hold.Select(hold.GetItemIndex((int)Key.Q));
+        Press(_overlay!, "Apply");
+        if (_overlay != preferences || BoundAction(Key.Q) != WorldAction.TurnLeft)
+            throw new InvalidOperationException("A combat binding overwrote the camera.");
+        hold.Select(hold.GetItemIndex((int)Key.F8));
         Press(_overlay!, "Apply");
         Press(_overlay!, "Resume");
+        if (BoundAction(Key.F8) != WorldAction.Hold || BoundAction(Key.H) is not null)
+            throw new InvalidOperationException("The combat shortcut did not move.");
+        _commands[WorldAction.Hold] = Key.H;
+        _hud!.RefreshShortcuts();
         _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.C, Pressed = true });
         if (_overlay is not null) throw new InvalidOperationException("The old rail shortcut remained active.");
         _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.F6, Pressed = true });
@@ -1665,6 +1701,11 @@ public sealed partial class Game : Node
                     Geography = OS.GetCmdlineUserArgs().Contains("--archipelago") ? Geography.Archipelago : Geography.ClassicIsland }), true);
             if (OS.GetCmdlineUserArgs().Contains("--nations")) ShowNations();
             if (OS.GetCmdlineUserArgs().Contains("--unit-detail")) StageUnitDetail();
+            if (OS.GetCmdlineUserArgs().Contains("--combat-detail"))
+            {
+                StageCombat();
+                for (int i = 0; i < 8; i++) CombatFrame(1 / 30f);
+            }
             if (OS.GetCmdlineUserArgs().Contains("--work-detail"))
             {
                 StageWorkers();
@@ -1886,6 +1927,72 @@ public sealed partial class Game : Node
                 for (int i = 0; i < 3; i++)
                     if (!_audio!.CitizenReply(speaker, reply)) throw new InvalidOperationException($"Missing {reply} reply.");
         GD.Print("Worker animation smoke verified contacts, footsteps, pause and both citizen voice sets.");
+    }
+
+    private void StageCombat()
+    {
+        var crew = StageWorkers();
+        Point center = Camera.FocusPoint;
+        UnitKind[] roles = [UnitKind.Archer, UnitKind.Infantry, UnitKind.Infantry, UnitKind.Scout, UnitKind.FlagBearer];
+        Point[] offsets = [new(-5, -1), new(-1.9f, 1.4f), new(.1f, 1.4f), new(1.7f, .55f), new(4, -1)];
+        for (int i = 0; i < crew.Length; i++)
+        {
+            var soldier = crew[i];
+            soldier.Unit = roles[i];
+            soldier.Nation = i is 2 or 4 ? 1 : 0;
+            soldier.Cargo = 0;
+            soldier.GatherTarget = null;
+            soldier.Activity = i == 4 ? Activity.Guarding : Activity.Fighting;
+            soldier.Position = center + offsets[i];
+            soldier.CombatAim = center + offsets[i == 2 ? 1 : 2];
+        }
+        for (int i = 0; i < 12; i++) CombatFrame(1 / 30f);
+        foreach (int i in new[] { 0, 2, 3 })
+        {
+            var attacker = crew[i];
+            var defender = crew[i == 2 ? 1 : 2];
+            _view.Combat.Start(new CombatStrike(attacker.Id, defender.Id, attacker.Position, defender.Position,
+                attacker.Nation, i == 0, 1.35f));
+        }
+    }
+
+    private void CombatFrame(float dt, bool reduced = false)
+    {
+        _view.Units.Render(dt, dt > 0 ? 1 : 0, Camera, 3, false, reduced);
+        _view.Combat.Render(dt, reduced);
+    }
+
+    private void VerifyCombat()
+    {
+        foreach (var kind in Enum.GetValues<UnitKind>())
+        foreach (var action in Enum.GetValues<MilitaryReply>())
+            for (int i = 0; i < 3; i++)
+                if (!_audio!.SoldierReply(kind, action)) throw new InvalidOperationException($"Missing {kind} {action}.");
+        var cues = new List<BattleCue>();
+        _view.Combat.Sound += (cue, _, _) => cues.Add(cue);
+        StageCombat();
+        var before = Sim.Save();
+        CombatFrame(.1f);
+        int launched = cues.Count;
+        if (launched != 3 || !cues.Contains(BattleCue.Release)) throw new InvalidOperationException("Incorrect weapon release timing.");
+        for (int i = 0; i < 40; i++) CombatFrame(0);
+        if (cues.Count != launched || _view.Combat.Count != 3) throw new InvalidOperationException("Combat advanced while paused.");
+        for (int i = 0; i < 40; i++) CombatFrame(1 / 30f, i > 5);
+        if (cues.Count(c => c == BattleCue.ArrowHit) != 1 || !cues.Contains(BattleCue.Knife) ||
+            !cues.Any(c => c is BattleCue.Shield or BattleCue.Parry) || _view.Combat.Count != 0 || before != Sim.Save())
+            throw new InvalidOperationException("Combat cue timing, cleanup or world isolation failed.");
+        var members = Sim.State.Citizens.Values.Where(person => person.Nation == 0 && person.Unit.HasValue).Select(person => person.Id);
+        var guard = Sim.FormCompany(0, members, "Test guard") ?? throw new InvalidOperationException("Forming test guard failed.");
+        var hall = Sim.State.Buildings.Values.First(site => site.Nation == 0 && site.Kind == BuildingKind.TownHall);
+        ManageCompany(guard);
+        var post = (OptionButton)_overlay!.FindChild("GarrisonPost", true, false);
+        post.Select(post.GetItemIndex(hall.Id));
+        post.EmitSignal(OptionButton.SignalName.ItemSelected, post.Selected);
+        if (guard.GarrisonSite != hall.Id || guard.DefendRally) throw new InvalidOperationException("Garrison picker failed.");
+        Press(_overlay!, "Defend rally off");
+        if (guard.GarrisonSite != 0 || !guard.DefendRally) throw new InvalidOperationException("Rally did not replace garrison.");
+        CloseOverlay();
+        GD.Print("Combat smoke verified military responses, releases, impacts, pause, cleanup, unchanged campaign data and garrison controls.");
     }
 
     private void StageUnitDetail()

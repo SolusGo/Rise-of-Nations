@@ -1,6 +1,7 @@
 using Godot;
 using Sovereign.Core;
 using Resource = Sovereign.Core.Resource;
+using WorldAction = Sovereign.View.Game.WorldAction;
 
 namespace Sovereign.View;
 
@@ -87,24 +88,28 @@ internal sealed class Hud
         Ui.Space(top);
         var system = Ui.Column(top, 4);
         var speed = Ui.Row(system, 3);
+        void Hint(Button button, WorldAction action, string text) =>
+            button.MouseEntered += () => button.TooltipText = $"{text} ({game.Shortcut(action)})";
         foreach (int setting in game.Spectating ? new[] { 0, 1, 2, 4, 5, 10, 20, 50, -1 } : new[] { 0, 1, 2, 4 })
         {
             int current = setting;
             var button = Ui.Button(speed, setting switch { 0 => "Ⅱ", -1 => "Uncapped", _ => $"{setting}×" }, () => game.SetSpeed(current),
-                setting == 0 ? "Pause / resume (Space)" : $"Set speed to {setting}×");
+                setting == 0 ? "Pause / resume" : $"Set speed to {setting}×");
+            if (setting == 0) Hint(button, WorldAction.Pause, "Pause / resume");
             button.ToggleMode = true;
             _speeds.Add(setting, button);
         }
         _watchRate = Ui.Text(system, "", 12, Ui.Muted);
         _watchRate.Visible = game.Spectating;
         var toggles = Ui.Row(system, 5);
-        _mode = Ui.Button(toggles, "Political", game.TogglePolitical, "Political map (M)");
+        _mode = Ui.Button(toggles, "Political", game.TogglePolitical);
+        Hint(_mode, WorldAction.Political, "Political map");
         _mode.ToggleMode = true;
-        Ui.Button(toggles, "Nations", game.ShowNations, "Review flags, governments and traits (N)");
-        Ui.Button(toggles, "Towns", game.ShowSettlements, "Find and inspect settlements (J)");
+        Hint(Ui.Button(toggles, "Nations", game.ShowNations), WorldAction.Nations, "Review flags, governments and traits");
+        Hint(Ui.Button(toggles, "Towns", game.ShowSettlements), WorldAction.Towns, "Find and inspect settlements");
         if (game.Spectating) Ui.Button(toggles, "Housing", game.ShowHousing, "Inspect housing zones and beds");
         if (game.Spectating || game.Sim.State.World.Victory != VictoryMode.Sandbox)
-            Ui.Button(toggles, game.Spectating ? "Observe" : "Victory", game.ShowCampaignResult, "Campaign conditions and results (Z)");
+            Hint(Ui.Button(toggles, game.Spectating ? "Observe" : "Victory", game.ShowCampaignResult), WorldAction.Victory, "Campaign conditions and results");
         Ui.Button(toggles, "Menu", game.ToggleMenu, "Pause menu (Esc)");
 
         var reports = Ui.Card(Root, 0, 0, 0, 0, 18, 106, 342, 173, true);
@@ -172,25 +177,25 @@ internal sealed class Hud
         controlsBody.AddChild(_dispatch);
         NationFlags.Add(_dispatch, new Vector2(24, 16), visuals.Flag(0));
         _ordersCaption = Ui.Text(_dispatch, "ORDERS", 11, Ui.Gold);
-        _attack = Ui.Button(_dispatch, "Attack-move [T]", game.ToggleAttack, "Arm attack-move, then click your destination");
+        _attack = Ui.Button(_dispatch, "Attack-move", game.ToggleAttack, "Arm attack-move, then click your destination");
         _attack.ToggleMode = true;
-        _hold = Ui.Button(_dispatch, "Hold [H]", game.Hold);
-        _formation = Ui.Button(_dispatch, "Line [F]", game.CycleFormation, "Cycle line, column and wedge formations");
+        _hold = Ui.Button(_dispatch, "Hold", game.Hold);
+        _formation = Ui.Button(_dispatch, "Line", game.CycleFormation, "Cycle line, column and wedge formations");
         if (game.Sim.HasReconnaissance)
         {
-            _explore = Ui.Button(_dispatch, "Explore [U]", game.Explore, "Send a scout to reachable unexplored ground");
-            _patrol = Ui.Button(_dispatch, "Patrol [P]", game.TogglePatrol, "Choose a patrol destination");
+            _explore = Ui.Button(_dispatch, "Explore", game.Explore, "Send a scout to reachable unexplored ground");
+            _patrol = Ui.Button(_dispatch, "Patrol", game.TogglePatrol, "Choose a patrol destination");
         }
-        _company = Ui.Button(_dispatch, "Companies [K]", game.ShowCompanies);
+        _company = Ui.Button(_dispatch, "Companies", game.ShowCompanies);
         var orders = Ui.Button(_dispatch, "Orders", game.ShowSelectedOrders);
         orders.MouseEntered += () => orders.TooltipText = $"Orders [{game.OrdersShortcut}]";
-        _releaseWorkers = Ui.Button(_dispatch, "Release [X]", game.ReleaseWorkers, "Return selected workers to civic assignments");
+        _releaseWorkers = Ui.Button(_dispatch, "Release", game.ReleaseWorkers, "Return selected workers to civic assignments");
         if (game.Sim.HasLocalInventories)
-            _freight = Ui.Button(_dispatch, "Freight [L]", game.ShowFreight, "Assign selected workers to a depot-to-depot delivery route");
+            _freight = Ui.Button(_dispatch, "Freight", game.ShowFreight, "Assign selected workers to a depot-to-depot delivery route");
         _dispatch.Visible = false;
 
         var shortcuts = Ui.Row(controlsBody, 4);
-        _idle = Ui.Button(shortcuts, "Idle workers [I]", game.CycleIdleWorker, "Select and centre on the next idle worker");
+        _idle = Ui.Button(shortcuts, "Idle workers", game.CycleIdleWorker, "Select and centre on the next idle worker");
         Ui.Space(shortcuts);
         for (int i = 0; i < _groups.Length; i++)
         {
@@ -292,6 +297,7 @@ internal sealed class Hud
 
         Log(game.Spectating ? "Double-click a citizen to follow them. Open Observe to change perspective." :
             $"{game.Sim.State.Nations[0].Name} founded. Select workers, then right-click trees, ore, berries or a completed farm.");
+        RefreshShortcuts();
         Refresh(true);
     }
 
@@ -340,6 +346,17 @@ internal sealed class Hud
                 $"{count[(int)PopulationPresence.Passenger]} sailing · {count[(int)PopulationPresence.DockedPassenger]} docked";
     }
 
+    public void RefreshShortcuts()
+    {
+        _attack.Text = $"Attack-move [{_game.Shortcut(WorldAction.Attack)}]";
+        _hold.Text = $"Hold [{_game.Shortcut(WorldAction.Hold)}]";
+        _company.Text = $"Companies [{_game.Shortcut(WorldAction.Companies)}]";
+        _releaseWorkers.Text = $"Release [{_game.Shortcut(WorldAction.Release)}]";
+        if (_explore is not null) _explore.Text = $"Explore [{_game.Shortcut(WorldAction.Explore)}]";
+        if (_patrol is not null) _patrol.Text = $"Patrol [{_game.Shortcut(WorldAction.Patrol)}]";
+        if (_freight is not null) _freight.Text = $"Freight [{_game.Shortcut(WorldAction.Freight)}]";
+    }
+
     public void Refresh(bool selection = false)
     {
         var sim = _game.Sim;
@@ -349,7 +366,7 @@ internal sealed class Hud
         _watchRate.Text = _game.PerformanceReadout ? _game.PerformanceSummary :
             $"{(sim.ObservationNation < 0 ? "All nations" : nation.Name)} · {_game.SpectatorRate / sim.Rules.TickRate:0.0}× achieved";
         int idle = sim.IdleWorkers(0).Count();
-        _idle.Text = $"Idle workers [I]  {idle}";
+        _idle.Text = $"Idle workers [{_game.Shortcut(WorldAction.Idle)}]  {idle}";
         _idle.Disabled = idle == 0;
         for (int i = 0; i < _groups.Length; i++)
         {
@@ -420,7 +437,7 @@ internal sealed class Hud
             _explore.Visible = _game.Soldiers.Any(id => sim.State.Citizens.GetValueOrDefault(id)?.Unit == UnitKind.Scout);
         _attack.SetPressedNoSignal(_game.AttackArmed);
         _hold.Disabled = _game.Soldiers.Count == 0;
-        _formation.Text = $"{_game.Formation} [F]";
+        _formation.Text = $"{_game.Formation} [{_game.Shortcut(WorldAction.Formation)}]";
         _sitePreview.Visible = _game.Placement is not null || _game.DrawingHousing;
         if (_game.Placement is BuildingKind kind)
         {
@@ -644,7 +661,7 @@ internal sealed class Hud
                 work += "\nMining suspended while a hostile garrison holds the site.";
             if (site is { Complete: true, Kind: BuildingKind.Gate }) work = site.GateClosed ? "Locked to all units" : "Opens for allied units";
             if (site is { Nation: 0, Complete: true, Kind: BuildingKind.Barracks } && sim.Workers(site.Id) == 0)
-                work += "\nRelease a worker with X to make them available as a trainer.";
+                work += $"\nRelease a worker with {_game.Shortcut(WorldAction.Release)} to make them available as a trainer.";
             if (sim.LevelOf(site) is LevelRule grade)
                 work += $"\nLevel {site.Level} · {grade.Name}" + (site.Kind == BuildingKind.Road ? $" · {grade.RoadBonus:P0} faster on foot" : "") +
                     (grade.Maintenance > 0 ? $"\nDaily upkeep {grade.Maintenance:0.##} gold" : "");

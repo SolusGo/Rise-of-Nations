@@ -48,6 +48,8 @@ public sealed class Company
     public int MinimumMorale { get; set; } = 25;
     public int MinimumMeals { get; set; } = 1;
     public bool DefendRally { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int GarrisonSite { get; set; }
     public int DefenceRadius { get; set; } = 12;
 }
 

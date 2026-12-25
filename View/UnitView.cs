@@ -23,11 +23,13 @@ internal sealed class UnitView
         public GameCue Material;
         public float StrikeAge = 10;
         public float HitAge = 10;
+        public float RallyAge = 10;
+        public long Frame;
     }
 
-    private sealed class Batch(Node3D root, Mesh mesh)
+    internal sealed class Batch(Node3D root, Mesh mesh, bool luminous = false)
     {
-        private readonly MultiMesh _mesh = Create(root, mesh);
+        private readonly MultiMesh _mesh = Create(root, mesh, luminous);
         private const int Stride = 16;
         private float[] _buffer = [];
         private int _used;
@@ -35,13 +37,14 @@ internal sealed class UnitView
         private readonly Dictionary<Color, Color> _linearColors = [];
         public int UploadedBytes => _used == 0 ? 0 : _buffer.Length * sizeof(float);
 
-        private static MultiMesh Create(Node3D root, Mesh mesh)
+        private static MultiMesh Create(Node3D root, Mesh mesh, bool luminous)
         {
             var instances = new MultiMesh
             {
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh
             };
-            root.AddChild(new MultiMeshInstance3D { Multimesh = instances, MaterialOverride = Art.VertexPaint() });
+            root.AddChild(new MultiMeshInstance3D { Multimesh = instances, MaterialOverride = Art.VertexPaint(false, luminous),
+                CastShadow = luminous ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On });
             return instances;
         }
 
@@ -98,6 +101,11 @@ internal sealed class UnitView
 
     private readonly List<MultiMesh> _standards = [];
     private readonly List<Citizen> _drawnCitizens = [];
+    private readonly SpatialIndex<Citizen> _neighbourhoods = new(48);
+    private readonly SpatialIndex<Citizen> _nearbyFlags = new(12);
+    private readonly List<int> _expired = [];
+    private long _indexedTick = -1, _frame;
+    private int _indexedCount;
     private readonly Node3D _root;
 
     private readonly Dictionary<int, Motion> _motion = [];
@@ -110,7 +118,7 @@ internal sealed class UnitView
     private static readonly Color Boot = new("#433631"), Trouser = new("#58524a"), String = new("#c8bb9b");
     private static readonly Color[] WorkerCloth = [new("#b9a383"), new("#72847a"), new("#a17e68"), new("#77879a"), new("#c8b78b")];
     private float _time;
-    private bool _simplified;
+    private bool _simplified, _distant;
     private bool _effects;
     private readonly HashSet<Point> _toolPositions = [];
     public bool HasToolContact(Point point) => _toolPositions.Contains(point);
@@ -166,10 +174,22 @@ internal sealed class UnitView
         return false;
     }
 
-    public void Strike(CombatStrike strike)
+    public void Strike(CombatStrike strike, float contact, bool source, bool destination)
     {
-        if (_motion.TryGetValue(strike.Attacker, out var attacker)) attacker.StrikeAge = 0;
-        if (_motion.TryGetValue(strike.Defender, out var defender)) defender.HitAge = 0;
+        if (source && _motion.TryGetValue(strike.Attacker, out var attacker))
+        {
+            attacker.StrikeAge = 0;
+            attacker.Ready = 1;
+            float radius = _sim.Rules.Units[UnitKind.FlagBearer].StandardRadius;
+            foreach (var flag in _nearbyFlags.Around(strike.From, radius))
+                if (flag.Nation == strike.Nation && flag.Position.DistanceTo(strike.From) <= radius &&
+                    _motion.TryGetValue(flag.Id, out var pole) && pole.RallyAge > 1.4f)
+                    pole.RallyAge = 0;
+        }
+        // Several attacks can land on the same soldier. Preserve the earliest contact
+        // and let the flinch play out before starting another one.
+        if (destination && _motion.TryGetValue(strike.Defender, out var defender) &&
+            (defender.HitAge >= .23f || defender.HitAge < -contact)) defender.HitAge = -contact;
     }
 
     public void RemoveCasualties()
@@ -188,18 +208,31 @@ internal sealed class UnitView
         var cameraFrame = camera.GlobalTransform;
         float halfHeight = camera.Size * .5f + 7;
         float halfWidth = camera.Size * .5f * viewport.X / Math.Max(1, viewport.Y) + 7;
-        float detailDistance = detail switch { 0 => 48, 1 => 88, 2 => 158, _ => float.PositiveInfinity };
-        _simplified = camera.Size > detailDistance * (_simplified ? .93f : 1.07f);
+        float pixels = viewport.Y * 1.85f / camera.Size;
+        float threshold = detail switch { 0 => 28, 1 => 19, 2 => 13, _ => 9 };
+        _simplified = pixels < threshold * (_simplified ? 1.06f : .94f);
+        _distant = pixels < (detail == 3 ? 4 : 7) * (_distant ? 1.06f : .94f);
         _effects = !reducedEffects && !ClothFlags.ReducedMotion && camera.Size <= 64;
         _drawnCitizens.Clear();
         _toolPositions.Clear();
-        foreach (var citizen in _sim.State.Citizens.Values)
+        _frame++;
+        _nearbyFlags.Clear();
+        var population = _sim.State.Citizens.Values;
+        bool indexed = population.Count > 512 && reach < _sim.Terrain.Half;
+        if (indexed && (_indexedTick != _sim.Tick || _indexedCount != population.Count))
+        {
+            _neighbourhoods.Clear();
+            foreach (var person in population) _neighbourhoods.Add(person.Position, person);
+            _indexedTick = _sim.Tick;
+            _indexedCount = population.Count;
+        }
+        IEnumerable<Citizen> candidates = indexed ? _neighbourhoods.Around(camera.FocusPoint, reach) : population;
+        foreach (var citizen in candidates)
         {
             if (citizen.Embarked == 0 && (citizen.Position - camera.FocusPoint).LengthSquared <= reachSquared &&
-                _sim.CanSeeCitizen(_sim.ObservationNation, citizen) &&
-                (InView(citizen.Position) || _motion.TryGetValue(citizen.Id, out var pose) && InView(pose.Position)))
+                (InView(citizen.Position) || _motion.TryGetValue(citizen.Id, out var pose) && InView(pose.Position)) &&
+                _sim.CanSeeCitizen(_sim.ObservationNation, citizen))
                 _drawnCitizens.Add(citizen);
-            else _motion.Remove(citizen.Id);
         }
         foreach (var batch in _single) batch.Begin();
         _limb.Begin();
@@ -219,7 +252,17 @@ internal sealed class UnitView
         {
             Figure(citizen, speed == 0 ? 0 : dt, speed, _simplified && citizen.Unit != UnitKind.FlagBearer);
             if (citizen.Unit == UnitKind.FlagBearer)
+            {
+                _nearbyFlags.Add(citizen.Position, citizen);
                 DrawStandard(citizen, standards[citizen.Nation]++);
+            }
+        }
+        if (_motion.Count > _drawnCitizens.Count)
+        {
+            _expired.Clear();
+            foreach (var (id, pose) in _motion)
+                if (pose.Frame != _frame) _expired.Add(id);
+            foreach (int id in _expired) _motion.Remove(id);
         }
         for (int i = 0; i < _standards.Count; i++)
             _standards[i].VisibleInstanceCount = standards[i];
@@ -243,6 +286,9 @@ internal sealed class UnitView
         }
     }
 
+    private static float RaiseStandard(Motion pose) => ClothFlags.ReducedMotion ? 0 :
+        Mathf.SmoothStep(0, .24f, pose.RallyAge) * (1 - Mathf.SmoothStep(.42f, 1.02f, pose.RallyAge));
+
     private void DrawStandard(Citizen c, int index)
     {
         var instance = _standards[c.Nation];
@@ -250,8 +296,9 @@ internal sealed class UnitView
         var yaw = new Basis(Vector3.Up, motion.Heading);
         var ground = new Transform3D(yaw, _land.Ground(motion.Position, .025f + _land.RoadLift(motion.Position)));
         float wind = Mathf.Sin(_time * 5 + c.Id) * motion.Pace * .07f;
-        var basePoint = new Vector3(.43f, .20f, .23f);
-        var top = new Vector3(.44f + wind, 3.12f, .24f);
+        float lift = RaiseStandard(motion);
+        var basePoint = new Vector3(.43f, .20f + .31f * lift, .23f - .12f * lift);
+        var top = new Vector3(.44f + wind, 3.12f + .30f * lift, .24f + .19f * lift);
         Segment(ground, basePoint, top, .081f, new Color("#a98455"));
         var cloth = new Basis(Vector3.Up, .15f).Scaled(new Vector3(1.58f, .86f, 1));
         instance.SetInstanceTransform(index, new Transform3D(cloth, ground * (top - new Vector3(0, .46f, 0))));
@@ -269,6 +316,7 @@ internal sealed class UnitView
             };
             _motion.Add(citizen.Id, state);
         }
+        state.Frame = _frame;
         bool building = citizen.Activity == Activity.Building;
         bool fight = citizen.Activity == Activity.Fighting;
         Resource? product = citizen.Activity == Activity.Gathering ? citizen.GatherTarget?.Resource :
@@ -308,7 +356,21 @@ internal sealed class UnitView
                 Math.Min(2, 1 + (speed - 1) * .3f)) % 1 : 0;
             state.StrikeAge += dt;
             state.HitAge += dt;
+            state.RallyAge += dt;
             state.ChipAge += dt;
+        }
+        if (simplified && _distant)
+        {
+            // Two coloured shapes below seven pixels. Keep the actual position, facing,
+            // walking cadence and allegiance of each person, even at map scale.
+            var basePose = new Transform3D(new Basis(Vector3.Up, state.Heading).Scaled(Vector3.One * stature),
+                _land.Ground(state.Position, .03f + MathF.Sin(state.Stride) * state.Pace * .05f));
+            bool soldier = citizen.Unit.HasValue;
+            _boot.Put(basePose * new Transform3D(Basis.Identity.Scaled(new Vector3(soldier ? .88f : .65f, 1.24f, .53f)),
+                new Vector3(0, .74f, 0)), _nations.Color(citizen.Nation));
+            _boot.Put(basePose * new Transform3D(Basis.Identity.Scaled(new Vector3(.46f, .44f, .46f)),
+                new Vector3(0, 1.54f, .06f)), soldier ? Colors.White : String);
+            return;
         }
         // A slow wind-up, fast downstroke, brief contact and a softer recovery.
         float phase = state.Cycle;
@@ -317,15 +379,17 @@ internal sealed class UnitView
         float swing = (raise - drop) * state.Work;
         float contact = drop * (1 - Mathf.SmoothStep(.65f, .98f, phase)) * state.Work;
         float cut = product == Resource.Food ? state.Work : 0;
-        float recoil = Attack(state.StrikeAge);
-        float hit = state.HitAge < .24f ? Mathf.Sin(state.HitAge / .24f * Mathf.Pi) : 0;
+        float recoil = citizen.Unit == UnitKind.Archer ? 0 : Attack(state.StrikeAge, scout);
+        float windup = citizen.Unit == UnitKind.Archer ? 0 : Windup(state.StrikeAge, scout);
+        float hit = state.HitAge is >= 0 and < .32f ? Mathf.Sin(state.HitAge / .32f * Mathf.Pi) : 0;
         float idle = ClothFlags.ReducedMotion ? 0 : (1 - state.Pace) * (1 - state.Work) * (1 - state.Ready);
         float breath = .016f * Mathf.Sin(_time * 2.15f + citizen.Id * .67f) * idle;
         float sway = Mathf.Sin(state.Stride) * state.Pace;
         float twist = Mathf.Cos(state.Stride) * state.Pace;
         float bob = breath - Mathf.Cos(state.Stride * 2) * .035f * state.Pace
             + state.Run * (.038f - .038f * Mathf.Sin(state.Stride * 2))
-            - contact * .13f - .15f * cut - state.Ready * .075f - .045f * state.Carry;
+            - contact * .13f - .15f * cut - state.Ready * .075f - .045f * state.Carry
+            - .06f * windup - (scout ? .12f : .04f) * recoil - .065f * hit;
         float shift = .043f * sway + .031f * idle * Mathf.Sin(_time * 1.6f + citizen.Id);
         var yaw = new Basis(Vector3.Up, state.Heading);
         Vector3 ground = _land.Ground(state.Position, .025f);
@@ -335,9 +399,10 @@ internal sealed class UnitView
         float lean = state.Pace * (scout ? .26f : .12f) + .14f * state.Work + .40f * contact
             + .28f * cut - .19f * swing - hit * .23f + recoil * .16f - .09f * state.Carry;
         float turn = -.17f * twist * (1 - state.Carry) + .36f * swing - .23f * contact +
-            .29f * state.Ready - .54f * recoil;
+            .29f * state.Ready + .36f * windup - (scout ? .54f : .85f) * recoil;
+        float lunge = (scout ? .37f : .21f) * recoil - .11f * windup - .15f * hit;
         var chest = root * new Transform3D(Basis.FromEuler(new Vector3(lean, turn, -.057f * sway + hit * .18f)),
-            new Vector3(shift, 1.03f + bob, .075f * contact - .08f * cut));
+            new Vector3(shift, 1.03f + bob, .075f * contact - .08f * cut + lunge));
 
         Color banner = _nations.Color(citizen.Nation);
         Color cloth = citizen.Unit is null ? banner.Lerp(WorkerCloth[citizen.Id % WorkerCloth.Length], .35f + citizen.Id % 3 * .11f)
@@ -387,7 +452,7 @@ internal sealed class UnitView
         }
 
         for (int side = -1; side <= 1; side += 2)
-            Leg(root, yaw, ground - Vector3.Up * pavement, stature, side, state, bob, shift, scout);
+            Leg(root, yaw, ground - Vector3.Up * pavement, stature, side, state, bob, shift, scout, lunge);
         if (state.Pace > .32f && (previousStride < Mathf.Pi) != (state.Stride < Mathf.Pi))
             Footfall?.Invoke(ground);
         bool impact = labor && previousCycle < .58f && phase >= .58f;
@@ -398,7 +463,7 @@ internal sealed class UnitView
     private static float StrideLength(Motion pose, bool scout) =>
         Mathf.Lerp(1.32f, scout ? 3.24f : 2.49f, pose.Run) - .14f * pose.Carry;
 
-    private void Leg(Transform3D root, Basis yaw, Vector3 ground, float stature, int side, Motion pose, float bob, float shift, bool scout)
+    private void Leg(Transform3D root, Basis yaw, Vector3 ground, float stature, int side, Motion pose, float bob, float shift, bool scout, float lunge)
     {
         float phase = (pose.Stride / Mathf.Tau + (side == 1 ? .5f : 0)) % 1;
         float length = StrideLength(pose, scout);
@@ -409,11 +474,12 @@ internal sealed class UnitView
         float reach = length * stance * .5f;
         float z = (phase < stance ? 1 - 2 * phase / stance : 2 * Mathf.SmoothStep(0, 1, swing) - 1) * reach * pose.Pace;
         z -= side * (.14f * pose.Work + .22f * pose.Ready);
+        if (side == -1) z += Math.Max(0, lunge) * .83f;
         float x = side * (.137f + .058f * pose.Work + .045f * pose.Ready);
         Vector3 footGround = ground + yaw * new Vector3(x * stature, 0, z * stature);
         float slope = Mathf.Clamp((_sim.Terrain.Height(new Point(footGround.X, footGround.Z)) - ground.Y + .025f) / stature, -.15f, .15f);
         var ankle = new Vector3(x, .112f + slope + lift * (scout ? .28f : .19f), z);
-        var hip = new Vector3(side * .13f + shift, .88f + bob, -.026f - side * .066f * Mathf.Cos(pose.Stride) * pose.Pace);
+        var hip = new Vector3(side * .13f + shift, .88f + bob, -.026f - side * .066f * Mathf.Cos(pose.Stride) * pose.Pace + lunge * .67f);
         Vector3 knee = Joint(hip, ankle, new Vector3(side * .08f, 0, 1), .42f);
         Segment(root, hip, knee, .196f, Trouser);
         Segment(root, knee, ankle, .158f, Boot.Lightened(.08f));
@@ -473,36 +539,44 @@ internal sealed class UnitView
         }
         else if (citizen.Unit == UnitKind.Archer)
         {
-            float draw = pose.Ready * Mathf.SmoothStep(.16f, .78f, pose.StrikeAge);
-            left = (left + new Vector3(0, .15f, .12f)).Lerp(new(-.20f, .28f - recoil * .09f, .71f), pose.Ready);
+            float release = Mathf.SmoothStep(.06f, .11f, pose.StrikeAge);
+            float reload = Mathf.SmoothStep(.32f, .90f, pose.StrikeAge);
+            float draw = pose.Ready * (1 - release + reload);
+            float reach = release * (1 - Mathf.SmoothStep(.25f, .54f, pose.StrikeAge));
+            left = (left + new Vector3(0, .15f, .12f)).Lerp(new(-.20f, .28f - reach * .13f, .71f), pose.Ready);
             var bow = chest * new Transform3D(new Basis(Vector3.Forward, fight ? -.08f : -.49f - stride * .20f), left);
             bow *= Offset(0, 0, -.17f);
             _bow.Put(bow, Colors.White);
             Vector3 top = new(0, .61f, -.05f), bottom = new(0, -.61f, -.05f), nock = new(.22f * draw, 0, -.05f - draw * .35f);
-            right = right.Lerp(left + nock + new Vector3(.18f * recoil, 0, -.17f), pose.Ready);
+            Vector3 stringHand = left + nock + new Vector3(0, 0, -.17f);
+            right = right.Lerp(stringHand.Lerp(new(.31f, .50f, -.25f), reach), pose.Ready);
             Segment(bow, top, nock, .015f, String);
             Segment(bow, nock, bottom, .015f, String);
-            if (draw > .05f) Segment(bow, nock, new Vector3(-.06f, 0, .75f - .29f * draw), .027f, String);
+            if (draw > .05f) Segment(bow, nock, new Vector3(-.06f, 0, .75f - .29f * draw), .035f, String);
         }
         else if (citizen.Unit == UnitKind.FlagBearer)
         {
-            right = new(.43f, -.06f, .24f);
+            float lift = RaiseStandard(pose);
+            right = new(.43f, -.06f + .30f * lift, .24f);
+            left = left.Lerp(new(.24f, -.23f, .19f), lift);
         }
         else if (citizen.Unit is UnitKind.Infantry or UnitKind.Scout)
         {
             bool infantry = citizen.Unit == UnitKind.Infantry;
-            float prepare = pose.StrikeAge > .46f ? Mathf.Clamp(1 - (citizen.NextAttack - _sim.Time) / .32f, 0, 1) : 0;
-            float block = pose.HitAge < .32f ? Mathf.Sin(Mathf.Pi * pose.HitAge / .32f) : 0;
+            float prepare = Windup(pose.StrikeAge, !infantry);
+            float block = Mathf.SmoothStep(-.14f, 0, pose.HitAge) * (1 - Mathf.SmoothStep(.01f, .32f, pose.HitAge));
             left = left.Lerp(new(-.43f + recoil * .12f + block * .17f, -.05f + prepare * .10f + block * .21f, .37f), pose.Ready);
             right += new Vector3(.03f, .06f, .06f);
             right = right.Lerp(new(.44f - recoil * .22f, .28f - recoil * .29f + prepare * .12f,
                 .22f + recoil * .41f - prepare * .24f), pose.Ready);
-            float rotation = Mathf.Lerp(.25f + stride * .37f, -.39f - .48f * prepare + recoil * 2.15f, pose.Ready);
-            var blade = chest * new Transform3D(Basis.FromEuler(new Vector3(rotation, -.21f, -.14f - pose.Ready * .69f + recoil * .86f)), right);
+            float rotation = Mathf.Lerp(.25f + stride * .37f, infantry ? -.24f - .74f * prepare + recoil * 2.18f :
+                1.21f + .34f * recoil - .40f * prepare, pose.Ready);
+            var blade = chest * new Transform3D(Basis.FromEuler(new Vector3(rotation, -.23f + recoil * .51f,
+                -.14f - pose.Ready * .49f + recoil * .73f)), right);
             (infantry ? _sword : _knife).Put(blade, Colors.White);
             if (infantry)
             {
-                var guard = chest * new Transform3D(new Basis(Vector3.Up, -.31f) * new Basis(Vector3.Right, fight ? -.05f : .13f),
+                var guard = chest * new Transform3D(new Basis(Vector3.Up, -.31f + .24f * block) * new Basis(Vector3.Right, .13f - .18f * pose.Ready - .32f * block),
                     left + new Vector3(-.02f, .11f, .16f));
                 _shield.Put(guard, banner.Lightened(.13f));
             }
@@ -563,7 +637,10 @@ internal sealed class UnitView
         return a.Lerp(b, .5f) + pole * offset;
     }
 
-    private static float Attack(float age) => age < .46f ? Mathf.SmoothStep(0, .10f, age) * (1 - Mathf.SmoothStep(.14f, .46f, age)) : 0;
+    private static float Windup(float age, bool scout) => age >= .22f ? 0 :
+        Mathf.SmoothStep(0, .075f, age) * (1 - Mathf.SmoothStep(.08f, scout ? .14f : .21f, age));
+    private static float Attack(float age, bool scout) => age >= .56f ? 0 :
+        Mathf.SmoothStep(.08f, scout ? .14f : .21f, age) * (1 - Mathf.SmoothStep(.24f, scout ? .39f : .56f, age));
     private static float Ease(float dt, float responsiveness) => 1 - MathF.Exp(-dt * responsiveness);
     private static Transform3D Offset(float x, float y, float z) => new(Basis.Identity, new Vector3(x, y, z));
 }

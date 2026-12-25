@@ -237,6 +237,9 @@ public sealed partial class Simulation
         var census = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
         foreach (var nation in State.Nations)
         {
+            nation.MissedPay = null;
+            if (!nation.Computer) nation.LastHarvest = nation.HarvestToday;
+            nation.HarvestToday = 0;
             var policy = Policy(nation.Id);
             MaintainStructures(nation);
             var population = census[nation.Id].ToArray();
@@ -311,6 +314,8 @@ public sealed partial class Simulation
                         nation.Spend(Resource.Gold, upkeep);
                     else
                     {
+                        if (!nation.Computer)
+                            (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, UnitName(unit), upkeep, true));
                         target -= 16;
                         c.Health -= 3;
                         if (c.Health <= 0) c.DeathCause = "Unpaid military upkeep";
@@ -322,6 +327,8 @@ public sealed partial class Simulation
                         (State.Buildings.TryGetValue(c.Workplace, out var worksite) &&
                         worksite.Factory is { LastWorkedDay: > 0 } factory && factory.LastWorkedDay >= Day - 1 ? 1.22f : 1);
                     float gross = Math.Min(nation.Amount(Resource.Gold), wage);
+                    if (!nation.Computer && gross + .0001f < wage)
+                        (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, Occupation(c), wage - gross, false));
                     float tax = gross * nation.Tax;
                     nation.Spend(Resource.Gold, gross);
                     nation.Store(Resource.Gold, tax, float.PositiveInfinity);

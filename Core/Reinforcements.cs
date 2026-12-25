@@ -62,7 +62,7 @@ public sealed partial class Simulation
                 foreach (int id in company.Members)
                     if (State.Citizens.TryGetValue(id, out var soldier)) EndRetreat(soldier);
             if (faction.Administration.Paused) continue;
-            if (faction.Administration.AllowDefensiveOrders && (company.DefendRally || company.ReturnWhenCritical))
+            if (faction.Administration.AllowDefensiveOrders && (company.DefendRally || company.ReturnWhenCritical || company.GarrisonSite != 0))
                 ReviewDefence(company);
             if (!company.MaintainStrength || !faction.Administration.Reinforce) continue;
             var kind = company.Targets.Keys.Where(unit => StrengthOf(company, unit).Missing > 0).Select(unit => (UnitKind?)unit).FirstOrDefault();
@@ -81,7 +81,8 @@ public sealed partial class Simulation
                 faction.Amount(Resource.Gold) - price < company.ReserveTreasury ? "Treasury reserve protects this gold." :
                 company.RecruitmentSpent + price > company.DailyRecruitmentBudget ? "Today's recruitment budget has been reached." :
                 faction.MealCoverage < company.MinimumMealCoverage ? "Food coverage is below the recruitment threshold." :
-                IdleWorkers(company.Nation).Count(person => person.WorkOrder == WorkerOrder.Automatic) <= company.ReserveWorkers
+                IdleWorkers(company.Nation).Count(person => person.WorkOrder == WorkerOrder.Automatic) <=
+                    Math.Max(company.ReserveWorkers, faction.Administration.FreeWorkers + faction.Administration.DedicatedBuilders)
                     ? "Too few free workers above the labour reserve."
                     : RequestReplacement(company, needed);
             if (company.ReplacementBlocker is null) company.RecruitmentSpent += price;
@@ -106,9 +107,22 @@ public sealed partial class Simulation
 
     private void ReviewDefence(Company company)
     {
-        int budget = 6;
-        foreach (int id in company.Members)
+        Building? post = null;
+        if (company.GarrisonSite != 0 &&
+            (!State.Buildings.TryGetValue(company.GarrisonSite, out post) || post.Nation != company.Nation ||
+                !post.Complete || post.Health <= 0))
         {
+            company.GarrisonSite = 0;
+            post = null;
+            Tell(company.Nation, $"{company.Name} lost its garrison post. Choose a new post in Companies.");
+        }
+        int budget = 6;
+        // Rotate review priority without changing a soldier's physical post.
+        int start = post is null ? 0 : (int)(Tick / (8 * Rules.TickRate) * 5 % Math.Max(1, company.Members.Length));
+        for (int i = 0; i < company.Members.Length; i++)
+        {
+            int slot = (start + i) % company.Members.Length;
+            int id = company.Members[slot];
             var soldier = State.Citizens[id];
             if (soldier.Embarked != 0 || soldier.ManualMilitaryOrder || soldier.Orders.Count > 0 ||
                 soldier.Unit is not UnitKind type || soldier.Health <= 0) continue;
@@ -124,14 +138,27 @@ public sealed partial class Simulation
                 soldier.PreRetreatStance = soldier.Stance;
                 soldier.ReturningToSafety = true;
             }
+            if (!soldier.ReturningToSafety && post is not null)
+            {
+                if (budget <= 0 || soldier.Moving || soldier.Activity == Activity.Fighting) continue;
+                // Guard outside the actual footprint, leaving the entrance clear for traffic.
+                float radius = Rules.Buildings[post.Kind].Radius + 1.8f + slot / 12 * 1.55f;
+                var point = post.Position + Point.Polar((slot % 12 + .5f) * MathF.Tau / 12, radius);
+                var goal = AccessiblePoint(company.Nation, point, 3, soldier.Position);
+                bool close = soldier.Position.DistanceTo(goal) < 1.5f;
+                if (close && soldier.Order == Order.Hold && soldier.Stance == SoldierStance.Defend) continue;
+                if (Command(company.Nation, [id], close ? Order.Hold : Order.Move, goal, Formation.Column, preserveQueue: true) > 0)
+                    soldier.Stance = SoldierStance.Defend;
+                budget--;
+                continue;
+            }
             if (!soldier.ReturningToSafety && (!company.DefendRally || soldier.Moving ||
                 soldier.Position.DistanceTo(company.Rally) <= company.DefenceRadius)) continue;
             if (soldier.ReturningToSafety && soldier.Moving && soldier.Stance == SoldierStance.Passive) continue;
             if (budget-- <= 0) break;
             if (soldier.ReturningToSafety && UsesFieldRations(soldier))
             {
-                var stores = State.Buildings.Values.Where(site => site.Nation == company.Nation &&
-                        DepotCapacity(site, Resource.Food) > 0 && RationStock(site, company.AutoResupply ? company.CivilianFoodReserve : 0) >= Rules.Meal &&
+                var stores = State.Buildings.Values.Where(site => AvailableRations(company, site) >= Rules.Meal &&
                         FindEnemy(company.Nation, site.Position, 12, true) is null)
                     .OrderBy(site => site.Position.DistanceTo(soldier.Position)).Take(4);
                 bool routed = false;

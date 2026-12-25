@@ -52,8 +52,11 @@ internal sealed class RoadNetwork
         if (Count == 0 || Speed <= 1)
             return 1;
         float best = 1;
-        foreach (var (a, b, speed) in _paving.Around(point, 4.3f))
+        var nearby = _paving.At(point);
+        for (int i = 0; i < nearby.Count; i++)
         {
+            var (a, b, speed) = nearby[i];
+            if (speed <= best) continue;
             Point line = b - a;
             Point offset = point - a;
             float lengthSquared = line.LengthSquared;
@@ -102,5 +105,10 @@ internal sealed class RoadNetwork
         LinkSurface(_points[left], _points[right], Math.Min(_speeds[left], _speeds[right]));
     }
 
-    private void LinkSurface(Point a, Point b, float speed) => _paving.Add(Point.Lerp(a, b, 0.5f), (a, b, speed));
+    private void LinkSurface(Point a, Point b, float speed)
+    {
+        const float pad = Width * .5f + .001f;
+        _paving.Cover(new Point(Math.Min(a.X, b.X) - pad, Math.Min(a.Y, b.Y) - pad),
+            new Point(Math.Max(a.X, b.X) + pad, Math.Max(a.Y, b.Y) + pad), (a, b, speed));
+    }
 }

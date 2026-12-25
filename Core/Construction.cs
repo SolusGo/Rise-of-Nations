@@ -21,14 +21,7 @@ public sealed partial class Simulation
             return "Insufficient materials";
         if (HasReconnaissance && VisibilityAt(nation, p) != Sight.Visible)
             return "Scout the ground before placing construction";
-        if (!Terrain.Walkable(p) || Terrain.Height(p) < 0.7f || Terrain.Slope(p) > (kind == BuildingKind.Road ? 0.74f : 0.47f))
-            return "Choose stable ground above water";
-        for (int i = 0; i < 6; i++)
-        {
-            var edge = p + Point.Polar(i * MathF.Tau / 6, rule.Radius);
-            if (!Terrain.Walkable(edge) || MathF.Abs(Terrain.Height(edge) - Terrain.Height(p)) > rule.Radius * 0.65f)
-                return "The footprint crosses water or steep ground";
-        }
+        if (GroundProblem(kind, p, rule.Radius) is string unstable) return unstable;
 
         int owner = Borders.OwnerAt(p);
         if (owner >= 0 && owner != nation)
@@ -55,6 +48,30 @@ public sealed partial class Simulation
                 return "This footprint overlaps construction";
         }
         return AccessProblem(kind, p, nation);
+    }
+
+    private readonly Dictionary<(Point, float), string?> _housingGround = [];
+
+    private string? GroundProblem(BuildingKind kind, Point p, float radius)
+    {
+        // Only immutable geometry is cached. Access, money, visibility, neighbours and claims stay live.
+        if (kind == BuildingKind.House && _housingGround.TryGetValue((p, radius), out var cached)) return cached;
+        float height = Terrain.Height(p);
+        string? reason = null;
+        if (!Terrain.Walkable(p) || height < .7f || Terrain.Slope(p) > (kind == BuildingKind.Road ? .74f : .47f))
+            reason = "Choose stable ground above water";
+        for (int i = 0; reason is null && i < 6; i++)
+        {
+            var edge = p + Point.Polar(i * MathF.Tau / 6, radius);
+            if (!Terrain.Walkable(edge) || MathF.Abs(Terrain.Height(edge) - height) > radius * .65f)
+                reason = "The footprint crosses water or steep ground";
+        }
+        if (kind == BuildingKind.House)
+        {
+            if (_housingGround.Count >= 8192) _housingGround.Clear();
+            _housingGround[(p, radius)] = reason;
+        }
+        return reason;
     }
 
     public bool Place(int nation, BuildingKind kind, Point p, out string reason, bool autonomous = false)

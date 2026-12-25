@@ -24,6 +24,7 @@ public sealed partial class Game
             string? checkpoint = Setting("--benchmark-save=");
             string mode = Setting("--benchmark-mode=") ?? "combined";
             bool cameraPath = OS.GetCmdlineUserArgs().Contains("--benchmark-camera-path");
+            bool continuous = OS.GetCmdlineUserArgs().Contains("--benchmark-continuous");
             if (mode is not ("combined" or "render-only" or "simulation-only"))
                 throw new InvalidOperationException("Choose combined, render-only or simulation-only.");
             var rules = Balance.Read(Godot.FileAccess.GetFileAsString("res://Data/balance.json"),
@@ -63,6 +64,7 @@ public sealed partial class Game
             int frames = 0, peakReplans = 0, peakVisible = 0, phase = -1;
             long oldestReplanTicks = 0, peakDrawCalls = 0;
             double worstFrame = 0;
+            double? housingOpenedAt = null;
             long allocations = GC.GetTotalAllocatedBytes();
             int[] collections = [GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2)];
             Point capital = Sim.State.Nations[0].Capital;
@@ -112,14 +114,20 @@ public sealed partial class Game
                     case 3: Camera.Focus(new Point(0, Sim.Terrain.Half * .9f)); break;
                     case 4: Camera.Zoom(-11); if (selectArmy) ClearSelection(); break;
                     case 6: Camera.Focus(capital); Camera.Zoom(6); break;
-                    case 7 when !_benchmarkSimulationOnly: ShowHousing(); break;
+                    case 7 when !_benchmarkSimulationOnly && !continuous:
+                        housingOpenedAt = Stopwatch.GetElapsedTime(start, now).TotalSeconds;
+                        ShowHousing();
+                        break;
                 }
             }
             double elapsed = Stopwatch.GetElapsedTime(start, last).TotalSeconds;
+            double activeSeconds = housingOpenedAt ?? elapsed;
             PumpAutosaves(drain: true);
             var stats = new
             {
                 Sim.State.Seed, requestedSpeed = speed, measuredSpeed = (Sim.Tick - ticks) / (rules.TickRate * elapsed),
+                continuous, housingPauseSeconds = elapsed - activeSeconds,
+                speedOutsideHousing = (Sim.Tick - ticks) / (rules.TickRate * activeSeconds),
                 mode, cameraPath, startTick = ticks, ticks = Sim.Tick - ticks, frames, fps = frames / elapsed,
                 pendingSimulationTicks = (int)(_accumulator / Sim.Step),
                 p95FrameMs = samples.Percentile(.95), worstFrameMs = worstFrame, minPopulation = min, maxPopulation = max,

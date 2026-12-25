@@ -4,6 +4,8 @@ using Sovereign.Core;
 namespace Sovereign.View;
 
 internal enum Reply { Select, Move, Build, Gather, Wood, Stone, Iron, Food, Release, Queue }
+internal enum MilitaryReply { Select, Move, Attack, Hold, Patrol, Explore, Defend, Passive }
+internal enum BattleCue { Swing, Parry, Shield, Knife, Release, ArrowHit, Armour }
 
 internal sealed class GameAudio
 {
@@ -19,6 +21,16 @@ internal sealed class GameAudio
     private AudioStreamWav? _pending;
     private float _pendingPitch;
     private readonly Dictionary<(bool, Reply), int> _rotation = [];
+    private static readonly string[][] Calls =
+    [
+        ["ready", "select", "orders"], ["move", "march", "go"], ["attack", "charge", "rally"],
+        ["hold", "stand"], ["patrol", "explore"], ["explore"], ["defend"], ["passive"]
+    ];
+    private readonly Dictionary<(UnitKind, MilitaryReply), int> _militaryRotation = [];
+    private static readonly string[] Regiments = ["infantry", "archer", "scout", "standard"];
+    private readonly AudioStreamWav[] _battle = [Load("battle-swing"), Load("battle-parry"), Load("battle-buckler"),
+        Load("battle-knife"), Load("battle-loose"), Load("battle-arrow-hit"), Load("battle-mail")];
+    private readonly ulong[] _lastBattle = new ulong[Enum.GetValues<BattleCue>().Length];
     private static readonly string[][] Lark =
     [
         ["hello", "hand", "help"], ["move", "follow", "gladly"], ["build", "hammer"],
@@ -60,8 +72,9 @@ internal sealed class GameAudio
         meadow.LoopEnd = Mathf.RoundToInt((float)meadow.GetLength() * meadow.MixRate);
         _outdoors.Stream = meadow;
         world.AddChild(_outdoors);
-        foreach (string name in new[] { "soldier-select", "soldier-move", "soldier-attack", "soldier-hold" })
-            _voices.Add(name, Load(name));
+        foreach (string role in Regiments)
+            foreach (string line in Calls.SelectMany(pool => pool).Distinct())
+                _voices.Add(role + "-" + line, Load(role + "-" + line));
         foreach (string line in Lark.SelectMany(pool => pool).Distinct())
             _voices.Add("lark-" + line, Load("lark-" + line));
         foreach (string line in Reed.SelectMany(pool => pool).Distinct())
@@ -121,7 +134,33 @@ internal sealed class GameAudio
         return Speak(_voices[(reed ? "reed-" : "lark-") + pool[index]], (reed ? 1.10f : 1f) + (id % 5 - 2) * .014f);
     }
 
-    public bool Voice(string name) => Speak(_voices[name], 1);
+    public bool SoldierReply(UnitKind kind, MilitaryReply action)
+    {
+        if (_muted) return false;
+        var pool = Calls[(int)action];
+        int index = _militaryRotation.GetValueOrDefault((kind, action));
+        _militaryRotation[(kind, action)] = (index + 1) % pool.Length;
+        return Speak(_voices[Regiments[(int)kind] + "-" + pool[index]], 1.04f);
+    }
+
+    public void Battle(BattleCue cue, Vector3 origin, int nation)
+    {
+        if (_muted || origin.DistanceSquaredTo(_listener.Position) > 68 * 68) return;
+        ulong now = Time.GetTicksMsec();
+        int index = (int)cue;
+        if (now - _lastBattle[index] < (cue == BattleCue.Armour ? 370u : 115u)) return;
+        var emitter = _emitters.FirstOrDefault(e => !e.Playing);
+        if (emitter is null) return;
+        _lastBattle[index] = now;
+        emitter.Stream = _battle[index];
+        emitter.Position = origin;
+        emitter.VolumeDb = (cue switch
+        {
+            BattleCue.Swing => -15, BattleCue.Armour => -14, BattleCue.Release or BattleCue.Knife => -7, _ => -10
+        }) - (nation == 0 ? 0 : 3);
+        emitter.PitchScale = .94f + (now % 141) * .001f;
+        emitter.Play();
+    }
 
     private bool Speak(AudioStreamWav clip, float pitch)
     {

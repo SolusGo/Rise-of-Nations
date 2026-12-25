@@ -19,11 +19,9 @@ internal sealed class WorldView
     private readonly FleetView _fleet;
     private readonly RailView _rail;
     private readonly MeshInstance3D _markers = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-    private readonly MeshInstance3D _shots = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly MeshInstance3D _windows = new() { Visible = false, MaterialOverride = Art.VertexPaint(false, true),
         CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-    private readonly List<Shot> _effects = [];
-    private float _animation;
+    internal CombatView Combat { get; }
     private long _seenTick = -1;
     private int _siteCount = -1;
     private int _observer = -2;
@@ -48,7 +46,6 @@ internal sealed class WorldView
         };
         public (bool Visible, float Progress, bool Damage, bool Improving, float Crops)? LastState { get; set; }
     }
-    private readonly record struct Shot(CombatStrike Strike, float Start);
 
     public WorldView(Node3D root, Simulation sim, StrategyCamera camera)
     {
@@ -68,14 +65,9 @@ internal sealed class WorldView
         _fleet = new FleetView(root, sim, Nations);
         _rail = new RailView(root, sim, Land, Nations);
         root.AddChild(_markers);
-        root.AddChild(_shots);
         root.AddChild(_windows);
-        _sim.Strike += strike =>
-        {
-            if (_sim.VisibilityAt(_sim.ObservationNation, strike.From) != Sight.Visible && _sim.VisibilityAt(_sim.ObservationNation, strike.To) != Sight.Visible) return;
-            _units.Strike(strike);
-            _effects.Add(new Shot(strike, _animation));
-        };
+        Combat = new CombatView(root, sim, camera, Land, _units);
+        _sim.Strike += Combat.Start;
     }
 
     internal readonly record struct PhaseTiming(long Frames, double TotalMs, double WorstMs);
@@ -107,7 +99,6 @@ internal sealed class WorldView
             RenderSites();
         }
         clock = Mark("Buildings", clock);
-        if (speed > 0) _animation += dt;
         Land.SetShadows(shadows);
         Land.Animate(speed > 0 ? dt : 0, reducedEffects);
         Land.UpdateLight(constantDaylight);
@@ -126,7 +117,7 @@ internal sealed class WorldView
         clock = Mark("Transport", clock);
         _ghost.Show(kind, preview, valid);
         RenderMarkers(soldiers, workers, person, site, preview, kind, valid, hover, line, anchor, gap);
-        RenderEffects(reducedEffects);
+        Combat.Render(speed > 0 ? dt : 0, reducedEffects || ClothFlags.ReducedMotion);
         Mark("MarkersAndEffects", clock);
     }
 
@@ -426,48 +417,5 @@ internal sealed class WorldView
         _windows.Mesh = windows.Commit();
     }
 
-    private void RenderEffects(bool reduced)
-    {
-        _effects.RemoveAll(shot => _animation - shot.Start > 0.32f);
-        _shots.Visible = _effects.Count > 0;
-        if (!_shots.Visible)
-            return;
-        var mesh = new SurfaceTool();
-        mesh.Begin(Mesh.PrimitiveType.Triangles);
-        foreach (var shot in _effects)
-        {
-            var strike = shot.Strike;
-            if (reduced)
-            {
-                Ring(mesh, strike.To, .62f, .13f, Ui.Gold, 6);
-                continue;
-            }
-            float age = _animation - shot.Start;
-            Vector3 target = Land.Ground(strike.To, .97f);
-            if (strike.Ranged && age <= .24f)
-            {
-                Vector3 start = Land.Ground(strike.From, strike.Height);
-                float t = Mathf.Clamp(age / .24f, 0, 1);
-                Vector3 tip = start.Lerp(target, t) + Vector3.Up * Mathf.Sin(t * Mathf.Pi) * .71f;
-                float behind = Mathf.Clamp(t - .13f, 0, 1);
-                Vector3 tail = start.Lerp(target, behind) + Vector3.Up * Mathf.Sin(behind * Mathf.Pi) * .71f;
-                Art.Triangle(mesh, tail, tip + Vector3.Up * .067f, tip - Vector3.Up * .067f, new Color("#e6c590"));
-            }
-            if (!strike.Ranged || age > .20f)
-            {
-                float impact = Mathf.Clamp(!strike.Ranged ? age / .28f : (age - .20f) / .12f, 0, 1);
-                if (impact >= .92f) continue;
-                var flash = new Color("#f5d7a0").Darkened(impact * .42f);
-                for (int i = 0; i < 4; i++)
-                {
-                    Point spread = Point.Polar(i * 1.57f + .37f, .16f + impact * .43f);
-                    Vector3 spark = target + new Vector3(spread.X, impact * .30f, spread.Y);
-                    Vector3 cross = new(-spread.Y, 0, spread.X);
-                    Art.Triangle(mesh, spark - cross * .24f, spark + cross * .24f,
-                        spark + Vector3.Up * (.14f * (1 - impact)), flash);
-                }
-            }
-        }
-        _shots.Mesh = mesh.Commit();
-    }
+
 }

@@ -12,8 +12,39 @@ internal static class AdministrationChecks
         for (int i = 0; i < count; i++) sim.Advance();
     }
 
+    private static void DailyReport(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42);
+        var nation = sim.State.Nations[0];
+        var crew = sim.State.Citizens.Values.Where(person => sim.CanOrder(person, 0)).Take(2).ToArray();
+        crew[0].Unit = UnitKind.Infantry;
+        var plot = nation.Capital + new Point(12, 1);
+        Check(sim.Place(0, BuildingKind.Farm, plot, out string reason), reason);
+        var field = sim.At(plot)!;
+        field.Progress = 1;
+        field.CropStock = rules.Buildings[field.Kind].Crops;
+        sim.State.RoadRevision++;
+        Check(sim.OrderWorkers(0, [crew[1].Id], plot, sim.GatherAt(plot, 0)) == 1, "Report test harvest");
+        RunTicks(sim, (int)(rules.SecondsPerDay * rules.TickRate) - 1);
+        float harvest = nation.HarvestToday;
+        Check(harvest > 0, "Count a real harvest before the day ends");
+        nation.Spend(Resource.Gold, nation.Amount(Resource.Gold));
+        var continued = Simulation.Load(rules, sim.Save());
+        sim.Advance();
+        continued.Advance();
+        Check(nation.LastHarvest == harvest && nation.MissedPay is { } shortfalls &&
+            shortfalls.Any(item => item.Person == crew[0].Id && item.Upkeep && item.Amount > 0) &&
+            shortfalls.Any(item => item.Person == crew[1].Id && !item.Upkeep && item.Amount > 0), "Daily harvest and unpaid jobs");
+        var snapshot = CampaignSnapshot.Capture(sim.State);
+        Check(sim.Save() == continued.Save() && snapshot.Nations[0].MissedPay!.SequenceEqual(nation.MissedPay!),
+            "Daily report continuation");
+        Console.WriteLine("Actual harvest, unpaid jobs, military upkeep and daily reporting passed.");
+    }
+
     internal static void Run(Balance rules)
     {
+        DailyReport(rules);
+        LossReports(rules);
         foreach (bool local in new[] { false, true })
         {
             var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = local });
@@ -91,6 +122,11 @@ internal static class AdministrationChecks
         Check(force.Commander == commander && force.Casualties == 3 && force.Rally == front && sim.FieldSupply(force).AtRisk == 1, "Company identity and individual risk");
         force.CarrierLimit = 1;
         sim.SetAutomaticSupply(force, true);
+        int warnings = 0;
+        sim.Notified += notice =>
+        {
+            if (notice.Nation == 0 && notice.Text.Contains("Guard") && notice.Text.Contains("less than one day")) warnings++;
+        };
         float stock = sim.LocalStock(hall, Resource.Food);
         for (int i = 0; i < 160 && !people.Any(p => p.Resupply is { Automatic: true } && p.Cargo > 0); i++) sim.Advance();
         Check(people.Any(p => p.Resupply is { Automatic: true } && p.Cargo > 0), "Carrier collected real food");
@@ -99,6 +135,7 @@ internal static class AdministrationChecks
         RunTicks(sim, 100);
         RunTicks(copy, 100);
         Check(sim.Save() == copy.Save() && people[2].Rations > 0, "Supply arrival across reload");
+        Check(warnings == 1, "One hungry soldier among healthy comrades should issue one warning");
         var paused = Simulation.Load(rules, sim.Save());
         paused.SetAdministrationPause(0, true);
         Check(!paused.State.Citizens.Values.Any(c => c.Nation == 0 && c.Resupply is { Automatic: true }) &&
@@ -135,6 +172,20 @@ internal static class AdministrationChecks
         Check(saved.Tick == captured.Tick && saved.Save() == originalState, "Snapshot tick and detached data");
         RunTicks(saved, 56);
         Check(sim.Save() == saved.Save(), "Background snapshot continuation");
+        Check(slots.List(rules).Single().Slot!.Name == "Administration", "Cache before replacing a slot");
+        var newer = slots.Capture(sim, captured.Slot.Campaign, "Updated snapshot", SaveSlotKind.Automatic, 0, null);
+        string temporary = Path.Combine(directory, captured.Slot.Id.ToString("N") + ".save.tmp");
+        using (var busy = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            bool failed = false;
+            try { Task.Run(() => slots.Write(newer)).GetAwaiter().GetResult(); }
+            catch (IOException) { failed = true; }
+            Check(failed && slots.Load(rules, captured.Slot.Id).World.Save() == originalState,
+                "A blocked autosave must leave the original slot readable");
+        }
+        slots.Write(newer);
+        Check(slots.List(rules).Single().Slot!.Name == newer.Slot.Name &&
+            slots.Load(rules, captured.Slot.Id).World.Tick == newer.Tick, "Retry updates the slot listing and tick");
         slots.Delete(captured.Slot.Id);
         Directory.Delete(directory);
         Console.WriteLine("Company transfers, supply conservation, manual queue and background save continuation passed.");
@@ -150,8 +201,213 @@ internal static class AdministrationChecks
         Check(civil.State.Nations[0].Administration.Mandates.Count == 0 &&
             civil.State.DiplomaticOffers.Values.Count(o => o.Proposer == 0 && o.Receiver == 1 && o.Kind == TreatyKind.NonAggression) == 1,
             "Authorise only one bounded offer across a save");
+        InterruptedConvoy(rules);
         Reinforcement(rules);
         TwoTowns(rules);
+    }
+
+    // A reproducible combined load, kept separate from the natural-population benchmark.
+    internal static void Soak(Balance rules, bool transfer)
+    {
+        rules.StartingCitizens = 24;
+        rules.StartingStock[Resource.Food] = 540;
+        var sim = Simulation.New(rules, 2412, world: new WorldSettings(MapSize.Huge, 20, LocalStores: true, Diplomacy: true));
+        var seat = sim.State.Nations[0].Capital;
+        var hall = sim.State.Buildings.Values.First(site => site.Nation == 0);
+        Check(Enumerable.Range(0, 24).Any(i => sim.Place(0, BuildingKind.Warehouse,
+            seat + Point.Polar(i * MathF.Tau / 24, 14), out _)), "Place a second freight depot");
+        var receiver = sim.State.Buildings.Values.Last();
+        receiver.Progress = 1;
+        sim.State.RoadRevision++;
+        var people = sim.State.Citizens.Values.Where(c => sim.CanOrder(c, 0)).ToArray();
+        int[] army = people.Take(10).Select(c => c.Id).ToArray();
+        int borderTown = 0;
+        if (transfer)
+        {
+            // Start with a populated border hamlet. The peace offer and resulting
+            // change of ownership go through the campaign's real diplomatic rules.
+            var point = Enumerable.Range(0, 48).Select(i => seat + Point.Polar(i * MathF.Tau / 48, 46))
+                .First(p => sim.PlacementProblem(0, BuildingKind.TownHall, p) is null);
+            Check(sim.Place(0, BuildingKind.TownHall, point, out var reason), reason);
+            var remote = sim.State.Buildings.Values.Last();
+            remote.Progress = 1;
+            remote.HousingCapacity = 8;
+            remote.Settlement = borderTown = sim.State.NextSettlementId++;
+            sim.State.Settlements.Add(borderTown, new Settlement { Id = borderTown, Nation = 0,
+                Name = "East bank", Center = point, AnchorBuilding = remote.Id, Residents = 4 });
+            foreach (var person in people.TakeLast(4))
+            {
+                person.Home = remote.Id;
+                person.Position = point + Point.Polar(person.Id, 7);
+            }
+            sim.State.Nations[0].Intel.Nations.Add(1);
+            sim.State.Nations[1].Intel.Nations.Add(0);
+            Check(sim.DeclareWar(0, 1, "Disputed border hamlet") is null, "Soak war");
+            sim.State.RoadRevision++;
+        }
+        foreach (int id in army)
+        {
+            var person = sim.State.Citizens[id];
+            person.Unit = UnitKind.Infantry;
+            person.Rations = rules.Meal;
+            person.Stance = SoldierStance.Defend;
+        }
+        sim = Simulation.Load(rules, sim.Save());
+        var company = sim.FormCompany(0, army, "Marching guard")!;
+        sim.SetAutomaticSupply(company, true);
+        Check(sim.AssignFreight(0, [people[12].Id], hall.Id, receiver.Id, Resource.Food, 70, 55) == 1, "Assign freight");
+        sim.SetConstructionAutomation(0, true);
+        string path = Path.Combine(Path.GetTempPath(), $"sovereign-soak-{Guid.NewGuid():N}");
+        var saves = new CampaignSaves(path);
+        Guid campaign = Guid.NewGuid();
+        var previous = Simulation.Load(rules, sim.Save());
+        long oldest = 0, peakMemory = 0;
+        int peakRequests = 0, deliveries = 0, peakVacancies = 0;
+        float freight = 0;
+        int dayTicks = (int)(rules.SecondsPerDay * rules.TickRate);
+        for (int day = 1; day <= 12; day++)
+        {
+            Point destination = seat + Point.Polar(day * .67f, 24);
+            foreach (var world in new[] { sim, previous })
+            {
+                if (transfer && day == 3)
+                {
+                    var terms = new SettlementPeaceTerms(borderTown, false, true, 0);
+                    var treaty = world.ProposeTreaty(0, 1, TreatyKind.WhitePeace, settlementTerms: terms);
+                    Check(treaty.Offer is not null && world.AnswerTreaty(1, treaty.Offer.Id, true) is null &&
+                        world.State.Settlements[borderTown].Nation == 1, "Transfer the occupied town during freight and resupply");
+                }
+                Check(world.Command(0, army, Order.Move, destination, Formation.Column) > 0, "Issue formation move");
+            }
+            long last = company.LastRationDelivery;
+            for (int step = 0; step < dayTicks; step++)
+            {
+                sim.Advance();
+                previous.Advance();
+                oldest = Math.Max(oldest, sim.OldestReplanTicks);
+                peakRequests = Math.Max(peakRequests, sim.PendingReplans);
+                if (company.LastRationDelivery != last) { last = company.LastRationDelivery; deliveries++; }
+                freight = Math.Max(freight, sim.State.Citizens[people[12].Id].Freight?.Delivered ?? 0);
+            }
+            int vacancies = sim.State.Buildings.Values.Where(site => site.Complete && site.Health > 0)
+                .Sum(site => Math.Max(0, sim.StaffingLimit(site) - sim.Workers(site.Id)));
+            peakVacancies = Math.Max(peakVacancies, vacancies);
+            peakMemory = Math.Max(peakMemory, GC.GetTotalMemory(false));
+            string state = sim.Save();
+            Check(state == previous.Save(), $"Daily reload diverged at tick {sim.Tick}");
+            var capture = saves.Capture(sim, campaign, "Field test", SaveSlotKind.Automatic,
+                CampaignSaves.RotationIndex(sim.Day, 1, 3), null);
+            var saved = Task.Run(() => saves.Write(capture)).GetAwaiter().GetResult();
+            previous = saves.Load(rules, saved.Id).World;
+            Check(previous.Tick == capture.Tick && previous.Save() == state, $"Snapshot mismatch on day {day}");
+        }
+        var slots = saves.List(rules);
+        Check(slots.Count == 3 && slots.All(s => s.Slot!.Day >= sim.Day - 2), "Keep the last three daily slots");
+        foreach (var slot in slots) saves.Delete(slot.Id);
+        Directory.Delete(path);
+        int homes = sim.State.Buildings.Values.Count(site => site.Nation == 0 && site.Complete && site.Kind == BuildingKind.House);
+        Console.WriteLine($"20 nations · political transfer {transfer} · {sim.Tick} ticks · {sim.State.Citizens.Count} people · {homes} new homes · " +
+            $"{freight:0.##} freight · {deliveries} ration delivery ticks · peak {peakRequests} replans / {oldest} ticks oldest · " +
+            $"{peakVacancies} peak unfilled positions · {peakMemory / 1048576} MiB peak daily managed sample.");
+        Check(homes > 0 && deliveries > 0 && freight > 0, "Workers must complete real housing, freight and field supply");
+    }
+
+    private static void LossReports(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true });
+        var nation = sim.State.Nations[0];
+        var squad = sim.State.Citizens.Values.Where(c => c.Nation == 0).Take(3).ToArray();
+        for (int i = 0; i < squad.Length; i++)
+        {
+            var c = squad[i];
+            c.Unit = UnitKind.Infantry;
+            c.Order = Order.Hold;
+            c.Stance = SoldierStance.Passive;
+            c.Position = nation.Capital + new Point(19, i * 4);
+            c.Rations = i == 0 ? 0 : sim.RationCapacity;
+            c.Hunger = i == 0 ? 95 : 0;
+            c.Health = i == 0 ? 9 : 1;
+        }
+        var force = sim.FormCompany(0, squad.Select(c => c.Id).ToArray(), "Vanguard")!;
+        var foe = sim.State.Citizens.Values.First(c => c.Nation == 1);
+        foe.Unit = UnitKind.Infantry;
+        foe.Order = Order.Hold;
+        foe.Position = squad[2].Position + new Point(.8f, 0);
+        nation.Spend(Resource.Gold, nation.Amount(Resource.Gold));
+        var messages = new List<string>();
+        sim.Notified += notice => { if (notice.Nation == 0) messages.Add(notice.Text); };
+        RunTicks(sim, (int)(rules.SecondsPerDay * rules.TickRate) - 1);
+        nation.Spend(Resource.Gold, nation.Amount(Resource.Gold));
+        RunTicks(sim, 1 + rules.TickRate);
+        string[] causes = ["Starvation", "Unpaid military upkeep", "Combat"];
+        for (int i = 0; i < squad.Length; i++)
+            Check(messages.Any(text => text.Contains(squad[i].PersonalName) && text.Contains(force.Name) &&
+                text.Contains(causes[i]) && text.Contains("Chronicle")),
+                $"{causes[i]} · {squad[i].Health} HP · {nation.Amount(Resource.Gold)} gold · {string.Join(" / ", messages)}");
+        Console.WriteLine("Starvation, missed military upkeep and combat issue distinct named company reports.");
+    }
+
+    private static void InterruptedConvoy(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true });
+        var hall = sim.State.Buildings.Values.First();
+        Point crossing = hall.Position + new Point(0, 11);
+        int gate = 0;
+        for (int i = -3; i <= 3; i++)
+        {
+            var point = crossing + new Point(i * Simulation.WallSpacing, 0);
+            Check(sim.Place(0, i == 0 ? BuildingKind.Gate : BuildingKind.Wall, point, out var reason), reason);
+            var site = sim.State.Buildings.Values.Last();
+            site.Progress = 1;
+            if (i == 0) gate = site.Id;
+        }
+        sim.State.RoadRevision++;
+        var soldier = sim.State.Citizens.Values.First();
+        soldier.Unit = UnitKind.Infantry;
+        soldier.Position = crossing + new Point(0, 7);
+        soldier.Order = Order.Hold;
+        var company = sim.FormCompany(0, [soldier.Id], "Pass guard")!;
+        company.CarrierLimit = 1;
+        sim.SetAutomaticSupply(company, true);
+        Citizen? carrier = null;
+        for (int i = 0; i < 130 && carrier is null; i++)
+        {
+            sim.Advance();
+            carrier = sim.State.Citizens.Values.FirstOrDefault(c => c.Resupply is { Automatic: true } && c.Cargo > 0 && c.Moving);
+        }
+        Check(carrier is not null && carrier.Position.Y < crossing.Y, "Automatic convoy must depart with rations");
+        float loaded = carrier!.Cargo + soldier.Rations;
+        var diversion = Simulation.Load(rules, sim.Save());
+        var directed = diversion.State.Citizens[carrier.Id];
+        var origin = diversion.State.Buildings[hall.Id];
+        float remaining = diversion.LocalStock(origin, Resource.Food);
+        Check(diversion.OrderWorkers(0, [directed.Id], hall.Position + new Point(9, 0)) == 1 &&
+            directed.Resupply is null && directed.Cargo == carrier.Cargo, "Manual carrier orders retain the physical load");
+        diversion.SetAutomaticSupply(diversion.State.Companies[company.Id], false);
+        diversion.ReleaseWorkers(0, [directed.Id]);
+        for (int i = 0; i < 80 && directed.Cargo > 0; i++) diversion.Advance();
+        Check(directed.Cargo == 0 && Math.Abs(diversion.LocalStock(origin, Resource.Food) - remaining - carrier.Cargo) < .001f,
+            "A released carrier must return the exact load once");
+        var casualty = Simulation.Load(rules, sim.Save());
+        casualty.SetAutomaticSupply(casualty.State.Companies[company.Id], false);
+        casualty.State.Citizens[carrier.Id].Health = 0;
+        RunTicks(casualty, rules.TickRate);
+        Check(!casualty.State.Citizens.ContainsKey(carrier.Id) && casualty.State.Citizens[soldier.Id].Rations == soldier.Rations &&
+            casualty.LocalStock(casualty.State.Buildings[hall.Id], Resource.Food) == remaining,
+            "Cargo lost with a carrier cannot silently reappear in a store or on a soldier");
+        Check(sim.ToggleGate(0, gate), "Lock the gate ahead of the convoy");
+        var resumed = Simulation.Load(rules, sim.Save());
+        for (int i = 0; i < 80; i++)
+        {
+            if (i == 10) Check(sim.ToggleGate(0, gate) && resumed.ToggleGate(0, gate), "Reopen the gate");
+            sim.Advance();
+            resumed.Advance();
+            Check(!sim.BlocksMovement(0, carrier.Position), "Carrier crossed a locked wall");
+            if (soldier.Rations > 0 && i >= 10) break;
+        }
+        Check(soldier.Rations > 0 && Math.Abs(loaded - carrier.Cargo - soldier.Rations) < .001f &&
+            resumed.Save() == sim.Save(), "Interrupted convoy must deliver its real cargo exactly once after a reload");
+        Console.WriteLine("Automatic company convoy, locked gate, restored route and reload passed.");
     }
 
     private static void Reinforcement(Balance rules)
@@ -176,6 +432,44 @@ internal static class AdministrationChecks
         company.Targets[UnitKind.Archer] = 1;
         RunTicks(sim, 65);
         Check(barracks.Queue.Count == 0, "Protected treasury must block recruitment");
+        var drill = Simulation.Load(rules, sim.Save());
+        var post = drill.State.Buildings[barracks.Id];
+        var guard = drill.State.Citizens[commander.Id];
+        var garrison = drill.State.Companies[company.Id];
+        garrison.GarrisonSite = post.Id;
+        garrison.MaintainStrength = false;
+        post.AutomaticTrainingLimit = 0;
+        post.EnlistRemaining = 1;
+        post.EnlistRole = UnitKind.Scout;
+        drill.State.Nations[0].Administration.Recruit = true;
+        RunTicks(drill, 128);
+        Check(guard.Position.DistanceTo(post.Position) < 7 && guard.Stance == SoldierStance.Defend &&
+            post.Queue.Count == 0 && post.EnlistRemaining == 1, "Guard must reach the post while automatic training is capped");
+        Check(drill.Command(0, [guard.Id], Order.Move, commander.Position, Formation.Column) == 1, "Override garrison");
+        post.AutomaticTrainingLimit = 1;
+        var resumed = Simulation.Load(rules, drill.Save());
+        RunTicks(drill, 192);
+        RunTicks(resumed, 192);
+        Check(guard.Position.DistanceTo(commander.Position) < 2 && post.EnlistRemaining == 0 &&
+            drill.State.Citizens.Values.Count(c => c.Nation == 0 && c.Unit == UnitKind.Scout) == 1 && drill.Save() == resumed.Save(),
+            "Manual override and one bounded request across reload");
+        var concurrent = Simulation.Load(rules, sim.Save());
+        Check(concurrent.Place(0, BuildingKind.Barracks, owner.Capital + new Point(0, -12), out string placement), placement);
+        var second = concurrent.State.Buildings.Values.Last();
+        second.Progress = 1;
+        concurrent.State.RoadRevision++;
+        var roster = concurrent.State.Companies[company.Id];
+        roster.ReserveTreasury = 0;
+        roster.AlternateBarracks = second.Id;
+        concurrent.State.Buildings[barracks.Id].AutomaticTrainingLimit = 0;
+        RunTicks(concurrent, 65);
+        Check(concurrent.Workers(barracks.Id) > 0 && concurrent.Workers(second.Id) > 0 &&
+            second.Queue.Count == 1 && concurrent.StrengthOf(roster, UnitKind.Archer).Training == 1,
+            $"Two trainers, one vacancy and a limited primary. {roster.ReplacementBlocker}");
+        concurrent.State.Buildings[barracks.Id].AutomaticTrainingLimit = 6;
+        RunTicks(concurrent, 64);
+        Check(concurrent.StrengthOf(roster, UnitKind.Archer) is var tally && tally.Active + tally.Training + tally.Travelling == 1,
+            "Reopening the primary must not order a duplicate recruit");
         var fallback = Simulation.Load(rules, sim.Save());
         var reserve = fallback.State.Companies[company.Id];
         reserve.ReserveTreasury = 0;
@@ -229,7 +523,7 @@ internal static class AdministrationChecks
 
     private static void TwoTowns(Balance rules)
     {
-        var sim = Simulation.New(rules, 42);
+        var sim = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true, HostileStart = false });
         var nation = sim.State.Nations[0];
         var town = sim.State.Settlements[1];
         var far = new Settlement { Id = sim.State.NextSettlementId++, Nation = 0, Name = "South bank", Center = town.Center + new Point(46, 0) };
@@ -256,6 +550,24 @@ internal static class AdministrationChecks
         Check(displaced.Settlement == far.Id, "New catchment must inherit its own local demand");
         Check(boundary.BuildDistrictHouse(0, displaced.Id, out var error), error);
         int paid = boundary.State.Buildings.Values.Last().Id;
+        var ceded = Simulation.Load(rules, boundary.Save());
+        var transferTown = ceded.State.Settlements[far.Id];
+        transferTown.Residents = ceded.State.Citizens.Values.Count(c => c.Home == hall.Id);
+        ceded.State.Nations[0].Intel.Nations.Add(1);
+        ceded.State.Nations[1].Intel.Nations.Add(0);
+        Check(ceded.DeclareWar(0, 1, "South bank fixture") is null, "Open dispute over South bank");
+        var terms = new SettlementPeaceTerms(far.Id, Demilitarise: false, ProtectLocalFood: true, CedingNation: 0);
+        var proposal = ceded.ProposeTreaty(0, 1, TreatyKind.WhitePeace, settlementTerms: terms);
+        Check(proposal.Offer is not null && !ceded.State.Buildings[paid].Complete, "Offer during paid construction");
+        int offer = proposal.Offer!.Id;
+        var reloaded = Simulation.Load(rules, ceded.Save());
+        foreach (var world in new[] { ceded, reloaded })
+        {
+            Check(world.AnswerTreaty(1, offer, true) is null && world.State.Buildings[paid].Nation == 1 &&
+                !world.BuildDistrictHouse(0, displaced.Id, out _), "Ratification transfers the site and blocks the old zoning authority");
+            RunTicks(world, 128);
+        }
+        Check(ceded.Save() == reloaded.Save() && ceded.State.Buildings.ContainsKey(paid), "Housing cession must survive reload");
         boundary.State.Settlements[far.Id].Nation = 1;
         boundary.RefreshHousingCatchments(original);
         Check(!boundary.BuildDistrictHouse(0, displaced.Id, out _) && boundary.State.Buildings.ContainsKey(paid) &&

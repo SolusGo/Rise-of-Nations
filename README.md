@@ -81,13 +81,17 @@ Workers and soldiers compare predicted travel time on normal ground and complete
 
 **Companies (K)** lets selected soldiers join a named unit with **Add selected**. Manage the company to change its composition, save a reusable template and assign a barracks. Set the reserves and daily gold budget before enabling **Maintain strength**. Training and travelling recruits count toward the target. Lowering a target leaves serving soldiers enlisted. Disband releases membership. Demobilisation returns soldiers to civilian life.
 
-**Supply** on a company shows the lowest field ration and number at risk. With local inventories enabled, keep food near the barracks or send selected workers from a stocked depot. **Auto-resupply** can use idle workers up to the carrier limit. Pin a depot, pick a fallback and protect a civilian reserve. Trace carriers to see their current routes. A national food surplus alone cannot feed distant units in this mode. Manual military orders override optional defensive movement until you resume company orders.
+Under **Manage**, choose a **Garrison post** to station soldiers outside a town hall, watchtower, barracks or gate. This replaces rally defence. Manual orders take priority until you choose **Resume company orders**. Zoom in to see weapon swings, arrows, shield reactions and the standard rising near fighting allies. Each military role has 15 replies. Flag bearers use a group call.
+
+**Supply** on a company shows the lowest field ration and number at risk. With local inventories enabled, keep food near the barracks or send selected workers from a stocked depot. **Auto-resupply** can use idle workers up to the carrier limit. Pin a depot, pick a fallback and protect a civilian reserve. Trace carriers to see their current routes. If a soldier has less than a day's food, you can locate the hungriest member and send just that soldier to the selected depot.
 
 **Overview (F3)** links shortages, occupations and loss reports to the map and Chronicle. Forecasts extrapolate the previous day. Acknowledgements last for the current day and session. Open **Automation** to review staffing, protect idle workers or pause automated assignments. **X** releases directed workers. Double-click a unit to select visible allies of its type, use Shift to extend selection and Alt-drag to inspect buildings. Shift-right-click queues worker orders. **Orders (F4)** filters a selection, shows pending actions and lets you clear the queue.
 
 In **Automation**, override staffing for a town or leave it on the national settings. Diplomacy campaigns also let you authorise one eight-day non-aggression or grain offer to a specific known partner. The permission expires after ten days. Grain offers wait for less than three days of food and at least 32 gold. A sent offer remains valid if you pause automation.
 
-In the pause menu, **Keyboard shortcuts** remaps the three panels, railways and speed controls. **Performance** adjusts distance detail, ground cover, window lights, shadows, effects, frame cap, HUD scale and readout. Requested simulation speed can exceed the rate the machine can sustain. See [measurements and limitations](PERFORMANCE.md).
+Enable barracks recruitment in **Automation**, then choose **Staffing** for the barracks. Set the role and number of additional recruits. The automatic queue limit applies to both this request and company replacements. A limit of zero prevents new automatic reservations. Manual training still uses the six ordinary slots. **Overview** also reports field harvests including food being carried, plus missed pay by job. Choose **View names** to review the affected people.
+
+In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and speed controls. Swap keys by changing both before applying. Escape and the number groups keep their special roles. **Performance** adjusts distance detail, ground cover, window lights, shadows, effects, frame cap, HUD scale and readout. Requested simulation speed can exceed the rate the machine can sustain. See [measurements and limitations](PERFORMANCE.md).
 
 ## Custom nations
 
@@ -136,6 +140,10 @@ Launch `SOVEREIGN.exe` from the output directory. Keep the executable, PCK and .
     dotnet run --project .\Tests\SimulationChecks.csproj
     dotnet build .\Sovereign.csproj
     & $godot --headless --path . -- --smoke
+    dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --administration
+    dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --administration-soak
+    dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --administration-soak --transfer
+    & $godot --path . -- --render-check --combat-detail
     dotnet run --project .\Tests\SimulationChecks.csproj -- --late-campaign
     dotnet run --project .\Tests\SimulationChecks.csproj -- --campaign --seed 2412 --size Huge --nations 20 --days 15 --all-ai --compare --output campaign-report.json
 

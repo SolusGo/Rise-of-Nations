@@ -22,6 +22,8 @@ public sealed class Administration
     public bool Repair { get; set; }
     public bool EmergencyFood { get; set; }
     public bool Reinforce { get; set; } = true;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Recruit { get; set; }
     public bool Supply { get; set; } = true;
     public bool AllowDefensiveOrders { get; set; } = true;
     public int FreeWorkers { get; set; }

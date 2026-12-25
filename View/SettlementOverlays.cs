@@ -13,6 +13,7 @@ internal sealed class SettlementOverlays
     private readonly Label3D _label = new() { Text = "HOUSING AREA", FontSize = 28, PixelSize = 0.03f,
         Modulate = new Color("#ccefc9"), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled };
     private HousingZone? _shown;
+    private (long Tick, int Buildings, int Roads, int Borders, int Observer) _previewRevision;
     public string PreviewMessage { get; private set; } = "";
     private readonly List<(HousingZone Bounds, bool Selected)> _districts = [];
     private DefenseLink[] _linked = [];
@@ -31,9 +32,11 @@ internal sealed class SettlementOverlays
     {
         var districts = _sim.State.Nations[Math.Max(0, _sim.ObservationNation)].HousingDistricts;
         int count = showDistricts ? districts.Count : 0;
-        if (zone == _shown && _districts.Count == count && (!showDistricts ||
+        var revision = (_sim.Tick, _sim.State.Buildings.Count, _sim.State.RoadRevision, _sim.Borders.Revision, _sim.ObservationNation);
+        if (zone == _shown && (zone is null || revision == _previewRevision) && _districts.Count == count && (!showDistricts ||
             districts.Values.Select(district => (district.Bounds, district.Id == selectedDistrict)).SequenceEqual(_districts))) return;
         _shown = zone;
+        _previewRevision = revision;
         _districts.Clear();
         if (showDistricts)
             foreach (var district in districts.Values) _districts.Add((district.Bounds, district.Id == selectedDistrict));

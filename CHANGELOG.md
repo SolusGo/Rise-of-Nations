@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.11 · Military command and combat
+
+- Infantry, archers, scouts and flag bearers each have 15 new voice lines. Selection, movement, attacks, patrols, exploration, holding ground and stance changes have distinct replies. Flag bearers lead a group call.
+- See infantry wind up and brace, scouts lunge, archers draw, loose and reload, and standards rise near fighting allies. Weapon trails, arcing arrows and hit reactions follow the attack. Seven spatial sounds cover swings, bow releases, shield and blade contact, knife strikes, arrow impacts and armour.
+- Assign a company to guard a building. Request a limited number of recruits at each barracks, cap automatic training and keep control of manual orders.
+- Find a hungry soldier and send them to a selected food depot from **Companies → Supply**. National Overview now reports actual harvests, missed wages and unpaid military upkeep. Death notices include the location and cause.
+- Remap camera, combat and management keys under **Keyboard shortcuts**. Change two keys together to swap them, or restore the defaults.
+- Distant units use simpler models at small screen sizes. Road, terrain and path checks reuse calculations. Existing saves, governments and presets remain compatible.
+- The benchmark reports time spent in the Housing panel separately. Add `--benchmark-continuous` to the camera path to keep the simulation running throughout.
+
 ## 0.11.10 · Citizens and countryside
 
 - Citizens have two brighter voices and 26 spoken replies. Send a worker to a forest, quarry, iron deposit or harvest to hear task-specific lines. Workers also acknowledge queued jobs and release orders.

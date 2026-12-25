@@ -18,7 +18,21 @@ public sealed partial class Simulation
         CommandMorale(soldier) + (int)Rank(soldier) * 3 - soldier.Fatigue * .16f - (UsesFieldRations(soldier) ? soldier.Hunger * .20f : 0), 0, 100);
     public static string UnitName(UnitKind unit) => unit == UnitKind.FlagBearer ? "Flag Bearer" : unit.ToString();
 
-    public string? Recruit(int nation, int site, UnitKind kind, int company = 0)
+    private void ReviewEnlistment(Nation nation, Building[] sites)
+    {
+        var policy = nation.Administration;
+        foreach (var site in sites)
+        {
+            if (site.Kind != BuildingKind.Barracks || !site.Complete || site.EnlistRemaining <= 0) continue;
+            var reason = IdleWorkers(nation.Id).Count(c => c.WorkOrder == WorkerOrder.Automatic) <=
+                policy.FreeWorkers + policy.DedicatedBuilders ? "Protected labour reserve" :
+                Recruit(nation.Id, site.Id, site.EnlistRole, enlist: true);
+            if (reason is null) site.EnlistRemaining--;
+            policy.LastAction = $"Barracks #{site.Id} · {reason ?? $"Training {UnitName(site.EnlistRole)}"} · {site.EnlistRemaining} remaining";
+        }
+    }
+
+    public string? Recruit(int nation, int site, UnitKind kind, int company = 0, bool enlist = false)
     {
         if (company != 0 && ActiveCompany(nation, company) is null) return "Company unavailable";
         if (!State.Buildings.TryGetValue(site, out var barracks) || barracks.Nation != nation ||
@@ -26,6 +40,8 @@ public sealed partial class Simulation
             return "Select a completed barracks";
         if (barracks.Queue.Count >= 6)
             return "Training queue is full";
+        if ((company != 0 || enlist) && barracks.Queue.Count >= (barracks.AutomaticTrainingLimit ?? 6))
+            return "Automatic training limit reached";
         if (Workers(site) == 0)
             return "Awaiting a trainer";
         var faction = State.Nations[nation];
@@ -35,7 +51,7 @@ public sealed partial class Simulation
         var candidate = State.Citizens.Values.Where(c => c.Nation == nation && c.Adult && c.Age < Rules.RetirementAge &&
             c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site && c.StrikeUntilDay <= Day &&
             c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 && c.Id != faction.Leader?.Citizen &&
-            (company == 0 || c.Workplace == 0 && c.Activity == Activity.Idle && !c.Moving))
+            (company == 0 && !enlist || c.Workplace == 0 && c.Activity == Activity.Idle && !c.Moving))
             .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(barracks.Position)).FirstOrDefault();
         if (candidate is null)
             return "No eligible civilian recruits";
@@ -359,7 +375,7 @@ public sealed partial class Simulation
             Record(HistoricalEventKind.Death, c.Nation, c.Id, c.PersonalName, c.Position, c.DeathCause ?? "Unrecorded cause", c.FinalBattle);
             string company = State.Companies.TryGetValue(c.Company, out var force) ? $" of {force.Name}" : "";
             string cause = c.DeathCause ?? "Unrecorded cause";
-            Tell(c.Nation, $"{c.PersonalName}{company} died. {cause}. See Chronicle [Y].");
+            Tell(c.Nation, $"{c.PersonalName}{company} died at ({c.Position.X:0}, {c.Position.Y:0}). {cause}. See Chronicle.");
         }
         var ruins = State.Buildings.Values.Where(b => b.Health <= 0).ToArray();
         if (ruins.Length == 0)

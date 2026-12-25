@@ -11,7 +11,8 @@ public sealed partial class Game
     private int _lastGroup, _lastIdleWorker;
     private ulong _lastGroupTap;
     private sealed record SpeedSettings(bool Legacy, Key Slower, Key Faster, Key Railways = Key.C,
-        Key Housing = Key.F2, Key Overview = Key.F3, Key Orders = Key.F4);
+        Key Housing = Key.F2, Key Overview = Key.F3, Key Orders = Key.F4,
+        Dictionary<WorldAction, Key>? Commands = null);
     private readonly Dictionary<WorldAction, Key> _panelBindings = new()
     {
         [WorldAction.Housing] = Key.F2, [WorldAction.Overview] = Key.F3, [WorldAction.Orders] = Key.F4
@@ -25,16 +26,20 @@ public sealed partial class Game
         _panelBindings[WorldAction.Housing] = keys.Housing;
         _panelBindings[WorldAction.Overview] = keys.Overview;
         _panelBindings[WorldAction.Orders] = keys.Orders;
+        foreach (var (action, key) in Defaults)
+            _commands[action] = keys.Commands?.GetValueOrDefault(action, key) ?? key;
+        _hud?.RefreshShortcuts();
+        _hud?.Refresh();
     }
 
-    private enum WorldAction
+    internal enum WorldAction
     {
         PanLeft, PanRight, PanUp, PanDown, TurnLeft, TurnRight, Back, Pause, Stop, Political, Nations, Towns,
         Companies, Railways, Fleet, Industry, Victory, Chronicle, Research, Council, Freight, Attack,
         Explore, Patrol, Formation, Hold, Release, Capital, Save, Idle, Slower, Faster, Housing, Overview, Orders
     }
 
-    private static readonly Dictionary<WorldAction, Key> FixedBindings = new()
+    private static readonly Dictionary<WorldAction, Key> Defaults = new()
     {
         [WorldAction.PanLeft] = Key.A, [WorldAction.PanRight] = Key.D, [WorldAction.PanUp] = Key.W, [WorldAction.PanDown] = Key.S,
         [WorldAction.TurnLeft] = Key.Q, [WorldAction.TurnRight] = Key.E, [WorldAction.Back] = Key.Escape,
@@ -49,6 +54,11 @@ public sealed partial class Game
     private static readonly Key[] SpeedChoices = [Key.Minus, Key.Equal, Key.Bracketleft, Key.Bracketright, Key.Pageup, Key.Pagedown];
     private static readonly Key[] RailChoices = [Key.C, Key.F6, Key.F7, Key.F8, ..SpeedChoices];
     private static readonly Key[] PanelChoices = [Key.F2, Key.F3, Key.F4, Key.F6, Key.F7, Key.F8, Key.F9, Key.F10, ..SpeedChoices];
+    private static readonly Key[] CommandChoices = Defaults.Values.Where(key => key != Key.Escape)
+        .Concat(PanelChoices).Concat([Key.C, Key.F1, Key.F11, Key.F12, Key.Up, Key.Down, Key.Left, Key.Right])
+        .Distinct().OrderBy(key => key).ToArray();
+    private readonly Dictionary<WorldAction, Key> _commands = new(Defaults);
+    internal string Shortcut(WorldAction action) => OS.GetKeycodeString(_commands[action]);
     private readonly HashSet<Key> _suppressedCameraKeys = [];
     private bool EditingText => GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit;
     private bool WorldInputBlocked => !_playing || _overlay is not null || EditingText;
@@ -61,16 +71,26 @@ public sealed partial class Game
         if (key == _fasterKey) return WorldAction.Faster;
         foreach (var (action, binding) in _panelBindings)
             if (binding == key) return action;
-        foreach (var (action, binding) in FixedBindings)
+        foreach (var (action, binding) in _commands)
             if (binding == key) return action;
         return null;
     }
 
-    private static bool ValidBindings(SpeedSettings keys) =>
-        SpeedChoices.Contains(keys.Slower) && SpeedChoices.Contains(keys.Faster) && RailChoices.Contains(keys.Railways) &&
-        PanelChoices.Contains(keys.Housing) && PanelChoices.Contains(keys.Overview) && PanelChoices.Contains(keys.Orders) &&
-        new[] { keys.Slower, keys.Faster, keys.Railways, keys.Housing, keys.Overview, keys.Orders }.Distinct().Count() == 6 &&
-        !FixedBindings.Values.Any(binding => binding == keys.Slower || binding == keys.Faster || binding == keys.Railways);
+    private static bool ValidBindings(SpeedSettings keys)
+    {
+        if (!SpeedChoices.Contains(keys.Slower) || !SpeedChoices.Contains(keys.Faster) || !RailChoices.Contains(keys.Railways) ||
+            !PanelChoices.Contains(keys.Housing) || !PanelChoices.Contains(keys.Overview) || !PanelChoices.Contains(keys.Orders) ||
+            keys.Commands?.Keys.Any(action => !Defaults.ContainsKey(action) || action == WorldAction.Back) == true) return false;
+        HashSet<Key> occupied = [keys.Slower, keys.Faster, keys.Railways, keys.Housing, keys.Overview, keys.Orders];
+        if (occupied.Count != 6) return false;
+        foreach (var (action, fallback) in Defaults)
+        {
+            if (action == WorldAction.Back) continue;
+            var binding = keys.Commands?.GetValueOrDefault(action, fallback) ?? fallback;
+            if (!CommandChoices.Contains(binding) || !occupied.Add(binding)) return false;
+        }
+        return true;
+    }
 
     private void CancelWorldGestures()
     {
@@ -83,7 +103,7 @@ public sealed partial class Game
 
     private void SuppressHeldCameraKeys()
     {
-        foreach (var (action, key) in FixedBindings)
+        foreach (var (action, key) in _commands)
             if (action <= WorldAction.TurnRight && Input.IsPhysicalKeyPressed(key))
                 _suppressedCameraKeys.Add(key);
     }
@@ -103,7 +123,7 @@ public sealed partial class Game
 
         int Held(WorldAction action)
         {
-            Key key = FixedBindings[action];
+            Key key = _commands[action];
             return !_suppressedCameraKeys.Contains(key) && Input.IsPhysicalKeyPressed(key) ? 1 : 0;
         }
     }
@@ -187,6 +207,7 @@ public sealed partial class Game
         }
         else
         {
+            MilitaryVoice(MilitaryReply.Select);
             _lastGroup = number;
             _lastGroupTap = now;
         }
@@ -212,9 +233,10 @@ public sealed partial class Game
         _overlay = Ui.Layer(_canvas);
         AddScrim(_overlay, new Color("#0b131bcc"));
         var card = Ui.Card(_overlay, .5f, .5f, .5f, .5f, -228, -250, 228, 250);
-        var body = Ui.Column(card, 8);
-        Ui.Text(body, "Keyboard shortcuts", 23, Ui.Gold, true);
-        Ui.Text(body, "Space pauses or resumes in both layouts.", 14, Ui.Muted);
+        var panel = Ui.Column(card, 8);
+        Ui.Text(panel, "Keyboard shortcuts", 23, Ui.Gold, true);
+        Ui.Text(panel, "Escape closes menus. Number keys use the layout below.", 14, Ui.Muted);
+        var body = AdministrationRows(panel);
         var layout = new OptionButton();
         layout.AddItem("Control groups on number keys");
         layout.AddItem("Classic speeds on 1–4");
@@ -227,16 +249,35 @@ public sealed partial class Game
         var housing = KeyOptions(body, "Housing", _panelBindings[WorldAction.Housing], PanelChoices);
         var overview = KeyOptions(body, "Overview", _panelBindings[WorldAction.Overview], PanelChoices);
         var orders = KeyOptions(body, "Orders", _panelBindings[WorldAction.Orders], PanelChoices);
-        var status = Ui.Text(body, "", 13, Ui.Muted);
-        Ui.Button(body, "Apply", () =>
+        var commands = new Dictionary<WorldAction, OptionButton>();
+        foreach (var (action, key) in _commands)
+        {
+            if (action == WorldAction.Back) continue;
+            string title = action switch
+            {
+                WorldAction.PanLeft => "Pan left", WorldAction.PanRight => "Pan right", WorldAction.PanUp => "Pan up",
+                WorldAction.PanDown => "Pan down", WorldAction.TurnRight => "Rotate right", WorldAction.TurnLeft => "Rotate left",
+                WorldAction.Stop => "Stop time", WorldAction.Idle => "Idle workers", WorldAction.Release => "Release workers",
+                WorldAction.Save => "Quicksave", WorldAction.Attack => "Attack-move", _ => action.ToString()
+            };
+            commands[action] = KeyOptions(body, title, key, CommandChoices);
+            commands[action].Name = action + "Key";
+        }
+        var status = Ui.Text(panel, "", 13, Ui.Muted);
+        status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        Ui.Button(panel, "Apply", () =>
         {
             Key slow = (Key)slower.GetSelectedId();
             Key fast = (Key)faster.GetSelectedId();
             var keys = new SpeedSettings(layout.Selected == 1, slow, fast, (Key)railways.GetSelectedId(),
-                (Key)housing.GetSelectedId(), (Key)overview.GetSelectedId(), (Key)orders.GetSelectedId());
+                (Key)housing.GetSelectedId(), (Key)overview.GetSelectedId(), (Key)orders.GetSelectedId(),
+                commands.ToDictionary(pair => pair.Key, pair => (Key)pair.Value.GetSelectedId()));
             if (!ValidBindings(keys))
             {
-                status.Text = "Each shortcut needs a different key.";
+                var duplicate = commands.Select(pair => (Key)pair.Value.GetSelectedId())
+                    .Concat([slow, fast, keys.Railways, keys.Housing, keys.Overview, keys.Orders])
+                    .GroupBy(key => key).FirstOrDefault(group => group.Count() > 1);
+                status.Text = duplicate is null ? "Invalid key." : $"{OS.GetKeycodeString(duplicate.Key)} is assigned more than once.";
                 return;
             }
             try
@@ -256,7 +297,17 @@ public sealed partial class Game
                 status.Text = error.Message;
             }
         }, primary: true);
-        Ui.Button(body, "Back", () => ShowPause());
+        var footer = Ui.Row(panel, 8);
+        Ui.Button(footer, "Restore defaults", () =>
+        {
+            layout.Select(0);
+            foreach (var (action, picker) in commands) picker.Select(picker.GetItemIndex((int)Defaults[action]));
+            foreach (var (picker, key) in new[] { (slower, Key.Minus), (faster, Key.Equal), (railways, Key.C),
+                (housing, Key.F2), (overview, Key.F3), (orders, Key.F4) })
+                picker.Select(picker.GetItemIndex((int)key));
+            status.Text = "Apply to save the default keys.";
+        });
+        Ui.Button(footer, "Back", () => ShowPause());
     }
 
     private static OptionButton KeyOptions(Node parent, string label, Key selected, Key[] available)

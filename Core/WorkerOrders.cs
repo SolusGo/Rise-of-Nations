@@ -162,14 +162,20 @@ public sealed partial class Simulation
         if (changed) RefreshAssignments();
     }
 
+    // Natural deposits are fixed for the lifetime of this terrain. Farm stock remains live.
+    private readonly Dictionary<(Point, DepositKind), GatherSource> _gatherSources = [];
+
     private GatherSource? SourceForBuilding(Building building)
     {
         if (Rules.Buildings[building.Kind].Crops > 0)
             return new(Resource.Food, building.Position, Rules.Buildings[building.Kind].Radius, building.Id);
         if (Rules.Buildings[building.Kind].Deposit is not DepositKind kind)
             return null;
+        var key = (building.Position, kind);
+        if (_gatherSources.TryGetValue(key, out var cached)) return cached;
         var deposit = Terrain.Deposits.Where(d => d.Kind == kind).MinBy(d => d.Position.DistanceTo(building.Position));
-        return new(DepositResource(kind), deposit.Position, deposit.Radius);
+        if (_gatherSources.Count >= 4096) _gatherSources.Clear();
+        return _gatherSources[key] = new GatherSource(DepositResource(kind), deposit.Position, deposit.Radius);
     }
 
     public static Resource DepositResource(DepositKind kind) => kind switch
@@ -227,6 +233,8 @@ public sealed partial class Simulation
                 return;
             }
             field.CropStock -= rate;
+            var nation = State.Nations[worker.Nation];
+            if (!nation.Computer) nation.HarvestToday += rate;
         }
         worker.CargoKind = resource;
         worker.Cargo = rate;

@@ -1,6 +1,9 @@
 namespace Sovereign.Core;
 
-public readonly record struct RouteObstacles(Func<Point, bool> Blocks, Func<Point, Point, bool> CrossesBuilding, bool HasRamparts);
+public readonly record struct RouteObstacles(Func<Point, bool> Blocks, Func<Point, Point, bool> CrossesBuilding, bool HasRamparts)
+{
+    internal int? StaticRevision { get; init; }
+}
 
 public sealed partial class Navigation
 {
@@ -14,6 +17,8 @@ public sealed partial class Navigation
     private readonly uint[] _discovered, _closed;
     private readonly PriorityQueue<int, float> _front = new();
     private uint _search;
+    private readonly byte[] _edges;
+    private int? _edgeRevision;
     private static readonly (int X, int Y)[] Offsets =
         [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)];
 
@@ -28,6 +33,7 @@ public sealed partial class Navigation
         _distance = new float[_open.Length];
         _discovered = new uint[_open.Length];
         _closed = new uint[_open.Length];
+        _edges = new byte[_open.Length * Offsets.Length];
         for (int i = 0; i < _open.Length; i++)
         {
             Point point = new(i % Size * Spacing - terrain.Half, i / Size * Spacing - terrain.Half);
@@ -72,14 +78,15 @@ public sealed partial class Navigation
                 return Smooth(from, route, blocked);
             }
             int x = cell % Size, y = cell / Size;
-            foreach (var (dx, dy) in Offsets)
+            for (int direction = 0; direction < Offsets.Length; direction++)
             {
+                var (dx, dy) = Offsets[direction];
                 if (!Open(x + dx, y + dy) || !Open(x + dx, y) || !Open(x, y + dy))
                     continue;
                 int next = (y + dy) * Size + x + dx;
                 float distance = _distance[cell] + (dx != 0 && dy != 0 ? 1.414214f : 1);
                 if (_closed[next] == _search || _discovered[next] == _search && distance >= _distance[next] ||
-                    !Clear(Position(cell), Position(next), blocked))
+                    !GridEdge(cell, direction, next, blocked))
                     continue;
                 _discovered[next] = _search;
                 _distance[next] = distance;
@@ -88,6 +95,21 @@ public sealed partial class Navigation
             }
         }
         return [];
+    }
+
+    // Direction matters when escaping a footprint. Never share permission-sensitive edges.
+    private bool GridEdge(int cell, int direction, int next, RouteObstacles? blocked)
+    {
+        if (blocked is not { StaticRevision: int revision, HasRamparts: false })
+            return Clear(Position(cell), Position(next), blocked);
+        if (_edgeRevision != revision)
+        {
+            Array.Clear(_edges);
+            _edgeRevision = revision;
+        }
+        ref byte edge = ref _edges[cell * Offsets.Length + direction];
+        if (edge == 0) edge = Clear(Position(cell), Position(next), blocked) ? (byte)1 : (byte)2;
+        return edge == 1;
     }
 
     private List<Point> Smooth(Point from, List<Point> route, RouteObstacles? blocked)
@@ -132,7 +154,7 @@ public sealed partial class Navigation
         if (blocked?.CrossesBuilding(a, b) == true)
             return false;
         int steps = (int)MathF.Ceiling(a.DistanceTo(b) / (blocked?.HasRamparts == true ? .30f : 1.1f));
-        bool leaving = blocked?.Blocks(a) == true;
+        bool leaving = steps > 1 && blocked?.Blocks(a) == true;
         for (int i = 1; i <= steps; i++)
         {
             var point = Point.Lerp(a, b, (float)i / steps);

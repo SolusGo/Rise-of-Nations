@@ -16,6 +16,7 @@ public sealed partial class Simulation
             {
                 ReviewRepairs(nation, buildings);
                 ReviewMandates(nation, people.Length);
+                if (nation.Administration.Recruit) ReviewEnlistment(nation, buildings);
             }
             int Count(BuildingKind kind) => buildings.Count(b => b.Kind == kind);
             bool housingDue = _beds[nation.Id] <= people.Length + 2 && !buildings.Any(b => !b.Complete && b.Kind == BuildingKind.House);

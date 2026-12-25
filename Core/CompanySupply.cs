@@ -41,6 +41,10 @@ public sealed partial class Simulation
     private float RationStock(Building depot, float reserve = 0) =>
         Math.Max(0, LocalStock(depot, Resource.Food) - ReservedAt(depot.Id, Resource.Food) - reserve);
 
+    public float AvailableRations(Company company, Building depot) =>
+        depot.Nation != company.Nation || DepotCapacity(depot, Resource.Food) <= 0 ? 0 :
+        RationStock(depot, company.AutoResupply ? company.CivilianFoodReserve : 0);
+
     private void RefillNearbyRations(Citizen soldier)
     {
         int companyId = soldier.JoiningCompany != 0 ? soldier.JoiningCompany : soldier.Company;
@@ -162,7 +166,8 @@ public sealed partial class Simulation
             if (risk > 0 && company.LastSupplyWarningDay != Day)
             {
                 company.LastSupplyWarningDay = Day;
-                Tell(company.Nation, $"{company.Name}: {risk} soldiers have less than one day of rations. Open Companies [K].");
+                string affected = risk == 1 ? "1 soldier has" : $"{risk} soldiers have";
+                Tell(company.Nation, $"{company.Name} · {affected} less than one day of rations. Open Companies for supply.");
             }
             if (!company.AutoResupply || State.Nations[company.Nation].Administration is { Paused: true } or { Supply: false }) continue;
             var carriers = State.Citizens.Values.Where(worker => worker.Health > 0 && worker.Resupply?.Company == company.Id).ToArray();

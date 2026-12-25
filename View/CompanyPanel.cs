@@ -165,10 +165,26 @@ public sealed partial class Game
         MenuButton(roster, "Split selected", () => FormSelectedCompany(selected)).Disabled = selected.Length == 0;
         MenuButton(roster, "Merge into…", () => ConfirmCompanyChange(company, merge: true));
         MenuButton(roster, "Disband and archive", () => ConfirmCompanyChange(company, merge: false));
+        var post = FreightPicker(options, "Garrison post");
+        post.Name = "GarrisonPost";
+        post.AddItem("No garrison", 0);
+        foreach (var site in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && b.Complete && b.Health > 0 &&
+            b.Kind is BuildingKind.TownHall or BuildingKind.Barracks or BuildingKind.Watchtower or BuildingKind.Gate))
+            post.AddItem($"{Sim.SettlementOf(site)?.Name} · {Sim.Rules.Buildings[site.Kind].Name} #{site.Id}", site.Id);
+        post.Select(Math.Max(0, post.GetItemIndex(company.GarrisonSite)));
+        post.ItemSelected += _ =>
+        {
+            company.GarrisonSite = post.GetSelectedId();
+            if (company.GarrisonSite != 0) company.DefendRally = false;
+            ManageCompany(company);
+        };
+        Ui.Text(options, "Guards take posts outside the building. Manual orders take priority until you resume company orders.", 14, Ui.Muted)
+            .AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var defence = Ui.Row(options, 6);
         MenuButton(defence, company.DefendRally ? "Defend rally on" : "Defend rally off", () =>
         {
             company.DefendRally = !company.DefendRally;
+            if (company.DefendRally) company.GarrisonSite = 0;
             ManageCompany(company);
         });
         MenuButton(defence, company.ReturnWhenCritical ? "Auto-retreat on" : "Auto-retreat off", () =>
@@ -236,6 +252,35 @@ public sealed partial class Game
         }).DefaultIfEmpty(-1).Min();
         string delivery = eta < 0 ? "No inbound route" : $"Loaded carrier ~{eta:0.#} s at walking speed";
         Ui.Text(body, $"Rations · {supply.AverageDays:0.#} days average · {supply.LowestDays:0.#} lowest · {delivery}", 14, Ui.Muted);
+        if (supply.AtRisk > 0)
+        {
+            var lowest = company.Members.Select(id => Sim.State.Citizens.GetValueOrDefault(id))
+                .OfType<Citizen>().Where(c => c.Health > 0 && c.Embarked == 0 && c.Unit is not null)
+                .MinBy(c => c.Rations);
+            if (lowest is not null)
+            {
+                var urgent = Ui.Row(body, 6);
+                MenuButton(urgent, $"Locate {lowest.PersonalName}", () =>
+                {
+                    CloseOverlay();
+                    Camera.Focus(lowest.Position);
+                });
+                MenuButton(urgent, "Send to selected depot", () =>
+                {
+                    if (!Sim.State.Buildings.TryGetValue(depots.GetSelectedId(), out var store)) return;
+                    if (Sim.AvailableRations(company, store) + lowest.Rations < Sim.Rules.Meal)
+                    {
+                        CloseOverlay();
+                        _hud?.Log("That depot cannot provide a full meal after reservations. Choose a different depot.");
+                        return;
+                    }
+                    int recalled = Sim.Command(0, [lowest.Id], Order.Move, Sim.BuildingEntrance(store), Formation.Column);
+                    CloseOverlay();
+                    if (recalled > 0) _audio?.SoldierReply(lowest.Unit!.Value, MilitaryReply.Move);
+                    _hud?.Log(recalled > 0 ? $"{lowest.PersonalName} is returning to depot #{store.Id}." : "No route to that depot.");
+                }).Disabled = depots.ItemCount == 0;
+            }
+        }
         if (company.SupplyDepot != 0)
             Ui.Text(body, $"Depot #{company.SupplyDepot} · estimated round trip {company.ExpectedRoundTrip:0.#} s · {company.FailedDeliveries} failed runs", 14, Ui.Muted);
         Ui.Text(body, $"Carriers {supply.Assigned} assigned · {company.EstimatedCarriers} estimated · {supply.AtRisk} soldiers below one day", 14);
@@ -322,6 +367,7 @@ public sealed partial class Game
                 Soldiers.Add(id);
         if (Soldiers.Count > 0)
         {
+            MilitaryVoice(MilitaryReply.Select);
             var selected = Soldiers.Select(id => Sim.State.Citizens[id]).ToArray();
             Camera.Focus(new Point(selected.Average(p => p.Position.X), selected.Average(p => p.Position.Y)));
         }
@@ -348,6 +394,11 @@ public sealed partial class Game
     internal void ChangeStance(SoldierStance stance)
     {
         int count = Sim.SetStance(0, Soldiers, stance);
+        if (count > 0) MilitaryVoice(stance switch
+        {
+            SoldierStance.Passive => MilitaryReply.Passive, SoldierStance.Defend => MilitaryReply.Defend,
+            _ => MilitaryReply.Select
+        });
         _hud?.Log($"{count} soldiers set to {stance.ToString().ToLowerInvariant()}.");
         _hud?.Refresh();
     }
@@ -355,6 +406,7 @@ public sealed partial class Game
     internal void RetreatSelected()
     {
         int count = Sim.Retreat(0, Soldiers);
+        if (count > 0) MilitaryVoice(MilitaryReply.Move);
         _hud?.Log(count > 0 ? $"{count} soldiers recalled to a rally point." : "No reachable rally point.");
         _hud?.Refresh();
     }

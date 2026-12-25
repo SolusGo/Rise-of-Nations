@@ -120,7 +120,8 @@ public sealed partial class Simulation
             _travelBlocks[nation] = pointBlocked = p => InBuilding(p) || State.World.Seasons && FloodAt(p) ||
                 _barrierCount > 0 && BlockedAt(nation, p);
         if (State.World.Seasons && _floodDay != Day) FloodAt(default);
-        return new RouteObstacles(pointBlocked, _travelCrossesBuilding ??= CrossesBuilding, _barrierCount > 0 || _floods.Length > 0);
+        return new RouteObstacles(pointBlocked, _travelCrossesBuilding ??= CrossesBuilding, _barrierCount > 0 || _floods.Length > 0)
+            { StaticRevision = State.RoadRevision };
     }
 
     private readonly Dictionary<int, Func<Point, bool>> _travelBlocks = [];

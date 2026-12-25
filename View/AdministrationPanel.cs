@@ -80,6 +80,16 @@ public sealed partial class Game
         var deaths = Sim.KnownHistory(0).Where(e => e.Nation == 0 && e.Kind == HistoricalEventKind.Death).ToArray();
         entries.Add(($"Last completed day · meals served {nation.MealCoverage:P0} · {deaths.Length} recorded deaths in the campaign",
             nation.MealCoverage < .99f ? 2 : 0, "Towns", ShowSettlements));
+        string harvest = nation.LastHarvest is float foodGathered ? $"{foodGathered:0.#} last day" : "First report pending";
+        entries.Add(($"Food harvested from farms and pastures · {harvest} · {nation.HarvestToday:0.#} today, including loads in transit",
+            0, "Towns", ShowSettlements));
+        if (nation.MissedPay is { } missed)
+            foreach (var job in missed.GroupBy(item => (item.Job, item.Upkeep)))
+            {
+                string title = $"{job.Key.Job} · missed {(job.Key.Upkeep ? "upkeep" : "wages")}";
+                entries.Add(($"{title} · {job.Count()} affected · {job.Sum(item => item.Amount):0.00} gold short",
+                    2, "View names", () => ShowMissedPay(title, job.ToArray())));
+            }
         foreach (var resource in Enum.GetValues<Resource>())
         {
             int index = (int)resource;
@@ -142,6 +152,21 @@ public sealed partial class Game
         Refresh();
     }
 
+    private void ShowMissedPay(string title, PayShortfall[] people, int page = 0)
+    {
+        const int pageSize = 24;
+        var body = CampaignPanel(title, 340, 234);
+        var controls = Ui.Row(body, 8);
+        MenuButton(controls, "Overview", ShowOverview);
+        if (page > 0) MenuButton(controls, "Previous", () => ShowMissedPay(title, people, page - 1));
+        if ((page + 1) * pageSize < people.Length)
+            MenuButton(controls, "Next", () => ShowMissedPay(title, people, page + 1));
+        Ui.Text(controls, $"Page {page + 1} of {(people.Length + pageSize - 1) / pageSize}", 14, Ui.Muted);
+        var rows = AdministrationRows(body);
+        foreach (var item in people.Skip(page * pageSize).Take(pageSize))
+            MenuButton(rows, $"{item.Name} · #{item.Person} · {item.Amount:0.00} gold unpaid", () => ShowBiography(item.Person));
+    }
+
     private void Locate(Building site)
     {
         CloseOverlay();
@@ -162,7 +187,7 @@ public sealed partial class Game
         });
         var search = new LineEdit { PlaceholderText = "Find a task, site or town", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         header.AddChild(search);
-        Ui.Text(body, "Select workers and press X to return them to automatic assignments.", 14, Ui.Muted);
+        Ui.Text(body, $"Select workers and press {Shortcut(WorldAction.Release)} to return them to automatic assignments.", 14, Ui.Muted);
         if (admin.LastAction.Length > 0) Ui.Text(body, admin.LastAction, 14, Ui.Gold);
         var rows = AdministrationRows(body);
         var filters = new List<(Control Row, string Key)>();
@@ -185,6 +210,7 @@ public sealed partial class Game
         Option("Staff farms and pastures", admin.ProduceFood, enabled => admin.ProduceFood = enabled);
         Option("Prioritise farming after missed meals", admin.EmergencyFood, enabled => admin.EmergencyFood = enabled);
         Option("Permit company reinforcement orders", admin.Reinforce, enabled => admin.Reinforce = enabled);
+        Option("Train requested recruits at barracks", admin.Recruit, enabled => admin.Recruit = enabled);
         if (Sim.HasLocalInventories)
             Option("Permit automatic company supply runs", admin.Supply, enabled => Sim.SetSupplyPermission(0, enabled));
         Option("Permit company defensive orders", admin.AllowDefensiveOrders, enabled => admin.AllowDefensiveOrders = enabled);
@@ -270,7 +296,7 @@ public sealed partial class Game
         if (Spectating || site.Nation != 0) return;
         var policy = Sim.State.Nations[0].Administration;
         var rule = Sim.Rules.Buildings[site.Kind];
-        var body = CampaignPanel($"{rule.Name} #{site.Id}", 285, 211);
+        var body = AdministrationRows(CampaignPanel($"{rule.Name} #{site.Id}", 320, 245));
         int limit = site.Complete ? rule.Jobs : rule.Builders;
         Ui.Text(body, $"{Sim.Workers(site.Id)} assigned · {limit} positions · limits apply to new assignments", 14, Ui.Muted);
         AddLimit(body, "Minimum staffing priority", site.MinimumWorkers, limit, value => site.MinimumWorkers = value);
@@ -292,6 +318,17 @@ public sealed partial class Game
         }
         if (site.Kind == BuildingKind.Barracks && site.Complete)
         {
+            AddLimit(body, "Automatic queue limit (0 pauses additions)", site.AutomaticTrainingLimit ?? 6, 6,
+                value => site.AutomaticTrainingLimit = value);
+            var roles = FreightPicker(body, "New recruits");
+            foreach (var kind in Enum.GetValues<UnitKind>()) roles.AddItem(Simulation.UnitName(kind), (int)kind);
+            roles.Select(roles.GetItemIndex((int)site.EnlistRole));
+            roles.ItemSelected += _ => site.EnlistRole = (UnitKind)roles.GetSelectedId();
+            AddLimit(body, "Recruits still requested (0 cancels request)", site.EnlistRemaining, 100, value => site.EnlistRemaining = value);
+            Ui.Text(body, policy.Recruit && !policy.Paused ?
+                "Uses normal training costs and idle civilians above your reserves. Company replacements count separately." :
+                "Paused. Enable barracks recruitment in Automation. Manual orders still work.", 14, Ui.Muted)
+                .AutowrapMode = TextServer.AutowrapMode.WordSmart;
             MenuButton(body, "Rally recruits at camera", () =>
             {
                 var point = Camera.FocusPoint;

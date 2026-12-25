@@ -172,7 +172,15 @@ public sealed partial class Simulation
         int nation = parent.Id;
         int successor = country.Id;
         var vessels = State.Vessels.Values.Where(ship => ship.Nation == nation && (entireNation || local.Contains(ship.HomePort)));
-        foreach (var site in sites) site.Nation = successor;
+        foreach (var site in sites)
+        {
+            site.Nation = successor;
+            if (site.Kind != BuildingKind.Barracks) continue;
+            site.AutomaticTrainingLimit = null;
+            site.EnlistRemaining = 0;
+            site.EnlistRole = default;
+            site.Rally = null;
+        }
         foreach (var ship in vessels) ship.Nation = successor;
         foreach (var person in parentCitizens)
         {

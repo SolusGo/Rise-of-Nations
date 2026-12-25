@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 namespace Sovereign.Core;
 
 public enum Resource { Food, Wood, Stone, Iron, Gold, Fuel, Steel, Tools, Textiles }
+public sealed record PayShortfall(int Person, string Name, string Job, float Amount, bool Upkeep);
 public enum BuildingKind
 {
     TownHall, House, Farm, LumberCamp, Quarry, IronMine, Warehouse, Marketplace, Barracks, Watchtower, Road, Farmhouse, Wall, Gate,
@@ -183,6 +184,9 @@ public sealed class Nation
     public float BirthProgress { get; set; }
     public int CrowdedDays { get; set; }
     public float MealCoverage { get; set; } = 1;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public float HarvestToday { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public float? LastHarvest { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<PayShortfall>? MissedPay { get; set; }
     public MonetaryAccount Money { get; set; } = new();
     public ViabilityReport? Viability { get; set; }
     public ViabilityReport? FinalViableCensus { get; set; }
@@ -236,6 +240,9 @@ public sealed class Building
     public int MinimumWorkers { get; set; }
     public int? MaximumWorkers { get; set; }
     public Point? Rally { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AutomaticTrainingLimit { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int EnlistRemaining { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public UnitKind EnlistRole { get; set; }
     public int HousingDistrict { get; set; }
     public int? HousingCapacity { get; set; }
     public float CropStock { get; set; }
