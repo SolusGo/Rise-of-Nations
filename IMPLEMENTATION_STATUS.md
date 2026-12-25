@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.56 · Barracks access
+
+Administration, M1.1 and M3.3. The same 20 days from seed 2412 day 4,418 showed five nearby loads without rest before and one after. Carrier 16,031 unloaded by day 4,448. On the subsequent ten-day checks the counts were 1, 2, 0 and 0 through day 4,478. See `.tools/native-test/inspection`, `.tools/guard-lane/inspection` and `.tools/guard-lane/follow`. This is a separate replay from the 200-year run below. Walking to the post, manual orders, company protection, the player branch, recent delays and a saved review passed the focused tests. All Release suites, both daily comparisons, Debug, Windows and both command panel checks passed.
+
 ## 0.11.55 · Full-resolution measurements and cargo checks
 
 P1 and M9.3. Three verified trials at each resolution with 5,074–5,103 residents, Ultra and a 4× request. Median 81.72 FPS at 1920 × 1080 and 78.57 at 1280 × 720. Actual speeds 3.986× and 3.980×. Frame hitches remain. Full measurements and limitations are in [PERFORMANCE.md](PERFORMANCE.md). Debug and Windows smoke passed. The expanded audit flagged five nearby loads, including 15,532, over days 4,418–4,438 and the saved state matched the prior run byte for byte.

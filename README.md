@@ -77,6 +77,8 @@ Workers and soldiers compare predicted travel time on normal ground and complete
 
 ## Administration and command
 
+A computer nation can move idle recruits away from the barracks door when a carrier has been waiting for days. The guard stays near the barracks. Your own troops keep their assigned orders.
+
 A treaty that cedes a town keeps local deliveries going elsewhere. Workers joining the other nation retain carried goods and leave their previous jobs. If the handover changes a convoy's depot or company, review the new assignment in Companies.
 
 The **Overview** lists 24 reports per page. Search across all pages, filter for unread alerts or open a report to find the project, company, settlement or citizen. A busy route queue favours manual orders and deliveries while older requests keep their place.

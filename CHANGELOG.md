@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.56 · Barracks access
+
+- When workers are trapped near a barracks, the computer can move an unassigned guard to a nearby defensive position. Soldiers walk to the new post and keep roads and doors free.
+- Player orders, company duties, field operations and nearby combat take priority.
+
 ## 0.11.55 · Full-resolution measurements and cargo checks
 
 - Added an exclusive fullscreen option for frame tests. Reports include captured pixel dimensions, interface coordinates and render scale.

@@ -2,6 +2,8 @@
 
 ## Administration and command
 
+`OpenBarracksLane` checks one staggered planning review in four. A delayed nearby carrier can trigger at most two route attempts to move one idle guard to an unoccupied post on home ground. It avoids roads, entrances, manual assignments, active operations and company troops.
+
 Navigation caches at most 512 directed corridors of up to 128 anchor points each, separated by nation. It bypasses ramparts and dynamic obstacles, reapplies smoothing and compares road travel for each person. A changed footprint clears shared corridors and invalidates adjacent directed edges. The test runner's --route-study includes sector and flow comparisons. Use --no-corridors for a reference campaign. TransferRegionalAssets resolves companies before checking depot, workplace, freight and relocation ownership.
 
 The movement pass populates a bounded cell array with sparse overflow, records the current civilian slice and grants up to twelve eligible stale replans. RouteDeferredAt is an optional simulation tick, with zero for legacy data and fresh paths. Entries rank by waiting time with a one-second advantage for manual commands and cargo, then traffic wait and ID. Movement still uses its original collision order. Reservations and settlement totals are rebuilt from live citizens. The transparent minimap layer rebuilds on observer, sight, size, site count and tick changes.

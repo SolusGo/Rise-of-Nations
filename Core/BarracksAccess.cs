@@ -1,0 +1,41 @@
+namespace Sovereign.Core;
+
+public sealed partial class Simulation
+{
+    // A recruit without a company or rally point can hold its training position
+    // indefinitely. Move at most one guard off the entrance every four planning reviews.
+    private void OpenBarracksLane(Nation nation, Building[] sites, Citizen[] people)
+    {
+        if (!nation.Computer || nation.Operation is not null || Tick / (Rules.TickRate * 4) % 4 != nation.Id % 4) return;
+        foreach (var carrier in people)
+        {
+            if (carrier.Activity != Activity.Hauling || carrier.Cargo <= 0 || carrier.Embarked != 0 ||
+                carrier.TrafficWait == 0 || Time - carrier.NextAction < 4 * Rules.SecondsPerDay) continue;
+            var yard = sites.FirstOrDefault(s => s.Kind == BuildingKind.Barracks && s.Complete &&
+                s.Position.DistanceTo(carrier.Position) <= 7);
+            if (yard is null) continue;
+            var guard = people.Where(c => c.Unit is not null && c.Order == Order.Hold &&
+                    c.Activity == Activity.Guarding && !c.Moving && c.Company == 0 && c.Embarked == 0 &&
+                    !c.ManualMilitaryOrder && c.JoiningCompany == 0 && c.DeploymentRally is null &&
+                    !c.ReturningToSafety && c.GuardDestination == 0 && c.Orders.Count == 0 &&
+                    c.Position.DistanceTo(carrier.Position) <= 3 && c.Position.DistanceTo(yard.Position) < 6)
+                .OrderBy(c => c.Position.DistanceTo(carrier.Position)).ThenBy(c => c.Id).FirstOrDefault();
+            if (guard is null) continue;
+            if (FindEnemy(nation.Id, yard.Position, 30, true) is not null) return;
+            int attempts = 0;
+            for (int i = 0; i < 24; i++)
+            {
+                // Remain on defence at the same barracks. Avoid roads, doors,
+                // other guards, and any location outside the home territory.
+                var post = yard.Position + Point.Polar((i + guard.Id % 24) * 2.399963f, 6.5f + i % 4);
+                if (!Terrain.Walkable(post) || BlocksMovement(nation.Id, post) ||
+                    post.DistanceTo(carrier.Position) < 4 || Paving.SpeedAt(post) > 1 || Borders.OwnerAt(post) != nation.Id ||
+                    sites.Any(site => site.Complete && BuildingEntrance(site).DistanceTo(post) < 2.2f) ||
+                    people.Any(c => c.Embarked == 0 && (c.Position.DistanceTo(post) < 1.1f ||
+                        c.Moving && c.Destination.DistanceTo(post) < 1.1f))) continue;
+                if (Command(nation.Id, [guard.Id], Order.Move, post, Formation.Line) == 1 || ++attempts >= 2) return;
+            }
+            return;
+        }
+    }
+}

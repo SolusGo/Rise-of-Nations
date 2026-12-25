@@ -32,6 +32,7 @@ public sealed partial class Simulation
             if (!nation.Computer)
                 continue;
             ReviewServicePay(nation, people);
+            OpenBarracksLane(nation, buildings, people);
             var strategy = ReviewStrategicPlan(nation, buildings, people.Length);
             MaintainLocalWorks(nation, buildings, people);
             PlanResearch(nation, people.Length, strategy);

@@ -194,6 +194,7 @@ internal static class AdministrationChecks
 
     internal static void Run(Balance rules)
     {
+        BarracksLane(rules);
         FieldOrders(rules);
         FullNationalDepot(rules);
         CapitalTerrain();
@@ -449,6 +450,58 @@ internal static class AdministrationChecks
             Check(worker.Storehouse == hall.Id && worker.Cargo == 4, $"Do not divert {kind} deliveries");
         }
         Console.WriteLine($"Overdue {material} rerouting, receiving space, protected orders and reload passed. Local stores {local}.");
+    }
+
+    private static void BarracksLane(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42);
+        var nation = sim.State.Nations[0];
+        Check(sim.Place(0, BuildingKind.Barracks, nation.Capital + new Point(-13, 0), out string problem), problem);
+        var yard = sim.State.Buildings.Values.Last();
+        yard.Progress = 1;
+        sim.State.RoadRevision++;
+        var people = sim.State.Citizens.Values.Where(c => c.Nation == 0).Take(4).ToArray();
+        var officer = people[0];
+        officer.Unit = UnitKind.Infantry;
+        officer.Position = officer.OrderPoint = yard.Position + new Point(0, 3.4f);
+        officer.Activity = Activity.Guarding;
+        officer.Order = Order.Hold;
+        var hauler = people[1];
+        hauler.Position = yard.Position + new Point(0, 4);
+        hauler.CargoKind = Resource.Wood;
+        hauler.Cargo = 4;
+        hauler.Activity = Activity.Hauling;
+        hauler.WorkOrder = WorkerOrder.Automatic;
+        hauler.TrafficWait = 10;
+        people[2].Position = hauler.Position + new Point(.46f, -.25f);
+        people[3].Position = hauler.Position + new Point(-.46f, -.25f);
+        people[2].NextAction = people[3].NextAction = 120;
+        hauler.Destination = officer.Position + new Point(3, 0);
+        hauler.Path = [officer.Position, hauler.Destination];
+        hauler.RouteRoadRevision = sim.State.RoadRevision;
+        hauler.NextAction = 1;
+        nation.Computer = true;
+        sim.State.Tick = rules.TickRate * 80 - 1;
+        sim.State.LastDay = sim.Day;
+        var saved = sim.Save();
+        var replay = Simulation.Load(rules, saved);
+        sim.Advance();
+        replay.Advance();
+        Check(sim.Save() == replay.Save() && officer.Order == Order.Move && officer.Moving &&
+            officer.Position.DistanceTo(yard.Position) < 4 && officer.Destination.DistanceTo(yard.Position) >= 6 &&
+            hauler.Cargo == 4, $"Clear a blocked yard on foot and preserve the cargo. Order {officer.Order}, wait {hauler.TrafficWait}");
+        foreach (string mode in new[] { "player", "manual", "company", "recent" })
+        {
+            var branch = Simulation.Load(rules, saved);
+            var sentinel = branch.State.Citizens[officer.Id];
+            if (mode == "player") branch.State.Nations[0].Computer = false;
+            if (mode == "manual") sentinel.ManualMilitaryOrder = true;
+            if (mode == "company") branch.FormCompany(0, [sentinel.Id], "Watch");
+            if (mode == "recent") branch.State.Citizens[hauler.Id].NextAction = branch.Time;
+            branch.Advance();
+            Check(!sentinel.Moving && sentinel.Order == Order.Hold, $"Do not redirect a guard in the {mode} case");
+        }
+        Console.WriteLine("Barracks access, company duty, human control and reload passed.");
     }
 
     private static void FieldOrders(Balance rules)
