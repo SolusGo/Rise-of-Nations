@@ -1,5 +1,16 @@
 # Administration update measurements
 
+## 0.11.25 · Living World repeat
+
+Windows Release at `82ac541`, same i7-12700KF, Radeon RX 5700 XT, Godot 4.4.1 Compatibility, .NET 8 and disposable seed 2412 day 1,146 input as the comparison below. Three runs per size with Ultra, continuous camera path, selection, combined rendering and simulation, daily autosaves, 3 seconds of warm-up and 20 seconds measured. No concurrent builds or other benchmarks. World progression now differs by design. Population ranged from 5,074 to 5,104. Local reports are `.tools/bays-d46d290/mature82-*.json`.
+
+| Actual window | Frames per trial | FPS median (range) | Achieved | Frame p50 / p95 / p99 / worst, ms | Tick p50 / p95 / p99 / worst, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1280 × 720 | 1428–1443 | 71.95 (71.39–72.11) | 3.987× | 10.91 / 25.47 / 76.77 / 206.35 | 7.55 / 15.11 / 57.53 / 127.27 |
+| 1920 × 1061 | 1343–1353 | 67.45 (67.12–67.63) | 3.986× | 11.75 / 26.15 / 77.55 / 207.10 | 7.60 / 15.33 / 53.90 / 124.92 |
+
+Each timing is the median of the three trial statistics, including the worst-frame column. Each trial finished with no pending ticks and measured 638–639 ticks. The larger window improved from 52.35 FPS at `156d437` and fell from 74.00 after the earlier batching pass. Day-boundary and save spikes remain visible. Windows again limited the requested height of 1080 to 1061. A separate five-day unrendered replay after one warm-up day measured 560 ticks, median 7.68 ms, p95 13.74 ms. The 1280×720 Windows housing and preset comparison passed for both inventory modes.
+
 ## 0.11.15 · Continuous mature campaign
 
 Reference `156d437` and the candidate with map batching and route admission ran on the same Windows desktop, i7-12700KF, Radeon RX 5700 XT, .NET 8.0.15 and Godot 4.4.1 Compatibility. Each Windows Release run started from a disposable copy of day 1,146, seed 2412, Huge, 20 nations. This world has diplomacy enabled, pooled stores and 5,074–5,085 citizens in the measured interval. Ultra, requested 4×, three seconds of warm-up, 20 seconds of continuous camera playback, daily saves, one soldier selected during the battle visit. The later overview pagination and test controls were added after these measurements and are closed during this path.

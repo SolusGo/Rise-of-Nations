@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In Nations, open international organisations to see current delegates, the chair and all motions still awaiting a vote. A trade corridor authorises a freight proposal. Accept it through the embassy. A former member must secure a fresh invitation to rejoin.
+
 Repair a monument above half integrity, keep it staffed and budget 2.5 gold per day. A transfer of control stops the service until upkeep resumes. Rebuild a ruined wonder at the original site. The structure panel explains when service is interrupted.
 
 In monetary campaigns, the national economy panel shows settled imports and exports, transactions in common gold and each country’s own currency. The wage figure is a reference. Payroll and tax totals reflect money actually paid. A missing sale leaves that unit price unavailable.

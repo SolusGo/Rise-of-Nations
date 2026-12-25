@@ -22,16 +22,26 @@ public sealed partial class Game
         entries.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         int viewer = Sim.ObservationNation;
         var organisations = Sim.State.Organisations.Values.Where(organisation => !organisation.Dissolved && (viewer < 0 ||
-            organisation.Members.Contains(viewer) || organisation.Motions.Values.Any(motion => motion.Target == viewer &&
-                motion.Proposal == OrganisationProposal.Admit && motion.Passed))).ToArray();
+            organisation.Members.Contains(viewer) || Sim.HasOpenInvitation(viewer, organisation))).ToArray();
         if (organisations.Length == 0) NationText.Paragraph(entries, "No organisations have invited this nation or admitted it.", 15);
         foreach (var organisation in organisations)
         {
             Ui.Text(entries, organisation.Name, 19, Ui.Gold, true);
-            bool member = organisation.Members.Contains(0);
+            bool member = organisation.Members.Contains(viewer);
             string quorum = organisation.Kind == OrganisationKind.InternationalCongress ? "Two-thirds vote" : "Majority vote";
+            if (viewer >= 0 && !member)
+            {
+                NationText.Paragraph(entries, $"{quorum} · Invitation open for twelve days after the vote.");
+                if (!Spectating)
+                    MenuButton(entries, "Accept invitation", () => ShowOrganisations(
+                        Sim.AcceptOrganisationInvitation(0, organisation.Id) ? "Invitation accepted." : "No current invitation can be accepted."));
+                continue;
+            }
             NationText.Paragraph(entries, $"{quorum} · {organisation.Budget:0.#} gold · Next session {new CampaignDate(organisation.NextSession)}");
-            NationText.Paragraph(entries, string.Join(", ", organisation.Members.Select(id => Sim.State.Nations[id].Name)));
+            int chair = Sim.OrganisationChair(organisation);
+            NationText.Paragraph(entries, string.Join("   ·   ", organisation.Members.Select(id =>
+                !Sim.KnowsNation(viewer, id) ? "Unknown delegate" :
+                $"{Sim.State.Nations[id].Name} ({Sim.State.Nations[id].Leader?.Name ?? "seat vacant"}){(id == chair ? " · Chair" : "")}")));
             var controls = Ui.Row(entries, 7);
             if (!Spectating && member)
             {
@@ -41,14 +51,17 @@ public sealed partial class Game
                 MenuButton(controls, "Withdraw membership", () => ShowOrganisations(
                     Sim.LeaveOrganisation(0, organisation.Id) ? "Membership withdrawn." : "Membership unavailable."));
             }
-            else if (!Spectating)
-                MenuButton(controls, "Accept invitation", () => ShowOrganisations(
-                    Sim.AcceptOrganisationInvitation(0, organisation.Id) ? "Invitation accepted." : "No current invitation can be accepted."));
-            foreach (var motion in organisation.Motions.Values.Reverse().Take(6))
+            var recent = organisation.Motions.Values.Reverse().Where(m => m.ResolvedDay is not null).Take(6);
+            foreach (var motion in organisation.Motions.Values.Where(m => m.ResolvedDay is null).Concat(recent))
             {
+                if (!Sim.KnowsNation(viewer, motion.Target) || !Sim.KnowsNation(viewer, motion.Proposer))
+                {
+                    NationText.Paragraph(entries, "Motion concerns an uncontacted nation.");
+                    continue;
+                }
                 var row = Ui.Row(entries, 7);
-                NationText.Paragraph(row, $"{motion.Proposal} · {Sim.State.Nations[motion.Target].Name} · " +
-                    (motion.ResolvedDay is null ? $"Awaiting vote{(motion.Votes.TryGetValue(0, out bool voted) ? voted ? " · You voted yes" : " · You voted no" : "")}" : motion.Result))
+                NationText.Paragraph(row, $"{Sim.State.Nations[motion.Proposer].Name} · {motion.Proposal} · {Sim.State.Nations[motion.Target].Name} · " +
+                    (motion.ResolvedDay is null ? $"Awaiting vote{(!Spectating && motion.Votes.TryGetValue(viewer, out bool voted) ? voted ? " · You voted yes" : " · You voted no" : "")}" : motion.Result))
                     .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 if (!Spectating && member && motion.ResolvedDay is null)
                 {
@@ -76,8 +89,8 @@ public sealed partial class Game
         foreach (var nation in Sim.State.Nations.Where(nation => nation.Id != 0 && Sim.KnowsNation(0, nation.Id)))
             targets.AddItem(nation.Name, nation.Id);
         body.AddChild(targets);
-        NationText.Paragraph(body, "Approved relief draws from the budget. Sanctions halt iron shipments with members. " +
-            "Passage, research, mediation, and defence authorise treaty offers that need acceptance.");
+        NationText.Paragraph(body, "Relief draws from the budget. Sanctions suspend commercial shipments. " +
+            "Corridors allow freight only. All treaty offers need separate acceptance.");
         var buttons = Ui.Row(body, 8);
         var submit = MenuButton(buttons, "Submit for the next session", () => ShowOrganisations(
             Sim.SubmitOrganisationMotion(0, organisation.Id, (OrganisationProposal)proposal.GetSelectedId(), targets.GetSelectedId()) is null

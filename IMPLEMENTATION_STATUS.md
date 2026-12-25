@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.26 · Freight corridors and council sessions
+
+E5 and F3. Release --living-world, Debug build and headless smoke passed. Covered one-use membership, chair succession, separate commercial acceptance without military access, withdrawal during a pending vote, sanctions and relief. The full 82ac541 default and focused suites passed, including both freight soaks and the 5,004-resident comparison. Windows repeated the full matched benchmark on that revision. See PERFORMANCE.md for the 71.95 and 67.45 FPS medians and frame spikes. Next verify successive gates and narrow streets under M1.1. Larger requirements still open include the multi-seed political evidence, more comprehensive event links, sustained strategic wars, the integrated player campaign and 24,000 elapsed days.
+
 ## 0.11.25 · Depot diversions and historic sites
 
 B4, C, E4 and F3. Six days after the day 1,001 save, all 16 original overdue trips remained on the control branch. Nearest-alternative routing left 11. Rotating destinations left zero. The repeat with --compare matched daily through .tools/bays-d46d290/rotationCompare-save/day-001007.json. The single-world replay measured 672 ticks, median 6.91 ms, p95 29.62, and 5,000 → 5,033 residents. Next use --campaign --resume .tools/bays-d46d290/rotation-save/day-001007.json --days 22994 --checkpoint .tools/from1007 --checkpoint-every 30 --output .tools/from1007.json. Release Living World checks passed funded damage repair, ruin cancellation, direct placement, one restored claim across reload and transfer to a successor. Debug build, Godot headless, Windows export and graphical smoke passed. Next review organisation access and delegate privacy and repeat the mature graphics benchmark.

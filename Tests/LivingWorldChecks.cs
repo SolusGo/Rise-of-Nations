@@ -512,7 +512,22 @@ internal static class LivingWorldChecks
         var admission = world.SubmitOrganisationMotion(0, body!.Id, OrganisationProposal.Admit, 1);
         int dayTicks = (int)(rules.TickRate * rules.SecondsPerDay);
         Advance(world, dayTicks * 6);
-        Check(admission?.Passed == true && world.AcceptOrganisationInvitation(1, body.Id), "Admission requires a session vote and consent");
+        Check(admission?.Passed == true && world.HasOpenInvitation(1, body) && world.AcceptOrganisationInvitation(1, body.Id),
+            "Admission requires a session vote and consent");
+        var access = Simulation.Load(rules, world.Save());
+        var corridor = access.SubmitOrganisationMotion(0, body.Id, OrganisationProposal.Corridor, 1)!;
+        Check(access.CastOrganisationVote(1, body.Id, corridor.Id, true), "Member supports a freight corridor");
+        Advance(access, dayTicks * 6);
+        var offer = access.State.DiplomaticOffers.Values.Single(o => o.Kind == TreatyKind.FreightAccess);
+        Check(corridor.Passed && !access.CommercialPassage(1, 0) && access.AnswerTreaty(1, offer.Id, true) is null &&
+            access.CommercialPassage(1, 0) && !access.MayUseGate(1, 0) && !access.MayUseGate(0, 1),
+            "Freight motions require consent and confer no military passage");
+        var joined = access.State.Organisations[body.Id];
+        Check(access.LeaveOrganisation(0, body.Id) && access.OrganisationChair(joined) == 1 &&
+            access.LeaveOrganisation(1, body.Id) && joined.Dissolved && joined.Budget == 0, "The chair passes to a remaining member until dissolution");
+        var leave = Simulation.Load(rules, world.Save());
+        Check(leave.LeaveOrganisation(1, body.Id) && !leave.AcceptOrganisationInvitation(1, body.Id),
+            "A withdrawn member cannot reuse an old admission vote");
         world.State.Nations[2].Stock[(int)Resource.Iron] = 50;
         Sign(world, 0, 2, TreatyKind.IronSupply, 20, 3);
         var treaty = world.State.Treaties.Values.Single(treaty => treaty.Kind == TreatyKind.IronSupply);

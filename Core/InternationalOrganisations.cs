@@ -19,6 +19,8 @@ public sealed class DiplomaticOrganization
 
 public sealed class OrganisationMotion
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool InvitationClosed { get; set; }
     public int Id { get; set; }
     public int Proposer { get; set; }
     public int Target { get; set; }
@@ -32,6 +34,15 @@ public sealed class OrganisationMotion
 public sealed partial class Simulation
 {
     public const float LeagueOpeningCost = 12;
+
+    public bool HasOpenInvitation(int nation, DiplomaticOrganization body) =>
+        !body.Dissolved && nation >= 0 && nation < State.Nations.Count && !body.Members.Contains(nation) &&
+        body.Sanctions.GetValueOrDefault(nation) <= Day &&
+        body.Motions.Values.Any(m => m.Proposal == OrganisationProposal.Admit && m.Target == nation &&
+            m.Passed && !m.InvitationClosed && body.Members.Contains(m.Proposer) && m.ResolvedDay > Day - 12);
+
+    public int OrganisationChair(DiplomaticOrganization body) =>
+        body.Members.Contains(body.Founder) ? body.Founder : body.Members.FirstOrDefault(-1);
 
     public DiplomaticOrganization? FoundOrganisation(int founder, OrganisationKind kind)
     {
@@ -65,7 +76,8 @@ public sealed partial class Simulation
     {
         if (!State.Organisations.TryGetValue(id, out var body) || body.Dissolved || !body.Members.Contains(nation) ||
             !ValidParties(nation, target) || !KnowsNation(nation, target) || !Enum.IsDefined(proposal) ||
-            proposal == OrganisationProposal.Admit && body.Members.Contains(target) ||
+            proposal == OrganisationProposal.Admit && (body.Members.Contains(target) ||
+                HasOpenInvitation(target, body) || body.Sanctions.GetValueOrDefault(target) > Day) ||
             proposal == OrganisationProposal.Sanction && body.Members.Contains(target) ||
             body.Motions.Values.Any(motion => motion.ResolvedDay is null && motion.Proposal == proposal && motion.Target == target)) return null;
         var motion = new OrganisationMotion { Id = State.NextOrganisationId++, Proposer = nation, Target = target, Proposal = proposal };
@@ -88,6 +100,9 @@ public sealed partial class Simulation
         if (!State.Organisations.TryGetValue(id, out var organisation) || organisation.Dissolved || !organisation.Members.Remove(nation))
             return false;
         RecordOrganisation(organisation, nation, "Membership withdrawn");
+        foreach (var invitation in organisation.Motions.Values.Where(item => item.Proposal == OrganisationProposal.Admit &&
+            (item.Proposer == nation || item.Target == nation)))
+            invitation.InvitationClosed = true;
         foreach (var motion in organisation.Motions.Values.Where(item => item.ResolvedDay is null))
         {
             motion.Votes.Remove(nation);
@@ -108,12 +123,12 @@ public sealed partial class Simulation
 
     public bool AcceptOrganisationInvitation(int nation, int id)
     {
-        if (!State.Organisations.TryGetValue(id, out var body) || body.Dissolved || body.Members.Contains(nation) ||
-            !body.Motions.Values.Any(motion => motion.Proposal == OrganisationProposal.Admit && motion.Target == nation &&
-                motion.Passed && motion.ResolvedDay >= Day - 12) ||
+        if (!State.Organisations.TryGetValue(id, out var body) || !HasOpenInvitation(nation, body) ||
             body.Members.Any(member => MayFight(nation, member)) || State.Nations[nation].Leader is null)
             return false;
         body.Members.Add(nation);
+        foreach (var invitation in body.Motions.Values.Where(item => item.Proposal == OrganisationProposal.Admit && item.Target == nation))
+            invitation.InvitationClosed = true;
         RecordOrganisation(body, nation, "Admission accepted");
         return true;
     }
@@ -127,9 +142,13 @@ public sealed partial class Simulation
         if (!HasDiplomacy) return;
         foreach (var body in State.Organisations.Values.Where(body => !body.Dissolved).ToArray())
         {
-            foreach (int id in body.Members.Where(id => Population(id) == 0).ToArray()) LeaveOrganisation(id, body.Id);
+            foreach (int id in body.Members.Where(id => Population(id) == 0 || State.Nations[id].Computer &&
+                         body.Members.Any(other => other != id && MayFight(id, other))).ToArray())
+                LeaveOrganisation(id, body.Id);
             if (body.Dissolved || body.NextSession > Day) continue;
             body.NextSession = Day + 6;
+            // The electorate is fixed when a session opens. A new delegate votes next session.
+            int[] electorate = body.Members.ToArray();
             foreach (var motion in body.Motions.Values.Where(motion => motion.ResolvedDay is null))
             {
                 if (!body.Members.Contains(motion.Proposer) || Population(motion.Target) == 0)
@@ -140,21 +159,23 @@ public sealed partial class Simulation
                     RecordOrganisation(body, motion.Proposer, motion.Result, motion.Target);
                     continue;
                 }
-                foreach (int member in body.Members)
+                foreach (int member in electorate)
                 {
                     var nation = State.Nations[member];
                     if (!nation.Computer || nation.Leader is null || motion.Votes.ContainsKey(member)) continue;
+                    if (!KnowsNation(member, motion.Target)) continue;
                     var relation = Attitude(member, motion.Target);
                     motion.Votes[member] = motion.Proposal == OrganisationProposal.Sanction
                         ? relation.Grievance > 20 : !MayFight(member, motion.Target) && relation.Grievance < 30;
                 }
-                int yes = body.Members.Count(member => motion.Votes.GetValueOrDefault(member));
+                int yes = electorate.Count(member => motion.Votes.GetValueOrDefault(member));
                 motion.Passed = body.Kind == OrganisationKind.InternationalCongress
-                    ? yes > 0 && yes * 3 >= body.Members.Count * 2 : yes * 2 > body.Members.Count;
+                    ? yes > 0 && yes * 3 >= electorate.Length * 2 : yes * 2 > electorate.Length;
                 motion.ResolvedDay = Day;
                 motion.Result = motion.Passed ? Enact(body, motion) : "Motion did not receive enough votes";
-                RecordOrganisation(body, motion.Proposer, $"{motion.Proposal}. {yes} of {body.Members.Count} supported. {motion.Result}", motion.Target);
+                RecordOrganisation(body, motion.Proposer, $"{motion.Proposal}. {yes} of {electorate.Length} supported. {motion.Result}", motion.Target);
             }
+            PlanSession(body);
         }
 
         foreach (var nation in State.Nations.Where(nation => nation.Computer && Day >= 25 && Day % 13 == nation.Id % 13 &&
@@ -165,6 +186,36 @@ public sealed partial class Simulation
             var body = FoundOrganisation(nation.Id, OrganisationKind.RegionalLeague);
             if (body is not null)
                 SubmitOrganisationMotion(nation.Id, body.Id, OrganisationProposal.Admit, nation.Strategy.Partner.Value);
+        }
+    }
+
+    private void PlanSession(DiplomaticOrganization body)
+    {
+        // One proposal per session from a rotating delegate. No private food or military totals.
+        if (body.Members.Count < 2) return;
+        int delegateId = body.Members.ElementAt((Day / 6 + body.Id) % body.Members.Count);
+        var sponsor = State.Nations[delegateId];
+        if (!sponsor.Computer || sponsor.Leader is null) return;
+        foreach (int partner in body.Members.Where(id => id != delegateId && KnowsNation(delegateId, id) &&
+                     !MayFight(delegateId, id)).OrderByDescending(id => Attitude(delegateId, id).Trust).ThenBy(id => id))
+        {
+            if (State.Weather.Values.Any(hazard => hazard.Nation == partner && hazard.Ends > Day &&
+                    VisibilityAt(delegateId, hazard.Center) == Sight.Visible) &&
+                !body.Motions.Values.Any(m => m.Target == partner && m.Proposal == OrganisationProposal.Relief &&
+                    (m.ResolvedDay is null || m.ResolvedDay > Day - 12)))
+            {
+                if (body.Budget < 10 && sponsor.Amount(Resource.Gold) >= 45) FundOrganisation(delegateId, body.Id, 10);
+                if (body.Budget >= 10 && SubmitOrganisationMotion(delegateId, body.Id, OrganisationProposal.Relief, partner) is not null)
+                    return;
+            }
+            if (Attitude(delegateId, partner).Trust < 15) continue;
+            var proposal = HasLocalInventories && !CommercialPassage(partner, delegateId)
+                ? OrganisationProposal.Corridor : OrganisationProposal.Research;
+            var treaty = proposal == OrganisationProposal.Corridor ? TreatyKind.FreightAccess : TreatyKind.ResearchPact;
+            if (LiveTreaties(delegateId, partner, treaty).Any() ||
+                body.Motions.Values.Any(m => m.Target == partner && m.Proposal == proposal &&
+                    (m.ResolvedDay is null || m.ResolvedDay > Day - 12))) continue;
+            if (SubmitOrganisationMotion(delegateId, body.Id, proposal, partner) is not null) return;
         }
     }
 
@@ -194,7 +245,7 @@ public sealed partial class Simulation
             default:
                 TreatyKind kind = motion.Proposal switch
                 {
-                    OrganisationProposal.Corridor => TreatyKind.MilitaryAccess,
+                    OrganisationProposal.Corridor => TreatyKind.FreightAccess,
                     OrganisationProposal.Research => TreatyKind.ResearchPact,
                     OrganisationProposal.Mediate => TreatyKind.WhitePeace,
                     _ => TreatyKind.DefensiveAlliance

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.26 · Freight corridors and council sessions
+
+- Approved trade corridors now offer freight access only. The partner must still accept before commerce can begin.
+- A vote uses the delegates seated when the session opens. Invitations expire or close after use. Delegates and current motions are visible to members, with unknown parties concealed.
+- AI delegates can propose relief, commercial corridors and research at scheduled sessions.
+
 ## 0.11.25 · Depot diversions and historic sites
 
 - AI harvesters delayed more than a day after a temporary shift can take their existing load to another reachable depot. Manual, military and contract orders keep their destinations.
