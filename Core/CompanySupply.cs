@@ -145,7 +145,11 @@ public sealed partial class Simulation
             worker.Cargo = CollectRations(depot, Math.Min(10 + ShippingBonus(worker.Nation), needy.Sum(c => RationCapacity - c.Rations)),
                 assignment.Automatic ? company.CivilianFoodReserve : 0);
             worker.CargoAlreadyCounted = worker.Cargo > 0;
-            if (worker.Cargo > 0) WorkedAs(worker, "Company supply carrier", depot.Id);
+            if (worker.Cargo > 0)
+            {
+                WorkedAs(worker, "Company supply carrier", depot.Id);
+                RequestConvoyGuard(worker, needy[0].Position);
+            }
             worker.Activity = worker.Cargo > 0 ? Activity.Hauling : Activity.Idle;
             if (worker.Cargo <= 0) worker.NextAction = Time + 1.5f;
             return;

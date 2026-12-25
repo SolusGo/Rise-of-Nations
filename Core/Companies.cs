@@ -40,6 +40,8 @@ public sealed class Company
     public string? SupplyBlocker { get; set; }
     public int LastSupplyWarningDay { get; set; }
     public long LastRationDelivery { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float FoodSeized { get; set; }
     public int FailedDeliveries { get; set; }
     public int BackupFoodDepot { get; set; }
     public float ExpectedRoundTrip { get; set; }

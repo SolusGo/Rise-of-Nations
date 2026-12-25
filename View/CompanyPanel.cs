@@ -252,7 +252,8 @@ public sealed partial class Game
 
     private void ShowCompanySupply(Company company)
     {
-        var body = AdministrationRows(CampaignPanel($"Supply {company.Name}", 400, 265));
+        var panel = CampaignPanel($"Supply {company.Name}", 400, Math.Min(338, GetViewport().GetVisibleRect().Size.Y * .46f));
+        var body = AdministrationRows(panel);
         var depots = FreightPicker(body, "Food depot");
         foreach (var building in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && Sim.DepotCapacity(b, Resource.Food) > 0))
             depots.AddItem($"{Sim.Rules.Buildings[building.Kind].Name} #{building.Id} · {Sim.LocalStock(building, Resource.Food):0.#} food", building.Id);
@@ -314,6 +315,8 @@ public sealed partial class Game
                 .OrderByDescending(g => g.Key).Select(g => $"{g.Key} {g.Count()}"));
             NationText.Paragraph(body, $"{stages}. Missed meals reduce morale, recovery, speed and damage. Full meals restore readiness.", 14, Ui.Gold);
         }
+        if (company.FoodSeized > 0)
+            NationText.Paragraph(body, $"Lost {company.FoodSeized:0.##} food to raids. Order soldiers to escort the carrier on exposed routes.", 14, Ui.Gold);
         if (company.SupplyBlocker is string issue) Ui.Text(body, issue, 14, Ui.Gold);
         if (company.LastRationDelivery > 0)
             Ui.Text(body, $"Last delivery {(Sim.Tick - company.LastRationDelivery) / (float)Sim.Rules.TickRate:0} simulation seconds ago", 14, Ui.Muted);
@@ -345,15 +348,51 @@ public sealed partial class Game
             company.BackupFoodDepot = 0;
             ShowCompanySupply(company);
         });
+        if (carriers.Length > 0)
+        {
+            var pick = FreightPicker(body, "Supply carrier");
+            var escorts = Sim.State.Citizens.Values.Where(p => p.Nation == 0 && p.Health > 0 && p.Embarked == 0 &&
+                p.Order == Order.Escort && p.Objective is not null).ToLookup(p => p.Objective!.Id);
+            foreach (var carrier in carriers.OrderByDescending(c => c.Cargo).ThenBy(c => c.Id))
+            {
+                int guards = escorts[carrier.Id].Count();
+                string count = guards == 1 ? "1 escort" : $"{guards} escorts";
+                pick.AddItem($"{carrier.PersonalName} · {carrier.Cargo:0.#} food · {count}", carrier.Id);
+            }
+            pick.Select(0);
+            var row = Ui.Row(body, 6);
+            var eligible = Soldiers.Where(id => Sim.State.Citizens.GetValueOrDefault(id) is
+                { Health: > 0, Embarked: 0, Unit: not (null or UnitKind.FlagBearer), Stance: not SoldierStance.Passive }).ToArray();
+            MenuButton(row, "Escort carrier", () =>
+            {
+                if (!Sim.State.Citizens.TryGetValue(pick.GetSelectedId(), out var runner) || runner.Resupply?.Company != company.Id)
+                {
+                    ShowCompanySupply(company);
+                    return;
+                }
+                int sent = Sim.Command(0, eligible, Order.Escort, runner.Position, Formation.Column,
+                    objective: new FieldTarget(runner.Id, 0));
+                if (sent > 0) MilitaryVoice(MilitaryReply.Move);
+                ShowCompanySupply(company);
+                _hud?.Log(sent > 0 ? $"{sent} assigned to escort {runner.PersonalName}." : "No route to this carrier.");
+            }).Disabled = eligible.Length == 0;
+            Ui.Text(row, eligible.Length == 0 ? "Select armed troops in Advance or Defend stance." :
+                $"{eligible.Length} selected · follow until new orders", 13, Ui.Muted);
+        }
         if (company.PreferredFoodDepot != 0) depots.Select(Math.Max(0, depots.GetItemIndex(company.PreferredFoodDepot)));
         AddLimit(body, "Maximum automatic carriers", company.CarrierLimit, 100, value => company.CarrierLimit = value);
         AddLimit(body, "Civilian food reserve per depot", (int)company.CivilianFoodReserve, 5000, value => company.CivilianFoodReserve = value);
-        var status = Ui.Text(body, $"{Workers.Count} selected workers", 14, Ui.Muted);
-        var buttons = Ui.Row(body, 7);
+        var status = Ui.Text(panel, $"{Workers.Count} selected workers", 14, Ui.Muted);
+        var buttons = Ui.Row(panel, 7);
         MenuButton(buttons, "Start supply runs", () =>
         {
             int count = Sim.AssignCompanySupply(0, Workers, depots.GetSelectedId(), company.Id);
-            status.Text = count > 0 ? $"{count} carriers assigned to {company.Name}." : "Choose a reachable food depot and workers with empty hands.";
+            if (count > 0)
+            {
+                ShowCompanySupply(company);
+                _hud?.Log($"{count} carriers assigned to {company.Name}.");
+            }
+            else status.Text = "Choose a reachable food depot and workers with empty hands.";
         }, true).Disabled = depots.ItemCount == 0;
         MenuButton(buttons, "Back", ShowCompanies);
         MenuButton(buttons, "Return to rally", () =>

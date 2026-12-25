@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.71 · Escorts and convoy raids
+
+- Select soldiers and open Companies → Supply to assign an escort. Pick a carrier by name, load and current guard count. The main actions stay visible when the supply settings scroll.
+- A nearby active escort can screen a carrier from a focused attack. AI nations can lend an available guard to a threatened food delivery and release the guard on arrival.
+- In local-store games, infantry and scouts can seize carried provisions in melee. Recoverable surplus stays with the runner. Raids appear in the Chronicle and lost rations appear in the company report.
+
 ## 0.11.70 · Field rations and safer food deliveries
 
 - Marching and combat increase a soldier’s next meal by up to 40% with local stores enabled. Companies → Supply shows the effect of missed meals. Restoring deliveries reverses the penalties. Prolonged isolation can lead to desertion, with the citizen and service history preserved.

@@ -197,6 +197,7 @@ internal static class AdministrationChecks
         Simulation.VerifyCatchmentReuse(rules);
         SiegeChecks.Run(rules);
         FieldSupplyChecks.Run(rules);
+        Simulation.VerifyConvoySecurity(rules);
         BarracksLane(rules);
         FieldOrders(rules);
         FullNationalDepot(rules);

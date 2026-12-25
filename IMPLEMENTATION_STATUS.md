@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.71 · Escorts and convoy raids
+
+Q3, M3.2 and M4.4. New administration checks cover neutral carriers, manual orders, a saved AI escort, a focused assault, automatic release on delivery, one unit of food stolen, the balance returned to stores without new production, and an interrupted six-food treaty with no payment. The exported supply panel exercises the actual escort button. Extended wars, sustained escorts and blockade recovery still need coverage. The continuing year 400 branch uses the earlier ration build.
+
 ## 0.11.70 · Field rations and safer food deliveries
 
 Q3, P3, M4.4 and M7.2. Verified a loaded convoy through day 19, shortage and discharge, proportional meals, isolated homes, construction reservations and a blocked bend. The seed 42 island replay now covers an aborted landing, a second charter, crew relief, resettlement, homecoming and eight residents in Flinthaven on day 166. In the 20-nation national-inventory campaign, year 400 passed all eight additional audits. The six-day comparison from day 9,601 on the field ration build also passed. All Release suites, both administration soaks, island and interrupted-save checks, 5,000-person and local daily reloads, Godot Debug and Windows export passed. The exported 1280×720 supply panel verified warning, automation and pin controls. Five 150-day AI Archipelago campaigns with diplomacy, hostile starts, fog and local stores (2, 19, 42, 58 and 2412) and two older day 76 branches (2 and 42) reached day 151 without starvation. Only two battle events occurred across the five new starts. Continue the long run from the verified slot below. Interception, longer sieges and hostile blockades remain open.
@@ -57,7 +61,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/rescue/checked`. For headless comparisons use `--profile --all-ticks`. Start with the strategy pass and cold settlement route calculations.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/raid/checked`. For headless comparisons use `--profile --all-ticks`. Start with the strategy pass and cold settlement route calculations.
 4. For the next gameplay work, exercise prolonged supply and relief under fire, check surrender during an active siege, and run the campaign narrative. Recheck guarded island landings under hostile blockades.
 
 ## 0.11.61 · Governments in exile

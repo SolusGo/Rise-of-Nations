@@ -2042,8 +2042,14 @@ public sealed partial class Game : Node
         }
         var company = game.FormCompany(0, guards.Select(c => c.Id), "Ridge watch")!;
         while (game.Day < 5) game.Advance();
+        var runner = game.State.Citizens.Values.First(c => c.Nation == 0 && c.Unit is null && c.Cargo == 0 && c.Adult);
+        var hall = game.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        if (game.AssignCompanySupply(0, [runner.Id], hall.Id, company.Id) != 1)
+            throw new InvalidOperationException("Could not assign a carrier to the supply panel.");
+        guards[0].Stance = SoldierStance.Defend;
         Mount(game, true);
         SetSpeed(0);
+        Soldiers.Add(guards[0].Id);
         Camera.Focus(guards[0].Position, true);
         ShowCompanySupply(company);
         Press(_overlay!, "Auto-resupply off");
@@ -2051,7 +2057,10 @@ public sealed partial class Game : Node
         if (!company.AutoResupply || company.PreferredFoodDepot == 0 ||
             !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(label => label.Text.Contains("Critical")))
             throw new InvalidOperationException("The supply panel lost the readiness warning or depot assignment.");
-        GD.Print("Field supply verified critical warning, auto-resupply and pinned depot.");
+        Press(_overlay!, "Escort carrier");
+        if (guards[0].Order != Order.Escort || guards[0].Objective?.Id != runner.Id)
+            throw new InvalidOperationException("The selected guard did not follow the company carrier.");
+        GD.Print("Field supply verified critical warning, auto-resupply, pinned depot and carrier escort.");
     }
 
     private void StageSurrender()

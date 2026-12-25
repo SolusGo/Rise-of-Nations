@@ -1,6 +1,10 @@
 namespace Sovereign.Core;
 
-public sealed record FieldTarget(int Id, int Nation, bool Structure = false);
+public sealed record FieldTarget(int Id, int Nation, bool Structure = false)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UntilDelivery { get; init; }
+}
 
 public sealed partial class Simulation
 {
@@ -19,6 +23,7 @@ public sealed partial class Simulation
             return true;
         }
         if (!State.Citizens.TryGetValue(contact.Id, out var citizen) || citizen.Health <= 0 ||
+            contact.UntilDelivery && !CarriesConvoyFood(citizen) ||
             citizen.Embarked != 0 || citizen.Nation != contact.Nation || !CanSeeCitizen(nation, citizen) ||
             HasDiplomacy && Demilitarised(nation, citizen.Position)) return false;
         if (order == Order.Escort ? citizen.Nation != nation || citizen.Unit is not null : !MayFight(nation, citizen.Nation))

@@ -247,7 +247,7 @@ public sealed partial class Simulation
             if (!TrySponsor(preferred) && preferred != UnitKind.Archer) TrySponsor(UnitKind.Archer);
         }
         if (HasLocalInventories)
-            forces = forces.Where(c => !c.ReturningToSafety && !c.ManualMilitaryOrder && c.Orders.Count == 0 &&
+            forces = forces.Where(c => c.Objective is not { UntilDelivery: true } && !c.ReturningToSafety && !c.ManualMilitaryOrder && c.Orders.Count == 0 &&
                 c.JoiningCompany == 0 && c.DeploymentRally is null && FieldDays(c) >= 1).ToArray();
         if (forces.Length == 0)
             return;

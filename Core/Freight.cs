@@ -113,6 +113,8 @@ public sealed partial class Simulation
         order.Loaded = true;
         WorkedAs(worker, "Freight carrier", source.Id);
         worker.Activity = Activity.Hauling;
+        if (order.Material == Resource.Food && State.Buildings.TryGetValue(order.Destination, out var receiver))
+            RequestConvoyGuard(worker, receiver.Position);
     }
 
     private void UnassignFreight(Citizen worker, string reason)

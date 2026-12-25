@@ -320,6 +320,8 @@ public sealed partial class Simulation
             var restricted = limited?.GetValueOrDefault(c.Nation);
             var foe = focused ? contact : c.Stance == SoldierStance.Passive ? null :
                 FindEnemy(c.Nation, c.Position, search, militaryOnly: escorting, restricted: restricted);
+            if (foe is { Unit: null } && HasLocalInventories && CarriesConvoyFood(foe))
+                foe = ConvoyScreen(c, foe) ?? foe;
             if (foe is not null && StructureScreens(c.Nation, c.Position, foe.Position))
                 foe = null;
             var structure = focused ? marked : foe is null && !escorting && c.Stance != SoldierStance.Passive
@@ -343,6 +345,7 @@ public sealed partial class Simulation
                         (0.92f + Morale(c) * 0.0012f) * (1 + (StandardNear(c)?.StandardDamage ?? 0));
                     if (foe is not null)
                     {
+                        if (foe.Unit is null && HasLocalInventories && SeizeRations(c, foe)) continue;
                         foe.Health -= damage;
                         if (foe.Health <= 0) foe.DeathCause = "Combat";
                     }

@@ -1,0 +1,77 @@
+namespace Sovereign.Core;
+
+public sealed partial class Simulation
+{
+    private static bool CarriesConvoyFood(Citizen worker) =>
+        worker is { Health: > 0, Unit: null, Embarked: 0, CargoKind: Resource.Food, Cargo: > 0, CargoAlreadyCounted: true } &&
+        (worker.Resupply is not null || worker.Freight is { Loaded: true, Material: Resource.Food });
+
+    // Inspect visible threats along the first stretch and near the receiving
+    // party. A distant sighting alone cannot detach a guard from another army.
+    private void RequestConvoyGuard(Citizen worker, Point destination)
+    {
+        var country = State.Nations[worker.Nation];
+        if (!country.Computer || !CarriesConvoyFood(worker) || country.Administration.Paused ||
+            FindEnemy(worker.Nation, worker.Position, 22, true) is null &&
+            FindEnemy(worker.Nation, Point.Lerp(worker.Position, destination, .5f), 14, true) is null &&
+            FindEnemy(worker.Nation, destination, 14, true) is null) return;
+        var nearby = _people.Around(worker.Position, 22);
+        if (nearby.Any(p => p.Health > 0 && p.Nation == worker.Nation &&
+            p.Order == Order.Escort && p.Objective?.Id == worker.Id)) return;
+        var available = nearby.Where(p => p.Nation == worker.Nation && p.Unit is UnitKind.Infantry or UnitKind.Scout &&
+                p.Activity == Activity.Guarding && p.Order == Order.Hold && !p.Moving && p.Health > 45 &&
+                p.Embarked == 0 && !p.Reserved && p.Stance != SoldierStance.Passive && !p.ReturningToSafety &&
+                p.Company == 0 && p.JoiningCompany == 0 && p.DeploymentRally is null && p.Orders.Count == 0 &&
+                !p.ManualMilitaryOrder && p.RamBlows == 0 && p.Position.DistanceTo(worker.Position) <= 22 &&
+                country.Operation?.Participants?.Contains(p.Id) != true && FieldDays(p) >= 2)
+            .OrderBy(p => p.Position.DistanceTo(worker.Position)).ThenBy(p => p.Id).Take(3);
+        foreach (var guard in available)
+        {
+            var target = new FieldTarget(worker.Id, worker.Nation) { UntilDelivery = true };
+            if (Command(worker.Nation, [guard.Id], Order.Escort, worker.Position, Formation.Column, objective: target) == 0)
+                continue;
+            Record(HistoricalEventKind.MilitaryService, worker.Nation, guard.Id, guard.PersonalName, worker.Position,
+                $"Escorting {worker.PersonalName} on a food delivery", worker.Id);
+            break;
+        }
+    }
+
+    private Citizen? ConvoyScreen(Citizen attacker, Citizen carrier)
+    {
+        // Even focused attacks must get past a close, visible escort. No
+        // protection through a wall, from a passive unit or from across a river.
+        return _people.Around(carrier.Position, 4)
+            .Where(g => g.Nation == carrier.Nation && g.Health > 0 && g.Embarked == 0 &&
+                g.Unit is not (null or UnitKind.FlagBearer) && g.Stance != SoldierStance.Passive &&
+                g.Order == Order.Escort && g.Objective?.Id == carrier.Id &&
+                g.Position.DistanceTo(carrier.Position) <= 4 && CanSeeCitizen(attacker.Nation, g) &&
+                Navigation.Clear(g.Position, carrier.Position, TravelBarrier(g.Nation)) &&
+                !StructureScreens(attacker.Nation, attacker.Position, g.Position))
+            .MinBy(g => g.Position.DistanceTo(attacker.Position));
+    }
+
+    private bool SeizeRations(Citizen attacker, Citizen carrier)
+    {
+        // Called only on an actual legal melee strike. Cargo left the store
+        // at pickup, so there is no additional depot debit or treaty payment.
+        if (attacker.Unit is not (UnitKind.Scout or UnitKind.Infantry) || !UsesFieldRations(attacker) ||
+            !CarriesConvoyFood(carrier) || !Navigation.Clear(attacker.Position, carrier.Position, TravelBarrier(attacker.Nation)))
+            return false;
+        float taken = Math.Min(carrier.Cargo, RationCapacity - attacker.Rations);
+        if (taken < .001f) return false;
+        attacker.Rations += taken;
+        carrier.Cargo -= taken;
+        carrier.CargoAlreadyCounted = carrier.Cargo > 0;
+        string reason = $"Food convoy intercepted by {State.Nations[attacker.Nation].Name}. Lost {taken:0.##} food";
+        Record(HistoricalEventKind.Raid, attacker.Nation, attacker.Id, attacker.PersonalName, carrier.Position,
+            $"Seized {taken:0.##} food from {carrier.PersonalName}", carrier.Id, taken, [attacker.Nation, carrier.Nation]);
+        Tell(attacker.Nation, $"{attacker.PersonalName} seized {taken:0.##} food from a convoy.");
+        if (carrier.Resupply is { } task && State.Companies.TryGetValue(task.Company, out var company))
+        {
+            company.FoodSeized += taken;
+            ReportFailedDelivery(carrier, company, reason);
+        }
+        else UnassignFreight(carrier, reason);
+        return true;
+    }
+}
