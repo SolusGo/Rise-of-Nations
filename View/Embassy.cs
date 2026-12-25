@@ -83,6 +83,15 @@ public sealed partial class Game
             Ui.Text(line, $"{title} · Until {new CampaignDate(agreement.Expires)}{payment}", 14)
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             MenuButton(line, "Revoke", () => ShowEmbassy(nation, Sim.RevokeTreaty(0, agreement.Id) ? "Agreement revoked." : "Agreement unavailable."));
+            if (Sim.HasLocalInventories && agreement.Kind is TreatyKind.GrainSupply or TreatyKind.IronSupply)
+            {
+                var transport = Ui.Row(records, 8);
+                MenuButton(transport, agreement.PreferSea ? "Prefer sea · On" : "Prefer sea · Off", () =>
+                    ShowEmbassy(nation, Sim.SetSeaPreference(0, agreement.Id, !agreement.PreferSea)
+                        ? agreement.PreferSea ? "Ready ships get priority. Other routes remain available." : "Normal dispatch restored."
+                        : "Agreement unavailable."));
+                Ui.Text(transport, $"Deliveries by sea · {agreement.SeaDeliveries}", 14, Ui.Muted);
+            }
             if (agreement.SettlementTerms is SettlementPeaceTerms terms)
                 NationText.Paragraph(records, DescribeSettlementTerms(terms), 13);
         }

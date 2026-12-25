@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Prefer sea** — In Nations, open a trading partner’s Embassy and select **Prefer sea** under a grain or iron supply agreement. Both countries need local inventories, freight passage and reachable harbours. The seller needs a crewed cargo ship with stock at its home port. Computer sellers can fund a ship for a long contract. A player seller controls their own shipbuilding and dock deliveries. The count advances on unloading. The agreement can still use trains and land carriers.
+
 **Feeding new recruits** — In local inventory games the Administration supply switch lets unassigned recruits walk to a depot and wait there for orders. Give a direct order, set a barracks rally before training or enrol the recruit in a company to take control of deployment. Enable that company's automatic supply for campaigns away from home.
 
 In local inventory games a blocked automatic worker may go around a queue. Households check routes between buildings before giving up on nearby stores. A factory can wait up to a day for a loaded train at its local platform. Keep station staff on duty to avoid delays.

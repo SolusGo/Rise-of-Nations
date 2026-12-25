@@ -11,6 +11,7 @@ public sealed class FreightOrder
     public float Target { get; set; }
     public bool Loaded { get; set; }
     public float Delivered { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExportContract { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IslandSupply { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TreatyId { get; set; }
 }
@@ -43,6 +44,18 @@ public sealed partial class Simulation
 
     private void CarryFreight(Citizen worker, FreightOrder order)
     {
+        // Once collected, deliver to the domestic port even if the contract
+        // expires. Never strand the physical cargo or reserve a worker forever.
+        if (order.ExportContract != 0 && !order.Loaded &&
+            (order.Delivered > 0 || !State.Treaties.TryGetValue(order.ExportContract, out var contract) ||
+             !contract.PreferSea || contract.Receiver != worker.Nation || contract.Ended != null || Day >= contract.Expires ||
+             !CommercialPassage(worker.Nation, contract.Proposer) || EmbargoApplies(contract) ||
+             !CommercialSurplus(worker.Nation, SupplyCargo(contract).Material, SupplyCargo(contract).Quantity)))
+        {
+            Release(worker);
+            worker.WorkOrder = WorkerOrder.Automatic;
+            return;
+        }
         if (order.IslandSupply && !order.Loaded && State.Nations[worker.Nation].Expedition is null)
         {
             Release(worker);
@@ -91,6 +104,12 @@ public sealed partial class Simulation
         float shipment = Math.Min(10 + ShippingBonus(worker.Nation), Math.Min(available, missing));
         if (shipment <= .05f)
         {
+            if (order.ExportContract != 0)
+            {
+                Release(worker);
+                worker.WorkOrder = WorkerOrder.Automatic;
+                return;
+            }
             worker.Activity = Activity.Idle;
             worker.NextAction = Time + 2;
             return;

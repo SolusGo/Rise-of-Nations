@@ -16,8 +16,9 @@ public sealed partial class Simulation
             !CommercialSurplus(seller, material, quantity) || State.Citizens.Values.Any(person =>
                 person.Health > 0 && person.Freight?.TreatyId == treaty.Id) ||
             State.Vessels.Values.Any(vessel => vessel.Health > 0 && vessel.Commerce?.TreatyId == treaty.Id) ||
-            State.Trains.Values.Any(train => train.TreatyId == treaty.Id) ||
-            DispatchTreatyTrain(treaty, material, quantity)) return;
+            State.Trains.Values.Any(train => train.TreatyId == treaty.Id)) return;
+        if (treaty.PreferSea && DispatchCommercialVoyage(treaty, material, quantity, existingOnly: true)) return;
+        if (DispatchTreatyTrain(treaty, material, quantity)) return;
 
         var capital = State.Nations[seller].Capital;
         var source = State.Buildings.Values.Where(site => site.Nation == seller && DepotCapacity(site, material) > 0 &&

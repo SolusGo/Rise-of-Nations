@@ -454,6 +454,9 @@ internal static class LivingWorldChecks
         float buyerGold = BuyerBalances(game);
         int dayTicks = (int)(rules.TickRate * rules.SecondsPerDay);
         CheckArmedConvoy(Simulation.Load(rules, game.Save()));
+        Check(!agreement.PreferSea && !game.SetSeaPreference(2, agreement.Id, true) &&
+            !game.SetSeaPreference(0, permission.Id, true) && game.SetSeaPreference(1, agreement.Id, true),
+            "Only the parties to a local supply agreement can prioritise a ship");
 
         void CheckArmedConvoy(Simulation run)
         {
@@ -571,6 +574,11 @@ internal static class LivingWorldChecks
         Simulation.VerifyBoarding(rules, transit, cargo.Id, source.Id, agreement.Id);
         var restored = Simulation.Load(rules, transit);
         var revoked = Simulation.Load(rules, transit);
+        var automatic = Simulation.Load(rules, transit);
+        Check(automatic.SetSeaPreference(0, agreement.Id, false) &&
+            automatic.State.Vessels[cargo.Id].Commerce is { Returning: false } &&
+            automatic.State.Vessels[cargo.Id].Hold[(int)Resource.Iron] == 3,
+            "Changing a routing preference must not cancel or duplicate a loaded voyage");
         Check(revoked.RevokeTreaty(1, permission.Id), "The buyer can revoke maritime freight access");
         float treasuryBeforeArrival = 0, sellerBeforeArrival = 0;
         for (int i = 0; i < dayTicks * 10 && agreement.IronDelivered == 0; i++)
@@ -581,7 +589,8 @@ internal static class LivingWorldChecks
             restored.Advance();
         }
         bool equivalent = game.Save() == restored.Save();
-        Check(equivalent && agreement.IronDelivered == 3 && ship.Hold[(int)Resource.Iron] == 0 &&
+        Check(equivalent && agreement.PreferSea && agreement.SeaDeliveries == 1 &&
+            agreement.IronDelivered == 3 && ship.Hold[(int)Resource.Iron] == 0 &&
             game.LocalStock(game.State.Buildings[target.Id], Resource.Iron) == 3 &&
             Math.Abs(game.State.Nations[1].Amount(Resource.Gold) - (treasuryBeforeArrival - 4)) < .001f &&
             Math.Abs(game.State.Nations[0].Amount(Resource.Gold) - (sellerBeforeArrival + 4)) < .001f,

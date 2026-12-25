@@ -259,6 +259,18 @@ public sealed partial class Simulation
         }
     }
 
+    private Citizen? PortCarrier(Nation country, Citizen[] people, Building source, Building port)
+    {
+        var carrier = IndustrialHauler(country, people, source, port) ?? people.Where(p =>
+                CanOrder(p, country.Id) && p.WorkOrder == WorkerOrder.Automatic &&
+                p.Cargo == 0 && p.Migration is null && p.Id != country.Leader?.Citizen && p.PendingTasks is not { Count: > 0 } &&
+                State.Buildings.TryGetValue(p.Workplace, out var work) && work.Complete && !FoodWork(work) &&
+                Workers(work.Id) > Math.Max(work.MinimumWorkers, 1))
+            .OrderBy(p => p.Position.DistanceTo(source.Position)).ThenBy(p => p.Id).FirstOrDefault();
+        return carrier is not null && TravelRoute(carrier.Position, Entrance(source, carrier.Id), country.Id).Count > 0
+            ? carrier : null;
+    }
+
     private bool PrepareEmbarkation(Nation country, Building port, Building[] sites,
         Citizen[] people, Dictionary<Resource, float> supplies)
     {
@@ -275,13 +287,8 @@ public sealed partial class Simulation
                 .OrderBy(b => b.Position.DistanceTo(port.Position)).ThenBy(b => b.Id)
                 .FirstOrDefault(b => TravelRoute(BuildingEntrance(b), BuildingEntrance(port), country.Id).Count > 0);
             if (source is null) continue;
-            var carrier = IndustrialHauler(country, people, source, port) ?? people.Where(p =>
-                    CanOrder(p, country.Id) && p.WorkOrder == WorkerOrder.Automatic &&
-                    p.Cargo == 0 && p.Migration is null && p.Id != country.Leader?.Citizen && p.PendingTasks is not { Count: > 0 } &&
-                    State.Buildings.TryGetValue(p.Workplace, out var work) && work.Complete && !FoodWork(work) &&
-                    Workers(work.Id) > Math.Max(work.MinimumWorkers, 1))
-                .OrderBy(p => p.Position.DistanceTo(source.Position)).ThenBy(p => p.Id).FirstOrDefault();
-            if (carrier is null || TravelRoute(carrier.Position, Entrance(source, carrier.Id), country.Id).Count == 0) continue;
+            var carrier = PortCarrier(country, people, source, port);
+            if (carrier is null) continue;
             if (AssignFreight(country.Id, [carrier.Id], source.Id, port.Id, material,
                 material == Resource.Food ? 18 : 3, amount + 3) == 1)
                 carrier.Freight!.IslandSupply = true;

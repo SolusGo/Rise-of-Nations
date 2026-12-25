@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.91 · Choosing sea freight
+
+- Either trading partner can now select **Prefer sea** for an active grain or iron agreement in the Embassy when local stores are enabled. The Embassy counts sea deliveries and records the first arrival.
+- AI exporters can send a worker to stock a port and build a merchant ship for a sufficiently long, funded contract. A voyage needs an available crew, physical goods and an open route. Rail and walking remain available when a ship cannot sail.
+- Changing the preference leaves loaded shipments intact. Supply and payment still change hands at delivery.
+
 ## 0.11.90 · Meals before a recruit’s first order
 
 - With local stores and automatic supply enabled, new unassigned recruits can walk to safe, stocked depots before their first deployment. Explicit orders, barracks rallies and companies take priority.

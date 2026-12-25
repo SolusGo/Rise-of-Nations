@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+A supply treaty can store optional `PreferSea` and `SeaDeliveries` fields. A ready vessel gets first refusal after treaty, embargo, surplus, payment and pending shipment checks. A computer seller can fund a vessel for at least 18 remaining days with 24 residents, eight food days, double the hull materials and a price covering the gold cost in four shipments. A domestic freight job marked `ExportContract` stages a single load, honours reservations and returns its worker after delivery. An uncollected order stops after revocation. The normal commercial voyage handles payment, cancellation and escort. A new shared port carrier selector preserves the expedition workforce rules.
+
 A recruit trained in a human nation with local stores and no rally or company enters `AwaitingDeployment`. This optional field defaults to false for old saves. The independent ration routine uses the same threat checks, stock reservations, doorway checks and travel as an AI guard. Pausing or disabling supply stops the walk and restores the stance. Personal orders, company membership and demobilisation clear eligibility.
 
 Local purchases outside the 37-unit travel budget get a bounded visibility search using up to 48 corners from the nearest twelve structures. It uses the current road speed and real collisions, without changing movement paths. After 32 blocked ticks automated local workers stagger a private 96-expansion detour around the queue. No temporary obstacles enter shared route caches. Factory dispatch checks domestic trains travelling toward a nearer platform or awaiting a crew there for less than a day. Existing orders finish normally. No new save fields.

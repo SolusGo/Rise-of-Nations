@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.91 · Choosing sea freight
+
+M7 and Living World E. A human Commonwealth on Archipelago seed 42 started receiving grain from Verdant League on day 59 by land. The computer seller stocked a port and delivered its first sea shipment on day 72. By expiry it had shipped 78 grain including 10 loads by sea. Mid-voyage preference change, non-party refusal, payment once, revoked access, all Release suites, opening and Frontier replays, both soaks, daily comparisons and exported Windows Embassy rendering passed. The full player order replay and atlas changes follow separately.
+
 ## 0.11.90 · Meals before a recruit’s first order
 
 Q3. In a five-citizen player campaign on seed 42, seven of eight unassigned recruits deserted while awaiting orders before this fix. All eight were available on the corrected run. Coverage includes a held post, manual interruption, rally, administration pause, disabled supply, stance, inventory conservation and mid-route reload. Default and specialised Release suites, both soaks, short daily comparisons, Debug, exported smoke and rendered supply controls passed. The end-to-end player campaign is still in development.

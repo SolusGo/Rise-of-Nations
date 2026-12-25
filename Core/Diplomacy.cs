@@ -48,6 +48,8 @@ public sealed class Treaty
     public int ReceiverYes { get; set; }
     public int ReceiverNo { get; set; }
     public float ResearchShared { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PreferSea { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SeaDeliveries { get; set; }
     public int LastDeliveryDay { get; set; }
     public float IronDelivered { get; set; }
     public float GrainDelivered { get; set; }
