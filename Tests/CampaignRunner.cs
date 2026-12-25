@@ -14,7 +14,7 @@ internal static class CampaignRunner
         {
             string key = args[i].TrimStart('-');
             if (key is "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
-                or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated" or "route-cache")
+                or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated" or "route-cache" or "no-corridors")
                 options.Add(key, "true");
             else if (parameters.Contains(key) && i + 1 < args.Length) options.Add(key, args[++i]);
             else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
@@ -59,6 +59,7 @@ internal static class CampaignRunner
         }
 
         int warmup = Number("warmup-days", 0);
+        game.Navigation.ShareCorridors = !options.ContainsKey("no-corridors");
         if (warmup < 0) throw new ArgumentException("Warm-up days cannot be negative.");
         int firstMeasuredDay = game.Day + warmup;
         while (game.Day < firstMeasuredDay) game.Advance();
@@ -67,6 +68,7 @@ internal static class CampaignRunner
 
         Console.WriteLine($"Campaign seed {game.State.Seed}, {game.State.World.Size}, {game.State.Nations.Count} nations, {days} measured days.");
         int startDay = game.Day;
+        long priorCorridors = game.Navigation.CorridorHits;
         long startTick = game.Tick;
         int startPopulation = game.State.Citizens.Count;
         var results = new List<object>();
@@ -186,6 +188,7 @@ internal static class CampaignRunner
                 allocatedBytes = GC.GetTotalAllocatedBytes() - allocated, peakManagedBytes = peakMemory,
                 collections = collections.Select((count, generation) => GC.CollectionCount(generation) - count).ToArray(),
                 workingSetBytes = Environment.WorkingSet, maxReplans, oldestReplanTicks, pendingReplansAtEnd = game.PendingReplans, game.FailedRoutes, saveBytes, saveMs,
+                corridorHits = game.Navigation.CorridorHits - priorCorridors,
                 routeRequests = game.ProfileTicks?.RouteRequests, routeFailures = game.ProfileTicks?.RouteFailures, routeHits = game.ProfileTicks?.RouteHits,
                 stageTiming = game.ProfileTicks?.Timing(), routeSources = game.ProfileTicks?.RouteSources },
             events = history.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => g.Count()),

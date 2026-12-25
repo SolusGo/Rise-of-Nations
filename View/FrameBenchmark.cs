@@ -81,6 +81,7 @@ public sealed partial class Game
             if (clash && mode != "render-only") SetSpeed(speed);
             _view.Phases.Clear();
             long start = Stopwatch.GetTimestamp(), last = start, ticks = Sim.Tick;
+            long priorCorridors = Sim.Navigation.CorridorHits;
             int first = Sim.State.Citizens.Count, min = first, max = first;
             var samples = new SampleWindow();
             var poses = new SampleWindow();
@@ -192,6 +193,7 @@ public sealed partial class Game
                 collections = collections.Select((count, index) => GC.CollectionCount(index) - count).ToArray(),
                 workingSetBytes = System.Environment.WorkingSet, gpuTiming = "Unmeasured",
                 routeRequests = Sim.ProfileTicks.RouteRequests, routeFailures = Sim.ProfileTicks.RouteFailures,
+                corridorHits = Sim.Navigation.CorridorHits - priorCorridors,
                 stageTiming = Sim.ProfileTicks.Timing(), routeSources = Sim.ProfileTicks.RouteSources
             };
             string output = OS.GetCmdlineUserArgs().FirstOrDefault(argument => argument.StartsWith("--output=", StringComparison.Ordinal))?[9..]

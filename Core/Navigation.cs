@@ -3,6 +3,7 @@ namespace Sovereign.Core;
 public readonly record struct RouteObstacles(Func<Point, bool> Blocks, Func<Point, Point, bool> CrossesBuilding, bool HasRamparts)
 {
     internal int? StaticRevision { get; init; }
+    internal int Nation { get; init; }
 }
 
 public sealed partial class Navigation
@@ -19,6 +20,9 @@ public sealed partial class Navigation
     private uint _search;
     private readonly byte[] _edges;
     private int? _edgeRevision;
+    private readonly Dictionary<(int Nation, int From, int To), Point[]> _corridors = [];
+    internal bool ShareCorridors { get; set; } = true;
+    public long CorridorHits { get; private set; }
     private static readonly (int X, int Y)[] Offsets =
         [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)];
 
@@ -52,6 +56,19 @@ public sealed partial class Navigation
         int start = Anchor(from, blocked), end = Anchor(target, blocked);
         if (start < 0 || end < 0)
             return [];
+        // The grid search depends on the two anchors. Preserve each agent's
+        // exact endpoints, smoothing, road alternatives and collision checks.
+        bool reusable = ShareCorridors && blocked is { StaticRevision: not null, HasRamparts: false };
+        var key = (blocked.GetValueOrDefault().Nation, start, end);
+        if (reusable && _edgeRevision == blocked.GetValueOrDefault().StaticRevision &&
+            _corridors.TryGetValue(key, out var corridor))
+        {
+            CorridorHits++;
+            var points = new List<Point>(corridor.Length + 1);
+            points.AddRange(corridor);
+            points.Add(target);
+            return Smooth(from, points, blocked);
+        }
         // Searches run in series on the simulation thread. A generation marks the cells used by each search.
         if (++_search == 0)
         {
@@ -75,6 +92,11 @@ public sealed partial class Navigation
                 for (int at = end; at >= 0; at = _previous[at])
                     route.Add(Position(at));
                 route.Reverse();
+                if (reusable && route.Count is >= 4 and <= 129 && _edgeRevision == blocked.GetValueOrDefault().StaticRevision)
+                {
+                    if (_corridors.Count >= 512) _corridors.Clear();
+                    _corridors[key] = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(route)[..^1].ToArray();
+                }
                 return Smooth(from, route, blocked);
             }
             int x = cell % Size, y = cell / Size;
@@ -97,6 +119,32 @@ public sealed partial class Navigation
         return [];
     }
 
+    internal void RefreshStaticEdges(int previous, int revision, HashSet<Footprint> before, HashSet<Footprint> after)
+    {
+        if (_edgeRevision != previous) return; // The next grid search will perform a full invalidation.
+        _edgeRevision = revision;
+        if (before.SetEquals(after)) return;
+        // Removing a building can introduce a shorter path far outside the
+        // previous corridor. Only single directed edges have a local dependency.
+        _corridors.Clear();
+        foreach (var area in before)
+            if (!after.Contains(area)) Invalidate(area);
+        foreach (var area in after)
+            if (!before.Contains(area)) Invalidate(area);
+
+        void Invalidate(Footprint area)
+        {
+            int Low(float x) => Math.Max(0, (int)MathF.Floor((x + _terrain.Half) / Spacing) - 1);
+            int High(float x) => Math.Min(Size - 1, (int)MathF.Ceiling((x + _terrain.Half) / Spacing) + 1);
+            var min = area.Center - area.HalfExtents;
+            var max = area.Center + area.HalfExtents;
+            int left = Low(min.X), width = High(max.X) - left + 1;
+            if (width <= 0) return;
+            for (int row = Low(min.Y); row <= High(max.Y); row++)
+                Array.Clear(_edges, (row * Size + left) * Offsets.Length, width * Offsets.Length);
+        }
+    }
+
     // Direction matters when escaping a footprint. Never share permission-sensitive edges.
     private bool GridEdge(int cell, int direction, int next, RouteObstacles? blocked)
     {
@@ -105,6 +153,7 @@ public sealed partial class Navigation
         if (_edgeRevision != revision)
         {
             Array.Clear(_edges);
+            _corridors.Clear();
             _edgeRevision = revision;
         }
         ref byte edge = ref _edges[cell * Offsets.Length + direction];

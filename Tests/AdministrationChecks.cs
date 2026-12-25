@@ -284,7 +284,8 @@ internal static class AdministrationChecks
             Check(sim.Place(0, BuildingKind.TownHall, point, out var reason), reason);
             var remote = sim.State.Buildings.Values.Last();
             remote.Progress = 1;
-            remote.HousingCapacity = 8;
+            // Fill all four beds so the capital's hauler cannot move here during setup.
+            remote.HousingCapacity = 4;
             remote.Settlement = borderTown = sim.State.NextSettlementId++;
             sim.State.Settlements.Add(borderTown, new Settlement { Id = borderTown, Nation = 0,
                 Name = "East bank", Center = point, AnchorBuilding = remote.Id, Residents = 4 });
@@ -325,10 +326,19 @@ internal static class AdministrationChecks
             {
                 if (transfer && day == 3)
                 {
+                    var hauler = world.State.Citizens[people[12].Id];
+                    var route = hauler.Freight;
+                    float cargo = hauler.Cargo;
+                    var unaffected = world.State.Citizens.Values.Where(c => c.Resupply?.Company == company.Id &&
+                        c.Resupply.Depot == hall.Id).Select(c => (Worker: c, Order: c.Resupply, Cargo: c.Cargo)).ToArray();
                     var terms = new SettlementPeaceTerms(borderTown, false, true, 0);
                     var treaty = world.ProposeTreaty(0, 1, TreatyKind.WhitePeace, settlementTerms: terms);
                     Check(treaty.Offer is not null && world.AnswerTreaty(1, treaty.Offer.Id, true) is null &&
                         world.State.Settlements[borderTown].Nation == 1, "Transfer the occupied town during freight and resupply");
+                    Check(route is not null && hauler.Freight == route && hauler.Cargo == cargo &&
+                        unaffected.All(x => x.Worker.Cargo == x.Cargo && (x.Worker.Nation == 0
+                            ? x.Worker.Resupply == x.Order : x.Worker.Resupply is null)),
+                        "Preserve local orders and loads, releasing carriers who change allegiance");
                 }
                 Check(world.Command(0, army, Order.Move, destination, Formation.Column) > 0, "Issue formation move");
             }

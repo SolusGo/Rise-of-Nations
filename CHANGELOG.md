@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.16 · Shared routes and treaty transfers
+
+- Travellers can reuse the same clear stretch of ground while keeping their own destinations, road choices and collision checks. Construction refreshes nearby grid edges.
+- A distant town changing hands no longer cancels unrelated freight, construction deliveries, military supply or moving households. Transferred recruits stop reporting to companies across the new border.
+- Added route comparisons, a transfer regression and population tests up to 50,000 in PERFORMANCE.md.
+
 ## 0.11.15 · Large settlements and fairer travel
 
 - The minimap draws building and unit contacts as one reusable layer. The overview shows 24 reports at a time. Long company names wrap, including at 110% HUD scale.

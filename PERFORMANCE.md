@@ -58,6 +58,31 @@ Synthetic opening runs used two warm-up days followed by 1,120 measured ticks. S
 
 Two 20-nation, 1,344-tick soaks each ended at 515 citizens with two completed player houses. The normal case carried 134.3 freight, observed 44 ration delivery ticks, 261 peak replans, oldest 23 ticks, 23 peak vacancies and 153 MiB peak daily managed sample. The treaty transfer case carried 40 freight with 38 delivery ticks, 278 peak replans, oldest 23 ticks, 25 peak vacancies and 187 MiB. Both verified daily continuation across rotating slots.
 
+### Population scaling and separate workloads
+
+Single Windows Release samples from `765096e`, requested 1920 × 1080 and measured 1920 × 1061. Each synthetic opening has a stationary camera at the first capital, twenty AI nations and three seconds of warm-up followed by ten measured seconds. This is a short throughput check. The populations start concentrated near their town halls. Use `--frame-benchmark --citizens=10000 --benchmark-preset=2 --speed=2 --seconds=10 --benchmark-input` with the values below. Preset 2 is High and 4 is Strategic spectator. MiB is process working set at the end.
+
+| Start | Preset | Simulated range | Peak visible | FPS | p95 ms | Speed requested → achieved | MiB |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 500 | High | 504–586 | 34 | 128.68 | 9.73 | 10 → 9.99 | 403 |
+| 1,000 | High | 1,004–1,086 | 61 | 118.53 | 10.38 | 10 → 9.99 | 404 |
+| 5,000 | High | 5,000–5,022 | 292 | 86.13 | 16.96 | 4 → 4.00 | 378 |
+| 10,000 | High | 10,000 | 573 | 65.10 | 30.27 | 2 → 2.00 | 382 |
+| 25,000 | High | 25,000 | 1,479 | 32.11 | 73.44 | 1 → 0.99 | 394 |
+| 50,000 | Strategic | 50,000 | 2,970 | 6.74 | 252.15 | 1 → 0.88 | 410 |
+| 500 | Strategic | 525–635 | 44 | 159.39 | 9.67 | 20 → 19.97 | 469 |
+| 500 | Strategic | 528–635 | 47 | 46.57 | 43.63 | 50 → 39.40 | 466 |
+
+The largest sample measured 8.30 seconds of movement over 71 ticks, a median tick of 118 ms and a 249.86 ms p99. Sustained 50,000-citizen play at 1× and 50× spectator speed remain unverified. The external test script would stop before the next size if any run exceeded 3,200 MiB working set, a 150 ms median tick or a four-second worst frame.
+
+At 1280 × 720 with the mature checkpoint, Ultra, stationary camera, 4× request, `--seconds=10 --benchmark-input` and no scripted camera path, `--benchmark-mode=render-only` reported 104.4 FPS at pause. Simulation-only recorded 3.99× with an 11.70 ms p95 tick and no world presentation. Combined reached 69.9 FPS at 4.00× with 21.58 ms p95 frames. The final synthetic battle rerun reached 53.0 FPS, 0.96× and 18.91 ms p95 callback-to-update with the same 480 strikes. None of these single trials is a matched speedup estimate.
+
+### Navigation comparison
+
+Run the Release checks with `--route-study`. For 240 arrivals around a town hall, the median grid run took 53.90 ms, the shared anchor search 53.14 ms, the sector prototype 13.71 ms and the flow prototype 29.93 ms. Flow changed 236 paths. The other three agreed on this fixture. Sector routing restricts the search region, which could exclude cheaper approaches on other maps. Only the exact anchor reuse ships. Edited footprints also passed comparison with a cold search after construction and removal.
+
+The five checkpoint replays before and after enabling corridor reuse produced identical final saves. The mature replay reused 2,978 of 10,992 requests. Synthetic populations of 150, 500, 1,000 and 5,000 reused 195, 1,445, 1,168 and 673 corridors respectively. The 560 measured ticks of the mature replay took 4.51 seconds end to end with a 5.74 ms median and 10.46 ms p95. This measures cache use and correctness. The timings alone cannot isolate a speedup from the cache.
+
 ### Isolated simulation experiment
 
 `dotnet $dll --isolation-check $inputSave` runs a serial simulation and a separate experimental simulation after two warm-up days. It checks two timestamped tax commands, 224 frames of immutable citizen data and the final saved state. The experiment uses at most two queued frames and a two-worker read-only count merged in a fixed order. Three runs matched exactly. Serial times were 1,788, 1,834 and 1,815 ms. Isolated times were 1,778, 1,764 and 1,742 ms. A 2.8% median difference in this small presentation workload does not demonstrate lower input latency in Godot. The live game retains a single simulation owner. Only detached autosave data crosses to the writer.

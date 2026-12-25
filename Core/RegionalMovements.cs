@@ -182,18 +182,35 @@ public sealed partial class Simulation
             site.Rally = null;
         }
         foreach (var ship in vessels) ship.Nation = successor;
+        // Resolve allegiance first so a carrier's destination can be checked
+        // independently of the home or workplace of its individual soldiers.
+        foreach (var company in State.Companies.Values.Where(company => company.Nation == nation))
+        {
+            int[] transferred = company.Members.Where(people.Contains).ToArray();
+            if (entireNation || transferred.Length > 0 && transferred.Length == company.Members.Length) company.Nation = successor;
+            else if (transferred.Length > 0)
+            {
+                company.Members = company.Members.Where(id => !people.Contains(id)).ToArray();
+                foreach (int id in transferred) State.Citizens[id].Company = 0;
+            }
+        }
         foreach (var person in parentCitizens)
         {
             bool crosses = people.Contains(person.Id);
             if (crosses) person.Nation = successor;
             if (person.Home != 0 && State.Buildings.TryGetValue(person.Home, out var home) && home.Nation != person.Nation)
                 person.Home = 0;
+            if (person.JoiningCompany != 0 && ActiveCompany(person.Nation, person.JoiningCompany) is null)
+                person.JoiningCompany = 0;
             if (crosses || person.Workplace != 0 && State.Buildings.TryGetValue(person.Workplace, out var job) && job.Nation != person.Nation ||
-                person.Freight is not null || person.Supply is not null || person.Resupply is not null ||
-                person.Migration is not null)
+                person.Freight is { } freight && (local.Contains(freight.Origin) || local.Contains(freight.Destination)) ||
+                person.Supply is { } supply && (local.Contains(supply.Site) || !supply.Collected && local.Contains(supply.Source)) ||
+                person.Resupply is { } run && (local.Contains(run.Depot) || ActiveCompany(person.Nation, run.Company) is null) ||
+                person.Migration is { } move && local.Contains(move.Destination))
             {
                 var relocation = person.Migration;
                 Release(person);
+                if (crosses) person.PendingTasks = null;
                 person.Order = Order.Hold;
                 person.WorkOrder = WorkerOrder.Automatic;
                 person.Orders.Clear();
@@ -217,6 +234,8 @@ public sealed partial class Simulation
         }
         foreach (var site in State.Buildings.Values.Where(site => site.Nation == nation || site.Nation == successor))
         {
+            foreach (var trainee in site.Queue)
+                if (trainee.Company != 0 && ActiveCompany(site.Nation, trainee.Company) is null) trainee.Company = 0;
             foreach (var recruit in site.Queue.Where(recruit => State.Citizens.TryGetValue(recruit.Citizen, out var person) &&
                          person.Nation != site.Nation).ToArray())
             {
@@ -228,16 +247,6 @@ public sealed partial class Simulation
                 foreach (int id in hull.Crew)
                     if (State.Citizens.TryGetValue(id, out var crew)) crew.Reserved = false;
                 site.VesselWork = null;
-            }
-        }
-        foreach (var company in State.Companies.Values.Where(company => company.Nation == nation))
-        {
-            int[] transferred = company.Members.Where(people.Contains).ToArray();
-            if (entireNation || transferred.Length > 0 && transferred.Length == company.Members.Length) company.Nation = successor;
-            else if (transferred.Length > 0)
-            {
-                company.Members = company.Members.Where(id => !people.Contains(id)).ToArray();
-                foreach (int id in transferred) State.Citizens[id].Company = 0;
             }
         }
         foreach (var line in State.Railways.Values.Where(line => line.Nation == nation &&

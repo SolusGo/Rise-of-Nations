@@ -27,6 +27,7 @@ public readonly record struct Footprint(Point Center, Point HalfExtents)
 public sealed partial class Simulation
 {
     private readonly SpatialIndex<Footprint> _footprints;
+    private HashSet<Footprint> _currentAreas = [], _nextAreas = [];
     private int _footprintRevision = -1;
     private const float UnitClearance = .22f;
 
@@ -41,11 +42,17 @@ public sealed partial class Simulation
     private void RefreshFootprints()
     {
         if (_footprintRevision == State.RoadRevision) return;
-        _footprintRevision = State.RoadRevision;
+        _nextAreas.Clear();
         _footprints.Clear();
         foreach (var site in State.Buildings.Values)
             if (site.Complete && site.Health > 0 && BuildingFootprint(site.Kind, site.Position) is Footprint area)
+            {
+                _nextAreas.Add(area);
                 _footprints.Cover(area.Center - area.HalfExtents, area.Center + area.HalfExtents, area);
+            }
+        Navigation.RefreshStaticEdges(_footprintRevision, State.RoadRevision, _currentAreas, _nextAreas);
+        _footprintRevision = State.RoadRevision;
+        (_currentAreas, _nextAreas) = (_nextAreas, _currentAreas);
     }
 
     private bool InBuilding(Point p)

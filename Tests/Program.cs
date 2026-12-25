@@ -16,6 +16,14 @@ if (args is ["--compare-checkpoints", string reference, string candidate])
     return;
 }
 
+if (args is ["--route-study"])
+{
+    var routeStudyRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    Simulation.New(routeStudyRules, 42).CompareRoutes();
+    return;
+}
+
 if (args is ["--isolation-check", string checkpoint])
 {
     IsolationCheck.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
