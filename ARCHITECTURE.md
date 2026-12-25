@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Historical population in the unrestricted atlas comes from the selected frame's national statistics. The displayed settlement roll is the sum of residents in the visible settlement records from that frame. Neither uses current-day statistics. Restricted views omit the global count. Older frames without statistics retain the settlement display.
+
 Simulation.LoadCheckpoint shares the plain and gzip stream reader between the runner, library, captures and frame benchmarks. An import deserialises on a worker thread. The UI mounts the new simulation only if its progress panel is still open. Old saves retain their slot identities. AI freight uses the bounded detour search only after loading. The order, inventory transfer, terms and payment still use the ordinary delivery path.
 
 During a local-inventory tick, read pending material requests from a lazy list of citizen references in census order. A new trip invalidates the list. Pickup, cancellation and casualties are evaluated from the live objects. The per-nation storage factor expires on research growth or the end of the tick. The new survey scratch list shares only cell coordinates across observers. Each nation retains separate visibility, detection and exploration. Rebuilding sight from a save never expands the remembered map.

@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+The [1,000-year endurance report](Docs/Endurance/README.md) includes the final historical map, five-year checkpoint data and instructions for repeating the run. On the atlas, an unrestricted spectator sees the recorded world census and the number of residents on settlement rolls. The two totals can differ.
+
 ### Open a checkpoint from a simulation
 
 Choose **Load campaign → Open checkpoint** and select the actual `.json` or `.json.gz` save. In a rotating directory, read the slot number in `latest.json` and open the matching `slot-N.json.gz` or `slot-N.json`. The pointer, reports and audit files only describe the run. Large worlds load in the background. The game pauses the imported world with its own campaign ID and leaves the source file alone. Use **Save as** for a permanent copy. An all-AI world opens in spectator mode. For a desktop shortcut append `-- "--open-checkpoint=C:\Campaigns\slot-1.json.gz"` to the executable path.

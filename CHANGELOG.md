@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.97 · One thousand years on the historical atlas
+
+- The [20-nation campaign](Docs/Endurance/README.md) reached day 24,001 with 6,490 people and all 20 nations sovereign. See the [checkpoint measurements](Docs/Endurance/checkpoints.tsv) and the [final map](Docs/Endurance/atlas.png).
+- Unrestricted observers now see the historical world census and the separate count on settlement rolls. Players and restricted observers still see only the settlements known to them.
+- [Six matched 1080p trials](PERFORMANCE.md) held 3.99× game speed at roughly 89 FPS in both versions. Frame-time spikes remain.
+- Verified six more days against daily reloads on the current simulation and opened the compressed archive in the exported Windows game. Remaining issues include late-game stagnation and growing treasury balances.
+
 ## 0.11.96 · Open a campaign checkpoint
 
 - Choose **Load campaign → Open checkpoint** to explore a plain or compressed checkpoint from the simulation runner. The game opens it paused as a separate campaign. Use **Save as** to keep a copy.

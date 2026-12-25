@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.97 · One thousand years on the historical atlas
+
+M9.3 elapsed-time target complete. [The 20-nation campaign](Docs/Endurance/README.md) reached 1,000 years, day 24,001 and tick 2,688,000. Eighty consecutive five-year audits cover the entire continuation from year 600. The last archive contains 6,490 living people, 97,336 biographies, 787,979 events and 2,401 atlas frames. All 20 nations were sovereign. The final checkpoint then passed comparisons through day 24,007 on the updated simulation. The Windows export rendered the full archive. Debug and Windows smoke verified the census display in unrestricted and restricted views.
+
+P1–P6. Six native 1080p Windows runs completed on the same day-1,146 input with zero pending ticks. Median trial throughput was 88.76 FPS before and 88.92 after. The p99 frame time increased from 37.93 to 39.35 ms. See [the matched measurements](PERFORMANCE.md). The 0.11.97 Windows export and Debug both passed the new atlas tests.
+
+The endurance run completes the duration check only. This multi-version campaign cannot certify long-term inflation or strategic diversity. Only seven wars occurred and all ended by day 94. Remaining work and exact commands are under **Current scope and next checks**.
+
 ## 0.11.96 · Open a campaign checkpoint
 
 M3, M9. The Windows build and Debug smoke opened a compressed campaign with a new ID and a stopped clock, rechecked the original and rejected damaged data without losing the active campaign. A plain checkpoint rendered successfully. The Release suites passed, including reloading plain and compressed rolling saves. The player replay matched both published logs and all 38 daily comparisons.
@@ -175,22 +183,26 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements. | Unscripted hostile crossings, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart and an integrated player victory. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and the rest of the 1,000-year endurance run. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and a 1,000-year run with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
-### Continue the long campaign
+### Reopen the completed long campaign
 
-Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 22,801 is 950 elapsed years, or 95% of the endurance target.** This fraction measures simulated time only. The run spans releases. At that checkpoint the campaign held 6,447 people, 748,488 events, 92,422 biographies and 2,281 atlas frames. The compressed save took 53,787,763 bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off.
+[Endurance results and the 81 checkpoint rows](Docs/Endurance/README.md) cover the year-600 to year-1,000 continuation. The target is complete. The last day is **24,001** and its tick is **2,688,000**. The final leg ran on 0.11.87. Neither the long test nor its completion percentage measures completion of the remaining gameplay work.
 
-The current continuation is in progress on 0.11.87. Inspect `.tools/years1000/years.log` and the rotating directory's `latest.json` before starting a replacement. The last fully completed leg ended on day 16,801 in `.tools/years700/checks/run-74800ade3bb84752a53ea50b3dc18857`. These files are local and excluded from Git. If the run stops before day 24,001 use the verified directory below as input and a fresh directory for output.
+The verified local run is in `.tools/years1000/checks/run-2ab64b28ba47487f97217fe714d81db5`. Its final file is `slot-3.json.gz`. A separate copy is in `.tools/supply/Year-1000.json.gz`. Use **Load campaign → Open checkpoint** in the exported Windows game. These files stay out of Git. A fresh checkout can use the command in the endurance report.
+
+This command passed with six daily reload comparisons on 0.11.96, reaching day 24,007. It leaves the original archive alone.
 
 ```powershell
-dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/years1000/checks/run-2ab64b28ba47487f97217fe714d81db5 --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/endurance-next.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/years1000/checks/run-2ab64b28ba47487f97217fe714d81db5 --days 6 --compare --output .tools/verify-millennium.json
 ```
 
-1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
-2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/archive/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
-4. Repeat local distribution trials in denser cities and on islands. Continue prisoner exchanges and evacuation by sea. Rerun the player story after any balance or AI changes.
+### Next checks
+
+1. Investigate the long plateau in strategic decisions. Inspect historic diplomacy and known expansion opportunities before changing AI goals. All wars in this seed were over by day 94. Compare several seeds with the same configuration and no imposed war quotas.
+2. For the separate local economy trial use `--campaign --resume .tools/tradecase/checks/run-6b1b494bb8f2436cbc437552d36f20fc --days 24 --compare --checkpoint .tools/dense-followup --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/dense-followup.json`. It starts at day 529 with 4,659 residents. Inspect wood carrier 504 and iron carrier 1606 around (20, 103). Check that any detour respects posts, cargo and player control. Extend price and meal observations beyond the opening decades.
+3. Repeat the large world trial in [PERFORMANCE.md](PERFORMANCE.md). Profile visibility, civilian work and the remaining long day transitions using `--profile --all-ticks`. The latest Windows export is in `.tools/supply` and the Release runner is in `.tools/archive/checked`.
+4. Continue the remaining scope in the table above, especially autonomous hostile landings, long-term integration and recovery. Rerun `--campaign-story .tools/replay-next` after balance or AI changes and refresh the published account if its numbers change.
 
 ## 0.11.61 · Governments in exile
 

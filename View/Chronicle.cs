@@ -191,6 +191,7 @@ public sealed partial class Game
         body.AddChild(strip);
         var legend = Ui.Row(strip, 9);
         var results = Ui.Text(body, "", 14, Ui.Paper);
+        results.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var frames = Sim.State.Atlas;
         int initial = initialDay > 0 && frames.Count > 0
             ? Sim.AtlasIndex(initialDay) : Math.Max(0, frames.Count - 1);
@@ -361,7 +362,12 @@ public sealed partial class Game
                         snapshot.Nations.FirstOrDefault(n => n.Id == host) is { } abroad)
                         Ui.Text(legend, $"In exile · {abroad.Name}", 12, Ui.Gold);
                 }
-                results.Text = $"{settlements.Length} known settlements · {settlements.Sum(t => t.Residents)} recorded residents" +
+                // The settlement rolls and the living census are separate
+                // historical measurements. Never reveal other nations' totals
+                // to a player or a spectator following one nation's view.
+                string census = Spectating && observer < 0 && snapshot.Statistics.Length > 0
+                    ? $"{snapshot.Statistics.Sum(n => n.Population):N0} people worldwide · " : "";
+                results.Text = $"{census}{settlements.Length} known settlements · {settlements.Sum(t => t.Residents):N0} on settlement rolls" +
                     (observer >= 0 && snapshot.KnownBorders.Count > 0 ? " · Last observed borders" : "") +
                     (preceding is not null ? $" · {changed} sampled areas changed control" : "");
             }

@@ -1,5 +1,18 @@
 # Administration update measurements
 
+## 0.11.97 · Matched Windows frame times
+
+The exported game ran six full-screen 1920×1080 trials on the same mature day-1,146 save as the 0.11.55 native tests. Ultra, 1.0 scale, Compatibility renderer, RX 5700 XT. Each trial had three seconds of warm-up and 20 measured seconds at 4×, with selection, camera movement and daily saves. The order was old, new, new, old, old, new. Other campaign runs and builds were stopped. Every trial advanced 639 ticks, finished with zero pending ticks and covered 5,074–5,101 residents.
+
+| Build | FPS | Achieved speed | Median frame (ms) | p95 (ms) | p99 (ms) | Worst frame (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.11.94 | 88.76 | 3.992× | 10.47 | 20.41 | 37.93 | 175.87 |
+| 0.11.97 | 88.92 | 3.992× | 10.44 | 20.06 | 39.35 | 171.48 |
+
+Each entry is the median of three trial statistics. The single slowest frames were 187.84 and 175.31 ms. This is essentially unchanged average rendering throughput. The p99 frame time increased. Short stalls still exceed the 16.67 ms target. The local-inventory simulation improvements below were measured in a different campaign. They do not imply an equivalent FPS gain.
+
+Reproduce with the exported console executable and `-- --frame-benchmark --benchmark-exclusive --benchmark-save=<day-1146.json> --benchmark-camera-path --benchmark-selection --benchmark-continuous --benchmark-mode=combined --speed=4 --seconds=20 --output=<report.json>`. The local results are in `.tools/frames097`. The starting file is `.tools/living-world-route-revisions-cf1bfec49ede4440af76789c379ba4e7/reload/day-001146.json`.
+
 ## 0.11.95 · Reservations and reconnaissance in a working economy
 
 The paired builds used the same Release runtime, machine, instrumentation and starting file. Baseline 0.11.94 included the additional timing counters. Seed 2412, Huge, 20 AI nations, 4,032 residents on day 481. Diplomacy, local stores, seasonal weather, currency, reconnaissance and communities were on. A separate long campaign ran during these tests. Each process started cold without discarded days. All ticks were measured. The timing of `Advance` excludes checkpoint writes.

@@ -1540,7 +1540,15 @@ public sealed partial class Game : Node
             if (graph.Series.Length != 2 || graph.Series.Any(s => s.Points.Length != 1 || s.Points[0].Y != 0))
                 throw new InvalidOperationException("Government comparison did not restrict the series to two nations.");
             graph.OpenDay!(1);
+            bool HasCensus() => _overlay!.FindChildren("*", "Label", true, false).OfType<Label>()
+                .Any(label => label.Text.Contains("people worldwide") && label.Text.Contains("on settlement rolls"));
+            if (!HasCensus()) throw new InvalidOperationException("The unrestricted atlas needs both populations.");
             Press(_overlay!, "Return to live map");
+            Sim.SetObservationNation(0);
+            ShowAtlas();
+            if (HasCensus()) throw new InvalidOperationException("The restricted atlas disclosed the world census.");
+            Press(_overlay!, "Return to live map");
+            Sim.SetObservationNation(-1);
             Press(_hud.Root, "Observe");
             GD.Print("Statistics verified a two-nation comparison and historical map jump.");
             var perspective = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().Single();
