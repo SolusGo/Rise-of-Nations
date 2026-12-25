@@ -335,6 +335,8 @@ public sealed partial class Simulation
         if (offer.Kind is TreatyKind.NonAggression or TreatyKind.Federation &&
             State.Nations[offer.Receiver].Demand is BorderDemand demand && demand.Target == offer.Proposer) support -= 24;
         if (offer.Kind is TreatyKind.MilitaryAccess or TreatyKind.DefensiveAlliance) support -= 14;
+        if (offer.Kind == TreatyKind.DefensiveAlliance && ProvenPact(offer.Receiver, offer.Proposer, relation))
+            support += 2;
         if (offer.Kind == TreatyKind.Federation) support -= 30;
         if (offer.Kind == TreatyKind.ResearchPact) support -= 8;
         if (offer.Kind == TreatyKind.Tribute) support -= offer.Tribute * 6;

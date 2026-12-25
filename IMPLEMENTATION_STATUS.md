@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.84 · A diplomatic track record
+
+Living World B3. Fresh contacts in seed 2412 had eight trust on a live pact. They previously needed ten to send a request. Verified new, honoured, expired, strained and stale-contact cases, including expiry before answering. In 120-day five-nation Standard runs on seeds 2, 19, 42, 58 and 2412 with diplomacy and no hostile start, fog gave two requests and two alliances, both in seed 2412, and seven wars overall. The same seeds previously gave no requests and seven wars. Without fog the new rules gave eight requests, eight alliances and four wars. Neither pooled series had starvation deaths. With local stores and fog there were five wars, two alliances and ten starvation deaths at house 157 on seed 42. The 0.11.83 baseline reproduced those deaths. Check its entrance and reachable depot routes using `.tools/housebaseline/checks/day-000061.json`. All Release suites, both soaks, daily replay comparisons, Godot Debug and exported Windows smoke and fleet controls passed.
+
 ## 0.11.83 · Boarding merchant ships and reaching year 650
 
 M7.2 and M9.3. Verified a real iron shipment with war and peace, close and distant screens, passengers, insufficient crew, intact hull, AI boarding, manual opt-out, escape at sea and ashore, lost port, a replacement crew and a single unpaid three-unit unloading across reload. Release suites, both soaks, both daily comparisons, Godot Debug and Windows smoke passed. An initial render selected a disabled crew control on another ship. Ships without passengers now show boarding guidance. The exported 1280×720 Fleet test passed with both boarding and crew replacement. Passenger vessels, armed hulls and prisoner exchanges are outside this capture rule.
@@ -102,7 +106,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | --- | --- | --- |
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
-| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognised governments in exile and autonomous island settlements. | Unscripted hostile crossings and alliances under fog, long-term integration, natural capital recovery and sustained economic tuning. |
+| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognised governments in exile and autonomous island settlements. | Unscripted hostile crossings, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
 | Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves and campaign restart. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, court evacuation, the complete campaign demonstration and 350 more years of endurance. |
 
 ### Continue the long campaign
@@ -118,7 +122,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
 3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/prize/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
-4. Repeat the five diplomacy seeds with reconnaissance and measure whether current information or trust rules limit coalition formation. Continue the complete campaign narrative, prisoner exchanges and court evacuation.
+4. Investigate house 157 on seed 42 with local stores and fog. Continue the complete campaign narrative, prisoner exchanges and court evacuation.
 
 ## 0.11.61 · Governments in exile
 

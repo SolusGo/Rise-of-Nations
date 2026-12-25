@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+ProvenPact uses the current demand window, six trust and fewer than four grievance points. The first signed treaty typically gives the parties eight and six trust. A kept pact supplements the ordinary ten-trust proposal test and adds two willingness points for the recipient. Neither the sighting and route tests nor CanAnswerDefence are bypassed.
+
 Naval combat checks boarding after screening. A hostile warship can transfer the last two living crew while keeping half its complement. The old crew use a walkable entrance at a friendly berth or an adjacent rescue vessel with spare seats. The same vessel ID, integrity and hold survive the transfer. Returning manifests with treaty ID zero use commercial recovery without payment. An optional TakePrizes flag defaults off. Crew replacement draws only from eligible embarked adults. Fleet models rebuild when ownership changes.
 
 A shipment leaves the stores at collection. Casualty processing counts a loaded ration carrier once against the matching company's failed deliveries and FoodLostInTransit, with a food event for the owner. It never debits the depot twice. Empty couriers still need a valid source. The optional total defaults to zero in existing saves.

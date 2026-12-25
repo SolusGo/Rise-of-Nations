@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.84 · A diplomatic track record
+
+- Neighbours that honour a non-aggression pact through a full ultimatum period can build on it when requesting or considering a defensive alliance.
+- A signed pact still needs positive trust and low grievances. An AI seeking aid needs an up-to-date report, a reachable contact and an ally free to help.
+- Five 120-day trials with fog yielded two defensive alliances after ultimatums on seed 2412. A separate local-inventory run uncovered starvation at a single home on seed 42.
+
 ## 0.11.83 · Boarding merchant ships and reaching year 650
 
 - Enable Boarding on a warship in Fleet. Two sailors can capture a damaged cargo ship at close range if the defending crew can escape. AI warships also look for opportunities.

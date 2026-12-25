@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+A non-aggression pact can become the foundation for a defensive alliance. Keeping it in force for four days under the default rules helps both sides consider the proposal. A pact alone promises no military assistance. Player recipients retain the decision.
+
 **Boarding.** Open Fleet and turn Boarding on for a warship with four sailors. Sail within five metres of a hostile cargo ship at half integrity or less. A close escort can intercept. Passengers prevent capture. The defending crew must have a friendly berth or enough seats on one rescue ship nearby. Two of your sailors bring the ship home and unload once there is room. A manual sailing order takes over the return trip and leaves the cargo aboard. Board civilian workers at a friendly port and use Crew from passengers to fill vacancies.
 
 In Companies, open Supply to distinguish food seized by raiders from cargo lost with a carrier. Find the carrier in the Chronicle to see where the delivery failed. Loaded workers continue to their company after losing the depot. Automatic resupply can send a replacement when an eligible worker and provisions are available.

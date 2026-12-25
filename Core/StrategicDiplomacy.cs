@@ -24,6 +24,12 @@ public sealed partial class Simulation
     private readonly Dictionary<int, ConflictAssessment> _conflictAssessments = [];
     public ConflictAssessment? WarAssessment(int nation) => _conflictAssessments.GetValueOrDefault(nation);
 
+    // A first non-aggression agreement earns six to eight trust. Let both
+    // sides count its track record only after a full demand window at peace.
+    private bool ProvenPact(int nation, int other, Relation ties) =>
+        ties.Trust >= 6 && ties.Grievance < 4 &&
+        LiveTreaties(nation, other, TreatyKind.NonAggression).Any(t => Day - t.Since >= Rules.Conflict.DemandDays);
+
     private void SeekDefence(int attacker, int defender)
     {
         var government = State.Nations[defender];
@@ -51,7 +57,7 @@ public sealed partial class Simulation
         var friends = State.Nations.Where(n => n.Id != defender && n.Id != attacker &&
                 KnowsNation(defender, n.Id) && CanAnswerDefence(attacker, defender, n.Id))
             .Select(n => (n.Id, Ties: Attitude(defender, n.Id)))
-            .Where(p => p.Ties.Trust >= 10 && p.Ties.Grievance < 18)
+            .Where(p => p.Ties.Trust >= 10 && p.Ties.Grievance < 18 || ProvenPact(defender, p.Id, p.Ties))
             .Select(p => (p.Id, p.Ties, Post: ContactPoint(p.Id))).Where(p => p.Post is not null)
             .OrderByDescending(p => p.Ties.Trust - p.Ties.Grievance)
             .ThenBy(p => p.Post!.Position.DistanceTo(government.Capital)).ThenBy(p => p.Id);
