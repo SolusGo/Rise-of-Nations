@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In **Towns**, open a hamlet’s details to check a pending merger or select **Keep administration separate**. After six consecutive days with at least 60% commuting to a connected centre, the hamlet can become a district. Select **Include archives** to find it later. At least five residents and 60% working locally for four consecutive days restore its own administration.
+
 When drawing a road or wall, release to order the affordable stretch. Switching away from the game cancels the draft. Companies can file through several gates and reform beyond them.
 
 In Nations, open international organisations to see current delegates, the chair and all motions still awaiting a vote. A trade corridor authorises a freight proposal. Accept it through the embassy. A former member must secure a fresh invitation to rejoin.

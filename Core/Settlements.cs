@@ -11,6 +11,10 @@ public sealed class SettlementRules
     public int FoundingDays { get; set; } = 3;
     public int TierDays { get; set; } = 3;
     public int AbandonmentDays { get; set; } = 8;
+    public int IntegrationDays { get; set; } = 6;
+    public int LocalWorkDays { get; set; } = 4;
+    public float CommuteShare { get; set; } = .6f;
+    public float DistrictTravelLimit { get; set; } = 35;
     public int SpecialityCooldown { get; set; } = 6;
     public float SpecialityMinimum { get; set; } = 4;
     public Dictionary<LocalPriority, Dictionary<NationEffect, float>> Priorities { get; set; } = [];
@@ -18,6 +22,10 @@ public sealed class SettlementRules
 
 public sealed class Settlement
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DistrictLink? District { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeepSeparate { get; set; }
     public LabourDispute Labour { get; set; } = new();
     public int? OccupyingNation { get; set; }
     public int OccupationDays { get; set; }
@@ -70,7 +78,7 @@ public sealed partial class Simulation
         string next = name.Trim();
         if (next.Length is < 1 or > 36 || next.Any(char.IsControl) ||
             !State.Settlements.TryGetValue(id, out var settlement) || settlement.Nation != nation ||
-            State.Settlements.Values.Any(s => s.Nation == nation && s.Id != id && s.AbandonedDay is null &&
+            State.Settlements.Values.Any(s => s.Nation == nation && s.Id != id && (s.AbandonedDay is null || s.District is { Joined: true }) &&
                 s.Name.Equals(next, StringComparison.OrdinalIgnoreCase)))
             return false;
         if (settlement.Name == next) return true;
@@ -126,8 +134,9 @@ public sealed partial class Simulation
             if (Workers(anchor.Id) == 0 && (SourceForBuilding(anchor) is not GatherSource resource ||
                 !manual.Contains((anchor.Nation, resource.Position))))
                 continue;
-            if (State.Settlements.Values.Any(t => t.Nation == anchor.Nation && t.AbandonedDay is null &&
-                t.Center.DistanceTo(anchor.Position) < Rules.Settlements.IndependenceDistance))
+            if (State.Settlements.Values.Any(t => t.Nation == anchor.Nation &&
+                (t.AbandonedDay is null && t.Center.DistanceTo(anchor.Position) < Rules.Settlements.IndependenceDistance ||
+                 t.District is { Joined: true } && t.Center.DistanceTo(anchor.Position) <= Rules.Settlements.NeighborhoodRadius)))
                 continue;
             var occupied = _sites.Around(anchor.Position, Rules.Settlements.NeighborhoodRadius)
                 .Where(b => b.Nation == anchor.Nation && b.Complete && b.Health > 0 && b.Kind == BuildingKind.House &&
@@ -139,6 +148,7 @@ public sealed partial class Simulation
             if (sustained < Rules.Settlements.FoundingDays) continue;
             Point centre = occupied.MinBy(b => b.Position.DistanceTo(anchor.Position))!.Position;
             var former = State.Settlements.Values.FirstOrDefault(t => t.Nation == anchor.Nation && t.AbandonedDay is not null &&
+                t.District is not { Joined: true } &&
                 t.Center.DistanceTo(centre) <= Rules.Settlements.NeighborhoodRadius);
             if (former is not null)
             {
@@ -160,6 +170,7 @@ public sealed partial class Simulation
             State.SettlementCandidates.Remove(id);
         RefreshSettlementLinks();
         UpdateSettlementTotals(advance: true);
+        ReviewDistricts();
         ReviewLocalGovernments();
         SettlementRevision++;
     }

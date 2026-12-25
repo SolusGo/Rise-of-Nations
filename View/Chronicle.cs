@@ -350,6 +350,7 @@ public sealed partial class Game
         HistoricalEventKind.SettlementRenamed => "Settlement renamed",
         HistoricalEventKind.SettlementTier => "Settlement growth",
         HistoricalEventKind.SettlementAbandoned => "Settlement abandoned",
+        HistoricalEventKind.SettlementDistrict => "District changed",
         HistoricalEventKind.LocalPriority => "Local priorities", HistoricalEventKind.Unrest => "Labour dispute",
         HistoricalEventKind.IndustrialAir => "Industrial air quality", HistoricalEventKind.Reintegration => "Reunification",
         HistoricalEventKind.Relief => "Relief delivery", _ => type.ToString()

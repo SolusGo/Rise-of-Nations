@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.28 · Commuter districts
+
+- A small hamlet can share administration with a connected village or larger town after six days of sustained commuting. Local jobs can bring back its original name and administration.
+- Follow the link on the strategic map or open Towns → Include archives. Choose Keep administration separate to opt out before a merger. A strike, dedicated housing area, staffing override or local charter also blocks a merger.
+- Preserve district names, resident households and historic sites through changes of administration.
+
 ## 0.11.27 · Formations, placement and recovery
 
 - March companies through successive gates and tight streets. Soldiers reform beyond the last bottleneck.

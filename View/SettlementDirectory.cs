@@ -17,7 +17,7 @@ public sealed partial class Game
         sort.AddItem("Name");
         sort.AddItem("Age");
         head.AddChild(sort);
-        var history = new CheckButton { Text = "Include abandoned" };
+        var history = new CheckButton { Text = "Include archives" };
         head.AddChild(history);
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -47,7 +47,9 @@ public sealed partial class Game
                 identity.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 Ui.Text(identity, town.Name, 21, Ui.Paper, true);
                 Ui.Text(identity, $"{Sim.State.Nations[town.Nation].Name} · {town.Tier}" + (town.Capital ? " · Capital" : ""), 13, Ui.Muted);
-                if (town.AbandonedDay is int abandoned)
+                if (town.District is { Joined: true } && town.AbandonedDay is int joined)
+                    Ui.Text(identity, $"District since {new CampaignDate(joined)}", 13, Ui.Gold);
+                else if (town.AbandonedDay is int abandoned)
                     Ui.Text(identity, $"Abandoned {new CampaignDate(abandoned)}", 13, Ui.Red);
                 else
                     Ui.Text(identity, $"{town.Residents} residents · {Simulation.SpecialityName(town.Speciality)} · {town.Loyalty:0}% loyalty", 14);
@@ -87,6 +89,28 @@ public sealed partial class Game
             MenuButton(body, "Back", ShowSettlements, true);
             return;
         }
+        var rules = Sim.Rules.Settlements;
+        if (town.District is { } link && Sim.State.Settlements.TryGetValue(link.Hub, out var hub) && hub.Nation == town.Nation)
+        {
+            if (link.Joined)
+            {
+                Ui.Text(details, $"District of {hub.Name}", 18, Ui.Gold, true);
+                NationText.Paragraph(details, $"The town keeps its name and homes. Local administration returns when at least {rules.ResidentsByTier[0]} residents live here and {rules.CommuteShare:P0} work locally for {rules.LocalWorkDays} days. Progress {link.Days}/{rules.LocalWorkDays} days.", 14);
+                MenuButton(details, $"View {hub.Name}", () => ShowTownDetails(hub));
+                MenuButton(body, "Back", ShowSettlements, true);
+                return;
+            }
+            NationText.Paragraph(details, $"At least {rules.CommuteShare:P0} of residents commute to {hub.Name}. Administration will transfer after {rules.IntegrationDays} consecutive days. Progress {link.Days}/{rules.IntegrationDays} days.", 14, Ui.Gold);
+        }
+        foreach (var child in Sim.State.Settlements.Values.Where(t => t.Nation == town.Nation &&
+            t.District is { Joined: true } joined && joined.Hub == town.Id))
+            MenuButton(details, $"District · {child.Name}", () => ShowTownDetails(child));
+        if (!Spectating && town.Nation == 0 && !town.Capital && town.AbandonedDay is null && Sim.Occupant(town) is null &&
+            (town.Residents < rules.ResidentsByTier[1] || town.KeepSeparate))
+            MenuButton(details, town.KeepSeparate ? "Allow shared administration" : "Keep administration separate", () =>
+            {
+                if (Sim.SetSeparateAdministration(0, town.Id, !town.KeepSeparate)) ShowTownDetails(town);
+            });
         Ui.Text(details, $"{town.Tier} · {town.Residents} residents · {town.ResidentsEmployed} working · {town.Wealth:0.#} gold saved", 16);
         if (Sim.Occupant(town) is int occupier)
             Ui.Text(details, $"Occupied by {Sim.State.Nations[occupier].Name} · Local production and trade are disrupted", 14, Ui.Red);
@@ -306,11 +330,16 @@ internal sealed class SettlementMarkers(Node3D root, Landscape land, Simulation 
                 root.AddChild(sign);
                 _signs.Add(town.Id, sign);
             }
-            sign.Visible = town.AbandonedDay is null && (town.Nation == simulation.ObservationNation || simulation.VisibilityAt(simulation.ObservationNation, town.Center) == Sight.Visible);
+            bool internalView = _observer < 0 || town.Nation == _observer;
+            string? district = strategic && internalView && town.District is { Joined: true } link &&
+                simulation.State.Settlements.TryGetValue(link.Hub, out var hub) && hub.Nation == town.Nation ? hub.Name : null;
+            sign.Visible = district is not null || town.AbandonedDay is null &&
+                (internalView || simulation.VisibilityAt(_observer, town.Center) == Sight.Visible);
             sign.Position = land.Ground(town.Center, town.Capital ? 10.5f : 4.2f + (int)town.Tier * .7f);
             sign.Modulate = visuals.Color(town.Nation);
             sign.PixelSize = scale;
-            sign.Text = town.Capital ? town.Name.ToUpperInvariant() : $"{town.Name}  ·  {town.Tier}";
+            sign.Text = district is not null ? $"{town.Name}  →  {district}" :
+                town.Capital ? town.Name.ToUpperInvariant() : $"{town.Name}  ·  {town.Tier}";
         }
         int used = 0;
         if (strategic)

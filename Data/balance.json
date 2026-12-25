@@ -70,6 +70,7 @@
     "ResidentsByTier": [5, 25, 75, 200, 500, 1000],
     "NeighborhoodRadius": 20, "IndependenceDistance": 41, "CatchmentRadius": 49,
     "FoundingDays": 3, "TierDays": 3, "AbandonmentDays": 8,
+    "IntegrationDays": 6, "LocalWorkDays": 4, "CommuteShare": 0.6, "DistrictTravelLimit": 35,
     "SpecialityCooldown": 6, "SpecialityMinimum": 4,
     "Priorities": {
       "Food": {"Food": 0.14, "Damage": -0.08},

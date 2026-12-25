@@ -61,6 +61,7 @@ internal static class FoundationChecks
         var marketRules = Balance.Read(balanceText, nationText);
         WorldSizes(marketRules);
         RemoteSettlement(marketRules);
+        DistrictTransitions(Balance.Read(balanceText, nationText));
         GateTraffic(marketRules);
         OccupiedWorkSlot(marketRules);
         MarchUnderFire(marketRules);
@@ -1160,6 +1161,89 @@ internal static class FoundationChecks
             reloaded.State.History.Any(e => e.Kind == HistoricalEventKind.SettlementFounded && e.Subject == village.Id && e.Nation == 0 &&
                 e.Cause == "Sustained local homes and employment"), "The hamlet retains its identity and founding record after reload");
         Console.WriteLine("Settlement growth: real workers moved closer to iron extraction and founded a persisted hamlet.");
+    }
+
+    private static void DistrictTransitions(Balance rules)
+    {
+        rules.StartingCitizens = 30;
+        var game = Simulation.New(rules, 42);
+        var capital = game.State.Settlements.Values.Single(t => t.Nation == 0 && t.Capital);
+        var hall = game.State.Buildings[capital.AnchorBuilding];
+        hall.HousingCapacity = 25;
+        capital.Residents = 25;
+        capital.Tier = SettlementTier.Village;
+        Building Site(BuildingKind kind, Point centre, float radius, int settlement)
+        {
+            foreach (int i in Enumerable.Range(0, 240))
+            {
+                Point p = centre + Point.Polar(i * 2.399963f, radius + .01f * i);
+                if (!game.Place(0, kind, p, out _)) continue;
+                var building = game.At(p)!;
+                building.Settlement = settlement;
+                building.Progress = 1;
+                game.State.RoadRevision++;
+                return building;
+            }
+            throw new InvalidOperationException($"No district site for {kind}");
+        }
+        int id = game.State.NextSettlementId++;
+        var house = Site(BuildingKind.House, capital.Center, 23, id);
+        var local = Site(BuildingKind.Farm, house.Position, 7, id);
+        var employer = Site(BuildingKind.Marketplace, capital.Center, 8, capital.Id);
+        house.HousingCapacity = 5;
+        var hamlet = new Settlement { Id = id, Center = house.Position, AnchorBuilding = house.Id,
+            FoundedDay = 1, Nation = 0, Name = "East Fold", Residents = 5 };
+        game.State.Settlements.Add(id, hamlet);
+        var workers = game.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+        foreach (var worker in workers) worker.Home = hall.Id;
+        foreach (var worker in workers.TakeLast(5))
+        {
+            worker.Home = house.Id;
+            worker.Workplace = employer.Id;
+        }
+        var roster = workers.Select(p => (p.Id, p.Household, p.Position, p.Home, p.Wealth)).ToArray();
+        var stocks = game.State.Nations[0].Stock.ToArray();
+        void Days(Simulation world, int count)
+        {
+            while (count-- > 0)
+            {
+                world.State.Tick += (long)(rules.TickRate * rules.SecondsPerDay);
+                world.ReviewDistricts();
+            }
+        }
+        Days(game, 2);
+        Check(hamlet.District is { Days: 2, Joined: false }, "Sustained commuting starts a district review");
+        hamlet.Labour.Stage = LabourStage.Strike;
+        Days(game, 1);
+        Check(hamlet.District is null && hamlet.AbandonedDay is null, "A merger cannot dissolve a local strike");
+        hamlet.Labour.Stage = LabourStage.Quiet;
+        Check(!game.SetSeparateAdministration(1, id, true) && game.SetSeparateAdministration(0, id, true),
+            "Only the owner can keep a hamlet separate");
+        Days(game, rules.Settlements.IntegrationDays);
+        Check(hamlet.District is null && game.SetSeparateAdministration(0, id, false), "Local control blocks integration");
+        Days(game, rules.Settlements.IntegrationDays - 1);
+        Check(hamlet.AbandonedDay is null, "No early merger");
+        var copy = Simulation.Load(rules, game.Save());
+        Days(game, 1);
+        Days(copy, 1);
+        Check(game.Save() == copy.Save() && hamlet.District is { Joined: true } && capital.Residents == 30 &&
+            house.Settlement == capital.Id && !game.RenameSettlement(0, capital.Id, hamlet.Name),
+            "Shared administration preserves identity and links the same residents after reload");
+        foreach (var worker in workers.TakeLast(5)) worker.Workplace = local.Id;
+        Days(game, rules.Settlements.LocalWorkDays - 1);
+        Check(hamlet.AbandonedDay is not null, "Local work must persist before separation");
+        copy = Simulation.Load(rules, game.Save());
+        Days(game, 1);
+        Days(copy, 1);
+        Check(game.Save() == copy.Save() && hamlet.AbandonedDay is null && hamlet.District is null &&
+            capital.Residents == 25 && hamlet.Residents == 5 && house.Settlement == id && hamlet.Name == "East Fold",
+            "A sustained return of jobs restores the original named hamlet");
+        Days(game, rules.Settlements.IntegrationDays);
+        Check(roster.SequenceEqual(workers.Select(p => (p.Id, p.Household, p.Position, p.Home, p.Wealth))) &&
+            stocks.SequenceEqual(game.State.Nations[0].Stock) &&
+            game.State.History.Count(e => e.Kind == HistoricalEventKind.SettlementDistrict && e.Subject == id &&
+                e.Related == capital.Id) == 2, "No repeated merger, teleport, resource creation or lost household");
+        Console.WriteLine("Districts: sustained commuting, protected local control, reactivation and resident conservation passed.");
     }
 
     private static void WorldSizes(Balance rules)

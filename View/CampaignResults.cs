@@ -122,7 +122,7 @@ public sealed partial class Game
         {
             var current = Sim.State.History[_observedHistory++];
             bool significant = current.Kind is HistoricalEventKind.Battle or HistoricalEventKind.Unrest or HistoricalEventKind.Independence or HistoricalEventKind.Weather or
-                HistoricalEventKind.SettlementFounded or HistoricalEventKind.SettlementAbandoned or HistoricalEventKind.Occupation ||
+                HistoricalEventKind.SettlementFounded or HistoricalEventKind.SettlementAbandoned or HistoricalEventKind.SettlementDistrict or HistoricalEventKind.Occupation ||
                 current.Kind == HistoricalEventKind.Diplomacy && current.Cause.StartsWith("War declared", StringComparison.Ordinal);
             if (!significant || Sim.ObservationNation >= 0 && current.Nation != Sim.ObservationNation &&
                 current.Witnesses?.Contains(Sim.ObservationNation) != true) continue;

@@ -175,9 +175,16 @@ public sealed partial class Simulation
     {
         int nation = parent.Id;
         int successor = country.Id;
+        var territory = towns.Select(t => t.Id).ToHashSet();
+        foreach (var district in State.Settlements.Values)
+            if (district.Nation == nation && district.District is { Joined: true } link && territory.Contains(link.Hub))
+            {
+                district.Nation = successor;
+                territory.Add(district.Id);
+            }
         var vessels = State.Vessels.Values.Where(ship => ship.Nation == nation && (entireNation || local.Contains(ship.HomePort)));
         foreach (var ruin in State.Ruins.Values.Where(r => r.Nation == nation &&
-            (entireNation || local.Contains(r.RestoredBy) || r.RestoredBy == 0 && towns.Any(t => t.Id == r.Settlement))).ToArray())
+            (entireNation || local.Contains(r.RestoredBy) || r.RestoredBy == 0 && territory.Contains(r.Settlement))).ToArray())
             State.Ruins[ruin.Id] = ruin with { Nation = successor };
         foreach (var site in sites)
         {
@@ -308,6 +315,7 @@ public sealed partial class Simulation
         foreach (var town in towns)
         {
             town.Nation = successor;
+            if (town.District is { Joined: false }) town.District = null;
             town.Challenge = null;
             if (town.Governor is Office governor && !people.Contains(governor.Citizen)) town.Governor = null;
         }

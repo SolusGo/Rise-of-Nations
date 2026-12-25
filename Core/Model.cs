@@ -73,6 +73,8 @@ public sealed class Balance
         if (tiers.Length != Enum.GetValues<SettlementTier>().Length || tiers[0] < 1 ||
             tiers.Skip(1).Where((minimum, previous) => minimum <= tiers[previous]).Any() ||
             settlements.FoundingDays < 1 || settlements.TierDays < 1 || settlements.AbandonmentDays < 1 ||
+            settlements.IntegrationDays < 1 || settlements.LocalWorkDays < 1 || settlements.CommuteShare is <= .5f or > 1 ||
+            settlements.DistrictTravelLimit <= 0 ||
             settlements.CatchmentRadius < settlements.NeighborhoodRadius || settlements.NeighborhoodRadius <= 0)
             throw new InvalidDataException("Settlement tiers need increasing thresholds and valid timing and catchment settings.");
         if (balance.Vision.CellSize is < 2 or > 12 || balance.Vision.WorkerRadius <= 0 ||
