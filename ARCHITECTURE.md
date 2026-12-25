@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+`AdvanceTraveler` checks delayed automatic food hauls on the existing per-person daily schedule. Newly due trips retain the original wait threshold. `RedirectHarvest` excludes counted freight and full receiving platforms, keeping the three-route budget and physical delivery. There are no additional save fields.
+
 `AtlasSeries` joins events and recorded statistics in tick order, counts combat deaths and sampled regime changes, and filters exact series by viewer. `AtlasIndex` uses binary search with earlier ties. Format zero keeps the legacy border layout. An incompatible format stops playback. The atlas builds one RGB buffer per map, including its settlement markers, before uploading to Godot.
 
 The saved campaign identifier selects a `.bookmarks.json` sidecar in `user://campaigns`. Dates are separate from simulation state and from rotating save slots. A temporary file and the previous readable list protect against interrupted writes. The atlas filters the list against dates in the open save and retains later dates on disk.

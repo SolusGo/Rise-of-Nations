@@ -81,7 +81,10 @@ public sealed partial class Simulation
     {
         if (person.CargoKind != Resource.Food || person.Position.DistanceTo(person.Destination) <= .7f ||
             !State.Nations[person.Nation].Computer) return;
+        bool saturated = !HasLocalInventories && person.WorkOrder == WorkerOrder.Automatic &&
+            NationalStoreFull(person.Nation, Resource.Food);
         var options = _sites.Around(person.Position, 44).Where(site => site.Id != person.Storehouse &&
+            (!saturated || PlatformRoom(site, person)) &&
             site.Nation == person.Nation && site.Health > 0 && site.Complete &&
             site.Position.DistanceTo(person.Position) <= 44 &&
             (HasLocalInventories ? DepotCapacity(site, Resource.Food) - LocalStock(site, Resource.Food) >= person.Cargo :

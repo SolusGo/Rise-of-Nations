@@ -83,10 +83,12 @@ public sealed partial class Simulation
 
     private void AdvanceTraveler(Citizen person)
     {
-        if ((person.HarvestShiftEnds > 0 && Day > person.HarvestShiftEnds + 1 && person.WorkOrder == WorkerOrder.Gather ||
-            person.WorkOrder == WorkerOrder.Automatic && person.TrafficWait >= 24 && person.Supply is null) &&
-            person.Activity == Activity.Hauling &&
-            person.Cargo > 0 && person.Storehouse > 0 && person.RouteRoadRevision == State.RoadRevision)
+        if (person.Activity == Activity.Hauling && person.Cargo > 0 && person.CargoKind == Resource.Food &&
+            !person.CargoAlreadyCounted && person.Supply is null && person.Storehouse > 0 &&
+            person.RouteRoadRevision == State.RoadRevision &&
+            (person.HarvestShiftEnds > 0 && Day > person.HarvestShiftEnds + 1 && person.WorkOrder == WorkerOrder.Gather ||
+             person.WorkOrder == WorkerOrder.Automatic && (person.TrafficWait >= 24 ||
+                 person.TrafficWait > 0 && Time - person.NextAction >= 4 * Rules.SecondsPerDay)))
         {
             // A crowd can keep moving in place without ever reaching the wait cap.
             // Stagger checks across one day. Keep freight and player orders intact.

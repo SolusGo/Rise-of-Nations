@@ -381,7 +381,63 @@ internal static class AdministrationChecks
         Reinforcement(rules);
         TwoTowns(rules);
         YieldAtDepot(rules);
+        BreakHaulingLoop(rules);
         RouteAdmission(rules);
+    }
+
+    private static void BreakHaulingLoop(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42);
+        var capital = sim.State.Nations[0].Capital;
+        var hall = sim.State.Buildings.Values.First(b => b.Nation == 0);
+        Check(Enumerable.Range(0, 24).Any(i => sim.Place(0, BuildingKind.Warehouse,
+            capital + Point.Polar(i * MathF.Tau / 24, 14), out _)), "A delayed hauler needs a second receiving site");
+        var second = sim.State.Buildings.Values.Last();
+        second.Progress = 1;
+        sim.State.RoadRevision++;
+        sim.State.Nations[0].Computer = true;
+        var carrier = sim.State.Citizens.Values.First(c => c.Nation == 0);
+        int interval = (int)(rules.SecondsPerDay * rules.TickRate);
+        sim.State.Tick = interval * 5 + carrier.Id % interval - 1;
+        sim.State.LastDay = sim.Day;
+        carrier.Activity = Activity.Hauling;
+        carrier.CargoKind = Resource.Food;
+        carrier.WorkOrder = WorkerOrder.Automatic;
+        carrier.Cargo = 4;
+        carrier.Storehouse = hall.Id;
+        carrier.NextAction = 1;
+        carrier.TrafficWait = 3;
+        carrier.Position = capital + new Point(12, 1);
+        carrier.Destination = sim.BuildingEntrance(hall);
+        carrier.Path = [carrier.Destination];
+        carrier.Waypoint = 0;
+        carrier.RouteRoadRevision = sim.State.RoadRevision;
+        var saved = sim.Save();
+        var replay = Simulation.Load(rules, saved);
+        sim.Advance();
+        replay.Advance();
+        Check(carrier.Storehouse == second.Id && carrier.Cargo == 4 && sim.Save() == replay.Save(),
+            "An overdue AI harvest must try another depot even when a repeated retreat resets its wait counter");
+        foreach (string kind in new[] { "manual", "counted", "recent", "player", "unblocked", "full" })
+        {
+            var branch = Simulation.Load(rules, saved);
+            var worker = branch.State.Citizens[carrier.Id];
+            switch (kind)
+            {
+                case "manual": worker.WorkOrder = WorkerOrder.Gather; break;
+                case "counted": worker.CargoAlreadyCounted = true; break;
+                case "recent": worker.NextAction = branch.Time - 2; break;
+                case "player": branch.State.Nations[0].Computer = false; break;
+                case "unblocked": worker.TrafficWait = 0; break;
+                case "full":
+                    branch.State.Nations[0].Stock[(int)Resource.Food] = branch.Storage(0, Resource.Food);
+                    branch.State.Buildings[second.Id].WaitingHarvest = new() { [Resource.Food] = 40 };
+                    break;
+            }
+            branch.Advance();
+            Check(worker.Storehouse == hall.Id && worker.Cargo == 4, $"Do not divert {kind} deliveries");
+        }
+        Console.WriteLine("Overdue harvest rerouting, receiving space, protected orders and reload passed.");
     }
 
     private static void YieldAtDepot(Balance rules)

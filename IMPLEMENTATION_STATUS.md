@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.50 · Keep delayed harvests moving
+
+Administration and endurance follow-up. The day 3,398 save reproduced a 16-tick loop beside Town Hall 25. Short sidesteps alone failed. Carrier 13,435 now reaches site 5,968 with the original 6.192 food after 171 ticks. At days 3,458, 3,518 and 3,578 the original run still had the carrier at the same spot. All three revised audits had zero repeated cargo positions. Across 180 days, 6,452 residents became 6,506 with 838 births, 784 old-age deaths, full meals and a minimum 14.03 days of reserves. Compare `.tools/lane/continuation.json` with the first 180 days under `.tools/atlas-dates`. The interrupted delivery fixture protects six exceptions and matches reloads. Six Release suites, both soaks, both daily save comparisons, Debug and Windows smoke passed. The main campaign continues separately from day 3,758 using the preceding command.
+
 ## 0.11.49 · Campaign comparisons and dated maps
 
 M9.2. All six suites, both daily save comparisons and both Godot smoke runs passed, including the two-country comparison, restricted exports and map jump. Captures in `.tools/ledger/{statistics,atlas}.png` at 1280×720. In `.tools/ledger/seek.json` the 376-frame campaign matched daily loads through day 3,760. Twelve seek, decode and byte comparisons per sampled date averaged 0.0172, 0.0156 and 0.0140 ms on days 1, 1,881 and 3,751 respectively. This measures core lookup and verification, excluding rendering.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.50 · Keep delayed harvests moving
+
+- Give AI harvesters another route when yielding to traffic resets their wait counter without clearing the road.
+- Check receiving space before rerouting. Protect manual deliveries and freight already included in the national stock.
+
 ## 0.11.49 · Campaign comparisons and dated maps
 
 - Compare two nations over the full campaign or the latest 1, 5 or 25 years. CSV and JSON now follow the selected nations and period.

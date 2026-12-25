@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+When a computer-controlled food carrier is still waiting four days after its last action was due, the worker can try a different receiving site. The worker must walk there with the original load. The rule leaves your delivery orders intact.
+
 Open **Statistics**, select a nation and choose **Compare with…** to add a second available nation. The legend gives the most recent value and form of government in the selected period. Exports include all measures for those nations and dates. A restricted perspective keeps exact foreign numbers private. Combat deaths count combat and watchtower fire since the preceding sample. Government changes count differences between successive recorded forms of government from the start. Changes that reverse within ten days may be missed.
 
 In **Historical atlas**, select a recorded date and choose **Bookmark date**. Choose a date in **Bookmarked dates** to return, or **Remove bookmark** to forget it. Save slots from the same campaign share these dates on this computer. Opening an earlier save hides later entries until the timeline reaches them again.
