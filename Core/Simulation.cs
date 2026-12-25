@@ -136,9 +136,14 @@ public sealed partial class Simulation
         return true;
     }
 
-    public static Simulation Load(Balance rules, string data, bool localInventory = false)
+    public static Simulation Load(Balance rules, string data, bool localInventory = false) =>
+        RestoreWorld(rules, JsonSerializer.Deserialize<GameState>(data, Balance.Json), localInventory);
+
+    internal static Simulation LoadStream(Balance rules, Stream data, bool localInventory = false) =>
+        RestoreWorld(rules, JsonSerializer.Deserialize<GameState>(data, Balance.Json), localInventory);
+
+    private static Simulation RestoreWorld(Balance rules, GameState? state, bool localInventory)
     {
-        var state = JsonSerializer.Deserialize<GameState>(data, Balance.Json);
         if (state is null || state.Version is < 1 or > SaveVersion || state.World is null || state.World.Problem is not null ||
             state.Nations.Count < state.World.Nations || state.Nations.Count > 254 ||
             state.Nations.Where((nation, i) => nation.Id != i ||

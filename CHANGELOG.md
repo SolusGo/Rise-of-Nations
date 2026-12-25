@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.87 · Lower memory use in long campaign tests
+
+- Long-campaign checks now stream large checkpoints to disk and compare the complete saved and restored data before publishing each rotating slot.
+- The highest sampled working set in the matched year-700 test fell from 4,741 to 703 MiB. Verification took longer. [Full measurements](PERFORMANCE.md) cover the tradeoff.
+- All three pairs of restored saves matched byte for byte. The game still uses the same campaign slots.
+
 ## 0.11.86 · A journey into exile and year 700
 
 - Open Victory conditions during a recognised exile to send an eligible civilian leader to an allied seat. The leader travels in person and returns when an unoccupied domestic seat is restored. AI leaders can make the same journey.

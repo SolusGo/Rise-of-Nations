@@ -1911,6 +1911,17 @@ internal static class FoundationChecks
             CheckpointFile.Write(slot + ".tmp", sample, true);
             Check(CheckpointFile.Matches(slot + ".tmp", sample) && !CheckpointFile.Matches(slot + ".tmp", sample[..^1]) &&
                 !CheckpointFile.Matches(slot + ".tmp", sample + "x"), "Compare every character through end of file");
+            var raw = Path.Combine(directory, "probe.json.tmp");
+            var canonical = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(sample, Balance.Json);
+            Check(CheckpointFile.Write(raw, sample, false) == canonical.Length &&
+                canonical.SequenceEqual(File.ReadAllBytes(raw)), "Preserve the existing JSON byte representation");
+            File.AppendAllText(raw, " ");
+            Check(!CheckpointFile.Matches(raw, sample), "Reject extra data even if it is legal trailing whitespace");
+            File.WriteAllBytes(raw, canonical[..^1]);
+            Check(!CheckpointFile.Matches(raw, sample), "Reject a partial final JSON token");
+            canonical[32768] ^= 1;
+            File.WriteAllBytes(raw, canonical);
+            Check(!CheckpointFile.Matches(raw, sample), "Reject a changed byte on a buffer boundary");
             using (var writer = File.OpenWrite(slot)) writer.SetLength(writer.Length - 1);
             try
             {

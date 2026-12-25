@@ -175,14 +175,13 @@ internal static class CampaignRunner
                 string dayName = $"day-{game.Day:000000}";
                 string path = Path.Combine(checkpoint, slots == 0 ? dayName + ".json" : $"slot-{slot}.json");
                 long saveStart = Stopwatch.GetTimestamp();
-                string snapshot = game.Save();
                 if (compressed) path += ".gz";
-                CheckpointFile.Write(path + ".tmp", snapshot, compressed);
+                uncompressedBytes = CheckpointFile.Write(path + ".tmp", game.State, compressed);
                 if (slots > 0)
                 {
                     // Check the staged copy before reusing a slot. Publish the pointer last.
                     // With two or more slots the previous latest file is always left intact.
-                    audit!.Checkpoint(game, path + ".tmp", snapshot, Path.Combine(checkpoint, dayName + ".audit.json"));
+                    audit!.Checkpoint(game, path + ".tmp", Path.Combine(checkpoint, dayName + ".audit.json"));
                     File.Move(path + ".tmp", path, overwrite: true);
                     string index = Path.Combine(checkpoint, "latest.json");
                     File.WriteAllText(index + ".tmp", JsonSerializer.Serialize(new Latest(game.Day, slot, compressed, new FileInfo(path).Length), Balance.Json));
@@ -191,8 +190,7 @@ internal static class CampaignRunner
                 else File.Move(path + ".tmp", path, overwrite: true);
                 saveMs = Stopwatch.GetElapsedTime(saveStart).TotalMilliseconds;
                 saveBytes = new FileInfo(path).Length;
-                uncompressedBytes = compressed ? System.Text.Encoding.UTF8.GetByteCount(snapshot) : saveBytes;
-                if (slots == 0) audit?.Checkpoint(game, path, snapshot);
+                if (slots == 0) audit?.Checkpoint(game, path);
             }
             // Daily records are enough for change over time. Keep one in ten after the first hundred days.
             if (game.Day - startDay <= 100 || (game.Day - startDay) % 10 == 0 || game.Day == startDay + days)
@@ -296,14 +294,14 @@ internal static class CampaignRunner
 
     private static Simulation Resume(Balance rules, string path, bool local)
     {
-        if (!Directory.Exists(path)) return Simulation.Load(rules, CheckpointFile.Read(path), local);
+        if (!Directory.Exists(path)) return CheckpointFile.Read(path, rules, local);
         var latest = JsonSerializer.Deserialize<Latest>(File.ReadAllText(Path.Combine(path, "latest.json")), Balance.Json);
         if (latest is not { Slot: > 0, Day: > 0 }) throw new InvalidDataException("Invalid checkpoint index.");
         string slot = $"slot-{latest.Slot}.json" + (latest.Compressed ? ".gz" : "");
         string file = Path.Combine(path, slot);
         if (latest.Bytes > 0 && new FileInfo(file).Length != latest.Bytes)
             throw new InvalidDataException("The published checkpoint does not match the indexed length.");
-        var save = Simulation.Load(rules, CheckpointFile.Read(file), local);
+        var save = CheckpointFile.Read(file, rules, local);
         if (save.Day != latest.Day) throw new InvalidDataException("The latest checkpoint does not match the indexed day.");
         return save;
     }

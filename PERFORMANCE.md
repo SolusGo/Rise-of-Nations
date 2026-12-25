@@ -1,5 +1,19 @@
 # Administration update measurements
 
+## 0.11.87 · Streaming large checkpoints
+
+Starting from the same day-16,801 archive in separate Release processes, both runners advanced six days and published three compressed checkpoints two days apart. All three pairs of decompressed JSON streams compared byte for byte, with lengths 334,978,818, 335,028,298 and 335,086,985. Both runs ended on day 16,807 with 6,469 residents. Run with `--days 6 --checkpoint <fresh-directory> --checkpoint-every 2 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints` after the year-700 resume argument. Reports are local under `.tools/archivecontrol` and `.tools/archivecandidate`.
+
+| Measure | 0.11.86 | 0.11.87 |
+| --- | ---: | ---: |
+| Working set at audits, MiB | 3,237 / 4,095 / 4,741 | 500 / 703 / 508 |
+| Managed memory at audits, MiB | 3,031 / 2,714 / 4,509 | 412 / 607 / 407 |
+| Total allocated, bytes | 8,311,417,632 | 2,316,864,144 |
+| Last verified checkpoint, seconds | 4.37 | 5.82 |
+| Total measured seconds | 18.46 | 22.30 |
+
+The highest of three working set samples fell 85%. These are audit samples, not process high-water marks. A second comparison against the file after streaming the reload increases verification time. This change affects the headless endurance runner. The player-facing campaign slot format and the interactive save path are unchanged.
+
 ## 0.11.86 · Year 700
 
 The 0.11.82 runner continued day 15,601 through 16,801 on the original 20-nation branch. All 20 remained sovereign. Population grew from 6,448 to 6,463 with 4,312 births and 4,297 old-age deaths. All ten audits recorded full meals, at least 6.00 days of sampled reserves and no repeated nearby cargo. The seven historical wars remained unchanged and combined treasury balances reached 43.49 million gold. Household purchases and physical local inventories remain separate trials.

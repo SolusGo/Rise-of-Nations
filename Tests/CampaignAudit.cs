@@ -36,9 +36,12 @@ internal sealed class CampaignAudit
 
     internal bool StillCarrying(int id) => _previous.ContainsKey(id);
 
-    public void Checkpoint(Simulation game, string path, string snapshot, string? reportPath = null)
+    public void Checkpoint(Simulation game, string path, string? reportPath = null)
     {
-        if (!CheckpointFile.Matches(path, snapshot) || Simulation.Load(game.Rules, snapshot).Save() != snapshot)
+        // The first pass proves that storage contains the live state. The second
+        // proves that reading this exact file and serialising it is lossless.
+        if (!CheckpointFile.Matches(path, game.State) ||
+            !CheckpointFile.Matches(path, CheckpointFile.Read(path, game.Rules).State))
             throw new InvalidDataException($"Checkpoint failed its round trip at day {game.Day}. Kept {path} for diagnosis.");
 
         var s = game.State;

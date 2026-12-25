@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.87 · Lower memory use in long campaign tests
+
+P6 and M9.3. All three day-16,803 through 16,807 JSON snapshots matched 0.11.86 in full. Truncation, trailing bytes, an altered byte at 32 KiB, indexed recovery, all Release suites, both soaks, short daily comparisons, Debug and Windows smoke and exported exile, boarding and supply controls passed. The [matched trial](PERFORMANCE.md) measured lower memory use and longer verification. A new continuation from year 700 is running with the streaming 0.11.87 runner. The local directory is `.tools/years1000/checks/run-2ab64b28ba47487f97217fe714d81db5`. Check `.tools/years1000/years.log` and latest.json for progress before restarting. Never start two writers on one slot directory.
+
 ## 0.11.86 · A journey into exile and year 700
 
 M6.3 and M9. Recognition without movement, civilian leader evacuation, autonomous departure, revocation, manual release, a mid-trip save, refuge and the walk home passed. The exported Victory conditions view verified departing, cancelling, restarting and the original atlas entry. All Release suites, both administration soaks, both short replay comparisons, Debug and Windows smoke and exported fleet and supply controls passed. This covers one civilian leader travelling by land. Larger delegations and sea evacuation remain open.
