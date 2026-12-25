@@ -184,6 +184,15 @@ public sealed partial class Simulation
 
     private void ResolveCombat()
     {
+        Dictionary<int, HashSet<int>>? limited = null;
+        if (HasDiplomacy)
+            foreach (var war in State.Wars.Values)
+            {
+                if (war.Ended is not null || war.ObjectiveSite == 0 || !State.Nations[war.Declarer].Computer) continue;
+                limited ??= [];
+                if (!limited.TryGetValue(war.Declarer, out var restricted)) limited[war.Declarer] = restricted = [];
+                restricted.UnionWith(war.Defenders);
+            }
         foreach (var c in State.Citizens.Values)
         {
             if (c.Unit is not UnitKind kind || c.Health <= 0 || c.Embarked != 0)
@@ -211,10 +220,11 @@ public sealed partial class Simulation
                 (c.OrderPoint, c.PatrolReturn) = (turn, c.OrderPoint);
             var rule = Rules.Units[kind];
             float search = c.Order == Order.Hold || c.Stance == SoldierStance.Defend ? rule.Range : Math.Max(12, rule.Range);
-            var foe = c.Stance == SoldierStance.Passive ? null : FindEnemy(c.Nation, c.Position, search);
+            var restricted = limited?.GetValueOrDefault(c.Nation);
+            var foe = c.Stance == SoldierStance.Passive ? null : FindEnemy(c.Nation, c.Position, search, restricted: restricted);
             if (foe is not null && StructureScreens(c.Nation, c.Position, foe.Position))
                 foe = null;
-            var structure = foe is null && c.Stance != SoldierStance.Passive ? FindHostileSite(c.Nation, c.Position, search) : null;
+            var structure = foe is null && c.Stance != SoldierStance.Passive ? FindHostileSite(c.Nation, c.Position, search, restricted) : null;
             Point? target = foe?.Position ?? structure?.Position;
             float targetRange = rule.Range + (structure is null ? 0 : Rules.Buildings[structure.Kind].Radius * 0.65f);
             if (target is Point point && c.Position.DistanceTo(point) <= targetRange && ShotClear(c.Position, point))
@@ -301,13 +311,14 @@ public sealed partial class Simulation
         return true;
     }
 
-    private Citizen? FindEnemy(int nation, Point p, float range, bool militaryOnly = false) => _people.Around(p, range)
-        .Where(c => MayFight(nation, c.Nation) && c.Health > 0 && (!militaryOnly || c.Unit is not null) && p.DistanceTo(c.Position) <= range &&
+    private Citizen? FindEnemy(int nation, Point p, float range, bool militaryOnly = false, HashSet<int>? restricted = null) => _people.Around(p, range)
+        .Where(c => MayFight(nation, c.Nation) && c.Health > 0 && (c.Unit is not null || !militaryOnly && restricted?.Contains(c.Nation) != true) && p.DistanceTo(c.Position) <= range &&
             CanSeeCitizen(nation, c))
         .OrderBy(c => c.Unit is null).ThenBy(c => p.DistanceTo(c.Position)).FirstOrDefault();
 
-    private Building? FindHostileSite(int nation, Point p, float range) => _sites.Around(p, range + 6)
+    private Building? FindHostileSite(int nation, Point p, float range, HashSet<int>? restricted) => _sites.Around(p, range + 6)
         .Where(b => MayFight(nation, b.Nation) && b.Health > 0 && CanSeeBuilding(nation, b) &&
+            (restricted?.Contains(b.Nation) != true || b.Kind is BuildingKind.Watchtower or BuildingKind.Barracks or BuildingKind.Gate) &&
             p.DistanceTo(b.Position) <= range + Rules.Buildings[b.Kind].Radius * 0.65f)
         .MinBy(b => p.DistanceTo(b.Position));
 

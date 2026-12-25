@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.3
+
+- AI forces in limited mine disputes focus on the objective and its military defenders. A sustained garrison can suspend extraction without transferring the mine's ownership. Peace reopens the mine and recalls the expedition.
+- AI governments space peace proposals apart. A war ends when an original belligerent loses its last resident. Outstanding agreements with the defunct party expire, and unrelated wars continue.
+
 ## 0.11.2
 
 - AI nations place new factories away from housing where possible. Plants that contribute to unsafe air at occupied homes pause until conditions improve. Councils can fund clean air standards, and the chronicle records closures and reopenings.

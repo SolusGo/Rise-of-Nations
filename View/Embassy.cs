@@ -23,8 +23,13 @@ public sealed partial class Game
             NationText.Paragraph(records, $"{demand.Reason}. Reply before {new CampaignDate(demand.Deadline)}.", 15, Ui.Gold);
         foreach (var war in Sim.State.Wars.Values.Where(war => war.Ended is null &&
                      (war.Attackers.Contains(0) && war.Defenders.Contains(nation) || war.Attackers.Contains(nation) && war.Defenders.Contains(0))))
+        {
             NationText.Paragraph(records, $"{war.Goal}. War weariness on your side " +
                 $"{(war.Attackers.Contains(0) ? war.AttackerExhaustion : war.DefenderExhaustion):0}/100.", 15, Ui.Gold);
+            if (war.ObjectiveHeldDays > 0 && Sim.State.Buildings.TryGetValue(war.ObjectiveSite, out var site))
+                NationText.Paragraph(records, $"A garrison has held the disputed {Sim.Rules.Buildings[site.Kind].Name.ToLowerInvariant()} " +
+                    $"for {war.ObjectiveHeldDays} {(war.ObjectiveHeldDays == 1 ? "day" : "days")}.", 13);
+        }
         foreach (var offer in Sim.State.DiplomaticOffers.Values.Where(o => o.Status == OfferState.Pending &&
                      (o.Proposer == 0 && o.Receiver == nation || o.Receiver == 0 && o.Proposer == nation)))
         {

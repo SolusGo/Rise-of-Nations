@@ -141,6 +141,12 @@ public sealed partial class Simulation
 
     private void Harvest(Citizen worker, GatherSource source, Point target, float dt)
     {
+        if (source.Resource == Resource.Iron && MineWorkSuspended(worker.Nation, source.Position))
+        {
+            worker.Activity = Activity.Resting;
+            worker.NextAction = Time + 2;
+            return;
+        }
         Building? field = null;
         if (source.Farm != 0 && !State.Buildings.TryGetValue(source.Farm, out field))
         {

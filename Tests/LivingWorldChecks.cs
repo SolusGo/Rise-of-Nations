@@ -83,11 +83,57 @@ internal static class LivingWorldChecks
         FamineResponse(balance, nations);
         IndustrialRecovery(balance, nations);
         LocalTrade(balance, nations);
+        FrontierArmistice(balance, nations);
+        DefunctWarParty(balance, nations);
         var staged = Simulation.FrontierScenario(Balance.Read(balance, nations), spectator: true, negotiate: true);
         Check(staged.State.DiplomaticOffers.Values.Any(offer => offer.Kind == TreatyKind.IronSupply && offer.Status == OfferState.Accepted) &&
             staged.State.Buildings.Values.Any(site => site.Complete && site.Kind == BuildingKind.Dock),
             "The playable scenario has a real coastal port and an accepted supply agreement");
         Console.WriteLine("Living World: strategic disputes, independence, weather, intelligence, currencies, migration, monuments, organisations and scenario entry point.");
+    }
+
+    private static void FrontierArmistice(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var game = Simulation.FrontierScenario(rules, spectator: true, negotiate: false);
+        int dailyTicks = (int)(rules.TickRate * rules.SecondsPerDay);
+        bool workInterrupted = false;
+        for (int i = 0; i < dailyTicks * 24; i++)
+        {
+            game.Advance();
+            var current = game.State.Wars.Values.FirstOrDefault(war => war.Ended is null);
+            if (current is null || !game.State.Buildings.TryGetValue(current.ObjectiveSite, out var objective) ||
+                !game.MineWorkSuspended(objective.Nation, objective.Position)) continue;
+            Check(objective.Nation == current.Defender, "Control of the disputed mine does not transfer its ownership");
+            workInterrupted = true;
+        }
+        var war = game.State.Wars.Values.Single();
+        var mine = game.State.Buildings[war.ObjectiveSite];
+        Check(workInterrupted && war.Ended is not null && !game.MineWorkSuspended(mine.Nation, mine.Position) &&
+            game.State.Treaties.Values.Any(treaty => treaty.Kind == TreatyKind.WhitePeace) &&
+            game.State.Nations.All(faction => game.Population(faction.Id) > 0) &&
+            game.State.History.Any(entry => entry.Cause == "The mine reopened when hostilities ended"),
+            "The same autonomous mine dispute can suspend mining and end in a recorded armistice with all three factions alive");
+    }
+
+    private static void DefunctWarParty(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        foreach (var faction in game.State.Nations) faction.Computer = false;
+        Sign(game, 2, 1, TreatyKind.Tribute, tribute: 3);
+        Check(game.DeclareWar(0, 1, "Continuity fixture") is null && game.DeclareWar(0, 2, "Separate ongoing war") is null,
+            "The same country can have separate active wars");
+        var pending = game.ProposeTreaty(0, 1, TreatyKind.WhitePeace).Offer!;
+        foreach (var citizen in game.State.Citizens.Values.Where(person => person.Nation == 1)) citizen.Health = 0;
+        int dailyTicks = (int)(rules.TickRate * rules.SecondsPerDay);
+        var copy = Simulation.Load(rules, game.Save());
+        Advance(game, dailyTicks * 2);
+        Advance(copy, dailyTicks * 2);
+        Check(game.Save() == copy.Save() && !game.MayFight(0, 1) && game.MayFight(0, 2) && pending.Status == OfferState.Expired &&
+            game.State.History.Count(entry => entry.Cause.StartsWith("Hostilities ended after", StringComparison.Ordinal)) == 1 &&
+            game.ProposeTreaty(2, 1, TreatyKind.NonAggression).Offer is null,
+            "The regular diplomacy review retires a defunct party's offer and war without ending other hostilities, including after reload");
     }
 
     private static void FamineResponse(string balance, string nations)

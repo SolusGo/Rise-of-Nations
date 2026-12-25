@@ -621,6 +621,8 @@ internal sealed class Hud
             }
             if (site is { Complete: true, Kind: BuildingKind.Farm }) work = $"Crops ready  {site.CropStock:0} / {rule.Crops:0}";
             if (site is { Complete: true, Kind: BuildingKind.Pasture }) work = $"Food ready  {site.CropStock:0} / {rule.Crops:0}";
+            if (site is { Complete: true, Kind: BuildingKind.IronMine } && sim.MineWorkSuspended(site.Nation, site.Position))
+                work += "\nMining suspended while a hostile garrison holds the site.";
             if (site is { Complete: true, Kind: BuildingKind.Gate }) work = site.GateClosed ? "Locked to all units" : "Opens for allied units";
             if (site is { Nation: 0, Complete: true, Kind: BuildingKind.Barracks } && sim.Workers(site.Id) == 0)
                 work += "\nRelease a worker with X to make them available as a trainer.";
