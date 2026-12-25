@@ -29,6 +29,26 @@ public sealed partial class Simulation
     public float LocalStock(Building store, Resource material) =>
         store.Inventory?.ElementAtOrDefault((int)material) ?? 0;
 
+    // Call after moving goods out of their physical store. The stock summary
+    // adds deliveries in a different order from the individual depot ledgers.
+    // Recount a nearly empty ledger to remove any accumulated float residue.
+    private void TransferFromStores(int nation, Resource material, float quantity)
+    {
+        var country = State.Nations[nation];
+        int index = (int)material;
+        float remaining = country.Stock[index] - quantity;
+        if (HasLocalInventories && quantity > 0 && remaining < .001f)
+        {
+            double physical = country.LegacyReserve[index];
+            foreach (var store in State.Buildings.Values)
+                if (store.Nation == nation && store.Inventory is not null)
+                    physical += store.Inventory[index];
+            System.Diagnostics.Debug.Assert(Math.Abs(remaining - physical) <= .05, "Unexpected cargo ledger discrepancy");
+            remaining = (float)physical;
+        }
+        country.Stock[index] = remaining;
+    }
+
     public float ConstructionMaterials(Building site, Resource material) => site.SiteMaterials?.ElementAtOrDefault((int)material) ?? 0;
 
     private void SeedInventories(bool existingConstruction = false)
@@ -270,7 +290,7 @@ public sealed partial class Simulation
             return false;
         }
         stock[(int)supply.Material] -= picked;
-        owner.Stock[(int)supply.Material] -= picked;
+        TransferFromStores(owner.Id, supply.Material, picked);
         supply.Collected = true;
         builder.Cargo = picked;
         builder.CargoKind = supply.Material;

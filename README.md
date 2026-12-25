@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+With local stores enabled, independent AI troops head back for supplies below two days of rations. Scouts start below three days. They physically return to an entrance and refill from actual stock. For your own troops, enable automatic supply or return rules in Companies, or order them near a supplied depot.
+
 Zoom in to read a town's prosperity from its dwellings, civic galleries and towers. The nation's architectural style also shapes its shipyards and industrial buildings. A working factory emits smoke while production is active. Smoke is cosmetic and disappears at strategic zoom or with reduced effects. Check the factory inspector for the reason a production line stopped.
 
 A windmill supplies the nearby harvest bonus only while staffed. If its last miller retires or takes another job, the next crop load reflects that change, including after a reload.

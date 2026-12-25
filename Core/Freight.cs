@@ -99,7 +99,7 @@ public sealed partial class Simulation
     private void LoadFreight(Citizen worker, FreightOrder order, Building source, float shipment)
     {
         source.Inventory![(int)order.Material] -= shipment;
-        State.Nations[worker.Nation].Stock[(int)order.Material] -= shipment;
+        TransferFromStores(worker.Nation, order.Material, shipment);
         worker.Cargo = shipment;
         worker.CargoKind = order.Material;
         worker.CargoAlreadyCounted = true;

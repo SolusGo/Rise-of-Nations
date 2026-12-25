@@ -33,8 +33,41 @@ public sealed partial class Simulation
         if (!HasLocalInventories) return;
         foreach (var soldier in State.Citizens.Values)
         {
-            if (soldier.Health <= 0 || !UsesFieldRations(soldier) || soldier.Rations >= Rules.Meal * 2) continue;
-            RefillNearbyRations(soldier);
+            if (soldier.Health <= 0 || !UsesFieldRations(soldier)) continue;
+            bool independent = State.Nations[soldier.Nation].Computer && soldier.Company == 0 &&
+                soldier.JoiningCompany == 0 && soldier.DeploymentRally is null && soldier.Orders.Count == 0 &&
+                !soldier.ManualMilitaryOrder && !soldier.Reserved;
+            float threshold = Rules.Meal * (independent && soldier.Unit == UnitKind.Scout ? 3 : 2);
+            if (soldier.Rations < threshold) RefillNearbyRations(soldier);
+            if (!independent) continue;
+            if (soldier.Rations >= threshold)
+            {
+                EndRetreat(soldier);
+                continue;
+            }
+            ReturnForProvisions(soldier);
+        }
+    }
+
+    private void ReturnForProvisions(Citizen soldier)
+    {
+        // Company trains and player commands have their own policies. A lone
+        // scout or guard must actually walk back, including around walls.
+        if (soldier.Activity == Activity.Fighting || Time < soldier.NextAction) return;
+        soldier.NextAction = Time + 4;
+        var choices = State.Buildings.Values.Where(site => site.Nation == soldier.Nation &&
+                DepotCapacity(site, Resource.Food) > 0 && LocalStock(site, Resource.Food) >= Rules.Meal)
+            .OrderBy(site => site.Position.DistanceTo(soldier.Position)).ThenBy(site => site.Id).Take(8);
+        foreach (var depot in choices)
+        {
+            if (RationStock(depot) < Rules.Meal || FindEnemy(soldier.Nation, depot.Position, 9, true) is not null) continue;
+            var goal = Entrance(depot, soldier.Id);
+            if (soldier.ReturningToSafety && soldier.Moving && soldier.OrderPoint == goal && soldier.TrafficWait < 16) return;
+            if (Command(soldier.Nation, [soldier.Id], Order.Move, goal, Formation.Column, preserveQueue: true) == 0) continue;
+            if (!soldier.ReturningToSafety) soldier.PreRetreatStance = soldier.Stance;
+            soldier.ReturningToSafety = true;
+            soldier.Stance = SoldierStance.Passive;
+            return;
         }
     }
 
@@ -76,7 +109,7 @@ public sealed partial class Simulation
         float amount = Math.Min(requested, RationStock(depot, reserve));
         if (amount <= 0) return 0;
         depot.Inventory![(int)Resource.Food] -= amount;
-        State.Nations[depot.Nation].Stock[(int)Resource.Food] -= amount;
+        TransferFromStores(depot.Nation, Resource.Food, amount);
         return amount;
     }
 

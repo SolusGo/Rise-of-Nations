@@ -41,8 +41,69 @@ internal static class AdministrationChecks
         Console.WriteLine("Actual harvest, unpaid jobs, military upkeep and daily reporting passed.");
     }
 
+    private static void IndependentRations(Balance rules)
+    {
+        // The route to a farmhouse in the seed 19 campaign grazed a steep
+        // patch that lay between the long segment's two navigation samples.
+        var coast = Simulation.New(rules, 19, world: WorldSettings.Standard with { LocalStores = true, Diplomacy = true });
+        var scout = coast.State.Citizens.Values.First(c => c.Nation == 0);
+        scout.Unit = UnitKind.Scout;
+        scout.Position = new Point(32.622173f, -131.95334f);
+        scout.Path = [new Point(26, -122), new Point(2, -102), new Point(-3.6232665f, -102.14896f)];
+        scout.Destination = scout.OrderPoint = scout.Path[^1];
+        scout.Order = Order.Move;
+        scout.RouteRoadRevision = coast.State.RoadRevision;
+        var replica = Simulation.Load(rules, coast.Save());
+        RunTicks(coast, rules.TickRate * 10);
+        RunTicks(replica, rules.TickRate * 10);
+        Check(scout.Position.DistanceTo(scout.OrderPoint) < 1 && coast.Save() == replica.Save(),
+            "A scout takes a legal step around a steep patch and completes the trip after reload");
+
+        var sim = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true, Diplomacy = true });
+        var capital = sim.State.Nations[0].Capital;
+        var guards = sim.State.Citizens.Values.Where(p => p.Nation == 0).Take(2).ToArray();
+        foreach (var guard in guards)
+        {
+            guard.Unit = UnitKind.Archer;
+            guard.Activity = Activity.Guarding;
+            guard.Order = Order.Hold;
+            guard.OrderPoint = guard.Position = capital + new Point(guard == guards[0] ? 12 : -12, 7);
+            guard.NextAction = 0;
+            guard.Rations = 0;
+        }
+        RunTicks(sim, rules.TickRate);
+        Check(guards.All(c => !c.Moving && !c.ReturningToSafety), "Human guards stay at their posts");
+        sim.State.Nations[0].Computer = true;
+        guards[1].ManualMilitaryOrder = true;
+        float before = sim.State.Nations[0].Amount(Resource.Food);
+        RunTicks(sim, rules.TickRate);
+        Check(guards[0].Moving && guards[0].ReturningToSafety && guards[0].Rations == 0 &&
+            !guards[1].Moving && !guards[1].ReturningToSafety, "Only the autonomous guard returns and food stays at the depot");
+        var loaded = Simulation.Load(rules, sim.Save());
+        RunTicks(sim, rules.TickRate * 5);
+        RunTicks(loaded, rules.TickRate * 5);
+        Check(sim.Save() == loaded.Save() && !guards[0].ReturningToSafety && guards[0].Rations == sim.RationCapacity &&
+            guards[0].Stance == SoldierStance.Advance && !guards[1].Moving && guards[1].Rations == 0 &&
+            Math.Abs(before - sim.State.Nations[0].Amount(Resource.Food) - sim.RationCapacity) < .001f,
+            "The guard refills physically, restores stance and preserves explicit orders through reload");
+        Console.WriteLine("Independent guards: player control, manual orders, physical collection and mid-return reload passed.");
+
+        // Deliberately add one float of drift before the last physical withdrawal.
+        var last = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true });
+        var depot = last.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var archer = last.State.Citizens.Values.First(p => p.Nation == 0);
+        archer.Unit = UnitKind.Archer;
+        archer.Position = last.BuildingEntrance(depot);
+        depot.Inventory![(int)Resource.Food] = rules.Meal;
+        last.State.Nations[0].Stock[(int)Resource.Food] = MathF.BitDecrement(rules.Meal);
+        RunTicks(last, rules.TickRate);
+        Check(last.State.Nations[0].Amount(Resource.Food) == 0 && last.LocalStock(depot, Resource.Food) == 0 &&
+              archer.Rations == rules.Meal, "Empty stores reconcile rounding without creating or losing a load");
+    }
+
     internal static void Run(Balance rules)
     {
+        IndependentRations(rules);
         DailyReport(rules);
         LossReports(rules);
         Workforce(rules);

@@ -227,6 +227,9 @@ public sealed partial class Simulation
                 Recruit(nation.Id, barracks.Id, kind) is null;
             if (!TrySponsor(preferred) && preferred != UnitKind.Archer) TrySponsor(UnitKind.Archer);
         }
+        if (HasLocalInventories)
+            forces = forces.Where(c => !c.ReturningToSafety && !c.ManualMilitaryOrder && c.Orders.Count == 0 &&
+                c.JoiningCompany == 0 && c.DeploymentRally is null && c.Rations >= Rules.Meal).ToArray();
         if (forces.Length == 0)
             return;
         int reserve = Math.Max(1, (int)MathF.Ceiling(forces.Length * doctrine.HomeReserve));

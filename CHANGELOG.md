@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.36 · Field rations and safe routes home
+
+- Independent AI guards and explorers return to a reachable, stocked food depot before their packs run out. Orders from a player and automatic company supply remain separate. Scouts turn back earlier to allow for the longer journey.
+- A traveller can now walk around a small patch of impassable ground missed between route samples. Each step still respects terrain, walls, closed gates and other people.
+- When the last cargo leaves a depot, the nation reconciles tiny rounding differences with the remaining physical stock. This fixed a negative stone total in a 100-day island campaign.
+
 ## 0.11.35 · Civic skylines and working chimneys
 
 - Civic buildings show their upgrades with raised galleries, stone columns, pediments and flanking towers. The finest residences have dormers and balconies.

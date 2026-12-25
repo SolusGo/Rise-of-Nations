@@ -167,7 +167,7 @@ public sealed partial class Simulation
             float available = HasLocalInventories ? Math.Max(0, LocalStock(landing, material) - ReservedAt(landing.Id, material)) : faction.Amount(material);
             float moved = Math.Clamp(amount, 0, Math.Max(0, Math.Min(available, Rules.Vessels[ship.Kind].Cargo - ship.Hold.Sum())));
             if (HasLocalInventories && moved > 0) landing.Inventory![index] -= moved;
-            faction.Stock[index] -= moved;
+            TransferFromStores(nation, material, moved);
             ship.Hold[index] += moved;
             return moved;
         }

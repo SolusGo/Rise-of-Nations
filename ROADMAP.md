@@ -12,15 +12,17 @@
 
 ## Next iterations
 
-1. Finish formation and large-world verification and run the long campaign seed matrix.
-2. Continue settlement splits, service tiers, repairs, construction stages and architectural themes.
-3. Develop reconnaissance, company orders, adaptive rival strategy and physical logistics.
-4. Connect diplomacy, political representation, national history, and the historical atlas.
-5. Implement discovery, maritime transport, industry, railways, victory and spectator campaigns. Measure endurance and verify Windows export.
+1. Keep the successive-gate, coastal navigation and large-world comparisons running. Investigate the remaining extreme-scale queues and frame spikes.
+2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
+3. Exercise company supply under sustained siege and compare long expeditions on larger island maps. The Standard physical-store matrix now covers independent guards and scouts.
+4. Link major events to their earlier demands, petitions, shortages and aid records in the Chronicle, respecting the current observer.
+5. Complete the connected industrial and political scenario, passenger rail and long-run validation. Continue exporting and testing the Windows game.
 
 The milestone checklist, evidence and next implementation steps live in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
 ## Living World validation and follow-through
+
+The 0.11.36 replays covered all five seeds in Standard local-store and Archipelago campaigns with reconnaissance and diplomacy. All 30 nations survived 100 elapsed days. The island results include an autonomous iron dispute and ten combat deaths. The established Huge campaign reached day 1,778 at 6,377 citizens. Continue from the checkpoint and commands in IMPLEMENTATION_STATUS.md.
 
 1. Exercise strategic restraint and recovery across identical seed matrices, coastal campaigns, and hostile starts. A staged blockade and a natural mine war passed. Exercise autonomous naval deployment and relief on more island maps.
 2. The staged ballot, coup, divided railway, crew, passenger, reunification and repeated independence checks pass. Observe organic movements and multi-party settlements in long campaigns.

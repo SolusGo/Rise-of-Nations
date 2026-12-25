@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.36 · Field rations and safe routes home
+
+Q3, P3 and F3. Setup for the 100-day matrix below was Standard, three autonomous nations starting with five citizens each, seeds 2, 19, 42, 58 and 2412 in that order. Each run used 11,200 ticks, .NET 8.0.15 Release on the same 20-thread Windows host. These are gameplay checks with concurrent workloads. Reports and terminal saves are in .tools/coast-recovery.
+
+| Modes | End populations | Nations alive of 15 | Outcome |
+| --- | --- | --- | --- |
+| Open hostility | 77, 49, 48, 64, 72 | 12 | 361 military deaths, including tower fire |
+| Reconnaissance | 79, 82, 60, 99, 62 | 15 | 323 military deaths |
+| Diplomacy | 145, 148, 148, 147, 149 | 15 | Six wars and six white peace treaties, no deaths |
+| Diplomacy and reconnaissance | 147, 148, 147, 148, 149 | 15 | Two wars and two white peace treaties, no deaths |
+| Both with local stores | 112, 141, 118, 126, 124 | 15 | Zero deaths. The same seeds had 57 deaths from hunger before this patch |
+| Both with local stores on Archipelago | 126, 125, 126, 105, 144 | 15 | 277 voyage events and ten combat deaths. Seed 2 declared over an iron mine on day 78 |
+
+The isolated guard and rounding fixtures, player orders, a seeded terrain obstruction, saved return, full Release suites, both freight soaks, Standard and Huge daily comparisons, Debug and exported Windows smoke passed. The saved seed 19 scout from day 83 regained full health and rations and lived through day 95 with daily reloads. An island reproduction from day 92 also passed nine days of comparisons. The 365-day results belong in the next follow-up.
+
+The separate 20-nation Huge endurance game on db45b2c ran 23,520 ticks from day 1,568 through day 1,778. Population rose from 6,263 to 6,377 with 2,089 births, 1,962 old-age deaths and 13 industrial pollution deaths. All 20 nations had full meals at the endpoint. 4,704 samples gave a 10.591 ms median and 64.929 ms p95 under concurrent loads. Managed peak 486 MB. The 41,480,130-byte save held 50,344 events and 178 atlas frames. Three sampled map decode means were 0.269, 0.020 and 0.019 ms. This is 74 years and one day elapsed. Resume with --campaign --resume .tools/grain-validation/beyond/day-001778.json --days 22223 --checkpoint .tools/from1778 --checkpoint-every 30 --output .tools/from1778.json. Keep the baseline and test the latest build on a copy. Next add observer-safe Chronicle context and investigate civilian industrial exposure.
+
 ## 0.11.35 · Civic skylines and working chimneys
 
 M2.3–M2.5 and F. Captured the five levels and all seven themes with the same camera per comparison. Staged 1440×900 renders under .tools/architecture include review-grades.png, review-themes.png, final-workshops.png and final-chimneys.png. The first pass exposed hidden civic columns, flag overlap, indistinct factories, trees crossing walls and a misplaced window. Inspected corrected models. Debug and Windows smoke passed, then the last tower and roof material refinements passed a new Debug build and render. Repeat export with the next simulation patch.

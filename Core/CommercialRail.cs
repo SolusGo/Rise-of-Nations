@@ -75,7 +75,7 @@ public sealed partial class Simulation
             source.Inventory![(int)Resource.Fuel] -= fuel;
             State.Nations[seller].Spend(Resource.Fuel, fuel);
             source.Inventory[(int)material] -= quantity;
-            State.Nations[seller].Stock[(int)material] -= quantity;
+            TransferFromStores(seller, material, quantity);
             train.Load = quantity;
             train.TreatyId = treaty.Id;
             train.Distance = 0;

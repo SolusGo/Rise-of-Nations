@@ -180,7 +180,7 @@ public sealed partial class Simulation
                 train.Load = Math.Min(42, Math.Max(0, local));
                 if (train.Load <= .01f) { train.Load = 0; train.Status = "Waiting for scheduled freight"; continue; }
                 station.Inventory![(int)train.Material] -= train.Load;
-                State.Nations[line.Nation].Stock[(int)train.Material] -= train.Load;
+                TransferFromStores(line.Nation, train.Material, train.Load);
             }
             station.Inventory![(int)Resource.Fuel] -= entryFuel;
             State.Nations[line.Nation].Spend(Resource.Fuel, entryFuel);

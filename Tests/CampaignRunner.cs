@@ -126,8 +126,9 @@ internal static class CampaignRunner
             peakMemory = Math.Max(peakMemory, GC.GetTotalMemory(false));
             foreach (var nation in game.State.Nations)
             {
-                if (nation.Stock.Any(stock => float.IsNaN(stock) || stock < 0))
-                    throw new InvalidOperationException($"Invalid stock for nation {nation.Id} at tick {game.Tick}.");
+                for (int i = 0; i < nation.Stock.Length; i++)
+                    if (!float.IsFinite(nation.Stock[i]) || nation.Stock[i] < 0)
+                        throw new InvalidOperationException($"Invalid {(Resource)i} stock {nation.Stock[i]:R} for nation {nation.Id} at tick {game.Tick}.");
                 if (!game.HasLocalInventories) continue;
                 foreach (var material in Enum.GetValues<Resource>().Where(r => r != Resource.Gold))
                 {

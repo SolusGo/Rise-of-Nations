@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+ResupplyAtDepots retains the normal pickup radius and checks reachability before redirecting an independent AI soldier. It stores the original stance until sufficient rations are collected. DirectTroops withholds returning soldiers from new missions. Movement can use the existing shoulder probe for a terrain sample missed by smoothing. TransferFromStores reconciles nearly empty aggregates against local inventory and legacy reserve after withdrawing physical cargo. Consumption remains a separate transaction.
+
 View/ArchitectureChecks renders the actual building batches and road surface with --render-check --grades, --themes and --workshops. The --chimneys fixture places a working and a paused foundry together. ChimneySmoke uses one shared transparent batch limited to 40 visible outlets. Cleared trees retain their source transforms and trunk identities. Landscape recalculates canopy coverage only when the visible site set changes. No simulation state, deposits, entrances or footprint dimensions change.
 
 The worker index separates improvement crews from employees. LeaveWorkplace removes an existing assignment before a live job change. ClearJob can also be used during deserialisation before indexes exist. Completed sites add capacity at completion. Upgrades and deaths reconcile the dependent counts. CampaignRunner saves continuous and reloaded JSON snapshots after a failed comparison when --checkpoint is set.

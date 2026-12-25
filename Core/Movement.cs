@@ -176,6 +176,14 @@ public sealed partial class Simulation
             if (!Navigation.Clear(c.Position, next, obstacle) &&
                 !(obstacle.Blocks(c.Position) && Navigation.Clear(c.Position, waypoint, obstacle)))
             {
+                // A smoothed segment can graze a small patch of steep ground
+                // between terrain samples. A new search may give the identical
+                // segment. Try a legal step around it within this tick's budget.
+                if (!Terrain.Walkable(next) && traveled > .12f && TryShoulder(c, direction, traveled, obstacle))
+                {
+                    c.TrafficWait = 0;
+                    return;
+                }
                 c.TrafficWait = Math.Min(c.TrafficWait + 1, 120);
                 // A structure can complete halfway through a tick. Keep the old path until the replan batch.
                 if (c.RouteRoadRevision == State.RoadRevision) c.RouteRoadRevision--;
