@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.80 · Allies respond to border demands
+
+Living World B3 and M5.2. A controlled mine dispute tested an autonomous guarantee, an unavailable ally bound by treaty and a willing seller. The pending alliance matched across reload, its acceptance deterred the aggressor and the alternate sale delivered iron. A separate test kept a human player's decision pending after a fresh warehouse sighting while rejecting stale and missing reports.
+
+Five unmodified Standard campaigns with five nations, diplomacy, no hostile start, 120 days each and seeds 2, 19, 42, 58 and 2412 produced 11 wars on 0.11.79. The same starts produced 10 defensive requests, nine defensive alliances and four wars here. With reconnaissance on, seven wars and no defensive requests occurred. All 15 runs had zero starvation deaths. These small trials do not establish long-term balance or spontaneous coalition formation with fog. Release suites, daily reloads, both soaks, Godot Debug and Windows supply, overview and surrender checks passed.
+
 ## 0.11.79 · Breaking a siege
 
 Q3, Living World B4 and M5.3. Four daily reviews behind an intact wall produced no claim. Opening the approach required three fresh reviews. During the 24-day garrison test, separate branches verified an accepted demand, a relieved siege, a missing meal, low health, a pending demand across reload and one AI demand after resupply. Release suites, both soaks, daily comparisons, Debug and Windows smoke passed. The exported 1280×720 town panel showed two days held and three ready soldiers, then opened the correct embassy. The remaining field trial needs a contested route with simultaneous relief and fighting.

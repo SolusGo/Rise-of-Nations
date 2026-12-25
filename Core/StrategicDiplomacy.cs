@@ -24,6 +24,52 @@ public sealed partial class Simulation
     private readonly Dictionary<int, ConflictAssessment> _conflictAssessments = [];
     public ConflictAssessment? WarAssessment(int nation) => _conflictAssessments.GetValueOrDefault(nation);
 
+    private void SeekDefence(int attacker, int defender)
+    {
+        var government = State.Nations[defender];
+        if (!government.Computer || !KnowsNation(defender, attacker) ||
+            State.DiplomaticOffers.Values.Any(o => o.Proposer == attacker && o.Receiver == defender &&
+                o.Status == OfferState.Pending && o.Kind is TreatyKind.IronSupply or TreatyKind.MilitaryAccess &&
+                TreatyWillingness(o) >= 50)) return;
+
+        // The threatened nation can ask for one guarantee. Choose from its
+        // own contacts and reports, without reading another government's plans.
+        KnownStructure? ContactPoint(int ally)
+        {
+            var seat = KnownCapital(defender, ally);
+            if (seat is not null && Day - seat.SeenDay <= Rules.Conflict.IntelligenceDays &&
+                seat.Position.DistanceTo(government.Capital) <= Rules.Conflict.MineRange * 1.4f) return seat;
+            // A recently seen post can receive envoys even when we have never
+            // charted the capital. Use the observer's dated map exclusively.
+            return KnownForeignStructures(defender).Where(site => site.Nation == ally && site.Complete &&
+                    site.Kind is BuildingKind.Watchtower or BuildingKind.Barracks or BuildingKind.Warehouse or
+                        BuildingKind.Dock or BuildingKind.Marketplace or BuildingKind.CivicOffice &&
+                    Day - site.SeenDay <= Rules.Conflict.IntelligenceDays &&
+                    site.Position.DistanceTo(government.Capital) <= Rules.Conflict.MineRange * 1.4f)
+                .OrderBy(site => site.Position.DistanceTo(government.Capital)).ThenBy(site => site.Id).FirstOrDefault();
+        }
+        var friends = State.Nations.Where(n => n.Id != defender && n.Id != attacker &&
+                KnowsNation(defender, n.Id) && CanAnswerDefence(attacker, defender, n.Id))
+            .Select(n => (n.Id, Ties: Attitude(defender, n.Id)))
+            .Where(p => p.Ties.Trust >= 10 && p.Ties.Grievance < 18)
+            .Select(p => (p.Id, p.Ties, Post: ContactPoint(p.Id))).Where(p => p.Post is not null)
+            .OrderByDescending(p => p.Ties.Trust - p.Ties.Grievance)
+            .ThenBy(p => p.Post!.Position.DistanceTo(government.Capital)).ThenBy(p => p.Id);
+        foreach (var friend in friends)
+        {
+            if (LiveTreaties(defender, friend.Id, TreatyKind.DefensiveAlliance).Any()) return;
+            if (State.DiplomaticOffers.Values.Any(o => o.Kind == TreatyKind.DefensiveAlliance &&
+                SameParties(defender, friend.Id, o.Proposer, o.Receiver) && Day < o.UntilDay + 4)) continue;
+            Point approach = AccessiblePoint(defender, friend.Post!.Position, 8, government.Capital);
+            var route = TravelRoute(government.Capital, approach, defender);
+            if (route.Count == 0 || TravelCost(government.Capital, route) > Rules.Conflict.MineRange * 1.4f) continue;
+            var (offer, _) = ProposeTreaty(defender, friend.Id, TreatyKind.DefensiveAlliance, 24);
+            if (offer is null) continue;
+            RecordDiplomacy(defender, friend.Id, offer.Id, "Sought a defensive alliance after a border ultimatum");
+            break;
+        }
+    }
+
     private void ReviewStrategicWars()
     {
         var rules = Rules.Conflict;
@@ -105,7 +151,7 @@ public sealed partial class Simulation
             var allies = State.Treaties.Values.Where(treaty => treaty.Kind == TreatyKind.DefensiveAlliance &&
                     treaty.Ended is null && Day < treaty.Expires && (treaty.Proposer == target || treaty.Receiver == target))
                 .Select(treaty => treaty.Proposer == target ? treaty.Receiver : treaty.Proposer)
-                .Where(ally => ally != id && !LiveTreaties(id, ally, TreatyKind.NonAggression).Any()).Distinct().Order().ToArray();
+                .Where(ally => CanAnswerDefence(id, target, ally)).Distinct().Order().ToArray();
             opposition = troops[target].Where(person => CanSeeCitizen(id, person)).Sum(Strength);
             if (CurrentMilitaryReport(id, target) is IntelligenceReport estimate)
                 opposition = Math.Max(opposition, estimate.Upper * estimate.Confidence);
@@ -150,6 +196,7 @@ public sealed partial class Simulation
                 else ProposeTreaty(id, target, TreatyKind.FreightAccess, 24);
                 RecordDiplomacy(id, target, mine.Id, $"{reason}. Demand expires on day {nation.Demand.Deadline}.");
                 Tell(target, $"{nation.Name} requests {(purpose == DemandPurpose.IronAccess ? "iron supplies" : "renewed passage")} by day {nation.Demand.Deadline}.");
+                SeekDefence(id, target);
                 Assess(expedition is null ? "Seeking a negotiated supply agreement before escalation" :
                     $"Offered trade before a blockade at port #{expedition.Port.Id} costing {expedition.Cost:0} gold");
             }

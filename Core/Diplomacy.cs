@@ -109,6 +109,14 @@ public sealed partial class Simulation
     private IEnumerable<Treaty> LiveTreaties(int nation, int with, TreatyKind type) =>
         Agreements(nation, with).Where(t => t.Kind == type && t.Ended is null && Day < t.Expires);
 
+    // Use the same conflicts of interest when estimating a coalition,
+    // proposing a new defence agreement and actually calling allies.
+    private bool CanAnswerDefence(int attacker, int defender, int ally) =>
+        ally != attacker && ally != defender && !MayFight(defender, ally) && !ShareWarSide(attacker, ally) &&
+        !Agreements(attacker, ally).Any(t => t.Ended is null && Day < t.Expires &&
+            t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation) &&
+        Population(ally) > 0;
+
     public string? DeclareWar(int nation, int target, string goal, bool acceptPactBreach = false)
     {
         if (!HasDiplomacy || !ValidParties(nation, target) ||
@@ -128,9 +136,7 @@ public sealed partial class Simulation
         };
         foreach (var ally in State.Nations.Where(n => n.Id != nation && n.Id != target))
         {
-            if (LiveTreaties(target, ally.Id, TreatyKind.DefensiveAlliance).Any() && !MayFight(target, ally.Id) &&
-                !ShareWarSide(nation, ally.Id) && !LiveTreaties(nation, ally.Id, TreatyKind.NonAggression).Any() &&
-                !LiveTreaties(nation, ally.Id, TreatyKind.WhitePeace).Any() && Population(ally.Id) > 0)
+            if (LiveTreaties(target, ally.Id, TreatyKind.DefensiveAlliance).Any() && CanAnswerDefence(nation, target, ally.Id))
                 war.Defenders.Add(ally.Id);
         }
         State.Wars.Add(war.Id, war);

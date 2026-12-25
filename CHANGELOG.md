@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.80 · Allies respond to border demands
+
+- When an ultimatum arrives, the AI can request a defensive alliance from a trusted neighbour. It considers trade and renewed access first.
+- A recent report of a friendly outpost can establish contact for this request. Stale reports and unreachable posts cannot. The player decides whether to sign.
+- Military planners now check pact and ceasefire obligations when estimating who could join a war.
+
 ## 0.11.79 · Breaking a siege
 
 - Walls, closed gates, serious wounds and an interrupted supply line can prevent occupation. A garrison that just ate its last meal has until the next meal to receive a delivery.

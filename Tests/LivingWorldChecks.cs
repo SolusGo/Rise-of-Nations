@@ -4,6 +4,7 @@ internal static class LivingWorldChecks
 {
     internal static void Run(string balance, string nations)
     {
+        Simulation.VerifyDefenceReports(Balance.Read(balance, nations));
         ExileAndReturn(Balance.Read(balance, nations));
         ServicePay(Balance.Read(balance, nations));
         RecoveredGuard(Balance.Read(balance, nations));
@@ -38,7 +39,7 @@ internal static class LivingWorldChecks
             }
         }
 
-        foreach (string control in new[] { "dispute", "trade", "shortage", "truce", "coalition" })
+        foreach (string control in new[] { "dispute", "trade", "shortage", "truce", "coalition", "guarantee", "bound ally", "sale" })
         {
             var rules = Balance.Read(balance, nations);
             rules.Conflict.MineRange = 380;
@@ -48,6 +49,17 @@ internal static class LivingWorldChecks
             game.State.Nations[0].Stock[(int)Resource.Iron] = 0;
             if (control == "shortage") game.State.Nations[0].Stock[(int)Resource.Food] = 3;
             if (control == "truce") Sign(game, 0, 1, TreatyKind.NonAggression);
+            if (control is "guarantee" or "bound ally" or "sale")
+            {
+                Arm(game, 2, 150);
+                game.State.Nations[1].Computer = game.State.Nations[2].Computer = true;
+                game.State.Nations[2].Stock[(int)Resource.Iron] = 80;
+                game.State.Relations["1/2"] = new Relation { Trust = 40 };
+                game.State.Relations["2/1"] = new Relation { Trust = 40 };
+                if (control != "sale") game.State.Relations["1/0"] = new Relation { Grievance = 45 };
+                if (control == "bound ally") Sign(game, 0, 2, TreatyKind.NonAggression);
+                if (control == "sale") game.State.Nations[1].Stock[(int)Resource.Iron] = 50;
+            }
             if (control == "coalition")
             {
                 Arm(game, 2, 150);
@@ -56,6 +68,30 @@ internal static class LivingWorldChecks
 
             int dayTicks = (int)(rules.SecondsPerDay * rules.TickRate);
             Advance(game, dayTicks * 2);
+            if (control is "guarantee" or "bound ally" or "sale")
+            {
+                bool requested = game.State.DiplomaticOffers.Values.Any(o => o.Kind == TreatyKind.DefensiveAlliance &&
+                    o.Proposer == 1 && o.Receiver == 2 && o.Status == OfferState.Pending);
+                Check(requested == (control == "guarantee"),
+                    $"The response to the ultimatum must reflect the available options in {control}. {game.WarAssessment(0)}");
+                var waiting = Simulation.Load(rules, game.Save());
+                Advance(game, dayTicks);
+                Advance(waiting, dayTicks);
+                Check(game.Save() == waiting.Save(), "A pending alliance changed across reload.");
+                Advance(game, dayTicks * 2);
+                if (control == "guarantee")
+                    Check(game.State.Treaties.Values.Count(t => t.Kind == TreatyKind.DefensiveAlliance) == 1 &&
+                        !game.MayFight(0, 1) && game.State.Nations[0].Demand is null &&
+                        game.State.History.Any(e => e.Cause.Contains("military balance no longer support it")),
+                        "A newly formed coalition should deter the attack before the deadline.");
+                if (control == "bound ally")
+                    Check(game.MayFight(0, 1) && !game.MayFight(0, 2), "A binding pact prevents intervention.");
+                if (control == "sale")
+                    Check(!game.MayFight(0, 1) && game.State.Treaties.Values.Any(t => t.IronDelivered > 0),
+                        "The seller can meet the demand without calling allies.");
+                Console.WriteLine($"Autonomous response to ultimatum passed · {control}.");
+                continue;
+            }
             if (control is "dispute" or "trade")
                 Check(game.State.Nations[0].Demand?.Mine == mine.Id,
                     $"A known iron shortage leads to a specific demand. {game.WarAssessment(0)}");
