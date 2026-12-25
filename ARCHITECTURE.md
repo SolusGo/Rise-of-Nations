@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+League planning uses the rotating delegate's dated capital reports, treaties, trust, sanctions and current strategy. A nomination waits twelve days after the last invitation vote and forty-eight for the same candidate. Existing and pending rosters shared with the delegate suppress duplicates. Survey research and policy influence are multiplied once per nation per border update.
+
 ResearchFactor caches each nation's additive effect for one simulation step. The technology count detects additions during the step and summation still follows the original sorted order. Advance clears the entries even after an exception. Commands outside a tick always read current data. Weather, access rights and approach points are still checked normally.
 
 LatePedestrian checks time since recorded rest, the automatic order, travel status and queued work. Overdue civilians can skip a blocked intermediate bend after checking the next leg for obstructions. A staggered local search can reconnect to the route beyond the bend. The new branch bounds route growth and follows the normal movement budget and spacing rules. A detour does not mark a citizen rested or change a shipment.

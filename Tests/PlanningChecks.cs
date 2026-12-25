@@ -4,6 +4,7 @@ public sealed partial class Simulation
 {
     internal static void VerifyPlanner(Balance rules)
     {
+        VerifyLeagueAgenda(rules);
         int trials = 0;
         foreach (bool local in new[] { false, true })
         {
@@ -46,6 +47,74 @@ public sealed partial class Simulation
             }
         }
         Console.WriteLine($"Verified {trials} planning and preview comparisons, both inventories, civic investment and changing research staff.");
+    }
+
+    private static void VerifyLeagueAgenda(Balance rules)
+    {
+        var game = New(rules, 42, world: new WorldSettings(Diplomacy: true, Reconnaissance: true), allComputer: true);
+        var c = game.State.Nations[2];
+        var league = game.FoundOrganisation(0, OrganisationKind.RegionalLeague)!;
+        league.Members.Add(1);
+        int chair = (game.Day / 6 + league.Id) % 2;
+        var delegateNation = game.State.Nations[chair];
+        delegateNation.Intel.Nations.UnionWith([1 - chair, c.Id]);
+        game.State.Nations[1 - chair].Intel.Nations.Add(c.Id);
+        game.ChangeRelation(chair, 1 - chair, 50, 0);
+        game.ChangeRelation(chair, c.Id, 50, 0);
+        c.Computer = false;
+        var pact = game.ProposeTreaty(chair, c.Id, TreatyKind.NonAggression, 36).Offer!;
+        if (game.AnswerTreaty(c.Id, pact.Id, true) is not null) throw new InvalidOperationException("Test pact failed.");
+        var capital = game.State.Buildings.Values.First(s => s.Nation == c.Id);
+        var seat = game.Remember(capital);
+        var before = game.Borders.Signed(chair, delegateNation.Capital);
+        delegateNation.Research.Completed.UnionWith(rules.Technologies.Keys);
+        game.Borders.Update();
+        if (game.Borders.Signed(chair, delegateNation.Capital) <= before)
+            throw new InvalidOperationException("Surveying did not improve the recorded influence.");
+        game.PlanSession(league);
+        delegateNation.Intel.Structures[seat.Id] = seat with { SeenDay = game.Day - rules.Conflict.IntelligenceDays - 1 };
+        game.PlanSession(league);
+        if (league.Motions.Count != 0)
+            throw new InvalidOperationException("A completed curriculum or a hidden or stale capital produced a motion.");
+        delegateNation.Intel.Structures[seat.Id] = seat;
+        var rival = game.FoundOrganisation(1, OrganisationKind.RegionalLeague)!;
+        rival.Members.UnionWith([0, c.Id]);
+        game.PlanSession(league);
+        if (league.Motions.Count > 0) throw new InvalidOperationException("A redundant league invitation was issued.");
+        rival.Dissolved = true;
+        game.PlanSession(league);
+        game.PlanSession(league);
+        var invitation = league.Motions.Values.Single();
+        if (invitation.Proposal != OrganisationProposal.Admit || invitation.Target != c.Id)
+            throw new InvalidOperationException("A trusted neighbouring signatory was not nominated.");
+        league.NextSession = game.Day;
+        var copy = Load(rules, game.Save());
+        foreach (var run in new[] { game, copy })
+        {
+            var body = run.State.Organisations[league.Id];
+            run.ReviewOrganisations();
+            if (!run.HasOpenInvitation(c.Id, body) || body.Members.Contains(c.Id) ||
+                !run.AcceptOrganisationInvitation(c.Id, body.Id) || body.Members.Count != 3)
+                throw new InvalidOperationException("League admission needs a vote and the recipient's consent.");
+        }
+        if (game.Save() != copy.Save()) throw new InvalidOperationException("League membership changed after reload.");
+        var defence = New(rules, 42, world: new WorldSettings(Diplomacy: true), allComputer: true);
+        var council = defence.FoundOrganisation(0, OrganisationKind.RegionalLeague)!;
+        council.Members.Add(1);
+        int sponsor = (defence.Day / 6 + council.Id) % 2;
+        int ally = 1 - sponsor;
+        defence.ChangeRelation(sponsor, ally, 60, 0);
+        defence.State.Nations[sponsor].Strategy = new StrategicPlan(StrategicGoal.Deterrence, 1, 10, 1, ally, "", "", 2, 10);
+        defence.PlanSession(council);
+        var vote = council.Motions.Values.Single();
+        if (vote.Proposal != OrganisationProposal.Defence) throw new InvalidOperationException("Deterrence did not favour mutual protection.");
+        council.NextSession = defence.Day;
+        defence.ReviewOrganisations();
+        var offer = defence.State.DiplomaticOffers.Values.Single();
+        if (!vote.Passed || offer.Kind != TreatyKind.DefensiveAlliance || offer.Status != OfferState.Pending ||
+            defence.LiveTreaties(sponsor, ally, offer.Kind).Any() || defence.AnswerTreaty(ally, offer.Id, false) is not null)
+            throw new InvalidOperationException("A league imposed a defence treaty without consent.");
+        Console.WriteLine("Survey influence, dated contacts, league expansion, defence, consent and reload passed.");
     }
 
     private static void VerifyResearchFactors(Balance rules, bool local)

@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.103 · Regional leagues and border surveys
+
+Living World B and C, M5 and M8. From the unmodified day-24,265 archive through 24,289, the previous build produced no discoveries. The revised run recorded 38, with 19 nations completing all 25 technologies. Four of seven regional leagues added a member, with no duplicate rosters. The year ended at 6,807 residents and 173 overdue journeys. The administration, Living World and island suites passed, including stale intelligence, defence and consent checks. Day-160 orders and totals matched the published replay. Use the original checkpoint again for final daily reload comparisons.
+
 ## 0.11.102 · Year 1,011 and faster research calculations
 
 P3–P6 and M9. [Year 1,011](Docs/Endurance/README.md#beyond-the-first-millennium) is complete. Day 24,265 has 6,806 residents, 801,878 events, 98,452 biographies and 2,427 atlas snapshots. The new route rules left 130 overdue journeys, down from 902 on 0.11.100 for the same year. Carrier 104189 unloaded and last rested on day 24,259. The full interval had 228 births, 232 old-age deaths, full meals, no new war and just two strategy changes. Five-year audits and the original year-1,000 file are unchanged.

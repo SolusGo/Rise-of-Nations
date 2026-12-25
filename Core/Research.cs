@@ -157,6 +157,8 @@ public sealed partial class Simulation
         return 0;
     }
 
+    internal float SurveyInfluence(int nation) => ResearchFactor(nation, NationEffect.Influence);
+
     private void PlanResearch(Nation nation, Citizen[] people, StrategicPlan strategy)
     {
         if (nation.Research.Queue.Count > 0 || nation.Amount(Resource.Gold) < Math.Max(28, strategy.GoldReserve)) return;
@@ -185,9 +187,12 @@ public sealed partial class Simulation
                 _ => priority
             };
         var definition = Rules.Technologies.Where(candidate => !nation.Research.Completed.Contains(candidate.Key) &&
-                ResearchProblem(nation.Id, candidate.Key, highest).Length == 0 &&
-                (candidate.Value.Field != ResearchField.Navigation || HasReconnaissance || candidate.Value.Capacity > 0))
-            .OrderByDescending(candidate => candidate.Value.Field == priority)
+                ResearchProblem(nation.Id, candidate.Key, highest).Length == 0)
+            // Surveying still improves border influence on a revealed map.
+            // Defer it behind production and shipping when sight adds no value.
+            .OrderBy(candidate => !HasReconnaissance && candidate.Value.Field == ResearchField.Navigation &&
+                candidate.Value.Capacity <= 0)
+            .ThenByDescending(candidate => candidate.Value.Field == priority)
             .ThenBy(candidate => candidate.Value.Work).ThenBy(candidate => candidate.Key, StringComparer.Ordinal).FirstOrDefault();
         if (!string.IsNullOrEmpty(definition.Key)) QueueTechnology(nation.Id, definition.Key);
     }

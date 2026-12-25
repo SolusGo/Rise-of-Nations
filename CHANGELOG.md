@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.103 · Regional leagues and border surveys
+
+- League delegates can invite trusted nearby treaty partners and propose mutual defence when their strategy calls for it. Members vote and the other nation can decline.
+- Delegates skip redundant invitations and pause research motions when their programme is complete or suspended.
+- Border calculations now include the influence benefits of surveying. AI nations can finish studying navigation even with the whole map revealed.
+
 ## 0.11.102 · Year 1,011 and faster research calculations
 
 - The [continued world](Docs/Endurance/README.md#beyond-the-first-millennium) reached day 24,265 with 6,806 residents, 20 sovereign countries and 98,452 biographies. All 24 daily reloads in the final year matched.

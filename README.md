@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Regional leagues can grow when a delegate has recent intelligence about a nearby treaty partner. Check your invitations after a successful vote. A defensive alliance proposed through a league still needs a separate treaty signature.
+
 **After the millennium.** The [recorded campaign](Docs/Endurance/README.md#beyond-the-first-millennium) now covers 1,011 complete years. The latest desktop test build includes a local **Explore Year 1011** launcher beside the game. The opening date is year 1,012, day 1. The archive and executable stay on the test machine.
 
 **Crowded streets.** Automatic workers delayed for eight days can take another route around a queue. A worker with cargo still takes it to the designated store. An empty-handed commuter can return home to rest before the next shift. Manual orders, company commands and migrations keep their own destinations.

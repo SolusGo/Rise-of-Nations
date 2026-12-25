@@ -295,15 +295,58 @@ public sealed partial class Simulation
                 !body.Motions.Values.Any(m => m.MediationWar == w.Id && (m.ResolvedDay is null || m.ResolvedDay > Day - 18)));
             if (dispute is not null &&
                 SubmitOrganisationMotion(delegateId, body.Id, OrganisationProposal.Mediate, partner, dispute.Id) is not null) return;
-            if (Attitude(delegateId, partner).Trust < 15) continue;
-            var proposal = HasLocalInventories && !CommercialPassage(partner, delegateId)
-                ? OrganisationProposal.Corridor : OrganisationProposal.Research;
-            var treaty = proposal == OrganisationProposal.Corridor ? TreatyKind.FreightAccess : TreatyKind.ResearchPact;
-            if (LiveTreaties(delegateId, partner, treaty).Any() ||
-                body.Motions.Values.Any(m => m.Target == partner && m.Proposal == proposal &&
-                    (m.ResolvedDay is null || m.ResolvedDay > Day - 12))) continue;
-            if (SubmitOrganisationMotion(delegateId, body.Id, proposal, partner) is not null) return;
+            var relation = Attitude(delegateId, partner);
+            if (relation.Trust < 15 || relation.Grievance >= 18) continue;
+            if (HasLocalInventories && !CommercialPassage(partner, delegateId) &&
+                Propose(OrganisationProposal.Corridor, TreatyKind.FreightAccess)) return;
+            if (relation.Trust > 24 && sponsor.Strategy?.Goal is StrategicGoal.AllianceBuilding or StrategicGoal.Deterrence &&
+                sponsor.MealCoverage >= .99f && sponsor.Amount(Resource.Gold) >= Rules.Conflict.GoldReserve &&
+                Propose(OrganisationProposal.Defence, TreatyKind.DefensiveAlliance)) return;
+            if (!sponsor.Research.Paused && sponsor.Research.Completed.Count < Rules.Technologies.Count &&
+                Propose(OrganisationProposal.Research, TreatyKind.ResearchPact)) return;
+
+            bool Propose(OrganisationProposal proposal, TreatyKind treaty)
+            {
+                if (LiveTreaties(delegateId, partner, treaty).Any(t => treaty != TreatyKind.FreightAccess ||
+                        t.Proposer == delegateId) || Recent(proposal, partner) ||
+                    State.DiplomaticOffers.Values.Any(o => o.Kind == treaty && Day < o.UntilDay + 4 &&
+                        SameParties(delegateId, partner, o.Proposer, o.Receiver))) return false;
+                return SubmitOrganisationMotion(delegateId, body.Id, proposal, partner) is not null;
+            }
         }
+
+        // An existing league can grow beyond its founding pair. Only the
+        // sponsor's contacts, agreements and dated observations are eligible.
+        // A vote is followed by an invitation, never automatic annexation.
+        if (body.Kind != OrganisationKind.RegionalLeague ||
+            body.Motions.Values.Any(m => m.Proposal == OrganisationProposal.Admit &&
+                (m.ResolvedDay is null || m.ResolvedDay > Day - 12))) return;
+        var neighbours = State.Nations.Where(n => !body.Members.Contains(n.Id) && KnowsNation(delegateId, n.Id) &&
+                !MayFight(delegateId, n.Id) && body.Sanctions.GetValueOrDefault(n.Id) <= Day &&
+                Attitude(delegateId, n.Id) is { Trust: > 24, Grievance: < 18 } &&
+                !body.Motions.Values.Any(m => m.Proposal == OrganisationProposal.Admit && m.Target == n.Id &&
+                    m.ResolvedDay > Day - 48))
+            .OrderByDescending(n => Attitude(delegateId, n.Id).Trust).ThenBy(n => n.Id);
+        foreach (var neighbour in neighbours)
+        {
+            // Two overlapping leagues should not spend a session trying to
+            // assemble the same roster, even if the first vote is pending.
+            if (State.Organisations.Values.Any(other => other != body && !other.Dissolved &&
+                other.Kind == body.Kind && other.Members.Contains(delegateId) &&
+                (other.Members.IsSupersetOf(body.Members) && other.Members.Contains(neighbour.Id) ||
+                 other.Members.Count == body.Members.Count && other.Motions.Values.Any(m =>
+                     m.Proposal == OrganisationProposal.Admit && m.ResolvedDay is null &&
+                     other.Members.Append(m.Target).ToHashSet().SetEquals(body.Members.Append(neighbour.Id)))))) continue;
+            if (KnownCapital(delegateId, neighbour.Id) is not { } seat ||
+                Day - seat.SeenDay > Rules.Conflict.IntelligenceDays ||
+                seat.Position.DistanceTo(sponsor.Capital) > Rules.Conflict.MineRange * 1.4f ||
+                !Agreements(delegateId, neighbour.Id).Any(t => t.Ended is null && Day < t.Expires &&
+                    t.Kind is TreatyKind.NonAggression or TreatyKind.DefensiveAlliance or TreatyKind.FreightAccess)) continue;
+            if (SubmitOrganisationMotion(delegateId, body.Id, OrganisationProposal.Admit, neighbour.Id) is not null) return;
+        }
+
+        bool Recent(OrganisationProposal proposal, int partner) => body.Motions.Values.Any(m =>
+            m.Target == partner && m.Proposal == proposal && (m.ResolvedDay is null || m.ResolvedDay > Day - 12));
     }
 
     private string Enact(DiplomaticOrganization body, OrganisationMotion motion)

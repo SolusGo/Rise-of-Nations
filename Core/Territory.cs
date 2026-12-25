@@ -7,6 +7,7 @@ public sealed class Territory(Simulation simulation)
     private float Half => simulation.Terrain.Half;
     private const float Threshold = 0.34f;
     private readonly List<float[]> _scores = [];
+    private readonly List<float> _influence = [];
     public int Revision { get; private set; }
 
     public Point Position(int x, int y) => new(x * Spacing - Half, y * Spacing - Half);
@@ -16,6 +17,9 @@ public sealed class Territory(Simulation simulation)
         while (_scores.Count < simulation.State.Nations.Count) _scores.Add(new float[Resolution * Resolution]);
         foreach (float[] field in _scores)
             Array.Clear(field);
+        _influence.Clear();
+        foreach (var nation in simulation.State.Nations)
+            _influence.Add(simulation.Policy(nation.Id).Factor(NationEffect.Influence) * simulation.SurveyInfluence(nation.Id));
 
         foreach (var building in simulation.State.Buildings.Values)
             if (building.Complete && building.Health > 0)
@@ -35,7 +39,7 @@ public sealed class Territory(Simulation simulation)
 
     private void Add(int nation, Point p, float radius, float strength)
     {
-        strength *= simulation.Policy(nation).Factor(NationEffect.Influence);
+        strength *= _influence[nation];
         int x0 = Math.Clamp((int)MathF.Floor((p.X - radius + Half) / Spacing), 0, Resolution - 1);
         int x1 = Math.Clamp((int)MathF.Ceiling((p.X + radius + Half) / Spacing), 0, Resolution - 1);
         int y0 = Math.Clamp((int)MathF.Floor((p.Y - radius + Half) / Spacing), 0, Resolution - 1);
