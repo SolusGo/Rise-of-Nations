@@ -5,7 +5,9 @@ using Sovereign.Core;
 // evidence only. They never influence a nation or enter the saved simulation.
 internal sealed class CampaignAudit
 {
-    private Dictionary<int, (Point At, float Cargo, Resource Kind)> _previous = [];
+    private readonly record struct Load(Point At, float Quantity, Resource Kind, int Rested, int Store);
+    private Dictionary<int, Load> _previous = [];
+    private static Load Sample(Citizen c) => new(c.Position, c.Cargo, c.CargoKind, c.RestedDay, c.Storehouse);
     private int _previousDay;
     private int _previousEvents;
 
@@ -38,7 +40,8 @@ internal sealed class CampaignAudit
             foreach (int id in vessel.Passengers) VerifyPassenger(id, vessel.Id);
         }
 
-        var loads = new Dictionary<int, (Point, float, Resource)>();
+        var loads = new Dictionary<int, Load>();
+        var nearby = new List<object>();
         var unchanged = new List<int>();
         foreach (var citizen in s.Citizens.Values)
         {
@@ -46,10 +49,15 @@ internal sealed class CampaignAudit
                 !float.IsFinite(citizen.Age) || !float.IsFinite(citizen.Cargo) || citizen.Cargo < 0)
                 throw new InvalidDataException($"Invalid citizen {citizen.Id} on day {game.Day}");
             if (citizen.Cargo <= .001f) continue;
-            var sample = (citizen.Position, citizen.Cargo, citizen.CargoKind);
+            var sample = Sample(citizen);
             loads.Add(citizen.Id, sample);
-            if (_previous.TryGetValue(citizen.Id, out var then) && then == sample)
-                unchanged.Add(citizen.Id);
+            if (!_previous.TryGetValue(citizen.Id, out var then) || then.Kind != sample.Kind ||
+                then.Quantity != sample.Quantity) continue;
+            if (then.At == sample.At) unchanged.Add(citizen.Id);
+            float metres = then.At.DistanceTo(sample.At);
+            if (metres <= 4 && sample.Rested == then.Rested)
+                nearby.Add(new { citizen.Id, citizen.Nation, sample.Kind, sample.Quantity, metres, sample.Rested,
+                    previousDepot = then.Store, currentDepot = sample.Store, citizen.TrafficWait, citizen.Activity });
         }
 
         var people = s.Citizens.Values.ToLookup(c => c.Nation);
@@ -79,7 +87,7 @@ internal sealed class CampaignAudit
             workingSet = Environment.WorkingSet, managedBytes = GC.GetTotalMemory(false),
             frames = s.Atlas.Count, history = s.History.Count, biographies = s.CitizenArchive.Count,
             sinceDay = _previousDay, changes, game.PendingReplans, game.OldestReplanTicks, game.FailedRoutes,
-            carrying = loads.Count, sameCargoAtSamePosition = unchanged, embarked = seated.Count,
+            carrying = loads.Count, sameCargoAtSamePosition = unchanged, sameLoadNearby = nearby, embarked = seated.Count,
             waitingTrains = s.Trains.Values.Where(t => !t.Moving && t.Load > 0).Select(t => new { t.Id, t.Load, t.Status }),
             nations
         };
@@ -89,11 +97,13 @@ internal sealed class CampaignAudit
         _previous = loads;
         _previousDay = game.Day;
         _previousEvents = s.History.Count;
-        Console.WriteLine($"Verified day {game.Day}, {s.Citizens.Count} residents, {unchanged.Count} repeated cargo positions.");
+        Console.WriteLine($"Verified day {game.Day}, {s.Citizens.Count} residents, {unchanged.Count} repeated cargo positions, {nearby.Count} nearby loads without rest.");
     }
 
     public CampaignAudit(Simulation game)
     {
+        foreach (var person in game.State.Citizens.Values)
+            if (person.Cargo > .001f) _previous.Add(person.Id, Sample(person));
         _previousDay = game.Day;
         _previousEvents = game.State.History.Count;
     }

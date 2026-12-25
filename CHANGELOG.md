@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.55 · Full-resolution measurements and cargo checks
+
+- Added an exclusive fullscreen option for frame tests. Reports include captured pixel dimensions, interface coordinates and render scale.
+- Campaign audits now check the interval starting at the loaded save. Workers carrying an unchanged load within four metres of their previous location without resting appear in a separate list.
+- The ongoing Huge campaign reached 200 elapsed years with residents in all 20 nations.
+
 ## 0.11.54 · Receiving lanes for raw materials
 
 - AI workers carrying wood, stone and iron now look for a different receiving site when a route stays blocked.

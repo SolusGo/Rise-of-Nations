@@ -1,5 +1,18 @@
 # Administration update measurements
 
+## 0.11.55 · Verified native 1080p
+
+Windows Release, Ultra, seed 2412 day 1,146, AMD Radeon RX 5700 XT, i7-12700KF, Compatibility renderer. The combined camera path, unit selection, 4× simulation and daily saves ran for 20 measured seconds after three seconds of warm-up. The six runs took place in sequence without competing builds or campaign tests. Each trial rendered 5,074–5,103 simulated residents with normal culling. All six finished with zero pending ticks, 637–639 ticks advanced. Reading an image after measurement confirmed the actual frame dimensions and 1.0 render scale.
+
+| Three trials per setting | FPS (range) | Speed | Frame p50 / p95 / p99 / worst, ms | Tick p50 / p95 / p99 / worst, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 1280 × 720 borderless window | 78.57 (76.42 to 85.77) | 3.980× | 9.99 / 25.64 / 74.33 / 216.66 | 3.08 / 12.48 / 49.88 / 118.28 |
+| 1920 × 1080 exclusive | 81.72 (78.78 to 84.40) | 3.986× | 9.47 / 26.41 / 73.15 / 196.93 | 3.07 / 12.34 / 48.57 / 109.72 |
+
+Table entries are medians of the three trial statistics. The single slowest frames were 221.72 and 217.81 ms respectively. Capture medians were 26.4 and 30.1 ms. Working sets were 1,298 and 1,343 MiB. Both sizes peaked at 1,493 queued routes and 58 ticks of age. At 720p the median FPS fell from 85.04 to 78.57 and the p95 frame rose from 20.51 to 25.64 ms versus 0.11.48. Display modes differ, so the FPS difference between the two new settings cannot be attributed to resolution. Earlier 1061-height comparisons are kept below. There is no exact pre-update 1080p baseline. These measurements establish average throughput over a short run. They still show interruptions beyond the 16.67 ms frame budget.
+
+Reproduce in the exported Windows build with `-- --frame-benchmark --benchmark-exclusive --benchmark-save=<absolute-path> --benchmark-camera-path --benchmark-selection --benchmark-continuous --benchmark-mode=combined --speed=4 --seconds=20 --output=<absolute-path>`. For 720p omit the exclusive flag and add `--borderless --resolution 1280x720` before the separator. Local results are in `.tools/native-test/mature-*.json`.
+
 ## 0.11.48 · Windows follow-up
 
 The same save and Windows procedure as 0.11.42 below, 5,074–5,101 residents, three trials per resolution, 638–639 ticks per measured run. Reports under `.tools/atlas-dates/mature-*.json`. Every run finished with zero pending ticks. The median of trial averages is shown alongside the full range.

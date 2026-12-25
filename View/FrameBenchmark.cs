@@ -25,6 +25,7 @@ public sealed partial class Game
             string mode = Setting("--benchmark-mode=") ?? "combined";
             bool cameraPath = OS.GetCmdlineUserArgs().Contains("--benchmark-camera-path");
             bool continuous = OS.GetCmdlineUserArgs().Contains("--benchmark-continuous");
+            bool exclusive = OS.GetCmdlineUserArgs().Contains("--benchmark-exclusive");
             bool clash = OS.GetCmdlineUserArgs().Contains("--benchmark-battle");
             bool probe = OS.GetCmdlineUserArgs().Contains("--benchmark-input");
             int preset = Math.Clamp(Number("--benchmark-preset=", 3), 0, PerformancePresets.Length - 1);
@@ -74,6 +75,12 @@ public sealed partial class Game
             }
             _campaignSaves = new CampaignSaves(ProjectSettings.GlobalizePath($"user://benchmark-{Guid.NewGuid():N}"));
             if (cameraPath) _autosaves = new AutosaveOptions(true, 1, 2);
+            if (exclusive)
+            {
+                GetWindow().Mode = Window.ModeEnum.ExclusiveFullscreen;
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
             _performance = PerformancePresets[preset];
             SetSpeed(mode == "render-only" || clash ? 0 : speed);
             _benchmarkSimulationOnly = mode == "simulation-only";
@@ -171,6 +178,13 @@ public sealed partial class Game
             double elapsed = Stopwatch.GetElapsedTime(start, last).TotalSeconds;
             double activeSeconds = housingOpenedAt ?? elapsed;
             PumpAutosaves(drain: true);
+            long allocationDelta = GC.GetTotalAllocatedBytes() - allocations;
+            var collectionDelta = collections.Select((count, index) => GC.CollectionCount(index) - count).ToArray();
+            long workingSet = System.Environment.WorkingSet;
+            // Read back one frame after all timed work. Texture size alone can be
+            // expressed in scaled canvas coordinates rather than actual pixels.
+            using var surface = GetViewport().GetTexture().GetImage();
+            var canvas = GetViewport().GetVisibleRect().Size;
             var stats = new
             {
                 Sim.State.Seed, requestedSpeed = speed, measuredSpeed = (Sim.Tick - ticks) / (rules.TickRate * elapsed),
@@ -182,6 +196,9 @@ public sealed partial class Game
                 pendingSimulationTicks = (int)(_accumulator / Sim.Step),
                 p95FrameMs = samples.Percentile(.95), worstFrameMs = worstFrame, minPopulation = min, maxPopulation = max,
                 width = GetWindow().Size.X, height = GetWindow().Size.Y, elapsed,
+                requestedExclusive = exclusive, displayMode = GetWindow().Mode.ToString(),
+                viewportWidth = surface.GetWidth(), viewportHeight = surface.GetHeight(), renderScale = GetViewport().Scaling3DScale,
+                logicalWidth = canvas.X, logicalHeight = canvas.Y,
                 frameTiming = samples.Summary(), tickTiming = _benchmarkTicks.Summary(), presentationTiming = _benchmarkPresentation.Summary(),
                 selectionSize, inputToUpdate = _inputDelay.Summary(), hudRefresh = _hudRefresh.Summary(),
                 minimapDraw = minimap.Summary(), viewPhases = _view.Phases,
@@ -189,9 +206,8 @@ public sealed partial class Game
                 peakReplans, peakVisible, oldestReplanTicks, peakDrawCalls, lastAutosaveWriteMs = _lastSaveWriteMs,
                 autosaveCapture = _captures.Summary(), autosaveEncoding = _encodings.Summary(),
                 autosaveVerification = _verifications.Summary(), autosaveDisk = _diskWrites.Summary(),
-                allocations = GC.GetTotalAllocatedBytes() - allocations,
-                collections = collections.Select((count, index) => GC.CollectionCount(index) - count).ToArray(),
-                workingSetBytes = System.Environment.WorkingSet, gpuTiming = "Unmeasured",
+                allocations = allocationDelta, collections = collectionDelta,
+                workingSetBytes = workingSet, gpuTiming = "Unmeasured",
                 routeRequests = Sim.ProfileTicks.RouteRequests, routeFailures = Sim.ProfileTicks.RouteFailures,
                 corridorHits = Sim.Navigation.CorridorHits - priorCorridors,
                 stageTiming = Sim.ProfileTicks.Timing(), routeSources = Sim.ProfileTicks.RouteSources

@@ -223,6 +223,10 @@ Launch `SOVEREIGN.exe` from the output directory. Keep the executable, PCK and .
 
 ## Verification
 
+Use **--frame-benchmark --benchmark-exclusive** for a desktop-sized test on Windows. This affects the benchmark session only. Check `viewportWidth`, `viewportHeight` and `renderScale` in the JSON report. The logical dimensions are UI coordinates.
+
+**--audit-checkpoints** records matching cargo and position samples. The new `sameLoadNearby` entries include the previous and current receiving site, distance moved between observations and the last rest day. They flag deliveries to inspect. Workers can complete multiple deliveries between two samples.
+
     dotnet run --project .\Tests\SimulationChecks.csproj
     dotnet build .\Sovereign.csproj
     & $godot --headless --path . -- --smoke

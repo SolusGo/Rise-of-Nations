@@ -1,5 +1,17 @@
 # SOVEREIGN implementation status
 
+## 0.11.55 · Full-resolution measurements and cargo checks
+
+P1 and M9.3. Three verified trials at each resolution with 5,074–5,103 residents, Ultra and a 4× request. Median 81.72 FPS at 1920 × 1080 and 78.57 at 1280 × 720. Actual speeds 3.986× and 3.980×. Frame hitches remain. Full measurements and limitations are in [PERFORMANCE.md](PERFORMANCE.md). Debug and Windows smoke passed. The expanded audit flagged five nearby loads, including 15,532, over days 4,418–4,438 and the saved state matched the prior run byte for byte.
+
+The Huge all-AI seed 2412 run reached **day 4,801, or 200 of 1,000 elapsed years**. All 20 founding nations retained populations. The last 323 days included 2,566 births, 2,612 old-age deaths, full meal coverage every day and a low of 1.86 days of reserves. At the last save there were 6,467 people, 125,940 events, 481 atlas frames and zero pending replans. File size 90,845,784 bytes, working set 1,996,787,712 bytes, time resolution 0.0078125 seconds. This campaign spans several releases. These results measure continuity across versions.
+
+The latest save and its audit are local to this checkout. The remaining 19,200 days represent 2,150,400 ticks. Keep the checkpoint files on a volume with room for archive growth. The path below is local, and the output folder can be changed. For short checks use `--days 2 --compare` in place of `--until-day 24001`.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/timber/long/day-004801.json --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 240 --audit-checkpoints --output .tools/endurance-next.json
+```
+
 ## 0.11.54 · Receiving lanes for raw materials
 
 Administration and M4.1. Eight material and inventory combinations cover alternate storage, protected orders, capacity and reload. Release suites, both soaks, both daily comparisons, Debug and exported Windows smoke passed. The Windows field and fleet control checks both passed on the same export. At day 4,478 worker 19,885 carried the same wood as at day 4,418. The revised worker unloaded at depot 2,305 after 405 ticks from the later save. A 60-day replay from day 4,418 showed the worker resting without cargo on all three census dates. Another food carrier, 15,532, still appeared in two samples. Compare `.tools/timber/matched` with `.tools/sea-watch/long`. Investigate the crowded Barracks 347 in the day 4,298 save. The longest campaign continues from day 4,478.
@@ -290,7 +302,7 @@ Living World paused at 0.11.8 and resumed at 0.11.17 after the twelve Administra
 | Q4 Workforce | Administration and Construction distinguish professional staff from repair crews, enforce competing minima and provide settlement overrides. Pausing preserves manual repairs. | Continue checking labour pressure under simultaneous supply and repair orders. |
 | Q5 Overview | AdministrationPanel reports harvest, losses, wage and upkeep shortfalls, projects, free stocks and nearby sources with map focus. Automation filters by town, work, company or project. | Stress deeply paged simultaneous alerts. |
 | Q6 Controls | RtsControls and WorkerOrders preserve queue and camera shortcuts. Mixed move, construction, harvest, delivery and movement pass across reload. | Check isolated saved remaps and non-US physical hardware. |
-| P1 Measurement | FrameBenchmark now profiles terrain, shadow settings, minimap, save stages and a separate synthetic battle with input probes. GPU time and physical device latency are unmeasured. | Three matched trials per size are in PERFORMANCE.md. Windows limited the larger height to 1061. |
+| P1 Measurement | FrameBenchmark now profiles terrain, shadow settings, minimap, save stages and a separate synthetic battle with input probes. GPU time and physical device latency are unmeasured. | See PERFORMANCE.md for matched 1061-height comparisons and the later verified 1920 × 1080 exclusive run. |
 | P2 Rendering | WorldView batches distant homes and fields, merges shaded roof tiles and keeps detailed projects. SettlementDirectory shows visible army strength. Minimap caches a transparent marker layer. | Measured through the zoom cycle. Track the remaining worst-frame spikes. |
 | P3 Routes | Movement grants up to twelve stale replans by age with a bounded head start for manual and cargo trips. Tick-level reload of forty applicants passed. Oldest synthetic wait fell from 966 to 257 ticks. | The end queue increased. Daily reloads passed. Regional edge invalidation and exact corridors matched five saves. Further reduce concentrated traffic at 50,000. |
 | P4 Daily work | Bounded flat traffic and footprint buckets, a shared civilian slice, migration reservations, nearest-three settlement candidates, per-nation building counts and a single town census pass. Debug assertions compare selected indexes with full scans. | All five index-only checkpoints matched. See PERFORMANCE.md for the scheduler's first intentional divergences. |
@@ -514,9 +526,11 @@ The completed Huge run is `.tools/living-world-release-f69df5c853f84006a2469b559
 | M8.2 Rail | M1.1, M4.1, M8.1 | Staffed stations, funded track, block reservation, trade, freight, passenger and military service, fuel, damage and repairs. The 0.11.43–44 cases cover a funded AI steel service, a damaged direct link, a third-station diversion, restored track and surplus return. | Exercise natural investment, longer routes, repeated closures and first and last legs. |
 | M9.1 Victory | M2–M8 | Playable. Measured scenarios cover all five competitive victory modes, disqualifying openings, an empty-world loss, occupied capitals, shared federation victory and continuation after load. Sandbox remains available. | Extend negotiated surrender and exiled-government behaviour, and validate balance in natural long-running games. |
 | M9.2 Spectator and replay | M1.4, M1.5, M6.4, M9.1 | Partial. All-AI setup, selectable perspective, citizen follow, 5×/10×/uncapped, ten-day maps, date jumps, persistent campaign bookmarks, event focus and pause. Graphical checks exercised the historical panels and CSV and JSON exports. | Two-nation comparisons, filtered exports and 376-frame seek verified in 0.11.49. Extend delayed intelligence comparisons and measure UI latency at the full horizon. |
-| M9.3 Endurance and export | M1.5, M9.2 | The Windows x64 release exported and passed graphical smoke, including playback through the Windows audio mixer. Godot reported an ObjectDB warning at process exit. A Huge all-AI diplomacy branch reached day 4,478. The last six audited saves reloaded with full meal service and no pending replans. | Continue endurance to the target and measure archive growth, long-run memory and late-game simulation speed. |
+| M9.3 Endurance and export | M1.5, M9.2 | The Windows x64 release exported and passed graphical smoke, including playback through the Windows audio mixer. Godot reported an ObjectDB warning at process exit. A Huge all-AI diplomacy branch reached day 4,801 (200 elapsed years). The last six audited saves reloaded with full meal service and no pending replans. | Continue endurance to the target and measure archive growth, long-run memory and late-game simulation speed. |
 
-## Resume
+## Earlier checkpoints and reproduction
+
+For the current save and command see the latest endurance entry near the top. The checkpoints below document earlier versions.
 
 Read the master specification and this file. Review `git status --short` and `git diff`, then continue at the earliest unresolved item. Use `dotnet run --project Tests/SimulationChecks.csproj` and `dotnet build Sovereign.csproj`. Use the Godot .NET executable from `.tools` with `--headless --path . -- --smoke` and a unique output path for each graphical capture.
 
