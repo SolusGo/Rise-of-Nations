@@ -181,6 +181,9 @@ public sealed class Nation
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public BorderDemand? Demand { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int NextOperationDay { get; set; }
     public string PlanningNote { get; set; } = "";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CoastalRaid? Raid { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int NextRaidDay { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int FailedRaidSite { get; set; }
     public int LastNavalPlanDay { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IslandExpedition? Expedition { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int NextExpeditionDay { get; set; }

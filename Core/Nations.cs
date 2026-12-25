@@ -39,6 +39,7 @@ public sealed partial class Simulation
             var strategy = ReviewStrategicPlan(nation, buildings, people.Length);
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Goals", mark);
             if (nation.Expedition is not null) ReviewExpedition(nation, buildings, people);
+            if (nation.Raid is { } raid) ReviewRaid(nation, raid, people.Length);
             MaintainLocalWorks(nation, buildings, people, strategy);
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Works", mark);
             PlanResearch(nation, people, strategy);
@@ -261,7 +262,8 @@ public sealed partial class Simulation
 
     private void DirectTroops(Nation nation, Building[] buildings, Citizen[] people)
     {
-        var forces = people.Where(c => c.Unit is not null && c.Embarked == 0).ToArray();
+        var forces = people.Where(c => c.Unit is not null && c.Embarked == 0 &&
+            nation.Raid?.Troops.Contains(c.Id) != true).ToArray();
         var doctrine = Rules.Doctrines.GetValueOrDefault(nation.Profile!.Doctrine) ??
             new DoctrineRule(.25f, .21f, 1, 1, .5f, 3, 3, .26f);
         var hall = buildings.FirstOrDefault(b => (b.Kind == BuildingKind.TownHall || b.Id == nation.SeatBuilding) && b.Complete);
@@ -295,6 +297,7 @@ public sealed partial class Simulation
                 c.OrderPoint.DistanceTo(invader.Position) > 8).Select(c => c.Id), Order.AttackMove, invader.Position, Formation.Line);
             return;
         }
+        if (nation.Raid is not null) return;
         bool reviewed = StrategicOperation(nation, hall, people.Length, forces, defenders, doctrine);
         if (reviewed && HasReconnaissance && nation.Operation is null)
         {

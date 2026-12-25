@@ -89,7 +89,7 @@ internal sealed class NationDesigner
         var limits = Ui.Text(configuration, "", 13, Ui.Muted);
         var simulationOptions = Ui.Row(body, 12);
         Ui.Text(simulationOptions, "Geography", 14, Ui.Muted);
-        _geography = Picker(simulationOptions, ["Classic island", "Continent", "Archipelago"]);
+        _geography = Picker(simulationOptions, ["Classic island", "Continent", "Archipelago", "Island realms"]);
         _geography.Select(0);
         _fog = new CheckButton { Text = "Fog of war", TooltipText = "Scout to discover terrain, contacts and landmarks" };
         _stores = new CheckButton { Text = "Local inventories", TooltipText = "Goods stay in their depots. Enables railway freight" };

@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+For a naval campaign choose **Island realms**. In **Fleet and coastal yards**, build a troop transport at a staffed shipyard. Bring soldiers to the entrance, select them and choose **Board**. With local stores, give every soldier at least a day of rations. Stop within 17 metres of a visible enemy Dock or Shipyard and choose **Raid port**. For extraction, select survivors on clear coastal ground within 14 metres of the stopped ship and choose **Pick up soldiers**. Return to a friendly port to disembark. A blockade can prevent both landing and pickup.
+
 Regional leagues can grow when a delegate has recent intelligence about a nearby treaty partner. Check your invitations after a successful vote. A defensive alliance proposed through a league still needs a separate treaty signature.
 
 **After the millennium.** The [recorded campaign](Docs/Endurance/README.md#beyond-the-first-millennium) now covers 1,011 complete years. The latest desktop test build includes a local **Explore Year 1011** launcher beside the game. The opening date is year 1,012, day 1. The archive and executable stay on the test machine.
@@ -337,7 +339,7 @@ Use **--frame-benchmark --benchmark-exclusive** for a desktop-sized test on Wind
     dotnet run --project .\Tests\SimulationChecks.csproj -- --late-campaign
     dotnet run --project .\Tests\SimulationChecks.csproj -- --campaign --seed 2412 --size Huge --nations 20 --days 15 --all-ai --compare --output campaign-report.json
 
-The headless runner accepts **--checkpoint** with a directory, **--checkpoint-every** with a day interval and **--resume** with a checkpoint file. **--controllers** accepts one comma-separated `ai` or `human` value per nation. **--stress-citizens** makes a separate synthetic test population. For new campaigns, choose **--geography ClassicIsland**, **Continent** or **Archipelago**, choose a victory with **--victory**, and set an Endurance date with **--endurance-day**. The JSON report includes births, deaths by cause, military activity, food, staffing, treasury, archive size and simulation timing.
+The headless runner accepts **--checkpoint** with a directory, **--checkpoint-every** with a day interval and **--resume** with a checkpoint file. **--controllers** accepts one comma-separated `ai` or `human` value per nation. **--stress-citizens** makes a separate synthetic test population. For new campaigns, choose **--geography ClassicIsland**, **Continent**, **Archipelago** or **IslandRealms**, choose a victory with **--victory**, and set an Endurance date with **--endurance-day**. The JSON report includes births, deaths by cause, military activity, food, staffing, treasury, archive size and simulation timing.
 
 The headless runner also accepts **--reconnaissance**, **--local-stores**, **--diplomacy** and **--hostile-start**. The same development flags are available after Godot's `--` separator. **U** sends selected scouts to explore and **P** sets a patrol. Visit the embassy from the Nations screen in diplomacy mode.
 

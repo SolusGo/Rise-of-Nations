@@ -316,7 +316,7 @@ public sealed partial class Simulation
                     continue;
                 if (available <= policy.FreeWorkers) continue;
                 bool buildersOnly = available <= policy.FreeWorkers + policy.DedicatedBuilders;
-                var job = State.World.Geography == Geography.Archipelago
+                var job = State.World.SeparateShores
                     ? jobs.FirstOrDefault(b => (!buildersOnly || !b.Complete) && SameShore(c.Position, b.Position))
                     : buildersOnly ? jobs.FirstOrDefault(b => !b.Complete) : jobs[0];
                 if (job is null) continue;

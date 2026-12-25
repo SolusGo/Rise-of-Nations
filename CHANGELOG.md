@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.104 · Island Realms and coastal raids
+
+- Choose **Island realms** to give each nation its own home island. Existing maps retain their original geography.
+- Troop transports now offer **Raid port** and **Pick up soldiers**. Watch for hostile escorts and load field rations before leaving port.
+- AI captains can muster a raiding party, arrange escort, seek another beach, evacuate survivors and divert to another friendly port if the shipyard falls. Fleet commands wrap to fit smaller screens.
+
 ## 0.11.103 · Regional leagues and border surveys
 
 - League delegates can invite trusted nearby treaty partners and propose mutual defence when their strategy calls for it. Members vote and the other nation can decline.

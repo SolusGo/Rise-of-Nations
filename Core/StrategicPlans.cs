@@ -66,7 +66,7 @@ public sealed partial class Simulation
                 enemy is null ? "Maintaining a local reserve." : "Military movement observed near the seat.", "Secure the approaches.", 5, 22),
             (StrategicGoal.TerritorialRecovery, occupied is not null ? 82 : 0, occupied is null ? null : Occupant(occupied),
                 "A home settlement is under occupation.", "Lift the occupation by relief or peace.", 6, 30),
-            (StrategicGoal.MaritimeExpansion, wellSupplied && State.World.Geography == Geography.Archipelago && population >= 12 ? 64 : 0,
+            (StrategicGoal.MaritimeExpansion, wellSupplied && State.World.SeparateShores && population >= 12 ? 64 : 0,
                 null, "Coastal access can open another island.", "Sustain food reserves while surveying and crewing vessels.", 5, 24),
             (StrategicGoal.Industrialisation, !industrial && wellSupplied && population >= 24 && nation.Amount(Resource.Iron) >= 12 ? 62 : 0,
                 null, "Food and iron reserves support workshop investment.", "Establish staffed production with an input route.", 5, 28),

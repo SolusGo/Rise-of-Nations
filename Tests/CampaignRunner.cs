@@ -250,6 +250,7 @@ internal static class CampaignRunner
             events = history.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => g.Count()),
             deaths = history.Where(e => e.Kind == HistoricalEventKind.Death).GroupBy(e => e.Cause).ToDictionary(g => g.Key, g => g.Count()),
             wars = game.State.Wars.Values.ToArray(),
+            voyages = history.Where(e => e.Kind == HistoricalEventKind.Voyage && e.Cause != "Voyage completed").ToArray(),
             diplomacy = history.Where(e => e.Kind is HistoricalEventKind.Diplomacy or HistoricalEventKind.Organisation).ToArray(),
             standings = game.State.Nations.Select(nation => new
             {

@@ -51,5 +51,5 @@ public sealed partial class Navigation
 public sealed partial class Simulation
 {
     private bool SameShore(Point from, Point to) =>
-        State.World.Geography != Geography.Archipelago || Navigation.ConnectedByLand(from, to);
+        !State.World.SeparateShores || Navigation.ConnectedByLand(from, to);
 }

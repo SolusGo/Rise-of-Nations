@@ -2335,8 +2335,9 @@ public sealed partial class Game : Node
         dock.Progress = 1;
         Sim.State.RoadRevision++;
         var crew = Sim.State.Citizens.Values.Where(c => c.Nation == 0).Take(2).ToArray();
-        var vessel = new Vessel { Id = Sim.State.NextId++, Nation = 0, Kind = VesselKind.CargoShip, Position = berth,
-            Health = Sim.Rules.Vessels[VesselKind.CargoShip].Health, HomePort = dock.Id, Crew = crew.Select(c => c.Id).ToArray() };
+        var transport = OS.GetCmdlineUserArgs().Contains("--raid") ? VesselKind.TroopTransport : VesselKind.CargoShip;
+        var vessel = new Vessel { Id = Sim.State.NextId++, Nation = 0, Kind = transport, Position = berth,
+            Health = Sim.Rules.Vessels[transport].Health, HomePort = dock.Id, Crew = crew.Select(c => c.Id).ToArray() };
         foreach (var sailor in crew) sailor.Embarked = vessel.Id;
         Sim.State.Vessels.Add(vessel.Id, vessel);
         Camera.Focus(Point.Lerp(at, berth, .42f), true);
@@ -2355,7 +2356,13 @@ public sealed partial class Game : Node
             ShowFleet(dock.Id);
             Press(_overlay!, "Avoid patrols off");
             if (!vessel.AvoidPatrols) throw new InvalidOperationException("Fleet failed to toggle safe passage.");
-            GD.Print("Fleet verified patrol avoidance for a cargo vessel.");
+            if (transport == VesselKind.TroopTransport)
+            {
+                Press(_overlay!, "Raid port");
+                Press(_overlay!, "Pick up soldiers");
+                GD.Print("Fleet verified raid and shore pickup controls.");
+            }
+            GD.Print("Fleet verified patrol avoidance for a transport.");
             if (kind == VesselKind.Warship)
             {
                 Press(_overlay!, "Boarding off");

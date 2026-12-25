@@ -35,6 +35,11 @@ public sealed class Terrain
         float scale = Half / 190;
         var seats = new (Point Position, float Bearing)[settings.Nations];
         int inner = seats.Length > 8 ? seats.Length / 3 : 0;
+        // Keep a shipping channel between all home islands, including at
+        // the maximum seat count. Eight standard starts need a central seat.
+        bool realms = _geography == Geography.IslandRealms;
+        if (realms) inner = seats.Length > 12 ? seats.Length / 3 :
+            settings.Size == MapSize.Standard && seats.Length == 8 ? 1 : 0;
         for (int i = 0; i < seats.Length; i++)
         {
             bool outer = i >= inner;
@@ -42,12 +47,16 @@ public sealed class Terrain
                 turn + (i - inner) * MathF.Tau / (seats.Length - inner);
             float radius = original ? 96 : _geography == Geography.Archipelago ? Half * (outer ? .47f : .22f) :
                 outer ? Half * (inner > 0 ? .65f : .52f) : Half * .28f;
+            if (realms)
+                radius = seats.Length == 1 || !outer && inner == 1 ? 0 :
+                    !outer ? 145 : inner > 1 ? Half - 80 :
+                    Math.Clamp((seats.Length - inner) * 21.25f, Half * .52f, Half - 58);
             seats[i] = (Point.Polar(angle, radius), angle);
         }
         Capitals = seats.Select(s => s.Position).ToArray();
         foreach (var capital in Capitals)
             _towns.Cover(capital - new Point(58, 58), capital + new Point(58, 58), capital);
-        _lakes = [Point.Polar(turn + 0.9f, 111 * scale), Point.Polar(turn + 3.0f, 122 * scale)];
+        _lakes = realms ? [] : [Point.Polar(turn + 0.9f, 111 * scale), Point.Polar(turn + 3.0f, 122 * scale)];
 
         for (int i = 0; i < Capitals.Length; i++)
         {
@@ -84,7 +93,14 @@ public sealed class Terrain
     public float Height(Point p)
     {
         float land;
-        if (_geography == Geography.Continent)
+        if (_geography == Geography.IslandRealms)
+        {
+            land = -28;
+            float coast = 49 + (Noise(p, 18) - .5f) * 10;
+            foreach (Point capital in _towns.At(p))
+                land = Math.Max(land, coast - p.DistanceTo(capital));
+        }
+        else if (_geography == Geography.Continent)
         {
             var stretched = new Point(p.X * .95f, p.Y * 1.13f);
             land = Half * .94f - stretched.Length + (Noise(p, 32) - .5f) * 23;

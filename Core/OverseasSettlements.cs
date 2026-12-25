@@ -62,7 +62,7 @@ public sealed partial class Simulation
 
     private void PlanNavalActivity(Nation nation, Building[] structures, int population)
     {
-        if (State.World.Geography != Geography.Archipelago || Day < 14 || Day - nation.LastNavalPlanDay < 3 ||
+        if (!State.World.SeparateShores || Day < 14 || Day - nation.LastNavalPlanDay < 3 ||
             population < 12 || FoodDays(nation.Id, population) < 2) return;
         nation.LastNavalPlanDay = Day;
         var docks = structures.Where(b => IsPort(b.Kind)).ToArray();
@@ -101,6 +101,9 @@ public sealed partial class Simulation
                 nation.Amount(Resource.Wood) - cost.GetValueOrDefault(Resource.Wood) >= 40)
                 LayKeel(nation.Id, yard.Id, VesselKind.Escort);
         }
+        if (yard is { Complete: true } && nation.Raid is null && nation.Expedition is null && !patrol &&
+            Day >= nation.NextRaidDay && population >= 25 && nation.Operation is null)
+            PlanRaid(nation, yard, population);
         if (scout is null)
         {
             if (docks.Any(d => d.VesselWork is not null)) return;
@@ -123,7 +126,8 @@ public sealed partial class Simulation
             }
             return;
         }
-        if (scout.Moving || nation.Expedition is not null || SurveyIsland(nation, scout, docks, population)) return;
+        if (scout.Moving || nation.Expedition is not null || nation.Raid is not null ||
+            State.World.Geography == Geography.Archipelago && SurveyIsland(nation, scout, docks, population)) return;
         float heading = MathF.Atan2(scout.Position.Y, scout.Position.X);
         var options = Enumerable.Range(0, 16).Select(i => scout.Position + Point.Polar(heading + i * 2.399963f, 26 + i * 2.2f))
             .Where(Water.Open).OrderBy(p => VisibilityAt(nation.Id, p) == Sight.Unexplored ? 0 : 1)

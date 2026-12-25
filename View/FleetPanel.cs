@@ -115,7 +115,8 @@ public sealed partial class Game
             int rescued = Sim.SurvivorsAboard(ship);
             if (rescued > 0) Ui.Text(identity, $"Rescued aboard · {rescued} · stop at a safe home port", 13, Ui.Gold);
             if (Sim.NavalBlockade(0, ship.Position)) Ui.Text(identity, "Enemy blockade", 13, Ui.Red);
-            var commands = Ui.Row(row, 6);
+            var commands = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2 };
+            row.AddChild(commands);
             commands.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             MenuButton(commands, "Sail", () =>
             {
@@ -150,6 +151,15 @@ public sealed partial class Game
                 Sim.Embark(0, ship.Id, port.GetSelectedId(), Workers.Concat(Soldiers)), "people boarded")));
             MenuButton(commands, "Disembark", () => ShowFleet(port.GetSelectedId(), ShipNote(
                 Sim.Disembark(0, ship.Id, port.GetSelectedId()), "passengers disembarked")));
+            if (ship.Kind == VesselKind.TroopTransport)
+            {
+                MenuButton(commands, "Raid port", () => ShowFleet(port.GetSelectedId(),
+                    Sim.LandRaid(0, ship.Id) ?? "Troops landed. Select survivors on shore for pickup."))
+                    .TooltipText = "Stop within 17 metres of a visible enemy port. Each soldier needs a day of field rations with local stores.";
+                MenuButton(commands, "Pick up soldiers", () => ShowFleet(port.GetSelectedId(), ShipNote(
+                    Sim.RecoverTroops(0, ship.Id, Soldiers), "selected soldiers recovered from the beach")))
+                    .TooltipText = "Stop within 14 metres of selected soldiers on open ground. Enemy blockades prevent pickup.";
+            }
             MenuButton(commands, "Load", () => ShowFleet(port.GetSelectedId(), ShipNote(
                 Sim.TransferShipCargo(0, ship.Id, port.GetSelectedId(), (Resource)material.GetSelectedId(), (float)amount.Value, true), "units loaded")));
             MenuButton(commands, "Unload", () => ShowFleet(port.GetSelectedId(), ShipNote(

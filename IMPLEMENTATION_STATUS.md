@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.104 · Island Realms and coastal raids
+
+M7 and Living World B. Three Standard Island Realms trials on seeds 1, 42 and 2412 with open hostility, three AI nations and 200 days produced seven hostile landings and fourteen battle events. The pre-raid build had no battles. The unmodified seed 42 replay brought survivors home on day 112 with matching saves at every phase. The same manifest was checked for peace, blockades, empty field packs and duplicate pickup. The original civilian expedition still reached eight residents on day 166. Godot Debug and Windows smoke passed. The 1280×720 Windows fleet check exercised the new controls. Three more natural trials with local stores and reconnaissance produced scouts but no raids. Investigate stale sightings and yard supply.
+
 ## 0.11.103 · Regional leagues and border surveys
 
 Living World B and C, M5 and M8. From the unmodified day-24,265 archive through 24,289, the previous build produced no discoveries. The revised run recorded 38, with 19 nations completing all 25 technologies. Four of seven regional leagues added a member, with no duplicate rosters. The year ended at 6,807 residents and 173 overdue journeys. The administration, Living World and island suites passed, including stale intelligence, defence and consent checks. Day-160 orders and totals matched the published replay. Use the original checkpoint again for final daily reload comparisons.
@@ -216,7 +220,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | --- | --- | --- |
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
-| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements. | Unscripted hostile crossings, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
+| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Hostile crossings with local stores and reconnaissance, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
 | Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,011 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
@@ -236,7 +240,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 1. Recheck the strategic plateau once the new construction programme ends. Inspect historic diplomacy and known expansion opportunities. All wars in this seed were over by day 94. Compare several seeds with the same configuration and no imposed war quotas.
 2. Continue with `--campaign --resume .tools/nightshift/checks/run-d1f1525ee85d4a62a0b59c0ea0cc7dd1 --days 24 --compare --checkpoint .tools/rest-followup --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/rest-followup.json`. Inspect workers 538, 2336, 3127, 3617 and 4656 around the affected depots. Check oldestTravellers separately. Extend price and meal observations beyond the opening decades.
 3. Repeat the large world trial in [PERFORMANCE.md](PERFORMANCE.md). Profile visibility, civilian work and the remaining long day transitions using `--profile --all-ticks`. The latest Windows export is in `.tools/supply` and the Release runner is in `.tools/envoys/checked`.
-4. Continue the remaining scope in the table above, especially autonomous hostile landings, long-term integration and recovery. Rerun `--campaign-story .tools/replay-next` after balance or AI changes and refresh the published account if its numbers change.
+4. Continue the remaining scope in the table above, especially coastal intelligence, long-term integration and recovery. Rerun `--campaign-story .tools/replay-next` after balance or AI changes and refresh the published account if its numbers change.
 
 ## 0.11.61 · Governments in exile
 

@@ -346,7 +346,7 @@ public sealed partial class Simulation
                 availableFood = population.Length == 0 ? 1 : population.Average(c => EatsProvisions(c)
                     ? Math.Min(1, c.Rations / MealDue(c, sizeOfMeal)) : localMeals[MealLocation(c)]);
             }
-            else if (State.World.Geography == Geography.Archipelago && population.Any(p => p.IslandCamp != 0))
+            else if (State.World.SeparateShores && population.Any(p => p.IslandCamp != 0))
             {
                 int regular = population.Count(c => !EatsProvisions(c));
                 availableFood = regular == 0 ? 1 : Math.Min(1, nation.Amount(Resource.Food) / (regular * sizeOfMeal));
