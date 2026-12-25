@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.99 · Make room for overdue deliveries
+
+- Idle AI defenders can step away from a congested town hall or warehouse even when a carrier keeps moving in tiny steps. Guards walk to another post nearby. Companies, deployment orders, retreats and player commands stay in place.
+- Replayed the same crowded 20-nation economy through day 553 with daily reload comparisons. The trapped stone carrier resumed work and rested. All four previously flagged carriers were clear of their original loads.
+
 ## 0.11.98 · A new direction for industrial nations
 
 - Nations now recognise when all four basic industries have produced goods. A full store no longer leaves the government pursuing industrialisation indefinitely.

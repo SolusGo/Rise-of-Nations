@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+OpenServiceLane accepts the existing harvest age and rest checks even if short steps repeatedly clear the wait counter. It uses the same movement orders and one-guard limit. Active deployments, manual commands, garrisons, companies, combat and retreats remain excluded.
+
 Strategic reviews identify established industries from completed, surviving factories with recorded batches. The civic goal reuses the improvement eligibility check, route search and ordinary builder orders, with a second budget check at dispatch. Defensive planning considers trusted contacts independently of the closest border. The new goal is appended to preserve old identifiers.
 
 Historical population in the unrestricted atlas comes from the selected frame's national statistics. The displayed settlement roll is the sum of residents in the visible settlement records from that frame. Neither uses current-day statistics. Restricted views omit the global count. Older frames without statistics retain the settlement display.

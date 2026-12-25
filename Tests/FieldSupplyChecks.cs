@@ -382,7 +382,54 @@ namespace Sovereign.Core
                 shipment.TreatyId != 17 || shipment.Origin != 9 || shipment.Destination != 41 ||
                 !shipment.Loaded || carrier.Cargo != 4 || owner.Treasury != treasury)
                 throw new InvalidOperationException("AI freight may only change its approach to the contracted depot.");
+            VerifyServiceLane(rules);
             Console.WriteLine("Opposing traffic, crowded doors, protected manual orders and loaded freight detours passed.");
+        }
+
+        private static void VerifyServiceLane(Balance rules)
+        {
+            // In the dense day-529 campaign an uncounted stone load was
+            // weaving between five idle defenders at a town hall for weeks.
+            var sim = New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true), allComputer: true);
+            var nation = sim.State.Nations[0];
+            var hall = sim.State.Buildings.Values.Single(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+            var people = sim.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+            var carrier = people[0];
+            var door = sim.BuildingEntrance(hall);
+            sim.State.Tick = rules.TickRate * 16L * 12;
+            carrier.CargoKind = Resource.Stone;
+            carrier.Cargo = 2.7f;
+            carrier.Storehouse = hall.Id;
+            carrier.Position = door;
+            carrier.Activity = Activity.Hauling;
+            carrier.TrafficWait = 4;
+            carrier.RestedDay = 1;
+            foreach (var guard in people.Skip(1))
+            {
+                guard.Position = door + new Point(.5f * (guard.Id - carrier.Id), 0);
+                guard.Unit = UnitKind.Infantry;
+                guard.Activity = Activity.Guarding;
+                guard.Order = Order.Move;
+                guard.OrderPoint = guard.Position;
+            }
+            people[1].ManualMilitaryOrder = true;
+            people[2].Company = 1;
+            people[3].ReturningToSafety = true;
+            void Open() => sim.OpenServiceLane(nation, [hall], people);
+            carrier.NextAction = sim.Time;
+            Open();
+            carrier.NextAction = 0;
+            carrier.WorkOrder = WorkerOrder.Gather;
+            Open();
+            carrier.WorkOrder = WorkerOrder.Automatic;
+            nation.Computer = false;
+            Open();
+            if (people.Any(c => c.Moving)) throw new InvalidOperationException("A brief wait or player order displaced a guard.");
+            nation.Computer = true;
+            Open();
+            if (!people[4].Moving || people.Take(4).Any(c => c.Moving) || people[4].Position.DistanceTo(door) > 3 ||
+                people[4].Destination.DistanceTo(door) < 4 || carrier.Cargo != 2.7f || carrier.Storehouse != hall.Id)
+                throw new InvalidOperationException("Only one free AI guard should leave a congested depot by its own route.");
         }
 
         internal static void VerifyMealDistribution(Balance rules)

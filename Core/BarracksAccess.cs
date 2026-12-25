@@ -18,7 +18,11 @@ public sealed partial class Simulation
                 : null;
             // Only reposition idle defenders after ordinary queue avoidance
             // has failed. Leave active garrisons, companies and orders intact.
-            if (yard is null && HasLocalInventories && carrier.TrafficWait >= 24 &&
+            // A carrier weaving between defenders can move a few centimetres
+            // each review, repeatedly clearing its consecutive wait counter.
+            bool overdue = !builder && carrier.Supply is null && !carrier.CargoAlreadyCounted &&
+                carrier.Storehouse > 0 && Time - carrier.NextAction >= 4 * Rules.SecondsPerDay;
+            if (yard is null && HasLocalInventories && (carrier.TrafficWait >= 24 || overdue) &&
                 carrier.WorkOrder == WorkerOrder.Automatic && Day - carrier.RestedDay >= 8)
                 yard = sites.FirstOrDefault(s => s.Complete && s.Health > 0 &&
                     s.Kind is BuildingKind.Warehouse or BuildingKind.TownHall &&
@@ -27,7 +31,7 @@ public sealed partial class Simulation
             var guard = people.Where(c => c.Unit is not null &&
                     (c.Order == Order.Hold || yard.Kind != BuildingKind.Barracks && c.Order == Order.Move) &&
                     c.Activity == Activity.Guarding && !c.Moving && c.Company == 0 && c.Embarked == 0 &&
-                    !c.ManualMilitaryOrder && c.JoiningCompany == 0 && c.DeploymentRally is null &&
+                    !c.ManualMilitaryOrder && !c.AwaitingDeployment && c.JoiningCompany == 0 && c.DeploymentRally is null &&
                     !c.ReturningToSafety && c.GuardDestination == 0 && c.Orders.Count == 0 &&
                     c.Position.DistanceTo(carrier.Position) <= 3 && c.Position.DistanceTo(yard.Position) < 6)
                 .OrderBy(c => c.Position.DistanceTo(carrier.Position)).ThenBy(c => c.Id).FirstOrDefault();

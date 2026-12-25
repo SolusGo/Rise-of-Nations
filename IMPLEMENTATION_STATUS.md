@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.99 · Make room for overdue deliveries
+
+Q3 and M4. Replayed day 529 to 553 from the dense trade save. The 0.11.98 branch in `.tools/guardpre` left carrier 2820 with 2.71 stone and last rest day 517. In `.tools/guardpost` this worker had rested on day 549 and was carrying a new load. The audit fell from one persistent nearby cargo to zero, with 4,849 residents and 24 daily reload matches. Workers 504, 1606 and 1706 also released their original loads. Worker 1606 still had a long trip home and last rested on day 495. The audit tracks loads only. The administration fixture protects recent arrivals, player orders, active units and cargo.
+
 ## 0.11.98 · A new direction for industrial nations
 
 Living World A/B and M9. The same 20-nation archive ran from day 24,001 to 24,049 on 0.11.97 and 0.11.98. Changes of strategy rose from 1 to 94, completed improvements from 0 to 64 and final population from 6,489 to 6,804. Both branches recorded 95 old-age deaths. Of 20 halls, one reached level 2, two level 3, nine level 4 and eight level 5. Both new audits passed. This demonstrates a change in the decisions after industrialisation. Further stagnation after all upgrades remains possible.
@@ -206,7 +210,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 ### Next checks
 
 1. Recheck the strategic plateau once the new construction programme ends. Inspect historic diplomacy and known expansion opportunities. All wars in this seed were over by day 94. Compare several seeds with the same configuration and no imposed war quotas.
-2. For the separate local economy trial use `--campaign --resume .tools/tradecase/checks/run-6b1b494bb8f2436cbc437552d36f20fc --days 24 --compare --checkpoint .tools/dense-followup --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/dense-followup.json`. It starts at day 529 with 4,659 residents. Inspect wood carrier 504 and iron carrier 1606 around (20, 103). Check that any detour respects posts, cargo and player control. Extend price and meal observations beyond the opening decades.
+2. Continue with `--campaign --resume .tools/guardpost/checks/run-78bd2c7698514371aa4dd57a7742d418 --days 24 --compare --checkpoint .tools/rest-followup --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/rest-followup.json`. Inspect worker 1606 going home around (20, 103) and time away from rest even without cargo. Extend price and meal observations beyond the opening decades.
 3. Repeat the large world trial in [PERFORMANCE.md](PERFORMANCE.md). Profile visibility, civilian work and the remaining long day transitions using `--profile --all-ticks`. The latest Windows export is in `.tools/supply` and the Release runner is in `.tools/archive/checked`.
 4. Continue the remaining scope in the table above, especially autonomous hostile landings, long-term integration and recovery. Rerun `--campaign-story .tools/replay-next` after balance or AI changes and refresh the published account if its numbers change.
 
