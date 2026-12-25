@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Crowded streets.** Automatic workers delayed for eight days can take another route around a queue. A worker with cargo still takes it to the designated store. An empty-handed commuter can return home to rest before the next shift. Manual orders, company commands and migrations keep their own destinations.
+
 **Market income.** Merchants earn outside income while the treasury builds a reserve equal to one year of base wages for the last census, with a minimum of 600 gold. They earn the full rate through 75%, half at 87.5%, and zero at 100%. Hover over gold to check the rate. Sales to households, exports, taxes and loans can take your treasury above the reserve. Spending lets the merchants earn outside income again.
 
 In local inventory campaigns, an AI town may move an idle defender away from a store entrance when a long-overdue worker cannot get past. The cart or worker still has to travel the route and deliver the goods.

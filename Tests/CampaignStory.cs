@@ -209,9 +209,9 @@ internal static class CampaignStory
         if (day == 103)
         {
             Record("Declare war on Crimson March", game.DeclareWar(0, 2, "Protect the eastern farms"));
-            Require(game.Command(0, Army(game), Order.AttackMove, game.State.Nations[2].Capital, Formation.Line) == 8,
+            Require(game.Command(0, Army(game), Order.AttackMove, game.State.Nations[2].Capital, Formation.Column) == 8,
                 "The whole company must march.");
-            Record("Attack move in line towards the Crimson March capital");
+            Record("Attack move in column towards the Crimson March capital");
         }
         if (day == 107)
         {

@@ -383,7 +383,67 @@ namespace Sovereign.Core
                 !shipment.Loaded || carrier.Cargo != 4 || owner.Treasury != treasury)
                 throw new InvalidOperationException("AI freight may only change its approach to the contracted depot.");
             VerifyServiceLane(rules);
+            VerifyLateCommute(rules);
             Console.WriteLine("Opposing traffic, crowded doors, protected manual orders and loaded freight detours passed.");
+        }
+
+        private static void VerifyLateCommute(Balance rules)
+        {
+            foreach (bool local in new[] { false, true })
+            {
+                var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
+                var person = sim.State.Citizens.Values.First(c => c.Nation == 0 && c.Home > 0);
+                var home = sim.State.Buildings[person.Home];
+                var door = sim.HomePosition(home, person.Id);
+                var original = home.Position + new Point(0, 12);
+                Point end = original + new Point(12, 0);
+                Point heading = new(1, 0);
+                person.Position = original;
+                person.Workplace = home.Id;
+                person.Activity = Activity.GoingToWork;
+                person.RestedDay = 1;
+                sim.State.Tick = (long)(rules.SecondsPerDay * rules.TickRate * 10);
+                sim.FollowRoute(person, end, [end]);
+                person.TrafficWait = 40;
+                var obstacle = sim.TravelBarrier(0);
+                person.WorkOrder = WorkerOrder.Hold;
+                if (sim.LeaveQueue(person, heading, obstacle)) throw new InvalidOperationException("A held worker was rerouted.");
+                person.WorkOrder = WorkerOrder.Automatic;
+                var oncoming = sim.State.Citizens.Values.First(p => p.Nation == 0 && p.Id != person.Id);
+                oncoming.Position = original + new Point(.55f, 0);
+                sim._steps.Add(oncoming);
+                var turn = original + new Point(0, 4);
+                sim.FollowRoute(person, turn, [original + new Point(4, 0), turn]);
+                person.TrafficWait = 3;
+                sim.Move(person, .1f);
+                if (person.Waypoint != 1 || person.Position.X != original.X || person.Position.Y <= original.Y ||
+                    person.Position.DistanceTo(oncoming.Position) < .45f || person.Destination != turn)
+                    throw new InvalidOperationException("A late traveller should take the clear leg beyond a blocked bend.");
+                person.Position = original;
+                sim.FollowRoute(person, end, [end]);
+                person.TrafficWait = 40;
+                person.Cargo = 4;
+                person.CargoKind = Resource.Food;
+                if (!sim.LeaveQueue(person, heading, obstacle) || person.Destination != end ||
+                    person.Position != original || person.Cargo != 4)
+                    throw new InvalidOperationException("The detour must preserve the load and real destination.");
+                person.Cargo = 0;
+                sim.FollowRoute(person, end, [end]);
+                person.TrafficWait = 40;
+                if (!sim.LeaveQueue(person, heading, obstacle) || person.Activity != Activity.GoingHome ||
+                    person.Position != original || person.RestedDay != 1 || person.Destination != door || person.Workplace != home.Id)
+                    throw new InvalidOperationException("An overdue commuter must walk home before resting and keep the job.");
+                var saved = sim.Save();
+                var mirror = Load(rules, saved);
+                for (int i = 0; i < rules.TickRate * 12; i++)
+                {
+                    sim.Advance();
+                    mirror.Advance();
+                }
+                if (person.RestedDay <= 1 || sim.Save() != mirror.Save())
+                    throw new InvalidOperationException("Rest after a crowded commute failed across a reload.");
+            }
+            Console.WriteLine("Blocked commuters, protected cargo and walking home across both storage modes passed.");
         }
 
         private static void VerifyServiceLane(Balance rules)

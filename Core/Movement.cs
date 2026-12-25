@@ -215,9 +215,9 @@ public sealed partial class Simulation
                 }
                 // A bend is a route hint, not an entrance. Don't queue for its
                 // exact centre if the next leg is already safely walkable.
-                if (HasLocalInventories && (c.Unit is null || c.ReturningToSafety) &&
-                    c.TrafficWait >= 3 && distance <= 1.5f &&
-                    c.Waypoint + 1 < c.Path.Count &&
+                bool late = LatePedestrian(c);
+                if ((HasLocalInventories && (c.Unit is null || c.ReturningToSafety) || late) &&
+                    c.TrafficWait >= 3 && (late || distance <= 1.5f) && c.Waypoint + 1 < c.Path.Count &&
                     Navigation.Clear(c.Position, c.Path[c.Waypoint + 1], obstacle))
                 {
                     c.Waypoint++;
@@ -243,9 +243,14 @@ public sealed partial class Simulation
                     {
                         // Long detours cannot open a lane if even the first step is boxed in.
                         // Stagger yielding and leave the rest of this tick to the oncoming queue.
-                        if ((Tick + c.Id) % 32 == 0 && (c.TrafficWait >= 32 ||
+                        if ((Tick + c.Id) % 32 == 0 && (late || c.TrafficWait >= 32 ||
                             c.Home != 0 && (c.Cargo > 0 && Day - c.RestedDay >= 5 ||
                             c.TrafficWait >= 24 && HasLocalInventories && Day - c.RestedDay >= 8)) && LeaveQueue(c, direction, obstacle))
+                            return;
+                        // A packed corner can be closer than the normal
+                        // detour range and invisible from the next straight.
+                        if (late && distance <= 3 && c.Waypoint + 1 < c.Path.Count &&
+                            (Tick + c.Id) % 32 == 0 && WalkAroundCrowd(c, direction, obstacle, c.Waypoint + 1))
                             return;
                         if (c.TrafficWait >= 16 && YieldToTraffic(c, direction, traveled, obstacle))
                             c.TrafficWait = 0;
@@ -270,6 +275,11 @@ public sealed partial class Simulation
 
     private bool RoomToStep(Citizen traveler, Point next) => _steps.RoomToStep(traveler, next);
 
+    private bool LatePedestrian(Citizen person) => person.Unit is null && person.Home > 0 &&
+        person.WorkOrder == WorkerOrder.Automatic && person.RestedDay > 0 && Day - person.RestedDay >= 8 &&
+        person.Supply is null && person.Court is null && person.IslandCamp == 0 && person.Embarked == 0 &&
+        person.Migration is null && !person.Reserved && person.PendingTasks is not { Count: > 0 };
+
     // Two opposing queues can fill a passage that is wide enough for one
     // person. A side step toward the original bend immediately rejoins the
     // queue. Try a bounded route around the blockage, keeping the real goal.
@@ -279,9 +289,31 @@ public sealed partial class Simulation
         // Only change the path. Payment and ownership stay with the freight order.
         bool shipment = person.WorkOrder == WorkerOrder.Freight && State.Nations[person.Nation].Computer &&
             person.Freight is { Loaded: true } && person.Cargo > 0;
-        if (!HasLocalInventories || person.Unit is not null || (person.WorkOrder != WorkerOrder.Automatic && !shipment) ||
+        // Global storage changes where deliveries can be accepted, not how
+        // many people fit between houses. Give severely overdue pedestrians
+        // the same way out of a queue, without touching explicit orders.
+        bool stranded = LatePedestrian(person) && person.TrafficWait >= 8;
+        if ((!HasLocalInventories && !stranded) || person.Unit is not null ||
+            (person.WorkOrder != WorkerOrder.Automatic && !shipment) ||
             person.Supply is { Collected: false } || person.Migration is not null || person.Reserved ||
             person.Position.DistanceTo(person.Destination) < 3) return false;
+        // Someone who never finishes the morning walk cannot reach the
+        // normal evening decision. Let an empty-handed commuter go home
+        // after repeated missed nights. Leave their job and real load alone.
+        if (stranded && person.Activity == Activity.GoingToWork && person.Cargo == 0 &&
+            Time - person.NextAction >= 8 * Rules.SecondsPerDay &&
+            State.Buildings.TryGetValue(person.Home, out var home) && home.Nation == person.Nation &&
+            home.Complete && home.Health > 0)
+        {
+            Point door = HomePosition(home, person.Id);
+            var route = TravelRoute(person.Position, door, person.Nation);
+            if (route.Count > 0)
+            {
+                FollowRoute(person, door, route);
+                person.Activity = Activity.GoingHome;
+                return true;
+            }
+        }
         if (person.Home != 0 && Day - person.RestedDay >= 8 && person.Path.Count - person.Waypoint is > 0 and <= 6 &&
             person.Position.DistanceTo(person.Path[person.Waypoint]) > 3 && WalkAroundCrowd(person, heading, obstacle))
             return true;
@@ -301,11 +333,12 @@ public sealed partial class Simulation
     // Map cells can be several metres apart. A worker pinned between a
     // stationary guard and a facade may have to step back before going
     // around them, even if the next map waypoint is a long way off.
-    private bool WalkAroundCrowd(Citizen person, Point forward, RouteObstacles obstacle)
+    private bool WalkAroundCrowd(Citizen person, Point forward, RouteObstacles obstacle, int? rejoinAt = null)
     {
         const int radius = 10, side = 2 * radius + 1, size = side * side, origin = size / 2;
         const float stride = .25f;
-        Point start = person.Position, target = person.Path[person.Waypoint];
+        int join = rejoinAt ?? person.Waypoint;
+        Point start = person.Position, target = person.Path[join];
         Point right = new(-forward.Y, forward.X);
         Point At(int i) => start + right * (stride * (i % side - radius)) +
             forward * (stride * (i / side - radius));
@@ -320,12 +353,17 @@ public sealed partial class Simulation
         {
             int index = queue[read];
             Point here = At(index);
-            if (index / side >= radius + 5 && Navigation.Clear(here, target, obstacle))
+            if ((rejoinAt.HasValue ? read > 0 : index / side >= radius + 5) && Navigation.Clear(here, target, obstacle))
             {
                 var path = new List<Point>();
-                for (int i = index; i != origin; i = parent[i]) path.Add(At(i));
+                for (int i = index; i != origin; i = parent[i])
+                {
+                    // Repeated detours must not grow a saved route indefinitely.
+                    if (rejoinAt.HasValue && path.Count + person.Path.Count - join >= 32) return false;
+                    path.Add(At(i));
+                }
                 path.Reverse();
-                for (int i = person.Waypoint; i < person.Path.Count; i++) path.Add(person.Path[i]);
+                for (int i = join; i < person.Path.Count; i++) path.Add(person.Path[i]);
                 FollowRoute(person, person.Destination, path);
                 return true;
             }

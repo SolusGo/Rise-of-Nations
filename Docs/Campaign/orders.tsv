@@ -45,10 +45,10 @@ Day	Tick	Order
 90	9968	Train Archer at #99
 93	10304	Train Infantry at #99
 96	10640	Train Archer at #99
-99	10976	Form Orchard Watch with 77, 98, 115, 118, 139, 145, 162, 184 and enable automatic supply
+99	10976	Form Orchard Watch with 77, 87, 115, 118, 139, 145, 162, 186 and enable automatic supply
 103	11424	Declare war on Crimson March
-103	11424	Attack move in line towards the Crimson March capital
+103	11424	Attack move in column towards the Crimson March capital
 107	11872	Return in column to (6,3) relative to the capital
-107	11872	Accept peace offer #25
+112	12432	Accept peace offer #27
 114	12656	Suspend staffing on farms
 124	13776	Raise each farm limit to four and reopen farm staffing

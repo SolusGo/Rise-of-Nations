@@ -21,6 +21,7 @@ internal sealed class CampaignAudit
         public int Grain { get; set; }
         public int Textiles { get; set; }
         public int Baskets { get; set; }
+        public double OutsideEarnings { get; set; }
         public int PriceChanges { get; set; }
         public float? MinimumBasket { get; set; }
         public float? MaximumBasket { get; set; }
@@ -29,6 +30,7 @@ internal sealed class CampaignAudit
         public void Observe(Nation nation, bool monetary)
         {
             Occupied++;
+            OutsideEarnings += nation.Money.LastMarketIncome;
             if (nation.MealCoverage < .999f) ShortMeals++;
             if (!monetary) return;
             var money = nation.Money;
@@ -43,6 +45,14 @@ internal sealed class CampaignAudit
             PeakAbsoluteChange = Math.Max(PeakAbsoluteChange ?? 0, Math.Abs(change));
         }
     }
+    // This is a snapshot, independent of whether a worker kept a load
+    // throughout the interval. No recorded rest is not proof of a missed night.
+    internal static bool OverdueTraveller(Citizen c, int day) =>
+        c.Health > 0 && c.Unit is null && c.Embarked == 0 && c.Home > 0 && c.RestedDay > 0 &&
+        day - c.RestedDay >= 8 && c.WorkOrder == WorkerOrder.Automatic && c.Migration is null &&
+        c.Court is null && c.IslandCamp == 0 && c.Moving &&
+        c.Activity is Activity.GoingToWork or Activity.GoingHome or Activity.Hauling;
+
     private readonly Dictionary<int, MarketDays> _marketDays = [];
     private const int Gold = (int)Resource.Gold;
     private double _openingTreasury, _reportedGoldFlow;
@@ -132,6 +142,8 @@ internal sealed class CampaignAudit
                     previousDepot = then.Store, currentDepot = sample.Store, citizen.TrafficWait, citizen.Activity });
         }
 
+        var overdue = s.Citizens.Values.Where(c => OverdueTraveller(c, game.Day))
+            .OrderBy(c => c.RestedDay).ThenBy(c => c.Id).ToArray();
         var people = s.Citizens.Values.ToLookup(c => c.Nation);
         var nations = s.Nations.Select(n =>
         {
@@ -147,6 +159,8 @@ internal sealed class CampaignAudit
                 workers = residents.Count(c => game.CanOrder(c, n.Id)),
                 foodDays = game.FoodDays(n.Id, count), n.MealCoverage, gold = n.Treasury,
                 n.Money.UnitsPerGold, n.Money.BasketIndex, n.Money.PriceChange,
+                marketReserve = game.MarketReserve(n), marketRate = game.MarketRate(n),
+                strategy = n.Strategy?.Goal, since = n.Strategy?.StartedDay,
                 marketDays = _marketDays.GetValueOrDefault(n.Id),
                 leadershipTerm = n.Leader?.Sequence, settlements = s.Settlements.Values.Count(t => t.Nation == n.Id)
             };
@@ -164,6 +178,9 @@ internal sealed class CampaignAudit
             goldDifference = ClosedTreasury(game) - _openingTreasury - _reportedGoldFlow,
             daysObserved = _daysObserved, lowestMealCoverage = _lowestMeal?.Fraction,
             lowestMealNation = _lowestMeal?.Nation, lowestMealDay = _lowestMeal?.Day,
+            overdueTravellers = overdue.Length, overdueWithoutCargo = overdue.Count(p => p.Cargo <= 0),
+            oldestTravellers = overdue.Take(20).Select(c => new { c.Id, c.Nation, c.Activity, c.RestedDay,
+                c.Position, c.Destination, c.Workplace, c.Home, c.TrafficWait, c.Cargo, c.Storehouse }),
             continuousLoads = _previous.Count, carrying = loads.Count,
             sameCargoAtSamePosition = unchanged, sameLoadNearby = nearby, embarked = seated.Count,
             waitingTrains = s.Trains.Values.Where(t => !t.Moving && t.Load > 0).Select(t => new { t.Id, t.Load, t.Status }),
@@ -180,7 +197,7 @@ internal sealed class CampaignAudit
         _lowestMeal = null;
         _previousDay = game.Day;
         _previousEvents = s.History.Count;
-        Console.WriteLine($"Verified day {game.Day}, {s.Citizens.Count} residents, {unchanged.Count} repeated cargo positions, {nearby.Count} nearby loads without rest.");
+        Console.WriteLine($"Verified day {game.Day}, {s.Citizens.Count} residents, {unchanged.Count} repeated cargo positions, {nearby.Count} nearby loads without rest, {overdue.Length} overdue travellers.");
     }
 
     public CampaignAudit(Simulation game)

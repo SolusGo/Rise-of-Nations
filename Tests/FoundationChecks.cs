@@ -1939,7 +1939,17 @@ internal static class FoundationChecks
         audit.Observe(game, false);
         Check(!audit.StillCarrying(people[0].Id) && !audit.StillCarrying(people[1].Id) && audit.StillCarrying(people[2].Id),
             "Unloading and replacing goods between checks cannot masquerade as a stalled delivery");
-        Console.WriteLine("Continuous load checks distinguish returning carriers from held cargo.");
+        var walker = people[0];
+        walker.Cargo = 0;
+        walker.Activity = Activity.GoingHome;
+        walker.RestedDay = 2;
+        walker.Path = [walker.Position + new Point(3, 0)];
+        walker.Waypoint = 0;
+        Check(!CampaignAudit.OverdueTraveller(walker, 9) && CampaignAudit.OverdueTraveller(walker, 10),
+            "The rest audit includes empty-handed travellers from their eighth day away");
+        walker.WorkOrder = WorkerOrder.Hold;
+        Check(!CampaignAudit.OverdueTraveller(walker, 10), "Manual holds are not overdue commutes");
+        Console.WriteLine("Continuous load and overdue travel checks distinguish returning carriers and manual orders.");
     }
 
     private static void RollingCampaign()

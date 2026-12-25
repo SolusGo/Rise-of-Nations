@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.101 · A way home through crowded streets
+
+- Late workers in both inventory modes can pass a crowded bend when the next leg is clear. Otherwise they can take a short detour. Empty-handed commuters who miss repeated nights can walk home and keep their job. Delivery destinations and explicit orders remain intact.
+- Checkpoint reports now list overdue journeys even after unloading, including the oldest travellers, their positions and destinations. Each country also records outside earnings, the market reserve and its strategic goal.
+- Replayed the [Mossfield campaign](Docs/Campaign/README.md) with Orchard Watch attacking in column. All eight soldiers came home and Aurelia won with 257.5 points. Updated both logs and all five Windows captures.
+
 ## 0.11.100 · Market earnings and national reserves
 
 - Merchant work now earns outside income at full rate up to 75% of a national working reserve. Earnings then taper to zero as the reserve fills. Existing gold stays in the treasury. Spending restores demand.

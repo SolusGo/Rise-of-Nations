@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.101 · A way home through crowded streets
+
+M4, P3 and M9. Resumed the original day-24,001 checkpoint through day 24,241 on 0.11.99. Its 6,810 residents included 874 automatic travellers still moving at least eight days after their last recorded rest. Carrier 104189 last rested on day 24,024. Its position changed by less than half a metre between the last two checkpoints while carrying the same food load. The same six days from day 24,241 ended with 870 overdue travellers before and 60 with the route changes. This is a snapshot of journeys, not a count of proven deadlocks.
+
+The day-553 local-store branch ran to 577 with 24 matching reloads, 5,016 residents, 176 observed national basket prices and 33 nation-days below full meals. Worker 1606 rested on day 560. Audit five more loads and 235 overdue journeys in `.tools/nightshift`. The player campaign's original line attack lost Iona Alder in combat on day 104. The revised column attack kept all eight soldiers alive and verified their return without changing the assertion or battle rules. All 38 daily comparisons matched, as did four days from each freight checkpoint.
+
 ## 0.11.100 · Market earnings and national reserves
 
 M4 and E1. Day 24,001 held 61,511,283 gold across public treasuries. Matched 48-day continuations ended at 61,579,081 before and 61,428,300 after, rounded to gold. Both ended with 6,804 residents, 95 old-age deaths and 64 upgrades. This measures treasury balances, not the purchasing power of households. The large archive uses the standard treasury. The reserve test covers both standard and monetary modes.
@@ -216,8 +222,8 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 ### Next checks
 
 1. Recheck the strategic plateau once the new construction programme ends. Inspect historic diplomacy and known expansion opportunities. All wars in this seed were over by day 94. Compare several seeds with the same configuration and no imposed war quotas.
-2. Continue with `--campaign --resume .tools/guardpost/checks/run-78bd2c7698514371aa4dd57a7742d418 --days 24 --compare --checkpoint .tools/rest-followup --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/rest-followup.json`. Inspect worker 1606 going home around (20, 103) and time away from rest even without cargo. Extend price and meal observations beyond the opening decades.
-3. Repeat the large world trial in [PERFORMANCE.md](PERFORMANCE.md). Profile visibility, civilian work and the remaining long day transitions using `--profile --all-ticks`. The latest Windows export is in `.tools/supply` and the Release runner is in `.tools/archive/checked`.
+2. Continue with `--campaign --resume .tools/nightshift/checks/run-d1f1525ee85d4a62a0b59c0ea0cc7dd1 --days 24 --compare --checkpoint .tools/rest-followup --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/rest-followup.json`. Inspect workers 538, 2336, 3127, 3617 and 4656 around the affected depots. Check oldestTravellers separately. Extend price and meal observations beyond the opening decades.
+3. Repeat the large world trial in [PERFORMANCE.md](PERFORMANCE.md). Profile visibility, civilian work and the remaining long day transitions using `--profile --all-ticks`. The latest Windows export is in `.tools/supply` and the Release runner is in `.tools/campaignplus/checked`.
 4. Continue the remaining scope in the table above, especially autonomous hostile landings, long-term integration and recovery. Rerun `--campaign-story .tools/replay-next` after balance or AI changes and refresh the published account if its numbers change.
 
 ## 0.11.61 · Governments in exile
