@@ -1,5 +1,16 @@
 # Administration update measurements
 
+## 0.11.48 · Windows follow-up
+
+The same save and Windows procedure as 0.11.42 below, 5,074–5,101 residents, three trials per resolution, 638–639 ticks per measured run. Reports under `.tools/atlas-dates/mature-*.json`. Every run finished with zero pending ticks. The median of trial averages is shown alongside the full range.
+
+| Actual window | FPS (range) | Speed | Frame p50 / p95 / p99 / worst, ms | Tick p50 / p95 / p99 / worst, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 1280 × 720 | 85.04 (84.34 to 85.46) | 3.993× | 10.35 / 20.51 / 60.53 / 175.23 | 2.80 / 10.98 / 46.25 / 101.01 |
+| 1920 × 1061 | 79.34 (78.26 to 79.60) | 3.987× | 11.40 / 21.28 / 61.24 / 182.37 | 2.71 / 10.73 / 41.59 / 101.28 |
+
+Windows constrained the nominal 1080 height again. Median save capture took 24.4 and 26.7 ms respectively. Working sets were 1,332 and 1,343 MiB. Each resolution peaked at 1,456 pending routes and a 59-tick oldest request by median of trials. Long frames remain visible despite the improvement over the 0.11.41 comparison. These short trials cover a moving camera on the established save. They do not establish performance for every world or population.
+
 ## 0.11.42 · Traffic and terrain
 
 Matched Release simulation runs against `b08a9e7`, local reports `.tools/{briar,step-grid}/base-*.json`. One warm-up day followed by every-tick profiling. The established seed 2412 Huge day 1,146 campaign ran for five measured days (560 ticks). Each synthetic population used the same seed, Huge, 20 AI nations and one measured day (112 ticks). One run per case. All nine daily JSON checkpoints matched their counterparts byte for byte by SHA-256. Each 50,000-person run ended with 50,004 residents.

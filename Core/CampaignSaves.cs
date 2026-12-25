@@ -130,6 +130,49 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
         File.Delete(path);
     }
 
+    // Atlas marks belong to the player's campaign, shared across slots.
+    // Keep them out of the authoritative state and automatic save rotation.
+    private string BookmarkPath(Guid campaign) =>
+        Path.Combine(directory, $"{campaign:N}.bookmarks.json");
+
+    private static SortedSet<int> ReadDates(string path)
+    {
+        var dates = JsonSerializer.Deserialize<SortedSet<int>>(File.ReadAllText(path));
+        if (dates is null || dates.Any(day => day < 1)) throw new InvalidDataException("Invalid atlas dates.");
+        return dates;
+    }
+
+    public SortedSet<int> ReadBookmarks(Guid campaign, out bool recovered)
+    {
+        string path = BookmarkPath(campaign);
+        recovered = false;
+        if (!File.Exists(path) && !File.Exists(path + ".bak")) return [];
+        try { return ReadDates(path); }
+        catch (Exception error) when (IsSaveError(error) && File.Exists(path + ".bak"))
+        {
+            recovered = true;
+            return ReadDates(path + ".bak");
+        }
+    }
+
+    public void SaveBookmarks(Guid campaign, SortedSet<int> dates)
+    {
+        if (campaign == Guid.Empty || dates.Any(day => day < 1)) throw new InvalidDataException("Invalid campaign or atlas date.");
+        Directory.CreateDirectory(directory);
+        string path = BookmarkPath(campaign);
+        string temporary = path + ".tmp";
+        File.WriteAllText(temporary, JsonSerializer.Serialize(dates));
+        if (!File.Exists(path))
+        {
+            File.Move(temporary, path);
+            return;
+        }
+        bool valid;
+        try { ReadDates(path); valid = true; }
+        catch (Exception error) when (IsSaveError(error)) { valid = false; }
+        File.Replace(temporary, path, valid ? path + ".bak" : null);
+    }
+
     public static int RotationIndex(int day, int days, int slots)
     {
         if (day <= 1 || days <= 0 || slots <= 0 || (day - 1) % days != 0)

@@ -6,7 +6,6 @@ namespace Sovereign.View;
 public sealed partial class Game
 {
     private int _followCitizen;
-    private readonly Dictionary<Guid, SortedSet<int>> _atlasBookmarks = [];
     private static readonly HistoricalEventKind[] PersonalEvents = [HistoricalEventKind.Birth, HistoricalEventKind.Adulthood,
         HistoricalEventKind.Death, HistoricalEventKind.Departure, HistoricalEventKind.Office, HistoricalEventKind.Enlistment,
         HistoricalEventKind.Governor, HistoricalEventKind.Command, HistoricalEventKind.Promotion, HistoricalEventKind.Demobilisation,
@@ -126,8 +125,18 @@ public sealed partial class Game
         var seek = new HSlider { MinValue = 0, MaxValue = Math.Max(0, frames.Count - 1), Value = initial,
             Step = 1, Editable = frames.Count > 1 };
         body.AddChild(seek);
-        if (!_atlasBookmarks.TryGetValue(_campaignId, out var savedDates))
-            _atlasBookmarks[_campaignId] = savedDates = [];
+        SortedSet<int> savedDates;
+        try
+        {
+            savedDates = _campaignSaves.ReadBookmarks(_campaignId, out bool recovered);
+            if (recovered) _hud?.Log("Atlas bookmarks restored from the last backup.");
+        }
+        catch (Exception error) when (CampaignSaves.IsSaveError(error))
+        {
+            savedDates = [];
+            _hud?.Log($"Atlas bookmarks could not be read. {error.Message}");
+        }
+        var availableDates = frames.Select(frame => frame.Day).ToHashSet();
         var dates = Ui.Row(body, 8);
         var day = OptionNumber(dates, "Seek to day", frames.ElementAtOrDefault(initial)?.Day ?? 1, 1);
         var bookmarks = new OptionButton();
@@ -137,8 +146,18 @@ public sealed partial class Game
         {
             if (frames.Count == 0) return;
             int selectedDay = frames[(int)seek.Value].Day;
-            if (!savedDates.Add(selectedDay)) savedDates.Remove(selectedDay);
-            RefreshBookmarks();
+            var updated = new SortedSet<int>(savedDates);
+            if (!updated.Add(selectedDay)) updated.Remove(selectedDay);
+            try
+            {
+                _campaignSaves.SaveBookmarks(_campaignId, updated);
+                savedDates = updated;
+                RefreshBookmarks();
+            }
+            catch (Exception error) when (CampaignSaves.IsSaveError(error))
+            {
+                _hud?.Log($"Atlas bookmark could not be saved. {error.Message}");
+            }
         };
         MenuButton(dates, "Go", () => SeekDate((int)day.Value));
         bookmarks.ItemSelected += index => { if (index > 0) SeekDate(bookmarks.GetSelectedId()); };
@@ -147,7 +166,7 @@ public sealed partial class Game
         {
             bookmarks.Clear();
             bookmarks.AddItem("Bookmarked dates");
-            foreach (int value in savedDates) bookmarks.AddItem(new CampaignDate(value).ToString(), value);
+            foreach (int value in savedDates.Where(availableDates.Contains)) bookmarks.AddItem(new CampaignDate(value).ToString(), value);
             bookmarks.Select(0);
             bookmark.Disabled = frames.Count == 0;
             bookmark.Text = frames.Count > 0 && savedDates.Contains(frames[(int)seek.Value].Day) ? "Remove bookmark" : "Bookmark date";

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.48 · Campaign atlas bookmarks
+
+- Keep historical atlas bookmarks when you close the game or switch save slots in the same campaign. Earlier saves only show dates they have reached.
+- Recover the previous list after a damaged bookmark file. A missing or unwritable list leaves the campaign playable.
+
 ## 0.11.47 · Unload at full depots
 
 - Automatic harvesters pause when national storage is full. If a load is already on the way, the worker can leave it at a depot and return home. This also lets retired workers finish a last delivery.

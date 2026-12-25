@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+The saved campaign identifier selects a `.bookmarks.json` sidecar in `user://campaigns`. Dates are separate from simulation state and from rotating save slots. A temporary file and the previous readable list protect against interrupted writes. The atlas filters the list against dates in the open save and retains later dates on disk.
+
 Building.WaitingHarvest is optional and saved only for occupied platforms. National automatic harvesting stops at capacity. Excess loads already in transit require a physical delivery and platform space. The depot admits one material per second in resource order, counting only accepted goods. Ownership follows the site. Loading an older national game with local inventories enabled also respects the receiving depot's physical limit. Orders with previously counted cargo bypass this system.
 
 Tests/CampaignAudit.cs runs only with --audit-checkpoints in the campaign test runner. Saved text is read back and compared both to the original snapshot and to a new simulation's serialisation. It checks identifiers, time resolution, leaders, seats, cargo and transport identity. Reports are published through separate temporary files. Repeated position, material and quantity are candidates for inspection. Two samples alone cannot establish whether a person moved in between. Memory measurements include loading and verification, outside the per-tick timer.

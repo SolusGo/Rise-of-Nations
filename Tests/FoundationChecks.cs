@@ -1702,6 +1702,21 @@ internal static class FoundationChecks
 
             Guid campaign = Guid.NewGuid(), otherCampaign = Guid.NewGuid();
             var manual = library.Write(world, campaign, "Test campaign", SaveSlotKind.Manual);
+            var beforeBookmark = world.Save();
+            library.SaveBookmarks(campaign, [1, 11]);
+            var reopened = new CampaignSaves(directory, legacy);
+            Check(reopened.ReadBookmarks(manual.Campaign, out bool recoveredDates).SetEquals([1, 11]) &&
+                !recoveredDates && reopened.ReadBookmarks(otherCampaign, out _).Count == 0 &&
+                world.Save() == beforeBookmark, "Saved dates must be isolated by campaign without changing the simulation");
+            reopened.SaveBookmarks(campaign, [1, 11, 21]);
+            string bookmarkPath = Path.Combine(directory, $"{campaign:N}.bookmarks.json");
+            File.WriteAllText(bookmarkPath, "{");
+            Check(library.ReadBookmarks(campaign, out recoveredDates).SetEquals([1, 11]) && recoveredDates,
+                "Damaged bookmarks should recover independently of campaign slots");
+            library.SaveBookmarks(campaign, [11]);
+            Check(reopened.ReadBookmarks(campaign, out recoveredDates).SetEquals([11]) && !recoveredDates,
+                "Removed dates cannot reappear when reopening a campaign");
+            Console.WriteLine("Atlas dates, separate campaigns, removal and independent backup recovery passed.");
             var quick = library.Write(world, campaign, "Quick", SaveSlotKind.Quick);
             long checkpoint = world.Tick;
             world.Advance();

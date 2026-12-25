@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In **Historical atlas**, select a recorded date and choose **Bookmark date**. Choose a date in **Bookmarked dates** to return, or **Remove bookmark** to forget it. Save slots from the same campaign share these dates on this computer. Opening an earlier save hides later entries until the timeline reaches them again.
+
 In campaigns with national stores, a depot can hold up to 42 units of each incoming harvest on its platform. These goods remain at that building. Use stock or expand storage to move them onto the shelves. Workers under manual gather orders still hold their own cargo when the store is full.
 
 For long headless campaigns, add `--checkpoint <folder> --checkpoint-every 120 --audit-checkpoints` to the simulation runner. Use `--until-day 24001` instead of a day count to reach 1,000 elapsed years from any earlier checkpoint. Each save has a separate .audit.json report. Select the actual day-NNNNNN.json when resuming.
