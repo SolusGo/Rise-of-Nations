@@ -189,7 +189,8 @@ public sealed partial class Simulation
         }
         if (c.RouteRoadRevision == State.RoadRevision && Tick < c.RetryRouteAt)
             return;
-        if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Health <= 0 ||
+        if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Nation != c.Nation ||
+            !store.Complete || store.Health <= 0 ||
             HasLocalInventories && LocalStock(store, c.CargoKind) >= DepotCapacity(store, c.CargoKind))
         {
             var barrier = TravelBarrier(c.Nation);
@@ -222,6 +223,12 @@ public sealed partial class Simulation
         {
             c.Cargo = 0;
             c.CargoAlreadyCounted = false;
+            if (c.HarvestShiftEnds > 0 && c.HarvestShiftEnds <= Day && c.WorkOrder == WorkerOrder.Gather)
+            {
+                Release(c);
+                c.WorkOrder = WorkerOrder.Automatic;
+                c.GatherTarget = null;
+            }
         }
         if (delivered > 0) Sound?.Invoke(GameCue.Delivery, store.Position, c.Nation);
         c.NextAction = Time + (c.Cargo > 0 ? 1.4f : 0.25f);

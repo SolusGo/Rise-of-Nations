@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.22 · Crowded crossings and the frontier mine
+
+- Travellers caught in a crowd can back out of a bottleneck and let others through. Temporary harvesters finish their last delivery before returning to ordinary work.
+- Haulers recheck depot ownership and construction status. Both Frontier choices now start with identical iron stocks and industrial buildings.
+
 ## 0.11.21 · Weather preparation and local intelligence
 
 - Prepare threatened towns before storms, fire, drought and flooding. Evacuees need real beds and local crews need supplies.

@@ -62,7 +62,8 @@ public sealed partial class Simulation
                 }
             }
             industrial.Research.Completed.UnionWith(["charcoal-ovens", "tempered-arms", "steelmaking"]);
-            industrial.Store(Resource.Iron, negotiate ? 38 : 15, game.Storage(0, Resource.Iron));
+            // Both branches fund the foundry and have the same exportable surplus.
+            industrial.Store(Resource.Iron, 38, game.Storage(0, Resource.Iron));
             Build(industrial.Id, BuildingKind.CharcoalKiln, [industrial.Capital], _ => true);
             Build(industrial.Id, BuildingKind.Foundry, [industrial.Capital], _ => true);
             trading.Stock[(int)Resource.Iron] = 0;

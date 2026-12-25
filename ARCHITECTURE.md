@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+After 16 blocked steps a traveller can yield on a staggered eight-tick schedule. A short shoulder waypoint uses the existing path and saved movement state. Both segments check terrain and footprints. Ordinary body spacing and the movement budget apply. The Frontier scenario allocates 38 iron before paying 15 for a foundry in both branches.
+
 Seasonal preparations debit local supplies and attach to the forecast. Population movements reserve existing beds. Intelligence reconciles nearby observations by owner, district and observation date. Mission and defensive watch state persist across reloads.
 
 FoodSecurity uses ordinary gathering orders for surplus automatic workers at 45 or more residents. The optional Citizen.HarvestShiftEnds survives reload and clears on reassignment. Helpers are limited to four per farm, four new orders per planning pass and a tenth of the population overall. PlanFoodRecovery checks crop throughput, population, local payment and existing projects before funding a mill or plot.

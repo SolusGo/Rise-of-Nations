@@ -225,7 +225,39 @@ internal static class AdministrationChecks
         InterruptedConvoy(rules);
         Reinforcement(rules);
         TwoTowns(rules);
+        YieldAtDepot(rules);
         RouteAdmission(rules);
+    }
+
+    private static void YieldAtDepot(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42);
+        var crew = sim.IdleWorkers(0).Take(4).ToArray();
+        var carrier = crew[0];
+        Point door = sim.State.Nations[0].Capital + new Point(12, 1);
+        foreach (var worker in crew) worker.NextAction = 100;
+        crew[1].Position = door + new Point(.52f, 0);
+        crew[2].Position = door + new Point(.25f, .46f);
+        crew[3].Position = door + new Point(.25f, -.46f);
+        carrier.Position = door;
+        carrier.CargoKind = Resource.Food;
+        carrier.Cargo = 4;
+        carrier.Destination = door + new Point(3, 0);
+        carrier.Path = [carrier.Destination];
+        carrier.Waypoint = 0;
+        carrier.RouteRoadRevision = sim.State.RoadRevision;
+        carrier.TrafficWait = 120;
+        var replay = Simulation.Load(rules, sim.Save());
+        for (int i = 0; i < 8 && carrier.Position == door; i++)
+        {
+            sim.Advance();
+            replay.Advance();
+        }
+        Check(carrier.Position.X < door.X && carrier.Position.DistanceTo(door) <= .441f &&
+            crew.Skip(1).All(person => person.Position.DistanceTo(carrier.Position) >= .45f) &&
+            carrier.Cargo == 4 && carrier.Moving && !sim.BlocksMovement(0, carrier.Position) &&
+            sim.Save() == replay.Save(), "A boxed-in hauler must yield safely without losing cargo or its route");
+        Console.WriteLine("Congested depot retreat, spacing, cargo and save continuation passed.");
     }
 
     private static void RouteAdmission(Balance rules)

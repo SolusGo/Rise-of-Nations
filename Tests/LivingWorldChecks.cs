@@ -100,6 +100,14 @@ internal static class LivingWorldChecks
     {
         var rules = Balance.Read(balance, nations);
         var game = Simulation.FrontierScenario(rules, spectator: true, negotiate: false);
+        var open = Simulation.FrontierScenario(rules, spectator: false, negotiate: true);
+        var closed = Simulation.FrontierScenario(rules, spectator: false, negotiate: false);
+        Check(open.State.Seed == closed.State.Seed && open.State.Nations.Zip(closed.State.Nations)
+            .All(pair => pair.First.Stock.SequenceEqual(pair.Second.Stock) && pair.First.Capital == pair.Second.Capital) &&
+            open.State.Buildings.Values.Select(b => (b.Nation, b.Kind, b.Position))
+                .SequenceEqual(closed.State.Buildings.Values.Select(b => (b.Nation, b.Kind, b.Position))) &&
+            open.State.DiplomaticOffers.Values.Single().Status == OfferState.Pending &&
+            closed.State.DiplomaticOffers.Count == 0, "Opening negotiations must only change the offer, not the starting economy");
         int dailyTicks = (int)(rules.TickRate * rules.SecondsPerDay);
         bool workInterrupted = false;
         for (int i = 0; i < dailyTicks * 24; i++)

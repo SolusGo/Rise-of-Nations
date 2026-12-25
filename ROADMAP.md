@@ -24,5 +24,5 @@ The milestone checklist, evidence and next implementation steps live in [IMPLEME
 
 1. Exercise strategic restraint and recovery across identical seed matrices, coastal campaigns, and hostile starts. A staged blockade and a natural mine war passed. Exercise autonomous naval deployment and relief on more island maps.
 2. The staged ballot, coup, divided railway, crew, passenger, reunification and repeated independence checks pass. Observe organic movements and multi-party settlements in long campaigns.
-3. Measure rail and maritime trade in natural campaigns. Verify emergency grain delivery during floods and coordinate aid with a Frontier recovery branch.
+3. Measure rail and maritime trade in natural campaigns. Matched Frontier offers and autonomous mine conflict now use the same starting stock. Verify emergency grain delivery during floods, local price effects and an organic political split.
 4. Repeat active-workload and rendered performance tests after each systems pass. Resume the recorded endurance checkpoint toward 24,000 elapsed days.

@@ -196,7 +196,14 @@ public sealed partial class Simulation
                 {
                     c.TrafficWait = Math.Min(c.TrafficWait + 1, 120);
                     if (c.TrafficWait >= 8 && (Tick + c.Id) % 8 == 0)
-                        BypassTraffic(c, direction, obstacle);
+                    {
+                        // Long detours cannot open a lane if even the first step is boxed in.
+                        // Stagger yielding and leave the rest of this tick to the oncoming queue.
+                        if (c.TrafficWait >= 16 && YieldToTraffic(c, direction, traveled, obstacle))
+                            c.TrafficWait = 0;
+                        else
+                            BypassTraffic(c, direction, obstacle);
+                    }
                     return;
                 }
             }
@@ -220,6 +227,38 @@ public sealed partial class Simulation
             float gap = (other.Position - step.Next).LengthSquared;
             return gap < BodySpacing * BodySpacing && gap <= (other.Position - step.Traveler.Position).LengthSquared + .0001f;
         });
+    }
+
+    private bool YieldToTraffic(Citizen person, Point heading, float length, RouteObstacles obstacle)
+    {
+        Point side = new(-heading.Y, heading.X);
+        // Try the shoulders before stepping back. Check both legs so a retreat
+        // cannot strand the traveller behind a building or cut a locked corner.
+        ReadOnlySpan<Point> offsets = [new(.25f, .96f), new(0, 1), new(-.5f, .86f),
+            new(-.86f, .5f), new(-1, 0)];
+        foreach (Point offset in offsets)
+        for (int sign = 1; sign >= -1; sign -= 2)
+        {
+            Point next = person.Position + heading * (length * offset.X) + side * (length * offset.Y * sign);
+            if (!RoomToStep(person, next) || !Navigation.Clear(person.Position, next, obstacle) ||
+                !Navigation.Clear(next, person.Path[person.Waypoint], obstacle)) continue;
+            person.Position = next;
+            // Keep stepping out of the bottleneck instead of immediately walking
+            // back into it. This is a normal waypoint, still subject to collision.
+            if (person.Path.Count - person.Waypoint < 8)
+            {
+                Point shoulder = next + heading * (offset.X * 1.5f) + side * (offset.Y * sign * 1.5f);
+                if (RoomToStep(person, shoulder) && Navigation.Clear(next, shoulder, obstacle) &&
+                    Navigation.Clear(shoulder, person.Path[person.Waypoint], obstacle))
+                {
+                    if (person.Waypoint > 0) person.Path.RemoveRange(0, person.Waypoint);
+                    person.Waypoint = 0;
+                    person.Path.Insert(0, shoulder);
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     private void BypassTraffic(Citizen traveler, Point direction, RouteObstacles obstacle)
