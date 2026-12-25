@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.27 · Formations, placement and recovery
+
+- March companies through successive gates and tight streets. Soldiers reform beyond the last bottleneck.
+- Cancel interrupted road and wall drags when the window loses focus. Recheck available materials on release, including local stocks.
+- Keep the active nation tab in view in a 20-nation designer. Check save recovery and the disabled Load action with damaged files in an isolated Windows library.
+
 ## 0.11.26 · Freight corridors and council sessions
 
 - Approved trade corridors now offer freight access only. The partner must still accept before commerce can begin.

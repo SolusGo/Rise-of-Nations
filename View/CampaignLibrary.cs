@@ -261,6 +261,48 @@ public sealed partial class Game
         }
     }
 
+    private void VerifySaveRecovery()
+    {
+        // Isolate destructive recovery fixtures from both normal saves and the smoke library.
+        var previous = _campaignSaves;
+        string directory = ProjectSettings.GlobalizePath($"user://recovery-check-{Guid.NewGuid():N}");
+        Guid campaign = Guid.NewGuid();
+        _campaignSaves = new CampaignSaves(directory);
+        var slot = _campaignSaves.Write(Sim, campaign, "Original", SaveSlotKind.Manual);
+        string path = Path.Combine(directory, $"{slot.Id:N}.save");
+        try
+        {
+            string expected = Sim.Save();
+            _campaignSaves.Rename(slot.Id, "Replacement");
+            File.WriteAllText(path + ".tmp", "interrupted");
+            if (_campaignSaves.List(_rules).Single().Slot?.Name != "Replacement")
+                throw new InvalidOperationException("An incomplete temporary write hid the last committed version.");
+            File.WriteAllText(path, "truncated");
+            ShowCampaignLibrary();
+            if (!_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text.Contains("Recovered backup")))
+                throw new InvalidOperationException("Campaign library did not mark a recovered backup.");
+            Press(_overlay!, "Load");
+            if (Sim.Save() != expected || _campaignName != "Original" || _overlay is not null)
+                throw new InvalidOperationException("Recovery did not load the verified backup.");
+            File.WriteAllText(path + ".bak", "unreadable");
+            ShowCampaignLibrary();
+            if (_overlay!.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text == "Load"))
+                throw new InvalidOperationException("Offered to load a slot with no valid copy.");
+            Press(_overlay!, "Delete");
+            Press(_overlay!, "Delete save");
+            CloseOverlay();
+            if (File.Exists(path) || File.Exists(path + ".bak") || File.Exists(path + ".tmp"))
+                throw new InvalidOperationException("A damaged slot was only partially deleted.");
+            GD.Print("Campaign UI verified interrupted temporary file, recovery badge, backup loading and damaged slot deletion.");
+        }
+        finally
+        {
+            _campaignSaves.Delete(slot.Id);
+            _campaignSaves = previous;
+            Directory.Delete(directory);
+        }
+    }
+
     private void ShowAutosaveOptions()
     {
         var body = CampaignPanel("Automatic saves", 244, 150);

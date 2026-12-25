@@ -10,6 +10,7 @@ internal sealed class NationDesigner
     private readonly Texture2D[] _textures;
     private readonly Guid?[] _boundPresets = new Guid?[WorldSettings.MaximumNations];
     private readonly Button[] _seats = new Button[WorldSettings.MaximumNations];
+    private readonly ScrollContainer _seatStrip;
     private readonly Dictionary<NationTrait, Button> _traitButtons = [];
     private readonly LineEdit _name, _motto;
     private readonly OptionButton _style, _governmentGroup, _government, _doctrine, _presetSelect;
@@ -106,10 +107,10 @@ internal sealed class NationDesigner
         simulationOptions.AddChild(_money);
         simulationOptions.AddChild(_communities);
         _seasons.Toggled += enabled => _calmWeather.Disabled = !enabled;
-        var seats = new ScrollContainer { CustomMinimumSize = new Vector2(0, 51),
+        _seatStrip = new ScrollContainer { CustomMinimumSize = new Vector2(0, 51),
             VerticalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
-        body.AddChild(seats);
-        var seatRow = Ui.Row(seats, 8);
+        body.AddChild(_seatStrip);
+        var seatRow = Ui.Row(_seatStrip, 8);
         seatRow.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         for (int i = 0; i < _seats.Length; i++)
         {
@@ -310,6 +311,7 @@ internal sealed class NationDesigner
         if (clearNotice) Notice("");
         RefreshPresets(_boundPresets[_seat]);
         Refresh();
+        _seatStrip.CallDeferred(ScrollContainer.MethodName.EnsureControlVisible, _seats[seat]);
     }
 
     private void Edit(NationProfile profile, bool flagChanged = false)
@@ -342,6 +344,7 @@ internal sealed class NationDesigner
             if (!_seats[i].Visible) continue;
             string role = i == 0 ? "Your nation" : $"Rival {i}";
             _seats[i].Text = $"{role}  ·  {(_drafts[i].Name.Length == 0 ? "Unnamed" : _drafts[i].Name)}";
+            _seats[i].TooltipText = _seats[i].Text;
             _seats[i].Icon = _textures[i] ??= NationFlags.Texture(_drafts[i]);
             _seats[i].SetPressedNoSignal(i == _seat);
         }
@@ -363,6 +366,13 @@ internal sealed class NationDesigner
         Ui.Clear(_effects);
         NationText.EffectList(_effects, policy);
         Ui.Text(_effects, $"Wage tax ceiling  {policy.Government.MaxTax:0%}", 14, Ui.Gold);
+    }
+
+    internal void PreviewFullRoster()
+    {
+        _mapSize.Select((int)MapSize.Huge);
+        _nationCount.Value = WorldSettings.MaximumNations;
+        Select(SeatCount - 1);
     }
 
     internal void ShowArchitecture()

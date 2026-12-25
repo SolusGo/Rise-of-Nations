@@ -261,7 +261,6 @@ public sealed partial class Game : Node
         if (Soldiers.Count == 0) AttackArmed = PatrolArmed = false;
         if (_dragCamera && !Input.IsMouseButtonPressed(MouseButton.Middle)) _dragCamera = false;
         if (_dragSelection && !Input.IsMouseButtonPressed(MouseButton.Left)) StopMarquee();
-        if (_lastRoad is not null && !Input.IsMouseButtonPressed(MouseButton.Left)) ResetInfrastructure();
 
         Point? preview = null;
         PlacementMessage = null;
@@ -328,7 +327,8 @@ public sealed partial class Game : Node
     public override void _Input(InputEvent input)
     {
         if (_inputDelay is not null && _firstInput == 0) _firstInput = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (_housingStart is null || input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release)
+        if ((_housingStart is null && _lastRoad is null) ||
+            input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release)
             return;
         // Release may arrive over a panel even when the original press was on terrain.
         var hovered = GetViewport().GuiGetHoveredControl();
@@ -336,16 +336,23 @@ public sealed partial class Game : Node
             hovered is not null && hovered.GetGlobalRect().HasPoint(release.Position))
         {
             _housingStart = null;
+            ResetInfrastructure();
             GetViewport().SetInputAsHandled();
             return;
         }
         MouseButtonInput(release);
         _housingStart = null;
+        ResetInfrastructure();
+        GetViewport().SetInputAsHandled();
     }
 
     public override void _Notification(int what)
     {
-        if (what == NotificationApplicationFocusOut) _housingStart = null;
+        if (what == NotificationApplicationFocusOut)
+        {
+            _housingStart = null;
+            ResetInfrastructure();
+        }
     }
 
     public override void _UnhandledInput(InputEvent input)
@@ -1422,6 +1429,7 @@ public sealed partial class Game : Node
             Press(_overlay!, "Delete save");
             if (_campaignSaves.List(_rules).Count != 0) throw new InvalidOperationException("The deleted save is still present.");
             CloseOverlay();
+            VerifySaveRecovery();
             ShowIndustry();
             Press(_overlay!, "Return to campaign");
             VerifyWorkerAnimation();
@@ -1739,18 +1747,29 @@ public sealed partial class Game : Node
     private async void RenderCheck()
     {
         bool menu = OS.GetCmdlineUserArgs().Contains("--menu");
+        bool huge = OS.GetCmdlineUserArgs().Contains("--huge");
         if (OS.GetCmdlineUserArgs().Contains("--designer"))
         {
             ShowDesigner();
+            if (huge) _designer!.PreviewFullRoster();
             if (OS.GetCmdlineUserArgs().Contains("--architectural-preview")) _designer!.ShowArchitecture();
         }
         else if (!menu)
         {
-            Mount(Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with
+            Mount(Simulation.New(_rules, huge ? 2412 : DefaultSeed, world: (huge ?
+                    new WorldSettings(MapSize.Huge, WorldSettings.MaximumNations, Diplomacy: true) : WorldSettings.Standard) with
                 { Reconnaissance = OS.GetCmdlineUserArgs().Contains("--fog"),
                     Spectator = OS.GetCmdlineUserArgs().Contains("--spectator"),
                     LocalStores = OS.GetCmdlineUserArgs().Contains("--rail"),
                     Geography = OS.GetCmdlineUserArgs().Contains("--archipelago") ? Geography.Archipelago : Geography.ClassicIsland }), true);
+            if (huge)
+            {
+                SetSpeed(0);
+                Camera.Focus(default, true);
+                Camera.Zoom(-30);
+                Camera.Animate(1, Vector2.Zero, 0);
+                TogglePolitical();
+            }
             if (OS.GetCmdlineUserArgs().Contains("--nations")) ShowNations();
             if (OS.GetCmdlineUserArgs().Contains("--unit-detail")) StageUnitDetail();
             if (OS.GetCmdlineUserArgs().Contains("--combat-detail"))

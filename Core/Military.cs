@@ -137,7 +137,7 @@ public sealed partial class Simulation
         forward = forward.Length > 0.3f ? forward * (1 / forward.Length) : new Point(0, 1);
         Point side = new(-forward.Y, forward.X);
         var crossing = soldiers.Length >= 3 && order is Order.Move or Order.AttackMove or Order.Patrol
-            ? FormationPassage(nation, center, target) : null;
+            ? FormationPassages(nation, center, target) : null;
         int issued = 0;
         for (int i = 0; i < soldiers.Length; i++)
         {
@@ -155,7 +155,7 @@ public sealed partial class Simulation
                 c.Path.Clear();
                 c.Waypoint = 0;
             }
-            else if (!(crossing is { } passage && FormThroughPassage(c, passage, destination)) && !Travel(c, destination))
+            else if (!(crossing is { Count: > 0 } && FormThroughPassages(c, crossing, destination)) && !Travel(c, destination))
             {
                 destination = AccessiblePoint(nation, target, 5.5f, c.Position);
                 if (!Travel(c, destination))
@@ -183,16 +183,18 @@ public sealed partial class Simulation
         return issued;
     }
 
-    private (Point Entry, Point Gate, Point Exit)? FormationPassage(int nation, Point start, Point end)
+    private readonly record struct Passage(float Along, Point Entry, Point Center, Point Exit, float Offset, int Id);
+
+    private List<Passage>? FormationPassages(int nation, Point start, Point end)
     {
         CheckFortifications();
-        if (_barrierCount == 0) return null;
-        float firstCrossing = float.PositiveInfinity;
-        (Point Entry, Point Gate, Point Exit)? result = null;
+        float distance = start.DistanceTo(end);
+        if (distance < 5.2f) return null;
+        var candidates = new List<Passage>();
         var barrier = TravelBarrier(nation);
         Point min = new(Math.Min(start.X, end.X) - 3, Math.Min(start.Y, end.Y) - 3);
         Point max = new(Math.Max(start.X, end.X) + 3, Math.Max(start.Y, end.Y) + 3);
-        foreach (var gate in _sites.Over(min, max)
+        foreach (var gate in (_barrierCount == 0 ? Enumerable.Empty<Building>() : _sites.Over(min, max))
                      .Where(site => site.Kind == BuildingKind.Gate && site.Complete && !site.GateClosed && site.Health > 0 && MayUseGate(nation, site.Nation)))
         {
             if (DefenseAxis(gate.Nation, gate.Position) is not Point axis || axis.Length < .01f) continue;
@@ -200,27 +202,56 @@ public sealed partial class Simulation
             float from = Dot(start - gate.Position, normal), to = Dot(end - gate.Position, normal);
             if (from * to >= 0 || Math.Abs(from) < 2.6f || Math.Abs(to) < 2.6f) continue;
             float crossing = from / (from - to);
-            if (crossing >= firstCrossing || Point.Lerp(start, end, crossing).DistanceTo(gate.Position) > 2.75f) continue;
+            float offset = Point.Lerp(start, end, crossing).DistanceTo(gate.Position);
+            if (offset > 2.75f) continue;
             Point entry = gate.Position + normal * MathF.CopySign(2.3f, from), exit = gate.Position - (entry - gate.Position);
             if (!Navigation.Clear(entry, exit, barrier)) continue;
-            firstCrossing = crossing;
-            result = (entry, gate.Position, exit);
+            candidates.Add(new(crossing * distance, entry, gate.Position, exit, offset, gate.Id));
+        }
+        // Also compress through a walkable street flanked by solid buildings. Sample
+        // once for the whole formation, with bounded work on a long march.
+        Point forward = (end - start) * (1 / distance);
+        Point shoulder = new Point(-forward.Y, forward.X) * 2.25f;
+        for (float along = 3; along <= distance - 3; along += Math.Max(1.5f, distance / 96))
+        {
+            Point center = start + forward * along;
+            if (!InBuilding(center - shoulder) || !InBuilding(center + shoulder) ||
+                candidates.Any(p => MathF.Abs(along - p.Along) < 5)) continue;
+            Point entry = center - forward * 2, exit = center + forward * 2;
+            if (!barrier.Blocks(entry) && Navigation.Clear(entry, exit, barrier))
+                candidates.Add(new(along, entry, center, exit, 0, 0));
+        }
+        if (candidates.Count == 0) return null;
+        var result = new List<Passage>();
+        foreach (var p in candidates.OrderBy(p => p.Along).ThenBy(p => p.Offset).ThenBy(p => p.Id))
+        {
+            if (result.Count > 0 && p.Along - result[^1].Along < 4.6f) continue;
+            result.Add(p);
         }
         return result;
     }
 
-    private bool FormThroughPassage(Citizen soldier, (Point Entry, Point Gate, Point Exit) passage, Point destination)
+    private bool FormThroughPassages(Citizen soldier, List<Passage> passages, Point destination)
     {
-        Point approach = passage.Entry - passage.Gate;
-        if (Dot(soldier.Position - passage.Gate, approach) < 0 || Dot(destination - passage.Gate, approach) > 0) return false;
-        var before = TravelRoute(soldier.Position, passage.Entry, soldier.Nation);
-        if (before.Count == 0) return false;
-        var after = TravelRoute(passage.Exit, destination, soldier.Nation);
+        Point from = soldier.Position;
+        List<Point>? path = null;
+        foreach (var passage in passages)
+        {
+            Point approach = passage.Entry - passage.Center;
+            if (Dot(from - passage.Center, approach) < 0 || Dot(destination - passage.Center, approach) > 0) continue;
+            var leg = TravelRoute(from, passage.Entry, soldier.Nation);
+            if (leg.Count == 0) return false;
+            if (path is null) path = leg;
+            else path.AddRange(leg);
+            path.Add(passage.Center);
+            path.Add(passage.Exit);
+            from = passage.Exit;
+        }
+        if (path is null) return false;
+        var after = TravelRoute(from, destination, soldier.Nation);
         if (after.Count == 0) return false;
-        before.Add(passage.Gate);
-        before.Add(passage.Exit);
-        before.AddRange(after);
-        FollowRoute(soldier, destination, before);
+        path.AddRange(after);
+        FollowRoute(soldier, destination, path);
         return true;
     }
 

@@ -62,7 +62,40 @@ public sealed partial class Game
                 if (_overlay is null) throw new InvalidOperationException("Civic housing panel did not open.");
                 CloseOverlay();
                 await NextFrame();
+                if (scale == 85) continue;
+                var kind = scale == 100 ? BuildingKind.Road : BuildingKind.Wall;
+                ChooseBuild(kind);
+                Vector2 from = Camera.UnprojectPosition(_view.Land.Ground(capital + new Point(-15, -9)));
+                Vector2 to = Camera.UnprojectPosition(_view.Land.Ground(capital + new Point(-4, -9)));
+                MovePointer(from);
+                Button(from, true);
+                await NextFrame();
+                MovePointer(to);
+                await NextFrame();
+                if (InfrastructureDraft.Count < 3)
+                    throw new InvalidOperationException($"{kind} draft has {InfrastructureDraft.Count} segments. {InfrastructureProblem}");
+                MovePointer(overPanel);
+                Button(overPanel, false);
+                await NextFrame();
+                if (_lastRoad is not null || Sim.State.Buildings.Values.Any(b => b.Nation == 0 && b.Kind == kind))
+                    throw new InvalidOperationException($"Release over the HUD committed an interrupted {kind} draft.");
+                MovePointer(from);
+                Button(from, true);
+                await NextFrame();
+                MovePointer(to);
+                await NextFrame();
+                int cost = (int)Sim.Rules.Buildings[kind].Cost[Sovereign.Core.Resource.Stone];
+                var owner = Sim.State.Nations[0];
+                owner.Stock[(int)Sovereign.Core.Resource.Stone] = cost * 2;
+                if (localStores)
+                    Sim.State.Buildings.Values.Single(b => b.Nation == 0).Inventory![(int)Sovereign.Core.Resource.Stone] = cost * 2;
+                Button(to, false);
+                await NextFrame();
+                if (_lastRoad is not null || Sim.State.Buildings.Values.Count(b => b.Nation == 0 && b.Kind == kind) != 2 ||
+                    owner.Amount(Sovereign.Core.Resource.Stone) != (localStores ? cost * 2 : 0))
+                    throw new InvalidOperationException($"Release must limit {kind} construction to two affordable segments and respect pickup billing.");
             }
+            GD.Print("Interrupted road and wall drafts and reduced stock at release passed in both inventory modes.");
             var rules = Balance.Read(Godot.FileAccess.GetFileAsString("res://Data/balance.json"),
                 Godot.FileAccess.GetFileAsString("res://Data/nations.json"));
             rules.StartingCitizens = 36;

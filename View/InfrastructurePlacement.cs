@@ -96,8 +96,17 @@ public sealed partial class Game
         if (Camera.PickGround(screen) is Point at) ExtendInfrastructure(kind, at);
         int placed = 0;
         string? problem = _lineProblem;
+        // The economy keeps running during a drag. Local depots charge on pickup,
+        // so checking each individual Place call would overcommit the same stone.
+        var cost = Sim.Rules.Buildings[kind].Cost;
+        var available = cost.Keys.ToDictionary(key => key, key => Sim.State.Nations[0].Amount(key));
         foreach (var point in _infrastructure)
         {
+            if (cost.Any(item => available[item.Key] < item.Value * (placed + 1)))
+            {
+                problem = "Insufficient materials for the next segment";
+                break;
+            }
             if (!Sim.Place(0, kind, point, out var reason))
             {
                 problem = reason;

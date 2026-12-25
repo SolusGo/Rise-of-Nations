@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Formation planning samples at most 96 points on the shared route to identify crossings. Infrastructure releases use the normal placement budget and focus-loss handling. Windows smoke fixtures damage only disposable campaign slots.
+
 An organisation takes its electorate snapshot at session start. An absent founder yields the chair to the oldest nation ID still in the body. Candidate motions use known partners and observed hazards. Membership confers no federation vote or automatic military right. Resolved motions stay in history and only the six most recent resolved items appear alongside every pending vote.
 
 The movement pass spreads late AI delivery reviews across the day by worker ID. It checks at most three reachable alternatives from a rotating shortlist, leaving the original consignment intact. Ruins now retain their settlement. Regional transfers pass the restoration right to the new government. Older unassigned ruins stay with the existing custodian unless the whole country transfers.

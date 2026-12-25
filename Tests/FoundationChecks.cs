@@ -62,6 +62,8 @@ internal static class FoundationChecks
         WorldSizes(marketRules);
         RemoteSettlement(marketRules);
         GateTraffic(marketRules);
+        OccupiedWorkSlot(marketRules);
+        MarchUnderFire(marketRules);
         Improvements(marketRules);
         WorkingLandscape(marketRules);
         Reconnaissance(marketRules);
@@ -954,6 +956,61 @@ internal static class FoundationChecks
         Console.WriteLine("Improvements: visible work retains occupied sites, upgrades add beds, repairs restore integrity and legacy paving retains speed.");
     }
 
+    private static void OccupiedWorkSlot(Balance rules)
+    {
+        var game = Simulation.New(rules, 42);
+        Point seat = game.State.Nations[0].Capital;
+        Point plot = seat + new Point(12, 1);
+        Check(game.Place(0, BuildingKind.House, plot, out var problem), problem);
+        var home = game.At(plot)!;
+        home.Progress = .94f;
+        var workers = game.IdleWorkers(0).Take(2).ToArray();
+        var builder = workers[0];
+        var occupant = workers[1];
+        Check(game.OrderConstruction(0, [builder.Id], home.Id) == 1, "Order a builder to the perimeter");
+        for (int t = 0; t < rules.TickRate && !builder.Moving; t++) game.Advance();
+        Check(builder.Moving, "Construction uses an approach slot");
+        occupant.Position = builder.Destination;
+        occupant.NextAction = game.Time + 30;
+        occupant.WorkOrder = WorkerOrder.Hold;
+        occupant.Path.Clear();
+        for (int t = 0; t < rules.TickRate * 15 && !home.Complete; t++)
+        {
+            game.Advance();
+            Check(builder.Position.DistanceTo(occupant.Position) >= .449f, "Builder cannot displace the previous occupant");
+        }
+        Check(home.Complete && !game.BlocksMovement(0, builder.Position) &&
+            !game.BlocksMovement(0, occupant.Position), "An occupied work slot must still permit construction without trapping residents");
+    }
+
+    private static void MarchUnderFire(Balance rules)
+    {
+        var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true, HostileStart = false });
+        foreach (var nation in game.State.Nations) nation.Computer = false;
+        Check(game.DeclareWar(1, 0, "Test a march under fire") is null, "Declare before engaging");
+        Point route = game.State.Nations[0].Capital + new Point(12, 0);
+        var army = game.IdleWorkers(0).Take(4).ToArray();
+        for (int i = 0; i < army.Length; i++)
+        {
+            army[i].Unit = UnitKind.Infantry;
+            army[i].Health = rules.Units[UnitKind.Infantry].Health;
+            army[i].Stance = SoldierStance.Passive;
+            army[i].Position = route + new Point((i - 1.5f) * 1.25f, -7);
+        }
+        var attacker = game.IdleWorkers(1).First();
+        attacker.Unit = UnitKind.Archer;
+        attacker.Position = route + new Point(6, -5);
+        Check(game.Command(1, [attacker.Id], Order.Hold, attacker.Position, Formation.Line) == 1 &&
+            game.Command(0, army.Select(p => p.Id), Order.Move, route + new Point(0, 8), Formation.Line) == 4,
+            "Prepare an archer and a marching line");
+        bool hit = false;
+        game.Strike += shot => hit |= army.Any(p => p.Moving && p.Id == shot.Defender);
+        for (int t = 0; t < rules.TickRate * 6; t++) game.Advance();
+        Check(hit && army.All(p => p.Health > 0 && p.Position.DistanceTo(p.OrderPoint) < 1.1f),
+            "A move order remains in force while under fire");
+        Console.WriteLine("Successive gates, a street, an occupied work slot and a marching formation under fire passed.");
+    }
+
     private static void GateTraffic(Balance rules)
     {
         var world = Simulation.New(rules, 42);
@@ -996,6 +1053,53 @@ internal static class FoundationChecks
         for (int t = 0; t < rules.TickRate * 25; t++) drill.Advance();
         Check(formation.All(p => p.Position.DistanceTo(p.OrderPoint) < 1.1f) && formation.Select(p => p.OrderPoint).Distinct().Count() == formation.Length,
             "The formation spreads to its separate destinations after the gate");
+
+        var outer = crossing + new Point(0, 7);
+        for (int i = -2; i <= 2; i++)
+        {
+            var position = outer + new Point(i * Simulation.WallSpacing, 0);
+            Check(drill.Place(0, i == 0 ? BuildingKind.Gate : BuildingKind.Wall, position, out var problem), problem);
+            drill.At(position)!.Progress = 1;
+        }
+        drill.State.RoadRevision++;
+        for (int i = 0; i < formation.Length; i++) formation[i].Position = inside + new Point((i - 1.5f) * 1.25f, 0);
+        Point field = outer + new Point(0, 5);
+        Check(drill.Command(0, formation.Select(c => c.Id), Order.Move, field, Formation.Line) == formation.Length &&
+            formation.All(c => c.Path.IndexOf(crossing) >= 0 && c.Path.IndexOf(outer) > c.Path.IndexOf(crossing)),
+            "All ranks share both gate passages in journey order");
+        for (int t = 0; t < 5; t++) drill.Advance();
+        var resumed = Simulation.Load(rules, drill.Save());
+        for (int t = 0; t < rules.TickRate * 14; t++)
+        {
+            drill.Advance();
+            resumed.Advance();
+            Check(formation.All(p => !drill.BlocksMovement(0, p.Position)), "Formation cut through a wall");
+        }
+        Check(drill.Save() == resumed.Save() && formation.All(p => p.Position.DistanceTo(p.OrderPoint) < 1.1f),
+            "A line crosses successive gates and reforms identically after loading mid-march");
+
+        var street = Simulation.New(rules, 42);
+        foreach (float offset in new[] { -3.1f, 3.1f })
+        {
+            Point plot = crossing + new Point(offset, 0);
+            Check(street.Place(0, BuildingKind.House, plot, out var problem), problem);
+            street.At(plot)!.Progress = 1;
+        }
+        street.State.RoadRevision++;
+        var line = street.State.Citizens.Values.Where(c => c.Nation == 0).Take(4).ToArray();
+        for (int i = 0; i < line.Length; i++)
+        {
+            line[i].Unit = UnitKind.Infantry;
+            line[i].Position = crossing + new Point((i - 1.5f) * 1.25f, -5);
+        }
+        Check(street.Command(0, line.Select(c => c.Id), Order.Move, crossing + new Point(0, 5), Formation.Line) == line.Length &&
+            line.All(p => p.Path.Any(at => at.DistanceTo(crossing) < 1)), "Ordinary houses also create a shared narrow passage");
+        for (int t = 0; t < rules.TickRate * 15; t++)
+        {
+            street.Advance();
+            Check(line.All(p => !street.BlocksMovement(0, p.Position)), "A soldier crossed an occupied house");
+        }
+        Check(line.All(p => p.Position.DistanceTo(p.OrderPoint) < 1.1f), "The line spreads beyond the houses");
 
         var hauler = people[4];
         hauler.Position = outside + new Point(.1f, .8f);
