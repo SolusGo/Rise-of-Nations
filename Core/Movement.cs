@@ -83,12 +83,13 @@ public sealed partial class Simulation
 
     private void AdvanceTraveler(Citizen person)
     {
-        if (person.HarvestShiftEnds > 0 && Day > person.HarvestShiftEnds + 1 &&
-            person.WorkOrder == WorkerOrder.Gather && person.Activity == Activity.Hauling &&
+        if ((person.HarvestShiftEnds > 0 && Day > person.HarvestShiftEnds + 1 && person.WorkOrder == WorkerOrder.Gather ||
+            person.WorkOrder == WorkerOrder.Automatic && person.TrafficWait >= 24 && person.Supply is null) &&
+            person.Activity == Activity.Hauling &&
             person.Cargo > 0 && person.Storehouse > 0 && person.RouteRoadRevision == State.RoadRevision)
         {
             // A crowd can keep moving in place without ever reaching the wait cap.
-            // Stagger checks across one day, leaving normal and contracted deliveries alone.
+            // Stagger checks across one day. Keep freight and player orders intact.
             int interval = Math.Max(1, (int)(Rules.TickRate * Rules.SecondsPerDay));
             if (Tick % interval == person.Id % interval) RedirectHarvest(person);
         }
@@ -239,6 +240,15 @@ public sealed partial class Simulation
     }
 
     private bool YieldToTraffic(Citizen person, Point heading, float length, RouteObstacles obstacle)
+    {
+        if (TryShoulder(person, heading, length, obstacle)) return true;
+        // Near a packed corner a full stride can intersect a neighbour even
+        // though taking a smaller step gives the next pedestrian room to move.
+        return person.TrafficWait >= 24 && length > .12f &&
+            TryShoulder(person, heading, length * .3f, obstacle);
+    }
+
+    private bool TryShoulder(Citizen person, Point heading, float length, RouteObstacles obstacle)
     {
         Point side = new(-heading.Y, heading.X);
         // Try the shoulders before stepping back. Check both legs so a retreat

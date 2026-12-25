@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.32 · Relieving crowded harvest routes
+
+- Pedestrians can take a shorter step when a full stride would hit a neighbour. Long-delayed AI farm deliveries can seek another depot.
+- Large towns facing an immediate food shortage can send more idle workers to nearby ripe fields. Preserve manual tasks and striking workers.
+- Let a cash-starved AI fund a marketplace when two projects have stalled and it has enough spare builders.
+
 ## 0.11.31 · Worker salvage and site history
 
 - Select workers and right-click your own ruins to recover a limited supply of wood, stone and iron. Crews carry it to a compatible depot before it enters stock.

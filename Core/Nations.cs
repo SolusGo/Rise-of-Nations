@@ -123,7 +123,11 @@ public sealed partial class Simulation
                 survival && !buildings.Any(b => !b.Complete && b.Kind is BuildingKind.Farm or BuildingKind.Farmhouse))
                 foreach (var kind in priority)
                 {
-                    if (survival && kind is not (BuildingKind.Farm or BuildingKind.Farmhouse) && buildings.Count(b => !b.Complete) >= 2)
+                    bool payday = kind == BuildingKind.Marketplace && wagePressure && Count(kind) > 0 &&
+                        !buildings.Any(b => b.Kind == kind && !b.Complete) && buildings.Count(b => !b.Complete) == 2 &&
+                        people.Count(p => CanOrder(p, nation.Id) && p.WorkOrder == WorkerOrder.Automatic && p.Workplace == 0 &&
+                            p.Cargo == 0 && p.Migration is null && p.StrikeUntilDay <= Day) >= Rules.Buildings[kind].Builders + 4;
+                    if (survival && kind is not (BuildingKind.Farm or BuildingKind.Farmhouse) && !payday && buildings.Count(b => !b.Complete) >= 2)
                         continue;
                     Point focus = kind switch
                     {

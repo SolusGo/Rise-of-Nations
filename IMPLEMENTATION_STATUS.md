@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.32 · Relieving crowded harvest routes
+
+B4, P3 and F. Huge 2412 reached day 1,523 on 41cdc3d with 144 deaths from age and 298 starvation deaths concentrated in Ashwood. Preserve .tools/service-budget/thru1523/day-001523.json as the failing case. From the day 1,463 checkpoint the short-step experiment served 76% of Ashwood meals on day 1,511. The full response in .tools/harvest-pay/famine reached 1,523 with 6,256 residents, 145 deaths from age and zero starvation deaths in the 60-day replay. Ashwood served all meals with 122 food remaining. Ochre Hills served only 54%. Investigate its ageing workforce before treating this as resolved. Preserve both branches. The new packed-ring fixture verifies 0.45 m separation and deterministic continuation with cargo. Release default and all focused suites, both freight soaks, 30-day seed 42 and Huge 5k daily comparisons, Debug and headless smoke passed. Next check .tools/harvest-pay/ochre.json and .tools/harvest-pay/d1433.json.
+
 ## 0.11.31 · Worker salvage and site history
 
 M2.3. Three workers delivered a combined 12 wood and 7 stone from a destroyed civic office in both national and local inventory modes. Covered foreign orders, save in transit, interrupted restoration, cancellation, repeated attempts and depot reconciliation. Release default and all focused suites, both freight soaks, seed 42 and Huge reload comparisons, Debug, headless, Windows export and Windows smoke passed. Inspected .tools/salvage/ruins.png and site-history.png at 1280×720. Next capture the upgrade levels and extend cultural details to ports and factories.

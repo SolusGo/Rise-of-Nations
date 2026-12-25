@@ -33,12 +33,13 @@ public sealed partial class Simulation
             worker.GatherTarget = null;
         }
         if (!relief) return;
-        int need = Math.Min(4, people.Length / 10 - active);
+        bool crisis = people.Length >= 100 && FoodDays(nation.Id, people.Length) < 1.5f;
+        int need = Math.Min(4, people.Length / (crisis ? 8 : 10) - active);
         if (need <= 0) return;
         var helpers = people.Where(worker => CanOrder(worker, nation.Id) && worker.Workplace == 0 &&
-                worker.WorkOrder == WorkerOrder.Automatic && worker.Cargo == 0 && !worker.Moving &&
+                worker.WorkOrder == WorkerOrder.Automatic && worker.Cargo == 0 && (!worker.Moving || crisis && worker.TrafficWait >= 24) &&
                 worker.Activity == Activity.Idle && worker.PendingTasks is not { Count: > 0 } && worker.Migration is null &&
-                worker.StrikeUntilDay <= Day && worker.Id != nation.Leader?.Citizen && worker.RestedDay >= Day - 2)
+                worker.StrikeUntilDay <= Day && worker.Id != nation.Leader?.Citizen && (worker.RestedDay >= Day - 2 || crisis))
             .Skip(4).Take(need).ToArray();
         if (helpers.Length == 0) return;
         var fields = sites.Where(site => site.Kind == BuildingKind.Farm && site.Complete && site.CropStock >= 12).ToArray();
@@ -47,7 +48,7 @@ public sealed partial class Simulation
         foreach (var helper in helpers)
         {
             var field = fields.Where(plot => assigned.GetValueOrDefault(plot.Id) < 4)
-                .OrderBy(plot => assigned.GetValueOrDefault(plot.Id))
+                .OrderBy(plot => assigned.GetValueOrDefault(plot.Id) + (crisis ? plot.Position.DistanceTo(helper.Position) / 9 : 0))
                 .ThenBy(plot => plot.Position.DistanceTo(helper.Position)).ThenBy(plot => plot.Id).FirstOrDefault();
             if (field is null) break;
             if (OrderWorkers(nation.Id, [helper.Id], field.Position, SourceForBuilding(field)) == 0) continue;

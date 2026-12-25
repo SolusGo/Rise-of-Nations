@@ -65,6 +65,7 @@ internal static class FoundationChecks
         TownLeadership(Balance.Read(balanceText, nationText));
         GateTraffic(marketRules);
         OccupiedWorkSlot(marketRules);
+        ShortShoulder(Balance.Read(balanceText, nationText));
         MarchUnderFire(marketRules);
         Improvements(marketRules);
         WorkingLandscape(marketRules);
@@ -1052,6 +1053,40 @@ internal static class FoundationChecks
         }
         Check(home.Complete && !game.BlocksMovement(0, builder.Position) &&
             !game.BlocksMovement(0, occupant.Position), "An occupied work slot must still permit construction without trapping residents");
+    }
+
+    private static void ShortShoulder(Balance rules)
+    {
+        rules.StartingCitizens = 9;
+        var world = Simulation.New(rules, 42);
+        Point centre = world.State.Nations[0].Capital + new Point(10, 1);
+        var group = world.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var traveler = group[0];
+        for (int i = 0; i < 8; i++)
+        {
+            var person = group[i + 1];
+            person.Position = centre + Point.Polar(MathF.Tau * i / 8, .63f);
+            person.WorkOrder = WorkerOrder.Hold;
+            person.NextAction = 50;
+        }
+        traveler.Position = centre;
+        traveler.Path = [centre + new Point(4, 0)];
+        traveler.Destination = traveler.Path[0];
+        traveler.Waypoint = 0;
+        traveler.RouteRoadRevision = world.State.RoadRevision;
+        traveler.TrafficWait = 40;
+        traveler.Activity = Activity.Hauling;
+        traveler.Cargo = 3;
+        traveler.CargoKind = Resource.Food;
+        world.State.Tick = 7 - traveler.Id % 8;
+        var restored = Simulation.Load(rules, world.Save());
+        world.Advance();
+        restored.Advance();
+        Check(traveler.Position.DistanceTo(centre) is > .05f and < .18f &&
+            group.Skip(1).All(p => p.Position.DistanceTo(traveler.Position) >= .45f) &&
+            traveler.Cargo == 3 && world.Save() == restored.Save(),
+            "Short steps clear space in a packed ring without crossing a neighbour or losing cargo");
+        Console.WriteLine("Packed corner: short steps, body spacing, cargo and deterministic reload passed.");
     }
 
     private static void MarchUnderFire(Balance rules)

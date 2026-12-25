@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Movement tries a 30% step after at least 24 ticks of obstruction and a failed full shoulder step. Both routes check collision and the onward waypoint. Staggered redirects cover obstructed AI food loads, excluding contracted shipments. Crisis harvest shifts remain capped per field and return helpers to ordinary work. The planner can fund one additional market with spare labour and two outstanding projects. This changes path choices and AI behaviour intentionally.
+
 GatherSource can identify a ruin. Each pickup validates ownership, an uncovered site and remaining stock. RuinedSite tracks the total taken across a fixed material order, with up to one quarter of the original wood, stone and iron costs rounded down for each material. The last load closes the original claim once and records the site and worker IDs. Salvage uses ordinary hauling, save data and delivery rules.
 
 ServiceBudget shares WageDue with the daily payroll, including industrial wages, monetary pressure and wage tax. SustainableForce now uses net production after all recorded spending. UnpaidServiceDays is optional on citizens and resets on payment or demobilisation. The fallback market search uses normal siting checks and construction costs. This is an intentional AI change. Wage rates, upkeep, health penalties and player orders are unchanged.

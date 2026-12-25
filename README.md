@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Crowded paths now allow smaller yielding steps while preserving personal space. AI towns can draw on nearby idle helpers when less than a day and a half of food remains. Market construction still needs normal costs, a legal site and enough unused workers to staff the project and leave four others free.
+
 Left-click rubble to inspect its former level, architecture, remaining materials and site history. Select workers and right-click the rubble for salvage. You can still rebuild until the final load leaves, at the usual full construction cost. Unique world wonders are reserved for restoration.
 
 Computer governments consider civilian wages, service costs, recruits in training and current arrears before sponsoring new soldiers. They can release a repeatedly unpaid guard near a safe capital. Human players retain their existing controls over recruitment and demobilisation.
