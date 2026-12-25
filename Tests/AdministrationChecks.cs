@@ -194,6 +194,8 @@ internal static class AdministrationChecks
 
     internal static void Run(Balance rules)
     {
+        var paths = Simulation.New(rules, 42);
+        paths.Navigation.VerifyIsolatedTargets(paths.State.Nations[0].Capital);
         Simulation.VerifyCatchmentReuse(rules);
         SiegeChecks.Run(rules);
         FieldSupplyChecks.Run(rules);

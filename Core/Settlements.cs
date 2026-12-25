@@ -245,8 +245,38 @@ public sealed partial class Simulation
         }
     }
 
-    private void RefreshSettlementLinks()
+    // Rebuild cold travel costs in small batches between daily reviews.
+    // The queue is optional and never owns an assignment. A topology change
+    // invalidates all partial results exactly as it does during the review.
+    private const int PreparationWindow = 24;
+    private const int SitesPerBatch = 96;
+    private Building[]? _pendingLinks;
+    private int _nextLink;
+    internal bool PrepareSettlementRoutes { get; set; } = true;
+
+    private bool PrepareSettlementLinks()
     {
+        if (!PrepareSettlementRoutes || State.Buildings.Count < 512 || State.World.Seasons ||
+            State.Nations.Count > 64 || _pendingLinks is null && State.RoadRevision == _catchmentRevision)
+            return false;
+        if (_pendingLinks is null || State.RoadRevision != _catchmentRevision)
+        {
+            // Let normal traffic populate shared edges before preparing a
+            // cold review. Unfinished candidates are handled on the day.
+            if ((double)Day * Rules.TickRate * Rules.SecondsPerDay - Tick > PreparationWindow) return false;
+            _pendingLinks = State.Buildings.Values.ToArray();
+            _nextLink = 0;
+        }
+        int batch = Math.Min(SitesPerBatch, _pendingLinks.Length - _nextLink);
+        RefreshSettlementLinks(new ArraySegment<Building>(_pendingLinks, _nextLink, batch));
+        _nextLink += batch;
+        if (_nextLink >= _pendingLinks.Length || _catchmentCosts.Count >= CatchmentLimit) _pendingLinks = null;
+        return true;
+    }
+
+    private void RefreshSettlementLinks(IEnumerable<Building>? preparing = null)
+    {
+        if (preparing is null) _pendingLinks = null;
         if (State.RoadRevision != _catchmentRevision)
         {
             _catchmentCosts.Clear();
@@ -267,7 +297,7 @@ public sealed partial class Simulation
         // distance/ID ordering without sorting an array for each site.
         var nearest = new Settlement[3];
         Span<float> distances = stackalloc float[3];
-        foreach (var building in State.Buildings.Values)
+        foreach (var building in preparing ?? State.Buildings.Values)
         {
             int count = 0;
             foreach (var town in byNation[building.Nation])
@@ -288,7 +318,7 @@ public sealed partial class Simulation
             }
             if (count < 2)
             {
-                building.Settlement = count == 0 ? 0 : nearest[0].Id;
+                if (preparing is null) building.Settlement = count == 0 ? 0 : nearest[0].Id;
                 continue;
             }
             float best = float.PositiveInfinity;
@@ -304,7 +334,7 @@ public sealed partial class Simulation
                 best = cost;
                 preferred = town;
             }
-            building.Settlement = preferred?.Id ?? 0;
+            if (preparing is null) building.Settlement = preferred?.Id ?? 0;
         }
     }
 

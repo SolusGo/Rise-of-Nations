@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Sovereign.Core;
 
 public enum TickStage { Workforce, DailyEconomy, LocalPolitics, Treaties, DailyHistory, Visibility, Combat, Movement, CivilianWork, Services, Strategy, Rail,
-    Weather, Air, SettlementLinks, Labour, Council, Victory, TrafficIndex, MoverOrder, Borders, CompanyOrders }
+    Weather, Air, SettlementLinks, Labour, Council, Victory, TrafficIndex, MoverOrder, Borders, CompanyOrders, SettlementPreparation }
 
 public sealed record StageTiming(TickStage Stage, long Samples, double TotalMs, double WorstMs);
 

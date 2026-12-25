@@ -255,6 +255,8 @@ public sealed partial class Simulation
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Workforce, profile);
         }
 
+        if (Day <= State.LastDay && PrepareSettlementLinks() && ProfileTicks is not null)
+            profile = ProfileTicks.Record(TickStage.SettlementPreparation, profile);
         if (Day > State.LastDay)
         {
             ReviewWeather();

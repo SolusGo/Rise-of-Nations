@@ -1,5 +1,26 @@
 # Administration update measurements
 
+## 0.11.78 · Shorter searches and daily reviews
+
+Three Release processes per build resumed Huge day 12,001 with 20 AI nations. Each ran 672 ticks through day 12,007 using `--days 6 --all-ticks --profile`. Trial one in each group wrote an audited compressed checkpoint. The baseline used 0.11.76. The interim build added a check for isolated destinations. The final build also spread cold settlement lookups over the last 24 ticks before review. The 0.11.77 ration changes are inactive in this national inventory world. A separate endurance campaign ran during the trials. Background load varies.
+
+| Build | Median tick (ms) | p95 (ms) | p99 (ms) | Slowest day transition (ms) | Slowest civilian route (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline 1 | 3.67 | 16.95 | 69.04 | 173.67 | 102.45 |
+| Baseline 2 | 3.48 | 18.29 | 66.08 | 191.88 | 108.97 |
+| Baseline 3 | 3.77 | 19.69 | 70.21 | 185.12 | 110.10 |
+| Final 1 | 3.83 | 18.48 | 53.40 | 135.48 | 6.01 |
+| Final 2 | 3.86 | 19.49 | 55.66 | 147.42 | 6.88 |
+| Final 3 | 3.66 | 17.71 | 52.70 | 126.59 | 6.21 |
+
+The median worst day transition fell 26.8% and median p99 fell 22.7%. Median tick rose from 3.67 to 3.83 ms and p95 from 18.29 to 18.48 ms. This targets stalls, with some extra work between reviews. Starting immediately on load cost 245–272 ms in preparation across the run. Starting later used 90–107 ms across 19 ticks. The slowest settlement review fell from 94–100 ms to 34–42 ms. Four isolated searches ended early per run. All builds recorded 73 failed requests, and the baseline, interim and final checkpoints matched over 232,908,483 decompressed bytes. These are simulation timings. Native frame pacing still needs separate measurement.
+
+### Year 550
+
+The unmodified 0.11.76 runner continued from year 500 with 5,651 births and 5,666 old-age deaths in 1,200 days. All 20 nations remained sovereign. Day 13,201 had 6,482 residents. Ten audits had full meal coverage, no load stuck across the interval and a minimum sampled food reserve of 2.62 days. Aggregate treasury increased from 30.18 million at year 505 to 33.47 million at year 550. No new wars appeared in this interval. Investigate long-term surpluses and inactivity separately from starvation.
+
+134,400 ticks took 755.89 s. The median was 3.683 ms and p95 was 12.260 ms across 26,880 samples. The runner reported 13,284 failed routes and checkpoint working sets from 2,009 to 3,479 MiB. The 258,314,385-byte save occupied 30,080,177 bytes compressed.
+
 ## 0.11.77 · Supplying an army at a distance
 
 The administration suite now runs a controlled siege on seed 42 with three infantry 166 metres from their supply depot. The starting hall has 100 extra food for the trial, a reserve of 12 and a limit of two automatic carriers. The same 24 days on the earlier 0.11.76 supply code recorded at least one soldier with a meal shortage at ten daily checks. The new code recorded none, with 12 delivery ticks. A simultaneous reload with both carriers loaded finished in the same state. A separate low-stock branch made only one unit of food available. Two carriers collected one unit between them and no civilian reserve was spent.

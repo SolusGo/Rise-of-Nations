@@ -39,6 +39,38 @@ public sealed partial class Simulation
 
 public sealed partial class Navigation
 {
+    internal void VerifyIsolatedTargets(Point centre)
+    {
+        var reference = new Navigation(_terrain) { CheckIsolatedTargets = false, ShareCorridors = false };
+        // An enclosed destination with one-way edges. Direct travel and the grid
+        // both allow movement out, so a forward flood from the end would be wrong.
+        int end = Anchor(centre, null);
+        Point target = Position(end);
+        var sealedRing = new RouteObstacles(_ => false,
+            (a, b) => b.DistanceTo(target) < 6 && a.DistanceTo(target) >= 6, false) { StaticRevision = 5 };
+        Point from = target + new Point(28, 0);
+        if (Route(from, target, sealedRing).Count != 0 || reference.Route(from, target, sealedRing).Count != 0 ||
+            IsolatedTargets != 1 || Route(target, from, sealedRing).Count == 0)
+            throw new InvalidOperationException("One-way access to a closed area was misclassified.");
+        // Open a narrow entrance in the north. Several paths now take a detour.
+        var breach = new RouteObstacles(_ => false, (a, b) => sealedRing.CrossesBuilding(a, b) &&
+            (a.Y > target.Y - 6 || Math.Abs(a.X - target.X) > .5f), false) { StaticRevision = 6 };
+        int calls = 0;
+        for (int i = 0; i < 64; i++)
+        {
+            var start = target + Point.Polar(i * MathF.Tau / 64, 30);
+            var before = reference.Route(start, target, breach);
+            if (before.Count == 0 || !Route(start, target, breach).SequenceEqual(before))
+                throw new InvalidOperationException("Reopening a directed edge changed the normal route.");
+            calls++;
+        }
+        long count = IsolatedTargets;
+        Route(from, target, sealedRing with { HasRamparts = true });
+        if (IsolatedTargets != count)
+            throw new InvalidOperationException("Gate and flood permissions must bypass the static check.");
+        Console.WriteLine($"Closed approach, one-way escape, gate bypass and {calls} routes through a reopened entrance passed.");
+    }
+
     internal void Compare(Point[] starts, Point target, RouteObstacles blocks)
     {
         ShareCorridors = false;

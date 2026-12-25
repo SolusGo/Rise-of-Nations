@@ -44,6 +44,32 @@ public sealed partial class Simulation
             game.RefreshSettlementLinks();
             Check(!game.State.Buildings.Values.Any(b => b.Settlement == town.Id), "An abandoned town kept its catchment.");
         }
-        Console.WriteLine("Settlement costs verified gate access, topology changes, weather, reload and abandonment.");
+        var large = New(rules, 42);
+        var capital = large.State.Nations[0].Capital;
+        large.AddSettlement(0, capital + new Point(0, 19), 0, "Riverside");
+        // Repeated endpoints exercise cache hits as well as cold routes.
+        for (int i = 0; i < 512; i++)
+        {
+            int id = large.State.NextId++;
+            large.State.Buildings.Add(id, new Building { Id = id, Nation = 0, Kind = BuildingKind.Road,
+                Position = capital + new Point(i % 10, 8 + i % 8), Health = 100, Progress = 0 });
+        }
+        large.State.RoadRevision++;
+        large = Load(rules, large.Save());
+        large.State.Tick = (long)(rules.SecondsPerDay * rules.TickRate) - PreparationWindow;
+        string before = large.Save();
+        Check(large.PrepareSettlementLinks() && large._pendingLinks is not null && large._catchmentCosts.Count > 0 &&
+            large.Save() == before, "Preparing routes must not apply settlement changes or affect a save.");
+        var cold = Load(rules, before);
+        cold.PrepareSettlementRoutes = false;
+        foreach (var simulation in new[] { large, cold })
+        {
+            simulation.State.RoadRevision++;
+            simulation.AddBuilding(0, BuildingKind.House, capital + new Point(0, 6), 1);
+            for (int i = 0; i < 2 * rules.TickRate * rules.SecondsPerDay; i++) simulation.Advance();
+        }
+        Check(large._pendingLinks is null && large.Save() == cold.Save(),
+            "A changed footprint or reload during preparation altered a later daily review.");
+        Console.WriteLine("Settlement costs verified partial preparation, gate access, topology changes, weather, reload and abandonment.");
     }
 }

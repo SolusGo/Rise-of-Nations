@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Large campaigns now prepare some settlement routes between daily reviews. The campaign runner reports the number of isolated destinations detected under `isolatedTargets`. With `--profile`, the preparation time appears separately from the daily settlement review.
+
 In Companies → Supply, enable **Auto-resupply** and allow enough carriers for the round trip. Check food in transit before sending extra workers. On long marches a small force may need two carriers even if one can carry a full day's demand. The depot keeps the civilian reserve you choose. Manual carriers still collect the current shortfall.
 
 With local stores enabled, lone AI guards and scouts low on food look for space around a depot entrance. A returning soldier can go around a busy corner when the next stretch is clear. Food leaves the store only when the soldier is in reach with a clear path to the door. Your own orders and company supply settings still take priority.

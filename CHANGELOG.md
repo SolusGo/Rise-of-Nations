@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.78 · Smoother daily reviews and year 550
+
+- Civilians can rule out a sealed destination without searching the whole island. Reopening a route restores normal travel.
+- Large settlements prepare travel costs in small batches before the daily review. District assignments still change at review time.
+- In three matched trials the worst day transition fell from a median 185 ms to 135 ms. Typical ticks cost slightly more. [Measurements](PERFORMANCE.md) include timings and the year-550 checkpoint.
+
 ## 0.11.77 · Food for long marches
 
 - Automatic carriers plan for meals soldiers will eat before they arrive. A second carrier can set out while the first is returning. Food already on the road counts toward the order.

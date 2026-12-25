@@ -23,6 +23,8 @@ public sealed partial class Navigation
     private readonly Dictionary<(int Nation, int From, int To), Point[]> _corridors = [];
     internal bool ShareCorridors { get; set; } = true;
     public long CorridorHits { get; private set; }
+    internal bool CheckIsolatedTargets { get; set; } = true;
+    public long IsolatedTargets { get; private set; }
     private static readonly (int X, int Y)[] Offsets =
         [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)];
 
@@ -81,6 +83,7 @@ public sealed partial class Navigation
         _distance[start] = 0;
         _discovered[start] = _search;
         _front.Enqueue(start, 0);
+        int expanded = 0;
         while (_front.TryDequeue(out int cell, out _))
         {
             if (_closed[cell] == _search)
@@ -98,6 +101,14 @@ public sealed partial class Navigation
                     _corridors[key] = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(route)[..^1].ToArray();
                 }
                 return Smooth(from, route, blocked);
+            }
+            // Let short paths finish normally. Before exploring an entire
+            // island, check if the destination has only a few predecessors.
+            if (++expanded == 64 && CheckIsolatedTargets &&
+                blocked is { StaticRevision: not null, HasRamparts: false } && Isolated(start, end, blocked))
+            {
+                IsolatedTargets++;
+                return [];
             }
             int x = cell % Size, y = cell / Size;
             for (int direction = 0; direction < Offsets.Length; direction++)
@@ -117,6 +128,30 @@ public sealed partial class Navigation
             }
         }
         return [];
+    }
+
+    private bool Isolated(int start, int end, RouteObstacles? blocked)
+    {
+        // Follow incoming edges exactly as the forward search would traverse
+        // them. Leaving a footprint can be legal even if entering it is not.
+        Span<int> seen = stackalloc int[16];
+        seen[0] = end;
+        int count = 1;
+        for (int index = 0; index < count; index++)
+        {
+            int cell = seen[index], x = cell % Size, y = cell / Size;
+            for (int direction = 0; direction < Offsets.Length; direction++)
+            {
+                var (dx, dy) = Offsets[direction];
+                if (!Open(x - dx, y - dy) || !Open(x - dx, y) || !Open(x, y - dy)) continue;
+                int prior = (y - dy) * Size + x - dx;
+                if (seen[..count].Contains(prior) || !GridEdge(prior, direction, cell, blocked)) continue;
+                // An inconclusive check must leave the normal search intact.
+                if (prior == start || count == seen.Length) return false;
+                seen[count++] = prior;
+            }
+        }
+        return true;
     }
 
     internal void RefreshStaticEdges(int previous, int revision, HashSet<Footprint> before, HashSet<Footprint> after)

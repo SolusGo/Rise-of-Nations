@@ -88,6 +88,7 @@ internal static class CampaignRunner
 
         Console.WriteLine($"Campaign seed {game.State.Seed}, {game.State.World.Size}, {game.State.Nations.Count} nations, {days} measured days.");
         int startDay = game.Day;
+        long priorIsolated = game.Navigation.IsolatedTargets;
         long priorCorridors = game.Navigation.CorridorHits;
         long startTick = game.Tick;
         int startPopulation = game.State.Citizens.Count;
@@ -244,6 +245,7 @@ internal static class CampaignRunner
                 collections = collections.Select((count, generation) => GC.CollectionCount(generation) - count).ToArray(),
                 workingSetBytes = Environment.WorkingSet, maxReplans, oldestReplanTicks, pendingReplansAtEnd = game.PendingReplans, game.FailedRoutes, saveBytes, uncompressedBytes, saveMs,
                 corridorHits = game.Navigation.CorridorHits - priorCorridors,
+                isolatedTargets = game.Navigation.IsolatedTargets - priorIsolated,
                 routeRequests = game.ProfileTicks?.RouteRequests, routeFailures = game.ProfileTicks?.RouteFailures, routeHits = game.ProfileTicks?.RouteHits,
                 catchmentHits = game.ProfileTicks?.CatchmentHits, stageTiming = game.ProfileTicks?.Timing(),
                 decisions = game.ProfileTicks?.Decisions, routeSources = game.ProfileTicks?.RouteSources },

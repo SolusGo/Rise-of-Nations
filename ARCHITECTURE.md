@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+After 64 grid expansions a static, ungated search can examine up to 16 predecessor cells from the target anchor. Only an exhausted set that excludes the start proves failure. Edges retain forward direction and corner rules. Normal A* ordering and road alternatives are unchanged. Worlds with at least 512 buildings may prepare up to 96 sites per tick during the 24 ticks before a daily review. This only populates the existing revision and access keyed cost table. Every assignment still evaluates current candidates on the original tick. Partial work is discarded on topology changes, reload or review. Weather worlds bypass preparation.
+
 Automatic company loads forecast meals up to estimated arrival against actual calendar ticks. They discount loaded trips to that company and cap requests by pack space, carrying capacity, unreserved stock and the civilian reserve. Staffing also accounts for how long the smallest field pack lasts with one meal to spare. Distribution works one meal at a time across reachable soldiers. The courier physically walks to the next soldier and unused cargo stays accounted for.
 
 Independent AI troops within 12 metres of a stocked door compare eight walkable approaches at most once per four seconds per soldier at each candidate depot. Each score includes travel cost and queues at waypoints. Pickups account for the movement arrival radius. A successful route search clears the delay from an earlier failed journey. Collection separately checks distance, access, stock and reservations. The decision uses existing state and adds no save fields.
