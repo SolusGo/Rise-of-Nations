@@ -39,7 +39,7 @@ public sealed partial class Simulation
         SettlementSpeciality.Industry => "Industrial city", _ => "Mixed economy"
     };
 
-    private void ReviewLocalGovernments()
+    internal void ReviewLocalGovernments()
     {
         var occupants = State.Citizens.Values.Where(p => p.Health > 0 && State.Buildings.ContainsKey(p.Home))
             .ToLookup(p => State.Buildings[p.Home].Settlement);
@@ -74,10 +74,12 @@ public sealed partial class Simulation
             town.Governor = null;
             return;
         }
-        bool incumbent = office is not null && residents.Any(p => p.Id == office.Citizen);
-        if (incumbent && (office!.NextDay == 0 || Day < office.NextDay)) return;
         int leader = State.Nations[town.Nation].Leader?.Citizen ?? 0;
-        var eligible = residents.Where(p => p.Adult && !p.Reserved && p.Unit is null && p.Id != leader).ToArray();
+        bool Eligible(Citizen person) => person.Nation == town.Nation && person.Adult && !person.Reserved &&
+            person.Unit is null && person.Embarked == 0 && person.Id != leader;
+        bool incumbent = office is not null && residents.Any(p => p.Id == office.Citizen && Eligible(p));
+        if (incumbent && (office!.NextDay == 0 || Day < office.NextDay)) return;
+        var eligible = residents.Where(Eligible).ToArray();
         if (eligible.Length > 1 && incumbent) eligible = eligible.Where(p => p.Id != office!.Citizen).ToArray();
         if (eligible.Length == 0)
         {
@@ -130,6 +132,12 @@ public sealed partial class Simulation
                 current[type] = current.GetValueOrDefault(type) + 1;
             }
         }
+        if (town.Accounts is { } ledger)
+        {
+            float trade = (ledger.LastImports?.Values.Sum() ?? 0) + (ledger.LastExports?.Values.Sum() ?? 0);
+            if (trade > 0) current[SettlementSpeciality.Trade] = current.GetValueOrDefault(SettlementSpeciality.Trade) +
+                Math.Min(6, trade * .25f);
+        }
         foreach (var type in Enum.GetValues<SettlementSpeciality>().Where(type => type != SettlementSpeciality.Mixed))
             town.Evidence[type] = town.Evidence.GetValueOrDefault(type) * .75f + current.GetValueOrDefault(type) * .25f;
 
@@ -164,6 +172,9 @@ public sealed partial class Simulation
         town.LoyaltyFactors["Happiness"] = (town.Happiness - 60) * .38f;
         town.LoyaltyFactors["Meal shortages"] = (nation.MealCoverage - 1) * 24;
         town.LoyaltyFactors["Wage tax"] = -nation.Tax * 23;
+        if (town.Accounts is { WagesDue: > 0 } wages && wages.WagesDue - wages.WagesPaid > .001f)
+            town.LoyaltyFactors["Unpaid wages"] = -10 * (1 - wages.WagesPaid / wages.WagesDue);
+        else town.LoyaltyFactors.Remove("Unpaid wages");
         town.LoyaltyFactors["Employment"] = 10 * town.ResidentsEmployed / Math.Max(1, town.Residents) - 3;
         town.LoyaltyFactors["Representation"] = town.Governor is not null ? 7 : town.Tier >= SettlementTier.Town ? -8 : 0;
         if (PolicyActive(town.Nation, CivicPolicy.LocalRepresentation)) town.LoyaltyFactors["Representation"] += 7;

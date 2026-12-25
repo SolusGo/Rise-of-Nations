@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.29 · Town accounts and governor succession
+
+- Inspect a town’s households, staffed services, food cover, gross pay, tax and take-home pay. Local inventories show delivered imports and exports by material.
+- Trace loyalty losses to unpaid wages. A funded payroll clears the penalty. Completed freight adds evidence toward a trading centre.
+- Replace governors who enlist, embark, leave or take national office. See the thresholds and remaining days before the next specialisation review.
+
 ## 0.11.28 · Commuter districts
 
 - A small hamlet can share administration with a connected village or larger town after six days of sustained commuting. Local jobs can bring back its original name and administration.

@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Towns → Details** shows what households earned at the last payroll and how much tax was collected. Food cover uses local inventory less reserved supplies when local stores are enabled. Other campaigns label the national reserve. The freight rows count completed inter-town shipments by land or rail and treaty deliveries by sea.
+
 In **Towns**, open a hamlet’s details to check a pending merger or select **Keep administration separate**. After six consecutive days with at least 60% commuting to a connected centre, the hamlet can become a district. Select **Include archives** to find it later. At least five residents and 60% working locally for four consecutive days restore its own administration.
 
 When drawing a road or wall, release to order the affordable stretch. Switching away from the game cancels the draft. Companies can file through several gates and reform beyond them.

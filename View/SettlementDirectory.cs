@@ -1,5 +1,6 @@
 using Godot;
 using Sovereign.Core;
+using Resource = Sovereign.Core.Resource;
 
 namespace Sovereign.View;
 
@@ -111,7 +112,32 @@ public sealed partial class Game
             {
                 if (Sim.SetSeparateAdministration(0, town.Id, !town.KeepSeparate)) ShowTownDetails(town);
             });
-        Ui.Text(details, $"{town.Tier} · {town.Residents} residents · {town.ResidentsEmployed} working · {town.Wealth:0.#} gold saved", 16);
+        if (town.AbandonedDay is int abandoned)
+        {
+            Ui.Text(details, $"Abandoned {new CampaignDate(abandoned)}", 16, Ui.Red);
+            MenuButton(body, "Back", ShowSettlements, true);
+            return;
+        }
+        var report = Sim.InspectTown(town);
+        NationText.Paragraph(details, $"{town.Tier} · {town.Residents} residents · {report.Households} households · {town.ResidentsEmployed} working", 16);
+        string scope = Sim.HasLocalInventories ? "Local food" : "National food";
+        string services = report.ServiceSites == 0 ? "No civic or trade services built" :
+            $"{report.WorkingServices}/{report.ServiceSites} civic and trade services staffed now";
+        NationText.Paragraph(details, $"{scope} {report.FoodDays:0.#} days · {town.Wealth:0.#} gold saved · {services}", 14);
+        if (town.Accounts is { } ledger)
+        {
+            if (ledger.WagesDue > 0)
+                NationText.Paragraph(details, $"Last payroll · {ledger.WagesPaid:0.##} of {ledger.WagesDue:0.##} gold paid · {ledger.Tax:0.##} tax · {ledger.WagesPaid - ledger.Tax:0.##} take-home pay",
+                    14, ledger.WagesDue - ledger.WagesPaid > .001f ? Ui.Red : Ui.Paper);
+            if (Sim.HasLocalInventories)
+            {
+                static string Goods(SortedDictionary<Resource, float>? cargo) => cargo is null ? "none" :
+                    string.Join(", ", cargo.Select(pair => $"{pair.Value:0.#} {pair.Key.ToString().ToLowerInvariant()}"));
+                NationText.Paragraph(details, $"Freight yesterday · Imports {Goods(ledger.LastImports)} · Exports {Goods(ledger.LastExports)}", 14, Ui.Muted);
+                if (ledger.Incoming is not null || ledger.Outgoing is not null)
+                    NationText.Paragraph(details, $"Delivered today · Imports {Goods(ledger.Incoming)} · Exports {Goods(ledger.Outgoing)}", 14, Ui.Green);
+            }
+        }
         if (Sim.Occupant(town) is int occupier)
             Ui.Text(details, $"Occupied by {Sim.State.Nations[occupier].Name} · Local production and trade are disrupted", 14, Ui.Red);
         Ui.Text(details, town.CapitalAccess ? "Route to the capital is available" : "No accessible route to the capital", 14,
@@ -119,7 +145,9 @@ public sealed partial class Game
         Ui.Text(details, Simulation.SpecialityName(town.Speciality), 19, Ui.Gold, true);
         var top = town.Evidence.OrderByDescending(e => e.Value).ThenBy(e => e.Key).Take(3);
         Ui.Text(details, string.Join("   ·   ", top.Select(e => $"{Simulation.SpecialityName(e.Key)} {e.Value:0.#}")), 13, Ui.Muted);
-        Ui.Text(details, $"Staff and working services build evidence. A focus needs {Sim.Rules.Settlements.SpecialityMinimum:0.#} points and a clear lead.", 13, Ui.Muted);
+        int wait = Math.Max(0, town.LastSpecialityDay + rules.SpecialityCooldown - Sim.Day);
+        NationText.Paragraph(details, $"Staff workplaces, assign gatherers or deliver freight to build a specialisation. A focus needs {rules.SpecialityMinimum:0.#} points and a lead of 0.85. " +
+            (wait > 0 ? $"Next review in {wait} days." : "Reviewed daily."), 13, Ui.Muted);
         Ui.Text(details, $"Loyalty {town.Loyalty:0}%", 19, town.Loyalty < 45 ? Ui.Red : Ui.Gold, true);
         Ui.Text(details, "Daily loyalty moves towards 65 plus the factors below.", 13, Ui.Muted);
         var factors = new GridContainer { Columns = 2 };
@@ -198,7 +226,9 @@ public sealed partial class Game
             };
         }
         else
-            Ui.Text(details, $"A governor takes office after the settlement reaches the town tier.", 14, Ui.Muted);
+            NationText.Paragraph(details, town.Tier < SettlementTier.Town
+                ? $"A governor takes office at town rank. Maintain {rules.ResidentsByTier[(int)SettlementTier.Town]} residents for {rules.TierDays} days."
+                : "Office vacant. An eligible local adult is needed at the next review.", 14, Ui.Muted);
         if (town.FoodCharterDay > 0)
             NationText.Paragraph(details, $"Local food charter since {new CampaignDate(town.FoodCharterDay)}. The town keeps its food priority.", 14, Ui.Gold);
         if (town.Movement is RegionalMovement movement)

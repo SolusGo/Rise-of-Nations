@@ -239,6 +239,7 @@ public sealed partial class Simulation
     private void NewDay()
     {
         State.LastDay = Day;
+        foreach (var town in State.Settlements.Values) town.Accounts?.CloseDay();
         var nearbyIndustry = State.Buildings.Values.Where(b => b.Factory is { Pollution: > .01f }).ToArray();
         var householdExposure = new Dictionary<int, float>();
         var census = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
@@ -344,6 +345,7 @@ public sealed partial class Simulation
                     if (!nation.Computer && gross + .0001f < wage)
                         (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, Occupation(c), wage - gross, false));
                     float tax = gross * nation.Tax;
+                    RecordTownWages(c, wage, gross, tax);
                     if (HasMonetaryEconomy)
                     {
                         nation.Money.LastPayroll += gross;

@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+TownAccounts stores yesterday’s earnings and two pairs of optional sorted goods totals. NewDay closes freight before payroll. Payments attach to a worker’s home and accepted deliveries attach to the current origin and destination settlements. Returned shipments and internal moves earn no trade evidence. The inspector derives household and staffed service counts on demand. The eligible governor filter applies both to incumbents and new candidates.
+
 DistrictLink holds an optional parent, consecutive day count and integration state. ReviewDistricts runs after daily catchment and census updates. An integrated record remains in the settlement archive with a reference to its current centre. A second census on transitions skips promotion timers. Political transfers carry linked archives and their unrestored ruins. The strategic map limits links to the owner and unrestricted spectator.
 
 Formation planning samples at most 96 points on the shared route to identify crossings. Infrastructure releases use the normal placement budget and focus-loss handling. Windows smoke fixtures damage only disposable campaign slots.

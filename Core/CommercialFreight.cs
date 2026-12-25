@@ -98,16 +98,17 @@ public sealed partial class Simulation
         Release(worker);
         worker.WorkOrder = WorkerOrder.Automatic;
         worker.Storehouse = 0;
-        CompleteCommercialDelivery(treaty, destination, material, quantity, "land freight");
+        CompleteCommercialDelivery(treaty, source.Id, destination, material, quantity, "land freight");
     }
 
-    private void CompleteCommercialDelivery(Treaty treaty, Building destination, Resource material, float quantity, string transport)
+    private void CompleteCommercialDelivery(Treaty treaty, int origin, Building destination, Resource material, float quantity, string transport)
     {
         var buyer = State.Nations[treaty.Proposer];
         destination.Inventory ??= new float[Nation.ResourceCount];
         destination.Inventory[(int)material] += quantity;
         buyer.Stock[(int)material] += quantity;
         PayForShipment(treaty);
+        RecordTownDelivery(origin, destination, material, quantity, treaty.Receiver);
         RecordSupplyDelivery(treaty, material, quantity, transport);
         Sound?.Invoke(GameCue.Delivery, destination.Position, buyer.Id);
     }

@@ -62,6 +62,7 @@ internal static class FoundationChecks
         WorldSizes(marketRules);
         RemoteSettlement(marketRules);
         DistrictTransitions(Balance.Read(balanceText, nationText));
+        TownLeadership(Balance.Read(balanceText, nationText));
         GateTraffic(marketRules);
         OccupiedWorkSlot(marketRules);
         MarchUnderFire(marketRules);
@@ -455,8 +456,15 @@ internal static class FoundationChecks
         foreach (var country in world.State.Nations) country.Computer = false;
         var source = world.State.Buildings[origin];
         var receiver = world.State.Buildings[destination];
+        source.Settlement = world.State.Settlements.Values.Single(town => town.Nation == 0 && town.Capital).Id;
         receiver.Nation = 1;
-        receiver.Settlement = world.State.Settlements.Values.Single(town => town.Nation == 1 && town.Capital).Id;
+        // This foreign platform lies beyond its country's capital catchment.
+        receiver.Settlement = world.State.NextSettlementId++;
+        world.State.Settlements.Add(receiver.Settlement, new Settlement
+        {
+            Id = receiver.Settlement, Nation = 1, Name = "Frontier Crossing", Center = receiver.Position,
+            AnchorBuilding = receiver.Id, FoundedDay = world.Day
+        });
         source.Inventory![(int)Resource.Iron] = 18;
         world.State.Nations[0].Stock[(int)Resource.Iron] += 18;
         foreach (var station in new[] { source, receiver })
@@ -510,7 +518,17 @@ internal static class FoundationChecks
             recalled.LocalStock(recalled.State.Buildings[origin], Resource.Iron) == 18 &&
             recalled.State.Nations[1].Amount(Resource.Gold) == before && recalled.State.Nations[0].Amount(Resource.Gold) == seller,
             "A revoked shipment returns to its staffed origin without charging either party");
-        Console.WriteLine("Treaty rail delivery, fuel, reload and unpaid recall passed.");
+        var exports = world.State.Settlements[source.Settlement].Accounts?.Outgoing;
+        var imports = world.State.Settlements[receiver.Settlement].Accounts?.Incoming;
+        Check(exports?.GetValueOrDefault(Resource.Iron) == 3 && imports?.GetValueOrDefault(Resource.Iron) == 3 &&
+            recalled.State.Settlements[source.Settlement].Accounts?.Outgoing is null &&
+            recalled.State.Settlements[receiver.Settlement].Accounts?.Incoming is null,
+            "Both settlement ledgers credit only the delivered load");
+        var snapshot = CampaignSnapshot.Capture(world.State);
+        snapshot.Settlements[source.Settlement].Accounts!.Outgoing![Resource.Iron] = 6;
+        Check(exports![Resource.Iron] == 3,
+            "A detached save never shares mutable delivery records");
+        Console.WriteLine("Treaty rail delivery, settlement ledgers, fuel, reload and unpaid recall passed.");
     }
 
     private static void Victory(Balance rules)
@@ -1244,6 +1262,76 @@ internal static class FoundationChecks
             game.State.History.Count(e => e.Kind == HistoricalEventKind.SettlementDistrict && e.Subject == id &&
                 e.Related == capital.Id) == 2, "No repeated merger, teleport, resource creation or lost household");
         Console.WriteLine("Districts: sustained commuting, protected local control, reactivation and resident conservation passed.");
+    }
+
+    private static void TownLeadership(Balance rules)
+    {
+        rules.StartingCitizens = 75;
+        var game = Simulation.New(rules, 42);
+        var town = game.State.Settlements.Values.Single(t => t.Nation == 0 && t.Capital);
+        var hall = game.State.Buildings[town.AnchorBuilding];
+        hall.HousingCapacity = 80;
+        town.Tier = SettlementTier.Town;
+        var people = game.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+        foreach (var person in people) person.Home = hall.Id;
+        Building Place(BuildingKind kind, Point offset)
+        {
+            Point at = hall.Position + offset;
+            Check(game.Place(0, kind, at, out _), $"Place a {kind} for the town economy");
+            var site = game.At(at)!;
+            site.Progress = 1;
+            site.Settlement = town.Id;
+            return site;
+        }
+        var field = Place(BuildingKind.Farm, new Point(12, 1));
+        var market = Place(BuildingKind.Marketplace, new Point(-12, 1));
+        void Review(int days)
+        {
+            while (days-- > 0)
+            {
+                game.State.Tick += (long)(rules.TickRate * rules.SecondsPerDay);
+                game.ReviewLocalGovernments();
+            }
+        }
+        foreach (var person in people.Take(5)) person.Workplace = field.Id;
+        Review(rules.Settlements.SpecialityCooldown);
+        Check(town.Speciality == SettlementSpeciality.Agriculture && town.Governor is not null &&
+            game.InspectTown(town).Households == people.Select(p => p.Household).Distinct().Count(),
+            "A staffed farm establishes a specialisation and households count once");
+        var prior = town.Governor!;
+        game.State.Citizens[prior.Citizen].Unit = UnitKind.Infantry;
+        foreach (var person in people.Take(5)) person.Workplace = market.Id;
+        Review(1);
+        Check(town.Governor is { } next && next.Citizen != prior.Citizen && next.Sequence == prior.Sequence + 1 &&
+            town.Speciality == SettlementSpeciality.Agriculture &&
+            game.State.History.Any(e => e.Kind == HistoricalEventKind.Governor && e.Subject == next.Citizen &&
+                e.Related == town.Id), "An enlisted governor is replaced and the focus cannot flip in a single day");
+        Review(rules.Settlements.SpecialityCooldown);
+        Check(town.Speciality == SettlementSpeciality.Trade && game.SetLocalPriority(0, town.Id, LocalPriority.Trade),
+            "A sustained change in employment supports a new specialisation and governor priority");
+
+        rules.StartingCitizens = 5;
+        game = Simulation.New(rules, 42);
+        town = game.State.Settlements.Values.Single(t => t.Nation == 0 && t.Capital);
+        hall = game.State.Buildings[town.AnchorBuilding];
+        field = Place(BuildingKind.Farm, new Point(12, 1));
+        field.CropStock = 80;
+        var worker = game.State.Citizens.Values.First(c => c.Nation == 0);
+        worker.Home = hall.Id;
+        Check(game.OrderWorkers(0, [worker.Id], field.Position, game.GatherAt(field.Position, 0)) == 1, "Order a paid worker");
+        var faction = game.State.Nations[0];
+        faction.Stock[(int)Resource.Gold] = 0;
+        game.State.Tick = (int)(rules.TickRate * rules.SecondsPerDay) - 1;
+        game.Advance();
+        Check(town.Accounts is { WagesDue: > 0, WagesPaid: 0 } && town.LoyaltyFactors["Unpaid wages"] < 0,
+            "An empty treasury leaves a measurable shortfall for residents");
+        faction.Stock[(int)Resource.Gold] = 100;
+        game.State.Tick = 2 * (int)(rules.TickRate * rules.SecondsPerDay) - 1;
+        game.Advance();
+        Check(town.Accounts is { WagesPaid: > 0 } account && account.WagesPaid == account.WagesDue &&
+            Math.Abs(account.Tax - faction.Tax * account.WagesPaid) < .001f && !town.LoyaltyFactors.ContainsKey("Unpaid wages"),
+            "The following payroll restores full pay, accounts for tax and clears the penalty");
+        Console.WriteLine("Town administration: households, governor succession, focus cooldown, wage shortfalls and tax passed.");
     }
 
     private static void WorldSizes(Balance rules)

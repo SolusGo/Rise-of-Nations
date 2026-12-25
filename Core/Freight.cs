@@ -61,6 +61,7 @@ public sealed partial class Simulation
                 return;
             }
             float delivery = AcceptDelivery(worker, target);
+            RecordTownDelivery(source.Id, target, order.Material, delivery, worker.Nation);
             order.Delivered += delivery;
             worker.Cargo -= delivery;
             if (delivery > 0) Sound?.Invoke(GameCue.Delivery, target.Position, worker.Nation);

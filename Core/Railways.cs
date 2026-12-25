@@ -199,7 +199,12 @@ public sealed partial class Simulation
         station.Inventory[(int)train.Material] += delivered;
         State.Nations[station.Nation].Stock[(int)train.Material] += delivered;
         train.Load -= delivered;
-        if (!returned) train.Delivered += delivered;
+        if (!returned)
+        {
+            var line = State.Railways[train.Line];
+            RecordTownDelivery(line.From, station, train.Material, delivered, line.Nation);
+            train.Delivered += delivered;
+        }
     }
 
     private void AdvanceTrains()

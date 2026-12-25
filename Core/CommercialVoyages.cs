@@ -74,7 +74,7 @@ public sealed partial class Simulation
         }
         if (NavalBlockade(ship.Nation, water) || NavalBlockade(treaty.Proposer, water)) return;
         ship.Hold[(int)material] -= quantity;
-        CompleteCommercialDelivery(treaty, destination, material, quantity, "sea freight");
+        CompleteCommercialDelivery(treaty, voyage.Origin, destination, material, quantity, "sea freight");
         ReturnCommercialVessel(ship, voyage);
     }
 

@@ -1784,13 +1784,19 @@ public sealed partial class Game : Node
             }
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
             if (OS.GetCmdlineUserArgs().Contains("--settlement")) StageSettlement();
+            if (OS.GetCmdlineUserArgs().Contains("--town-report"))
+            {
+                StageSettlement();
+                for (int i = 0; i < Sim.Rules.TickRate * Sim.Rules.SecondsPerDay * 5; i++) Sim.Advance();
+                ShowTownDetails(Sim.State.Settlements.Values.Single(t => t.Nation == 0 && t.Capital));
+            }
             if (OS.GetCmdlineUserArgs().Contains("--themes")) StageArchitecturalThemes();
             if (OS.GetCmdlineUserArgs().Contains("--atlas"))
             {
                 for (int i = 0; i < Sim.Rules.TickRate * Sim.Rules.SecondsPerDay * 11; i++) Sim.Advance();
                 ShowAtlas();
             }
-            else Sim.State.Tick = OS.GetCmdlineUserArgs().Contains("--night") ? 0 :
+            else if (!OS.GetCmdlineUserArgs().Contains("--town-report")) Sim.State.Tick = OS.GetCmdlineUserArgs().Contains("--night") ? 0 :
                     (int)(Sim.Rules.SecondsPerDay * Sim.Rules.TickRate * .53f);
             if (OS.GetCmdlineUserArgs().Contains("--research")) ShowResearch();
             if (OS.GetCmdlineUserArgs().Contains("--spectator")) ShowCampaignResult();

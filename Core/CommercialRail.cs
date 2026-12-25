@@ -114,7 +114,7 @@ public sealed partial class Simulation
             var stop = State.Buildings[line.To];
             if (OnDuty(stop) && DepotCapacity(stop, train.Material) - LocalStock(stop, train.Material) >= train.Load)
             {
-                CompleteCommercialDelivery(treaty, stop, train.Material, train.Load, "rail freight");
+                CompleteCommercialDelivery(treaty, line.From, stop, train.Material, train.Load, "rail freight");
                 train.Delivered += train.Load;
                 train.Load = 0;
             }
