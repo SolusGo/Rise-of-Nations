@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.68 · Surrender and relief
+
+- While fighting a diplomatic war, open **Towns → Details → Demand surrender** at a contested enemy town. The embassy shows who keeps the town, who transfers local assets and when the demand expires.
+- Acceptance ends the war and demilitarises the town for 12 days. Capitals stay with their owners. A town eligible for transfer changes hands with its residents and local stocks, and receives a food charter.
+- A defender can reject a demand. Relief troops, an interrupted supply line or withdrawal can invalidate the terms before signing. AI nations can demand surrender in a general war when occupation is established.
+
 ## 0.11.67 · Settlement travel costs
 
 - Town assignment reuses matching travel costs while roads, buildings and gate access stay unchanged. Town eligibility and the preference for the current town are still evaluated daily.

@@ -35,7 +35,8 @@ public sealed partial class Game
                      (o.Proposer == 0 && o.Receiver == nation || o.Receiver == 0 && o.Proposer == nation)))
         {
             var line = Ui.Row(records, 6);
-            Ui.Text(line, $"{Simulation.TreatyName(offer.Kind)} · {(offer.Receiver == 0 ? "Received" : "Sent")} · Reply before {new CampaignDate(offer.UntilDay)}", 14)
+            string title = offer.SettlementTerms is { Surrender: true } ? "Surrender demand" : Simulation.TreatyName(offer.Kind);
+            Ui.Text(line, $"{title} · {(offer.Receiver == 0 ? "Received" : "Sent")} · Reply before {new CampaignDate(offer.UntilDay)}", 14)
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             if (offer.Receiver == 0)
             {
@@ -54,7 +55,11 @@ public sealed partial class Game
             if (offer.Kind == TreatyKind.WhitePeace && offer.Tribute > 0)
                 NationText.Paragraph(records, $"The proposer pays {offer.Tribute:0.#} gold when the agreement is signed.", 13);
             if (offer.SettlementTerms is SettlementPeaceTerms conditions)
-                NationText.Paragraph(records, DescribeSettlementTerms(conditions), 13);
+            {
+                NationText.Paragraph(records, DescribeSettlementTerms(conditions), conditions.Surrender ? 15 : 13);
+                if (conditions.Surrender)
+                    NationText.Paragraph(records, $"Signing ends the war. Demilitarisation lasts {offer.Duration} days.", 14, Ui.Gold);
+            }
         }
         foreach (var agreement in Sim.Agreements(0, nation).Where(t => t.Ended is null))
         {
@@ -74,7 +79,8 @@ public sealed partial class Game
                 payment = $" · {Simulation.ReliefGrain} food for {receivingTown.Name}";
             if (agreement.Kind == TreatyKind.WhitePeace && agreement.Tribute > 0)
                 payment = $" · {agreement.Tribute:0.#} gold paid at signing";
-            Ui.Text(line, $"{Simulation.TreatyName(agreement.Kind)} · Until {new CampaignDate(agreement.Expires)}{payment}", 14)
+            string title = agreement.SettlementTerms is { Surrender: true } ? "Surrender agreement" : Simulation.TreatyName(agreement.Kind);
+            Ui.Text(line, $"{title} · Until {new CampaignDate(agreement.Expires)}{payment}", 14)
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             MenuButton(line, "Revoke", () => ShowEmbassy(nation, Sim.RevokeTreaty(0, agreement.Id) ? "Agreement revoked." : "Agreement unavailable."));
             if (agreement.SettlementTerms is SettlementPeaceTerms terms)
@@ -108,7 +114,8 @@ public sealed partial class Game
     private string DescribeSettlementTerms(SettlementPeaceTerms terms)
     {
         string name = Sim.State.Settlements.TryGetValue(terms.Town, out var town) ? town.Name : "Historic settlement";
-        var clauses = new List<string> { name, "Military occupation ends at signing" };
+        var clauses = new List<string> { terms.Surrender ? $"Surrender of {name}" : name, "Military occupation ends at signing" };
+        if (terms.Surrender && terms.CedingNation is null) clauses.Add("Ownership stays with the defender");
         if (terms.CedingNation is int ceding) clauses.Add($"{Sim.State.Nations[ceding].Name} transfers ownership and local assets");
         if (terms.Demilitarise) clauses.Add("Demilitarised for the treaty's duration");
         if (terms.ProtectLocalFood) clauses.Add("Local food charter");

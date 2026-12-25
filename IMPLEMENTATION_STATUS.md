@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.68 · Surrender and relief
+
+M2 and M5. A new diplomatic war fixture covers demilitarisation of a capital, refusal, withdrawal, expiry, cooldown and identical decisions across a pending-offer reload. In a separate 20-nation campaign with local inventories and fog, an unsupplied attacker prevented the demand. Restoring the rations allowed five residents and 11 stored iron to transfer once. The exported Windows `--surrender-view` pressed the demand button and displayed ownership, reply deadline and 12-day demilitarisation. This verifies controlled scenarios. Long AI wars involving relief and active repairs still need observation.
+
 ## 0.11.67 · Settlement travel costs
 
 P4. Three matched ten-day runs from day 7,801 per build. Settlement review took a median 238.15 ms total, previously 619.38 ms. The slowest review regressed from 106.96 to 114.94 ms. Day 7,811 matched byte for byte. Dedicated tests cover gate permissions, topology, reload, seasons and abandonment. All Release suites, island replay, save interruption, both administration soaks, 5,000-citizen daily reload, Debug and Windows smoke passed. Continue profiling strategy and the first review after a reload.
@@ -31,7 +35,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Functional pass. Direct housing, staffing, company management, supply, alerts and input checks. | Sustained siege supply, very large alert lists, additional keyboard layouts. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognised governments in exile and autonomous island settlements. | Escorted voyages through hostile waters, coalition behaviour, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Most recently tested recorded kinship, careers, military service, sea rescue, historical seats and campaign restart. | Surrender demands, field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 675 more years of endurance. |
+| Master milestones M1–M9 | Most recently tested recorded kinship, careers, military service, sea rescue, historical seats and campaign restart. | Sustained field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 675 more years of endurance. |
 
 ### Continue the long campaign
 
@@ -45,8 +49,8 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game and tests are in `.tools/cost`.
-4. For the next gameplay work, exercise prolonged supply and relief under fire, add surrender terms, and run the campaign narrative. Recheck guarded island landings under hostile blockades.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/terms` and the Release runner is in `.tools/latest/checked`.
+4. For the next gameplay work, exercise prolonged supply and relief under fire, check surrender during an active siege, and run the campaign narrative. Recheck guarded island landings under hostile blockades.
 
 ## 0.11.61 · Governments in exile
 

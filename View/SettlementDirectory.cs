@@ -118,6 +118,20 @@ public sealed partial class Game
             Ui.Text(details, $"{town.Tier} · {Sim.State.Nations[town.Nation].Name}", 16);
             if (Sim.Occupant(town) is int occupyingNation && Sim.KnowsNation(Sim.ObservationNation, occupyingNation))
                 Ui.Text(details, $"Under occupation by {Sim.State.Nations[occupyingNation].Name}", 14, Ui.Red);
+            if (!Spectating && Sim.SurrenderTerms(0, town.Id) is { } terms)
+            {
+                NationText.Paragraph(details, DescribeSettlementTerms(terms), 14, Ui.Gold);
+                NationText.Paragraph(details, "Acceptance ends the war and demilitarises the town for 12 days. The demand lapses if relief arrives.", 14);
+                var note = Ui.Text(details, "", 14, Ui.Muted);
+                MenuButton(details, "Demand surrender", () =>
+                {
+                    // Never submit newly changed ownership terms from an old preview.
+                    if (terms != Sim.SurrenderTerms(0, town.Id)) { ShowTownDetails(town); return; }
+                    string? issue = Sim.DemandSurrender(0, town.Id);
+                    if (issue is null) ShowEmbassy(town.Nation);
+                    else note.Text = issue;
+                });
+            }
             MenuButton(body, "Back", ShowSettlements, true);
             return;
         }

@@ -124,6 +124,26 @@ internal static class FoundationChecks
             "A sustained garrison controls an inhabited centre and begins the Dominion countdown");
         var loaded = Simulation.Load(rules, world.Save());
         Check(loaded.Occupant(loaded.State.Settlements[seat.Id]) == 0, "Occupied settlements retain their controller after reload");
+        var siege = Simulation.Load(rules, world.Save());
+        Check(siege.SurrenderTerms(0, seat.Id) is { Surrender: true, Demilitarise: true, CedingNation: null } &&
+            siege.DemandSurrender(0, seat.Id) is null && siege.DemandSurrender(0, seat.Id) is not null,
+            "A siege can yield one demilitarisation demand without annexing a capital.");
+        int demand = siege.State.DiplomaticOffers.Values.Single(o => o.SettlementTerms is { Surrender: true }).Id;
+        var relieved = Simulation.Load(rules, siege.Save());
+        relieved.State.Citizens[force[0].Id].Position = relieved.State.Nations[0].Capital;
+        Check(relieved.AnswerTreaty(1, demand, true) is not null && relieved.MayFight(0, 1),
+            "A withdrawn garrison cannot impose stale terms.");
+        for (int tick = 0; tick < rules.TickRate * rules.SecondsPerDay; tick++) relieved.Advance();
+        Check(relieved.State.DiplomaticOffers[demand].Status == OfferState.Expired, "Relief must expire the demand.");
+        var rejected = Simulation.Load(rules, siege.Save());
+        Check(rejected.AnswerTreaty(1, demand, false) is null && rejected.MayFight(0, 1) &&
+            rejected.DemandSurrender(0, seat.Id) is not null, "Refusal preserves the war and enforces the cooldown.");
+        var accepted = Simulation.Load(rules, siege.Save());
+        Check(accepted.AnswerTreaty(1, demand, true) is null && siege.AnswerTreaty(1, demand, true) is null &&
+            accepted.Save() == siege.Save() && !accepted.MayFight(0, 1) &&
+            accepted.State.Settlements[seat.Id].Nation == 1 && accepted.Occupant(accepted.State.Settlements[seat.Id]) is null &&
+            accepted.AnswerTreaty(1, demand, true) is not null, "Signing once must lift occupation and preserve sovereignty.");
+        Console.WriteLine("Surrender, rejection, relief, cooldown and pending demand reload passed.");
         for (int i = 0; i < rules.TickRate * rules.SecondsPerDay * 10 && loaded.State.VictoryOutcome is null; i++) loaded.Advance();
         Check(loaded.State.VictoryOutcome is { Mode: VictoryMode.Dominion, Winners.Length: 1 } && loaded.State.VictoryOutcome.Winners[0] == 0,
             "The same occupation earns victory only after the full Dominion countdown");

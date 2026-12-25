@@ -1947,6 +1947,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--field-orders")) StageFieldOrders();
             if (OS.GetCmdlineUserArgs().Contains("--island-view")) StageIslandVoyage();
             if (OS.GetCmdlineUserArgs().Contains("--siege-view")) StageSiege();
+            if (OS.GetCmdlineUserArgs().Contains("--surrender-view")) StageSurrender();
             if (OS.GetCmdlineUserArgs().Contains("--construction-demo"))
             {
                 StageSettlement();
@@ -2024,6 +2025,31 @@ public sealed partial class Game : Node
         _music?.Stop();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GetTree().Quit(status == Error.Ok ? 0 : 1);
+    }
+
+    private void StageSurrender()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(Diplomacy: true));
+        game.State.Nations[1].Computer = false;
+        var town = game.State.Settlements.Values.Single(t => t.Capital && t.Nation == 1);
+        int line = -1;
+        foreach (var person in game.State.Citizens.Values.Where(p => p.Nation == 0).Take(3))
+        {
+            person.Unit = UnitKind.Infantry;
+            person.Stance = SoldierStance.Passive;
+            person.Position = town.Center + new Point(line++ * 1.6f, 8);
+        }
+        if (game.DeclareWar(0, 1, "Gate exercise") is string problem) throw new InvalidOperationException(problem);
+        while (game.Day < 3) game.Advance();
+        Mount(game, true);
+        SetSpeed(0);
+        Camera.Focus(town.Center, true);
+        ShowTownDetails(town);
+        Press(_overlay!, "Demand surrender");
+        var demand = game.State.DiplomaticOffers.Values.Single(o => o.SettlementTerms is { Surrender: true });
+        if (!_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(label => label.Text.Contains("Ownership stays")))
+            throw new InvalidOperationException("A capital's terms must explain the limits of surrender.");
+        GD.Print($"Surrender verified for {town.Name} with offer #{demand.Id}.");
     }
 
     private void StageSiege()

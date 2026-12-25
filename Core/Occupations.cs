@@ -29,8 +29,11 @@ public sealed partial class Simulation
             if (claiming is not int occupier || town.OccupationDays >= 3) continue;
             town.OccupationDays++;
             if (town.OccupationDays == 3)
+            {
+                SeekSurrender(town, occupier);
                 Record(HistoricalEventKind.Occupation, town.Nation, town.Id, town.Name, town.Center,
                     "Occupation established", occupier, witnesses: [town.Nation, occupier]);
+            }
         }
     }
 }

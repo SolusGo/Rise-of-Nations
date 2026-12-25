@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+To demand surrender, hold a visible enemy town through a daily review in a diplomatic war between the original parties. Keep at least three fit, supplied combat troops within 17 m of the centre, with two more than the defenders and a clear approach through the walls. Open **Towns → Details** to review ownership before sending a demand. The other government has four days to reply in the embassy. A refusal leaves the war active. Demands at the same town have an eight-day cooldown.
+
 When a workplace or home is within reach of several towns, the game considers the trip to each nearby centre. Changing a gate or losing passage can change the preferred town.
 
 After an interrupted save, reload the last committed slot. A temporary file never takes priority over the saved campaign. If a write fails for lack of space, free disk space and retry.

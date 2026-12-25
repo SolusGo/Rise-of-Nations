@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Surrender is an optional flag on SettlementPeaceTerms. It uses the normal treaty offer, reply, refusal, withdrawal, expiry, ownership transfer and demilitarisation systems. Demand creation and acceptance both check live control, supplies, sight, gate access and legal transfer eligibility. AI demands begin on establishment of an occupation, excluding Dominion objectives and limited wars. Ordinary negotiated peace remains available.
+
 Settlement assignment caches at most 8,192 raw travel costs per world. Keys include exact positions, nation and passage permissions. A road revision clears all costs. Seasonal worlds bypass reuse. Candidate ranking, abandonment and the preference for the current town remain outside the cache. The simulation profiler reports catchmentHits separately from path reuse.
 
 The simulation test assembly implements partial methods in CampaignSaves to stop a disposable writer before completion, after flushing, or after atomic replacement. These calls disappear in the game build. Run `--save-interruption` to check the published tick and backup in a new reader. A separate case injects an out-of-space I/O exception after writing half the file.

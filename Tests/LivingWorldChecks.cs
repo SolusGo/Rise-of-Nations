@@ -1326,6 +1326,34 @@ internal static class LivingWorldChecks
         var outgoing = negotiated.State.Nations[0];
         float totalGold = outgoing.Amount(Resource.Gold) + receiver.Amount(Resource.Gold);
         Check(negotiated.DeclareWar(0, 1, "Legal transfer fixture") is null, "Both countries can enter a dispute before signing peace");
+        var siege = Simulation.Load(rules, negotiated.Save());
+        var held = siege.State.Settlements[id];
+        held.OccupyingNation = 1;
+        held.OccupationDays = 3;
+        var guards = siege.State.Citizens.Values.Where(c => c.Nation == 1).Take(3).ToArray();
+        for (int i = 0; i < guards.Length; i++)
+        {
+            guards[i].Unit = UnitKind.Infantry;
+            guards[i].Position = held.Center + new Point((i - 1) * 1.6f, 4);
+            guards[i].Order = Order.Hold;
+            guards[i].Stance = SoldierStance.Passive;
+            guards[i].Rations = 4;
+        }
+        Advance(siege, rules.TickRate);
+        float provision = guards[0].Rations;
+        guards[0].Rations = 0;
+        Check(siege.SurrenderTerms(1, id) is null, "Three unsupported positions are not a supplied siege.");
+        guards[0].Rations = provision;
+        Check(siege.SurrenderTerms(1, id) is { Surrender: true, CedingNation: 0, ProtectLocalFood: true } &&
+            siege.DemandSurrender(1, id) is null, "Visible, supplied siege permits conditional territorial surrender.");
+        int surrenderId = siege.State.DiplomaticOffers.Values.Single(o => o.SettlementTerms is { Surrender: true }).Id;
+        var agreed = Simulation.Load(rules, siege.Save());
+        Check(agreed.AnswerTreaty(0, surrenderId, true) is null && agreed.State.Settlements[id].Nation == 1 &&
+            agreed.Population(1) == 15 && agreed.State.Settlements[id].FoodCharterDay == agreed.Day &&
+            agreed.LocalStock(agreed.State.Buildings[warehouse.Id], Resource.Iron) == 11 &&
+            agreed.State.Citizens.Count == people && agreed.AnswerTreaty(0, surrenderId, true) is not null,
+            "Signed surrender must transfer the occupied town and local stock once.");
+        Console.WriteLine("Territorial surrender transferred five residents and preserved warehouse stock after reload.");
         var terms = new SettlementPeaceTerms(id, Demilitarise: true, ProtectLocalFood: true, CedingNation: 0);
         var proposal = negotiated.ProposeTreaty(0, 1, TreatyKind.WhitePeace, tribute: 5, settlementTerms: terms);
         Check(proposal.Offer is not null && negotiated.State.Settlements[id].Nation == 0,
