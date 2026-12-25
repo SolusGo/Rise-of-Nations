@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Naval combat checks boarding after screening. A hostile warship can transfer the last two living crew while keeping half its complement. The old crew use a walkable entrance at a friendly berth or an adjacent rescue vessel with spare seats. The same vessel ID, integrity and hold survive the transfer. Returning manifests with treaty ID zero use commercial recovery without payment. An optional TakePrizes flag defaults off. Crew replacement draws only from eligible embarked adults. Fleet models rebuild when ownership changes.
+
 A shipment leaves the stores at collection. Casualty processing counts a loaded ration carrier once against the matching company's failed deliveries and FoodLostInTransit, with a food event for the owner. It never debits the depot twice. Empty couriers still need a valid source. The optional total defaults to zero in existing saves.
 
 RedirectHarvest can prepend one walkable exit up to 4.4 metres away for an overdue automatic harvest near an obstructed waypoint. At the existing daily check it samples a bounded set of short directions against the live traffic grid. The usual navigation, movement budget and delivery code enforce terrain, speed, collisions and the actual stock transfer. There is no persistent route state beyond the existing waypoints.

@@ -2301,8 +2301,9 @@ public sealed partial class Game : Node
         _hud!.Root.Hide();
         if (OS.GetCmdlineUserArgs().Contains("--escort"))
         {
-            var hull = Sim.Rules.Vessels[VesselKind.Escort];
-            var guard = new Vessel { Id = Sim.State.NextId++, Nation = 0, Kind = VesselKind.Escort, Position = berth,
+            var kind = OS.GetCmdlineUserArgs().Contains("--boarding") ? VesselKind.Warship : VesselKind.Escort;
+            var hull = Sim.Rules.Vessels[kind];
+            var guard = new Vessel { Id = Sim.State.NextId++, Nation = 0, Kind = kind, Position = berth,
                 Health = hull.Health, HomePort = dock.Id, Crew = Sim.State.Citizens.Values.Where(p => p.Nation == 0 &&
                     p.Embarked == 0).Take(hull.Crew).Select(p => p.Id).ToArray() };
             foreach (int id in guard.Crew) Sim.State.Citizens[id].Embarked = guard.Id;
@@ -2311,6 +2312,26 @@ public sealed partial class Game : Node
             Press(_overlay!, "Avoid patrols off");
             if (!vessel.AvoidPatrols) throw new InvalidOperationException("Fleet failed to toggle safe passage.");
             GD.Print("Fleet verified patrol avoidance for a cargo vessel.");
+            if (kind == VesselKind.Warship)
+            {
+                Press(_overlay!, "Boarding off");
+                if (!guard.TakePrizes) throw new InvalidOperationException("Could not arm the boarding party.");
+                Press(_overlay!, "Boarding on");
+                if (guard.TakePrizes) throw new InvalidOperationException("Could not stand down the boarding party.");
+                Press(_overlay!, "Boarding off");
+                if (guard.Crew.Length < hull.Crew)
+                {
+                    int relief = vessel.Crew.First(id => Sim.State.Nations[0].Leader?.Citizen != id);
+                    vessel.Crew = vessel.Crew.Where(id => id != relief).ToArray();
+                    guard.Passengers = [relief];
+                    Sim.State.Citizens[relief].Embarked = guard.Id;
+                    ShowFleet(dock.Id);
+                    Press(_overlay!, "Crew from passengers");
+                    if (!guard.Crew.Contains(relief) || guard.Passengers.Length > 0)
+                        throw new InvalidOperationException("The boarding crew could not be replenished.");
+                }
+                GD.Print("Boarding verified warship controls.");
+            }
             Press(_overlay!, "Escort");
             if (guard.Escort?.Ship != vessel.Id) throw new InvalidOperationException("Fleet controls failed to issue escort orders.");
             Press(_overlay!, "Stand down");

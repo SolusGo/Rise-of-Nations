@@ -1,5 +1,11 @@
 # Administration update measurements
 
+## 0.11.83 · Year 650 and maritime delivery
+
+The 0.11.81 runner advanced the original national-inventory campaign from day 14,401 to 15,601. All 20 nations remained sovereign. The 5,912 births and 5,967 old-age deaths left 6,448 residents. All ten five-year samples had complete meal coverage, at least 2.58 food days, no continuous nearby load and no pending route delay. National treasuries together rose from 37.16 to 41.02 million gold. The seven recorded wars were unchanged. Treat the growing treasury as an open economy question. This world does not simulate consumer price inflation.
+
+The 134,400 ticks took 683.61 s with median 3.287 ms and p95 10.989 ms from 26,880 samples. There were 8,801 failed routes. Checkpoint working sets ranged from 2,923 to 5,816 MiB. There were 499,013 events and 62,492 biographies. The 311,140,708-byte save compressed to 36,296,717 bytes. The seconds clock still resolved 0.015625 s. A separate six-day daily reload comparison with 0.11.83 reached day 15,607 with identical saves. These runs shared the computer with other tests and are unsuitable for attributing speed changes to a particular patch.
+
 ## 0.11.81 · Year 600 and a crowded warehouse approach
 
 From year 550 to 600, seed 2412 continued on the 0.11.77 runner. The 20 sovereign nations grew from 6,482 to 6,503 residents through 5,398 births and 5,377 deaths from old age. Ten 120-day audits measured full meal coverage and a minimum sampled national reserve of 2.75 days. The combined treasury grew from 33.47 million at year 550 to 37.16 million at year 600. The newest war ended on day 94. This branch predates the new defensive diplomacy and uses pooled food. It does not exercise physical company supply or consumer price changes.

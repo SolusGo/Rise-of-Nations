@@ -81,9 +81,33 @@ public sealed partial class Game
                         "This ship will steer around sighted enemy guns or stop if the route closes. Unseen ships remain a risk." :
                         "Manual courses can pass through enemy gun range.");
                 });
+            if (ship.Kind == VesselKind.Warship)
+            {
+                var board = MenuButton(identity, ship.TakePrizes ? "Boarding on" : "Boarding off", () =>
+                {
+                    if (!Sim.SetBoarding(0, ship.Id, !ship.TakePrizes)) return;
+                    ShowFleet(port.GetSelectedId(), ship.TakePrizes ?
+                        "Close to 5 m with four sailors. Two can take an unscreened cargo ship at half integrity if its crew can escape and it carries no passengers." :
+                        "This warship will fire without boarding.");
+                });
+                board.TooltipText = "Send two sailors to bring a captured merchant and its cargo home. Its crew needs a nearby friendly berth or rescue ship.";
+            }
+            if (ship.Crew.Length < hull.Crew)
+            {
+                Ui.Text(identity, $"{hull.Crew - ship.Crew.Length} crew vacancies", 13, Ui.Gold);
+                if (ship.Passengers.Length == 0)
+                    Ui.Text(identity, "Board workers to fill vacancies", 13, Ui.Muted);
+                else MenuButton(identity, "Crew from passengers", () =>
+                {
+                    int count = Sim.StaffFromPassengers(0, ship.Id);
+                    ShowFleet(port.GetSelectedId(), count > 0 ? $"{count} passengers joined the crew." :
+                        "Board civilian workers at a friendly port. Soldiers, rescued people and the leader cannot be assigned.");
+                });
+            }
             if (ship.Patrolling) Ui.Text(identity, "Patrolling both ways", 13, Ui.Gold);
             if (ship.Commerce is CommercialVoyage commercial)
-                Ui.Text(identity, commercial.Returning ? "Commercial voyage returning to port" : "Carrying a treaty shipment", 13, Ui.Gold);
+                Ui.Text(identity, commercial.Prize ? (ship.Moving ? "Captured ship returning" : "Captured ship awaiting berth") :
+                    commercial.Returning ? "Commercial voyage returning to port" : "Carrying a treaty shipment", 13, Ui.Gold);
             if (ship.Escort is { } duty && Sim.State.Vessels.TryGetValue(duty.Ship, out var escorted))
                 Ui.Text(identity, $"Guarding #{duty.Ship}  ·  {ship.Position.DistanceTo(escorted.Position):0.#} m away", 13, Ui.Gold);
             foreach (var guard in ships.Where(v => v.Escort?.Ship == ship.Id))
@@ -167,18 +191,20 @@ public sealed partial class Game
 
 internal sealed class FleetView(Node3D root, Simulation game, NationVisuals nations)
 {
-    private readonly Dictionary<int, Node3D> _models = [];
+    private readonly Dictionary<int, (Node3D Hull, int Nation)> _models = [];
 
     public void Update()
     {
         foreach (var ship in game.State.Vessels.Values)
         {
-            if (!_models.TryGetValue(ship.Id, out var model))
+            if (!_models.TryGetValue(ship.Id, out var cached) || cached.Nation != ship.Nation)
             {
-                model = Build(ship);
-                root.AddChild(model);
-                _models.Add(ship.Id, model);
+                cached.Hull?.QueueFree();
+                cached = (Build(ship), ship.Nation);
+                root.AddChild(cached.Hull);
+                _models[ship.Id] = cached;
             }
+            var model = cached.Hull;
             model.Visible = ship.Nation == game.ObservationNation || game.VisibilityAt(game.ObservationNation, ship.Position) == Sight.Visible;
             if (!model.Visible) continue;
             var next = new Vector3(ship.Position.X, .16f + Mathf.Sin(game.Time * 2.2f + ship.Id) * .045f, ship.Position.Y);
@@ -189,7 +215,7 @@ internal sealed class FleetView(Node3D root, Simulation game, NationVisuals nati
         }
         foreach (int id in _models.Keys.Where(id => !game.State.Vessels.ContainsKey(id)).ToArray())
         {
-            _models[id].QueueFree();
+            _models[id].Hull.QueueFree();
             _models.Remove(id);
         }
     }

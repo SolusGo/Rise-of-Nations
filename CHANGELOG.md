@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.83 · Boarding merchant ships and reaching year 650
+
+- Enable Boarding on a warship in Fleet. Two sailors can capture a damaged cargo ship at close range if the defending crew can escape. AI warships also look for opportunities.
+- Captured ships fly the new flag and carry their original cargo to an open port. An escort can stop the capture. An intercepted sale pays nothing.
+- Fill vacant crew positions with civilian passengers. Rescued sailors remain protected until they get home.
+- The 20-nation campaign reached year 650. [Measurements and save checks](PERFORMANCE.md) include the latest census and treasury totals.
+
 ## 0.11.82 · Supply convoys under fire
 
 - A carrier who has already collected food can finish the delivery if the supply depot falls.

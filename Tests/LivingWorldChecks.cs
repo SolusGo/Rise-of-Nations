@@ -568,6 +568,7 @@ internal static class LivingWorldChecks
             $"source {game.LocalStock(game.State.Buildings[source.Id], Resource.Iron)}, buyer accounts {BuyerBalances(game):0.##}/{buyerGold:0.##}.");
 
         string transit = game.Save();
+        Simulation.VerifyBoarding(rules, transit, cargo.Id, source.Id, agreement.Id);
         var restored = Simulation.Load(rules, transit);
         var revoked = Simulation.Load(rules, transit);
         Check(revoked.RevokeTreaty(1, permission.Id), "The buyer can revoke maritime freight access");

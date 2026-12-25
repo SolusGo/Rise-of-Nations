@@ -1,6 +1,9 @@
 namespace Sovereign.Core;
 
-public sealed record CommercialVoyage(int TreatyId, int Origin, int Destination, bool Returning = false);
+public sealed record CommercialVoyage(int TreatyId, int Origin, int Destination, bool Returning = false)
+{
+    [System.Text.Json.Serialization.JsonIgnore] public bool Prize => Returning && TreatyId == 0;
+}
 
 public sealed partial class Simulation
 {
@@ -55,7 +58,15 @@ public sealed partial class Simulation
             }
             if (ship.Moving) return;
             ship.Commerce = null;
+            float cargo = ship.Hold.Sum();
             UnloadHold(ship, home.Id);
+            if (voyage.Prize)
+            {
+                string message = $"Captured ship #{ship.Id} delivered {cargo - ship.Hold.Sum():0.##} cargo at port #{home.Id}";
+                Tell(ship.Nation, message);
+                Record(HistoricalEventKind.Voyage, ship.Nation, ship.Id, Rules.Vessels[ship.Kind].Name,
+                    ship.Position, message, home.Id, cargo - ship.Hold.Sum());
+            }
             return;
         }
 

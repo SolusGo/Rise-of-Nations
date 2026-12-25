@@ -31,6 +31,7 @@ public sealed class Vessel
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EscortDuty? Escort { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Patrolling { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AvoidPatrols { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TakePrizes { get; set; }
     public bool Moving => Waypoint < Path.Count;
 }
 
@@ -196,7 +197,7 @@ public sealed partial class Simulation
             if (person.RescuedFrom > 0)
             {
                 Record(HistoricalEventKind.Rescue, person.Nation, person.Id, person.PersonalName, ground,
-                    $"Brought ashore at {Rules.Buildings[landing.Kind].Name} #{landing.Id} after the loss of ship #{person.RescuedFrom}", landing.Id);
+                    $"Brought ashore at {Rules.Buildings[landing.Kind].Name} #{landing.Id} after leaving ship #{person.RescuedFrom}", landing.Id);
                 person.RescuedFrom = 0;
             }
             person.Embarked = 0;
@@ -338,16 +339,23 @@ public sealed partial class Simulation
             if (!combat || rule.Damage <= 0) continue;
             var enemy = State.Vessels.Values.FirstOrDefault(other => MayFight(vessel.Nation, other.Nation) && other.Health > 0 &&
                 vessel.Position.DistanceTo(other.Position) <= rule.Range && Water.Clear(vessel.Position, other.Position));
-            if (enemy is not null) ScreenedTarget(vessel, enemy, rule.Range).Health -= rule.Damage;
+            if (enemy is null) continue;
+            var target = ScreenedTarget(vessel, enemy, rule.Range);
+            if (!TryTakePrize(vessel, target)) target.Health -= rule.Damage;
         }
         if (!combat) return;
         foreach (var vessel in State.Vessels.Values.Where(ship => ship.Health <= 0).ToArray())
         {
             RescueSurvivors(vessel);
             State.Vessels.Remove(vessel.Id);
-            foreach (var guard in State.Vessels.Values)
-                if (guard.Health > 0 && guard.Escort is { } order && order.Ship == vessel.Id)
-                    StandDown(guard, order.Commercial);
+            ReleaseEscorts(vessel);
         }
+    }
+
+    private void ReleaseEscorts(Vessel vessel)
+    {
+        foreach (var guard in State.Vessels.Values)
+            if (guard.Health > 0 && guard.Escort is { } order && order.Ship == vessel.Id)
+                StandDown(guard, order.Commercial);
     }
 }

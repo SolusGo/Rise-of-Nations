@@ -2,12 +2,26 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    private IEnumerable<Vessel> RescueBoats(Vessel wreck) =>
+        State.Vessels.Values.Where(ship => ship != wreck && ship.Nation == wreck.Nation && ship.Health > 0 &&
+            ship.Passengers.Length < Rules.Vessels[ship.Kind].Seats && ship.Position.DistanceTo(wreck.Position) <= 6 &&
+            HasCrew(ship) && Water.Clear(ship.Position, wreck.Position))
+        .OrderBy(ship => ship.Position.DistanceTo(wreck.Position)).ThenBy(ship => ship.Id);
+
+    private void RescueAboard(Vessel wreck, Vessel boat, Citizen person)
+    {
+        boat.Passengers = [.. boat.Passengers, person.Id];
+        person.RescuedFrom = wreck.Id;
+        person.Embarked = boat.Id;
+        person.Position = boat.Position;
+        person.Activity = Activity.Resting;
+        Record(HistoricalEventKind.Rescue, person.Nation, person.Id, person.PersonalName, wreck.Position,
+            $"Rescued from {Rules.Vessels[wreck.Kind].Name} #{wreck.Id} by {Rules.Vessels[boat.Kind].Name} #{boat.Id}", boat.Id);
+    }
+
     private void RescueSurvivors(Vessel wreck)
     {
-        var boats = State.Vessels.Values.Where(ship => ship.Nation == wreck.Nation && ship.Health > 0 &&
-                ship.Passengers.Length < Rules.Vessels[ship.Kind].Seats && ship.Position.DistanceTo(wreck.Position) <= 6 &&
-                HasCrew(ship) && Water.Clear(ship.Position, wreck.Position))
-            .OrderBy(ship => ship.Position.DistanceTo(wreck.Position)).ThenBy(ship => ship.Id).ToArray();
+        var boats = RescueBoats(wreck).ToArray();
         int rescued = 0, lost = 0;
         foreach (int id in wreck.Passengers.Concat(wreck.Crew).Distinct())
         {
@@ -22,13 +36,7 @@ public sealed partial class Simulation
                 lost++;
                 continue;
             }
-            boat.Passengers = [.. boat.Passengers, id];
-            person.RescuedFrom = wreck.Id;
-            person.Embarked = boat.Id;
-            person.Position = boat.Position;
-            person.Activity = Activity.Resting;
-            Record(HistoricalEventKind.Rescue, person.Nation, id, person.PersonalName, wreck.Position,
-                $"Rescued from {Rules.Vessels[wreck.Kind].Name} #{wreck.Id} by {Rules.Vessels[boat.Kind].Name} #{boat.Id}", boat.Id);
+            RescueAboard(wreck, boat, person);
             rescued++;
         }
         string message = $"{Rules.Vessels[wreck.Kind].Name} #{wreck.Id} sank · {rescued} rescued · {lost} lost at sea";
