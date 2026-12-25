@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.4
+
+- Cached repeated terrain walkability samples at their original coordinates. In two matched runs from a 4,562-resident campaign, median tick time fell from 11.85–12.29 ms to 8.22–8.35 ms. All four ending saves were byte-identical.
+
 ## 0.11.3
 
 - AI forces in limited mine disputes focus on the objective and its military defenders. A sustained garrison can suspend extraction without transferring the mine's ownership. Peace reopens the mine and recalls the expedition.

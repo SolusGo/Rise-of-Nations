@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Sovereign.Core;
 
 public enum DepositKind { Forest, Stone, Iron, Forage }
@@ -8,10 +10,13 @@ public sealed class Terrain
     public float Half { get; }
     public const float Sea = 0;
     private readonly int _seed;
+    private readonly float _coastPhase;
     private readonly Point[] _lakes;
     private readonly Geography _geography;
     private readonly (Point Centre, float Radius)[] _outerIslands;
     private readonly SpatialIndex<Point> _towns = new(44);
+    private readonly WalkabilitySample[] _walkability = new WalkabilitySample[1 << 15];
+    private readonly record struct WalkabilitySample(int X, int Y, byte Result);
     public Point[] Capitals { get; }
     public List<Deposit> Deposits { get; } = [];
 
@@ -21,6 +26,7 @@ public sealed class Terrain
         if (settings.Problem is string problem) throw new ArgumentException(problem, nameof(settings));
         Half = settings.HalfExtent;
         _seed = seed;
+        _coastPhase = Noise(new Point(7, 12), 1) * 6;
         _geography = settings.Geography;
         float turn = Noise(new Point(9, 14), 1) * MathF.Tau;
         _outerIslands = _geography == Geography.Archipelago ? Enumerable.Range(0, 5).Select(i =>
@@ -77,10 +83,7 @@ public sealed class Terrain
 
     public float Height(Point p)
     {
-        float angle = MathF.Atan2(p.Y, p.X);
-        float coast = Half - 27 + 11 * MathF.Sin(angle * 5 + Noise(new Point(7, 12), 1) * 6)
-            + (Noise(p, 26) - 0.5f) * 14;
-        float land = coast - p.Length;
+        float land;
         if (_geography == Geography.Continent)
         {
             var stretched = new Point(p.X * .95f, p.Y * 1.13f);
@@ -92,6 +95,12 @@ public sealed class Terrain
             float shore = (Noise(p, 20) - .5f) * 5;
             foreach (var (centre, radius) in _outerIslands)
                 land = Math.Max(land, radius - p.DistanceTo(centre) + shore);
+        }
+        else
+        {
+            float angle = MathF.Atan2(p.Y, p.X);
+            float coast = Half - 27 + 11 * MathF.Sin(angle * 5 + _coastPhase) + (Noise(p, 26) - 0.5f) * 14;
+            land = coast - p.Length;
         }
         float gentle = 3.8f + Noise(p, 40) * 4 + Noise(p, 12) * 1.8f;
         float hills = MathF.Pow(Noise(p, 30), 3) * 16;
@@ -118,8 +127,18 @@ public sealed class Terrain
         return MathF.Sqrt(dx * dx + dy * dy);
     }
 
-    public bool Walkable(Point p) => MathF.Abs(p.X) < Half - 1 && MathF.Abs(p.Y) < Half - 1
-        && Height(p) > 0.36f && Slope(p) < 1.2f;
+    public bool Walkable(Point p)
+    {
+        if (!(MathF.Abs(p.X) < Half - 1 && MathF.Abs(p.Y) < Half - 1)) return false;
+        // Many routes revisit the exact same grid and entrance coordinates. Use the full float bits as the cache key.
+        int x = BitConverter.SingleToInt32Bits(p.X), y = BitConverter.SingleToInt32Bits(p.Y);
+        uint key = unchecked((uint)x * 0x9E3779B1u + BitOperations.RotateLeft((uint)y * 0x85EBCA77u, 11));
+        ref var sample = ref _walkability[(key ^ key >> 16) & (uint)(_walkability.Length - 1)];
+        if (sample.Result != 0 && sample.X == x && sample.Y == y) return sample.Result == 1;
+        bool walkable = Height(p) > 0.36f && Slope(p) < 1.2f;
+        sample = new WalkabilitySample(x, y, walkable ? (byte)1 : (byte)2);
+        return walkable;
+    }
 
     public float Fertility(Point p)
     {
