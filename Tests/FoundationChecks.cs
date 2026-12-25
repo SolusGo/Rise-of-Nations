@@ -1892,7 +1892,33 @@ internal static class FoundationChecks
                 throw new InvalidOperationException("A mismatched day cannot be silently accepted");
             }
             catch (InvalidDataException error) when (error.Message.Contains("indexed day")) { }
-            Console.WriteLine("Rolling campaigns kept audits and recovered byte-identically from interrupted staging.");
+            string archive = Path.Combine(directory, "compressed");
+            CampaignRunner.Run([.. start, "--days", "3", "--checkpoint", archive, "--checkpoint-every", "1",
+                "--checkpoint-slots", "2", "--compress-checkpoints"]);
+            string packed = Directory.GetDirectories(archive, "run-*").Single();
+            string slot = Path.Combine(packed, "slot-1.json.gz");
+            Check(Directory.GetFiles(packed, "slot-*.json.gz").Length == 2 &&
+                Directory.GetFiles(packed, "*.audit.json").Length == 3, "Compressed saves rotate and retain all audits");
+            File.WriteAllText(slot + ".tmp", "unpublished");
+            foreach (string resume in new[] { packed, slot })
+            {
+                string destination = Path.Combine(directory, resume == slot ? "single" : "indexed");
+                CampaignRunner.Run(["--resume", resume, "--until-day", "5", "--checkpoint", destination, "--compare"]);
+                Check(uninterrupted.SequenceEqual(File.ReadAllBytes(Path.Combine(destination, "day-000005.json"))),
+                    "Compressed resume must produce the same playable save as uninterrupted plain output");
+            }
+            string sample = new string('x', 65536) + "Élodie";
+            CheckpointFile.Write(slot + ".tmp", sample, true);
+            Check(CheckpointFile.Matches(slot + ".tmp", sample) && !CheckpointFile.Matches(slot + ".tmp", sample[..^1]) &&
+                !CheckpointFile.Matches(slot + ".tmp", sample + "x"), "Compare every character through end of file");
+            using (var writer = File.OpenWrite(slot)) writer.SetLength(writer.Length - 1);
+            try
+            {
+                CampaignRunner.Run(["--resume", packed, "--days", "1"]);
+                throw new InvalidOperationException("Truncated published archives must be rejected");
+            }
+            catch (InvalidDataException error) when (error.Message.Contains("indexed length")) { }
+            Console.WriteLine("Plain and compressed rolling campaigns verified staged writes, truncation and identical recovery.");
         }
         finally
         {

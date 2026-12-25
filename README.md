@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+For long headless runs add `--compress-checkpoints` alongside `--checkpoint <directory> --checkpoint-slots 3`. Pass the resulting `run-*` folder or a single `.json.gz` slot to `--resume`. Individual slots decode automatically. The normal campaign save menu continues to use its existing files.
+
 To protect a supply run, select armed troops in **Advance** or **Defend** stance, open **Companies → Supply**, choose the carrier and press **Escort carrier**. Manual escorts follow until reassigned. Keep them within four metres with a clear path to the carrier. In local-store games a melee attack on an exposed food convoy can fill the attacker’s ration pack. Surviving carriers take spare food back to storage. A raid cancels the shipment before payment.
 
 With **local stores** enabled, check **Companies → Supply** for the next meal and the number of soldiers in trouble. Marching and attacks add up to 40% to the next meal. A full meal clears up to two missed meals. After two shortages recovery, movement and combat suffer. Four is critical. A severely hungry soldier outside combat can leave service after six. Find the former soldier in the Chronicle. Returning to service takes at least three days.

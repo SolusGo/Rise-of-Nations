@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.72 · Smaller endurance checkpoints
+
+- Long simulations can keep compressed rotating checkpoints with full, dated audits. The runner accepts old checkpoint folders, individual JSON saves and compressed slots.
+- The same day-9,602 save shrank from 186.0 MB to 21.5 MB. Decompression reproduced every byte. This option leaves in-game campaign saves unchanged.
+
 ## 0.11.71 · Escorts and convoy raids
 
 - Select soldiers and open Companies → Supply to assign an escort. Pick a carrier by name, load and current guard count. The main actions stay visible when the supply settings scroll.

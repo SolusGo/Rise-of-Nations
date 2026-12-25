@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.72 · Smaller endurance checkpoints
+
+P5 and M9.3. Rotating compression is opt-in for the test runner. The foundations suite verifies compressed and plain recovery, incomplete staging, a truncated publication, multi-buffer Unicode comparison and byte-identical continuation through a standalone file or directory. Day 9,602 measured 88.43% less disk usage for an identical payload. The in-game Windows build remains 0.11.71. Use the new runner for the next endurance continuation.
+
 ## 0.11.71 · Escorts and convoy raids
 
 Q3, M3.2 and M4.4. New administration checks cover neutral carriers, manual orders, a saved AI escort, a focused assault, automatic release on delivery, one unit of food stolen, the balance returned to stores without new production, and an interrupted six-food treaty with no payment. The exported supply panel exercises the actual escort button. Extended wars, sustained escorts and blockade recovery still need coverage. The continuing year 400 branch uses the earlier ration build.
@@ -56,12 +60,12 @@ Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 9,601 
 The latest verified rotating directory is local and excluded from Git. Use .NET 8 from this checkout and write into a fresh run folder. The day 8,641 fallback is `.tools/years360/checks/run-59cf9e0dfecd43459872da218e35b0cf`. The newest directory has three verified slots covering days 9,361, 9,481 and 9,601. Keep the directory intact. For a 15-year continuation change the target to `--until-day 9961`.
 
 ```powershell
-dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/years400/checks/run-7c73fc74b6674d5b987ac97de8ceb036 --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --audit-checkpoints --output .tools/endurance-next.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/years400/checks/run-7c73fc74b6674d5b987ac97de8ceb036 --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/endurance-next.json
 ```
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/raid/checked`. For headless comparisons use `--profile --all-ticks`. Start with the strategy pass and cold settlement route calculations.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/archive/checked`. For headless comparisons use `--profile --all-ticks`. Start with the strategy pass and cold settlement route calculations.
 4. For the next gameplay work, exercise prolonged supply and relief under fire, check surrender during an active siege, and run the campaign narrative. Recheck guarded island landings under hostile blockades.
 
 ## 0.11.61 · Governments in exile

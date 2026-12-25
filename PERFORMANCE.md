@@ -1,5 +1,9 @@
 # Administration update measurements
 
+## 0.11.72 · Rotating checkpoint storage
+
+One matched pair resumed year 400 with the original settings and wrote day 9,602 with two rotating slots and full auditing. The 0.11.71 runner wrote 186,021,045 bytes in 4,118 ms. The new runner wrote 21,525,756 bytes in 3,696 ms using `--compress-checkpoints`. A separate streaming comparison matched all 186,021,045 decoded bytes. This is an 88.43% disk saving. The wall times include serialisation, disk writes, reload and audit. They are individual observations with a long simulation running concurrently. More trials would be needed to establish a speed or memory change.
+
 ## 0.11.70 · Year 400
 
 The year 360 national-inventory campaign continued for 960 days on the 0.11.68 runner. All eight 120-day intervals retained full meal coverage. No load remained unchanged for a complete interval. Minimum sampled food reserve was 3.41 days. There were 5,152 births and 5,156 deaths, all attributed to old age. The final population was 6,473 across 20 sovereign nations. A separate run with the new field logistics and junction changes matched uninterrupted play and daily reloads from days 9,601 to 9,607.

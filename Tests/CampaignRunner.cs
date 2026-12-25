@@ -15,7 +15,7 @@ internal static class CampaignRunner
             string key = args[i].TrimStart('-');
             if (key is "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
                 or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated"
-                or "crossing" or "route-cache" or "no-corridors" or "audit-checkpoints")
+                or "crossing" or "route-cache" or "no-corridors" or "audit-checkpoints" or "compress-checkpoints")
                 options.Add(key, "true");
             else if (parameters.Contains(key) && i + 1 < args.Length) options.Add(key, args[++i]);
             else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
@@ -33,6 +33,9 @@ internal static class CampaignRunner
         int interval = Number("checkpoint-every", 10);
         if (interval < 1) throw new ArgumentException("Checkpoint interval must be positive.");
         int slots = Number("checkpoint-slots", 0);
+        bool compressed = options.ContainsKey("compress-checkpoints");
+        if (compressed && slots < 2)
+            throw new ArgumentException("Use --compress-checkpoints with at least two rotating --checkpoint-slots.");
         if (options.ContainsKey("checkpoint-slots") && (slots < 2 || !options.ContainsKey("checkpoint")))
             throw new ArgumentException("Use --checkpoint-slots with at least two slots and a --checkpoint directory.");
         bool allAi = options.ContainsKey("all-ai");
@@ -105,7 +108,7 @@ internal static class CampaignRunner
         var replica = firstSnapshot is not null ? Simulation.Load(rules, firstSnapshot) : null;
         var audit = slots > 0 || options.ContainsKey("audit-checkpoints") ? new CampaignAudit(game) : null;
         int sequence = 0;
-        long saveBytes = 0;
+        long saveBytes = 0, uncompressedBytes = 0;
         double saveMs = 0;
         if (options.TryGetValue("checkpoint", out string? checkpoint))
         {
@@ -172,7 +175,8 @@ internal static class CampaignRunner
                 string path = Path.Combine(checkpoint, slots == 0 ? dayName + ".json" : $"slot-{slot}.json");
                 long saveStart = Stopwatch.GetTimestamp();
                 string snapshot = game.Save();
-                File.WriteAllText(path + ".tmp", snapshot);
+                if (compressed) path += ".gz";
+                CheckpointFile.Write(path + ".tmp", snapshot, compressed);
                 if (slots > 0)
                 {
                     // Check the staged copy before reusing a slot. Publish the pointer last.
@@ -180,12 +184,13 @@ internal static class CampaignRunner
                     audit!.Checkpoint(game, path + ".tmp", snapshot, Path.Combine(checkpoint, dayName + ".audit.json"));
                     File.Move(path + ".tmp", path, overwrite: true);
                     string index = Path.Combine(checkpoint, "latest.json");
-                    File.WriteAllText(index + ".tmp", JsonSerializer.Serialize(new Latest(game.Day, slot), Balance.Json));
+                    File.WriteAllText(index + ".tmp", JsonSerializer.Serialize(new Latest(game.Day, slot, compressed, new FileInfo(path).Length), Balance.Json));
                     File.Move(index + ".tmp", index, overwrite: true);
                 }
                 else File.Move(path + ".tmp", path, overwrite: true);
                 saveMs = Stopwatch.GetElapsedTime(saveStart).TotalMilliseconds;
                 saveBytes = new FileInfo(path).Length;
+                uncompressedBytes = compressed ? System.Text.Encoding.UTF8.GetByteCount(snapshot) : saveBytes;
                 if (slots == 0) audit?.Checkpoint(game, path, snapshot);
             }
             // Daily records are enough for change over time. Keep one in ten after the first hundred days.
@@ -237,7 +242,7 @@ internal static class CampaignRunner
                 simulationSeconds = totalTickMs / 1000, headlessSpeed = (game.Tick - startTick) / rules.TickRate / clock.Elapsed.TotalSeconds,
                 allocatedBytes = GC.GetTotalAllocatedBytes() - allocated, peakManagedBytes = peakMemory,
                 collections = collections.Select((count, generation) => GC.CollectionCount(generation) - count).ToArray(),
-                workingSetBytes = Environment.WorkingSet, maxReplans, oldestReplanTicks, pendingReplansAtEnd = game.PendingReplans, game.FailedRoutes, saveBytes, saveMs,
+                workingSetBytes = Environment.WorkingSet, maxReplans, oldestReplanTicks, pendingReplansAtEnd = game.PendingReplans, game.FailedRoutes, saveBytes, uncompressedBytes, saveMs,
                 corridorHits = game.Navigation.CorridorHits - priorCorridors,
                 routeRequests = game.ProfileTicks?.RouteRequests, routeFailures = game.ProfileTicks?.RouteFailures, routeHits = game.ProfileTicks?.RouteHits,
                 catchmentHits = game.ProfileTicks?.CatchmentHits, stageTiming = game.ProfileTicks?.Timing(), routeSources = game.ProfileTicks?.RouteSources },
@@ -284,14 +289,18 @@ internal static class CampaignRunner
         return ordered[(int)Math.Ceiling((ordered.Length - 1) * fraction)];
     }
 
-    private sealed record Latest(int Day, int Slot);
+    private sealed record Latest(int Day, int Slot, bool Compressed = false, long Bytes = 0);
 
     private static Simulation Resume(Balance rules, string path, bool local)
     {
-        if (!Directory.Exists(path)) return Simulation.Load(rules, File.ReadAllText(path), local);
+        if (!Directory.Exists(path)) return Simulation.Load(rules, CheckpointFile.Read(path), local);
         var latest = JsonSerializer.Deserialize<Latest>(File.ReadAllText(Path.Combine(path, "latest.json")), Balance.Json);
         if (latest is not { Slot: > 0, Day: > 0 }) throw new InvalidDataException("Invalid checkpoint index.");
-        var save = Simulation.Load(rules, File.ReadAllText(Path.Combine(path, $"slot-{latest.Slot}.json")), local);
+        string slot = $"slot-{latest.Slot}.json" + (latest.Compressed ? ".gz" : "");
+        string file = Path.Combine(path, slot);
+        if (latest.Bytes > 0 && new FileInfo(file).Length != latest.Bytes)
+            throw new InvalidDataException("The published checkpoint does not match the indexed length.");
+        var save = Simulation.Load(rules, CheckpointFile.Read(file), local);
         if (save.Day != latest.Day) throw new InvalidDataException("The latest checkpoint does not match the indexed day.");
         return save;
     }

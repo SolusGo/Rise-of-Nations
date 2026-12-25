@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+The campaign runner can gzip rotating slots before publication. Verification streams the decoded staging file against the entire source and compares the reserialised simulation to that source. The latest index is published after the verified slot. New indices carry length and compression fields. Missing fields default to the original plain format.
+
 Food pickup can request one nearby AI guard if a visible threat is near the departure point, midpoint or destination. Temporary escort targets expire when the loaded task ends. The combat pass checks escorts before a focused strike. Only legal close infantry and scout hits can transfer food. Physical cargo is already outside the national ledger, so interception updates the two people, cancels delivery, records witnesses and preserves the production flag on spare food.
 
 Field effort accumulates from movement and attack events. Daily settlement debits real carried food, resets effort and updates each soldier’s shortage counter. Demobilisation and recruitment share the same service record. Local household meals distribute a first share after construction reservations, then release unused food through the usual reach and stock checks. Expedition return capacity is derived from the ship’s current manifest until landing. Only the returning vessel can use the reservation.

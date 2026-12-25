@@ -38,8 +38,7 @@ internal sealed class CampaignAudit
 
     public void Checkpoint(Simulation game, string path, string snapshot, string? reportPath = null)
     {
-        string disk = File.ReadAllText(path);
-        if (disk != snapshot || Simulation.Load(game.Rules, disk).Save() != snapshot)
+        if (!CheckpointFile.Matches(path, snapshot) || Simulation.Load(game.Rules, snapshot).Save() != snapshot)
             throw new InvalidDataException($"Checkpoint failed its round trip at day {game.Day}. Kept {path} for diagnosis.");
 
         var s = game.State;
