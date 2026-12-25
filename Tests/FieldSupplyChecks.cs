@@ -86,6 +86,28 @@ namespace Sovereign.Core
 {
     public sealed partial class Simulation
     {
+        internal static void VerifyStoreTotals(Balance rules)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
+            var hall = game.State.Buildings.Values.First();
+            var nation = game.State.Nations[0];
+            const int wood = (int)Resource.Wood;
+            var worker = game.State.Citizens.Values.First(c => c.Nation == 0);
+            float gold = nation.Amount(Resource.Gold);
+            float capacity = game.DepotCapacity(hall, Resource.Wood);
+            hall.Inventory![wood] = capacity - 6;
+            nation.Stock[wood] = capacity - 5.96f;
+            game.RecountLocalStocks();
+            if (nation.Amount(Resource.Wood) != capacity - 6 || nation.Amount(Resource.Gold) != gold ||
+                !game.RoomForHarvest(worker, Resource.Wood, 6) || game.RoomForHarvest(worker, Resource.Wood, 7))
+                throw new InvalidOperationException("Count only available storage space and correct fractional residue.");
+            hall.WaitingHarvest = new() { [Resource.Wood] = 3 };
+            nation.Stock[wood] += 1;
+            game.RecountLocalStocks();
+            if (nation.Amount(Resource.Wood) != capacity - 5 || game.RoomForHarvest(worker, Resource.Wood, 6))
+                throw new InvalidOperationException("A queued load has first claim. Material ledger errors must remain visible.");
+        }
+
         internal static void VerifyRecruitMeals(Balance rules)
         {
             var game = New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));

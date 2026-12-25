@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+With local storage, automatic harvesters check that there is room for a load before cutting. A store can hold late arrivals on its receiving platform while space opens up. That stock becomes available for spending and meals only when it enters the store. You can still direct a worker by hand.
+
 **Life on map** — Open a citizen's biography and choose **Life on map**. Select an event to see its location on the nearest recorded map. Return through **Biography** or use **Follow citizen** on a living resident.
 
 [The founding of Mossfield](Docs/Campaign/README.md) includes a complete campaign, its commands and screenshots. From the repository root run `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign-story .tools/replay` to reproduce the orders, crisis save, daily comparisons and victory.

@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.93 · Full stores and the march home
+
+M3, M4, M9. The day-193 save from 0.11.92 that had failed the ledger check on day 195 passed 24 days with matching reloads. A fresh 20-nation run with local stores, seasonal weather, currency, living population, diplomacy and reconnaissance passed 480 days and 20 archive audits. The day-193 count of similar loads near the previous position fell from 41 to zero. Three remain at day 481 including builder 1226 near guards in nation 8. Investigate those routes next. All 20 nations had residents, 4,032 in total. There were 30 battle events and 66 deaths from all causes. Exchange rates were reported but the price basket was absent at every sample.
+
+The [updated player replay](Docs/Campaign/README.md) again passed all 38 daily reload comparisons plus both four-day port checks. Debug, Windows export, six renders, both soaks, Release checks, island, three access and six Frontier scenarios passed.
+
+M9.3. The 0.11.87 endurance continuation reached year 900. The 40 audits since year 700 recorded 21,479 births, 21,471 deaths and 8,352 office events. No battles, missed meals or recurring cargo appeared in this leg. The highest sampled working set was 843 MiB.
+
 ## 0.11.92 · Life on the map and a complete player campaign
 
 M9 final integrated scenario passed. [Seed 42 and the full order log](Docs/Campaign/README.md) cover ordinary construction from five residents, elections, farming research, a second town, negotiated access, land and sea trade, war, an accepted peace offer, a food crisis and Endurance victory. All 38 daily states including the crisis day matched after loading the day-123 file. Separate four-day checks after mid-haul and mid-voyage saves passed. The exported game rendered the crisis, a battle, a biography, the atlas, an Embassy and victory. Release checks, both soaks, six Frontier branches, three opening regressions, Debug and Windows smoke passed.
@@ -151,7 +159,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 
 ### Continue the long campaign
 
-Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 20,401 is 850 elapsed years, or 85% of the endurance target.** This fraction measures simulated time only. The run spans releases. At that checkpoint the campaign held 6,492 people, 664,492 events, 82,499 biographies and 2,041 atlas frames. The compressed save took 47,908,317 bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off.
+Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 21,601 is 900 elapsed years, or 90% of the endurance target.** This fraction measures simulated time only. The run spans releases. At that checkpoint the campaign held 6,471 people, 710,526 events, 88,260 biographies and 2,161 atlas frames. The compressed save took 51,055,862 bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off.
 
 The current continuation is in progress on 0.11.87. Inspect `.tools/years1000/years.log` and the rotating directory's `latest.json` before starting a replacement. The last fully completed leg ended on day 16,801 in `.tools/years700/checks/run-74800ade3bb84752a53ea50b3dc18857`. These files are local and excluded from Git. If the run stops before day 24,001 use the verified directory below as input and a fresh directory for output.
 
@@ -161,7 +169,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/annals/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/weigh/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
 4. Repeat local distribution trials in denser cities and on islands. Continue prisoner exchanges and evacuation by sea. Rerun the player story after any balance or AI changes.
 
 ## 0.11.61 · Governments in exile

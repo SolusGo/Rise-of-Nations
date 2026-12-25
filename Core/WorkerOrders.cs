@@ -199,6 +199,20 @@ public sealed partial class Simulation
         DepositKind.Iron => Resource.Iron, _ => Resource.Food
     };
 
+    private bool RoomForHarvest(Citizen worker, Resource resource, float load)
+    {
+        // Tiny openings in an otherwise full depot should not restart every
+        // lumberjack. Give any previous load on its platform first claim.
+        foreach (var depot in State.Buildings.Values)
+        {
+            if (depot.Nation != worker.Nation) continue;
+            float room = DepotCapacity(depot, resource) - LocalStock(depot, resource)
+                - (depot.WaitingHarvest?.GetValueOrDefault(resource) ?? 0);
+            if (room >= load && SameShore(worker.Position, depot.Position)) return true;
+        }
+        return false;
+    }
+
     private void Harvest(Citizen worker, GatherSource source, Point target, float dt)
     {
         if (worker.WorkOrder == WorkerOrder.Automatic && !HasLocalInventories &&
@@ -267,6 +281,19 @@ public sealed partial class Simulation
                 worker.NextAction = Time + 0.75f;
                 return;
             }
+        }
+        if (HasLocalInventories && worker.WorkOrder == WorkerOrder.Automatic &&
+            !RoomForHarvest(worker, resource, rate))
+        {
+            // Hold off on extraction until a full load can be received.
+            // No crops or raw materials have been taken at this point.
+            worker.Worked = Rules.GatherSeconds;
+            worker.Activity = Activity.Idle;
+            worker.NextAction = Time + 1.5f;
+            return;
+        }
+        if (field is not null)
+        {
             field.CropStock -= rate;
             var nation = State.Nations[worker.Nation];
             if (!nation.Computer) nation.HarvestToday += rate;

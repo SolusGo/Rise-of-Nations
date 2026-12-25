@@ -234,7 +234,8 @@ public sealed partial class Simulation
                     {
                         // Long detours cannot open a lane if even the first step is boxed in.
                         // Stagger yielding and leave the rest of this tick to the oncoming queue.
-                        if (c.TrafficWait >= 32 && (Tick + c.Id) % 32 == 0 && LeaveQueue(c, direction, obstacle))
+                        if ((Tick + c.Id) % 32 == 0 && (c.TrafficWait >= 32 ||
+                            c.Cargo > 0 && c.Home != 0 && Day - c.RestedDay >= 5) && LeaveQueue(c, direction, obstacle))
                             return;
                         if (c.TrafficWait >= 16 && YieldToTraffic(c, direction, traveled, obstacle))
                             c.TrafficWait = 0;
@@ -265,7 +266,7 @@ public sealed partial class Simulation
     private bool LeaveQueue(Citizen person, Point heading, RouteObstacles obstacle)
     {
         if (!HasLocalInventories || person.Unit is not null || person.WorkOrder != WorkerOrder.Automatic ||
-            person.Supply is not null || person.Migration is not null || person.Reserved ||
+            person.Supply is { Collected: false } || person.Migration is not null || person.Reserved ||
             person.Position.DistanceTo(person.Destination) < 3) return false;
         var jam = new Footprint(person.Position + heading * 1.35f, new Point(.86f, .86f));
         var around = new RouteObstacles(p => jam.Contains(p) || obstacle.Blocks(p),

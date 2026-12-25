@@ -59,6 +59,9 @@ internal static class CampaignStory
             if (day == Crisis)
             {
                 Require(player.MealCoverage < .6f, "No material food disruption at the planned checkpoint.");
+                Require(Army(game).Length == 8 && Army(game).All(id =>
+                    game.State.Citizens[id].Position.DistanceTo(player.Capital) < 20),
+                    "Peace interrupted the withdrawal or a member of Orchard Watch failed to return.");
                 resumed = Simulation.Load(rules, File.ReadAllText(Path.Combine(folder, $"day-{Crisis}.json")));
             }
             if (resumed is not null)
@@ -221,13 +224,13 @@ internal static class CampaignStory
             Record($"Accept peace offer #{offer.Id}", game.AnswerTreaty(0, offer.Id, true));
         if (day == 116 && game.MayFight(0, 2))
             Record("Offer white peace", game.ProposeTreaty(0, 2, TreatyKind.WhitePeace, 60, 20).Problem);
-        if (day == 116 || day == 124)
+        if (day == 114 || day == 124)
         {
             if (day == 124)
                 foreach (var farm in Sites().Where(b => b.Kind == BuildingKind.Farm)) farm.MaximumWorkers = 4;
             admin.ProduceFood = day == 124;
             game.ReconcileWorkforce(0);
-            Record(day == 116 ? "Suspend staffing on farms" : "Raise each farm limit to four and reopen farm staffing");
+            Record(day == 114 ? "Suspend staffing on farms" : "Raise each farm limit to four and reopen farm staffing");
         }
     }
 }

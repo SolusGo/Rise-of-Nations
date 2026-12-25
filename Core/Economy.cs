@@ -232,8 +232,8 @@ public sealed partial class Simulation
         }
         if (c.RouteRoadRevision == State.RoadRevision && Tick < c.RetryRouteAt)
             return;
-        bool automatic = !HasLocalInventories && c.WorkOrder == WorkerOrder.Automatic && !c.CargoAlreadyCounted;
-        bool saturated = automatic && NationalStoreFull(c.Nation, c.CargoKind);
+        bool automatic = c.WorkOrder == WorkerOrder.Automatic && !c.CargoAlreadyCounted;
+        bool saturated = automatic && !HasLocalInventories && NationalStoreFull(c.Nation, c.CargoKind);
         if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Nation != c.Nation ||
             saturated && !PlatformRoom(store, c) ||
             !store.Complete || store.Health <= 0 ||
@@ -246,6 +246,14 @@ public sealed partial class Simulation
                     Rules.Buildings[b.Kind].Storage > 0 || Rules.Buildings[b.Kind].DropOff == c.CargoKind))
                 .OrderBy(b => b.Position.DistanceTo(c.Position) - (Rules.Buildings[b.Kind].DropOff == c.CargoKind ? 9 : 0))
                 .FirstOrDefault(b => Navigation.Route(c.Position, Entrance(b, c.Id), barrier).Count > 0);
+            // A local harvest that left the field before the last free
+            // space was taken can wait on a compatible receiving platform.
+            // Prefer any reachable open store, even if it is further away.
+            if (store is null && automatic && HasLocalInventories)
+                store = State.Buildings.Values.Where(b => b.Nation == c.Nation && PlatformRoom(b, c) &&
+                        DepotCapacity(b, c.CargoKind) > 0)
+                    .OrderBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id)
+                    .FirstOrDefault(b => Navigation.Route(c.Position, Entrance(b, c.Id), barrier).Count > 0);
             c.Storehouse = store?.Id ?? 0;
         }
         if (store is null)
@@ -266,7 +274,7 @@ public sealed partial class Simulation
         }
         float delivered = AcceptDelivery(c, store);
         c.Cargo -= delivered;
-        if (automatic && c.Cargo > .001f && PlatformRoom(store, c))
+        if (automatic && (!HasLocalInventories || delivered <= 0) && c.Cargo > .001f && PlatformRoom(store, c))
         {
             store.WaitingHarvest ??= [];
             store.WaitingHarvest[c.CargoKind] = store.WaitingHarvest.GetValueOrDefault(c.CargoKind) + c.Cargo;

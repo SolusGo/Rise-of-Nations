@@ -264,6 +264,7 @@ public sealed partial class Simulation
             profile = ProfileTicks.Record(TickStage.SettlementPreparation, profile);
         if (Day > State.LastDay)
         {
+            if (HasLocalInventories) RecountLocalStocks();
             ReviewWeather();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Weather, profile);
             ReviewIndustrialAir();

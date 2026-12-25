@@ -40,6 +40,35 @@ public sealed partial class Simulation
     public float LocalStock(Building store, Resource material) =>
         store.Inventory?.ElementAtOrDefault((int)material) ?? 0;
 
+    // Each store changes by a handful of units at a time. Re-sum once
+    // per day so differently rounded additions to the national overview
+    // cannot accumulate through generations of meals and deliveries.
+    private void RecountLocalStocks()
+    {
+        const int width = Nation.ResourceCount;
+        Span<double> totals = stackalloc double[State.Nations.Count * width];
+        totals.Clear();
+        foreach (var site in State.Buildings.Values)
+        {
+            if (site.Health <= 0 || site.Inventory is null) continue;
+            int start = site.Nation * width;
+            for (int i = 0; i < site.Inventory.Length && i < width; i++)
+                totals[start + i] += site.Inventory[i];
+        }
+        foreach (var nation in State.Nations)
+        for (int i = 0; i < width; i++)
+        {
+            if (i == (int)Resource.Gold) continue;
+            double actual = totals[nation.Id * width + i] + nation.LegacyReserve[i];
+            double drift = Math.Abs(actual - nation.Stock[i]);
+            // Leave substantive accounting discrepancies visible to the
+            // invariant checks. Only correct small floating point residue.
+            // A quarter of the audit tolerance avoids repeatedly nudging
+            // valid balances around affordability boundaries.
+            if (drift is >= .0125 and <= .05) nation.Stock[i] = (float)actual;
+        }
+    }
+
     // Call after moving goods out of their physical store. The stock summary
     // adds deliveries in a different order from the individual depot ledgers.
     // Recount a nearly empty ledger to remove any accumulated float residue.

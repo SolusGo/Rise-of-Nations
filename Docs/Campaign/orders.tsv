@@ -49,6 +49,6 @@ Day	Tick	Order
 103	11424	Declare war on Crimson March
 103	11424	Attack move in line towards the Crimson March capital
 107	11872	Return in column to (6,3) relative to the capital
-112	12432	Accept peace offer #26
-116	12880	Suspend staffing on farms
+107	11872	Accept peace offer #25
+114	12656	Suspend staffing on farms
 124	13776	Raise each farm limit to four and reopen farm staffing

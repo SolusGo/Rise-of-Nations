@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.93 · Full stores and the march home
+
+- Automatic workers wait to cut a new load until there is space. If the last store fills while a worker is already on the road, the load can wait at a receiving platform. People can return home without losing the delivery.
+- Corrected small rounding errors that accumulated in national totals across hundreds of days with local stores.
+- Accepting peace keeps a withdrawal order into friendly territory. All eight members of Orchard Watch now finish the march home in the [campaign replay](Docs/Campaign/README.md).
+- Updated the replay, logs and screenshots for the new trade and food balances. The test suspends farm staffing two days earlier to exercise a sustained shortage.
+
 ## 0.11.92 · Life on the map and a complete player campaign
 
 - Select **Life on map** from a biography to follow the citizen's history. The atlas now shows terrain, an event list and the recorded location on the nearest saved map. The date of the event and the date of the map are both visible.
