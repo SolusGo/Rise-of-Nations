@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.34 · Immediate staffing and capacity updates
+
+P4 and F. The longer comparison on ab06bae diverged on day 1,472 at tick 164757. The last worker at mill 5453 retired but worker 3533 still got 6.454025 food on farm 1619 instead of 5.5638146. Compare .tools/grain-validation/d1463/continuous-164757.json and reloaded-164757.json. A controlled miller test now exercises the exact first post-retirement crop collection, including the 16% difference with a staffed mill. The replay of the original case passed day 1,478 with matching daily snapshots. Continue checking .tools/grain-validation/fixed.log through day 1,568, then use the new checkpoint in fixed for all further long runs. The Release suites, both soaks, 30-day Standard and 10-day Huge reload comparisons, Debug, Godot and Windows smoke passed. Next inspect civic and industry comparisons.
+
 ## 0.11.33 · Emergency grain purchases
 
 B4, F and trade. On the depleted day 1,523 branch, Ochre Hills lost 264 people to hunger over 30 days without the change and three during the first three days with it. It reached full meals and 539 food in reserve. The earlier-start development replay from 1,463 through 1,568 (.tools/buy-grain/d1463) recorded 530 births and 535 deaths from age, zero starvation deaths and full meals for all 20 nations at the endpoint. This is one seed and does not rule out other famines. The Release default and focused checks, both freight soaks, daily seed 42 and Huge 5k comparisons, Debug and Windows smoke passed. A control without a sale isolates treaty income from the day's payroll. Checked the Embassy at 1280×720 in .tools/architecture/offer.png.

@@ -165,6 +165,7 @@ public sealed partial class Simulation
         if (site.FoundingPort) EstablishCoastalTown(site);
         if (ChangesTravel(site)) State.RoadRevision++;
         ClearCompletedFootprint(site);
+        CountCapacity(site);
         _assigned.Remove(site.Id);
         bool crewContinues = false;
         foreach (var builder in State.Citizens.Values.Where(c => c.Workplace == site.Id))

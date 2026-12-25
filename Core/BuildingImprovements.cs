@@ -96,6 +96,7 @@ public sealed partial class Simulation
         {
             site.Level++;
             if (site.Kind == BuildingKind.Road) State.RoadRevision++;
+            else RefreshAssignments();
         }
         site.Improvement = null;
         _improvementCrews.Remove(site.Id);

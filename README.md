@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+A windmill supplies the nearby harvest bonus only while staffed. If its last miller retires or takes another job, the next crop load reflects that change, including after a reload.
+
 In the Embassy, choose a grain supply agreement to buy food. With national stores you can request one to seven lots of six food each, for up to 42 per delivery. For multiple lots offer at least four gold per lot. The seller must be feeding its own population and keep a week's supply. The buyer needs space for the whole shipment. Payment is due only when the food arrives. Local stores use single loads and require passage.
 
 Crowded paths now allow smaller yielding steps while preserving personal space. AI towns can draw on nearby idle helpers when less than a day and a half of food remains. Market construction still needs normal costs, a legal site and enough unused workers to staff the project and leave four others free.

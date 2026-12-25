@@ -6,6 +6,7 @@ internal static class LivingWorldChecks
     {
         ServicePay(Balance.Read(balance, nations));
         GrainPurchases(Balance.Read(balance, nations));
+        MillerRetirement(Balance.Read(balance, nations));
         foreach (bool fog in new[] { false, true })
         foreach (bool diplomacy in new[] { false, true })
         {
@@ -1086,6 +1087,41 @@ internal static class LivingWorldChecks
         Check(world.RecogniseIndependence(0, town) is null && region.Nation == 21 && world.State.Nations[20].AbsorbedBy == 0 &&
             vessel.Nation == 21 && line.Nation == 21 && train.Load == 7 && world.State.Citizens.Count == count &&
             world.State.Trains.Count == 1 && world.State.Vessels.Count == 1, "A repeated separation gets a fresh identity without copying trains or ships");
+    }
+
+    private static void MillerRetirement(Balance rules)
+    {
+        var game = Simulation.New(rules, 42);
+        var farm = Place(game, 0, BuildingKind.Farm);
+        var mill = Place(game, 0, BuildingKind.Windmill);
+        var wind = rules.Buildings[mill.Kind];
+        Check(farm.Position.DistanceTo(mill.Position) < wind.ProcessingRange, "Field within milling range");
+        farm.CropStock = 80;
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        foreach (var c in people) c.WorkOrder = WorkerOrder.Hold;
+        var farmer = people.First(c => c.Id % 4 == 1);
+        var miller = people.First(c => c != farmer);
+        miller.Age = rules.RetirementAge - .01f;
+        miller.Workplace = mill.Id;
+        miller.WorkOrder = WorkerOrder.Automatic;
+        farmer.WorkOrder = WorkerOrder.Gather;
+        farmer.GatherTarget = new GatherSource(Resource.Food, farm.Position, rules.Buildings[farm.Kind].Radius, farm.Id);
+        farmer.Position = farmer.WorkPoint = farm.Position;
+        farmer.NextAction = 0;
+        farmer.Worked = rules.GatherSeconds;
+        game.State.Tick = (int)(rules.TickRate * rules.SecondsPerDay) - 1;
+        var staffed = Simulation.Load(rules, game.Save());
+        staffed.State.Citizens[miller.Id].Age = 35;
+        game.Advance();
+        Check(miller.Workplace == 0 && game.Workers(mill.Id) == 0, "Retirement ends the milling bonus immediately");
+        var reloaded = Simulation.Load(rules, game.Save());
+        game.Advance();
+        reloaded.Advance();
+        Advance(staffed, 2);
+        Check(farmer.Cargo > 0 && Math.Abs(staffed.State.Citizens[farmer.Id].Cargo -
+            farmer.Cargo * (1 + wind.ProcessingBonus)) < .0001f && game.Save() == reloaded.Save(),
+            "The next harvest reflects the actual mill staff with and without a day-boundary reload");
+        Console.WriteLine("Retirement: reconciled mill staff and crop loads on the first harvest after midnight.");
     }
 
     private static void GrainPurchases(Balance rules)

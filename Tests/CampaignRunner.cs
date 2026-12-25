@@ -118,7 +118,7 @@ internal static class CampaignRunner
                 string now = game.Save();
                 if (now != replica.Save())
                 {
-                    long divergent = FindDivergence(rules, firstSnapshot!, day, game.Tick);
+                    long divergent = FindDivergence(rules, firstSnapshot!, day, game.Tick, checkpoint);
                     throw new InvalidOperationException($"Seed {game.State.Seed} diverged at tick {divergent} while resuming Day {day}.");
                 }
                 replica = Simulation.Load(rules, now);
@@ -234,7 +234,7 @@ internal static class CampaignRunner
         return ordered[(int)Math.Ceiling((ordered.Length - 1) * fraction)];
     }
 
-    private static long FindDivergence(Balance rules, string initial, int lastMatchingDay, long until)
+    private static long FindDivergence(Balance rules, string initial, int lastMatchingDay, long until, string? checkpoint)
     {
         var continuous = Simulation.Load(rules, initial);
         var interrupted = Simulation.Load(rules, initial);
@@ -243,7 +243,15 @@ internal static class CampaignRunner
             int day = continuous.Day;
             continuous.Advance();
             interrupted.Advance();
-            if (day >= lastMatchingDay && continuous.Save() != interrupted.Save()) return continuous.Tick;
+            if (day >= lastMatchingDay && continuous.Save() != interrupted.Save())
+            {
+                if (checkpoint is not null)
+                {
+                    File.WriteAllText(Path.Combine(checkpoint, $"continuous-{continuous.Tick}.json"), continuous.Save());
+                    File.WriteAllText(Path.Combine(checkpoint, $"reloaded-{continuous.Tick}.json"), interrupted.Save());
+                }
+                return continuous.Tick;
+            }
             if (continuous.Day != day)
                 interrupted = Simulation.Load(rules, continuous.Save());
         }

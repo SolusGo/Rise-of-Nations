@@ -217,7 +217,13 @@ public sealed partial class Simulation
     private IEnumerable<Building> Refuges(int nation) => State.Buildings.Values.Where(b => b.Nation == nation &&
         b.Complete && b.Health > 0 && Rules.Buildings[b.Kind].Storage > 0);
 
-    private static void Release(Citizen c)
+    private void Release(Citizen c)
+    {
+        LeaveWorkplace(c);
+        ClearJob(c);
+    }
+
+    private static void ClearJob(Citizen c)
     {
         c.HarvestShiftEnds = 0;
         c.GuardDestination = 0;
@@ -322,7 +328,6 @@ public sealed partial class Simulation
                     .OrderBy(c => c.Position.DistanceTo(provision.Position)).ThenBy(c => c.Id).FirstOrDefault();
                 if (worker is not null)
                 {
-                    _assigned[worker.Workplace]--;
                     Release(worker);
                     Assign(worker, provision);
                     continue;
@@ -338,7 +343,6 @@ public sealed partial class Simulation
                 .MinBy(c => c.Position.DistanceTo(urgent.Position));
             if (helper is not null)
             {
-                _assigned[helper.Workplace]--;
                 Release(helper);
                 Assign(helper, urgent);
             }

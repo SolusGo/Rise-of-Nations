@@ -61,8 +61,8 @@ public sealed partial class Simulation
             return "No route to the barracks";
         foreach (var (resource, amount) in rule.Cost)
             SpendNear(nation, resource, amount, BuildingEntrance(barracks));
+        LeaveWorkplace(candidate);
         candidate.Reserved = true;
-        candidate.Workplace = 0;
         candidate.Worked = 0;
         candidate.Activity = Activity.Training;
         barracks.Queue.Add(new Training { Citizen = candidate.Id, Kind = kind, Company = company });
@@ -399,7 +399,8 @@ public sealed partial class Simulation
 
     private void RemoveCasualties()
     {
-        foreach (var c in State.Citizens.Values.Where(c => c.Health <= 0).ToArray())
+        var deaths = State.Citizens.Values.Where(c => c.Health <= 0).ToArray();
+        foreach (var c in deaths)
         {
             ArchiveCitizen(c);
             State.Citizens.Remove(c.Id);
@@ -411,7 +412,10 @@ public sealed partial class Simulation
         }
         var ruins = State.Buildings.Values.Where(b => b.Health <= 0).ToArray();
         if (ruins.Length == 0)
+        {
+            if (deaths.Length > 0) RefreshAssignments();
             return;
+        }
         if (ruins.Any(site => site.Complete && ChangesTravel(site))) State.RoadRevision++;
         foreach (var site in ruins)
         {

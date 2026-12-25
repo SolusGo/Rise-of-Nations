@@ -162,7 +162,7 @@ public sealed partial class Simulation
             foreach (var worker in state.Citizens.Values)
                 if (worker.WorkOrder == WorkerOrder.Automatic &&
                     state.Buildings.TryGetValue(worker.Workplace, out var site) && !site.Complete && !site.AutoStaffConstruction)
-                    Release(worker);
+                    ClearJob(worker);
         }
         if (migrateLeaders)
             foreach (var citizen in state.Citizens.Values)
@@ -347,11 +347,29 @@ public sealed partial class Simulation
     public int Workers(int building) => _assigned.GetValueOrDefault(building);
     public int Builders(Building site) => site.Complete ? _improvementCrews.GetValueOrDefault(site.Id) : Workers(site.Id);
 
+    private Dictionary<int, int> WorkerCounts(Citizen worker) =>
+        worker.WorkOrder == WorkerOrder.Build && State.Buildings.TryGetValue(worker.Workplace, out var site) &&
+        site.Complete ? _improvementCrews : _assigned;
+
     private void CountWorker(Citizen worker)
     {
-        var count = worker.WorkOrder == WorkerOrder.Build &&
-            State.Buildings.TryGetValue(worker.Workplace, out var site) && site.Complete ? _improvementCrews : _assigned;
+        var count = WorkerCounts(worker);
         count[worker.Workplace] = count.GetValueOrDefault(worker.Workplace) + 1;
+    }
+
+    // Production runs in staggered slices between workforce reviews. Leaving
+    // a job must affect the next slice just as rebuilding the index on load does.
+    private void LeaveWorkplace(Citizen worker)
+    {
+        int site = worker.Workplace;
+        if (site == 0) return;
+        var counts = WorkerCounts(worker);
+        if (counts.TryGetValue(site, out int previous))
+        {
+            if (previous > 1) counts[site] = previous - 1;
+            else counts.Remove(site);
+        }
+        worker.Workplace = 0;
     }
     public int Residents(int building) => _residents.GetValueOrDefault(building);
     public int Capacity(Building building) =>
@@ -372,6 +390,13 @@ public sealed partial class Simulation
                 _people.Add(citizen.Position, citizen);
     }
 
+    private void CountCapacity(Building site)
+    {
+        _beds[site.Nation] += Capacity(site);
+        _storage[site.Nation] += Rules.Buildings[site.Kind].Storage + (LevelOf(site)?.Storage ?? 0);
+        _foodStorage[site.Nation] += Rules.Buildings[site.Kind].FoodStorage;
+    }
+
     private void RefreshAssignments()
     {
         _assigned.Clear();
@@ -384,9 +409,7 @@ public sealed partial class Simulation
         {
             if (!site.Complete || site.Health <= 0)
                 continue;
-            _beds[site.Nation] += Capacity(site);
-            _storage[site.Nation] += Rules.Buildings[site.Kind].Storage + (LevelOf(site)?.Storage ?? 0);
-            _foodStorage[site.Nation] += Rules.Buildings[site.Kind].FoodStorage;
+            CountCapacity(site);
         }
         foreach (var citizen in State.Citizens.Values)
         {

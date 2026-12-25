@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.34 · Immediate staffing and capacity updates
+
+- Losing the last miller now ends the harvest bonus immediately. Retirement, recruitment, dock assignments and deaths update staffing between regular reviews.
+- Finished buildings and upgrades make their capacity available immediately. Existing saves load without a format change.
+- Campaign comparisons with a checkpoint folder now write both versions of the first divergent tick for diagnosis.
+
 ## 0.11.33 · Emergency grain purchases
 
 - The Embassy now lets national-store campaigns negotiate up to seven lots of grain per delivery. Check the quantity and payment before sending. Large deliveries require a week of food left in the seller's stores.

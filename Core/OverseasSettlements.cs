@@ -114,7 +114,12 @@ public sealed partial class Simulation
                         (!State.Buildings.TryGetValue(c.Workplace, out var site) ||
                             site.Complete && site.Kind is BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Marketplace))
                     .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(dock.Position)).ThenBy(c => c.Id).FirstOrDefault();
-                if (staff is not null && Travel(staff, Entrance(dock, staff.Id))) staff.Workplace = dock.Id;
+                if (staff is not null && Travel(staff, Entrance(dock, staff.Id)))
+                {
+                    LeaveWorkplace(staff);
+                    staff.Workplace = dock.Id;
+                    CountWorker(staff);
+                }
             }
             return;
         }
