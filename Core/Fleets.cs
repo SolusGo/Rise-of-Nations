@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Sovereign.Core;
 
 public enum VesselKind { CoastalScout, CargoShip, TroopTransport, Warship, Escort }
@@ -25,6 +27,7 @@ public sealed class Vessel
     public List<Point> Path { get; set; } = [];
     public int Waypoint { get; set; }
     public float[] Hold { get; set; } = new float[Sovereign.Core.Nation.ResourceCount];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CommercialVoyage? Commerce { get; set; }
     public bool Moving => Waypoint < Path.Count;
 }
 
@@ -77,6 +80,13 @@ public sealed partial class Simulation
     public bool Sail(int nation, int id, Point target)
     {
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 || !HasCrew(ship)) return false;
+        if (!SetCourse(ship, target)) return false;
+        ship.Commerce = null;
+        return true;
+    }
+
+    private bool SetCourse(Vessel ship, Point target)
+    {
         var path = Water.Route(ship.Position, target);
         if (path.Count == 0) return false;
         ship.Path = path;
@@ -144,7 +154,7 @@ public sealed partial class Simulation
     public float TransferShipCargo(int nation, int id, int port, Resource material, float amount, bool load)
     {
         if (material == Resource.Gold || !Enum.IsDefined(material) || !float.IsFinite(amount) || amount <= 0 ||
-            !State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || Docked(ship, port) is not Building landing)
+            !State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Commerce is not null || Docked(ship, port) is not Building landing)
             return 0;
         var faction = State.Nations[nation];
         int index = (int)material;
@@ -230,6 +240,7 @@ public sealed partial class Simulation
             {
                 vessel.Path.Clear();
                 vessel.Waypoint = 0;
+                vessel.Commerce = null;
                 continue;
             }
             bool underWay = vessel.Moving;
@@ -253,6 +264,7 @@ public sealed partial class Simulation
             }
             if (underWay && !vessel.Moving)
                 Record(HistoricalEventKind.Voyage, vessel.Nation, vessel.Id, rule.Name, vessel.Position, "Voyage completed");
+            if (vessel.Commerce is not null && Tick % Rules.TickRate == 0) AdvanceCommercialVessel(vessel);
             if (!combat || rule.Damage <= 0) continue;
             var enemy = State.Vessels.Values.FirstOrDefault(other => MayFight(vessel.Nation, other.Nation) && other.Health > 0 &&
                 vessel.Position.DistanceTo(other.Position) <= rule.Range && Water.Clear(vessel.Position, other.Position));

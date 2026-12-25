@@ -46,7 +46,7 @@ public sealed partial class Game
                 NationText.Paragraph(records, $"The buyer pays {offer.Tribute:0.#} gold for a delivery of " +
                     (offer.Kind == TreatyKind.IronSupply ? "3 iron." : "6 food while the seller has a surplus."), 13);
             if (offer.Kind == TreatyKind.FreightAccess)
-                NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} permits the recipient's supply deliveries by land.", 13);
+                NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} permits the recipient's supply deliveries by road or sea.", 13);
             if (offer.Kind == TreatyKind.Reintegration)
                 NationText.Paragraph(records, "Each state must approve by 60%. The returning state transfers its residents, holdings and obligations.", 13);
             if (offer.Kind == TreatyKind.WhitePeace && offer.Tribute > 0)
@@ -181,10 +181,10 @@ public sealed partial class Game
                 forecast.Text = "Buy 6 food per day while the seller has reserves and your treasury can pay.";
             if (Simulation.IsSupplyTreaty(kind) && Sim.HasLocalInventories)
                 forecast.Text = Sim.CommercialPassage(nation, 0)
-                    ? "The seller sends a worker and is paid when the cargo reaches a local depot."
+                    ? "The seller sends a worker or cargo ship and is paid when the shipment arrives."
                     : "First offer freight access to the seller or accept their request for military access.";
             if (kind == TreatyKind.FreightAccess)
-                forecast.Text = "Let this nation send commercial shipments into your territory on open roads.";
+                forecast.Text = "Let this nation deliver commercial shipments along open roads or to a reachable port.";
             if (kind == TreatyKind.WhitePeace)
                 forecast.Text = $"Estimated willingness {willingness}%. Your treasury pays reparations once, at signing.";
             ((Control)duration.GetParent()).Visible = kind != TreatyKind.Reintegration;

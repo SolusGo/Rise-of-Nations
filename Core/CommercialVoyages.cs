@@ -1,0 +1,93 @@
+namespace Sovereign.Core;
+
+public sealed record CommercialVoyage(int TreatyId, int Origin, int Destination, bool Returning = false);
+
+public sealed partial class Simulation
+{
+    private void DispatchCommercialVoyage(Treaty treaty, Resource material, float quantity)
+    {
+        int seller = treaty.Receiver, buyer = treaty.Proposer;
+        var receiving = State.Buildings.Values.Where(port => port.Nation == buyer && IsPort(port.Kind) &&
+                DepotCapacity(port, material) - LocalStock(port, material) >= quantity)
+            .Select(port => (Port: port, Water: Berth(port.Position))).Where(landing => landing.Water is not null).ToArray();
+        if (receiving.Length == 0) return;
+        var ships = State.Vessels.Values.Where(ship => ship.Nation == seller && ship.Kind == VesselKind.CargoShip &&
+            ship.Health > 0 && !ship.Moving && ship.Commerce is null && ship.Passengers.Length == 0 && ship.Hold.All(amount => amount <= .001f));
+        foreach (var ship in ships)
+        {
+            if (!HasCrew(ship) || Docked(ship, ship.HomePort) is not Building source ||
+                LocalStock(source, material) - ReservedAt(source.Id, material) < quantity) continue;
+            foreach (var landing in receiving.OrderBy(port => port.Water!.Value.DistanceTo(ship.Position)).ThenBy(port => port.Port.Id))
+            {
+                Point berth = landing.Water!.Value;
+                if (NavalBlockade(seller, berth)) continue;
+                var route = Water.Route(ship.Position, berth);
+                if (route.Count == 0 || Rules.Vessels[ship.Kind].Cargo - ship.Hold.Sum() < quantity) continue;
+                if (TransferShipCargo(seller, ship.Id, source.Id, material, quantity, load: true) != quantity) continue;
+                ship.Path = route;
+                ship.Waypoint = 0;
+                ship.Commerce = new CommercialVoyage(treaty.Id, source.Id, landing.Port.Id);
+                Record(HistoricalEventKind.Voyage, seller, ship.Id, Rules.Vessels[ship.Kind].Name, ship.Position,
+                    "Commercial shipment sailed with physical cargo", landing.Port.Id, quantity, [seller, buyer]);
+                return;
+            }
+        }
+        if (!State.Nations[seller].Computer || State.Vessels.Values.Any(ship => ship.Nation == seller && ship.Kind == VesselKind.CargoShip)) return;
+        foreach (var source in State.Buildings.Values.Where(port => port.Nation == seller && IsPort(port.Kind) &&
+                     port.Complete && port.Health > 0 && port.VesselWork is null && Workers(port.Id) > 0 &&
+                     LocalStock(port, material) - ReservedAt(port.Id, material) >= quantity))
+            if (Berth(source.Position) is Point from && receiving.Any(port => Water.Route(from, port.Water!.Value).Count > 0) &&
+                LayKeel(seller, source.Id, VesselKind.CargoShip) is null) return;
+    }
+
+    private void AdvanceCommercialVessel(Vessel ship)
+    {
+        var voyage = ship.Commerce!;
+        if (voyage.Returning)
+        {
+            if (ship.Moving) return;
+            if (NavalBlockade(ship.Nation, ship.Position)) return;
+            ship.Commerce = null;
+            foreach (var resource in Enum.GetValues<Resource>())
+                if (ship.Hold[(int)resource] > .001f)
+                    TransferShipCargo(ship.Nation, ship.Id, voyage.Origin, resource, ship.Hold[(int)resource], load: false);
+            return;
+        }
+
+        if (!State.Treaties.TryGetValue(voyage.TreatyId, out var treaty) || !IsSupplyTreaty(treaty.Kind) ||
+            treaty.Ended is not null || Day >= treaty.Expires || treaty.Receiver != ship.Nation ||
+            !CommercialPassage(ship.Nation, treaty.Proposer) || TradeRestricted(ship.Nation, treaty.Proposer) ||
+            !State.Buildings.TryGetValue(voyage.Destination, out var destination) || destination.Nation != treaty.Proposer ||
+            !destination.Complete || destination.Health <= 0)
+        {
+            ReturnCommercialVessel(ship, voyage);
+            return;
+        }
+        if (ship.Moving) return;
+        var (material, quantity) = SupplyCargo(treaty);
+        if (Berth(destination.Position) is not Point water || ship.Position.DistanceTo(water) > 3.8f ||
+            DepotCapacity(destination, material) - LocalStock(destination, material) < quantity ||
+            State.Nations[treaty.Proposer].Amount(Resource.Gold) < treaty.Tribute || ship.Hold[(int)material] < quantity)
+        {
+            ReturnCommercialVessel(ship, voyage);
+            return;
+        }
+        if (NavalBlockade(ship.Nation, water)) return;
+        ship.Hold[(int)material] -= quantity;
+        CompleteCommercialDelivery(treaty, destination, material, quantity, "sea freight");
+        ReturnCommercialVessel(ship, voyage);
+    }
+
+    private void ReturnCommercialVessel(Vessel ship, CommercialVoyage voyage)
+    {
+        ship.Commerce = null;
+        if (State.Buildings.TryGetValue(voyage.Origin, out var port) && port.Nation == ship.Nation && port.Complete &&
+            port.Health > 0 && Berth(port.Position) is Point berth && SetCourse(ship, berth))
+            ship.Commerce = voyage with { Returning = true };
+        else
+        {
+            ship.Path.Clear();
+            ship.Waypoint = 0;
+        }
+    }
+}

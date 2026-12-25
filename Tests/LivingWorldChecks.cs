@@ -83,6 +83,7 @@ internal static class LivingWorldChecks
         FamineResponse(balance, nations);
         IndustrialRecovery(balance, nations);
         LocalTrade(balance, nations);
+        MaritimeTrade(balance, nations);
         FrontierArmistice(balance, nations);
         DefunctWarParty(balance, nations);
         var staged = Simulation.FrontierScenario(Balance.Read(balance, nations), spectator: true, negotiate: true);
@@ -217,6 +218,101 @@ internal static class LivingWorldChecks
             revoked.State.Nations[1].Amount(Resource.Iron) + revoked.State.Citizens.Values.Where(person =>
                 person.Nation == 1 && person.CargoKind == Resource.Iron).Sum(person => person.Cargo) == 18,
             "Revoking passage stops the sale and preserves the unsold cargo without debiting the buyer");
+    }
+
+    private static void MaritimeTrade(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var stage = Simulation.New(rules, 42, world: WorldSettings.Standard with
+        {
+            Diplomacy = true, LocalStores = true, Geography = Geography.Archipelago
+        });
+        foreach (var nation in stage.State.Nations) nation.Computer = false;
+        var landings = stage.Terrain.OffshoreIslandCentres.Select(centre => Enumerable.Range(0, 180)
+            .Select(i => centre + Point.Polar(i * 2.399963f, MathF.Sqrt(i) * 1.12f))
+            .Where(stage.Terrain.Walkable).Select(shore => (Shore: shore, Water: stage.Berth(shore)))
+            .FirstOrDefault(landing => landing.Water.HasValue)).Where(landing => landing.Water.HasValue).ToArray();
+        var origin = landings[0];
+        var destination = landings.Skip(1).First(landing => stage.Navigation.Route(origin.Shore, landing.Shore).Count == 0 &&
+            stage.Water.Route(origin.Water!.Value, landing.Water!.Value).Count > 0);
+        var source = AddPort(0, origin.Shore);
+        var target = AddPort(1, destination.Shore);
+        source.Inventory![(int)Resource.Iron] = 18;
+        stage.State.Nations[0].Stock[(int)Resource.Iron] = 18;
+        var cargo = new Vessel { Id = stage.State.NextId++, Nation = 0, Kind = VesselKind.CargoShip, HomePort = source.Id,
+            Position = origin.Water!.Value, Health = rules.Vessels[VesselKind.CargoShip].Health };
+        cargo.Crew = stage.State.Citizens.Values.Where(person => person.Nation == 0).Take(2).Select(person => person.Id).ToArray();
+        foreach (int id in cargo.Crew) stage.State.Citizens[id].Embarked = cargo.Id;
+        stage.State.Vessels.Add(cargo.Id, cargo);
+        var game = Simulation.Load(rules, stage.Save());
+        Sign(game, 1, 0, TreatyKind.FreightAccess, 24);
+        Sign(game, 1, 0, TreatyKind.IronSupply, 24, 4);
+        var agreement = game.State.Treaties.Values.Single(treaty => treaty.Kind == TreatyKind.IronSupply);
+        var permission = game.State.Treaties.Values.Single(treaty => treaty.Kind == TreatyKind.FreightAccess);
+        var ship = game.State.Vessels[cargo.Id];
+        float buyerGold = BuyerBalances(game);
+        int dayTicks = (int)(rules.TickRate * rules.SecondsPerDay);
+        for (int i = 0; i < dayTicks * 3 && ship.Commerce is null; i++) game.Advance();
+        Check(ship.Commerce is { Returning: false } && ship.Hold[(int)Resource.Iron] == 3 &&
+            game.LocalStock(game.State.Buildings[source.Id], Resource.Iron) == 15 && Math.Abs(BuyerBalances(game) - buyerGold) < .001f,
+            $"A cargo ship should sail without charging the buyer before arrival. Voyage {ship.Commerce}, hold {ship.Hold[(int)Resource.Iron]}, " +
+            $"source {game.LocalStock(game.State.Buildings[source.Id], Resource.Iron)}, buyer accounts {BuyerBalances(game):0.##}/{buyerGold:0.##}.");
+
+        string transit = game.Save();
+        var restored = Simulation.Load(rules, transit);
+        var revoked = Simulation.Load(rules, transit);
+        Check(revoked.RevokeTreaty(1, permission.Id), "The buyer can revoke maritime freight access");
+        float treasuryBeforeArrival = 0, sellerBeforeArrival = 0;
+        for (int i = 0; i < dayTicks * 10 && agreement.IronDelivered == 0; i++)
+        {
+            treasuryBeforeArrival = game.State.Nations[1].Amount(Resource.Gold);
+            sellerBeforeArrival = game.State.Nations[0].Amount(Resource.Gold);
+            game.Advance();
+            restored.Advance();
+        }
+        bool equivalent = game.Save() == restored.Save();
+        Check(equivalent && agreement.IronDelivered == 3 && ship.Hold[(int)Resource.Iron] == 0 &&
+            game.LocalStock(game.State.Buildings[target.Id], Resource.Iron) == 3 &&
+            Math.Abs(game.State.Nations[1].Amount(Resource.Gold) - (treasuryBeforeArrival - 4)) < .001f &&
+            Math.Abs(game.State.Nations[0].Amount(Resource.Gold) - (sellerBeforeArrival + 4)) < .001f,
+            $"A restored commercial voyage should settle once at the foreign dock. Day {game.Day}, replay matches {equivalent}, " +
+            $"delivered {agreement.IronDelivered}, hold {ship.Hold[(int)Resource.Iron]}, dock {game.LocalStock(game.State.Buildings[target.Id], Resource.Iron)}, " +
+            $"buyer treasury {game.State.Nations[1].Amount(Resource.Gold):0.##}/{treasuryBeforeArrival - 4:0.##}, voyage {ship.Commerce}.");
+        Advance(revoked, dayTicks * 8);
+        Check(revoked.State.Treaties[agreement.Id] is { IronDelivered: 0, LastDeliveryDay: 0 } &&
+            revoked.State.Nations[0].Amount(Resource.Iron) + revoked.State.Vessels[cargo.Id].Hold[(int)Resource.Iron] == 18,
+            "Revoking maritime freight access returns the shipment or retains it on board without payment");
+
+        var blockaded = Simulation.Load(rules, transit);
+        var convoy = blockaded.State.Vessels[cargo.Id];
+        Point berth = destination.Water!.Value;
+        for (int i = 0; i < dayTicks * 10 && convoy.Position.DistanceTo(berth) > 9; i++) blockaded.Advance();
+        Check(convoy.Moving && convoy.Position.DistanceTo(berth) <= 9, "The loaded convoy approaches the receiving coast");
+        var sailor = blockaded.State.Citizens.Values.First(person => person.Nation == 2);
+        var patrol = new Vessel { Id = blockaded.State.NextId++, Nation = 2, Kind = VesselKind.Escort, Position = berth,
+            Crew = [sailor.Id], Health = rules.Vessels[VesselKind.Escort].Health };
+        sailor.Embarked = patrol.Id;
+        blockaded.State.Vessels.Add(patrol.Id, patrol);
+        Check(blockaded.DeclareWar(2, 0, "Blockade fixture") is null, "A third nation can close the receiving sea lane");
+        Advance(blockaded, rules.TickRate * 3);
+        Check(blockaded.NavalBlockade(0, berth) && convoy.Hold[(int)Resource.Iron] == 3 &&
+            blockaded.State.Treaties[agreement.Id].IronDelivered == 0,
+            "The convoy cannot unload or claim payment while the coast is blockaded");
+        Sign(blockaded, 2, 0, TreatyKind.WhitePeace);
+        Advance(blockaded, rules.TickRate * 2);
+        Check(blockaded.State.Treaties[agreement.Id].IronDelivered == 3 && convoy.Hold[(int)Resource.Iron] == 0,
+            "The same cargo can be delivered after a third-party ceasefire ends the blockade");
+
+        Building AddPort(int nation, Point shore)
+        {
+            var port = new Building { Id = stage.State.NextId++, Kind = BuildingKind.Dock, Nation = nation, Position = shore,
+                Progress = 1, Health = rules.Buildings[BuildingKind.Dock].Health, Inventory = new float[Nation.ResourceCount] };
+            stage.State.Buildings.Add(port.Id, port);
+            return port;
+        }
+
+        static float BuyerBalances(Simulation run) => run.State.Nations[1].Amount(Resource.Gold) +
+            run.State.Citizens.Values.Where(person => person.Nation == 1).Sum(person => person.Wealth);
     }
     private static void FiscalAndPassage(string balance, string nations)
     {

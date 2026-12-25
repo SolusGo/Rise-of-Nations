@@ -69,6 +69,8 @@ public sealed partial class Game
             Ui.Text(identity, $"{hull.Name} #{ship.Id}", 18, Ui.Gold, true);
             Ui.Text(identity, $"{ship.Health:0} integrity · {ship.Crew.Length} crew · {ship.Passengers.Length}/{hull.Seats} passengers", 13);
             Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{hull.Cargo:0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
+            if (ship.Commerce is CommercialVoyage commercial)
+                Ui.Text(identity, commercial.Returning ? "Commercial voyage returning to port" : "Carrying a treaty shipment", 13, Ui.Gold);
             if (Sim.NavalBlockade(0, ship.Position)) Ui.Text(identity, "Enemy blockade", 13, Ui.Red);
             MenuButton(row, "Sail", () =>
             {
@@ -77,7 +79,8 @@ public sealed partial class Game
                 Placement = null;
                 Camera.Focus(ship.Position);
                 CloseOverlay();
-                _hud?.Log("Right-click navigable water to sail.");
+                _hud?.Log(ship.Commerce is null ? "Right-click navigable water to sail." :
+                    "A manual sailing order replaces the shipment route. Cargo stays aboard.");
             }, true);
 
             MenuButton(row, "Board", () => ShowFleet(port.GetSelectedId(), ShipNote(

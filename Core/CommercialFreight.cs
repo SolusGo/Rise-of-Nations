@@ -12,7 +12,8 @@ public sealed partial class Simulation
         var (material, quantity) = SupplyCargo(treaty);
         if (!CommercialPassage(seller, buyer) || State.Nations[buyer].Amount(Resource.Gold) < treaty.Tribute ||
             !CommercialSurplus(seller, material, quantity) || State.Citizens.Values.Any(person =>
-                person.Health > 0 && person.Freight?.TreatyId == treaty.Id)) return;
+                person.Health > 0 && person.Freight?.TreatyId == treaty.Id) ||
+            State.Vessels.Values.Any(vessel => vessel.Health > 0 && vessel.Commerce?.TreatyId == treaty.Id)) return;
 
         var capital = State.Nations[seller].Capital;
         var source = State.Buildings.Values.Where(site => site.Nation == seller && DepotCapacity(site, material) > 0 &&
@@ -24,13 +25,21 @@ public sealed partial class Simulation
                 DepotCapacity(site, material) - LocalStock(site, material) >= quantity)
             .OrderBy(site => site.Position.DistanceTo(departure)).ThenBy(site => site.Id).Take(4)
             .FirstOrDefault(site => TravelRoute(departure, BuildingEntrance(site), seller).Count > 0);
-        if (destination is null) return;
+        if (destination is null)
+        {
+            DispatchCommercialVoyage(treaty, material, quantity);
+            return;
+        }
         var worker = State.Citizens.Values.Where(person => CanOrder(person, seller) && person.Cargo <= .001f &&
                 person.Workplace == 0 && person.WorkOrder == WorkerOrder.Automatic && person.Migration is null &&
                 person.StrikeUntilDay <= Day && person.Id != State.Nations[seller].Leader?.Citizen)
             .OrderBy(person => person.Position.DistanceTo(departure)).ThenBy(person => person.Id)
             .Take(4).FirstOrDefault(person => TravelRoute(person.Position, Entrance(source, person.Id), seller).Count > 0);
-        if (worker is null) return;
+        if (worker is null)
+        {
+            DispatchCommercialVoyage(treaty, material, quantity);
+            return;
+        }
         Release(worker);
         worker.WorkOrder = WorkerOrder.Freight;
         worker.GatherTarget = null;
@@ -80,17 +89,24 @@ public sealed partial class Simulation
             return;
         }
 
-        destination.Inventory ??= new float[Nation.ResourceCount];
-        destination.Inventory[(int)material] += quantity;
-        buyer.Stock[(int)material] += quantity;
-        buyer.Spend(Resource.Gold, treaty.Tribute);
-        seller.Store(Resource.Gold, treaty.Tribute, float.PositiveInfinity);
         worker.Cargo -= quantity;
         if (worker.Cargo <= .001f) worker.CargoAlreadyCounted = false;
         Release(worker);
         worker.WorkOrder = WorkerOrder.Automatic;
         worker.Storehouse = 0;
-        RecordSupplyDelivery(treaty, material, quantity);
+        CompleteCommercialDelivery(treaty, destination, material, quantity, "land freight");
+    }
+
+    private void CompleteCommercialDelivery(Treaty treaty, Building destination, Resource material, float quantity, string transport)
+    {
+        var buyer = State.Nations[treaty.Proposer];
+        var seller = State.Nations[treaty.Receiver];
+        destination.Inventory ??= new float[Nation.ResourceCount];
+        destination.Inventory[(int)material] += quantity;
+        buyer.Stock[(int)material] += quantity;
+        buyer.Spend(Resource.Gold, treaty.Tribute);
+        seller.Store(Resource.Gold, treaty.Tribute, float.PositiveInfinity);
+        RecordSupplyDelivery(treaty, material, quantity, transport);
         Sound?.Invoke(GameCue.Delivery, destination.Position, buyer.Id);
     }
 
@@ -101,10 +117,10 @@ public sealed partial class Simulation
     private static (Resource Material, float Quantity) SupplyCargo(Treaty treaty) =>
         treaty.Kind == TreatyKind.IronSupply ? (Resource.Iron, 3) : (Resource.Food, 6);
 
-    private void RecordSupplyDelivery(Treaty treaty, Resource material, float quantity)
+    private void RecordSupplyDelivery(Treaty treaty, Resource material, float quantity, string? transport = null)
     {
-        if (treaty.LastDeliveryDay == 0 && HasLocalInventories)
-            RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id, $"Received the first delivery of {material.ToString().ToLowerInvariant()} by land freight");
+        if (treaty.LastDeliveryDay == 0 && transport is not null)
+            RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id, $"Received the first delivery of {material.ToString().ToLowerInvariant()} by {transport}");
         treaty.LastDeliveryDay = Day;
         if (material == Resource.Iron) treaty.IronDelivered += quantity;
         else treaty.GrainDelivered += quantity;

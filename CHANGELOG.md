@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.6
+
+- Iron and grain agreements can use crewed cargo ships between stocked ports when land deliveries are unavailable. Ships keep their cargo through reload and wait out a blockade. Revoking access sends a shipment back without charging the buyer.
+
 ## 0.11.5
 
 - An independent successor can reunite with its original state through a charter approved by both electorates. Reunification transfers existing residents, property, savings and reserve-loan obligations. The former state's ID, flag and chronicle remain available in the campaign history.
