@@ -67,6 +67,9 @@ public sealed partial class Game
                 payment = $" · {agreement.Tribute:0.#} gold per delivery · {agreement.IronDelivered:0} iron delivered";
             if (agreement.Kind == TreatyKind.GrainSupply)
                 payment = $" · {agreement.Tribute:0.#} gold per delivery · {agreement.GrainDelivered:0} food delivered";
+            if (agreement.Kind == TreatyKind.GrainRelief && agreement.ReliefSettlement is int destination &&
+                Sim.State.Settlements.TryGetValue(destination, out var receivingTown))
+                payment = $" · {Simulation.ReliefGrain} food for {receivingTown.Name}";
             if (agreement.Kind == TreatyKind.WhitePeace && agreement.Tribute > 0)
                 payment = $" · {agreement.Tribute:0.#} gold paid at signing";
             Ui.Text(line, $"{Simulation.TreatyName(agreement.Kind)} · Until {new CampaignDate(agreement.Expires)}{payment}", 14)
@@ -85,6 +88,9 @@ public sealed partial class Game
             MenuButton(actions, "Offer peace", () => ShowOfferTerms(nation, TreatyKind.WhitePeace), true);
         else
         {
+            if (Sim.CommercialPassage(0, nation) && Sim.ReliefDestination(0, nation) is Settlement recipient)
+                MenuButton(records, $"Send emergency grain to {recipient.Name}", () => ShowEmbassy(nation,
+                    Sim.SendGrainRelief(0, nation, recipient.Id) ?? "Relief pledged. Delivery uses a worker or cargo ship."));
             MenuButton(actions, "Offer agreement", () => ShowOfferTerms(nation), true);
             MenuButton(actions, "Send 10 gold as aid", () => ShowEmbassy(nation,
                 Sim.SendAid(0, nation, 10) ? "Aid sent from your treasury." : "Unable to send aid."));
@@ -111,7 +117,7 @@ public sealed partial class Game
     {
         var body = CampaignPanel("Offer terms", 310, specific == TreatyKind.WhitePeace ? 244 : 163);
         var choices = specific is TreatyKind exact ? new[] { exact } : Enum.GetValues<TreatyKind>()
-            .Where(k => k != TreatyKind.WhitePeace && (k != TreatyKind.FreightAccess || Sim.HasLocalInventories) &&
+            .Where(k => k is not (TreatyKind.WhitePeace or TreatyKind.GrainRelief) && (k != TreatyKind.FreightAccess || Sim.HasLocalInventories) &&
                 (k != TreatyKind.Reintegration || Sim.CanOfferReintegration(0, nation))).ToArray();
         var kinds = new OptionButton();
         foreach (var kind in choices) kinds.AddItem(Simulation.TreatyName(kind), (int)kind);

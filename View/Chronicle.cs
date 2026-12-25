@@ -63,7 +63,7 @@ public sealed partial class Game
                 if (PersonalEvents.Contains(entry.Kind)) MenuButton(row, "Biography", () => ShowBiography(entry.Subject));
                 if (entry.Kind == HistoricalEventKind.Battle && Sim.BattleRecord(entry.Subject) is Engagement battle)
                     MenuButton(row, "Engagement", () => ShowEngagement(battle));
-                if ((entry.Kind is HistoricalEventKind.Unrest or HistoricalEventKind.Occupation or HistoricalEventKind.Independence) &&
+                if ((entry.Kind is HistoricalEventKind.Unrest or HistoricalEventKind.Occupation or HistoricalEventKind.Independence or HistoricalEventKind.Relief) &&
                     Sim.State.Settlements.TryGetValue(entry.Subject, out var town))
                     MenuButton(row, "Settlement", () => ShowTownDetails(town));
                 if (entry.Kind == HistoricalEventKind.Reintegration && Sim.State.Settlements.TryGetValue(entry.Related, out var reunitedTown))
@@ -351,6 +351,7 @@ public sealed partial class Game
         HistoricalEventKind.SettlementTier => "Settlement growth",
         HistoricalEventKind.SettlementAbandoned => "Settlement abandoned",
         HistoricalEventKind.LocalPriority => "Local priorities", HistoricalEventKind.Unrest => "Labour dispute",
-        HistoricalEventKind.IndustrialAir => "Industrial air quality", HistoricalEventKind.Reintegration => "Reunification", _ => type.ToString()
+        HistoricalEventKind.IndustrialAir => "Industrial air quality", HistoricalEventKind.Reintegration => "Reunification",
+        HistoricalEventKind.Relief => "Relief delivery", _ => type.ToString()
     };
 }

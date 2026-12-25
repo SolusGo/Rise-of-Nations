@@ -166,6 +166,9 @@ public sealed partial class Simulation
                 body.Budget -= 10;
                 State.Nations[target].Store(Resource.Gold, 10, float.PositiveInfinity);
                 Tell(target, $"{body.Name} delivered 10 gold in relief.");
+                if (ReliefDestination(motion.Proposer, target) is Settlement settlement &&
+                    SendGrainRelief(motion.Proposer, target, settlement.Id) is null)
+                    return $"Relief paid. {ReliefGrain} grain pledged to {settlement.Name} for physical delivery";
                 return "Relief paid";
             case OrganisationProposal.Sanction:
                 if (body.Members.Contains(target)) return "A member must withdraw before the league can restrict trade";

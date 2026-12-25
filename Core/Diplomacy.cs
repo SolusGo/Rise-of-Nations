@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Sovereign.Core;
 
-public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation, ResearchPact, IronSupply, GrainSupply, FreightAccess, Reintegration }
+public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation, ResearchPact, IronSupply, GrainSupply, FreightAccess, Reintegration, GrainRelief }
 public enum OfferState { Pending, Accepted, Rejected, Withdrawn, Expired }
 public sealed record SettlementPeaceTerms(int Town, bool Demilitarise, bool ProtectLocalFood, int? CedingNation = null);
 
@@ -46,6 +46,7 @@ public sealed class Treaty
     public int LastDeliveryDay { get; set; }
     public float IronDelivered { get; set; }
     public float GrainDelivered { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? ReliefSettlement { get; set; }
     public SettlementPeaceTerms? SettlementTerms { get; set; }
 }
 
@@ -81,10 +82,11 @@ public sealed partial class Simulation
         TreatyKind.GrainSupply => "Grain supply agreement",
         TreatyKind.FreightAccess => "Freight access",
         TreatyKind.Reintegration => "Reintegration charter",
+        TreatyKind.GrainRelief => "Emergency grain relief",
         TreatyKind.WhitePeace => "White peace", _ => kind.ToString()
     };
 
-    public static bool IsSupplyTreaty(TreatyKind kind) => kind is TreatyKind.IronSupply or TreatyKind.GrainSupply;
+    public static bool IsSupplyTreaty(TreatyKind kind) => kind is TreatyKind.IronSupply or TreatyKind.GrainSupply or TreatyKind.GrainRelief;
 
     public Relation Attitude(int viewer, int other) => State.Relations.GetValueOrDefault($"{viewer}/{other}") ?? new Relation();
 
@@ -139,7 +141,7 @@ public sealed partial class Simulation
         float tribute = 0, SettlementPeaceTerms? settlementTerms = null)
     {
         if (!HasDiplomacy || !ValidParties(proposer, receiver) || !KnowsNation(proposer, receiver) ||
-            !Enum.IsDefined(kind) || duration is < 1 or > 120 || !float.IsFinite(tribute) || tribute is < 0 or > 30 ||
+            !Enum.IsDefined(kind) || kind == TreatyKind.GrainRelief || duration is < 1 or > 120 || !float.IsFinite(tribute) || tribute is < 0 or > 30 ||
             (kind == TreatyKind.Tribute || IsSupplyTreaty(kind)) && tribute <= 0)
             return (null, "The parties or terms are invalid");
         if (Population(proposer) == 0 || Population(receiver) == 0) return (null, "Both parties need a living population");
@@ -476,7 +478,7 @@ public sealed partial class Simulation
     private void SettleSupply(Treaty treaty)
     {
         treaty.LastPaidDay = Day;
-        if (MayFight(treaty.Proposer, treaty.Receiver) || TradeRestricted(treaty.Proposer, treaty.Receiver)) return;
+        if (MayFight(treaty.Proposer, treaty.Receiver) || EmbargoApplies(treaty)) return;
         if (HasLocalInventories)
         {
             DispatchCommercialCargo(treaty);

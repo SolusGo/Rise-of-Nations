@@ -1319,6 +1319,13 @@ public sealed partial class Game : Node
         var freight = Sim.State.DiplomaticOffers.Values.Single(offer => offer.Kind == TreatyKind.FreightAccess);
         if (Sim.AnswerTreaty(1, freight.Id, true) is not null || !Sim.CommercialPassage(1, 0) || Sim.MayUseGate(1, 0))
             throw new InvalidOperationException("The Embassy did not establish commercial passage independently of military access.");
+        var reciprocal = Sim.ProposeTreaty(1, 0, TreatyKind.FreightAccess).Offer;
+        if (reciprocal is null || Sim.AnswerTreaty(0, reciprocal.Id, true) is not null)
+            throw new InvalidOperationException("The relief fixture needs the recipient's freight access.");
+        ShowEmbassy(1);
+        Press(_overlay!, "Send emergency grain to ", exact: false);
+        if (!Sim.State.Treaties.Values.Any(treaty => treaty.Kind == TreatyKind.GrainRelief && treaty.ReliefSettlement.HasValue))
+            throw new InvalidOperationException("The Embassy did not pledge a shipment to the named settlement.");
         if (Sim.DeclareWar(0, 1, "Peace interface exercise") is not null)
             throw new InvalidOperationException("The peace interface needs a wartime campaign.");
         ShowEmbassy(1);
@@ -1334,7 +1341,7 @@ public sealed partial class Game : Node
         if (Sim.State.DiplomaticOffers.Values.Single(offer => offer.Kind == TreatyKind.WhitePeace).SettlementTerms is not { Demilitarise: true })
             throw new InvalidOperationException("The Embassy did not send the selected peace terms.");
         CloseOverlay();
-        GD.Print("Embassy smoke verified freight access and settlement peace offers.");
+        GD.Print("Embassy smoke verified freight access, emergency grain and settlement peace offers.");
     }
 
     private async Task VerifyMixer(string failure)

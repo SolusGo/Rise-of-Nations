@@ -24,5 +24,5 @@ The milestone checklist, evidence and next implementation steps live in [IMPLEME
 
 1. Exercise strategic restraint and recovery across identical seed matrices, coastal campaigns, and hostile starts. Build on limited mine control and paid trade for maritime disputes and humanitarian relief.
 2. Complete successor-state stress cases with divided rail service, embarking households, multi-party wars and repeated independence. Exercise ratified reunification in a longer campaign and expand contested electoral and regime transitions.
-3. Extend physical trade to rail and carry disaster aid to affected depots. Exercise crewed maritime trade in more natural campaigns. Test naval action, flood recovery and coordinated aid in the Frontier scenario.
+3. Extend physical trade to rail and exercise crewed maritime trade in more natural campaigns. Verify emergency grain delivery during floods and coordinate aid with a Frontier recovery branch.
 4. Repeat active-workload and rendered performance tests after each systems pass. Resume the recorded endurance checkpoint toward 24,000 elapsed days.

@@ -21,7 +21,7 @@ public sealed partial class Simulation
             .OrderBy(site => site.Position.DistanceTo(capital)).ThenBy(site => site.Id).FirstOrDefault();
         if (source is null) return;
         var departure = BuildingEntrance(source);
-        var destination = State.Buildings.Values.Where(site => site.Nation == buyer &&
+        var destination = State.Buildings.Values.Where(site => CommercialDestination(treaty, site) &&
                 DepotCapacity(site, material) - LocalStock(site, material) >= quantity)
             .OrderBy(site => site.Position.DistanceTo(departure)).ThenBy(site => site.Id).Take(4)
             .FirstOrDefault(site => TravelRoute(departure, BuildingEntrance(site), seller).Count > 0);
@@ -50,8 +50,8 @@ public sealed partial class Simulation
     {
         if (!State.Treaties.TryGetValue(order.TreatyId, out var treaty) || !IsSupplyTreaty(treaty.Kind) ||
             Day >= treaty.Expires || treaty.Ended is not null || worker.Nation != treaty.Receiver ||
-            !CommercialPassage(treaty.Receiver, treaty.Proposer) || TradeRestricted(treaty.Receiver, treaty.Proposer) ||
-            !State.Buildings.TryGetValue(order.Destination, out var destination) || destination.Nation != treaty.Proposer ||
+            !CommercialPassage(treaty.Receiver, treaty.Proposer) || EmbargoApplies(treaty) ||
+            !State.Buildings.TryGetValue(order.Destination, out var destination) || !CommercialDestination(treaty, destination) ||
             !State.Buildings.TryGetValue(order.Origin, out var source) || source.Nation != treaty.Receiver)
         {
             UnassignFreight(worker, "Commercial passage or the treaty depot is unavailable");
@@ -115,11 +115,30 @@ public sealed partial class Simulation
         (material != Resource.Food || FoodDays(seller, Population(seller)) >= 5);
 
     private static (Resource Material, float Quantity) SupplyCargo(Treaty treaty) =>
-        treaty.Kind == TreatyKind.IronSupply ? (Resource.Iron, 3) : (Resource.Food, 6);
+        treaty.Kind switch
+        {
+            TreatyKind.IronSupply => (Resource.Iron, 3),
+            TreatyKind.GrainRelief => (Resource.Food, ReliefGrain),
+            _ => (Resource.Food, 6)
+        };
+
+    private bool EmbargoApplies(Treaty treaty) => treaty.Kind != TreatyKind.GrainRelief && TradeRestricted(treaty.Proposer, treaty.Receiver);
+
+    private static bool CommercialDestination(Treaty treaty, Building site) => site.Nation == treaty.Proposer &&
+        (treaty.ReliefSettlement is null || treaty.ReliefSettlement == site.Settlement);
 
     private void RecordSupplyDelivery(Treaty treaty, Resource material, float quantity, string? transport = null)
     {
-        if (treaty.LastDeliveryDay == 0 && transport is not null)
+        if (treaty.Kind == TreatyKind.GrainRelief && treaty.ReliefSettlement is int destination &&
+            State.Settlements.TryGetValue(destination, out var town))
+        {
+            treaty.Ended = Day;
+            Record(HistoricalEventKind.Relief, treaty.Proposer, town.Id, town.Name, town.Center,
+                $"Received {quantity:0} food in emergency relief from {State.Nations[treaty.Receiver].Name} by {transport}",
+                treaty.Receiver, quantity, [treaty.Proposer, treaty.Receiver]);
+            Tell(treaty.Proposer, $"Emergency grain reached {town.Name}. The receiving treasury paid nothing.");
+        }
+        else if (treaty.LastDeliveryDay == 0 && transport is not null)
             RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id, $"Received the first delivery of {material.ToString().ToLowerInvariant()} by {transport}");
         treaty.LastDeliveryDay = Day;
         if (material == Resource.Iron) treaty.IronDelivered += quantity;

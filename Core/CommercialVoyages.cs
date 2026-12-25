@@ -7,7 +7,7 @@ public sealed partial class Simulation
     private void DispatchCommercialVoyage(Treaty treaty, Resource material, float quantity)
     {
         int seller = treaty.Receiver, buyer = treaty.Proposer;
-        var receiving = State.Buildings.Values.Where(port => port.Nation == buyer && IsPort(port.Kind) &&
+        var receiving = State.Buildings.Values.Where(port => CommercialDestination(treaty, port) && IsPort(port.Kind) &&
                 DepotCapacity(port, material) - LocalStock(port, material) >= quantity)
             .Select(port => (Port: port, Water: Berth(port.Position))).Where(landing => landing.Water is not null).ToArray();
         if (receiving.Length == 0) return;
@@ -56,8 +56,8 @@ public sealed partial class Simulation
 
         if (!State.Treaties.TryGetValue(voyage.TreatyId, out var treaty) || !IsSupplyTreaty(treaty.Kind) ||
             treaty.Ended is not null || Day >= treaty.Expires || treaty.Receiver != ship.Nation ||
-            !CommercialPassage(ship.Nation, treaty.Proposer) || TradeRestricted(ship.Nation, treaty.Proposer) ||
-            !State.Buildings.TryGetValue(voyage.Destination, out var destination) || destination.Nation != treaty.Proposer ||
+            !CommercialPassage(ship.Nation, treaty.Proposer) || EmbargoApplies(treaty) ||
+            !State.Buildings.TryGetValue(voyage.Destination, out var destination) || !CommercialDestination(treaty, destination) ||
             !destination.Complete || destination.Health <= 0)
         {
             ReturnCommercialVessel(ship, voyage);

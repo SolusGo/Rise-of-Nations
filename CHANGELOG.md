@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.7
+
+- Embassies and funded relief votes can pledge emergency grain to a named settlement. Workers or cargo ships deliver the food from actual donor stock. The receiving treasury pays nothing, and the chronicle links the delivery to the affected town.
+
 ## 0.11.6
 
 - Iron and grain agreements can use crewed cargo ships between stocked ports when land deliveries are unavailable. Ships keep their cargo through reload and wait out a blockade. Revoking access sends a shipment back without charging the buyer.

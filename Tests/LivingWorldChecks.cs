@@ -84,13 +84,14 @@ internal static class LivingWorldChecks
         IndustrialRecovery(balance, nations);
         LocalTrade(balance, nations);
         MaritimeTrade(balance, nations);
+        DisasterRelief(balance, nations);
         FrontierArmistice(balance, nations);
         DefunctWarParty(balance, nations);
         var staged = Simulation.FrontierScenario(Balance.Read(balance, nations), spectator: true, negotiate: true);
         Check(staged.State.DiplomaticOffers.Values.Any(offer => offer.Kind == TreatyKind.IronSupply && offer.Status == OfferState.Accepted) &&
             staged.State.Buildings.Values.Any(site => site.Complete && site.Kind == BuildingKind.Dock),
             "The playable scenario has a real coastal port and an accepted supply agreement");
-        Console.WriteLine("Living World: strategic disputes, independence, weather, intelligence, currencies, migration, monuments, organisations and scenario entry point.");
+        Console.WriteLine("Living World: strategic disputes, territorial transitions, weather, intelligence, currencies, migration, monuments, relief freight and the Frontier scenario.");
     }
 
     private static void FrontierArmistice(string balance, string nations)
@@ -313,6 +314,41 @@ internal static class LivingWorldChecks
 
         static float BuyerBalances(Simulation run) => run.State.Nations[1].Amount(Resource.Gold) +
             run.State.Citizens.Values.Where(person => person.Nation == 1).Sum(person => person.Wealth);
+    }
+
+    private static void DisasterRelief(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true, Diplomacy = true, Seasons = true });
+        foreach (var faction in game.State.Nations) faction.Computer = false;
+        var supplies = game.State.Buildings.Values.Single(site => site.Nation == 0);
+        var receiving = game.State.Buildings.Values.Single(site => site.Nation == 1);
+        var town = game.State.Settlements.Values.Single(settlement => settlement.Nation == 1);
+        receiving.Inventory![(int)Resource.Food] = game.State.Nations[1].Stock[(int)Resource.Food] = 40;
+        supplies.Inventory![(int)Resource.Food] = game.State.Nations[0].Stock[(int)Resource.Food] = 150;
+        var drought = new WeatherIncident(1, 1, WeatherHazard.Drought, 1, 2, 18, town.Center, .5f, receiving.Id);
+        game.State.Weather.Add(drought.Id, drought);
+        Sign(game, 1, 0, TreatyKind.FreightAccess, 30);
+        var body = game.FoundOrganisation(0, OrganisationKind.RegionalLeague)!;
+        var motion = game.SubmitOrganisationMotion(0, body.Id, OrganisationProposal.Relief, 1)!;
+        var withheld = Simulation.Load(rules, game.Save());
+        Check(withheld.CastOrganisationVote(0, body.Id, motion.Id, false), "The parallel campaign can withhold its relief pledge");
+        int dayTicks = (int)(rules.TickRate * rules.SecondsPerDay);
+        Treaty? shipment = null;
+        for (int i = 0; i < dayTicks * 18 && shipment?.GrainDelivered != Simulation.ReliefGrain; i++)
+        {
+            game.Advance();
+            withheld.Advance();
+            shipment ??= game.State.Treaties.Values.FirstOrDefault(treaty => treaty.Kind == TreatyKind.GrainRelief);
+        }
+        Check(motion.Passed && shipment is { Ended: not null, Tribute: 0, GrainDelivered: Simulation.ReliefGrain } &&
+            game.State.History.Count(entry => entry.Kind == HistoricalEventKind.Relief && entry.Subject == town.Id) == 1 &&
+            game.LocalStock(receiving, Resource.Food) > withheld.LocalStock(withheld.State.Buildings[receiving.Id], Resource.Food) &&
+            game.LocalStock(supplies, Resource.Food) < withheld.LocalStock(withheld.State.Buildings[supplies.Id], Resource.Food) &&
+            withheld.State.Treaties.Values.All(treaty => treaty.Kind != TreatyKind.GrainRelief),
+            $"A funded vote delivers donated grain to a drought-affected town through an actual freight route. Day {game.Day}, vote {motion.Result}, " +
+            $"received {shipment?.GrainDelivered}, stocks {game.LocalStock(receiving, Resource.Food):0.##}/" +
+            $"{withheld.LocalStock(withheld.State.Buildings[receiving.Id], Resource.Food):0.##}.");
     }
     private static void FiscalAndPassage(string balance, string nations)
     {
