@@ -606,6 +606,11 @@ internal static class FoundationChecks
         {
             game.Advance();
             loaded.Advance();
+            if (train!.Load > 0 && train.Delivered == 0 && train.Moving != train.Returning &&
+                (train.Moving || game.State.Tick - train.ReadySince < rules.TickRate * rules.SecondsPerDay))
+                Check(!game.State.Citizens.Values.Any(p => p.Freight is { Material: Resource.Steel } order &&
+                    order.Origin == origin.Id && order.Destination == factory.Id),
+                    "Do not duplicate a loaded train with a long road haul while waiting to unload");
             if (!supplied && game.State.Citizens.Values.Any(p => p.Freight is { Delivered: > 0, Material: Resource.Steel } job &&
                     job.Origin == destination.Id && job.Destination == factory.Id))
             {
@@ -616,10 +621,23 @@ internal static class FoundationChecks
         }
         Check(train!.Delivered > 0 && supplied && factory.Factory?.Batches > batches && game.Save() == loaded.Save(),
             $"Train should supply actual tool production after reload. Delivered {train.Delivered}, supplied {supplied}, {game.FactoryStatus(factory)}");
-        float steel = nation.Amount(Resource.Steel);
         line!.Health = 8;
-        for (int i = 0; i < rules.TickRate * 12 && line.Health < 20; i++) game.Advance();
-        Check(line.Health > 90 && nation.Amount(Resource.Steel) < steel, "AI must pay for track repair");
+        var cost = Simulation.RailRepairCost(line);
+        // A second train can unload more steel than the repair costs in
+        // this same tick. Check both expenses directly on the repair tick.
+        for (int i = 0; i < rules.TickRate * 12 && line.Health < 20; i++)
+        {
+            int day = game.Day;
+            var before = nation.UsedToday.ToArray();
+            game.Advance();
+            if (line.Health <= 20) continue;
+            foreach (var (material, amount) in cost)
+            {
+                float prior = game.Day == day ? before[(int)material] : 0;
+                Check(nation.UsedToday[(int)material] >= prior + amount, $"AI must pay {amount} {material} for track repair");
+            }
+        }
+        Check(line.Health > 90, "AI must restore damaged track");
         Console.WriteLine("Domestic industrial rail passed investment, fuel restraint, last mile, repair and mid-trip reload.");
 
         Building Finish(BuildingKind kind, Point offset)

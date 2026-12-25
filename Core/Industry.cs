@@ -295,6 +295,7 @@ public sealed partial class Simulation
                         LocalStock(store, material) >= amount + 4)
                     .OrderBy(store => store.Position.DistanceTo(factory.Position)).ThenBy(store => store.Id).FirstOrDefault();
                 if (source is null) continue;
+                if (FactoryDeliveryPending(source, factory, material, amount)) continue;
                 if (rail && TryIndustrialRail(faction, buildings, people, source, factory, material, amount)) continue;
                 var worker = IndustrialHauler(faction, people, source, factory);
                 if (worker is not null && AssignFreight(faction.Id, [worker.Id], source.Id, factory.Id, material, 3, amount * 5) > 0)

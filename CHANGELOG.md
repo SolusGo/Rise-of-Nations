@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.89 · Food access in crowded towns and station deliveries
+
+- Automatic workers stuck facing a queue can take another legal path around it. Residents can reach nearby stores through courtyards even when the coarse route would put food out of range.
+- A factory waits for an inbound train and gives its station up to a day to unload before sending a worker on a duplicate cross-town haul.
+- Across twenty matched five-nation openings, starvation deaths fell from 35 to zero by day 121. All 100 nations survived. These are opening trials with local inventories. Other causes of death remain possible.
+
 ## 0.11.88 · Small transactions in large treasuries
 
 - Wage deductions, tax receipts, refunds and other small payments now accumulate accurately when a nation's balance reaches millions. Hover over the treasury for the balance to two decimal places.

@@ -130,6 +130,56 @@ public sealed partial class Simulation
         }
     }
 
+    // The ordinary grid and a detour around a single footprint both missed
+    // the catchment. Connect visible corners of nearby buildings, bounded to
+    // the closest twelve so that dense capitals cannot trigger a citywide scan.
+    private bool CourtyardAccess(Point from, Point to, RouteObstacles obstacle)
+    {
+        Point centre = Point.Lerp(from, to, .5f);
+        Span<Point> spots = stackalloc Point[50];
+        spots[0] = from;
+        spots[1] = to;
+        int count = 2;
+        foreach (var site in _sites.Around(centre, from.DistanceTo(to) * .5f + 8)
+            .Where(b => b.Complete && b.Health > 0 && Rules.Buildings[b.Kind].FootprintWidth > 0)
+            .OrderBy(b => b.Position.DistanceTo(from) + b.Position.DistanceTo(to)).ThenBy(b => b.Id).Take(12))
+        {
+            if (BuildingFootprint(site.Kind, site.Position) is not Footprint area) continue;
+            var extent = area.HalfExtents + new Point(.25f, .25f);
+            for (int x = -1; x <= 1; x += 2)
+            for (int y = -1; y <= 1; y += 2)
+            {
+                Point corner = area.Center + new Point(extent.X * x, extent.Y * y);
+                if (Terrain.Walkable(corner) && !obstacle.Blocks(corner)) spots[count++] = corner;
+            }
+        }
+        Span<float> costs = stackalloc float[count];
+        costs.Fill(float.PositiveInfinity);
+        costs[0] = 0;
+        var roads = Paving;
+        while (true)
+        {
+            int next = -1;
+            float minimum = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                if (costs[i] < 0 || costs[i] >= minimum) continue;
+                float lowerBound = costs[i] + spots[i].DistanceTo(to) / roads.Speed;
+                if (lowerBound < minimum && lowerBound <= LocalReach) (next, minimum) = (i, lowerBound);
+            }
+            if (next < 0) return false;
+            if (next == 1) return true;
+            float spent = costs[next];
+            costs[next] = -1;
+            for (int i = 1; i < count; i++)
+            {
+                if (costs[i] <= spent || !Navigation.Clear(spots[next], spots[i], obstacle)) continue;
+                float price = spent + roads.SegmentCost(spots[next], spots[i]);
+                if (price < costs[i] && price <= LocalReach) costs[i] = price;
+            }
+        }
+    }
+
     private Point AccessiblePoint(int nation, Point target, float radius, Point from)
     {
         if (Terrain.Walkable(target) && !BlocksMovement(nation, target))

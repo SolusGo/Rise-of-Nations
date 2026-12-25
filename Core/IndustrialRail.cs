@@ -70,6 +70,24 @@ public sealed partial class Simulation
             .ThenBy(p => p.Id).FirstOrDefault();
     }
 
+    // A loaded train can bring its origin below the investment threshold.
+    // Avoid a duplicate cross-town walk. Give an unstaffed arrival platform
+    // one day to unload before allowing the road fallback again.
+    private bool FactoryDeliveryPending(Building source, Building factory, Resource material, float amount)
+    {
+        if (source.Kind != BuildingKind.FreightStation) return false;
+        foreach (var train in State.Trains.Values)
+        {
+            if (train.Material != material || train.Load < amount || train.TreatyId != 0 ||
+                train.Moving == train.Returning || !train.Moving && Tick - train.ReadySince >= Rules.TickRate * Rules.SecondsPerDay ||
+                !State.Railways.TryGetValue(train.Line, out var line) || line.From != source.Id || line.Closed ||
+                !RailStation(factory.Nation, line.To)) continue;
+            var distance = State.Buildings[line.To].Position.DistanceTo(factory.Position);
+            if (distance <= 18 && distance < source.Position.DistanceTo(factory.Position)) return true;
+        }
+        return false;
+    }
+
     // Estimate 40 units as four walks versus one train and four short
     // feeder journeys. Require the labour saving to pay back the track
     // and engine over a season of repeated deliveries.

@@ -48,7 +48,10 @@ public sealed partial class Navigation
         }
     }
 
-    public List<Point> Route(Point from, Point target, RouteObstacles? blocked = null)
+    public List<Point> Route(Point from, Point target, RouteObstacles? blocked = null) =>
+        Route(from, target, blocked, int.MaxValue);
+
+    internal List<Point> Route(Point from, Point target, RouteObstacles? blocked, int expansionLimit)
     {
         if (!_terrain.Walkable(target) || blocked?.Blocks(target) == true)
             return [];
@@ -104,7 +107,8 @@ public sealed partial class Navigation
             }
             // Let short paths finish normally. Before exploring an entire
             // island, check if the destination has only a few predecessors.
-            if (++expanded == 64 && CheckIsolatedTargets &&
+            if (++expanded > expansionLimit) return [];
+            if (expanded == 64 && CheckIsolatedTargets &&
                 blocked is { StaticRevision: not null, HasRamparts: false } && Isolated(start, end, blocked))
             {
                 IsolatedTargets++;

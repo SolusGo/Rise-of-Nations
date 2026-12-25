@@ -234,6 +234,8 @@ public sealed partial class Simulation
                     {
                         // Long detours cannot open a lane if even the first step is boxed in.
                         // Stagger yielding and leave the rest of this tick to the oncoming queue.
+                        if (c.TrafficWait >= 32 && (Tick + c.Id) % 32 == 0 && LeaveQueue(c, direction, obstacle))
+                            return;
                         if (c.TrafficWait >= 16 && YieldToTraffic(c, direction, traveled, obstacle))
                             c.TrafficWait = 0;
                         else
@@ -256,6 +258,27 @@ public sealed partial class Simulation
     }
 
     private bool RoomToStep(Citizen traveler, Point next) => _steps.RoomToStep(traveler, next);
+
+    // Two opposing queues can fill a passage that is wide enough for one
+    // person. A side step toward the original bend immediately rejoins the
+    // queue. Try a bounded route around the blockage, keeping the real goal.
+    private bool LeaveQueue(Citizen person, Point heading, RouteObstacles obstacle)
+    {
+        if (!HasLocalInventories || person.Unit is not null || person.WorkOrder != WorkerOrder.Automatic ||
+            person.Supply is not null || person.Migration is not null || person.Reserved ||
+            person.Position.DistanceTo(person.Destination) < 3) return false;
+        var jam = new Footprint(person.Position + heading * 1.35f, new Point(.86f, .86f));
+        var around = new RouteObstacles(p => jam.Contains(p) || obstacle.Blocks(p),
+            (a, b) => jam.Intersects(a, b) || obstacle.CrossesBuilding(a, b), obstacle.HasRamparts);
+        // The temporary obstacle belongs to this search alone. Do not cache
+        // these edges, spend a movement step or alter a failed route.
+        var path = Navigation.Route(person.Position, person.Destination, around, 96);
+        if (path.Count == 0) return false;
+        Point first = path[0] - person.Position;
+        if (first.Length < .001f || !RoomToStep(person, person.Position + first * Math.Min(1, .44f / first.Length))) return false;
+        FollowRoute(person, person.Destination, path);
+        return true;
+    }
 
     private bool YieldToTraffic(Citizen person, Point heading, float length, RouteObstacles obstacle)
     {

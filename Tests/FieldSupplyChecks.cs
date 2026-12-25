@@ -146,6 +146,30 @@ namespace Sovereign.Core
             if (carrier.Waypoint != 1 || carrier.Position.Y <= start.Y || carrier.Position.X != start.X ||
                 carrier.Position.DistanceTo(waiting.Position) < .45f || carrier.Cargo != 4 || carrier.Destination != end)
                 throw new InvalidOperationException("A loaded worker must round a crowded bend without entering the queue.");
+
+            var barrier = sim.TravelBarrier(0);
+            var destination = start + new Point(12, 0);
+            Point heading = new(1, 0);
+            carrier.Position = start;
+            sim.FollowRoute(carrier, destination, [destination]);
+            carrier.WorkOrder = WorkerOrder.Hold;
+            if (sim.LeaveQueue(carrier, heading, barrier) || carrier.Path.Count != 1)
+                throw new InvalidOperationException("A traffic detour must preserve a player's manual route.");
+            carrier.WorkOrder = WorkerOrder.Automatic;
+            if (!sim.LeaveQueue(carrier, heading, barrier) || carrier.Position != start || carrier.Cargo != 4 ||
+                carrier.Path.Count < 2 || carrier.Destination != destination || carrier.Path[^1] != destination)
+                throw new InvalidOperationException("An automatic hauler needs an alternative route without moving, losing cargo or changing goals.");
+            var queue = new Footprint(start + heading * 1.35f, new Point(.86f, .86f));
+            Point at = start;
+            foreach (var point in carrier.Path)
+            {
+                if (queue.Intersects(at, point) || !sim.Navigation.Clear(at, point, barrier))
+                    throw new InvalidOperationException("The alternate route must clear the queue and real obstacles.");
+                at = point;
+            }
+            if (sim.TravelRoute(start, destination, 0).Count != 1)
+                throw new InvalidOperationException("A temporary queue must never poison the shared route cache.");
+            Console.WriteLine("Opposing traffic, protected manual route and temporary detour passed.");
         }
 
         internal static void VerifyMealDistribution(Balance rules)

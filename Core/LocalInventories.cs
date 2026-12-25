@@ -115,7 +115,18 @@ public sealed partial class Simulation
         foreach (var candidate in stores)
         {
             var path = TravelRoute(from, candidate.Entry, nation);
-            if (path.Count > 0 && TravelCost(from, path) <= range) yield return candidate.Store;
+            if (path.Count > 0 && TravelCost(from, path) <= range)
+            {
+                yield return candidate.Store;
+                continue;
+            }
+            // Only a short, range-limited purchase needs a second opinion.
+            // A longer grid route is still fine for workers crossing town.
+            if (range != LocalReach) continue;
+            var barrier = TravelBarrier(nation);
+            if (Terrain.Walkable(candidate.Entry) && !barrier.Blocks(candidate.Entry) &&
+                barrier.CrossesBuilding(from, candidate.Entry) && CourtyardAccess(from, candidate.Entry, barrier))
+                yield return candidate.Store;
         }
     }
 

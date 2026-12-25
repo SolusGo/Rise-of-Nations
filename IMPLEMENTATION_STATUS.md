@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.89 · Food access in crowded towns and station deliveries
+
+Q1, P2 and Living World A/E. Matched 120-day Standard openings with five AI nations, diplomacy, reconnaissance and local stores on seeds 1–16, 19, 42, 58 and 2412. From 0.11.88 to this build, starvation deaths went from 35 to 0, survivors from 4,835 to 4,874, failed routes from 69 to 62 and surviving governments from 99 to 100. Wars rose from 20 to 21 and all-cause deaths from 172 to 184. This is evidence for food access, not an overall mortality improvement.
+
+`--access-replay` passed with reloads on days 57, 81 and 61 for seeds 1, 4 and 42. Resuming three older affected games also avoided starvation. The stranded day-81 save of Copper Strand finished day 120 with no deaths across its five nations. Rail tests check the delivery, subsequent production and both repair expenses even when a train unloads on the repair tick. Release suites, both administration soaks, six Frontier runs, daily comparisons, Godot Debug, exported Windows smoke and three rendered control checks passed. The separate national-stock marathon passed year 775 on 0.11.87.
+
 ## 0.11.88 · Small transactions in large treasuries
 
 Living World E1. Large wage, tax and refund sequences, a mid-payroll reload, overdraw, fractional independence and all Release suites passed. Both soaks, daily replays, Godot Debug, Windows smoke and the exile and supply renders passed. See the [year-700 accounting comparison](PERFORMANCE.md). The original marathon uses 0.11.87 throughout this leg and does not include the treasury correction. A wider local-store test exposed a separate crop failure on seed 4. Inspect `.tools/copper/checks` around days 65–89, then rerun seeds 1–16, 19, 42, 58 and 2412.
@@ -125,21 +131,21 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements. | Unscripted hostile crossings, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves and campaign restart. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile, the complete campaign demonstration and 300 more years of endurance. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves and campaign restart. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile, the complete campaign demonstration and the rest of the 1,000-year endurance run. |
 
 ### Continue the long campaign
 
-Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 16,801 is 700 elapsed years, or 70% of the endurance target.** This fraction measures simulated time only. The run spans releases. All 20 nations remained sovereign at the latest checkpoint, with 6,463 people, 538,418 events, 66,789 retained biographies and 1,681 atlas frames. The 334,918,393-byte save occupies 39,135,027 bytes as a compressed checkpoint. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off. The separate test campaigns below exercise those options.
+Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 18,601 is 775 elapsed years, or 77.5% of the endurance target.** This fraction measures simulated time only. The run spans releases. At that checkpoint the campaign held 6,479 people, 604,721 events, 75,362 biographies and 1,861 atlas frames. The compressed save took 43,677,668 bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off.
 
-The latest verified rotating directory is local and excluded from Git. Use .NET 8 from this checkout and write into a fresh run folder. The day 15,601 fallback is `.tools/years650/checks/run-c2f66874d48043c18abc3a496fd3677d`. The newest directory has three verified compressed slots covering days 16,561, 16,681 and 16,801. Keep the directory intact. For a 15-year continuation change the target to `--until-day 17161`.
+The current continuation is in progress on 0.11.87. Inspect `.tools/years1000/years.log` and the rotating directory's `latest.json` before starting a replacement. The last fully completed leg ended on day 16,801 in `.tools/years700/checks/run-74800ade3bb84752a53ea50b3dc18857`. These files are local and excluded from Git. If the run stops before day 24,001 use the verified directory below as input and a fresh directory for output.
 
 ```powershell
-dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/years700/checks/run-74800ade3bb84752a53ea50b3dc18857 --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/endurance-next.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/years1000/checks/run-2ab64b28ba47487f97217fe714d81db5 --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/endurance-next.json
 ```
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/court/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/alley/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
 4. Repeat local distribution trials in denser cities and on islands. Continue the complete campaign narrative, prisoner exchanges and evacuation by sea.
 
 ## 0.11.61 · Governments in exile

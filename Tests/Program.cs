@@ -52,6 +52,13 @@ if (args.FirstOrDefault() == "--save-interruption")
     return;
 }
 
+if (args is ["--access-replay"])
+{
+    AccessReplay.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args is ["--island-replay"])
 {
     IslandReplay.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

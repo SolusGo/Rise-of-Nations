@@ -127,6 +127,10 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In local inventory games a blocked automatic worker may go around a queue. Households check routes between buildings before giving up on nearby stores. A factory can wait up to a day for a loaded train at its local platform. Keep station staff on duty to avoid delays.
+
+Run `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --access-replay` to replay the three affected towns and compare saves across the disruption.
+
 Hover over Treasury to see the balance to two decimal places. Payments smaller than the counter's visible precision carry over to later transactions. Loading an old campaign preserves its recorded balance.
 
 The headless campaign runner can continue a rolling archive with `--resume <directory>`. Use `--checkpoint <new-folder> --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints` for long tests. Keep the last published directory intact. The runner streams verification and checks every byte before updating latest.json.
