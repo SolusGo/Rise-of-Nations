@@ -8,6 +8,7 @@ internal static class LivingWorldChecks
         GrainPurchases(Balance.Read(balance, nations));
         MillerRetirement(Balance.Read(balance, nations));
         ContextReports(Balance.Read(balance, nations));
+        FactoryControls(Balance.Read(balance, nations));
         foreach (bool fog in new[] { false, true })
         foreach (bool diplomacy in new[] { false, true })
         {
@@ -171,6 +172,58 @@ internal static class LivingWorldChecks
             "A full meal stabilises a hungry resident while continuing deprivation can still be fatal");
     }
 
+    private static void FactoryControls(Balance rules)
+    {
+        foreach (bool local in new[] { false, true })
+        {
+            var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = local });
+            var faction = game.State.Nations[0];
+            faction.Research.Completed.Add("charcoal-ovens");
+            var hall = game.State.Buildings.Values.Single(b => b.Nation == 0);
+            var kiln = Place(game, 0, BuildingKind.CharcoalKiln);
+            game.State.RoadRevision++; // Synthetic completion must invalidate the same paths as construction.
+            kiln.Factory = new FactoryOperation { Work = 3, Pollution = 1 };
+            void Supply(Building store, Resource kind, float quantity)
+            {
+                faction.Stock[(int)kind] += quantity;
+                if (!local) return;
+                store.Inventory ??= new float[Nation.ResourceCount];
+                store.Inventory[(int)kind] += quantity;
+            }
+            Supply(hall, Resource.Tools, 6);
+            float money = faction.Amount(Resource.Gold);
+            Check(!game.InstallFilter(0, kiln.Id) && faction.Amount(Resource.Tools) == 6 && faction.Amount(Resource.Gold) == money,
+                "Missing steel never consumes tools or money");
+            Supply(hall, Resource.Steel, 4);
+            Supply(kiln, Resource.Wood, 24);
+            Check(!game.InstallFilter(1, kiln.Id) && !game.SetFactoryPause(1, kiln.Id, true) &&
+                !game.InstallFilter(0, hall.Id), "Only a working industrial site under our control can be upgraded");
+            Check(game.SetFactoryPause(0, kiln.Id, true) && game.InstallFilter(0, kiln.Id) &&
+                !game.InstallFilter(0, kiln.Id) && faction.Amount(Resource.Tools) == 2 && faction.Amount(Resource.Steel) == 0 &&
+                faction.Amount(Resource.Gold) == money - 12 && kiln.Factory.Pollution == 1 &&
+                (!local || game.LocalStock(hall, Resource.Tools) == 2 && game.LocalStock(hall, Resource.Steel) == 0),
+                "A single filter uses nearby goods without clearing accumulated pollution");
+            var saved = Simulation.Load(rules, game.Save());
+            Advance(game, rules.TickRate * 10);
+            Advance(saved, rules.TickRate * 10);
+            Check(game.Save() == saved.Save() && kiln.Factory is { OperatorPause: true, FilterInstalled: true, Work: 3, Batches: 0 },
+                "Pause preserves work, hardware and stock over a reload");
+            saved.State.Buildings[kiln.Id].Factory!.FilterInstalled = false;
+            Check(game.SetFactoryPause(0, kiln.Id, false) && saved.SetFactoryPause(0, kiln.Id, false), "Production can be resumed");
+            for (int i = 0; i < rules.TickRate * 50 && kiln.Factory.Batches == 0; i++)
+            {
+                game.Advance();
+                saved.Advance();
+            }
+            var plain = saved.State.Buildings[kiln.Id].Factory!;
+            Check(kiln.Factory.Batches == 1 && plain.Batches == 1 && plain.EmissionsToday > 0 &&
+                Math.Abs(kiln.Factory.EmissionsToday - plain.EmissionsToday * .35f) < .001f &&
+                faction.Amount(Resource.Fuel) == saved.State.Nations[0].Amount(Resource.Fuel),
+                $"Filtered production cuts emissions without lowering output in local mode {local}. {game.FactoryStatus(kiln)}");
+        }
+        Console.WriteLine("Industry controls: both stock modes, ownership, cost, pause, saved work, output and emissions passed.");
+    }
+
     private static void IndustrialRecovery(string balance, string nations)
     {
         var rules = Balance.Read(balance, nations);
@@ -183,7 +236,8 @@ internal static class LivingWorldChecks
         kiln.Factory = new FactoryOperation { Pollution = 12 };
         int dailyTicks = (int)(rules.TickRate * rules.SecondsPerDay);
         Advance(game, dailyTicks);
-        Check(kiln.Factory.AirPause && game.FactoryStatus(kiln).Contains("paused", StringComparison.Ordinal) &&
+        Check(game.ResidentialAir(0) is { Endangered: 1, Home.Nation: 0, Peak: > 6 } &&
+            game.ResidentialAir(1).Endangered == 0 && kiln.Factory.AirPause && game.FactoryStatus(kiln).Contains("paused", StringComparison.Ordinal) &&
             game.State.History.Any(entry => entry.Kind == HistoricalEventKind.IndustrialAir && entry.Subject == kiln.Id),
             "Unsafe air at an occupied residence pauses the contributing AI facility");
         var saved = Simulation.Load(rules, game.Save());
@@ -191,6 +245,15 @@ internal static class LivingWorldChecks
         Advance(game, dailyTicks * 6);
         Advance(saved, dailyTicks * 6);
         Check(!kiln.Factory.AirPause && game.Save() == saved.Save(), "The facility reopens deterministically once the air clears");
+        var senior = game.State.Citizens.Values.First(c => c.Nation == 0 && c.Home > 0);
+        senior.Age = 76;
+        faction.Stock[(int)Resource.Tools] = faction.Stock[(int)Resource.Steel] = 10;
+        faction.Stock[(int)Resource.Gold] = 150;
+        kiln.Factory.Pollution = 6;
+        kiln.Factory.EmissionsToday = 0;
+        Advance(game, dailyTicks);
+        Check(kiln.Factory is { AirPause: true, FilterInstalled: true } && kiln.Factory.Pollution < 6,
+            "With spare materials the AI protects a vulnerable home before the normal shutdown threshold");
     }
 
     private static void LocalTrade(string balance, string nations)

@@ -189,6 +189,11 @@ public sealed partial class Simulation
         foreach (var site in sites)
         {
             site.Nation = successor;
+            if (site.Factory is { } operation)
+            {
+                operation.OperatorPause = false;
+                operation.AirPause = false;
+            }
             if (IsMonument(site.Kind))
             {
                 site.MonumentPaidDay = 0;

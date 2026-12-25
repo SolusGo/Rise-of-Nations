@@ -188,7 +188,8 @@ internal sealed class WorldView
                 if (site.Kind == BuildingKind.House && _sim.Residents(site.Id) > 0)
                     _smoke.Add(view.Root.Position + new Vector3(.94f, site.Level >= 4 ? 4.74f : 3.19f, -.5f), site.Id, false);
                 else if (site.Factory is { Working: true, AirPause: false } && Art.ChimneyHeight(site.Kind) > 0)
-                    _smoke.Add(view.Root.Position + new Vector3(-1.48f, Art.ChimneyHeight(site.Kind) + .14f, -.91f), site.Id, true);
+                    _smoke.Add(view.Root.Position + new Vector3(-1.48f, Art.ChimneyHeight(site.Kind) + .14f, -.91f),
+                        site.Id, true, site.Factory.FilterInstalled);
             }
             var state = (seen, site.Progress, damaged, site.Improvement is not null, site.CropStock);
             if (view.LastState == state && site.Kind is not (BuildingKind.Windmill or BuildingKind.Pasture or BuildingKind.Gate)) continue;

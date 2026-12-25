@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.38 · Industrial air and factory controls
+
+M8.1 and Living World economic stability. In .tools/air-quality, replayed .tools/grain-validation/beyond/day-001748.json for 30 days from the same 6,368 residents. The control ran 4265d7f, the comparison includes Chronicle and filter changes. These concurrent runs measure campaign outcomes. They do not establish a performance improvement.
+
+| Build | Pollution deaths | Other deaths | New batches | Closures | Filters fitted | Final residents |
+| --- | --- | --- | --- | --- | --- | --- |
+| Control | 4 | 282 | 524 | 47 | 0 | 6,378 |
+| Updated | 0 | 281 | 664 | 15 | 10 | 6,383 |
+
+Both ended with at least 99% meals served in every nation. Checked operator ownership, preflight with insufficient stock, cost in both inventory modes, paused saves, filtered smoke inputs, identical fuel output and emission reduction. The synthetic completion test initially skipped route invalidation. Replicating the real completion step fixed the test. Inspected the Industry panel at 1280×720 and ran the Godot smoke.
+
+Separately, 4265d7f finished a new Huge 20-nation seed 2412 start with diplomacy and five residents per nation. After 730 elapsed days, all 20 survived, all served full meals, population reached 5,852, 50 died in combat, 27 of age and one from pollution. Zero starvation deaths across 81,760 ticks. Median 5.430 ms and p95 11.645 ms across 16,352 samples during other workloads. Checkpoint .tools/coast-recovery/endurance/day-000731.json. The established campaign continues separately from .tools/air-quality/after/day-001778.json.
+
 ## 0.11.37 · Chronicle context
 
 Living World history and milestone 9. Verified both parties can read linked diplomatic reports while an uninvolved third nation cannot. Checked food recovery over reload and sparse sales. Inspected the Frontier declaration with six links at 1280×720. Debug smoke and Release suites passed including two administration soaks, daily reload comparisons at 30 days Standard and 10 days Huge with 5,004 starting residents.

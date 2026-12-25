@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In **Industry**, check the actual ingredients and available output storage beside each production line. Locate the most exposed occupied home and check the air reading. Exposure above 3 damages health. Pause the source, request Clean Air in Council or fit a permanent filter. In campaigns with physical stores, the tools and steel must be available within 37 metres. Staff stay assigned during a pause.
+
 Use **Chronicle → Context** to read an event alongside earlier and later reports. For example, follow the mine dispute from demand to occupation and peace in the Frontier scenario. The atlas opens near the report date. Food reports record the start and end of a shortage, including how many residents and soldiers went short.
 
 With local stores enabled, independent AI troops head back for supplies below two days of rations. Scouts start below three days. They physically return to an entrance and refill from actual stock. For your own troops, enable automatic supply or return rules in Companies, or order them near a supplied depot.

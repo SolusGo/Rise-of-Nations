@@ -1862,6 +1862,12 @@ public sealed partial class Game : Node
             }
             if (OS.GetCmdlineUserArgs().Contains("--successor-demo"))
                 StageSuccessor(OS.GetCmdlineUserArgs().Contains("--community-detail"));
+            if (OS.GetCmdlineUserArgs().Contains("--industry-demo"))
+            {
+                Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: false), true);
+                SetSpeed(0);
+                ShowIndustry();
+            }
             if (OS.GetCmdlineUserArgs().Contains("--event-report"))
             {
                 Mount(Simulation.FrontierScenario(_rules, spectator: true, negotiate: false), true);

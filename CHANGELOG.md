@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.38 · Industrial air and factory controls
+
+- Industry shows input stocks, free output space, crews, batch progress and emissions. Follow the highest home exposure to its map location, pause individual plants and resume their unfinished work.
+- Install chimney filters for 4 tools, 4 steel and 12 gold to cut new emissions by 65%. Filtered chimneys have lighter smoke. Existing pollution clears gradually.
+- AI governments close contributing factories earlier when older or unwell residents are at risk, and pay for filters from spare supplies.
+
 ## 0.11.37 · Chronicle context
 
 - Open a Chronicle entry to follow related reports, locate the event or visit the atlas near that date. Back returns to your filter and page.

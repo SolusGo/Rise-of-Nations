@@ -6,28 +6,84 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
-    private void ShowIndustry()
+    private void ShowIndustry() => ShowIndustry(null);
+
+    private void ShowIndustry(string? message, int offset = 0)
     {
         if (!_playing || Spectating) return;
-        var body = CampaignPanel("Industry", 417, 236);
+        var body = CampaignPanel("Industry", 450, 300);
         var nation = Sim.State.Nations[0];
+        var stocks = new HFlowContainer();
+        body.AddChild(stocks);
         foreach (var material in Enum.GetValues<Resource>().Where(r => r > Resource.Gold))
-            Ui.Text(body, $"{material} · {nation.Amount(material):0.#} in stock · +{nation.Production[(int)material]:0.#} / −{nation.Consumption[(int)material]:0.#} last day", 15);
+        {
+            var totals = Ui.Column(stocks, 3);
+            totals.CustomMinimumSize = new Vector2(185, 0);
+            Ui.Text(totals, $"{material}   {nation.Amount(material):0.#}", 16, Ui.Gold);
+            Ui.Text(totals, $"+{nation.Production[(int)material]:0.#} / −{nation.Consumption[(int)material]:0.#} last day", 13, Ui.Muted);
+        }
+        string policy = Sim.PolicyActive(0, CivicPolicy.CleanAir) ? "Clean air policy active" : "Clean air policy inactive";
+        NationText.Paragraph(body, message ?? $"{policy}   ·   Filters cut new emissions by 65%. Home exposure above 3 harms health.");
+        var air = Sim.ResidentialAir(0);
+        if (air.Home is { } home)
+        {
+            var warning = Ui.Row(body, 8);
+            Ui.Text(warning, $"Peak home exposure {air.Peak:0.00}   ·   {air.Endangered} homes above 3", 14, Ui.Gold);
+            MenuButton(warning, "Locate worst exposure", () => { CloseOverlay(); FocusSite(home.Id); });
+        }
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         body.AddChild(scroll);
         var facilities = Ui.Column(scroll, 8);
         facilities.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         foreach (var site in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && Sim.Rules.Buildings[b.Kind].Recipe is not null))
         {
-            var row = Ui.Row(facilities, 8);
-            string status = Sim.FactoryStatus(site, findSource: true);
-            Ui.Text(row, $"{Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · {(status.Length == 0 ? "Operating" : status)}", 14)
-                .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var rule = Sim.Rules.Buildings[site.Kind];
+            var recipe = rule.Recipe!;
+            var op = site.Factory;
+            var card = Ui.Column(facilities, 4);
+            var row = Ui.Row(card, 8);
+            Ui.Text(row, $"{rule.Name}  #{site.Id}", 17, Ui.Gold);
+            Ui.Space(row);
+            if (site.Complete) Ui.Text(row, $"{Sim.Workers(site.Id)}/{Sim.StaffingLimit(site)} staff", 14);
             MenuButton(row, "Locate", () => { CloseOverlay(); FocusSite(site.Id); });
+            if (!site.Complete || site.Health <= 0)
+            {
+                NationText.Paragraph(card, site.Health <= 0 ? "Facility unavailable" : $"Under construction  ·  {site.Progress:P0}");
+                continue;
+            }
+            string inputs = string.Join("   +   ", recipe.Inputs.Select(i => $"{i.Value:0.#} {i.Key} ({Sim.FactoryStock(site, i.Key):0.#} available)"));
+            NationText.Paragraph(card, $"{inputs}   →   {recipe.Output:0.#} {recipe.Product} ({Math.Max(0, Sim.FactoryFreeSpace(site, recipe.Product)):0.#} space)");
+            string status = Sim.FactoryStatus(site, findSource: true);
+            NationText.Paragraph(card, $"{(status.Length == 0 ? "Operating" : status)}   ·   Batch {(op?.Work ?? 0) / recipe.Work:P0}   ·   {op?.Batches ?? 0} finished", 14, Ui.Gold);
+            var actions = new HFlowContainer();
+            card.AddChild(actions);
+            bool paused = op?.OperatorPause ?? false;
+            MenuButton(actions, paused ? "Resume" : "Pause", () =>
+            {
+                bool success = Sim.SetFactoryPause(0, site.Id, !paused);
+                ShowIndustry(success ? null : "This facility is unavailable.", scroll.ScrollVertical);
+            });
+            if (op?.FilterInstalled != true)
+                MenuButton(actions, "Fit filter  ·  4 Tools + 4 Steel + 12 Gold", () =>
+                {
+                    bool success = Sim.InstallFilter(0, site.Id);
+                    ShowIndustry(success ? $"Filter installed at {rule.Name} #{site.Id}. Existing pollution dissipates over time." :
+                        "Check the treasury and unreserved supplies near this facility.", scroll.ScrollVertical);
+                });
+            string filter = op?.FilterInstalled == true ? "Filtered" : "Unfiltered";
+            Ui.Text(actions, $"  {filter}   ·   Pollution {op?.Pollution ?? 0:0.0}   ·   Today +{op?.EmissionsToday ?? 0:0.0}", 14, Ui.Muted)
+                .SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            card.AddChild(new HSeparator());
         }
-        var buttons = Ui.Row(body, 8);
+        if (facilities.GetChildCount() == 0)
+            NationText.Paragraph(facilities, "Research Charcoal ovens to turn wood into fuel at a Charcoal Kiln. Steelmaking adds the Foundry.");
+        if (offset > 0) scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, offset);
+        var buttons = new HFlowContainer();
+        body.AddChild(buttons);
         MenuButton(buttons, "Return to campaign", CloseOverlay, true);
         MenuButton(buttons, "Research", () => ShowResearch());
+        MenuButton(buttons, "Council", () => ShowCouncil());
+        if (Sim.HasLocalInventories) MenuButton(buttons, "Freight", ShowFreight);
         if (Sim.HasLocalInventories) MenuButton(buttons, $"Railways [{RailwaysShortcut}]", () => ShowRailways());
     }
 

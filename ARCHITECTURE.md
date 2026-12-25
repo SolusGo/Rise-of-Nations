@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Factory controls preserve batch work. OperatorPause and FilterInstalled are optional fields on FactoryOperation. A transfer clears the outgoing operator's orders and the temporary safety closure. Filters stay in place. Local purchases use the same reservation-aware preflight and spending rules as research. Emissions are reduced at production, before daily policy and decay. The AI uses a lower domestic threshold when a home includes someone aged 76 or over or below 30 health. ResidentialAir reports only occupied domestic homes.
+
 RelatedHistory checks the reader’s access to the selected report and each linked entry. It returns at most four earlier and four later reports within 45 days, matching the diplomatic pair, settlement or domestic issue. Meal service uses a 99% threshold. A price movement of 5% needs comparable sales for at least two goods. FoodSupply and MarketPrices are appended history kinds.
 
 ResupplyAtDepots retains the normal pickup radius and checks reachability before redirecting an independent AI soldier. It stores the original stance until sufficient rations are collected. DirectTroops withholds returning soldiers from new missions. Movement can use the existing shoulder probe for a terrain sample missed by smoothing. TransferFromStores reconciles nearly empty aggregates against local inventory and legacy reserve after withdrawing physical cargo. Consumption remains a separate transaction.
