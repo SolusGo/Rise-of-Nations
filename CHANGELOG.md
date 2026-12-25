@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.54 · Receiving lanes for raw materials
+
+- AI workers carrying wood, stone and iron now look for a different receiving site when a route stays blocked.
+- Respect the receiving site's capacity for the actual material, including in settlements with local stores.
+
 ## 0.11.53 · Escort workers and concentrate fire
 
 - Select soldiers and choose **Orders → Escort or focus**. Click one of your workers to follow them or a visible enemy unit or building to concentrate fire.

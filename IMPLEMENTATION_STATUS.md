@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.54 · Receiving lanes for raw materials
+
+Administration and M4.1. Eight material and inventory combinations cover alternate storage, protected orders, capacity and reload. Release suites, both soaks, both daily comparisons, Debug and exported Windows smoke passed. The Windows field and fleet control checks both passed on the same export. At day 4,478 worker 19,885 carried the same wood as at day 4,418. The revised worker unloaded at depot 2,305 after 405 ticks from the later save. A 60-day replay from day 4,418 showed the worker resting without cargo on all three census dates. Another food carrier, 15,532, still appeared in two samples. Compare `.tools/timber/matched` with `.tools/sea-watch/long`. Investigate the crowded Barracks 347 in the day 4,298 save. The longest campaign continues from day 4,478.
+
 ## 0.11.53 · Escort workers and concentrate fire
 
 M3.2. Target priority, flag bearer exclusion, friendly and unseen targets, tracked movement, hostile building damage, capture, loss of sight, demobilisation and an escort queued behind focus passed. Save and load matched for both orders. All Release suites, both freight soaks, two daily comparisons, Debug and Windows smoke passed. The exported `--render-check --field-orders` verified mouse input and queued actions in `.tools/field-orders/orders.png`.

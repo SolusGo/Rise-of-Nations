@@ -382,13 +382,15 @@ internal static class AdministrationChecks
         Reinforcement(rules);
         TwoTowns(rules);
         YieldAtDepot(rules);
-        BreakHaulingLoop(rules);
+        foreach (var material in new[] { Resource.Food, Resource.Wood, Resource.Stone, Resource.Iron })
+        foreach (bool local in new[] { false, true })
+            BreakHaulingLoop(rules, material, local);
         RouteAdmission(rules);
     }
 
-    private static void BreakHaulingLoop(Balance rules)
+    private static void BreakHaulingLoop(Balance rules, Resource material, bool local)
     {
-        var sim = Simulation.New(rules, 42);
+        var sim = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = local });
         var capital = sim.State.Nations[0].Capital;
         var hall = sim.State.Buildings.Values.First(b => b.Nation == 0);
         Check(Enumerable.Range(0, 24).Any(i => sim.Place(0, BuildingKind.Warehouse,
@@ -402,7 +404,7 @@ internal static class AdministrationChecks
         sim.State.Tick = interval * 5 + carrier.Id % interval - 1;
         sim.State.LastDay = sim.Day;
         carrier.Activity = Activity.Hauling;
-        carrier.CargoKind = Resource.Food;
+        carrier.CargoKind = material;
         carrier.WorkOrder = WorkerOrder.Automatic;
         carrier.Cargo = 4;
         carrier.Storehouse = hall.Id;
@@ -431,14 +433,22 @@ internal static class AdministrationChecks
                 case "player": branch.State.Nations[0].Computer = false; break;
                 case "unblocked": worker.TrafficWait = 0; break;
                 case "full":
-                    branch.State.Nations[0].Stock[(int)Resource.Food] = branch.Storage(0, Resource.Food);
-                    branch.State.Buildings[second.Id].WaitingHarvest = new() { [Resource.Food] = 40 };
+                    if (local)
+                    {
+                        var receiver = branch.State.Buildings[second.Id];
+                        receiver.Inventory ??= new float[Nation.ResourceCount];
+                        receiver.Inventory[(int)material] = branch.DepotCapacity(receiver, material) - 2;
+                        branch.State.Nations[0].Stock[(int)material] += receiver.Inventory[(int)material];
+                        break;
+                    }
+                    branch.State.Nations[0].Stock[(int)material] = branch.Storage(0, material);
+                    branch.State.Buildings[second.Id].WaitingHarvest = new() { [material] = 40 };
                     break;
             }
             branch.Advance();
             Check(worker.Storehouse == hall.Id && worker.Cargo == 4, $"Do not divert {kind} deliveries");
         }
-        Console.WriteLine("Overdue harvest rerouting, receiving space, protected orders and reload passed.");
+        Console.WriteLine($"Overdue {material} rerouting, receiving space, protected orders and reload passed. Local stores {local}.");
     }
 
     private static void FieldOrders(Balance rules)

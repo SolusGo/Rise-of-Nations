@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+`RedirectHarvest` selects by the cargo kind for automatic raw material deliveries. A candidate in local mode must accept the entire remaining load. The national path uses the matching receiving platform when saturated. There is no new simulation state.
+
 `FieldTarget` carries an ID, owner and structure flag. `Command` and `QueueOrders` resolve it with current visibility and diplomacy. `ResolveCombat` checks each active objective again and drops a lost contact. Escorts stagger route updates, stay near their worker and ignore hostile buildings and noncombatants. Regular movement, retreat, demobilisation and successor transfers can clear an objective. Legacy saves omit the optional field.
 
 A patrolling vessel retains both endpoints in its validated path. At the end of each leg it reverses that list and resumes at the second point. This reuses the existing water check and avoids a route search and chronicle event at each turn. A missing patrol flag in older saves means normal sailing.

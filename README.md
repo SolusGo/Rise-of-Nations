@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Computer workers hauling wood, stone and iron use the same congestion checks as automatic food deliveries. Alternative depots must handle the actual cargo. A warehouse with only two units of free local storage will decline a four-unit load. Manual orders, counted freight and resupply remain separate.
+
 Select soldiers, open **Orders**, choose **Escort or focus**, then click a friendly worker or a visible hostile unit or building. Ctrl + right-click is the shortcut. Shift queues either order. Escorts stay near the worker and respond to nearby military threats according to stance. A flag bearer can follow workers. Only armed troops with an active stance can focus fire. A continuing escort holds its place in the queue until it ends. **Hold** cancels the order and queue.
 
 Choose **Patrol** in **Fleet**, then right-click open water at least four metres away. The ship travels from its position at confirmation to that point and back until reassigned. Escape cancels point selection. **End patrol** stops at the current position.

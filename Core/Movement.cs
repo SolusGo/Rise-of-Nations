@@ -83,7 +83,8 @@ public sealed partial class Simulation
 
     private void AdvanceTraveler(Citizen person)
     {
-        if (person.Activity == Activity.Hauling && person.Cargo > 0 && person.CargoKind == Resource.Food &&
+        if (person.Activity == Activity.Hauling && person.Cargo > 0 &&
+            person.CargoKind is Resource.Food or Resource.Wood or Resource.Iron or Resource.Stone &&
             !person.CargoAlreadyCounted && person.Supply is null && person.Storehouse > 0 &&
             person.RouteRoadRevision == State.RoadRevision &&
             (person.HarvestShiftEnds > 0 && Day > person.HarvestShiftEnds + 1 && person.WorkOrder == WorkerOrder.Gather ||

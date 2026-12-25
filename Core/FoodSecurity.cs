@@ -79,16 +79,16 @@ public sealed partial class Simulation
 
     private void RedirectHarvest(Citizen person)
     {
-        if (person.CargoKind != Resource.Food || person.Position.DistanceTo(person.Destination) <= .7f ||
+        if (person.Position.DistanceTo(person.Destination) <= .7f ||
             !State.Nations[person.Nation].Computer) return;
         bool saturated = !HasLocalInventories && person.WorkOrder == WorkerOrder.Automatic &&
-            NationalStoreFull(person.Nation, Resource.Food);
+            NationalStoreFull(person.Nation, person.CargoKind);
         var options = _sites.Around(person.Position, 44).Where(site => site.Id != person.Storehouse &&
             (!saturated || PlatformRoom(site, person)) &&
             site.Nation == person.Nation && site.Health > 0 && site.Complete &&
             site.Position.DistanceTo(person.Position) <= 44 &&
-            (HasLocalInventories ? DepotCapacity(site, Resource.Food) - LocalStock(site, Resource.Food) >= person.Cargo :
-                Rules.Buildings[site.Kind].Storage > 0 || Rules.Buildings[site.Kind].DropOff == Resource.Food))
+            (HasLocalInventories ? DepotCapacity(site, person.CargoKind) - LocalStock(site, person.CargoKind) >= person.Cargo :
+                Rules.Buildings[site.Kind].Storage > 0 || Rules.Buildings[site.Kind].DropOff == person.CargoKind))
             .OrderBy(site => site.Position.DistanceTo(person.Position)).ThenBy(site => site.Id).Take(6).ToArray();
         // Rotating the alternatives breaks a loop between the two nearest stores when
         // both approaches share the same bottleneck. Try at most three paths per day.
