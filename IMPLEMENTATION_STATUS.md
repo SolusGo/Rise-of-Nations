@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.66 · Interrupted save recovery
+
+P5. `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --save-interruption` passed all four cases, including a retry followed by deliberate damage to the disposable primary. The game compiled and Debug smoke passed. Child processes exit inside the real writer. The disk-full case uses an injected I/O error. Machine power failure and filesystem failure are outside this test.
+
 ## 0.11.65 · Battering rams and gate assaults
 
 M2 and Q2. Both inventory modes passed the 48-tick gate breach, absent iron, duplicate issue, foreign command, unsupported carrier, decoy road, AI planning and mid-strike reload cases. The first exported capture showed the paused carrier pointing sideways. After correcting initial facing, the exported 1280×720 `--siege-view` verified the equipment button, readiness display and first impact. Debug, Windows, Release suites, island replay, both soaks and the 5,000-person comparison passed. Year 325 is verified on the preceding build. Prolonged supply, surrender and defence against an active repair crew remain separate tests.
@@ -21,7 +25,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Area | Verified through this release | Still open |
 | --- | --- | --- |
 | Administration Q1–Q6 | Functional pass. Direct housing, staffing, company management, supply, alerts and input checks. | Sustained siege supply, very large alert lists, additional keyboard layouts. |
-| Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, abrupt process interruption, sustained large-population trials and long-run memory growth. |
+| Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognised governments in exile and autonomous island settlements. | Escorted voyages through hostile waters, coalition behaviour, long-term integration, natural capital recovery and sustained economic tuning. |
 | Master milestones M1–M9 | Most recently tested recorded kinship, careers, military service, sea rescue, historical seats and campaign restart. | Surrender demands, field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 675 more years of endurance. |
 

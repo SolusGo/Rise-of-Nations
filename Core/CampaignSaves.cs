@@ -13,7 +13,7 @@ public sealed record SaveSlot(Guid Id, Guid Campaign, string Name, SaveSlotKind 
 
 public sealed record SaveSlotEntry(SaveSlot? Slot, Guid Id, string? Problem, bool Recovered);
 
-public sealed class CampaignSaves(string directory, string? legacy = null)
+public sealed partial class CampaignSaves(string directory, string? legacy = null)
 {
     private static readonly Guid LegacyCampaign = Guid.Parse("03c1fdff-a284-4a24-b776-8d98d75eb47e");
     private sealed record Snapshot(SaveSlot Slot, string World);
@@ -228,6 +228,11 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
         return snapshot;
     }
 
+    // Test-only partials are compiled away in the game. A separate process
+    // can stop inside the real writer without adding runtime switches.
+    partial void WritingTemporary(FileStream stream, byte[] bytes);
+    partial void WritingComplete(bool published);
+
     private SaveResult WriteSnapshot(Snapshot snapshot, long start)
     {
         Directory.CreateDirectory(directory);
@@ -237,11 +242,24 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
         byte[] fingerprint = SHA256.HashData(bytes);
         long encoded = Stopwatch.GetTimestamp();
         string temporary = path + ".tmp";
-        using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+        bool opened = false;
+        try
         {
+            using var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None);
+            opened = true;
+            WritingTemporary(stream, bytes);
             stream.Write(bytes);
             stream.Flush(flushToDisk: true);
         }
+        catch (Exception error) when (opened && IsSaveError(error))
+        {
+            // Release the partial file's disk space, preserving the original
+            // write failure. Never clean up a file we could not open.
+            try { File.Delete(temporary); }
+            catch (Exception cleanup) when (IsSaveError(cleanup)) { }
+            throw;
+        }
+        WritingComplete(false);
         long flushed = Stopwatch.GetTimestamp();
         bool replace = File.Exists(path);
         bool valid = false;
@@ -264,6 +282,7 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
         // Retain a healthy backup if the current primary is already damaged.
         if (replace) File.Replace(temporary, path, valid ? path + ".bak" : null);
         else File.Move(temporary, path);
+        WritingComplete(true);
         _written[snapshot.Slot.Id] = fingerprint;
         _metadata[snapshot.Slot.Id] = (bytes.Length, File.GetLastWriteTimeUtc(path), snapshot.Slot);
         return new(snapshot.Slot, Stopwatch.GetElapsedTime(start, encoded).TotalMilliseconds,

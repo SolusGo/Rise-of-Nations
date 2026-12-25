@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+The simulation test assembly implements partial methods in CampaignSaves to stop a disposable writer before completion, after flushing, or after atomic replacement. These calls disappear in the game build. Run `--save-interruption` to check the published tick and backup in a new reader. A separate case injects an out-of-space I/O exception after writing half the file.
+
 Siege equipment belongs to an infantry citizen. RamBlows defaults to zero and is omitted from saves at zero. Issuing it uses the normal nearby stock and reservation checks. Each hit checks current nearby active support, line of access and target type. BreachApproach chooses a walkable frontage before the ordinary travel search. The AI uses dated intelligence and excludes gate diversion during a limited objective war. The equipment and combat state drive batched geometry in UnitView.
 
 An optional IslandExpedition on each nation stores origin, ship, passengers, destination and construction IDs. The planner uses visible, independently reachable coastlines, normal freight and construction orders, paid cargo transfers and existing return routes. On Archipelago, Navigation labels static land components lazily to exclude disconnected workplaces before normal route and obstruction checks. New state defaults to absent in previous saves. The standalone simulation harness supports `--island-replay`.

@@ -45,6 +45,13 @@ if (args.Contains("--administration"))
     return;
 }
 
+if (args.FirstOrDefault() == "--save-interruption")
+{
+    InterruptedSaveChecks.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), args);
+    return;
+}
+
 if (args is ["--island-replay"])
 {
     IslandReplay.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

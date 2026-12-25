@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.66 · Interrupted save recovery
+
+- A failed write now releases the space used by the incomplete file when possible. The original error still reaches the save queue.
+- Tested restart during writing, after flushing and immediately after publishing a replacement. Verified the last committed tick, slot listing, retry and backup recovery.
+
 ## 0.11.65 · Battering rams and gate assaults
 
 - Open **Companies → Manage** with two infantry at the same barracks to buy a battering ram. The equipment travels with an individual soldier and wears out after twelve supported strikes.
