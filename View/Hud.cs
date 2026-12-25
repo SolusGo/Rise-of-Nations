@@ -666,6 +666,12 @@ internal sealed class Hud
             if (sim.LevelOf(site) is LevelRule grade)
                 work += $"\nLevel {site.Level} · {grade.Name}" + (site.Kind == BuildingKind.Road ? $" · {grade.RoadBonus:P0} faster on foot" : "") +
                     (grade.Maintenance > 0 ? $"\nDaily upkeep {grade.Maintenance:0.##} gold" : "");
+            if (Simulation.IsMonument(site.Kind) && site.Complete && (site.Nation == sim.ObservationNation || sim.ObservationNation < 0))
+            {
+                string service = site.Health <= sim.MaxStructureHealth(site) * .5f ? "Repair above 50% integrity" :
+                    sim.ActiveMonument(site) ? "In service" : "Needs staff, upkeep and local control";
+                work += $"\n{service} · 2.5 gold daily";
+            }
             if (site.Improvement is BuildingImprovement project)
                 work += $"\n{project.Kind} {project.Progress:P0} · Right-click to assign a crew";
             if (site.VesselWork is VesselProject hull)

@@ -47,7 +47,7 @@ public sealed partial class Simulation
         }
     }
 
-    public bool ActiveMonument(Building site) => IsMonument(site.Kind) && site.Complete && site.Health > 0 &&
+    public bool ActiveMonument(Building site) => IsMonument(site.Kind) && site.Complete && site.Health > MaxStructureHealth(site) * .5f &&
         site.MonumentPaidDay > 0 && site.MonumentPaidDay >= Day - 1 && OnDuty(site) &&
         (SettlementOf(site) is not Settlement town || Occupant(town) is null) &&
         (!WorldWonder(site.Kind) || State.UniqueMonuments.GetValueOrDefault(site.Kind) == site.Id);
@@ -68,9 +68,15 @@ public sealed partial class Simulation
             _ => BuildingKind.HallOfRecords
         };
         var rule = Rules.Buildings[kind];
-        if (sites.Any(site => site.Kind == kind) || State.UniqueMonuments.ContainsKey(kind) ||
+        if (sites.Any(site => site.Kind == kind) ||
             rule.Technology is string technology && !nation.Research.Completed.Contains(technology) ||
             nation.Amount(Resource.Gold) < rule.Cost.GetValueOrDefault(Resource.Gold) + strategy.GoldReserve) return;
+        if (State.UniqueMonuments.TryGetValue(kind, out int claim))
+        {
+            if (State.Ruins.TryGetValue(claim, out var ruins) && ruins.Nation == nation.Id && ruins.RestoredBy == 0)
+                Rebuild(nation.Id, claim);
+            return;
+        }
         Point focus = kind == BuildingKind.HarbourBeacon ? sites.FirstOrDefault(site => IsPort(site.Kind))?.Position ?? nation.Capital : nation.Capital;
         Plan(nation, kind, focus);
     }

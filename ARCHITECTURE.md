@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+The movement pass spreads late AI delivery reviews across the day by worker ID. It checks at most three reachable alternatives from a rotating shortlist, leaving the original consignment intact. Ruins now retain their settlement. Regional transfers pass the restoration right to the new government. Older unassigned ruins stay with the existing custodian unless the whole country transfers.
+
 Paid shipments in both inventory modes share PayForShipment. Receipts retain gold and the local valuation when delivered. Closing the day moves the ledger to LastTrade. A legacy save reconstructs the open day from the last delivery dates on its treaties. Reserve pressure varies from −0.025 to +0.024 and total rate changes stay limited to 0.025 a day.
 
 The community review groups residents by home settlement. It excludes absent, embarked and foreign residents. Meeting house and education effects require on-duty staff. Each new session stores its date and nation, so support lasts one day and does not transfer to another government. A language change restarts incomplete learning without altering origins. Optional fields default to an open forum and no recent gathering.

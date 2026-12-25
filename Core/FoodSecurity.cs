@@ -56,6 +56,30 @@ public sealed partial class Simulation
         }
     }
 
+    private void RedirectHarvest(Citizen person)
+    {
+        if (person.CargoKind != Resource.Food || person.Position.DistanceTo(person.Destination) <= .7f ||
+            !State.Nations[person.Nation].Computer) return;
+        var options = _sites.Around(person.Position, 44).Where(site => site.Id != person.Storehouse &&
+            site.Nation == person.Nation && site.Health > 0 && site.Complete &&
+            site.Position.DistanceTo(person.Position) <= 44 &&
+            (HasLocalInventories ? DepotCapacity(site, Resource.Food) - LocalStock(site, Resource.Food) >= person.Cargo :
+                Rules.Buildings[site.Kind].Storage > 0 || Rules.Buildings[site.Kind].DropOff == Resource.Food))
+            .OrderBy(site => site.Position.DistanceTo(person.Position)).ThenBy(site => site.Id).Take(6).ToArray();
+        // Rotating the alternatives breaks a loop between the two nearest stores when
+        // both approaches share the same bottleneck. Try at most three paths per day.
+        for (int i = 0; i < Math.Min(3, options.Length); i++)
+        {
+            var site = options[(person.Id + Day + i) % options.Length];
+            var door = Entrance(site, person.Id);
+            var route = TravelRoute(person.Position, door, person.Nation);
+            if (route.Count == 0) continue;
+            person.Storehouse = site.Id;
+            FollowRoute(person, door, route);
+            return;
+        }
+    }
+
     // Developed capitals can exhaust every legal placement in the normal
     // construction spiral while still having fertile ground near their depots.
     private bool PlanFoodRecovery(Nation nation, Building[] sites, int population)

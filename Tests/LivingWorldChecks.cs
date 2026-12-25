@@ -556,6 +556,32 @@ internal static class LivingWorldChecks
             world.State.History.Any(entry => entry.Kind == HistoricalEventKind.Monument && entry.Cause.Contains("returned")) &&
             Simulation.Load(rules, world.Save()).State.UniqueMonuments[BuildingKind.TerracedReservoir] == winner,
             "Only the first completion wins, the losing site is compensated, and the claim survives reload");
+        var reservoir = world.State.Buildings[winner];
+        int owner = reservoir.Nation;
+        var steward = world.State.Nations[owner];
+        foreach (var material in rules.Buildings[reservoir.Kind].Cost.Keys) steward.Stock[(int)material] = 1000;
+        int[] crew = world.State.Citizens.Values.Where(p => p.Nation == owner).Select(p => p.Id).ToArray();
+        reservoir.Health = world.MaxStructureHealth(reservoir) * .45f;
+        Check(!world.ActiveMonument(reservoir) && world.StartImprovement(owner, winner, ImprovementKind.Repair) is null &&
+            world.OrderConstruction(owner, crew, winner) > 0, "Damaged wonders need a funded repair crew");
+        Advance(world, rules.TickRate * 25);
+        Check(reservoir.Health > world.MaxStructureHealth(reservoir) * .99f && reservoir.Improvement is null,
+            "A real crew restores structural health");
+        reservoir.Health = 0;
+        Advance(world, rules.TickRate);
+        Check(world.State.Ruins.ContainsKey(winner) && world.Rebuild((owner + 1) % 3, winner) is not null &&
+            world.Rebuild(owner, winner) is null, "Only the custodian can rebuild the original site");
+        int project = world.State.Ruins[winner].RestoredBy;
+        Check(world.Cancel(owner, project) && world.State.Ruins[winner].RestoredBy == 0 &&
+            world.Place(owner, reservoir.Kind, reservoir.Position, out _), "A cancelled restoration can be restarted on the map");
+        var rebuilt = world.State.Buildings[world.State.Ruins[winner].RestoredBy];
+        rebuilt.Progress = .9998f;
+        Check(world.OrderConstruction(owner, crew, rebuilt.Id) > 0, "Assign the restorers");
+        var replay = Simulation.Load(rules, world.Save());
+        Advance(world, rules.TickRate * 14);
+        Advance(replay, rules.TickRate * 14);
+        Check(world.Save() == replay.Save() && rebuilt.Complete && world.State.UniqueMonuments[reservoir.Kind] == rebuilt.Id &&
+            world.State.Buildings.Values.Count(site => site.Kind == reservoir.Kind) == 1, "Restoration retains one world claim after reload");
     }
 
     private static void Weather(string balance, string nations)
@@ -861,6 +887,20 @@ internal static class LivingWorldChecks
         world.State.Nations[0].Stock[(int)Resource.Iron] += 11;
         var baseline = world.Save();
         SplitTransport(Simulation.Load(rules, baseline), id, voters.Select(voter => voter.Id).ToArray());
+        var custody = Simulation.Load(rules, baseline);
+        var hall = new Building { Id = custody.State.NextId++, Nation = 0, Settlement = id,
+            Position = town.Center + new Point(0, -10), Kind = BuildingKind.HallOfRecords,
+            Health = rules.Buildings[BuildingKind.HallOfRecords].Health, Progress = 1, MonumentPaidDay = custody.Day };
+        custody.State.Buildings.Add(hall.Id, hall);
+        int lost = custody.State.NextId++;
+        custody.State.Ruins[lost] = new RuinedSite(lost, 0, BuildingKind.MeridianObservatory, town.Center + new Point(0, 10),
+            custody.Day, custody.State.Nations[0].Profile!.Architecture, 1) { Settlement = id };
+        custody.State.UniqueMonuments[BuildingKind.MeridianObservatory] = lost;
+        Check(custody.RecogniseIndependence(0, id) is null && hall.Nation == 20 && hall.MonumentPaidDay == 0 &&
+            custody.State.Ruins[lost].Nation == 20 && custody.Rebuild(0, lost) is not null &&
+            custody.State.History.Any(e => e.Kind == HistoricalEventKind.Monument && e.Subject == hall.Id && e.Nation == 20) &&
+            Simulation.Load(rules, custody.Save()).State.UniqueMonuments[BuildingKind.MeridianObservatory] == lost,
+            "Independence transfers ruin rights without inheriting prepaid upkeep or duplicating the world claim");
         var concession = Simulation.Load(rules, baseline);
         Check(concession.GrantFoodCharter(0, id) is null && concession.State.Nations.Count == 20 &&
             concession.State.Settlements[id].Movement?.Stage == MovementStage.Conceded &&

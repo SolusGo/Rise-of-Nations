@@ -98,6 +98,13 @@ public sealed partial class Simulation
             site.Health = Rules.Buildings[kind].Health;
         }
         site.AutoStaffConstruction = autonomous || State.Nations[nation].Computer;
+        // Direct placement at a lost wonder has the same claim as the ruin inspector.
+        if (WorldWonder(kind) && State.UniqueMonuments.TryGetValue(kind, out int original) &&
+            State.Ruins.TryGetValue(original, out var ruin) && ruin.Position == site.Position)
+        {
+            site.Architecture = ruin.Architecture;
+            State.Ruins[original] = ruin with { RestoredBy = site.Id };
+        }
         if (autonomous)
             Tell(nation, "Residents started a new home.");
         return true;

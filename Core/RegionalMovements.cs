@@ -176,9 +176,19 @@ public sealed partial class Simulation
         int nation = parent.Id;
         int successor = country.Id;
         var vessels = State.Vessels.Values.Where(ship => ship.Nation == nation && (entireNation || local.Contains(ship.HomePort)));
+        foreach (var ruin in State.Ruins.Values.Where(r => r.Nation == nation &&
+            (entireNation || local.Contains(r.RestoredBy) || r.RestoredBy == 0 && towns.Any(t => t.Id == r.Settlement))).ToArray())
+            State.Ruins[ruin.Id] = ruin with { Nation = successor };
         foreach (var site in sites)
         {
             site.Nation = successor;
+            if (IsMonument(site.Kind))
+            {
+                site.MonumentPaidDay = 0;
+                Record(HistoricalEventKind.Monument, successor, site.Id, Rules.Buildings[site.Kind].Name, site.Position,
+                    $"{country.Name} assumed stewardship from {parent.Name}. Staff and fund upkeep to resume service.",
+                    nation, witnesses: [nation, successor]);
+            }
             if (site.Kind != BuildingKind.Barracks) continue;
             site.AutomaticTrainingLimit = null;
             site.EnlistRemaining = 0;

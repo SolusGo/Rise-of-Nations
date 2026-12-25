@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.25 · Depot diversions and historic sites
+
+- AI harvesters delayed more than a day after a temporary shift can take their existing load to another reachable depot. Manual, military and contract orders keep their destinations.
+- Severely damaged wonders need repairs to resume service. New owners inherit local ruin rights and must fund their own upkeep. Restarting a cancelled restoration preserves the original world claim.
+
 ## 0.11.24 · Trade receipts and market prices
 
 - National accounts show actual payroll, wage tax, paid military upkeep and separate grain and textile prices when markets make sales. Both sides of each shipment book their domestic amounts at delivery.

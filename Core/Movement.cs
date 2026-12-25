@@ -83,6 +83,15 @@ public sealed partial class Simulation
 
     private void AdvanceTraveler(Citizen person)
     {
+        if (person.HarvestShiftEnds > 0 && Day > person.HarvestShiftEnds + 1 &&
+            person.WorkOrder == WorkerOrder.Gather && person.Activity == Activity.Hauling &&
+            person.Cargo > 0 && person.Storehouse > 0 && person.RouteRoadRevision == State.RoadRevision)
+        {
+            // A crowd can keep moving in place without ever reaching the wait cap.
+            // Stagger checks across one day, leaving normal and contracted deliveries alone.
+            int interval = Math.Max(1, (int)(Rules.TickRate * Rules.SecondsPerDay));
+            if (Tick % interval == person.Id % interval) RedirectHarvest(person);
+        }
         // Ownership may change between scheduled company reviews.
         if (person.GuardDestination != 0 &&
             (!State.Buildings.TryGetValue(person.GuardDestination, out var post) ||

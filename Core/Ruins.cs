@@ -1,7 +1,11 @@
 namespace Sovereign.Core;
 
 public sealed record RuinedSite(int Id, int Nation, BuildingKind Kind, Point Position, int Day,
-    ArchitectureTheme Architecture, int Level, int RestoredBy = 0);
+    ArchitectureTheme Architecture, int Level, int RestoredBy = 0)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Settlement { get; init; }
+}
 
 public sealed partial class Simulation
 {
@@ -33,6 +37,7 @@ public sealed partial class Simulation
         }
         if (site.Kind == BuildingKind.Road) return;
         State.Ruins[site.Id] = new RuinedSite(site.Id, site.Nation, site.Kind, site.Position, Day,
-            site.Architecture ?? State.Nations[site.Nation].Profile!.Architecture, site.Level);
+            site.Architecture ?? State.Nations[site.Nation].Profile!.Architecture, site.Level)
+            { Settlement = site.Settlement };
     }
 }

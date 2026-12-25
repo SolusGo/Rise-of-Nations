@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Repair a monument above half integrity, keep it staffed and budget 2.5 gold per day. A transfer of control stops the service until upkeep resumes. Rebuild a ruined wonder at the original site. The structure panel explains when service is interrupted.
+
 In monetary campaigns, the national economy panel shows settled imports and exports, transactions in common gold and each country’s own currency. The wage figure is a reference. Payroll and tax totals reflect money actually paid. A missing sale leaves that unit price unavailable.
 
 In campaigns with living communities, open Towns, then Details. Choose a meeting house programme. A staffed forum offers three points of support at the next daily review. Classes help residents learn the local language, and visiting speakers let adults reconsider their affiliation. Shared meals can feed four neighbours from existing supplies.
