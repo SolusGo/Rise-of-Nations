@@ -305,6 +305,7 @@ public sealed class Citizen
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int UnpaidServiceDays { get; set; }
     public float Experience { get; set; }
     public float Fatigue { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RamBlows { get; set; }
     public int Company { get; set; }
     public int Embarked { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int IslandCamp { get; set; }

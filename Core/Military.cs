@@ -135,6 +135,7 @@ public sealed partial class Simulation
         if (soldiers.Length == 0)
             return 0;
 
+        bool breach = order == Order.Focus && objective is { Structure: true } && IsRampart(State.Buildings[objective.Id].Kind);
         Point center = new(soldiers.Average(c => c.Position.X), soldiers.Average(c => c.Position.Y));
         Point forward = target - center;
         forward = forward.Length > 0.3f ? forward * (1 / forward.Length) : new Point(0, 1);
@@ -152,6 +153,7 @@ public sealed partial class Simulation
                 _ => side * ((i % 2 == 0 ? -1 : 1) * ((i + 1) / 2) * 1.35f) - forward * (((i + 1) / 2) * 1.65f)
             };
             Point destination = order == Order.Hold ? c.Position :
+                breach && c.Unit != UnitKind.Archer ? BreachApproach(nation, c.Position, target, 2.1f) :
                 AccessiblePoint(nation, target + (soldiers.Length == 1 ? default : offset), 5.5f, c.Position);
             if (order == Order.Hold)
             {
@@ -332,9 +334,10 @@ public sealed partial class Simulation
                 c.CombatAim = point;
                 if (Time >= c.NextAttack)
                 {
-                    c.NextAttack = Time + rule.AttackSeconds;
+                    bool ram = structure is not null && IsRampart(structure.Kind) && RamSupported(c);
+                    c.NextAttack = Time + rule.AttackSeconds * (ram ? 1.45f : 1);
                     Strike?.Invoke(new CombatStrike(c.Id, foe?.Id ?? 0, c.Position, point, c.Nation, kind == UnitKind.Archer, 1.35f));
-                    Sound?.Invoke(kind == UnitKind.Archer ? GameCue.Archer : GameCue.Infantry, c.Position, c.Nation);
+                    Sound?.Invoke(ram ? GameCue.Hammer : kind == UnitKind.Archer ? GameCue.Archer : GameCue.Infantry, c.Position, c.Nation);
                     float damage = rule.Damage * Policy(c.Nation).Factor(NationEffect.Damage) * ResearchFactor(c.Nation, NationEffect.Damage) *
                         (0.92f + Morale(c) * 0.0012f) * (1 + (StandardNear(c)?.StandardDamage ?? 0));
                     if (foe is not null)
@@ -342,7 +345,11 @@ public sealed partial class Simulation
                         foe.Health -= damage;
                         if (foe.Health <= 0) foe.DeathCause = "Combat";
                     }
-                    if (structure is not null) structure.Health -= damage * 0.72f;
+                    if (structure is not null)
+                    {
+                        structure.Health -= damage * (ram ? 3.6f : .72f);
+                        if (ram) RamImpact(c, structure);
+                    }
                     RecordCombat(c.Nation, c, c.Position, foe?.Nation ?? structure!.Nation, point, foe,
                         structure is { Health: <= 0 });
                     AddExperience(c, foe is { Health: <= 0 } ? 3.2f : 1f);
@@ -357,6 +364,11 @@ public sealed partial class Simulation
                 float separation = c.Position.DistanceTo(pursue);
                 var approach = separation > 0 ? Point.Lerp(pursue, c.Position,
                     Math.Clamp(targetRange * 0.72f / separation, 0, 1)) : pursue;
+                if (structure is not null && IsRampart(structure.Kind) && kind != UnitKind.Archer)
+                {
+                    if (c.Moving && c.Destination.DistanceTo(pursue) <= targetRange) continue;
+                    approach = BreachApproach(c.Nation, c.Position, pursue, targetRange * .78f);
+                }
                 if (focused && c.Moving && c.Destination.DistanceTo(approach) <= 2) continue;
                 if (Travel(c, AccessiblePoint(c.Nation, approach, 2.2f, c.Position)))
                 {
@@ -420,7 +432,7 @@ public sealed partial class Simulation
         .Where(b => MayFight(nation, b.Nation) && b.Health > 0 && CanSeeBuilding(nation, b) &&
             (restricted?.Contains(b.Nation) != true || b.Kind is BuildingKind.Watchtower or BuildingKind.Barracks or BuildingKind.Gate) &&
             p.DistanceTo(b.Position) <= range + Rules.Buildings[b.Kind].Radius * 0.65f)
-        .MinBy(b => p.DistanceTo(b.Position));
+        .MinBy(b => p.DistanceTo(b.Position) + AssaultPriority(b));
 
     private void RemoveCasualties()
     {

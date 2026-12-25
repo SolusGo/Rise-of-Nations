@@ -637,6 +637,8 @@ internal sealed class Hud
                 _summary.Text += militaryUnit == UnitKind.FlagBearer
                     ? $"\nStandard radius {sim.Rules.Units[militaryUnit].StandardRadius:0} m · {sim.Rules.Units[militaryUnit].StandardDamage:+0%} nearby damage"
                     : $"\nCombat morale {sim.Morale(person):0}%";
+            if (person.RamBlows > 0)
+                _summary.Text += $"\nRam · {person.RamBlows} blows · {(sim.RamSupported(person) ? "Ready" : "Needs infantry within 4 m")}";
             if (person.Unit is not null)
                 _summary.Text += $"\n{sim.Rank(person)} · {person.Experience:0.#} experience\nFatigue {person.Fatigue:0}% · {person.Stance} stance" +
                     (sim.HasLocalInventories ? $"\nField rations {person.Rations / sim.Rules.Meal:0.0} days" : "") +
@@ -730,9 +732,12 @@ internal sealed class Hud
         else
         {
             var selected = _game.Soldiers.Select(id => sim.State.Citizens.GetValueOrDefault(id)?.Unit).OfType<UnitKind>().ToArray();
+            var ram = _game.Soldiers.Select(id => sim.State.Citizens.GetValueOrDefault(id))
+                .FirstOrDefault(c => c is { RamBlows: > 0 });
+            string siege = ram is null ? "" : $"\nRam · {ram.RamBlows} blows · {(sim.RamSupported(ram) ? "Ready" : "Needs infantry within 4 m")}";
             _title.Text = "Field company";
             _summary.Text = $"{selected.Length} selected\n" + string.Join("\n", selected.GroupBy(kind => kind)
-                .Select(g => $"{Simulation.UnitName(g.Key)}  ×{g.Count()}")) +
+                .Select(g => $"{Simulation.UnitName(g.Key)}  ×{g.Count()}")) + siege +
                 $"\n\nRight-click to move. Shift+right-click to queue.\nFormation  {_game.Formation}";
         }
     }

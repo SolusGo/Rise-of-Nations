@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+For a gate assault, gather at least two infantry within 7 m of the same barracks entrance. Open **Companies → Manage → Equip battering ram**. It costs 24 wood and 4 iron. In local-store campaigns keep supplies nearby. The carrier walks 22% slower. Focus the gate with a second active infantry soldier within 4 m. A supported blow takes 45% longer, deals five times ordinary structural damage to walls and gates and uses one of twelve blows. Unsupported attacks preserve the ram. The equipment stays with the carrier until it breaks or the soldier leaves service.
+
 On Archipelago, prosperous AI nations can fund one expedition at a time. Their scouts need a visible coast, their settlers walk to port, and a ship must actually carry the building supplies. In spectator mode, open **Towns** and use **Locate** beside an expedition to see its port, ship or landing. Choosing a national perspective limits the list to that nation's plans.
 
 **Returning merchant ships.** Check the Chronicle under Voyage for a diversion. A ship without a suitable port retains its goods and checks again every four simulation seconds. Opening a reachable, unblocked port with storage lets it return.

@@ -1,5 +1,11 @@
 # Administration update measurements
 
+## 0.11.65 · Year 325 and the gate assault
+
+Year 300 to 325 used 0.11.64. The same 20 nations reached day 7,801 with 6,455 residents. Across 600 days the run recorded 3,045 births, 3,082 old-age deaths, full meal coverage and a minimum 2.55 days of reserve. Six audits found no continuous loads. There were 5,619 failed route requests. The 67,200 ticks took 524.04 seconds under development load. The sampled median was 3.721 ms with p95 of 13.425 ms. The working set ranged from 2,061 to 2,338 MiB at the checkpoints. The final save took 148,142,399 bytes.
+
+Separate controlled assault on seed 42 in both local and national inventory modes. At tick 48 a guarded ram had breached the linked closed gate using four supported blows. Ordinary infantry faced 209 gate health at that tick. An unsupported carrier preserved all twelve charges. The two supported runs matched their own mid-assault reloads. These are gameplay checks, independent of the endurance results.
+
 ## 0.11.64 · Year 300 and autonomous island campaigns
 
 Continued the same seed 2412 campaign. Each of the 14 audit intervals recorded full daily meal coverage for all nations. No carrier held the same load across an entire interval. All recorded deaths were from old age. Timings include shared-machine contention and exclude the Windows renderer.

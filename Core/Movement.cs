@@ -161,6 +161,7 @@ public sealed partial class Simulation
         var roads = Paving;
         var obstacle = TravelBarrier(c.Nation);
         float baseSpeed = c.Unit is UnitKind unit ? Rules.Units[unit].Speed : Rules.WalkingSpeed;
+        if (c.RamBlows > 0) baseSpeed *= .78f;
         float remaining = dt;
         bool advanced = false;
         while (remaining > .00001f && c.Moving)

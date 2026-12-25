@@ -309,7 +309,10 @@ internal sealed class UnitView
     {
         if (!_motion.TryGetValue(citizen.Id, out var state))
         {
-            state = new Motion(citizen.Position, citizen.Id * 2.399963f)
+            float facing = citizen.Activity == Activity.Fighting && citizen.CombatAim is Point initialAim
+                ? MathF.Atan2(initialAim.X - citizen.Position.X, initialAim.Y - citizen.Position.Y)
+                : citizen.Id * 2.399963f;
+            state = new Motion(citizen.Position, facing)
             {
                 Carry = citizen.Cargo > 0 ? 1 : 0,
                 Ready = citizen.Activity == Activity.Fighting ? 1 : 0,
@@ -418,7 +421,8 @@ internal sealed class UnitView
                 new Vector3(-.14f, .47f, strideOffset)), Trouser);
             _limb.Put(root * new Transform3D(Basis.Identity.Scaled(new Vector3(.22f, .88f, .23f)),
                 new Vector3(.14f, .47f, -strideOffset)), Trouser);
-            if (citizen.Unit == UnitKind.Infantry) _shield.Put(chest * Offset(-.37f, -.28f, .1f), banner);
+            if (citizen.RamBlows > 0) DrawRam(chest, 0, banner, true);
+            else if (citizen.Unit == UnitKind.Infantry) _shield.Put(chest * Offset(-.37f, -.28f, .1f), banner);
             else if (citizen.Unit == UnitKind.Archer) _quiver.Put(chest * Offset(.18f, -.035f, -.26f), Colors.White);
             return;
         }
@@ -561,6 +565,13 @@ internal sealed class UnitView
             right = new(.43f, -.06f + .30f * lift, .24f);
             left = left.Lerp(new(.24f, -.23f, .19f), lift);
         }
+        else if (citizen.RamBlows > 0)
+        {
+            float thrust = .40f * recoil - .22f * Windup(pose.StrikeAge, false);
+            DrawRam(chest, thrust, banner, false);
+            left = new(-.28f, -.14f, .38f + thrust);
+            right = new(.28f, -.14f, .38f + thrust);
+        }
         else if (citizen.Unit is UnitKind.Infantry or UnitKind.Scout)
         {
             bool infantry = citizen.Unit == UnitKind.Infantry;
@@ -603,6 +614,18 @@ internal sealed class UnitView
             var basis = new Basis(Vector3.Right, angle + t * 11) * Basis.Identity.Scaled(new(size, size * 2, size));
             _boot.Put(new Transform3D(basis, position), color);
         }
+    }
+
+    private void DrawRam(Transform3D chest, float thrust, Color banner, bool simplified)
+    {
+        Transform3D tool = chest * Offset(0, -.14f, thrust);
+        Segment(tool, new(0, 0, .22f), new(0, 0, 1.79f), .28f, new Color("#945a32"));
+        Segment(tool, new(0, 0, 1.71f), new(0, 0, 2.01f), .41f, new Color("#52616b"));
+        if (simplified) return;
+        Segment(tool, new(-.39f, 0, .38f), new(.39f, 0, .38f), .105f, new Color("#563624"));
+        Segment(tool, new(0, 0, .63f), new(0, 0, .82f), .313f, banner);
+        Segment(tool, new(0, 0, 1.45f), new(0, 0, 1.54f), .32f, new Color("#3d4750"));
+        Segment(tool, new(0, 0, 2.01f), new(0, 0, 2.06f), .34f, new Color("#a4aab0"));
     }
 
     private void Arm(Transform3D chest, int side, Vector3 hand, Color cloth, Color skin, bool fight)

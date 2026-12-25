@@ -107,6 +107,25 @@ public sealed partial class Game
             company.MaintainStrength = !company.MaintainStrength;
             ManageCompany(company);
         });
+        var ram = company.Members.Select(id => Sim.State.Citizens.GetValueOrDefault(id))
+            .FirstOrDefault(member => member is { RamBlows: > 0 });
+        var siege = Ui.Row(options, 8);
+        if (ram is null)
+        {
+            MenuButton(siege, "Equip battering ram", () =>
+            {
+                string? problem = Sim.EquipRam(0, company.Members);
+                if (problem is null) ManageCompany(company);
+                else status.Text = problem;
+            });
+            Ui.Text(siege, "24 wood · 4 iron", 14, Ui.Gold);
+        }
+        else
+            Ui.Text(siege, $"{ram.PersonalName} · Ram · {ram.RamBlows}/{Simulation.RamLife} blows left", 15, Ui.Gold);
+        Ui.Text(options, ram is null ?
+            "Bring two infantry within 7 m of a barracks entrance. The carrier marches 22% slower." :
+            "Focus a gate or wall. Keep another active infantryman within 4 m for five times the normal structural damage.",
+            14, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var barracks = FreightPicker(pref, "Assigned barracks");
         barracks.AddItem("Unassigned", 0);
         foreach (var site in Sim.State.Buildings.Values.Where(site => site.Nation == 0 && site.Kind == BuildingKind.Barracks && site.Complete))

@@ -194,6 +194,7 @@ internal static class AdministrationChecks
 
     internal static void Run(Balance rules)
     {
+        SiegeChecks.Run(rules);
         BarracksLane(rules);
         FieldOrders(rules);
         FullNationalDepot(rules);

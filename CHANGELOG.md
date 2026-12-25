@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.65 · Battering rams and gate assaults
+
+- Open **Companies → Manage** with two infantry at the same barracks to buy a battering ram. The equipment travels with an individual soldier and wears out after twelve supported strikes.
+- Infantry approach the near side of closed gates. Attack-move prefers a nearby gate, watchtower or productive building over a road. AI armies can muster for a breach if they know about the gate and can spare the supplies.
+- Added a visible iron-capped ram, two-handed strike animation, impact sound, readiness display and service history.
+
 ## 0.11.64 · Island expeditions and a 300-year campaign
 
 - Archipelago nations can scout a coast, organise freight, sail with settlers and supplies, build a port and settle a family. Spectators can follow each voyage from **Towns → Locate**.

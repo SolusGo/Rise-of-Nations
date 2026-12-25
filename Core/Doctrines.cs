@@ -135,9 +135,20 @@ public sealed partial class Simulation
 
         var warObjectives = State.Wars.Values.Where(war => war.Ended is null && war.Declarer == nation.Id && war.ObjectiveSite != 0)
             .Select(war => war.ObjectiveSite).ToHashSet();
+        // Never issue a ram for an unseen wall or spend the last reserves.
+        // Limited wars keep their original economic or territorial objective.
+        bool canBreach = warObjectives.Count == 0 && candidates.Count(c => c.Unit == UnitKind.Infantry) >= 2;
+        bool equipped = candidates.Any(c => c.RamBlows > 0);
+        bool funds = nation.Amount(Resource.Wood) >= 84 && nation.Amount(Resource.Iron) >= 9 &&
+            FoodDays(nation.Id, population) >= 5;
+        var assembly = canBreach && !equipped && funds ? State.Buildings.Values
+            .Where(b => b.Nation == nation.Id && b.Kind == BuildingKind.Barracks && b.Health > 0 && b.Complete &&
+                CanPayNearby(nation.Id, RamCost, BuildingEntrance(b)))
+            .OrderBy(b => b.Position.DistanceTo(hall.Position)).ThenBy(b => b.Id).FirstOrDefault() : null;
         var targets = KnownForeignStructures(nation.Id).Where(site => MayFight(nation.Id, site.Nation) && site.Complete && Day - site.SeenDay <= 12 &&
                 (warObjectives.Count > 0 ? warObjectives.Contains(site.Id) && !IsPort(site.Kind) :
-                    site.Kind is not (BuildingKind.Road or BuildingKind.Wall or BuildingKind.House or BuildingKind.Gate)))
+                    site.Kind is not (BuildingKind.Road or BuildingKind.Wall or BuildingKind.House or BuildingKind.Gate) ||
+                    site.Kind == BuildingKind.Gate && canBreach && (assembly is not null || equipped)))
             .OrderByDescending(site => Value(site) - hall.Position.DistanceTo(site.Position) * .15f)
             .ThenBy(site => site.Id).Take(4);
         float high = float.NegativeInfinity;
@@ -147,7 +158,9 @@ public sealed partial class Simulation
         Point origin = BuildingEntrance(hall);
         foreach (var site in targets)
         {
-            Point approach = AccessiblePoint(nation.Id, site.Position, 6, hall.Position);
+            Point approach = site.Kind == BuildingKind.Gate ?
+                BreachApproach(nation.Id, origin, site.Position, 2.1f) :
+                AccessiblePoint(nation.Id, site.Position, 6, hall.Position);
             var route = TravelRoute(origin, approach, nation.Id);
             if (route.Count == 0) continue;
             float travel = TravelCost(origin, route);
@@ -172,6 +185,20 @@ public sealed partial class Simulation
             return true;
         }
         var participants = candidates.Select(p => p.Id).ToArray();
+        if (best.Kind == BuildingKind.Gate && !equipped)
+        {
+            string? failure = EquipRam(nation.Id, participants);
+            if (failure is not null)
+            {
+                Point door = BuildingEntrance(assembly!);
+                int[] pair = candidates.Where(c => c.Unit == UnitKind.Infantry && !c.ManualMilitaryOrder)
+                    .OrderBy(c => c.Position.DistanceTo(door)).ThenBy(c => c.Id)
+                    .Where(c => TravelRoute(c.Position, door, nation.Id).Count > 0).Take(2).Select(c => c.Id).ToArray();
+                nation.PlanningNote = pair.Length == 2 && Command(nation.Id, pair, Order.Move, door, Formation.Line) == 2 ?
+                    "Gathering infantry at the barracks for a battering ram" : failure;
+                return true;
+            }
+        }
         if (Command(nation.Id, participants, Order.AttackMove, goal,
                 doctrine.Mobility > .24f ? Formation.Column : Formation.Wedge) == 0)
             return true;
@@ -188,7 +215,7 @@ public sealed partial class Simulation
         {
             BuildingKind.TownHall or BuildingKind.CivicOffice => 28 * doctrine.Occupation,
             BuildingKind.Warehouse or BuildingKind.Farmhouse or BuildingKind.Farm or BuildingKind.IronMine => 25 * doctrine.EconomicTargets,
-            BuildingKind.Barracks => 23, BuildingKind.Watchtower => 14, _ => 17
+            BuildingKind.Gate => equipped ? 28 : 21, BuildingKind.Barracks => 23, BuildingKind.Watchtower => 14, _ => 17
         });
     }
 }

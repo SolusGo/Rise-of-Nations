@@ -1946,6 +1946,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--exile")) StageExile();
             if (OS.GetCmdlineUserArgs().Contains("--field-orders")) StageFieldOrders();
             if (OS.GetCmdlineUserArgs().Contains("--island-view")) StageIslandVoyage();
+            if (OS.GetCmdlineUserArgs().Contains("--siege-view")) StageSiege();
             if (OS.GetCmdlineUserArgs().Contains("--construction-demo"))
             {
                 StageSettlement();
@@ -2023,6 +2024,59 @@ public sealed partial class Game : Node
         _music?.Stop();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GetTree().Quit(status == Error.Ok ? 0 : 1);
+    }
+
+    private void StageSiege()
+    {
+        var stage = Simulation.New(_rules, 42);
+        var nation = stage.State.Nations[0];
+        var gate = nation.Capital + new Point(0, 11);
+        if (!stage.Place(0, BuildingKind.Barracks, nation.Capital + new Point(-13, 0), out var problem))
+            throw new InvalidOperationException(problem);
+        var yard = stage.State.Buildings.Values.Last();
+        yard.Progress = 1;
+        int target = 0;
+        for (int i = -3; i <= 3; i++)
+        {
+            if (!stage.Place(0, i == 0 ? BuildingKind.Gate : BuildingKind.Wall, gate + new Point(i * Simulation.WallSpacing, 0), out problem))
+                throw new InvalidOperationException(problem);
+            var site = stage.State.Buildings.Values.Last();
+            site.Progress = 1;
+            site.Health = stage.Rules.Buildings[site.Kind].Health;
+            site.GateClosed = i == 0;
+            if (i == 0) target = site.Id;
+        }
+        foreach (var section in stage.State.Buildings.Values.Where(b => Simulation.IsRampart(b.Kind)))
+            section.Nation = 1;
+        stage.State.RoadRevision++;
+        var squad = stage.State.Citizens.Values.Where(c => c.Nation == 0).OrderBy(c => c.Id).Take(2).ToArray();
+        for (int i = 0; i < squad.Length; i++)
+        {
+            squad[i].Unit = UnitKind.Infantry;
+            squad[i].Stance = SoldierStance.Advance;
+            squad[i].Position = stage.BuildingEntrance(yard) + new Point(i, 1);
+        }
+        nation.Stock[(int)Sovereign.Core.Resource.Iron] = 10;
+        var company = stage.FormCompany(0, squad.Select(c => c.Id), "Gate guard")!;
+        Mount(stage, true);
+        SetSpeed(0);
+        ManageCompany(company);
+        Press(_overlay!, "Equip battering ram");
+        if (squad[0].RamBlows != Simulation.RamLife ||
+            !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(label => label.Text.Contains("blows left")))
+            throw new InvalidOperationException("The company panel did not equip a ram.");
+        CloseOverlay();
+        for (int i = 0; i < squad.Length; i++)
+            squad[i].Position = gate + new Point(i * 2.8f - 1.4f, 6);
+        if (stage.Command(0, company.Members, Order.Focus, gate, Formation.Line, objective: new FieldTarget(target, 1, true)) != 2)
+            throw new InvalidOperationException("Cannot order the company to the gate.");
+        for (int tick = 0; tick < 48 && squad[0].RamBlows == Simulation.RamLife; tick++) stage.Advance();
+        if (squad[0].RamBlows == Simulation.RamLife) throw new InvalidOperationException("No ram impact.");
+        Camera.Focus(gate + new Point(0, 1), true);
+        Camera.Zoom(20);
+        Camera.Animate(1, Vector2.Zero, 0);
+        Soldiers.Add(squad[0].Id);
+        GD.Print($"Siege crew verified company equipment and a gate strike with {squad[0].RamBlows} blows left.");
     }
 
     private void StageIslandVoyage()

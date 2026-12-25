@@ -212,6 +212,7 @@ public sealed partial class Simulation
                 force.Members = force.Members.Where(member => member != person.Id).ToArray();
             person.Health = Math.Clamp(person.Health * 100 / Rules.Units[unit].Health, 1, 100);
             person.Unit = null;
+            person.RamBlows = 0;
             person.UnpaidServiceDays = 0;
             person.Company = 0;
             person.JoiningCompany = 0;
