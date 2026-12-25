@@ -45,6 +45,14 @@ if (args.Contains("--administration"))
     return;
 }
 
+if (args.FirstOrDefault() == "--frontier-replay")
+{
+    if (args.Length != 2) throw new ArgumentException("Supply a directory for the six Frontier replays.");
+    FrontierReplay.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), args[1]);
+    return;
+}
+
 if (args.FirstOrDefault() == "--campaign")
 {
     CampaignRunner.Run(args[1..]);

@@ -99,6 +99,7 @@ public sealed partial class Simulation
         };
         var country = new Nation { Id = successor, Name = name, Profile = profile, OriginNation = nation,
             Capital = seat.Position, SeatBuilding = seat.Id, Computer = true, ConstructionAutomation = true,
+            MealCoverage = parent.MealCoverage,
             Tax = Math.Min(parent.Tax, Rules.Nations.Governments[profile.Government].MaxTax) };
         country.Research.Completed.UnionWith(parent.Research.Completed);
         if (_recon is not null) country.Intel.Explored = new byte[_recon.ByteCount];
@@ -116,6 +117,9 @@ public sealed partial class Simulation
         town.Movement = movement with { Stage = contested ? MovementStage.Seceded : MovementStage.Recognised, Successor = successor };
         TransferRegionalAssets(parent, country, [town], sites, local, residents, people, people.Count / (float)residents.Length);
         if (contested) DeclareWar(successor, nation, $"Defend the secession of {name}");
+        if (!HasLocalInventories && country.MealCoverage < .99f && FoodDays(successor, people.Count) < 2)
+            ReviewFoodImports([country], State.Citizens.Values.Where(person => person.Health > 0)
+                .Select(person => person.Nation).ToHashSet(), parent.Id);
         Record(HistoricalEventKind.Independence, successor, town.Id, name, town.Center, contested ?
             $"Seceded after a rejected referendum and an organised local garrison joined the movement" :
             $"Recognised by {parent.Name} after a {movement.VotesFor}–{movement.Electorate - movement.VotesFor} referendum",

@@ -417,7 +417,36 @@ public sealed partial class Simulation
             if (ReintegrationProblem(successor.Id, parent) is null && Ratified(FederationVote(successor.Id, parent)) &&
                 Ratified(FederationVote(parent, successor.Id))) ProposeTreaty(successor.Id, parent, TreatyKind.Reintegration);
         }
-        foreach (var buyer in State.Nations.Where(nation => nation.Computer && FoodPressure(nation, Population(nation.Id)) &&
+        ReviewFoodImports(State.Nations, populated);
+        foreach (var nation in State.Nations.Where(n => n.Computer && populated.Contains(n.Id) && n.Demand is null && Day >= 4 && Day % 9 == n.Id % 9))
+        {
+            var contact = State.Nations.Where(n => n.Id != nation.Id && populated.Contains(n.Id) && KnowsNation(nation.Id, n.Id))
+                .OrderBy(n => n.Capital.DistanceTo(nation.Capital)).ThenBy(n => n.Id).FirstOrDefault();
+            if (contact is null || MayFight(nation.Id, contact.Id)) continue;
+            if (State.World.Victory == VictoryMode.DiplomaticUnion && Ratified(FederationVote(nation.Id, contact.Id)) &&
+                Ratified(FederationVote(contact.Id, nation.Id)))
+                ProposeTreaty(nation.Id, contact.Id, TreatyKind.Federation, 60);
+            else if (nation.Strategy is { Goal: StrategicGoal.AllianceBuilding, Partner: int partner })
+                ProposeTreaty(nation.Id, partner, TreatyKind.DefensiveAlliance, 24);
+            else if (nation.Amount(Resource.Gold) > 15 && Attitude(nation.Id, contact.Id).Grievance < 18)
+                ProposeTreaty(nation.Id, contact.Id, TreatyKind.NonAggression, 24);
+        }
+    }
+
+    private bool ValidSettlementTerms(int proposer, int receiver, SettlementPeaceTerms terms) =>
+        State.Settlements.TryGetValue(terms.Town, out var town) && town.AbandonedDay is null && town.Residents > 0 &&
+        (town.Nation == proposer || town.Nation == receiver) && (!terms.ProtectLocalFood || !town.Capital) &&
+        (town.Nation == proposer || VisibilityAt(proposer, town.Center) == Sight.Visible) &&
+        (terms.CedingNation is null || terms.CedingNation == town.Nation && CanCedeSettlement(town));
+
+    private bool Demilitarised(int nation, Point position) => State.Treaties.Values.Any(treaty =>
+        treaty.Ended is null && Day < treaty.Expires && (treaty.Proposer == nation || treaty.Receiver == nation) &&
+        treaty.SettlementTerms is { Demilitarise: true } terms && State.Settlements.TryGetValue(terms.Town, out var town)
+        && town.Center.DistanceTo(position) < 16);
+
+    private void ReviewFoodImports(IEnumerable<Nation> buyers, HashSet<int> populated, int? shortageParent = null)
+    {
+        foreach (var buyer in buyers.Where(nation => nation.Computer && FoodPressure(nation, Population(nation.Id)) &&
                      nation.Amount(Resource.Gold) >= 12))
         {
             int count = Population(buyer.Id);
@@ -433,6 +462,8 @@ public sealed partial class Simulation
                 float expiring = 0;
                 int continuing = 0, pending = 0;
                 unavailable = [];
+                // Both parties just shared the same failed harvest. Seek outside help first.
+                if (shortageParent.HasValue) unavailable.Add(shortageParent.Value);
                 foreach (var contract in State.Treaties.Values)
                 {
                     if (contract.Kind != TreatyKind.GrainSupply) continue;
@@ -472,31 +503,7 @@ public sealed partial class Simulation
                     4 * lots, grainLots: lots);
             }
         }
-        foreach (var nation in State.Nations.Where(n => n.Computer && populated.Contains(n.Id) && n.Demand is null && Day >= 4 && Day % 9 == n.Id % 9))
-        {
-            var contact = State.Nations.Where(n => n.Id != nation.Id && populated.Contains(n.Id) && KnowsNation(nation.Id, n.Id))
-                .OrderBy(n => n.Capital.DistanceTo(nation.Capital)).ThenBy(n => n.Id).FirstOrDefault();
-            if (contact is null || MayFight(nation.Id, contact.Id)) continue;
-            if (State.World.Victory == VictoryMode.DiplomaticUnion && Ratified(FederationVote(nation.Id, contact.Id)) &&
-                Ratified(FederationVote(contact.Id, nation.Id)))
-                ProposeTreaty(nation.Id, contact.Id, TreatyKind.Federation, 60);
-            else if (nation.Strategy is { Goal: StrategicGoal.AllianceBuilding, Partner: int partner })
-                ProposeTreaty(nation.Id, partner, TreatyKind.DefensiveAlliance, 24);
-            else if (nation.Amount(Resource.Gold) > 15 && Attitude(nation.Id, contact.Id).Grievance < 18)
-                ProposeTreaty(nation.Id, contact.Id, TreatyKind.NonAggression, 24);
-        }
     }
-
-    private bool ValidSettlementTerms(int proposer, int receiver, SettlementPeaceTerms terms) =>
-        State.Settlements.TryGetValue(terms.Town, out var town) && town.AbandonedDay is null && town.Residents > 0 &&
-        (town.Nation == proposer || town.Nation == receiver) && (!terms.ProtectLocalFood || !town.Capital) &&
-        (town.Nation == proposer || VisibilityAt(proposer, town.Center) == Sight.Visible) &&
-        (terms.CedingNation is null || terms.CedingNation == town.Nation && CanCedeSettlement(town));
-
-    private bool Demilitarised(int nation, Point position) => State.Treaties.Values.Any(treaty =>
-        treaty.Ended is null && Day < treaty.Expires && (treaty.Proposer == nation || treaty.Receiver == nation) &&
-        treaty.SettlementTerms is { Demilitarise: true } terms && State.Settlements.TryGetValue(terms.Town, out var town)
-        && town.Center.DistanceTo(position) < 16);
 
     private void EnforceDemilitarisation(Treaty treaty)
     {

@@ -52,7 +52,8 @@ public sealed partial class Simulation
             worker.GatherTarget = null;
         }
         if (!relief) return;
-        bool crisis = people.Length >= 100 && FoodDays(nation.Id, people.Length) < 1.5f;
+        bool crisis = FoodDays(nation.Id, people.Length) < 1.5f &&
+            (people.Length >= 100 || nation.MealCoverage < .8f && people.Any(person => person.Hunger > 75));
         int need = Math.Min(4, people.Length / (crisis ? 8 : 10) - active);
         if (need <= 0) return;
         var helpers = people.Where(worker => CanOrder(worker, nation.Id) && worker.Workplace == 0 &&

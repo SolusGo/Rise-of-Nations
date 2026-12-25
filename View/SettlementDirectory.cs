@@ -138,6 +138,13 @@ public sealed partial class Game
                     NationText.Paragraph(details, $"Delivered today · Imports {Goods(ledger.Incoming)} · Exports {Goods(ledger.Outgoing)}", 14, Ui.Green);
             }
         }
+        if (!Spectating && town.Nation == 0 && town.AbandonedDay is null && Sim.Occupant(town) is null)
+        {
+            var row = Ui.Row(details, 8);
+            var price = Ui.Cost(Sim.Rules.Buildings[BuildingKind.Farm].Cost);
+            var result = NationText.Paragraph(details, "Order one farm near town and send available idle builders.");
+            MenuButton(row, $"Order farm and crew  ·  {price}", () => result.Text = Sim.OrderTownFarm(0, town.Id));
+        }
         if (Sim.Occupant(town) is int occupier)
             Ui.Text(details, $"Occupied by {Sim.State.Nations[occupier].Name} · Local production and trade are disrupted", 14, Ui.Red);
         Ui.Text(details, town.CapitalAccess ? "Route to the capital is available" : "No accessible route to the capital", 14,
@@ -237,6 +244,14 @@ public sealed partial class Game
             NationText.Paragraph(details, $"{movement.Name} represents {movement.VotesFor} of {movement.Electorate} residents of voting age.", 14);
             if (movement.Stage == MovementStage.Referendum && town.Nation == 0 && !Spectating && Sim.HasDiplomacy)
             {
+                float reserve = Sim.FoodDays(0, Sim.Population(0));
+                if (reserve < 2 || Sim.State.Nations[0].MealCoverage < .99f)
+                {
+                    int farms = Sim.State.Buildings.Values.Count(b => b.Nation == 0 && b.Settlement == town.Id &&
+                        b.Kind == BuildingKind.Farm && b.Complete && b.Health > 0);
+                    NationText.Paragraph(details, $"Food risk   ·   {farms} completed farms in this town. National stores cover {reserve:0.0} days. " +
+                        "Check food production before recognition. A new government must secure its own imports.", 14, Ui.Red);
+                }
                 var status = Ui.Text(details, "", 13, Ui.Red);
                 MenuButton(details, "Recognise independence", () =>
                 {

@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Open **Frontier scenario** and choose **Lead Briar Reach instead**. This optional start has 80 residents in Briar Crossing and ten in the capital. The game starts paused. Use **Towns → Briar Crossing → Order farm and crew** to pay for new fields and send idle builders. Food production is enabled in this opening. Fund relief if workers petition, or let the local movement put independence to a vote. Check the town's farms before recognition. An independent government needs new contracts. Your iron-offer choice affects the two neighbouring governments. The original Ironwood start remains available.
+
 With local inventories enabled, open **Railways** and fit a coach to a stopped domestic train for 12 wood, 6 steel and 3 tools. Staff the station, bring fuel, move troops or empty-handed workers within 7 metres of the entrance, and choose **Board selected**. You can disembark before departure. A train with passengers can depart without freight. Everyone steps off at the next stop. A relocating resident near a departing platform will take a quicker rail route automatically.
 
 Research **Electricity** at a university, then build a **Power Station** from the Industry tab. Staff it, deliver fuel and keep workshops within 32 metres. It warms up when a customer can work and conserves its remaining service time during shutdowns. The nearest four eligible factories share the bonus. Gaps in coverage leave the workshops at their usual speed.

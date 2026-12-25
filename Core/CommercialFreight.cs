@@ -141,8 +141,12 @@ public sealed partial class Simulation
                 treaty.Receiver, quantity, [treaty.Proposer, treaty.Receiver]);
             Tell(treaty.Proposer, $"Emergency grain reached {town.Name}. The receiving treasury paid nothing.");
         }
-        else if (treaty.LastDeliveryDay == 0 && transport is not null)
-            RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id, $"Received the first delivery of {material.ToString().ToLowerInvariant()} by {transport}");
+        else if (treaty.LastDeliveryDay == 0 && quantity > 0)
+        {
+            string route = transport is null ? "" : $" by {transport}";
+            RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id,
+                $"First shipment received{route}. {quantity:0.#} {material.ToString().ToLowerInvariant()} for {treaty.Tribute:0.##} gold ({treaty.Tribute / quantity:0.00} per unit).");
+        }
         treaty.LastDeliveryDay = Day;
         if (material == Resource.Iron) treaty.IronDelivered += quantity;
         else treaty.GrainDelivered += quantity;

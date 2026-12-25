@@ -14,7 +14,8 @@ internal static class CampaignRunner
         {
             string key = args[i].TrimStart('-');
             if (key is "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
-                or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated" or "route-cache" or "no-corridors")
+                or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated"
+                or "crossing" or "route-cache" or "no-corridors")
                 options.Add(key, "true");
             else if (parameters.Contains(key) && i + 1 < args.Length) options.Add(key, args[++i]);
             else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
@@ -22,6 +23,8 @@ internal static class CampaignRunner
 
         int Number(string key, int fallback) => options.TryGetValue(key, out string? value)
             ? int.Parse(value, NumberStyles.Integer, CultureInfo.InvariantCulture) : fallback;
+        if (options.ContainsKey("crossing") && !options.ContainsKey("frontier-scenario"))
+            throw new ArgumentException("Use --crossing with --frontier-scenario.");
         int seed = Number("seed", 2412), days = Number("days", 100), nations = Number("nations", 3);
         var size = Enum.Parse<MapSize>(options.GetValueOrDefault("size", "Standard"), ignoreCase: true);
         var geography = Enum.Parse<Geography>(options.GetValueOrDefault("geography", "ClassicIsland"), ignoreCase: true);
@@ -41,7 +44,8 @@ internal static class CampaignRunner
             rules.StartingStock[Resource.Food] = 84 * rules.StartingCitizens / 5f;
             rules.Buildings[BuildingKind.TownHall].Housing = rules.StartingCitizens + 4;
         }
-        var game = options.ContainsKey("frontier-scenario") ? Simulation.FrontierScenario(rules, allAi, options.ContainsKey("negotiated")) :
+        var game = options.ContainsKey("frontier-scenario") ? Simulation.FrontierScenario(rules, allAi,
+            options.ContainsKey("negotiated"), options.ContainsKey("crossing")) :
             options.TryGetValue("resume", out string? resume)
             ? Simulation.Load(rules, File.ReadAllText(resume), options.ContainsKey("local-stores"))
             : Simulation.New(rules, seed, world: new WorldSettings(size, nations, options.ContainsKey("reconnaissance"),

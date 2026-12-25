@@ -1,5 +1,24 @@
 # SOVEREIGN implementation status
 
+## 0.11.41 · Briar Crossing
+
+Living World F2. Select the new Crossing role for the established-town variant. Run dotnet run --project Tests/SimulationChecks.csproj -c Release -- --frontier-replay .tools/crossing-repeat to write the six ledgers and terminal saves. For a hands-off run use --campaign --frontier-scenario --crossing --all-ai --days 100. Add --negotiated to open with the iron offer. The original Ironwood role still uses the smaller migrating household.
+
+Testing used the same opening apart from the iron offer, with two AI neighbours and recorded orders for the human government. In every branch a petition emerged on day 28. Relief funded both petitions and ordered two farms. The vote path relieved the capital, ordered one local farm, ordered a second after the day 31 drought warning and recognised the vote on day 36. The one-farm path omitted the forecast order. No labour, governor, loyalty, recognition, war outcome or shipment was injected into a running campaign.
+
+| Opening | Response | Nations at day 49 | Wars through day 49 | Residents at day 49 | Residents at day 101 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Dispute | Relief | 3 | 2 | 139 | 172 |
+| Dispute | Vote | 4 | 2 | 141 | 165 |
+| Dispute | One farm | 4 | 2 | 141 | 206 |
+| Iron offer | Relief | 3 | 0 | 139 | 174 |
+| Iron offer | Vote | 4 | 0 | 144 | 226 |
+| Iron offer | One farm | 4 | 0 | 143 | 242 |
+
+The iron agreement delivered 21 units by day 10 and 27 by day 28 at 7 gold for 3 iron. The dispute suspended mine access on day 9, reopened it on day 10 and led to another occupation from day 39. Ironwood still made 28 steel by day 10 in both branches using starting stock and staffed plants. There was no iron purchase price to report in the dispute. Local employment rose from 5 to 15 in the relief branches. Employment, payroll, coverage, hunger, health, trade, production and political measures are recorded daily.
+
+In the original one-farm dispute all 80 residents died on day 38. The separating government now accounts for shared shortages and solicits outside suppliers at recognition. Two paid contracts delivered 360 food. All six revised paths reached day 101 with full meal service and no deaths. This is a controlled campaign. The separate 100 and 365 day AI matrices measure unprompted behaviour. The 48-day replay comparisons are in .tools/briar/final-cases, continuations in .tools/briar/recovery (one-farm was originally named unaided). The 1280×720 views in .tools/briar/final-menu.png and town.png show the menu and an elapsed petition with no interventions.
+
 ## 0.11.40 · Domestic passenger rail
 
 All six Release checks, both administration soak variants, the daily Standard and Huge comparisons, Debug and the exported Windows smoke passed. The tested executable is .tools/rail-coaches/SOVEREIGN.exe.
@@ -259,7 +278,7 @@ In the schema 19 endurance report, seven surviving nations means seven entries h
 | C | `Core/SimulationProfile.cs` measures stage timing and routes. Traffic and footprint indexes preserved terminal checkpoints. Regional invalidation and shared corridors matched five saves. Stale requests are age ordered with twelve admissions per tick. | Profile mature active war, freight and idle workloads separately. Bound the 3,186 peak queued replans seen during the synthetic 5,000-person run, and repeat timings on the current build. |
 | D | Playable partial. `Core/RegionalMovements.cs` conserves ownership and resources through peaceful independence at 21 nations. A contested movement with local military support can declare civil war, and `Core/Reintegration.cs` returns a successor state through bilateral ratification. Population maps, historical standings and household journeys retain the original identities. | Maritime and rail splits, repeated independence, ballots and military coups passed fixtures. Meeting houses now support lessons, shared meals and rotating speakers. Check natural reunification, long-term integration and regional loyalty under shortages. |
 | E | Playable partial. Fiscal and weather mechanics, intelligence reports, four monuments, and funded sessions are implemented. Land and sea freight move real stock across borders, and funded relief votes can send grain to an affected settlement. Focused fixtures cover payment on arrival, a third-party blockade, a contested vote, and aid reaching a drought-affected town. | Paid and recalled train shipments, disaster preparation and counterintelligence now have focused cases. The fiscal ledger records both sides at settlement. Repairs, restoration and successor claims have focused coverage. Check organisation succession and more natural trade routes. |
-| F | Playable Frontier scenario with equivalent starting roles and real treaty offers. Five Standard seeds reached 100 days in each of four fog and diplomacy combinations. The Archipelago validation reached day 101 with 104 residents and 56 completed voyages. Inspected eight staged Windows renders including density, standings, economic and intelligence views, negotiations, weather, the community breakdown and successor state. Windows clamped 1080 to 1061. | Finish further window and scale checks, link major chronicle causes, demonstrate scenario recovery/split branches, and finish long-run acceptance. |
+| F | The playable Frontier and Crossing campaigns include economic, relief, war and independence branches. The six Crossing branches reached day 101. Linked Chronicle reports preserve observer privacy. The staged Windows views cover density, standings, economics, intelligence, negotiations, weather, community and succession. | Finish further window and scale checks, natural conflict and long-run acceptance. Windows clamped 1080 to 1061. |
 
 ### Food recovery and settlement peace
 

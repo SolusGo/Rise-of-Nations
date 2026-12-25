@@ -54,7 +54,11 @@ public sealed partial class Simulation
     }
 
     public static Simulation New(Balance balance, int seed, IReadOnlyList<NationProfile>? profiles = null,
-        WorldSettings? world = null, bool allComputer = false)
+        WorldSettings? world = null, bool allComputer = false) =>
+        StartCampaign(balance, seed, profiles, world, allComputer, 0);
+
+    private static Simulation StartCampaign(Balance balance, int seed, IReadOnlyList<NationProfile>? profiles,
+        WorldSettings? world, bool allComputer, int firstCapital)
     {
         world ??= WorldSettings.Standard;
         if (world.Problem is string problem)
@@ -76,7 +80,7 @@ public sealed partial class Simulation
         }
         for (int i = 0; i < profiles.Count; i++)
         {
-            Point capital = simulation.Terrain.Capitals[i];
+            Point capital = simulation.Terrain.Capitals[(firstCapital + i) % profiles.Count];
             var profile = profiles[i].Clean(balance.Nations);
             var policy = new NationPolicy(balance.Nations, profile);
             simulation._policies[i] = policy;

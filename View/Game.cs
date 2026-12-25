@@ -1000,9 +1000,14 @@ public sealed partial class Game : Node
 
     private void ShowFrontierScenario()
     {
-        var body = CampaignPanel("The frontier mine", 342, 172);
+        var body = CampaignPanel("The frontier mine", 392, 184);
         NationText.Paragraph(body, "Ironwood Works controls the mine that coastal Gullhaven wants to supply its economy. " +
-            "Briar Reach faces a tighter food reserve. Play as Ironwood Works or watch rival governments respond.");
+            "As Ironwood Works, decide whether to supply Gullhaven or risk a confrontation.");
+        var crossing = new CheckButton { Text = "Lead Briar Reach instead  ·  Established frontier town" };
+        body.AddChild(crossing);
+        NationText.Paragraph(body, "Briar Crossing has 80 townspeople and one farm to share with the capital. " +
+            "Open Towns to order farms, respond to petitions and decide whether to recognise an independence vote. " +
+            "The two other governments handle the mine dispute.");
         var spectator = new CheckButton { Text = "All-AI spectator" };
         body.AddChild(spectator);
         var choices = Ui.Row(body, 7);
@@ -1015,10 +1020,11 @@ public sealed partial class Game : Node
         {
             try
             {
-                var sim = Simulation.FrontierScenario(_rules, spectator.ButtonPressed, negotiate);
+                var sim = Simulation.FrontierScenario(_rules, spectator.ButtonPressed, negotiate, crossing.ButtonPressed);
                 _campaignId = Guid.NewGuid();
-                _campaignName = "The frontier mine";
+                _campaignName = crossing.ButtonPressed ? "Briar Crossing" : "The frontier mine";
                 Mount(sim, true);
+                if (crossing.ButtonPressed && !spectator.ButtonPressed) SetSpeed(0);
             }
             catch (InvalidOperationException error) { notice.Text = error.Message; }
         }
@@ -1868,6 +1874,15 @@ public sealed partial class Game : Node
                 Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: false), true);
                 SetSpeed(0);
                 ShowIndustry();
+            }
+            if (OS.GetCmdlineUserArgs().Contains("--crossing-menu")) ShowFrontierScenario();
+            if (OS.GetCmdlineUserArgs().Contains("--crossing-town"))
+            {
+                Mount(Simulation.FrontierScenario(_rules, false, false, true), true);
+                SetSpeed(0);
+                var town = Sim.State.Settlements.Values.Single(t => t.Name == "Briar Crossing");
+                while (Sim.Day < 32 && town.Movement is null) Sim.Advance();
+                ShowTownDetails(town);
             }
             if (OS.GetCmdlineUserArgs().Contains("--event-report"))
             {

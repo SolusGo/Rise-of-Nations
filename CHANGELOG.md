@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.41 · Briar Crossing
+
+- Choose **Lead Briar Reach instead** in the Frontier scenario to govern an established town with a strained harvest. The other two governments decide how to handle the mine.
+- Towns can now issue one explicit order to place a farm and send idle builders. The referendum panel warns about food risk. New governments inherit the last meal coverage reading and can seek emergency imports immediately.
+- The opening atlas includes the populated district. Check Campaign statistics for delivered iron and the average gold paid per unit. First deliveries now appear in the Chronicle with quantity and price.
+
 ## 0.11.40 · Domestic passenger rail
 
 - Fit an eight-seat coach to a stopped domestic train. Board nearby workers and soldiers in Railways, or let relocating residents choose a faster service. Passengers step off on arrival and migrants walk the last leg.

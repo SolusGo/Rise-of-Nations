@@ -6,6 +6,8 @@ public sealed record NationStatistics(int Nation, int Population, float Territor
     int Military, int DeathsInInterval, float Manufactured, int Technologies, Government Government)
 {
     public LivingStatistics? Living { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public float? IronUnitPrice { get; init; }
 }
 
 public sealed record LivingStatistics(float GoodsPerPerson, float FoodDays, float Wellbeing, float IronTraded, int ReadyForces,
@@ -129,9 +131,23 @@ public sealed partial class Simulation
             n.Amount(Resource.Gold) + residents[n.Id].Sum(c => c.Wealth), n.MealCoverage, residents[n.Id].Count(c => c.Unit is not null),
             deaths[n.Id], n.Production.Skip((int)Resource.Fuel).Sum(), n.Research.Completed.Count, n.Profile!.Government)
         {
-            Living = MeasureLivingStatistics(n, residents[n.Id].ToArray())
+            Living = MeasureLivingStatistics(n, residents[n.Id].ToArray()),
+            IronUnitPrice = IronUnitPrice(n.Id)
         }).ToArray();
         State.Atlas.Add(frame);
+    }
+
+    public float? IronUnitPrice(int nation)
+    {
+        float iron = 0, paid = 0;
+        foreach (var treaty in State.Treaties.Values)
+        {
+            if (treaty.Kind != TreatyKind.IronSupply || treaty.IronDelivered <= 0 ||
+                treaty.Proposer != nation && treaty.Receiver != nation) continue;
+            iron += treaty.IronDelivered;
+            paid += treaty.IronDelivered / SupplyCargo(treaty).Quantity * treaty.Tribute;
+        }
+        return iron > 0 ? paid / iron : null;
     }
 
     private LivingStatistics MeasureLivingStatistics(Nation nation, Citizen[] people)

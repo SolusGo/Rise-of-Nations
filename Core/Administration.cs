@@ -97,6 +97,27 @@ public sealed partial class Simulation
         if (locked) ReconcileWorkforce(site.Nation);
     }
 
+    public string OrderTownFarm(int nation, int id)
+    {
+        if (!State.Settlements.TryGetValue(id, out var town) || town.Nation != nation || town.AbandonedDay is not null ||
+            Occupant(town) is not null || State.Nations[nation].Computer) return "Select an unoccupied town under your control.";
+        int[] idle = State.Citizens.Values.Where(person => CanOrder(person, nation) &&
+            person.Workplace == 0 && person.WorkOrder == WorkerOrder.Automatic && person.Cargo <= .001f &&
+            person.Migration is null && person.Resupply is null && person.Freight is null && person.Supply is null &&
+            person.PendingTasks is not { Count: > 0 } && !person.Moving && person.StrikeUntilDay <= Day)
+            .Select(person => person.Id).ToArray();
+        if (idle.Length == 0) return "No idle workers are available.";
+        if (!Plan(State.Nations[nation], BuildingKind.Farm, town.Center))
+            return "Check available wood and reachable fertile land near this town.";
+        var site = State.Buildings.Values.Last();
+        int workers = OrderConstruction(nation, idle, site.Id);
+        string message = $"Farm #{site.Id} ordered near {town.Name} with {workers} builders.";
+        if (workers == 0) message += " Send a crew when the site is accessible.";
+        else if (!State.Nations[nation].Administration.ProduceFood) message += " Assign harvesters after construction.";
+        Record(HistoricalEventKind.Relief, nation, town.Id, town.Name, site.Position, message, site.Id, workers);
+        return message;
+    }
+
     public void ReconcileWorkforce(int nation)
     {
         var owner = State.Nations[nation];

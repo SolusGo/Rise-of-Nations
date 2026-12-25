@@ -15,7 +15,7 @@
 1. Keep the successive-gate, coastal navigation and large-world comparisons running. Investigate the remaining extreme-scale queues and frame spikes.
 2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
 3. Exercise company supply under sustained siege and compare long expeditions on larger island maps. The Standard physical-store matrix now covers independent guards and scouts.
-4. Continue the Chronicle privacy audit with the connected industrial and political scenario. Verify earlier demands, petitions, shortages and relief in both branches.
+4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.
 5. Expand domestic rail planning, detours and failure recovery. Passenger coaches and industrial electricity are playable. Continue long-run validation and Windows exports.
 
 The milestone checklist, evidence and next implementation steps live in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
