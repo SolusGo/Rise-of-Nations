@@ -15,6 +15,9 @@ public sealed record LivingStatistics(float GoodsPerPerson, float FoodDays, floa
 
 public sealed class AtlasFrame
 {
+    // Legacy frames use the original three-byte run layout, format zero.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int MapFormat { get; set; }
     public long Tick { get; set; }
     public int Day { get; set; }
     public int Resolution { get; set; }
@@ -27,6 +30,8 @@ public sealed class AtlasFrame
 
     public byte[] Decode(int viewer)
     {
+        if (MapFormat != 0)
+            throw new InvalidDataException($"Historical map format {MapFormat} is unsupported. Open this date in a compatible build.");
         byte[] encoded = viewer < 0 || KnownBorders.Count == 0 ? Borders :
             KnownBorders.GetValueOrDefault(viewer) ?? throw new InvalidDataException("The viewer has no record for this date.");
         if (Resolution is < 1 or > 512 || encoded.Length % 3 != 0)

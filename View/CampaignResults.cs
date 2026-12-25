@@ -143,8 +143,7 @@ public sealed partial class Game
     {
         var body = CampaignPanel("Campaign statistics", 480, 268);
         int viewer = Sim.ObservationNation;
-        var rows = Sim.State.Atlas.SelectMany(frame => frame.Statistics.Where(s => viewer < 0 || s.Nation == viewer)
-            .Select(stat => (frame.Day, Stat: stat))).ToArray();
+        var rows = Sim.AtlasSeries(viewer).ToArray();
         Ui.Text(body, $"Recorded every {Simulation.AtlasIntervalDays} days · {rows.Length} nation snapshots", 14, Ui.Muted);
         var nations = Sim.State.Nations.Where(n => viewer < 0 || n.Id == viewer).ToArray();
         var filters = Ui.Row(body, 9);
@@ -156,9 +155,13 @@ public sealed partial class Game
             ("Deaths in interval", s => s.DeathsInInterval), ("Industrial output", s => s.Manufactured), ("Technologies", s => s.Technologies),
             ("Overall standings score", s => s.Living?.Overall ?? float.NaN), ("Food reserve days", s => s.Living?.FoodDays ?? float.NaN),
             ("Wellbeing", s => s.Living?.Wellbeing ?? float.NaN), ("Goods per resident", s => s.Living?.GoodsPerPerson ?? float.NaN),
-            ("Iron traded to date", s => s.Living?.IronTraded ?? float.NaN), ("Mean gold per iron", s => s.IronUnitPrice ?? float.NaN)
+            ("Iron traded to date", s => s.Living?.IronTraded ?? float.NaN), ("Mean gold per iron", s => s.IronUnitPrice ?? float.NaN),
+            ("Ready forces", s => s.Living?.ReadyForces ?? float.NaN), ("Active partners", s => s.Living?.ActivePartners ?? float.NaN)
         };
-        foreach (var key in series) statistic.AddItem(key.Name);
+        var measures = series.Select(metric => (metric.Name, Value: new Func<AtlasSample, double>(row => metric.Value(row.Stat)))).ToList();
+        measures.Add(("Combat deaths in interval", row => row.CombatDeaths));
+        measures.Add(("Government changes", row => row.GovernmentChanges));
+        foreach (var key in measures) statistic.AddItem(key.Name);
         statistic.Select(0);
         filters.AddChild(statistic);
         var nationFilter = new OptionButton();
@@ -166,13 +169,27 @@ public sealed partial class Game
         foreach (var faction in nations) nationFilter.AddItem(faction.Name);
         nationFilter.Select(0);
         filters.AddChild(nationFilter);
-        var summary = Ui.Text(filters, "", 14, Ui.Gold);
-        var plot = new StatisticsPlot { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+        var compare = new OptionButton { Visible = false };
+        compare.AddItem("Compare with…");
+        foreach (var faction in nations) compare.AddItem(faction.Name);
+        compare.Select(0);
+        filters.AddChild(compare);
+        var period = new OptionButton();
+        foreach (var (name, days) in new[] { ("Full campaign", 0), ("Last year", 24), ("Last 5 years", 120), ("Last 25 years", 600) })
+            period.AddItem(name, days);
+        period.Select(0);
+        filters.AddChild(period);
+        var summary = Ui.Text(body, "", 14, Ui.Gold);
+        var plot = new StatisticsPlot { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            MouseDefaultCursorShape = Control.CursorShape.Cross, TooltipText = "Click a date to open the nearest recorded map" };
+        plot.OpenDay = day => ShowAtlas(day);
         body.AddChild(plot);
         var legend = new HFlowContainer();
         legend.AddThemeConstantOverride("h_separation", 12);
         body.AddChild(legend);
         var actions = Ui.Row(body, 8);
+        var included = nations;
+        var filtered = rows;
         MenuButton(actions, "Campaign overview", ShowCampaignResult);
         MenuButton(actions, "Historical atlas", ShowAtlas);
         MenuButton(actions, "Export JSON", () => Export(false));
@@ -180,17 +197,33 @@ public sealed partial class Game
 
         void Redraw()
         {
-            var key = series[statistic.Selected];
+            var key = measures[statistic.Selected];
             int selected = nationFilter.Selected;
-            var included = nations.Where((n, index) => selected == 0 || selected == index + 1).ToArray();
+            compare.Visible = selected > 0 && nations.Length > 1;
+            if (!compare.Visible || compare.Selected == selected) compare.Select(0);
+            for (int i = 1; i < compare.ItemCount; i++) compare.SetItemDisabled(i, i == selected);
+            included = nations.Where((n, index) => selected == 0 || selected == index + 1 || compare.Selected == index + 1).ToArray();
+            int days = period.GetSelectedId();
+            int since = days == 0 ? 1 : Sim.Day - days + 1;
+            var ids = included.Select(nation => nation.Id).ToHashSet();
+            filtered = rows.Where(row => row.Day >= since && ids.Contains(row.Stat.Nation)).ToArray();
+            var byNation = filtered.ToLookup(row => row.Stat.Nation);
             Ui.Clear(legend);
-            foreach (var nation in included) Ui.Text(legend, nation.Name, 12, _view.Nations.Color(nation.Id).Lightened(.1f));
+            foreach (var nation in included)
+            {
+                var latest = byNation[nation.Id].LastOrDefault();
+                double value = latest is null ? double.NaN : key.Value(latest);
+                string lastValue = double.IsFinite(value) ? $"{value:0.##}" : "No record";
+                string detail = latest is null || selected == 0 ? "" :
+                    $"  ·  {_rules.Nations.Governments[latest.Stat.Government].Name}  ·  {lastValue}";
+                Ui.Text(legend, nation.Name + detail, 12, _view.Nations.Color(nation.Id).Lightened(.1f));
+            }
             plot.Series = included.Select(n =>
-                (Color: _view.Nations.Color(n.Id), Points: rows.Where(row => row.Stat.Nation == n.Id)
-                    .Select(row => new Vector2(row.Day, (float)key.Value(row.Stat))).Where(point => float.IsFinite(point.Y)).ToArray())).ToArray();
+                (Color: _view.Nations.Color(n.Id), Points: byNation[n.Id]
+                    .Select(row => new Vector2(row.Day, (float)key.Value(row))).Where(point => float.IsFinite(point.Y)).ToArray())).ToArray();
             var points = plot.Series.SelectMany(s => s.Points).ToArray();
             summary.Text = points.Length == 0 ? "No samples in this save" :
-                $"Days {points.Min(p => p.X):0}–{points.Max(p => p.X):0} · Peak {points.Max(p => p.Y):0.##}";
+                $"Days {points.Min(p => p.X):0}–{points.Max(p => p.X):0} · Peak {points.Max(p => p.Y):0.##} · Select a date on the graph to see its map";
             plot.QueueRedraw();
         }
 
@@ -204,11 +237,11 @@ public sealed partial class Game
                 dialog.Hide();
                 try
                 {
-                    var data = csv ? "day,nation,population,territory,workforce,wealth,meal_coverage,military,deaths,manufactured,technologies,government,goods_per_person,food_days,wellbeing,iron_traded,ready_forces,active_partners,overall,mean_gold_per_iron\n" +
-                        string.Join('\n', rows.Select(row => FormattableString.Invariant($"{row.Day},{row.Stat.Nation},{row.Stat.Population},{row.Stat.Territory},{row.Stat.Workforce},{row.Stat.Wealth},{row.Stat.FoodCoverage},{row.Stat.Military},{row.Stat.DeathsInInterval},{row.Stat.Manufactured},{row.Stat.Technologies},{row.Stat.Government},{row.Stat.Living?.GoodsPerPerson},{row.Stat.Living?.FoodDays},{row.Stat.Living?.Wellbeing},{row.Stat.Living?.IronTraded},{row.Stat.Living?.ReadyForces},{row.Stat.Living?.ActivePartners},{row.Stat.Living?.Overall},{row.Stat.IronUnitPrice}"))) :
+                    var data = csv ? "day,nation,population,territory,workforce,wealth,meal_coverage,military,deaths,manufactured,technologies,government,goods_per_person,food_days,wellbeing,iron_traded,ready_forces,active_partners,overall,mean_gold_per_iron,combat_deaths,government_changes\n" +
+                        string.Join('\n', filtered.Select(row => FormattableString.Invariant($"{row.Day},{row.Stat.Nation},{row.Stat.Population},{row.Stat.Territory},{row.Stat.Workforce},{row.Stat.Wealth},{row.Stat.FoodCoverage},{row.Stat.Military},{row.Stat.DeathsInInterval},{row.Stat.Manufactured},{row.Stat.Technologies},{row.Stat.Government},{row.Stat.Living?.GoodsPerPerson},{row.Stat.Living?.FoodDays},{row.Stat.Living?.Wellbeing},{row.Stat.Living?.IronTraded},{row.Stat.Living?.ReadyForces},{row.Stat.Living?.ActivePartners},{row.Stat.Living?.Overall},{row.Stat.IronUnitPrice},{row.CombatDeaths},{row.GovernmentChanges}"))) :
                         JsonSerializer.Serialize(new { Sim.State.Seed, IntervalDays = Simulation.AtlasIntervalDays,
-                            Nations = nations.Select(n => new { n.Id, n.Name }), Result = Sim.State.VictoryOutcome,
-                            Series = rows.Select(row => new { row.Day, row.Stat }) }, Balance.Json);
+                            Nations = included.Select(n => new { n.Id, n.Name }), Result = Sim.State.VictoryOutcome,
+                            Series = filtered }, Balance.Json);
                     File.WriteAllText(path, data);
                     summary.Text = "Export saved";
                 }
@@ -223,6 +256,8 @@ public sealed partial class Game
         }
         statistic.ItemSelected += _ => Redraw();
         nationFilter.ItemSelected += _ => Redraw();
+        compare.ItemSelected += _ => Redraw();
+        period.ItemSelected += _ => Redraw();
         Redraw();
     }
 }
@@ -230,6 +265,21 @@ public sealed partial class Game
 internal sealed partial class StatisticsPlot : Control
 {
     public (Color Color, Vector2[] Points)[] Series { get; set; } = [];
+
+    public Action<int>? OpenDay { get; set; }
+    private const int Left = 58, Right = 15;
+
+    public override void _GuiInput(InputEvent input)
+    {
+        if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
+        var values = Series.Where(s => s.Points.Length > 0).ToArray();
+        if (values.Length == 0 || Size.X <= Left + Right) return;
+        float first = values.Min(s => s.Points[0].X);
+        float last = values.Max(s => s.Points[^1].X);
+        float fraction = Math.Clamp((click.Position.X - Left) / (Size.X - Left - Right), 0, 1);
+        AcceptEvent();
+        OpenDay?.Invoke((int)MathF.Round(first + (last - first) * fraction));
+    }
 
     public override void _Draw()
     {
@@ -239,13 +289,14 @@ internal sealed partial class StatisticsPlot : Control
         float first = points.Min(p => p.X);
         float duration = Math.Max(1, points.Max(p => p.X) - first);
         float peak = Math.Max(1, points.Max(p => p.Y));
-        Vector2 margin = new(48, 16);
-        Vector2 extent = Size - margin - new Vector2(15, 28);
+        Vector2 margin = new(Left, 16);
+        Vector2 extent = Size - margin - new Vector2(Right, 28);
+        if (extent.X <= 0 || extent.Y <= 0) return;
         var font = ThemeDB.FallbackFont;
         for (int i = 0; i <= 4; i++)
         {
             float y = margin.Y + extent.Y * i / 4;
-            DrawLine(new Vector2(margin.X, y), new Vector2(Size.X - margin.X, y), new Color("#283942"));
+            DrawLine(new Vector2(margin.X, y), new Vector2(Size.X - Right, y), new Color("#283942"));
             DrawString(font, new Vector2(9, y + 4), $"{peak * (1 - i / 4f):0.#}", fontSize: 12, modulate: Ui.Muted);
         }
         DrawString(font, new Vector2(margin.X, Size.Y - 8), $"Day {first:0}", fontSize: 12, modulate: Ui.Muted);

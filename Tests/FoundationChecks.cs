@@ -1152,6 +1152,31 @@ internal static class FoundationChecks
         var later = archive.State.Atlas.Last();
         Check(later.Day == 11 && first.Decode(0)[pixel] == 1 && later.Decode(0)[pixel] == 1 && later.Decode(-1)[pixel] != 1,
             "A restricted historical map retains the last observed border while the authoritative border changes out of sight");
+        Check(archive.AtlasIndex(int.MinValue) == 0 && archive.AtlasIndex(6) == 0 &&
+            archive.AtlasIndex(7) == 1 && archive.AtlasIndex(11) == 1 && archive.AtlasIndex(int.MaxValue) == 1,
+            "Atlas seeking clamps endpoints and selects the earlier date on a tie");
+        var selected = later.Statistics[0];
+        later.Statistics[0] = selected with { Government = Enum.GetValues<Government>().First(g => g != selected.Government) };
+        archive.State.History.Add(new(later.Tick, 11, HistoricalEventKind.Death, 0, 1, "Guard", default, "Watchtower fire"));
+        archive.State.History.Add(new(later.Tick, 11, HistoricalEventKind.Death, 0, 2, "Farmer", default, "Old age"));
+        archive.State.History.Add(new(later.Tick, 11, HistoricalEventKind.Death, 1, 3, "Scout", default, "Combat", Witnesses: [0]));
+        var saved = archive.Save();
+        var limited = archive.AtlasSeries(0).ToArray();
+        Check(limited.Length == 2 && limited.All(s => s.Stat.Nation == 0) &&
+            limited[0].GovernmentChanges == 0 && limited[1].GovernmentChanges == 1 && limited[1].CombatDeaths == 1 &&
+            archive.AtlasSeries(-1).Sum(s => s.CombatDeaths) == 2 && archive.Save() == saved,
+            "Atlas series separate military casualties, changes and perspective without modifying the campaign");
+        var reloaded = Simulation.Load(rules, saved);
+        Check(reloaded.AtlasSeries(0).SequenceEqual(limited) && reloaded.State.Atlas[reloaded.AtlasIndex(7)].Decode(0).SequenceEqual(later.Decode(0)),
+            "A historical date restores the recorded perspective and series after save and load");
+        later.MapFormat = 99;
+        try
+        {
+            later.Decode(0);
+            throw new InvalidOperationException("Unknown map formats must not be presented as authentic historical dates");
+        }
+        catch (InvalidDataException error) when (error.Message.Contains("unsupported")) { }
+        Console.WriteLine("Historical date jumps, visibility, government changes, combat deaths and version checks passed.");
         Console.WriteLine("Reconnaissance: retained observations and borders, rediscovery, hidden changes and deterministic reload.");
     }
 

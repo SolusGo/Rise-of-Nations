@@ -187,8 +187,17 @@ internal static class CampaignRunner
             long start = Stopwatch.GetTimestamp();
             const int attempts = 12;
             for (int i = 0; i < attempts; i++) frame.Decode(-1);
+            double averageDecodeMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds / attempts;
+            byte[] recorded = frame.Decode(-1);
+            start = Stopwatch.GetTimestamp();
+            for (int i = 0; i < attempts; i++)
+            {
+                int selected = game.AtlasIndex(frame.Day);
+                if (selected != index || !archive[selected].Decode(-1).AsSpan().SequenceEqual(recorded))
+                    throw new InvalidDataException($"Historical jump missed day {frame.Day}.");
+            }
             return new { frame.Day, frame.Resolution, compressedBytes = frame.Borders.Length,
-                averageDecodeMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds / attempts };
+                averageDecodeMs, averageVerifiedSeekMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds / attempts };
         }).ToArray();
         var report = new
         {

@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Open **Statistics**, select a nation and choose **Compare with…** to add a second available nation. The legend gives the most recent value and form of government in the selected period. Exports include all measures for those nations and dates. A restricted perspective keeps exact foreign numbers private. Combat deaths count combat and watchtower fire since the preceding sample. Government changes count differences between successive recorded forms of government from the start. Changes that reverse within ten days may be missed.
+
 In **Historical atlas**, select a recorded date and choose **Bookmark date**. Choose a date in **Bookmarked dates** to return, or **Remove bookmark** to forget it. Save slots from the same campaign share these dates on this computer. Opening an earlier save hides later entries until the timeline reaches them again.
 
 In campaigns with national stores, a depot can hold up to 42 units of each incoming harvest on its platform. These goods remain at that building. Use stock or expand storage to move them onto the shelves. Workers under manual gather orders still hold their own cargo when the store is full.

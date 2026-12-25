@@ -1500,6 +1500,24 @@ public sealed partial class Game : Node
             if (Speed != 10) throw new InvalidOperationException("Spectator speed button did not activate.");
             Press(_hud.Root, "Observe");
             string spectatorSave = Sim.Save();
+            Press(_overlay!, "Statistics");
+            var charts = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().ToArray();
+            void ChangeFilter(OptionButton field, int option)
+            {
+                field.Select(option);
+                field.EmitSignal(OptionButton.SignalName.ItemSelected, option);
+            }
+            ChangeFilter(charts[1], 1);
+            ChangeFilter(charts[2], 2);
+            ChangeFilter(charts[3], 1);
+            ChangeFilter(charts[0], charts[0].ItemCount - 1);
+            var graph = _overlay.FindChildren("*", "Control", true, false).OfType<StatisticsPlot>().Single();
+            if (graph.Series.Length != 2 || graph.Series.Any(s => s.Points.Length != 1 || s.Points[0].Y != 0))
+                throw new InvalidOperationException("Government comparison did not restrict the series to two nations.");
+            graph.OpenDay!(1);
+            Press(_overlay!, "Return to live map");
+            Press(_hud.Root, "Observe");
+            GD.Print("Statistics verified a two-nation comparison and historical map jump.");
             var perspective = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().Single();
             perspective.EmitSignal(OptionButton.SignalName.ItemSelected, 2);
             if (Sim.ObservationNation != 1 || Sim.Save() != spectatorSave)
@@ -1514,8 +1532,10 @@ public sealed partial class Game : Node
                     var export = _overlay!.FindChildren("*", "FileDialog", true, false).OfType<FileDialog>().Last();
                     export.EmitSignal(FileDialog.SignalName.FileSelected, report);
                     string exported = File.ReadAllText(report);
-                    if (extension == "csv" && !exported.Contains("1,1,5,") ||
-                        extension == "json" && !exported.Contains("\"Population\": 5"))
+                    if (extension == "csv" && (!exported.Contains("1,1,5,") || !exported.Contains("combat_deaths,government_changes") ||
+                            exported.Split('\n').Length != 2) ||
+                        extension == "json" && (!exported.Contains("\"Population\": 5") || !exported.Contains("\"GovernmentChanges\"") ||
+                            exported.Contains("\"Nation\": 0")))
                         throw new InvalidOperationException($"Spectator statistics {extension} export did not contain the selected perspective.");
                 }
                 finally { File.Delete(report); }

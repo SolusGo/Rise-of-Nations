@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+`AtlasSeries` joins events and recorded statistics in tick order, counts combat deaths and sampled regime changes, and filters exact series by viewer. `AtlasIndex` uses binary search with earlier ties. Format zero keeps the legacy border layout. An incompatible format stops playback. The atlas builds one RGB buffer per map, including its settlement markers, before uploading to Godot.
+
 The saved campaign identifier selects a `.bookmarks.json` sidecar in `user://campaigns`. Dates are separate from simulation state and from rotating save slots. A temporary file and the previous readable list protect against interrupted writes. The atlas filters the list against dates in the open save and retains later dates on disk.
 
 Building.WaitingHarvest is optional and saved only for occupied platforms. National automatic harvesting stops at capacity. Excess loads already in transit require a physical delivery and platform space. The depot admits one material per second in resource order, counting only accepted goods. Ownership follows the site. Loading an older national game with local inventories enabled also respects the receiving depot's physical limit. Orders with previously counted cargo bypass this system.

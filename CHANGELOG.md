@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.49 · Campaign comparisons and dated maps
+
+- Compare two nations over the full campaign or the latest 1, 5 or 25 years. CSV and JSON now follow the selected nations and period.
+- Track combat deaths, government changes, ready troops and active partners. Select a date on a graph to open the nearest recorded map.
+- Scroll the atlas legend to see every known flag. Damaged or unsupported maps stop playback and clear the old image.
+
 ## 0.11.48 · Campaign atlas bookmarks
 
 - Keep historical atlas bookmarks when you close the game or switch save slots in the same campaign. Earlier saves only show dates they have reached.

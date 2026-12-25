@@ -117,11 +117,14 @@ public sealed partial class Game
         options.AddChild(comparison);
         var atlas = NationFlags.Add(body, new Vector2(420, 390));
         atlas.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-        var legend = Ui.Row(body, 9);
+        var strip = new ScrollContainer { CustomMinimumSize = new Vector2(0, 40),
+            VerticalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        body.AddChild(strip);
+        var legend = Ui.Row(strip, 9);
         var results = Ui.Text(body, "", 14, Ui.Paper);
         var frames = Sim.State.Atlas;
         int initial = initialDay > 0 && frames.Count > 0
-            ? Enumerable.Range(0, frames.Count).MinBy(i => Math.Abs(frames[i].Day - initialDay)) : Math.Max(0, frames.Count - 1);
+            ? Sim.AtlasIndex(initialDay) : Math.Max(0, frames.Count - 1);
         var seek = new HSlider { MinValue = 0, MaxValue = Math.Max(0, frames.Count - 1), Value = initial,
             Step = 1, Editable = frames.Count > 1 };
         body.AddChild(seek);
@@ -174,7 +177,7 @@ public sealed partial class Game
         void SeekDate(int target)
         {
             if (frames.Count == 0) return;
-            seek.Value = Enumerable.Range(0, frames.Count).MinBy(i => Math.Abs(frames[i].Day - target));
+            seek.Value = Sim.AtlasIndex(target);
         }
         var actions = Ui.Row(body, 7);
         MenuButton(actions, "Earlier", () => seek.Value = Math.Max(seek.MinValue, seek.Value - 1));
@@ -227,34 +230,41 @@ public sealed partial class Game
                 byte[]? preceding = comparison.ButtonPressed && index > 0 ? frames[index - 1].Decode(observer) : null;
                 if (preceding?.Length != field.Length) preceding = null;
                 int size = snapshot.Resolution;
-                using var surface = Image.CreateEmpty(size, size, false, Image.Format.Rgb8);
-                var colours = snapshot.Nations.ToDictionary(n => n.Id, n => new Color(n.Color));
+                var rgb = new byte[field.Length * 3];
+                var colours = new Color[256];
+                Array.Fill(colours, new Color("#4e655e"));
+                colours[255] = new Color("#152330");
+                foreach (var country in snapshot.Nations)
+                    if (country.Id is >= 0 and < 254) colours[country.Id + 1] = new Color(country.Color);
+                Color highlight = new("#f4c67d");
                 int changed = 0;
                 for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
                     int pixel = y * size + x;
                     int territory = field[pixel];
-                    Color tint = territory == 255 ? new Color("#152330") :
-                        colours.GetValueOrDefault(territory - 1, new Color("#4e655e"));
+                    Color tint = colours[territory];
                     if (preceding is not null && territory != 255 && preceding[pixel] != 255 && preceding[pixel] != territory)
                     {
-                        tint = tint.Lerp(new Color("#f4c67d"), .60f);
+                        tint = tint.Lerp(highlight, .60f);
                         changed++;
                     }
-                    surface.SetPixel(x, y, tint);
+                    rgb[pixel * 3] = (byte)tint.R8;
+                    rgb[pixel * 3 + 1] = (byte)tint.G8;
+                    rgb[pixel * 3 + 2] = (byte)tint.B8;
                 }
                 var settlements = snapshot.Settlements.Where(t => observer < 0 || t.KnownBy.Contains(observer)).ToArray();
                 foreach (var town in settlements)
                 {
                     int x = Math.Clamp((int)((town.Position.X / snapshot.HalfExtent * .5f + .5f) * size), 0, size - 1);
                     int y = Math.Clamp((int)((town.Position.Y / snapshot.HalfExtent * .5f + .5f) * size), 0, size - 1);
-                    surface.SetPixel(x, y, Colors.White);
+                    rgb.AsSpan((y * size + x) * 3, 3).Fill(255);
                 }
+                using var surface = Image.CreateFromData(size, size, false, Image.Format.Rgb8, rgb);
                 atlas.Texture = ImageTexture.CreateFromImage(surface);
                 Ui.Clear(legend);
                 var visibleOwners = field.Where(cell => cell > 0 && cell < 255).Select(cell => cell - 1).ToHashSet();
-                foreach (var country in snapshot.Nations.Where(n => n.Id == observer || visibleOwners.Contains(n.Id)).Take(6))
+                foreach (var country in snapshot.Nations.Where(n => n.Id == observer || visibleOwners.Contains(n.Id)))
                 {
                     byte[]? png = country.ImportedFlag is string key ? Sim.State.AtlasFlags.GetValueOrDefault(key) : null;
                     var flag = NationFlags.Texture(new NationProfile
@@ -270,6 +280,9 @@ public sealed partial class Game
             }
             catch (InvalidDataException error)
             {
+                if (!timer.IsStopped()) Toggle();
+                atlas.Texture = null;
+                Ui.Clear(legend);
                 results.Text = error.Message;
             }
         }

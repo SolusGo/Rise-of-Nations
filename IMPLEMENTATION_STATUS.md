@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.49 · Campaign comparisons and dated maps
+
+M9.2. All six suites, both daily save comparisons and both Godot smoke runs passed, including the two-country comparison, restricted exports and map jump. Captures in `.tools/ledger/{statistics,atlas}.png` at 1280×720. In `.tools/ledger/seek.json` the 376-frame campaign matched daily loads through day 3,760. Twelve seek, decode and byte comparisons per sampled date averaged 0.0172, 0.0156 and 0.0140 ms on days 1, 1,881 and 3,751 respectively. This measures core lookup and verification, excluding rendering.
+
+M9.3. The last continuous checkpoint is `.tools/atlas-dates/continuation/day-003758.json`. Across 360 more days all 20 nations reported full meals each day. There were 1,038 births and 964 deaths by age. At day 3,758 the save included 6,526 people, 98,874 events and 73,282,623 bytes. The first three checkpoints followed 13,435 repeating a 16-tick step-back cycle. The carrier moved on by day 3,638. Retest congestion from `.tools/receiving/continuation/day-003398.json`. Continue endurance with `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/atlas-dates/continuation/day-003758.json --until-day 24001 --checkpoint .tools/later --checkpoint-every 120 --audit-checkpoints --output .tools/later.json`.
+
 ## 0.11.48 · Campaign atlas bookmarks
 
 M9.2 and M9.3. Foundation checks exercised campaign isolation, reopening and backup recovery. The UI smoke test reopened the panel and removed the bookmark. Six Release suites, Standard and Huge daily reload comparisons, Debug smoke and the Windows export smoke passed.
@@ -483,7 +489,7 @@ The completed Huge run is `.tools/living-world-release-f69df5c853f84006a2469b559
 | M8.1 Industry | M4.1, M7.1 | Staffed recipes, charcoal, steel, tools, textiles, retail, freight, emission controls and electricity are playable. Nineteen AIs generated power in the established campaign. | Trace a full industrial supply interruption, market recovery and household income in one scenario. |
 | M8.2 Rail | M1.1, M4.1, M8.1 | Staffed stations, funded track, block reservation, trade, freight, passenger and military service, fuel, damage and repairs. The 0.11.43–44 cases cover a funded AI steel service, a damaged direct link, a third-station diversion, restored track and surplus return. | Exercise natural investment, longer routes, repeated closures and first and last legs. |
 | M9.1 Victory | M2–M8 | Playable. Measured scenarios cover all five competitive victory modes, disqualifying openings, an empty-world loss, occupied capitals, shared federation victory and continuation after load. Sandbox remains available. | Extend negotiated surrender and exiled-government behaviour, and validate balance in natural long-running games. |
-| M9.2 Spectator and replay | M1.4, M1.5, M6.4, M9.1 | Partial. All-AI setup, selectable perspective, citizen follow, 5×/10×/uncapped, ten-day maps, date jumps, persistent campaign bookmarks, event focus and pause. Graphical checks exercised the historical panels and CSV and JSON exports. | Expand historical comparisons and verify seek performance against long archives. |
+| M9.2 Spectator and replay | M1.4, M1.5, M6.4, M9.1 | Partial. All-AI setup, selectable perspective, citizen follow, 5×/10×/uncapped, ten-day maps, date jumps, persistent campaign bookmarks, event focus and pause. Graphical checks exercised the historical panels and CSV and JSON exports. | Two-nation comparisons, filtered exports and 376-frame seek verified in 0.11.49. Extend delayed intelligence comparisons and measure UI latency at the full horizon. |
 | M9.3 Endurance and export | M1.5, M9.2 | The Windows x64 release exported and passed graphical smoke, including playback through the Windows audio mixer. Godot reported an ObjectDB warning at process exit. A Huge all-AI diplomacy branch reached day 3,398. The last six audited saves reloaded with full meal service and no pending replans. | Continue endurance to the target and measure archive growth, long-run memory and late-game simulation speed. |
 
 ## Resume
