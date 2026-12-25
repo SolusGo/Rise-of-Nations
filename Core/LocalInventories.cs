@@ -16,6 +16,20 @@ public sealed partial class Simulation
 
     public float DepotCapacity(Building store, Resource material) => ReceivingCapacity(store, material, 0);
 
+    // Research only adds completed technologies within a tick. A completed
+    // project or a merger changes the count, even before the next tick.
+    private readonly Dictionary<int, (int Count, float Factor)> _storageResearch = [];
+    private float StorageResearch(int nation)
+    {
+        if (!_inLocalTick) return ResearchFactor(nation, NationEffect.Storage);
+        int count = State.Nations[nation].Research.Completed.Count;
+        if (_storageResearch.TryGetValue(nation, out var cached) && cached.Count == count)
+            return cached.Factor;
+        float factor = ResearchFactor(nation, NationEffect.Storage);
+        _storageResearch[nation] = (count, factor);
+        return factor;
+    }
+
     private float ReceivingCapacity(Building store, Resource material, int unloadingShip)
     {
         if (material == Resource.Gold || !store.Complete || store.Health <= 0) return 0;
@@ -24,8 +38,9 @@ public sealed partial class Simulation
         var rule = Rules.Buildings[store.Kind];
         float dedicated = material == Resource.Food ? rule.FoodStorage : 0;
         if (rule.DropOff == material && dedicated == 0) dedicated = 120;
-        float capacity = (rule.Storage + dedicated + (LevelOf(store)?.Storage ?? 0)) * Policy(store.Nation).Factor(NationEffect.Storage) *
-            ResearchFactor(store.Nation, NationEffect.Storage);
+        float space = rule.Storage + dedicated + (LevelOf(store)?.Storage ?? 0);
+        if (space == 0) return 0;
+        float capacity = space * Policy(store.Nation).Factor(NationEffect.Storage) * StorageResearch(store.Nation);
         // Keep the departure slots free until the settlers land. A crew loss
         // must not strand the passengers because a lumberjack filled the pier.
         // Derive the claim from the live hold so recalls and reloads agree.
@@ -169,10 +184,34 @@ public sealed partial class Simulation
         }
     }
 
-    private float ReservedAt(int store, Resource material, int except = 0) =>
-        State.Citizens.Values.Where(c => c.Id != except && c.Health > 0 &&
-            c.Supply is { Collected: false } trip && trip.Source == store && trip.Material == material)
-            .Sum(c => c.Supply!.Quantity);
+    // Meals, rations, factory inputs and construction query the same few
+    // haulers thousands of times. Keep references in census order, never
+    // quantities. Collection, injury and cancellation remain visible at once.
+    private readonly List<Citizen> _projectCarriers = [];
+    private bool _inLocalTick, _projectCarriersCurrent;
+
+    private IEnumerable<Citizen> ProjectCarriers()
+    {
+        if (!_inLocalTick) return State.Citizens.Values;
+        if (!_projectCarriersCurrent)
+        {
+            _projectCarriers.Clear();
+            foreach (var person in State.Citizens.Values)
+                if (person.Supply is not null) _projectCarriers.Add(person);
+            _projectCarriersCurrent = true;
+        }
+        return _projectCarriers;
+    }
+
+    private float ReservedAt(int store, Resource material, int except = 0)
+    {
+        double total = 0;
+        foreach (var person in ProjectCarriers())
+            if (person.Id != except && person.Health > 0 && person.Supply is { Collected: false } trip &&
+                trip.Source == store && trip.Material == material)
+                total += trip.Quantity;
+        return (float)total;
+    }
 
     private float SpendNear(int nation, Resource material, float amount, Point from)
     {
@@ -272,7 +311,7 @@ public sealed partial class Simulation
             foreach (var (material, required) in cost)
             {
                 if (material == Resource.Gold) continue;
-                float incoming = State.Citizens.Values.Where(p => p.Health > 0 &&
+                float incoming = ProjectCarriers().Where(p => p.Health > 0 &&
                         p.Supply is { } trip && trip.Site == site.Id && trip.Material == material)
                     .Sum(p => p.Supply!.Collected ? p.Cargo : p.Supply.Quantity);
                 float missing = required - ConstructionMaterials(site, material) - incoming;
@@ -281,6 +320,7 @@ public sealed partial class Simulation
                 {
                     float quantity = Math.Min(8, Math.Min(missing, LocalStock(store, material) - ReservedAt(store.Id, material)));
                     if (quantity <= .001f) continue;
+                    _projectCarriersCurrent = false;
                     builder.Supply = new SupplyAssignment { Site = site.Id, Source = store.Id, Material = material, Quantity = quantity };
                     break;
                 }
@@ -288,8 +328,11 @@ public sealed partial class Simulation
                 int reserve = -1 - builder.Nation;
                 float available = faction.LegacyReserve[(int)material] - ReservedAt(reserve, material);
                 if (builder.Supply is null && available > .001f)
+                {
+                    _projectCarriersCurrent = false;
                     builder.Supply = new SupplyAssignment { Site = site.Id, Source = reserve, Material = material,
                         Quantity = Math.Min(8, Math.Min(missing, available)) };
+                }
                 if (builder.Supply is not null) break;
             }
         }

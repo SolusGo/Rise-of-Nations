@@ -1,5 +1,22 @@
 # Administration update measurements
 
+## 0.11.95 · Reservations and reconnaissance in a working economy
+
+The paired builds used the same Release runtime, machine, instrumentation and starting file. Baseline 0.11.94 included the additional timing counters. Seed 2412, Huge, 20 AI nations, 4,032 residents on day 481. Diplomacy, local stores, seasonal weather, currency, reconnaissance and communities were on. A separate long campaign ran during these tests. Each process started cold without discarded days. All ticks were measured. The timing of `Advance` excludes checkpoint writes.
+
+| Run | Median tick (ms) | p95 (ms) | p99 (ms) | Worst day transition (ms) | Simulation (s) | Allocated (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before, 6 days | 4.010 | 38.479 | 179.361 | 861.271 | 9.935 | 1,048 |
+| After, 6 days | 5.206 | 28.132 | 72.936 | 274.118 | 6.085 | 919 |
+| Before, 24 days | 3.280 | 31.337 | 132.993 | 904.158 | 32.714 | 4,334 |
+| After, 24 days | 2.389 | 18.142 | 54.923 | 247.104 | 16.460 | 3,819 |
+
+The six-day rows are medians of three 672-tick trials per build. The middle tick regressed by 29.8% over those short runs even though the total time fell 38.8%. For the longer check one run per build covered an entire game year, 2,688 ticks. Total simulation time fell 49.7%, median tick time fell 27.2% and the slowest day transition fell 72.7%. The latter still produces a visible pause. Allocations are cumulative. Native rendering is measured separately.
+
+The final saves matched byte for byte after decompression at both day 487 (21,468,096 bytes) and day 505 (22,019,450 bytes). The same workers, households, markets, scouts, soldiers and visibility masks were processed. Over the longer run total time spent serving meals changed from 4,970 to 554 ms, depot resupply from 5,125 to 153 ms and factories and shops from 3,330 to 100 ms. These subtotals are included in their parent stages. Read them from `performance.details` in a profiled report.
+
+Reproduce with `--campaign --resume <day-481-directory> --days 24 --profile --all-ticks --checkpoint <fresh-directory> --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output <report.json>`. The local starting directory is `.tools/receipts/checks/run-1db3e08995fe4e4e9493a80b13273a1c`. To regenerate the original input use 0.11.93 with `--campaign --seed 2412 --size Huge --nations 20 --all-ai --diplomacy --local-stores --currency --communities --seasons --reconnaissance --days 480` and those checkpoint options. A new game on later code can diverge because routing and civilian trade have changed.
+
 ## 0.11.88 · Accounting for large balances
 
 In the original year-700 world, 10 of the 20 treasuries had balances large enough to round a single deposit of 0.1 gold to zero. A 12-day continuation from day 16,801 to 16,813 recorded aggregate net receipts of 79,086.2047 gold. The change in actual balances was 76,876.4054 before and 79,086.1696 after retaining fractional payments. Both trials ended with 6,465 residents. The absolute discrepancy fell from 2,209.7993 to 0.0351 gold. The daily summary counters still use floats. The residual is observable in the audit.

@@ -23,12 +23,18 @@ public sealed class SimulationProfile
     public readonly record struct DecisionTiming(long Reviews, double TotalMs, double WorstMs);
     public SortedDictionary<string, DecisionTiming> Decisions { get; } = new(StringComparer.Ordinal);
 
-    internal long Decision(string name, long start)
+    // Subtotals are already included in the parent stage. Keep strategic
+    // reviews separate from service calls and each nation's daily accounting.
+    public SortedDictionary<string, DecisionTiming> Details { get; } = new(StringComparer.Ordinal);
+    internal long Decision(string name, long start) => Measure(Decisions, name, start);
+    internal long Detail(string name, long start) => Measure(Details, name, start);
+
+    private static long Measure(SortedDictionary<string, DecisionTiming> group, string name, long start)
     {
         long now = Stopwatch.GetTimestamp();
         double elapsed = Stopwatch.GetElapsedTime(start, now).TotalMilliseconds;
-        var prior = Decisions.GetValueOrDefault(name);
-        Decisions[name] = new(prior.Reviews + 1, prior.TotalMs + elapsed, Math.Max(prior.WorstMs, elapsed));
+        var prior = group.GetValueOrDefault(name);
+        group[name] = new(prior.Reviews + 1, prior.TotalMs + elapsed, Math.Max(prior.WorstMs, elapsed));
         return now;
     }
 

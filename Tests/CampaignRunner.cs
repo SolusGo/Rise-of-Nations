@@ -246,7 +246,7 @@ internal static class CampaignRunner
                 isolatedTargets = game.Navigation.IsolatedTargets - priorIsolated,
                 routeRequests = game.ProfileTicks?.RouteRequests, routeFailures = game.ProfileTicks?.RouteFailures, routeHits = game.ProfileTicks?.RouteHits,
                 catchmentHits = game.ProfileTicks?.CatchmentHits, stageTiming = game.ProfileTicks?.Timing(),
-                decisions = game.ProfileTicks?.Decisions, routeSources = game.ProfileTicks?.RouteSources },
+                details = game.ProfileTicks?.Details, decisions = game.ProfileTicks?.Decisions, routeSources = game.ProfileTicks?.RouteSources },
             events = history.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => g.Count()),
             deaths = history.Where(e => e.Kind == HistoricalEventKind.Death).GroupBy(e => e.Cause).ToDictionary(g => g.Key, g => g.Count()),
             wars = game.State.Wars.Values.ToArray(),

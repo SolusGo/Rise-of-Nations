@@ -311,6 +311,7 @@ public sealed partial class Simulation
         var census = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
         foreach (var nation in State.Nations)
         {
+            long daily = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             nation.MissedPay = null;
             if (!nation.Computer) nation.LastHarvest = nation.HarvestToday;
             nation.HarvestToday = 0;
@@ -323,6 +324,7 @@ public sealed partial class Simulation
                 nation.Money.LastPayroll = nation.Money.LastTax = nation.Money.LastUpkeep = 0;
             }
             ReviewRetail(nation, population);
+            if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Stores and maintenance", daily);
             bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);
             float sizeOfMeal = Rules.Meal * (rationed ? .86f : 1);
             float congestion = Math.Max(0, population.Length - Beds(nation.Id)) / (float)Math.Max(1, Beds(nation.Id));
@@ -342,6 +344,7 @@ public sealed partial class Simulation
                 nation.Spend(Resource.Food, regular * sizeOfMeal);
             }
             else nation.Spend(Resource.Food, population.Length * sizeOfMeal);
+            if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Meals", daily);
             int fieldShort = 0, localShort = 0;
             Point? firstShort = null;
             foreach (var c in population)
@@ -459,6 +462,7 @@ public sealed partial class Simulation
             Array.Copy(nation.UsedToday, nation.Consumption, Nation.ResourceCount);
             Array.Clear(nation.ProducedToday);
             Array.Clear(nation.UsedToday);
+            if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Citizens", daily);
 
             if (population.Length > 0 && (nation.MealCoverage < .99f) != (availableFood < .99f))
             {
@@ -473,6 +477,7 @@ public sealed partial class Simulation
             }
             UpdatePopulation(nation, population, availableFood);
             if (HasMonetaryEconomy) ReviewMoney(nation, population, availableFood);
+            if (ProfileTicks is not null) ProfileTicks.Detail("Daily.Population and money", daily);
         }
     }
 

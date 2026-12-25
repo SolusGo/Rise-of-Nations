@@ -12,6 +12,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyMealDistribution(rules);
         Simulation.VerifyCrowdedBend(rules);
         Simulation.VerifyRetailFreight(rules);
+        Simulation.VerifyProjectCarriers(rules);
         Simulation.VerifyRationApproach(rules);
         Simulation.VerifyRecruitMeals(rules);
         var sim = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
@@ -143,6 +144,39 @@ namespace Sovereign.Core
             }
             if (sim.Save() != replay.Save()) throw new InvalidOperationException("Mid-delivery reload diverged.");
             Console.WriteLine("AI shop request, food priority, one load, change of control and reload passed.");
+        }
+
+        internal static void VerifyProjectCarriers(Balance rules)
+        {
+            var sim = New(rules, 42, world: new WorldSettings(LocalStores: true));
+            var hall = sim.State.Buildings.Values.First(b => b.Nation == 0);
+            var home = sim.AddBuilding(0, BuildingKind.House, hall.Position + new Point(12, 0), 0);
+            var builders = sim.State.Citizens.Values.Where(c => c.Nation == 0).Take(2).ToArray();
+            foreach (var b in builders) b.Position = hall.Position + new Point(0, 14);
+            float Reserved() => sim.ReservedAt(hall.Id, Resource.Wood);
+            sim._inLocalTick = true;
+            float before = sim.DepotCapacity(hall, Resource.Wood);
+            sim.State.Nations[0].Research.Completed.Add("warehouse-inventory");
+            float upgraded = sim.DepotCapacity(hall, Resource.Wood);
+            if (upgraded <= before) throw new InvalidOperationException("Apply completed storage research in the same tick.");
+            if (Reserved() != 0) throw new InvalidOperationException("Unexpected initial reservation.");
+            sim.BringSupplies(builders[0], home);
+            sim.BringSupplies(builders[1], home);
+            if (Reserved() != 16 || sim.ReservedAt(hall.Id, Resource.Wood, builders[0].Id) != 8)
+                throw new InvalidOperationException("New orders must be visible within the same tick.");
+            builders[0].Position = sim.Entrance(hall, builders[0].Id);
+            sim.BringSupplies(builders[0], home);
+            if (Reserved() != 8 || builders[0].Cargo != 8)
+                throw new InvalidOperationException("Collected wood must stop reserving storage immediately.");
+            sim.Release(builders[1]);
+            if (Reserved() != 0) throw new InvalidOperationException("Cancelled trips must free their stock.");
+            sim.Advance();
+            if (sim._inLocalTick || sim._projectCarriers.Count != 0)
+                throw new InvalidOperationException("Carrier references must not survive the tick.");
+            sim.State.Nations[0].Research.Completed.Clear();
+            if (sim.DepotCapacity(hall, Resource.Wood) != before || sim._storageResearch.Count != 0)
+                throw new InvalidOperationException("A storage lookup outside the tick must use current research.");
+            Console.WriteLine("Same-tick storage research, construction reservations, load, release and cleanup passed.");
         }
 
         internal static void VerifyStoreTotals(Balance rules)

@@ -30,6 +30,7 @@ public sealed class Intelligence
 public sealed partial class Simulation
 {
     private ReconGrid? _recon;
+    private readonly List<(int Nation, int Cell)> _contactCells = [];
     public bool HasReconnaissance => State.World.Reconnaissance;
     public int SightResolution => _recon?.Size ?? 0;
     public int SightRevision { get; private set; }
@@ -121,6 +122,15 @@ public sealed partial class Simulation
     private void Survey()
     {
         if (_recon is null) return;
+        // Every viewer sees the same positions through a different detection
+        // mask. Convert world positions to cells once, retaining census order.
+        _contactCells.Clear();
+        foreach (var person in State.Citizens.Values)
+        {
+            if (person.Health <= 0) continue;
+            int cell = _recon.Cell(person.Position);
+            if (cell >= 0) _contactCells.Add((person.Nation, cell));
+        }
         var citizens = State.Citizens.Values.Where(p => p.Health > 0).ToLookup(p => p.Nation);
         var buildings = State.Buildings.Values.Where(b => b.Health > 0 && b.Complete).ToLookup(b => b.Nation);
         foreach (var viewer in State.Nations)
@@ -148,8 +158,7 @@ public sealed partial class Simulation
                     2.4f, vessel.Kind == VesselKind.CoastalScout);
             var intel = viewer.Intel;
             intel.LastSurvey = observers.OrderBy(o => o.Cell).ThenBy(o => o.Radius).ThenBy(o => o.Elevation).ThenBy(o => o.Scout).ToArray();
-            _recon.Draw(viewer.Id, intel.LastSurvey);
-            _recon.Collect(viewer.Id, intel.Explored);
+            _recon.Draw(viewer.Id, intel.LastSurvey, intel.Explored);
 
             foreach (int id in intel.Structures.Keys.ToArray())
             {
@@ -165,9 +174,9 @@ public sealed partial class Simulation
                 intel.Structures[site.Id] = Remember(site);
                 intel.Nations.Add(site.Nation);
             }
-            foreach (var person in State.Citizens.Values)
-                if (person.Nation != viewer.Id && person.Health > 0 && CanSeeCitizen(viewer.Id, person))
-                    intel.Nations.Add(person.Nation);
+            foreach (var contact in _contactCells)
+                if (contact.Nation != viewer.Id && _recon.CanDetect(viewer.Id, contact.Cell))
+                    intel.Nations.Add(contact.Nation);
         }
         SightRevision++;
     }
@@ -223,10 +232,14 @@ internal sealed class ReconGrid
 
     public bool CanDetect(int nation, int cell) => _detected[nation][cell];
 
-    public void Draw(int nation, SightObserver[] observers)
+    // Loading reconstructs visibility only. A live survey also remembers
+    // newly visible cells without an extra scan of every cell on the map.
+    public void Draw(int nation, SightObserver[] observers, byte[]? explored = null)
     {
-        Array.Clear(_visible[nation]);
-        Array.Clear(_detected[nation]);
+        var visible = _visible[nation];
+        var detected = _detected[nation];
+        Array.Clear(visible);
+        Array.Clear(detected);
         foreach (var observer in observers)
         {
             if (observer.Cell < 0 || observer.Cell >= _heights.Length || observer.Radius < 1 || observer.Radius > Size)
@@ -239,17 +252,13 @@ internal sealed class ReconGrid
             Point origin = Center(observer.Cell);
             foreach (int cell in local)
             {
-                _visible[nation][cell] = true;
+                if (detected[cell]) continue;
+                if (!visible[cell] && explored is not null) explored[cell >> 3] |= (byte)(1 << (cell & 7));
+                visible[cell] = true;
                 if (observer.Scout || !_forest[cell] || origin.DistanceTo(Center(cell)) <= _rules.ForestDetectionRadius)
-                    _detected[nation][cell] = true;
+                    detected[cell] = true;
             }
         }
-    }
-
-    public void Collect(int nation, byte[] explored)
-    {
-        for (int i = 0; i < _heights.Length; i++)
-            if (_visible[nation][i]) explored[i >> 3] |= (byte)(1 << (i & 7));
     }
 
     private Point Center(int cell) => new((cell % Size + .5f) * Step - _terrain.Half, (cell / Size + .5f) * Step - _terrain.Half);

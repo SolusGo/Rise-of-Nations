@@ -247,6 +247,19 @@ public sealed partial class Simulation
 
     public void Advance()
     {
+        // Do not retain a snapshot across commands, loads or a failed tick.
+        _inLocalTick = HasLocalInventories;
+        try { AdvanceTick(); }
+        finally
+        {
+            _inLocalTick = _projectCarriersCurrent = false;
+            _projectCarriers.Clear();
+            _storageResearch.Clear();
+        }
+    }
+
+    private void AdvanceTick()
+    {
         long profile = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         State.Tick++;
         bool second = Tick % Rules.TickRate == 0;
@@ -316,11 +329,14 @@ public sealed partial class Simulation
 
         if (second)
         {
+            long service = profile;
             ResolveMonumentRaces();
             RemoveCasualties();
             CloseBattles();
             AdvanceTraining();
+            if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Training and casualties", service);
             ResupplyAtDepots();
+            if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Depot resupply", service);
             foreach (var soldier in State.Citizens.Values)
             {
                 if (soldier.DeploymentRally is not Point rally || soldier.Unit is null || soldier.Embarked != 0 ||
@@ -330,13 +346,18 @@ public sealed partial class Simulation
                     soldier.NextAction = Time + 4;
             }
             ReceiveWaitingHarvest();
+            if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Rallies and harvests", service);
             AdvanceResearch();
             AdvanceShipyards();
             AdvanceIntelligenceMissions();
+            if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Research ships and missions", service);
             AdvanceFactories();
             StaffMarkets();
+            if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Factories and markets", service);
             DispatchTrains();
+            if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Trains", service);
             ReviewLeadership();
+            if (ProfileTicks is not null) ProfileTicks.Detail("Services.Leadership", service);
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Services, profile);
             ReviewCompanies();
             if (State.Companies.Count > 0) ReviewReinforcements();

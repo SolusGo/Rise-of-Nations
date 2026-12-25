@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.95 · Faster supply checks and map surveys
+
+- Reduced repeated scans for building supplies during meal service, field resupply and factory work. Each scout and worker now has their map cell calculated once per survey. Detection still depends on the observing nation.
+- In a 20-nation test with 4,032 starting residents, simulating a year took 16.46 seconds, down from 32.71 seconds. The slowest day change fell from 904 to 247 ms. The shorter six-day trials had a slower median tick. Both pairs of final saves matched byte for byte. See [the measurements](PERFORMANCE.md).
+
 ## 0.11.94 · From the mill to the marketplace
 
 - AI nations can now send a worker to fetch cloth for a staffed shop when households want it. Food shortages take priority. The carrier completes one trip and is available for other jobs.
