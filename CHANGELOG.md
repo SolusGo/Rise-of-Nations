@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.24 · Trade receipts and market prices
+
+- National accounts show actual payroll, wage tax, paid military upkeep and separate grain and textile prices when markets make sales. Both sides of each shipment book their domestic amounts at delivery.
+- Exchange rates respond to treasury reserves as well as trade and monetary pressure. Frontier now recounts its opening households before showing the town directory.
+
 ## 0.11.23 · Meeting houses and shared languages
 
 - Towns can prioritise open forums, shared meals, guest speakers or language classes. Lessons preserve each resident’s cultural origins. Guest speakers rotate through local groups, including the unaffiliated.

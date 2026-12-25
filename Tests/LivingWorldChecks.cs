@@ -81,6 +81,7 @@ internal static class LivingWorldChecks
         Weather(balance, nations);
         Intelligence(balance, nations);
         FiscalAndPassage(balance, nations);
+        RetailPrices(balance, nations);
         Organisations(balance, nations);
         MonumentRace(balance, nations);
         FamineResponse(balance, nations);
@@ -191,7 +192,7 @@ internal static class LivingWorldChecks
     private static void LocalTrade(string balance, string nations)
     {
         var rules = Balance.Read(balance, nations);
-        var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true, LocalStores = true });
+        var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true, LocalStores = true, MonetaryEconomy = true });
         foreach (var faction in game.State.Nations) faction.Computer = false;
         var source = game.State.Buildings.Values.Single(site => site.Nation == 1);
         var receiving = game.State.Buildings.Values.Single(site => site.Nation == 0);
@@ -213,6 +214,8 @@ internal static class LivingWorldChecks
             game.LocalStock(source, Resource.Iron) == 15 && game.LocalStock(receiving, Resource.Iron) == 0 &&
             game.State.Nations[0].Amount(Resource.Gold) == buyerGold,
             "An in-transit shipment moves real iron from the selling depot and has not yet charged the buyer");
+        game.State.Nations[0].Money.UnitsPerGold = 1.35f;
+        game.State.Nations[1].Money.UnitsPerGold = .82f;
         var saved = game.Save();
         var restored = Simulation.Load(rules, saved);
         var revoked = Simulation.Load(rules, saved);
@@ -225,6 +228,19 @@ internal static class LivingWorldChecks
         Check(trade.IronDelivered == 3 && game.LocalStock(receiving, Resource.Iron) == 3 && game.Save() == restored.Save() &&
             game.State.Nations[0].Amount(Resource.Gold) == buyerGold - 4 && game.State.Nations[1].Amount(Resource.Gold) == sellerGold + 4,
             "A restored cross-border trip delivers physical stock and a single payment only on arrival");
+        var importer = game.State.Nations[0].Money;
+        var exporter = game.State.Nations[1].Money;
+        float paid = importer.UnitsPerGold * 4, earned = exporter.UnitsPerGold * 4;
+        Check(importer.Receipts is { Imports: 4 } && exporter.Receipts is { Exports: 4 } &&
+            importer.Receipts.DomesticCost == paid && exporter.Receipts.DomesticRevenue == earned && paid != earned,
+            "Book both domestic amounts at delivery, using the same underlying gold");
+        int arrival = game.Day;
+        var booked = Simulation.Load(rules, game.Save());
+        do { game.Advance(); booked.Advance(); } while (game.Day == arrival);
+        Check(game.Save() == booked.Save() && importer.LastTrade?.DomesticCost == paid &&
+            exporter.LastTrade?.DomesticRevenue == earned && importer.LastImportCost == 4 &&
+            importer.Receipts?.Imports == 0 && exporter.Receipts?.Exports == 0,
+            "After reload the new rate cannot reprice yesterday's completed shipment");
         Advance(revoked, dailyTicks * 12);
         Check(revoked.State.Treaties[trade.Id].IronDelivered == 0 && revoked.State.Nations[0].Amount(Resource.Gold) == buyerGold &&
             revoked.State.Nations[1].Amount(Resource.Iron) + revoked.State.Citizens.Values.Where(person =>
@@ -421,6 +437,39 @@ internal static class LivingWorldChecks
             $"received {shipment?.GrainDelivered}, stocks {game.LocalStock(receiving, Resource.Food):0.##}/" +
             $"{withheld.LocalStock(withheld.State.Buildings[receiving.Id], Resource.Food):0.##}.");
     }
+    private static void RetailPrices(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true, MonetaryEconomy = true });
+        var market = Place(world, 0, BuildingKind.Marketplace);
+        market.LastStaffedDay = 1;
+        market.Inventory = new float[Nation.ResourceCount];
+        foreach (var person in world.State.Citizens.Values.Where(c => c.Nation == 0)) person.Wealth = 8;
+        world.State.Tick = (long)(rules.SecondsPerDay * rules.TickRate) - 1;
+        string start = world.Save();
+        MonetaryAccount DayOfSales(float grain, float textiles, bool issue = false)
+        {
+            var branch = Simulation.Load(rules, start);
+            var nation = branch.State.Nations[0];
+            var supply = branch.State.Buildings[market.Id].Inventory!;
+            nation.Stock[(int)Resource.Food] += supply[(int)Resource.Food] = grain;
+            nation.Stock[(int)Resource.Textiles] += supply[(int)Resource.Textiles] = textiles;
+            if (issue) Check(branch.IssueEmergencyCurrency(0) is null, "Issue while keeping market stocks constant");
+            branch.Advance();
+            return nation.Money;
+        }
+        var normal = DayOfSales(8, 8);
+        var shortage = DayOfSales(2, 8);
+        var productive = DayOfSales(8, 24);
+        var issued = DayOfSales(8, 8, true);
+        var missing = DayOfSales(8, 0);
+        Check(normal.BasketIndex > 0 && shortage.GrainPrice > normal.GrainPrice &&
+            shortage.TextilePrice == normal.TextilePrice && productive.TextilePrice < normal.TextilePrice &&
+            productive.BasketIndex < normal.BasketIndex && issued.GrainPrice > normal.GrainPrice &&
+            issued.TextilePrice > normal.TextilePrice && missing.GrainPrice > 0 && missing.BasketIndex is null,
+            $"Retail basket must reflect actual sales. Grain {normal.GrainPrice}, cloth {normal.TextilePrice}, shortage {shortage.GrainPrice}, extra supply {productive.TextilePrice}");
+    }
+
     private static void FiscalAndPassage(string balance, string nations)
     {
         var rules = Balance.Read(balance, nations);

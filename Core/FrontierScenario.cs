@@ -76,6 +76,8 @@ public sealed partial class Simulation
                     reservist.Position, "Scenario reserve infantry");
             }
             game.RefreshAssignments();
+            game.RefreshPeople();
+            game.UpdateSettlementTotals(advance: false);
             game.Borders.Update();
             game.ChangeRelation(industrial.Id, trading.Id, -12, 18);
             game.RecordDiplomacy(industrial.Id, trading.Id, mine.Id,

@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.24 · Trade receipts and market prices
+
+E1 and F3. Release tests passed changed exchange rates with cargo in transit, a second reload after payment, grain shortage, extra textile supply, monetary issuance at fixed stocks and a missing basket component. Debug build, Godot headless, Windows export and Windows smoke passed. Inspected both new panels at 1280×720 in .tools/accounts-8cf39ca. The capture showed five founding residents beside ten origins. Refreshed the opening census and reran the Living World suite.
+
+Endurance at 4628141 from day 881 through 1001. Population 4,401 → 5,000 across 20 sovereign nations, 613 births and 14 deaths from age. All 2,040 sampled meal reports were full. Campaign schema 24, tick 112,000, 101 atlas frames, 24,008 events and 23,903,068 bytes. Median 10.303 ms, p95 47.852 ms over 13,440 ticks while other checks ran. Zero capped waits, but 16 harvest shifts in nations 17 and 19 were more than four days overdue. Next compare alternate delivery routes from .tools/passages-test/through1001/day-001001.json. For the 1,000-year goal use --campaign --resume .tools/passages-test/through1001/day-001001.json --days 23000 --checkpoint .tools/from1001 --checkpoint-every 30 --output .tools/from1001.json.
+
 ## 0.11.23 · Meeting houses and shared languages
 
 D3. Release Living World checks passed the empty venue, foreign order denial, learning vs open forum, dual identity, all four speaker groups, food conservation and continuation cases. Debug build and headless smoke passed. At 4628141 the default, foundations, late campaign, administration, both mixed logistics soaks and Living World passed. Seed 42 with diplomacy, fog and local stores matched 30 daily reloads. Huge 5,004 residents matched ten days after two days of warmup. The six-day congested save also matched through day 881. Continue with `--campaign --resume .tools/passages-test/shoulder-save/day-000881.json --days 23120 --checkpoint .tools/resume881 --checkpoint-every 30 --output .tools/resume881.json`. Check longer-term integration, shortages, regional loyalties and fiscal flows.

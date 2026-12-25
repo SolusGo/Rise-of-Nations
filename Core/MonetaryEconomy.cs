@@ -1,5 +1,13 @@
 namespace Sovereign.Core;
 
+public sealed class TradeReceipts
+{
+    public float Imports { get; set; }
+    public float Exports { get; set; }
+    public float DomesticCost { get; set; }
+    public float DomesticRevenue { get; set; }
+}
+
 public sealed class MonetaryAccount
 {
     public float UnitsPerGold { get; set; } = 1;
@@ -16,6 +24,15 @@ public sealed class MonetaryAccount
     public float? BasketIndex { get; set; }
     public float? PriceChange { get; set; }
     public float LastImportCost { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public TradeReceipts? Receipts { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public TradeReceipts? LastTrade { get; set; }
+    public float LastPayroll { get; set; }
+    public float LastTax { get; set; }
+    public float LastUpkeep { get; set; }
+    public float? GrainPrice { get; set; }
+    public float? TextilePrice { get; set; }
 }
 
 public sealed partial class Simulation
@@ -79,25 +96,65 @@ public sealed partial class Simulation
         return null;
     }
 
+    // Old campaigns only stored the most recent delivery on each treaty. Carry that day's
+    // paid receipts forward once, before the treaty can change or receive another load.
+    private TradeReceipts ReadReceipts(Nation nation, int day)
+    {
+        var account = nation.Money;
+        if (account.Receipts is not null) return account.Receipts;
+        var book = new TradeReceipts();
+        if (day > 0)
+            foreach (var treaty in State.Treaties.Values)
+            {
+                if (!IsSupplyTreaty(treaty.Kind) || treaty.LastDeliveryDay != day) continue;
+                if (treaty.Proposer == nation.Id) book.Imports += treaty.Tribute;
+                if (treaty.Receiver == nation.Id) book.Exports += treaty.Tribute;
+            }
+        book.DomesticCost = book.Imports * account.UnitsPerGold;
+        book.DomesticRevenue = book.Exports * account.UnitsPerGold;
+        return account.Receipts = book;
+    }
+
+    private void PayForShipment(Treaty treaty)
+    {
+        var buyer = State.Nations[treaty.Proposer];
+        var seller = State.Nations[treaty.Receiver];
+        float gold = treaty.Tribute;
+        if (gold <= 0) return;
+        buyer.Spend(Resource.Gold, gold);
+        seller.Store(Resource.Gold, gold, float.PositiveInfinity);
+        if (!HasMonetaryEconomy) return;
+        var imports = ReadReceipts(buyer, Day);
+        var exports = ReadReceipts(seller, Day);
+        imports.Imports += gold;
+        imports.DomesticCost += gold * buyer.Money.UnitsPerGold;
+        exports.Exports += gold;
+        exports.DomesticRevenue += gold * seller.Money.UnitsPerGold;
+    }
+
     private void ReviewMoney(Nation faction, Citizen[] people, float dinnerCoverage)
     {
         var account = faction.Money;
-        var retail = State.Buildings.Values.Where(site => site.Nation == faction.Id && site.Retail is not null)
+        var retail = State.Buildings.Values.Where(site => site.Nation == faction.Id && site.Complete && site.Health > 0 && site.Retail is not null)
             .Select(site => site.Retail!).ToArray();
         float textileUnits = retail.Sum(shop => shop.Sold);
         float grainPrice = account.GrainVolume > .001f ? account.GrainRevenue / account.GrainVolume : 0;
         float textilePrice = textileUnits > .001f ? retail.Sum(shop => shop.Revenue) / textileUnits : 0;
+        account.GrainPrice = grainPrice > 0 ? grainPrice : null;
+        account.TextilePrice = textilePrice > 0 ? textilePrice : null;
         float? previous = account.BasketIndex;
         account.BasketIndex = grainPrice > 0 && textilePrice > 0 ? 100 * (.8f * grainPrice / 1.5f + .2f * textilePrice / 2.2f) : null;
         account.PriceChange = previous > 0 && account.BasketIndex.HasValue ? (account.BasketIndex.Value / previous.Value - 1) * 100 : null;
         account.MoneySupply = faction.Amount(Resource.Gold) + people.Sum(person => person.Wealth);
         float priceTarget = 1 + Math.Clamp((account.PricePressure - 1) * .7f - .015f, 0, 1);
         account.PricePressure += (priceTarget - account.PricePressure) * .25f;
-        float exports = State.Treaties.Values.Where(treaty => IsSupplyTreaty(treaty.Kind) && treaty.Receiver == faction.Id &&
-            treaty.LastDeliveryDay == Day - 1).Sum(treaty => treaty.Tribute);
-        account.LastImportCost = State.Treaties.Values.Where(treaty => IsSupplyTreaty(treaty.Kind) && treaty.Proposer == faction.Id &&
-            treaty.LastDeliveryDay == Day - 1).Sum(treaty => treaty.Tribute);
-        float exchangeTarget = account.PricePressure + Math.Clamp((account.LastImportCost - exports) / 40, -.20f, .30f);
+        var trade = ReadReceipts(faction, Day - 1);
+        account.LastTrade = trade;
+        account.Receipts = new TradeReceipts();
+        account.LastImportCost = trade.Imports;
+        float reserves = faction.Amount(Resource.Gold) / Math.Max(1, people.Length * Rules.DailyWage);
+        float reservePressure = Math.Clamp((3 - reserves) * .008f, -.025f, .024f);
+        float exchangeTarget = account.PricePressure + reservePressure + Math.Clamp((trade.Imports - trade.Exports) / 40, -.20f, .30f);
         account.UnitsPerGold = Math.Clamp(account.UnitsPerGold + Math.Clamp(exchangeTarget - account.UnitsPerGold, -.025f, .025f), .5f, 3);
         account.LastInterestPaid = 0;
         if (account.Creditor is int lender)

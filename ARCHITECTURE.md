@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Paid shipments in both inventory modes share PayForShipment. Receipts retain gold and the local valuation when delivered. Closing the day moves the ledger to LastTrade. A legacy save reconstructs the open day from the last delivery dates on its treaties. Reserve pressure varies from −0.025 to +0.024 and total rate changes stay limited to 0.025 a day.
+
 The community review groups residents by home settlement. It excludes absent, embarked and foreign residents. Meeting house and education effects require on-duty staff. Each new session stores its date and nation, so support lasts one day and does not transfer to another government. A language change restarts incomplete learning without altering origins. Optional fields default to an open forum and no recent gathering.
 
 After 16 blocked steps a traveller can yield on a staggered eight-tick schedule. A short shoulder waypoint uses the existing path and saved movement state. Both segments check terrain and footprints. Ordinary body spacing and the movement budget apply. The Frontier scenario allocates 38 iron before paying 15 for a foundry in both branches.

@@ -250,7 +250,11 @@ public sealed partial class Simulation
             var policy = Policy(nation.Id);
             MaintainStructures(nation);
             var population = census[nation.Id].ToArray();
-            if (HasMonetaryEconomy) nation.Money.GrainVolume = nation.Money.GrainRevenue = 0;
+            if (HasMonetaryEconomy)
+            {
+                nation.Money.GrainVolume = nation.Money.GrainRevenue = 0;
+                nation.Money.LastPayroll = nation.Money.LastTax = nation.Money.LastUpkeep = 0;
+            }
             ReviewRetail(nation, population);
             bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);
             float sizeOfMeal = Rules.Meal * (rationed ? .86f : 1);
@@ -318,7 +322,10 @@ public sealed partial class Simulation
                     AddExperience(c, .38f);
                     float upkeep = Rules.Units[unit].Upkeep * policy.Factor(NationEffect.Upkeep);
                     if (nation.Amount(Resource.Gold) >= upkeep)
+                    {
                         nation.Spend(Resource.Gold, upkeep);
+                        if (HasMonetaryEconomy) nation.Money.LastUpkeep += upkeep;
+                    }
                     else
                     {
                         if (!nation.Computer)
@@ -337,6 +344,11 @@ public sealed partial class Simulation
                     if (!nation.Computer && gross + .0001f < wage)
                         (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, Occupation(c), wage - gross, false));
                     float tax = gross * nation.Tax;
+                    if (HasMonetaryEconomy)
+                    {
+                        nation.Money.LastPayroll += gross;
+                        nation.Money.LastTax += tax;
+                    }
                     nation.Spend(Resource.Gold, gross);
                     nation.Store(Resource.Gold, tax, float.PositiveInfinity);
                     c.Wealth += gross - tax;

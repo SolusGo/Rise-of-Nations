@@ -494,8 +494,7 @@ public sealed partial class Simulation
             material == Resource.Food && FoodDays(seller.Id, Population(seller.Id)) < 5) return;
         seller.Spend(material, shipment);
         buyer.Store(material, shipment, capacity);
-        buyer.Spend(Resource.Gold, treaty.Tribute);
-        seller.Store(Resource.Gold, treaty.Tribute, float.PositiveInfinity);
+        PayForShipment(treaty);
         RecordSupplyDelivery(treaty, material, shipment);
     }
 

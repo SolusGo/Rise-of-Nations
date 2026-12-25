@@ -104,12 +104,10 @@ public sealed partial class Simulation
     private void CompleteCommercialDelivery(Treaty treaty, Building destination, Resource material, float quantity, string transport)
     {
         var buyer = State.Nations[treaty.Proposer];
-        var seller = State.Nations[treaty.Receiver];
         destination.Inventory ??= new float[Nation.ResourceCount];
         destination.Inventory[(int)material] += quantity;
         buyer.Stock[(int)material] += quantity;
-        buyer.Spend(Resource.Gold, treaty.Tribute);
-        seller.Store(Resource.Gold, treaty.Tribute, float.PositiveInfinity);
+        PayForShipment(treaty);
         RecordSupplyDelivery(treaty, material, quantity, transport);
         Sound?.Invoke(GameCue.Delivery, destination.Position, buyer.Id);
     }
