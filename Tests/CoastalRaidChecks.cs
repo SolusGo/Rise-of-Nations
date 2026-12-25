@@ -2,6 +2,51 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    internal static void VerifyCoastalSurvey(Balance rules)
+    {
+        var settings = new WorldSettings(Geography: Geography.IslandRealms, LocalStores: true, Reconnaissance: true);
+        var sim = New(rules, 42, world: settings, allComputer: true);
+        sim.PatrolFixture(0, VesselKind.CoastalScout, default);
+        var contact = sim.PatrolFixture(1, VesselKind.CoastalScout, new Point(0, 39));
+        sim.State.Citizens[contact.Crew.Single()].Position = sim.State.Nations[0].Capital;
+        sim.Survey();
+        if (sim.KnowsNation(0, 1)) throw new InvalidOperationException("An absent sailor disclosed a hidden ship.");
+        contact.Position = new Point(0, 20);
+        sim.Survey();
+        if (!sim.KnowsNation(0, 1) || sim.VisibilityAt(0, contact.Position) != Sight.Visible)
+            throw new InvalidOperationException("A visible hull failed to establish contact.");
+
+        sim = New(rules, 42, world: settings, allComputer: true);
+        Simulation? copy = null;
+        int carrier = 0, yard = 0;
+        while (sim.Day < 300)
+        {
+            sim.Advance();
+            copy?.Advance();
+            if (copy is null && carrier == 0 && sim.Tick % rules.TickRate == 0)
+            {
+                var worker = sim.State.Citizens.Values.FirstOrDefault(p => p.Freight is { YardDeliveryUntil: > 0, Loaded: true });
+                if (worker is null) continue;
+                carrier = worker.Id;
+                yard = worker.Freight!.Destination;
+                copy = Load(rules, sim.Save());
+            }
+            if (copy is not null && sim.State.Citizens.GetValueOrDefault(carrier)?.Freight is not { YardDeliveryUntil: > 0 })
+            {
+                if (sim.Save() != copy.Save()) throw new InvalidOperationException("Shipyard delivery diverged across reload.");
+                copy = null;
+            }
+            if (carrier == 0 || copy is not null || sim.Tick % (rules.TickRate * 4) != 0) continue;
+            if (sim.State.History.Any(e => e.Kind == HistoricalEventKind.Voyage && e.Related == yard && e.Cause == "Vessel launched") &&
+                sim.State.History.Any(e => e.Kind == HistoricalEventKind.Voyage && e.Cause == "Troops evacuated from shore"))
+            {
+                Console.WriteLine($"Day {sim.Day} verified sighted hulls, local yard deliveries, reload and coastal evacuation under fog.");
+                return;
+            }
+        }
+        throw new InvalidOperationException($"No completed fogged naval mission with local freight. Carrier {carrier}, yard {yard}.");
+    }
+
     internal static void VerifyCoastalRaids(Balance rules)
     {
         foreach (MapSize size in Enum.GetValues<MapSize>())

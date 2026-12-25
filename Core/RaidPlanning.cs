@@ -44,7 +44,7 @@ public sealed partial class Simulation
             var cost = Rules.Vessels[VesselKind.TroopTransport].Cost;
             if (yard.VesselWork is null && nation.Amount(Resource.Gold) - cost.GetValueOrDefault(Resource.Gold) >= Rules.Conflict.GoldReserve &&
                 nation.Amount(Resource.Wood) - cost.GetValueOrDefault(Resource.Wood) >= 40)
-                LayKeel(id, yard.Id, VesselKind.TroopTransport);
+                PrepareHull(nation, yard, VesselKind.TroopTransport);
             return;
         }
         if (ship.Health < .65f * Rules.Vessels[ship.Kind].Health || !HasCrew(ship) || ship.Moving ||

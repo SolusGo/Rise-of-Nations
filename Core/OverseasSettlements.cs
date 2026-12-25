@@ -99,7 +99,7 @@ public sealed partial class Simulation
             var cost = Rules.Vessels[VesselKind.Escort].Cost;
             if (nation.Amount(Resource.Gold) - cost.GetValueOrDefault(Resource.Gold) >= Rules.Conflict.GoldReserve &&
                 nation.Amount(Resource.Wood) - cost.GetValueOrDefault(Resource.Wood) >= 40)
-                LayKeel(nation.Id, yard.Id, VesselKind.Escort);
+                PrepareHull(nation, yard, VesselKind.Escort);
         }
         if (yard is { Complete: true } && nation.Raid is null && nation.Expedition is null && !patrol &&
             Day >= nation.NextRaidDay && population >= 25 && nation.Operation is null)
@@ -109,7 +109,7 @@ public sealed partial class Simulation
             if (docks.Any(d => d.VesselWork is not null)) return;
             var dock = docks.FirstOrDefault(d => d.Complete);
             if (dock is null) return;
-            if (Workers(dock.Id) > 0) LayKeel(nation.Id, dock.Id, VesselKind.CoastalScout);
+            if (Workers(dock.Id) > 0) PrepareHull(nation, dock, VesselKind.CoastalScout);
             else
             {
                 var staff = State.Citizens.Values.Where(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic &&
@@ -128,11 +128,75 @@ public sealed partial class Simulation
         }
         if (scout.Moving || nation.Expedition is not null || nation.Raid is not null ||
             State.World.Geography == Geography.Archipelago && SurveyIsland(nation, scout, docks, population)) return;
+        if (HasReconnaissance && State.World.Geography == Geography.IslandRealms && SurveyCoast(nation, scout)) return;
         float heading = MathF.Atan2(scout.Position.Y, scout.Position.X);
         var options = Enumerable.Range(0, 16).Select(i => scout.Position + Point.Polar(heading + i * 2.399963f, 26 + i * 2.2f))
             .Where(Water.Open).OrderBy(p => VisibilityAt(nation.Id, p) == Sight.Unexplored ? 0 : 1)
             .ThenBy(p => Math.Abs(p.Length - Terrain.Half * .83f));
         foreach (Point point in options)
-            if (Sail(nation.Id, scout.Id, point)) break;
+            if (SurveyingWaters(scout) ? SetCourse(scout, point, true) : Sail(nation.Id, scout.Id, point)) break;
+    }
+
+    private void PrepareHull(Nation nation, Building yard, VesselKind hull)
+    {
+        if (yard.VesselWork is not null || Workers(yard.Id) == 0) return;
+        var cost = Rules.Vessels[hull].Cost;
+        // Mainland scouts can wait for the normal timber supply. Preserve
+        // their early haulers for colony stores and treaty shipments.
+        if (!HasLocalInventories || hull == VesselKind.CoastalScout && State.World.Geography != Geography.IslandRealms ||
+            CanPayNearby(nation.Id, cost, BuildingEntrance(yard)))
+        {
+            LayKeel(nation.Id, yard.Id, hull);
+            return;
+        }
+        if (nation.MealCoverage < .98f || !nation.CanAfford(cost)) return;
+        // Send real carriers only for ingredients missing from the yard's
+        // catchment. Costs are still paid by LayKeel when work can begin.
+        var people = State.Citizens.Values.Where(p => p.Nation == nation.Id && p.Health > 0).ToArray();
+        foreach (var (material, quantity) in cost)
+        {
+            if (material == Resource.Gold || people.Any(p => p.Freight is { } f && f.Destination == yard.Id &&
+                f.Material == material) || CanPayNearby(nation.Id, new() { [material] = quantity }, BuildingEntrance(yard))) continue;
+            float reserve = material == Resource.Wood ? 30 : 6;
+            var source = State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Id != yard.Id && b.Complete &&
+                    b.Health > 0 && LocalStock(b, material) - ReservedAt(b.Id, material) > reserve + 1)
+                .OrderBy(b => b.Position.DistanceTo(yard.Position)).ThenBy(b => b.Id)
+                .FirstOrDefault(b => TravelRoute(BuildingEntrance(b), BuildingEntrance(yard), nation.Id).Count > 0);
+            if (source is null) continue;
+            var carrier = PortCarrier(nation, people, source, yard);
+            if (carrier is not null && AssignFreight(nation.Id, [carrier.Id], source.Id, yard.Id, material,
+                reserve, quantity + ReservedAt(yard.Id, material)) > 0)
+                carrier.Freight!.YardDeliveryUntil = Day + 12;
+        }
+    }
+
+    private bool SurveyCoast(Nation nation, Vessel scout)
+    {
+        if (!HasCrew(scout)) return false;
+        int id = nation.Id;
+        // Return to charted anchorages periodically. The remembered position
+        // authorises a survey only. Hostilities still need a fresh sighting.
+        if ((Day / 3 + id) % 2 == 0)
+            foreach (var port in KnownForeignStructures(id).Where(b => IsPort(b.Kind) &&
+                         Day - b.SeenDay >= 4 && MayFight(id, b.Nation))
+                     .OrderBy(b => b.SeenDay).ThenBy(b => b.Id))
+                if (Berth(port.Position) is Point berth && SetCourse(scout, berth, true)) return true;
+
+        // Score chart frontiers using only the exploration mask and known
+        // stretches of coast. Check navigability separately from interest.
+        float heading = (Day / 3 + id) * 2.399963f;
+        var waypoints = Enumerable.Range(0, 64).Select(i => scout.Position +
+                Point.Polar(heading + i * 2.399963f, 28 + i * 1.6f))
+            .Where(point => Math.Abs(point.X) < Terrain.Half - 8 && Math.Abs(point.Y) < Terrain.Half - 8 &&
+                VisibilityAt(id, point) != Sight.Visible)
+            .Select(point => (point, score: Enumerable.Range(0, 8).Sum(i =>
+            {
+                Point shore = point + Point.Polar(i * MathF.Tau / 8, 19);
+                return VisibilityAt(id, shore) == Sight.Unexplored ? 2 : Terrain.Walkable(shore) ? 1 : 0;
+            }))).Where(option => option.score > 0)
+            .OrderByDescending(option => option.score).ThenBy(option => scout.Position.DistanceTo(option.point));
+        foreach (var (point, _) in waypoints.Where(w => Water.Open(w.point)).Take(4))
+            if (SetCourse(scout, point, true)) return true;
+        return false;
     }
 }

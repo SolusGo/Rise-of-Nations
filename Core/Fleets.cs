@@ -303,7 +303,8 @@ public sealed partial class Simulation
                 if (vessel.Escort is not null) StandDown(vessel, false);
                 continue;
             }
-            if (combat && vessel.Moving && vessel.Kind is VesselKind.CargoShip or VesselKind.TroopTransport) CheckConvoyCourse(vessel);
+            if (combat && vessel.Moving && (vessel.Kind is VesselKind.CargoShip or VesselKind.TroopTransport ||
+                SurveyingWaters(vessel))) CheckConvoyCourse(vessel);
             if (vessel.Escort is { } duty) FollowVessel(vessel, duty);
             bool underWay = vessel.Moving;
             float budget = Step * rule.Speed * SailingWeather(vessel.Position) *

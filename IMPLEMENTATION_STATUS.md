@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.105 · Coastal reconnaissance and local shipyards
+
+Living World B and M7. With local stores, reconnaissance, three AI nations and 200 days on seeds 1, 42 and 2412, losses at sea fell from 30 to four after scouts began rechecking their courses. Longer 355-day trials on those seeds plus 58 produced two landings, one each on 42 and 58. Many defended ports still turned transports back. The day-244 regression covers a real shore evacuation and a mid-delivery reload. The civilian expedition founded Flinthaven 2 and had eight residents on day 166. An early scout hauling change altered the scripted diplomatic crisis, so mainland scouts retain their normal supply. The integrated replay again matched daily.tsv and orders.tsv exactly.
+
 ## 0.11.104 · Island Realms and coastal raids
 
 M7 and Living World B. Three Standard Island Realms trials on seeds 1, 42 and 2412 with open hostility, three AI nations and 200 days produced seven hostile landings and fourteen battle events. The pre-raid build had no battles. The unmodified seed 42 replay brought survivors home on day 112 with matching saves at every phase. The same manifest was checked for peace, blockades, empty field packs and duplicate pickup. The original civilian expedition still reached eight residents on day 166. Godot Debug and Windows smoke passed. The 1280×720 Windows fleet check exercised the new controls. Three more natural trials with local stores and reconnaissance produced scouts but no raids. Investigate stale sightings and yard supply.

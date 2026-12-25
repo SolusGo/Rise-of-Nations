@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+ReconGrid measures water cells at sea level. Live crew positions are excluded from the contact list and every visible surviving hull can establish contact. Scout route checks use SafePassage and charted observations. YardDeliveryUntil bounds new trips to twelve days. Loaded freight keeps its cargo and finishes delivery. LayKeel still requires and debits the materials.
+
 IslandRealms appends a geography with a protected start on each island. Archipelago retains civilian survey missions. CoastalRaid holds the ship, guard, party, target and phase on the nation. The same landing and recovery routines serve AI and player orders. AI uses recent intelligence, visible defences, normal ship costs and a route screened for observed gunfire. At least half of eligible archers and infantry stay home. Closed approaches and heavy casualties defer the next attempt at the same site. Campaign reports include voyage events except routine arrivals.
 
 League planning uses the rotating delegate's dated capital reports, treaties, trust, sanctions and current strategy. A nomination waits twelve days after the last invitation vote and forty-eight for the same candidate. Existing and pending rosters shared with the delegate suppress duplicates. Survey research and policy influence are multiplied once per nation per border update.

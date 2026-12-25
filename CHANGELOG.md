@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.105 · Coastal reconnaissance and local shipyards
+
+- Sailors and ships now see across open water from sea level. Contact follows a visible vessel instead of its crew's last address on land.
+- Island Realms scouts explore the edge of the chart, revisit dated harbour sightings and react to newly detected naval patrols.
+- Shipyards request real timber and iron deliveries when nearby stores cannot cover a hull. Haulers return to normal work when the delivery finishes or the order expires. Mainland scouts continue using ordinary timber supplies.
+
 ## 0.11.104 · Island Realms and coastal raids
 
 - Choose **Island realms** to give each nation its own home island. Existing maps retain their original geography.

@@ -127,9 +127,16 @@ public sealed partial class Simulation
         _contactCells.Clear();
         foreach (var person in State.Citizens.Values)
         {
-            if (person.Health <= 0) continue;
+            if (person.Health <= 0 || person.Embarked != 0 || person.AgentMission != 0) continue;
             int cell = _recon.Cell(person.Position);
             if (cell >= 0) _contactCells.Add((person.Nation, cell));
+        }
+        // Contact follows a visible hull, never a sailor's last land position.
+        foreach (var ship in State.Vessels.Values)
+        {
+            if (ship.Health <= 0) continue;
+            int cell = _recon.Cell(ship.Position);
+            if (cell >= 0) _contactCells.Add((ship.Nation, cell));
         }
         var citizens = State.Citizens.Values.Where(p => p.Health > 0).ToLookup(p => p.Nation);
         var buildings = State.Buildings.Values.Where(b => b.Health > 0 && b.Complete).ToLookup(b => b.Nation);
@@ -216,7 +223,9 @@ internal sealed class ReconGrid
         for (int i = 0; i < _heights.Length; i++)
         {
             Point centre = Center(i);
-            _heights[i] = terrain.Height(centre);
+            // Observers and targets on water are measured from the sea
+            // surface. Bathymetry cannot obstruct sight between two ships.
+            _heights[i] = Math.Max(Terrain.Sea, terrain.Height(centre));
             _forest[i] = terrain.NearDeposit(centre, DepositKind.Forest, -1);
         }
     }

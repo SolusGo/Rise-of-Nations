@@ -50,12 +50,15 @@ public sealed partial class Simulation
         return true;
     }
 
+    private bool SurveyingWaters(Vessel ship) => ship.Kind == VesselKind.CoastalScout &&
+        State.World.Geography == Geography.IslandRealms && State.Nations[ship.Nation].Computer && !ship.Patrolling;
+
     private void CheckConvoyCourse(Vessel ship)
     {
         var country = State.Nations[ship.Nation];
         var plan = country.Expedition;
         bool charter = country.Computer && plan?.Ship == ship.Id && (plan.Sailed || plan.Returning);
-        if (!ship.Moving || !ship.AvoidPatrols && !(country.Computer && ship.Commerce is not null) && !charter) return;
+        if (!ship.Moving || !ship.AvoidPatrols && !(country.Computer && ship.Commerce is not null) && !charter && !SurveyingWaters(ship)) return;
         var passage = SafePassage(ship.Nation);
         if (passage is null) return;
 

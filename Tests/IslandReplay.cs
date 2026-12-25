@@ -11,6 +11,7 @@ internal static class IslandReplay
     {
         Simulation.VerifyPatrolDetour(rules);
         Simulation.VerifyCoastalRaids(rules);
+        Simulation.VerifyCoastalSurvey(rules);
         bool checkedRecall = false;
         var settings = new WorldSettings(Reconnaissance: true, LocalStores: true, Diplomacy: true,
             Geography: Geography.Archipelago);

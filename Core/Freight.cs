@@ -13,6 +13,7 @@ public sealed class FreightOrder
     public float Delivered { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RetailDelivery { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExportContract { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int YardDeliveryUntil { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IslandSupply { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TreatyId { get; set; }
 }
@@ -74,6 +75,14 @@ public sealed partial class Simulation
             UnassignFreight(worker, "A freight depot is unavailable");
             return;
         }
+        if (order.YardDeliveryUntil > 0 && !order.Loaded && (Day >= order.YardDeliveryUntil ||
+            target.VesselWork is not null || !State.Nations[worker.Nation].Computer ||
+            State.Nations[worker.Nation].MealCoverage < .98f))
+        {
+            Release(worker);
+            worker.WorkOrder = WorkerOrder.Automatic;
+            return;
+        }
         if (order.RetailDelivery && !order.Loaded && (order.Delivered > 0 || target.LastStaffedDay < Day - 1 ||
             !State.Nations[worker.Nation].Computer || State.Nations[worker.Nation].MealCoverage < .95f))
         {
@@ -112,7 +121,7 @@ public sealed partial class Simulation
         float shipment = Math.Min(10 + ShippingBonus(worker.Nation), Math.Min(available, missing));
         if (shipment <= .05f)
         {
-            if (order.ExportContract != 0 || order.RetailDelivery)
+            if (order.ExportContract != 0 || order.RetailDelivery || order.YardDeliveryUntil > 0)
             {
                 Release(worker);
                 worker.WorkOrder = WorkerOrder.Automatic;
