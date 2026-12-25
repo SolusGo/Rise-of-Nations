@@ -88,6 +88,15 @@ public sealed partial class Simulation
         if (!State.Organisations.TryGetValue(id, out var organisation) || organisation.Dissolved || !organisation.Members.Remove(nation))
             return false;
         RecordOrganisation(organisation, nation, "Membership withdrawn");
+        foreach (var motion in organisation.Motions.Values.Where(item => item.ResolvedDay is null))
+        {
+            motion.Votes.Remove(nation);
+            if (motion.Proposer != nation) continue;
+            motion.ResolvedDay = Day;
+            motion.Passed = false;
+            motion.Result = "Sponsor withdrew before the vote";
+            RecordOrganisation(organisation, nation, motion.Result, motion.Target);
+        }
         if (organisation.Members.Count == 0)
         {
             State.Nations[nation].Store(Resource.Gold, organisation.Budget, float.PositiveInfinity);
@@ -123,6 +132,14 @@ public sealed partial class Simulation
             body.NextSession = Day + 6;
             foreach (var motion in body.Motions.Values.Where(motion => motion.ResolvedDay is null))
             {
+                if (!body.Members.Contains(motion.Proposer) || Population(motion.Target) == 0)
+                {
+                    motion.Passed = false;
+                    motion.ResolvedDay = Day;
+                    motion.Result = "Sponsor or recipient no longer available";
+                    RecordOrganisation(body, motion.Proposer, motion.Result, motion.Target);
+                    continue;
+                }
                 foreach (int member in body.Members)
                 {
                     var nation = State.Nations[member];

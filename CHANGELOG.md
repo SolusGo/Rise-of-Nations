@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.18 · Leadership ballots and revolutions
+
+- Sustained strikes in a disloyal capital can trigger a leadership challenge. Town details now show the spokesperson, supporters, military backing and review date.
+- Fund relief to retain the leader, or call an early ballot to keep the current form of government. Ignoring an entrenched movement can bring civilian reform or a military takeover.
+- An absorbed member's unresolved motions lapse. Crews, travellers, train cargo and vessels stay attached to real assets across repeated political splits.
+
 ## 0.11.17 · Naval diplomacy and blockades
 
 - A rival that cannot reach an iron mine by land can negotiate deliveries and threaten a nearby port. Its fleet must be able to make the voyage, pay for it and withstand the opposition it can see.

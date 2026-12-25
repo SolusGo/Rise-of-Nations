@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.18 · Leadership ballots and revolutions
+
+Living World D1 and E5. Core/PoliticalTransitions, LabourDisputes, Settlements, RegionalMovements, InternationalOrganisations and View/SettlementDirectory now handle leadership ballots, government change and withdrawn sponsors. Tests/LivingWorldChecks passed four branches of a staged capital strike including reload before the decision, plus a 20 → 21 → reunification → 22 historical ID sequence with a closed line, train load, crew, passenger, hold and league motion. Release --living-world and Godot headless --smoke passed. The transport test stages the assets and checks ownership. Natural coups, repeated organic breakaways and historical government rendering still need observation. Next extend trade to physical rail delivery and check cancelled transfers.
+
 ## 0.11.17 · Naval diplomacy and blockades
 
 Living World B and C resumed after the Administration pass. Verified the catalog still has 36 governments, 80 traits and seven architectural themes. Core/BlockadePlans, StrategicDiplomacy, CommercialVoyages, Diplomacy, LimitedConflicts, Doctrines, Fleets, OverseasSettlements, Data/balance.json, View/Embassy and FleetPanel cover the expedition and feedback. Tests/LivingWorldChecks --living-world reproduced the land-only refusal, then passed the armed, unarmed, damaged and deadline reload branches. The mine and crew in this fixture were staged. Godot --headless -- --smoke passed. See PERFORMANCE.md for the final matched Windows measurements.

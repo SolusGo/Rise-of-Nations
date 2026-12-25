@@ -29,6 +29,8 @@ public sealed class Settlement
     public bool Capital { get; set; }
     public int FoodCharterDay { get; set; }
     public RegionalMovement? Movement { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CapitalChallenge? Challenge { get; set; }
     public int FoundedDay { get; set; }
     public int? AbandonedDay { get; set; }
     public int Residents { get; set; }

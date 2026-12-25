@@ -12,6 +12,10 @@ public sealed partial class Simulation
         var residents = State.Citizens.Values.Where(person => person.Health > 0 && person.Adult &&
                 State.Buildings.ContainsKey(person.Home))
             .ToLookup(person => State.Buildings[person.Home].Settlement);
+        if (HasDiplomacy)
+            foreach (var capital in State.Settlements.Values.Where(town => town.Capital && town.AbandonedDay is null &&
+                (town.Challenge is { Resolution: null } || town.Labour.Stage == LabourStage.Strike)))
+                ReviewCapitalChallenge(capital, residents[capital.Id].Where(person => person.Nation == capital.Nation).ToArray());
         foreach (var town in State.Settlements.Values.Where(town => !town.Capital && town.AbandonedDay is null))
         {
             if (town.Movement is { Stage: MovementStage.Recognised or MovementStage.Conceded or MovementStage.Seceded }) continue;
@@ -181,7 +185,14 @@ public sealed partial class Simulation
             site.EnlistRole = default;
             site.Rally = null;
         }
-        foreach (var ship in vessels) ship.Nation = successor;
+        foreach (var ship in vessels)
+        {
+            ship.Nation = successor;
+            if (ship.Commerce is not CommercialVoyage manifest) continue;
+            // The old supplier's contract does not pass to a successor.
+            // Keep the physical cargo and return it to the new owner's port.
+            ReturnCommercialVessel(ship, manifest);
+        }
         // Resolve allegiance first so a carrier's destination can be checked
         // independently of the home or workplace of its individual soldiers.
         foreach (var company in State.Companies.Values.Where(company => company.Nation == nation))
@@ -210,6 +221,13 @@ public sealed partial class Simulation
             {
                 var relocation = person.Migration;
                 Release(person);
+                if (crosses && person.AgentMission != 0 && State.Missions.TryGetValue(person.AgentMission, out var mission))
+                {
+                    mission.Report = null;
+                    mission.Stage = MissionStage.Lost;
+                    person.AgentMission = 0;
+                    person.Reserved = false;
+                }
                 if (crosses) person.PendingTasks = null;
                 person.Order = Order.Hold;
                 person.WorkOrder = WorkerOrder.Automatic;
@@ -280,6 +298,7 @@ public sealed partial class Simulation
         foreach (var town in towns)
         {
             town.Nation = successor;
+            town.Challenge = null;
             if (town.Governor is Office governor && !people.Contains(governor.Citizen)) town.Governor = null;
         }
         SettlementRevision++;

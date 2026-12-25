@@ -128,6 +128,28 @@ public sealed partial class Game
                     });
             }
         }
+        if (town.Challenge is CapitalChallenge challenge)
+        {
+            Ui.Text(details, "Capital leadership challenge", 18, Ui.Gold, true);
+            if (challenge.Resolution is string outcome) NationText.Paragraph(details, outcome, 14);
+            else
+            {
+                NationText.Paragraph(details, $"{challenge.Name} has support from {challenge.Support} of {challenge.Electorate} adults. " +
+                    $"{challenge.Dissidents} of {challenge.Soldiers} soldiers back the strike. Review on {new CampaignDate(challenge.ReviewDay)}.", 14);
+                NationText.Paragraph(details, challenge.CoupRisk ? "A military takeover is likely if the strike continues." :
+                    "Sustained civilian support could replace the government with a commonwealth.", 13, Ui.Red);
+                if (!Spectating && town.Nation == 0)
+                {
+                    var warning = Ui.Text(details, "An early ballot replaces the leader and keeps your government.", 13, Ui.Muted);
+                    MenuButton(details, "Hold a leadership ballot", () =>
+                    {
+                        string? error = Sim.CallConfidenceBallot(0, town.Id);
+                        if (error is null) ShowTownDetails(town);
+                        else warning.Text = error;
+                    });
+                }
+            }
+        }
         if (town.Governor is Office office)
         {
             Ui.Text(details, $"Governor {office.Name}", 19, Ui.Gold, true);

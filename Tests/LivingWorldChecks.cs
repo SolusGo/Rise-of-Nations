@@ -75,6 +75,7 @@ internal static class LivingWorldChecks
                     "Actual iron delivery satisfies the demand");
         }
         Independence(balance, nations);
+        CapitalStrike(balance, nations);
         Weather(balance, nations);
         Intelligence(balance, nations);
         FiscalAndPassage(balance, nations);
@@ -539,6 +540,74 @@ internal static class LivingWorldChecks
             agent.AgentMission == 0 && !agent.Reserved && (mission.Report is null || mission.Report is { Confidence: < 1 }),
             $"The agent returns and yields the same bounded outcome after reload. Stage {mission.Stage}");
     }
+    private static void CapitalStrike(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        rules.StartingCitizens = 10;
+        var start = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        var parent = start.State.Nations[0];
+        var original = parent.Profile!;
+        var seat = start.State.Settlements.Values.Single(town => town.Nation == 0 && town.Capital);
+        var citizens = start.State.Citizens.Values.Where(person => person.Nation == 0).ToArray();
+        var workers = citizens.Where(person => person.Id != parent.Leader!.Citizen).Take(4).ToArray();
+        var guards = citizens.Except(workers).Where(person => person.Id != parent.Leader!.Citizen).Take(3).ToArray();
+        foreach (var person in citizens)
+        {
+            person.Happiness = 6;
+            person.Hunger = 88;
+            person.Home = seat.AnchorBuilding;
+        }
+        foreach (var worker in workers)
+        {
+            worker.Workplace = seat.AnchorBuilding;
+            worker.StrikeUntilDay = 6;
+        }
+        foreach (var guard in guards)
+        {
+            guard.Unit = UnitKind.Infantry;
+            guard.Health = rules.Units[UnitKind.Infantry].Health;
+            guard.ServiceDays = guard.Id;
+        }
+        seat.Loyalty = 10;
+        seat.Labour = new LabourDispute { Stage = LabourStage.Strike, SinceDay = 2, Pressure = 85, PressureDays = 6,
+            Signers = workers.Select(person => person.Id).ToArray() };
+        int dayTicks = (int)(rules.SecondsPerDay * rules.TickRate);
+        start.State.Tick = dayTicks - 1;
+        start.Advance();
+        Check(seat.Challenge is { CoupRisk: true, Resolution: null }, $"A sustained strike warns before a coup. {seat.Challenge}, {seat.Labour.Stage}");
+        string crisis = start.Save();
+        var ballot = Simulation.Load(rules, crisis);
+        Check(ballot.CallConfidenceBallot(1, seat.Id) is not null && ballot.CallConfidenceBallot(0, seat.Id) is null &&
+            ballot.CallConfidenceBallot(0, seat.Id) is not null && ballot.State.Nations[0].Leader?.Citizen != parent.Leader?.Citizen &&
+            ballot.State.Nations[0].Profile!.Government == original.Government &&
+            workers.All(worker => ballot.State.Citizens[worker.Id].StrikeUntilDay <= ballot.Day),
+            "An extraordinary civilian ballot ends the stoppage once and preserves the government");
+        var paid = Simulation.Load(rules, crisis);
+        Check(paid.NegotiateLabourRelief(0, seat.Id) is null && paid.State.Settlements[seat.Id].Challenge?.Resolution is not null &&
+            paid.State.Nations[0].Leader == parent.Leader, "Paying relief settles the challenge without replacing the leader");
+        foreach (bool military in new[] { true, false })
+        {
+            var game = Simulation.Load(rules, crisis);
+            var capital = game.State.Settlements[seat.Id];
+            if (!military)
+                foreach (var guard in guards) game.State.Citizens[guard.Id].Position = capital.Center + new Point(40, 0);
+            game.State.Tick = (capital.Challenge!.ReviewDay - 1) * dayTicks - 1;
+            game.State.LastDay = capital.Challenge.ReviewDay - 1;
+            var replica = Simulation.Load(rules, game.Save());
+            game.Advance();
+            replica.Advance();
+            var state = game.State.Nations[0];
+            Government expected = military ? Government.Directorate : Government.Commonwealth;
+            Check(game.Save() == replica.Save() && state.Profile!.Government == expected &&
+                state.Profile.Architecture == original.Architecture && state.Profile.Name == original.Name &&
+                state.Leader is Office winner && guards.Any(guard => guard.Id == winner.Citizen) == military &&
+                capital.Challenge.Resolution is not null && game.State.Citizens.Count == start.State.Citizens.Count &&
+                game.Policy(0).Government == rules.Nations.Governments[expected],
+                $"Regime transition should use present forces and real voters. {capital.Challenge}, {state.Profile!.Government}, {state.Leader}");
+            Check(Simulation.Load(rules, game.Save()).Save() == game.Save(), "The new leadership and policy persist");
+        }
+    }
+
     private static void Independence(string balance, string nations)
     {
         var rules = Balance.Read(balance, nations);
@@ -571,6 +640,7 @@ internal static class LivingWorldChecks
         warehouse.Inventory[(int)Resource.Iron] = 11;
         world.State.Nations[0].Stock[(int)Resource.Iron] += 11;
         var baseline = world.Save();
+        SplitTransport(Simulation.Load(rules, baseline), id, voters.Select(voter => voter.Id).ToArray());
         var concession = Simulation.Load(rules, baseline);
         Check(concession.GrantFoodCharter(0, id) is null && concession.State.Nations.Count == 20 &&
             concession.State.Settlements[id].Movement?.Stage == MovementStage.Conceded &&
@@ -689,6 +759,58 @@ internal static class LivingWorldChecks
             $"Stage {disputed.Movement.Stage}, support {disputed.Movement.VotesFor}/{disputed.Movement.Electorate}, " +
             $"loyalty {disputed.Loyalty:F1}, residents {disputed.Residents}, governor {disputed.Governor?.Citizen}.");
     }
+    private static void SplitTransport(Simulation world, int town, int[] residents)
+    {
+        var seat = world.State.Settlements.Values.First(place => place.Nation == 0 && place.Capital);
+        var region = world.State.Settlements[town];
+        Building Station(Settlement place, BuildingKind kind)
+        {
+            var site = new Building { Id = world.State.NextId++, Nation = 0, Kind = kind, Settlement = place.Id,
+                Position = place.Center + new Point(0, 12), Progress = 1, Health = world.Rules.Buildings[kind].Health };
+            world.State.Buildings.Add(site.Id, site);
+            return site;
+        }
+        var port = Station(region, BuildingKind.Dock);
+        var from = Station(region, BuildingKind.FreightStation);
+        var to = Station(seat, BuildingKind.FreightStation);
+        var line = new RailLine { Id = world.State.NextId++, Nation = 0, From = from.Id, To = to.Id,
+            Path = [from.Position, to.Position], Construction = 1, Length = from.Position.DistanceTo(to.Position) };
+        var train = new FreightTrain { Id = world.State.NextId++, Line = line.Id, Load = 7, Material = Resource.Stone,
+            Moving = true, Distance = line.Length * .5f };
+        world.State.Railways.Add(line.Id, line);
+        world.State.Trains.Add(train.Id, train);
+        var crew = world.State.Citizens.Values.First(person => person.Nation == 0 && !residents.Contains(person.Id));
+        var vessel = new Vessel { Id = world.State.NextId++, Nation = 0, HomePort = port.Id, Kind = VesselKind.CargoShip,
+            Crew = [crew.Id], Passengers = [residents[1]], Position = port.Position, Health = 100 };
+        vessel.Hold[(int)Resource.Wood] = 9;
+        crew.Embarked = world.State.Citizens[residents[1]].Embarked = vessel.Id;
+        world.State.Vessels.Add(vessel.Id, vessel);
+        world.State.Nations[0].Intel.Nations.Add(1);
+        var league = world.FoundOrganisation(0, OrganisationKind.RegionalLeague)!;
+        var motion = world.SubmitOrganisationMotion(0, league.Id, OrganisationProposal.Admit, 1)!;
+        int count = world.State.Citizens.Count;
+        Check(world.RecogniseIndependence(0, town) is null && world.Population(20) == 6 &&
+            world.State.Citizens.Count == count && vessel.Nation == 20 && crew.Nation == 20 &&
+            world.State.Citizens[residents[1]].Nation == 20 && vessel.Hold[(int)Resource.Wood] == 9 &&
+            line.Closed && line.Nation == 20 && train.Moving && train.Load == 7 &&
+            !league.Members.Contains(20) && !motion.Votes.ContainsKey(20), "A secession transfers crew and real cargo without copying votes");
+        var loaded = Simulation.Load(world.Rules, world.Save());
+        Check(loaded.Save() == world.Save(), "Reload with closed railway and embarked voters");
+        league.Members.Add(20);
+        var proposal = world.SubmitOrganisationMotion(20, league.Id, OrganisationProposal.Relief, 0)!;
+        world.State.Relations["0/20"] = new Relation { Trust = 95 };
+        world.State.Relations["20/0"] = new Relation { Trust = 95 };
+        Sign(world, 0, 20, TreatyKind.Reintegration);
+        Check(proposal.ResolvedDay == world.Day && !proposal.Passed && !league.Members.Contains(20) &&
+            !proposal.Votes.ContainsKey(20) && league.Budget == Simulation.LeagueOpeningCost &&
+            vessel.Nation == 0 && line.Nation == 0 && train.Load == 7 && world.Population(0) == 10,
+            "An absorbed sponsor cannot spend the organisation budget after leaving");
+        region.Movement = new RegionalMovement(residents[0], "Assembly", 1, 1, 5, 5, MovementStage.Referendum);
+        Check(world.RecogniseIndependence(0, town) is null && region.Nation == 21 && world.State.Nations[20].AbsorbedBy == 0 &&
+            vessel.Nation == 21 && line.Nation == 21 && train.Load == 7 && world.State.Citizens.Count == count &&
+            world.State.Trains.Count == 1 && world.State.Vessels.Count == 1, "A repeated separation gets a fresh identity without copying trains or ships");
+    }
+
     private static Simulation Fixture(Balance rules, WorldSettings world)
     {
         var profiles = rules.Nations.Defaults.ToArray();

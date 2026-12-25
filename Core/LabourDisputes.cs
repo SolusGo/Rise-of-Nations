@@ -67,6 +67,7 @@ public sealed partial class Simulation
         if (town.Movement is RegionalMovement movement && movement.Stage is not (MovementStage.Recognised or MovementStage.Seceded))
             town.Movement = movement with { Stage = MovementStage.Conceded };
         MoveDispute(town, LabourStage.Settled, $"Negotiated relief transferred {cost:0} gold to {signers.Length} workers");
+        EndChallenge(town, "Negotiated relief ended the leadership challenge.");
         return null;
     }
 

@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+PoliticalTransitions stores an optional CapitalChallenge in the capital. Daily reviews require a real strike, a civilian spokesperson, six adult residents, 60% support and loyalty below 50. After three days a dissatisfied military majority near the seat can install a Directorate. Otherwise support of 75% with loyalty below 35 can establish a Commonwealth. Both outcomes rebuild the campaign policy and retain compatible traits, flag and visual identity. Early ballots retain the existing government and succession rules.
+
 BlockadePlans only evaluates observed ports and crewed, docked armed ships. StrategicDiplomacy validates a water route, estimated return costs, reserves, opposition and treaty terms before calling DeclareWar. The optional War.BlockadeShip identifies the expedition, and ObjectiveSite identifies the receiving port. LimitedConflicts records consecutive days in range. CommercialVoyages checks both recipient and carrier before unloading. Naval pressure alone cannot suspend work at a mine.
 
 - `StrategicPlans` stores dated commitments and reserves per nation. `Doctrines` scores the same kinds of observations with or without fog and retains a home reserve. `StrategicDiplomacy` uses dated intelligence, reserve and alliance checks, and a saved demand before calling the existing declaration service. Trade, reparations and organisational payments draw on real balances.
