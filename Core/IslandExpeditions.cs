@@ -113,9 +113,10 @@ public sealed partial class Simulation
         {
             if (ship is null || !HasCrew(ship)) { Recall("Transport lost"); return; }
             if (ship.Moving) return;
-            if (LandExpedition(nation, ship.Id, plan.Shore).Port is not Building landing)
+            var result = LandExpedition(nation, ship.Id, plan.Shore);
+            if (result.Port is not Building landing)
             {
-                Recall("Landing denied");
+                Recall($"Landing denied. {result.Problem}");
                 return;
             }
             plan.Landing = landing.Id;

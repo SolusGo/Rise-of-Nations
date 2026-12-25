@@ -30,11 +30,19 @@ internal static class IslandReplay
             var expedition = game.State.Nations[1].Expedition;
             if (expedition is null)
             {
-                if (!settled || returned) continue;
+                if (!sailed || returned) continue;
                 var ship = game.State.Vessels[transport];
                 Require(!ship.Moving && ship.Passengers.Length == 0 && ship.Hold.Sum() < .001f &&
                     game.State.History.Any(e => e.Subject == transport && e.Cause == "Expedition vessel returned to harbour"),
                     "The charter ended without returning its transport.");
+                if (!settled)
+                {
+                    Require(!landed && settlers.All(id => game.State.Citizens[id].Embarked == 0),
+                        "An aborted expedition left a settler behind.");
+                    sailed = false;
+                    Resume("recalled expedition and passengers home");
+                    continue;
+                }
                 returned = true;
                 Resume("homecoming");
                 continue;
@@ -67,7 +75,10 @@ internal static class IslandReplay
                     settlers.All(id => game.State.Citizens[id].IslandCamp == port) &&
                     settlers.Sum(id => game.State.Citizens[id].Rations) >= 14.99f &&
                     game.State.Buildings[port] is { Complete: false, FoundingPort: true },
-                    "The landing did not transfer actual cargo and passengers.");
+                    $"Incomplete landing on day {game.Day}. Passengers [{string.Join(",", ship.Passengers)}], " +
+                    $"hold [{string.Join(",", ship.Hold)}], settlers " +
+                    string.Join(", ", settlers.Select(id => game.State.Citizens.GetValueOrDefault(id) is { } person ?
+                        $"{id} camp {person.IslandCamp} job {person.Workplace} rations {person.Rations} status {person.Activity}" : $"{id} missing")));
                 landed = true;
                 Resume("dock foundations");
             }
@@ -106,6 +117,11 @@ internal static class IslandReplay
             ship.Passengers.Length == 0 && ship.Hold.Sum() < .001f &&
             game.State.Nations[1].Expedition is null &&
             party.Except(ship.Crew).All(id => game.State.Citizens[id].Embarked == 0),
-            "A disabled charter failed to bring its remaining passengers and supplies home.");
+            $"A disabled charter failed to bring its remaining passengers and supplies home. Day {game.Day}, " +
+            $"crew [{string.Join(",", ship.Crew)}], passengers [{string.Join(",", ship.Passengers)}], " +
+            $"hold [{string.Join(",", ship.Hold)}], moving {ship.Moving}, home {ship.HomePort}, " +
+            $"party [{string.Join(",", party.Select(id => game.State.Citizens.GetValueOrDefault(id)?.Embarked))}], " +
+            $"returning {game.State.Nations[1].Expedition?.Returning}, " +
+            $"space [{string.Join(",", Enum.GetValues<Resource>().Select(kind => game.DepotCapacity(game.State.Buildings[ship.HomePort], kind) - game.LocalStock(game.State.Buildings[ship.HomePort], kind)))}].");
     }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.70 · Field rations and safer food deliveries
+
+- Marching and combat increase a soldier’s next meal by up to 40% with local stores enabled. Companies → Supply shows the effect of missed meals. Restoring deliveries reverses the penalties. Prolonged isolation can lead to desertion, with the citizen and service history preserved.
+- Households share scarce supplies from reachable stores. Smaller AI towns can borrow spare workers to gather a harvest. Workers can pass a crowded turn when there is a clear way to the next waypoint.
+- Island expeditions keep return space at the home dock until landing. The Chronicle records why a landing was denied.
+- The original Huge campaign reached year 400. [Measurements](PERFORMANCE.md) include the eight new checkpoint audits.
+
 ## 0.11.69 · Year 360 checkpoint
 
 - Resumed the original 251-year world and verified 109 additional years. All 20 nations remained sovereign at day 8,641, with 6,477 residents. All 2,616 new daily meal checks passed.

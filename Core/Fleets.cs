@@ -223,7 +223,7 @@ public sealed partial class Simulation
             ship.Hold[index] += moved;
             return moved;
         }
-        float room = HasLocalInventories ? DepotCapacity(landing, material) - LocalStock(landing, material) :
+        float room = HasLocalInventories ? ReceivingCapacity(landing, material, ship.Id) - LocalStock(landing, material) :
             Storage(nation, material) - faction.Amount(material);
         float unloaded = Math.Clamp(amount, 0, Math.Max(0, Math.Min(room, ship.Hold[index])));
         if (HasLocalInventories && unloaded > 0)

@@ -128,7 +128,7 @@ public sealed partial class Simulation
                 soldier.Unit is not UnitKind type || soldier.Health <= 0) continue;
             float health = soldier.Health * 100 / Rules.Units[type].Health;
             float morale = Morale(soldier);
-            float meals = UsesFieldRations(soldier) ? soldier.Rations / Rules.Meal : float.PositiveInfinity;
+            float meals = UsesFieldRations(soldier) ? FieldDays(soldier) : float.PositiveInfinity;
             bool critical = health < company.MinimumHealth || morale < company.MinimumMorale || meals < company.MinimumMeals;
             if (soldier.ReturningToSafety && (!company.ReturnWhenCritical ||
                 health >= Math.Min(100, company.MinimumHealth + 10) && morale >= Math.Min(100, company.MinimumMorale + 5) &&
@@ -168,7 +168,8 @@ public sealed partial class Simulation
                 foreach (var depot in stores)
                 {
                     var target = BuildingEntrance(depot);
-                    if (soldier.Position.DistanceTo(target) > 3 &&
+                    if ((soldier.Position.DistanceTo(target) > 3 ||
+                        !Navigation.Clear(soldier.Position, target, TravelBarrier(company.Nation))) &&
                         Command(company.Nation, [id], Order.Move, target, Formation.Column, preserveQueue: true) == 0) continue;
                     soldier.Stance = SoldierStance.Passive;
                     routed = true;

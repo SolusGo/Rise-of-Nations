@@ -80,6 +80,9 @@ public sealed class Balance
         if (balance.Vision.CellSize is < 2 or > 12 || balance.Vision.WorkerRadius <= 0 ||
             balance.Vision.TowerRadius < balance.Vision.HallRadius || balance.Vision.ScoutRadius < balance.Vision.SoldierRadius)
             throw new InvalidDataException("Vision needs valid cell sizes and positive, differentiated sight ranges.");
+        if (balance.Service is not { DesertionDays: >= 5 and <= 30, ExtraMealLimit: >= 0 and <= 1,
+                MarchMealPerMetre: >= 0 and <= .1f, MealPerAttack: >= 0 and <= 1 })
+            throw new InvalidDataException("Set Service field meal costs to nonnegative fractions and desertion to 5–30 days.");
         if (balance.Service.PromotionExperience.Length != Enum.GetValues<SoldierRank>().Length ||
             balance.Service.PromotionExperience[0] != 0 || balance.Service.PromotionExperience.Skip(1)
                 .Where((xp, index) => xp <= balance.Service.PromotionExperience[index]).Any())
@@ -301,6 +304,9 @@ public sealed class Citizen
     public int Household { get; set; }
     public int MaturesOn { get; set; }
     public int ServiceDays { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public float FieldEffort { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ShortMeals { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ReenlistAfter { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? LastTrade { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int UnpaidServiceDays { get; set; }
     public float Experience { get; set; }

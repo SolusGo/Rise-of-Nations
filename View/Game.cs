@@ -952,7 +952,7 @@ public sealed partial class Game : Node
     {
         if (Soldiers.Count == 0) return;
         if (!confirmed && Sim.HasLocalInventories && order != Order.Hold && Soldiers.Any(id =>
-            Sim.State.Citizens.TryGetValue(id, out var soldier) && soldier.Rations < Sim.Rules.Meal))
+            Sim.State.Citizens.TryGetValue(id, out var soldier) && Sim.FieldDays(soldier) < 1))
         {
             var panel = CampaignPanel("Awaiting rations", 240, 115);
             Ui.Text(panel, "Some soldiers carry less than one meal. Moving out can leave them without food.", 14, Ui.Gold)
@@ -1948,6 +1948,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--island-view")) StageIslandVoyage();
             if (OS.GetCmdlineUserArgs().Contains("--siege-view")) StageSiege();
             if (OS.GetCmdlineUserArgs().Contains("--surrender-view")) StageSurrender();
+            if (OS.GetCmdlineUserArgs().Contains("--supply-view")) StageFieldSupply();
             if (OS.GetCmdlineUserArgs().Contains("--construction-demo"))
             {
                 StageSettlement();
@@ -2025,6 +2026,32 @@ public sealed partial class Game : Node
         _music?.Stop();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GetTree().Quit(status == Error.Ok ? 0 : 1);
+    }
+
+    private void StageFieldSupply()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
+        var guards = game.State.Citizens.Values.Where(c => c.Nation == 0).Take(2).ToArray();
+        for (int i = 0; i < guards.Length; i++)
+        {
+            guards[i].Unit = UnitKind.Infantry;
+            guards[i].Position = game.State.Nations[0].Capital + new Point(i * 2, 18);
+            guards[i].Stance = SoldierStance.Passive;
+            guards[i].Order = Order.Hold;
+            guards[i].Rations = i * _rules.Meal;
+        }
+        var company = game.FormCompany(0, guards.Select(c => c.Id), "Ridge watch")!;
+        while (game.Day < 5) game.Advance();
+        Mount(game, true);
+        SetSpeed(0);
+        Camera.Focus(guards[0].Position, true);
+        ShowCompanySupply(company);
+        Press(_overlay!, "Auto-resupply off");
+        Press(_overlay!, "Pin selected depot");
+        if (!company.AutoResupply || company.PreferredFoodDepot == 0 ||
+            !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(label => label.Text.Contains("Critical")))
+            throw new InvalidOperationException("The supply panel lost the readiness warning or depot assignment.");
+        GD.Print("Field supply verified critical warning, auto-resupply and pinned depot.");
     }
 
     private void StageSurrender()

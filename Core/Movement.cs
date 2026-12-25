@@ -162,6 +162,7 @@ public sealed partial class Simulation
         var obstacle = TravelBarrier(c.Nation);
         float baseSpeed = c.Unit is UnitKind unit ? Rules.Units[unit].Speed : Rules.WalkingSpeed;
         if (c.RamBlows > 0) baseSpeed *= .78f;
+        if (c.ShortMeals >= 2) baseSpeed *= ShortageFactor(c, .88f, .72f);
         float remaining = dt;
         bool advanced = false;
         while (remaining > .00001f && c.Moving)
@@ -203,6 +204,15 @@ public sealed partial class Simulation
                     c.Waypoint++;
                     break;
                 }
+                // A bend is a route hint, not an entrance. Don't queue for its
+                // exact centre if the next leg is already safely walkable.
+                if (HasLocalInventories && c.Unit is null && c.TrafficWait >= 3 && distance <= 1.5f &&
+                    c.Waypoint + 1 < c.Path.Count &&
+                    Navigation.Clear(c.Position, c.Path[c.Waypoint + 1], obstacle))
+                {
+                    c.Waypoint++;
+                    continue;
+                }
                 var side = new Point(-direction.Y, direction.X);
                 bool eased = false;
                 // Travel on the right when opposing approaches meet. Try the left if a wall occupies that lane.
@@ -236,6 +246,8 @@ public sealed partial class Simulation
                 c.Position = next;
                 if (traveled >= distance) c.Waypoint++;
             }
+            if (c.Unit is not null && HasLocalInventories)
+                AddFieldEffort(c, traveled * Rules.Service.MarchMealPerMetre);
             remaining -= traveled / speed;
             advanced = true;
         }

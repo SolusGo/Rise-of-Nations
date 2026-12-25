@@ -1,0 +1,137 @@
+using Sovereign.Core;
+
+internal static class FieldSupplyChecks
+{
+    private static void Check(bool ok, string reason)
+    {
+        if (!ok) throw new InvalidOperationException(reason);
+    }
+
+    public static void Run(Balance rules)
+    {
+        Simulation.VerifyMealDistribution(rules);
+        Simulation.VerifyCrowdedBend(rules);
+        var sim = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
+        foreach (var country in sim.State.Nations)
+        {
+            country.Computer = false;
+            country.ConstructionAutomation = false;
+        }
+        var hall = sim.State.Buildings.Values.First();
+        var squad = sim.State.Citizens.Values.Where(p => p.Nation == 0).Take(2).ToArray();
+        var guard = squad[0];
+        for (int i = 0; i < squad.Length; i++)
+        {
+            var person = squad[i];
+            person.Unit = UnitKind.Infantry;
+            person.Position = person.OrderPoint = hall.Position + new Point(i * 2, 18);
+            person.Stance = SoldierStance.Passive;
+            person.Order = Order.Hold;
+            person.Rations = 0;
+        }
+        var force = sim.FormCompany(0, squad.Select(p => p.Id), "Ridge watch")!;
+        Check(sim.Readiness(guard) == SupplyCondition.Low, "A missed delivery must warn before it impairs the guard.");
+        var march = Simulation.Load(rules, sim.Save());
+        var walker = march.State.Citizens[guard.Id];
+        walker.Rations = march.RationCapacity;
+        Check(march.Command(0, [walker.Id], Order.Move, walker.Position + new Point(6, 0), Formation.Line) == 1,
+            "Walk to a second field post.");
+        Check(walker.FieldEffort == 0, "Orders alone cannot cost food.");
+        for (int tick = 0; tick < rules.TickRate * 2; tick++) march.Advance();
+        float cost = march.FieldMeal(walker);
+        Check(cost > rules.Meal && cost <= rules.Meal * (1 + rules.Service.ExtraMealLimit), "March cost must be real and bounded.");
+        var restored = Simulation.Load(rules, march.Save());
+        while (march.Day == 1) { march.Advance(); restored.Advance(); }
+        Check(march.Save() == restored.Save() && walker.FieldEffort == 0 && Math.Abs(walker.Rations + cost - march.RationCapacity) < .001f,
+            "Charge carried food once after a mid-march reload.");
+
+        var stages = new[] { SupplyCondition.Short, SupplyCondition.Weakened, SupplyCondition.Weakened, SupplyCondition.Critical };
+        foreach (var stage in stages)
+        {
+            int day = sim.Day;
+            while (sim.Day == day) sim.Advance();
+            Check(guard.Unit == UnitKind.Infantry && sim.Readiness(guard) == stage,
+                $"Expected {stage} on day {sim.Day} but saw {sim.Readiness(guard)}.");
+        }
+        var isolated = Simulation.Load(rules, sim.Save());
+        while (isolated.Day < 2 + rules.Service.DesertionDays) isolated.Advance();
+        Check(isolated.State.Citizens[guard.Id].Unit is null &&
+            !isolated.State.Companies[force.Id].Members.Contains(guard.Id) &&
+            isolated.State.History.Count(h => h.Subject == guard.Id && h.Kind == HistoricalEventKind.MilitaryService &&
+                h.Cause.Contains("Deserted")) == 1, "A deserter must remain a named civilian, outside the roster, with one recorded outcome.");
+
+        // In the second branch actual civilians restore supply from the original depot.
+        sim.SetAutomaticSupply(force, true);
+        force.CarrierLimit = 1;
+        force.PreferredFoodDepot = hall.Id;
+        while (sim.Day < 6 && !sim.State.Citizens.Values.Any(p => p.Resupply?.Company == force.Id && p.Cargo > 0))
+            sim.Advance();
+        Check(sim.Day == 5, "A ration load should depart on the recovery day.");
+        var relief = Simulation.Load(rules, sim.Save());
+        while (sim.Day < 19)
+        {
+            sim.Advance();
+            relief.Advance();
+        }
+        Check(sim.Save() == relief.Save() && squad.All(p => p.Unit == UnitKind.Infantry && p.Health > 0 &&
+            p.ShortMeals == 0 && p.Hunger < 1) && force.LastRationDelivery > 0,
+            $"A sustained convoy should restore the garrison. {force.SupplyBlocker} {guard.ShortMeals} missed, hunger {guard.Hunger}.");
+        Console.WriteLine("Field meal costs, four shortage stages, prolonged isolation, loaded convoy, recovery and replay passed.");
+    }
+}
+
+namespace Sovereign.Core
+{
+    public sealed partial class Simulation
+    {
+        internal static void VerifyCrowdedBend(Balance rules)
+        {
+            var sim = New(rules, 42, world: new WorldSettings(LocalStores: true));
+            var people = sim.State.Citizens.Values.Where(p => p.Nation == 0).Take(2).ToArray();
+            var carrier = people[0];
+            var waiting = people[1];
+            var start = sim.State.Nations[0].Capital + new Point(0, 18);
+            var end = start + new Point(0, 3);
+            carrier.Position = start;
+            carrier.CargoKind = Resource.Food;
+            carrier.Cargo = 4;
+            waiting.Position = start + new Point(.55f, 0);
+            sim._steps.Add(waiting);
+            sim.FollowRoute(carrier, end, [waiting.Position, end]);
+            carrier.TrafficWait = 3;
+            sim.Move(carrier, .1f);
+            if (carrier.Waypoint != 1 || carrier.Position.Y <= start.Y || carrier.Position.X != start.X ||
+                carrier.Position.DistanceTo(waiting.Position) < .45f || carrier.Cargo != 4 || carrier.Destination != end)
+                throw new InvalidOperationException("A loaded worker must round a crowded bend without entering the queue.");
+        }
+
+        internal static void VerifyMealDistribution(Balance rules)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
+            var nation = game.State.Nations[0];
+            var hall = game.State.Buildings.Values.First();
+            var people = game.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+            if (!game.Place(0, BuildingKind.House, nation.Capital + new Point(-13, 0), out string reason))
+                throw new InvalidOperationException(reason);
+            var cottage = game.State.Buildings.Values.Last();
+            cottage.Progress = 1;
+            game.State.RoadRevision++;
+            people[^1].Home = cottage.Id;
+            people[0].Supply = new SupplyAssignment { Source = hall.Id, Material = Resource.Food, Quantity = 1 };
+            int food = (int)Resource.Food;
+            float available = rules.Meal * people.Length * .6f;
+            nation.Stock[food] = hall.Inventory![food] = 1 + available;
+            var shares = game.ServeLocalMeals(nation, people, rules.Meal);
+            if (shares.Count != 2 || shares.Values.Any(portion => Math.Abs(portion - .6f) > .001f) ||
+                Math.Abs(nation.Stock[food] - 1) > .001f || Math.Abs(hall.Inventory[food] - 1) > .001f)
+                throw new InvalidOperationException("Equal portions must respect construction reservations and actual stock.");
+            nation.Stock[food] = hall.Inventory[food] = 1 + available;
+            cottage.Position = game.State.Nations[1].Capital;
+            game.State.RoadRevision++;
+            var separated = game.ServeLocalMeals(nation, people, rules.Meal);
+            if (separated[cottage.Id] != 0 || separated[hall.Id] <= .6f || Math.Abs(hall.Inventory[food] - 1) > .001f)
+                throw new InvalidOperationException("Redistribute leftovers without feeding across an inaccessible route.");
+            Console.WriteLine("Shared shortage, reserved stock and disconnected households passed.");
+        }
+    }
+}

@@ -37,7 +37,8 @@ public sealed partial class Simulation
             bool independent = State.Nations[soldier.Nation].Computer && soldier.Company == 0 &&
                 soldier.JoiningCompany == 0 && soldier.DeploymentRally is null && soldier.Orders.Count == 0 &&
                 !soldier.ManualMilitaryOrder && !soldier.Reserved;
-            float threshold = Rules.Meal * (independent && soldier.Unit == UnitKind.Scout ? 3 : 2);
+            float threshold = Math.Min(RationCapacity, FieldMeal(soldier) *
+                (independent && soldier.Unit == UnitKind.Scout ? 3 : 2));
             if (soldier.Rations < threshold) RefillNearbyRations(soldier);
             if (!independent) continue;
             if (soldier.Rations >= threshold)
@@ -53,7 +54,7 @@ public sealed partial class Simulation
     {
         // Company trains and player commands have their own policies. A lone
         // scout or guard must actually walk back, including around walls.
-        if (soldier.Activity == Activity.Fighting || Time < soldier.NextAction) return;
+        if (soldier.Activity == Activity.Fighting && FieldDays(soldier) >= 1 || Time < soldier.NextAction) return;
         soldier.NextAction = Time + 4;
         var choices = State.Buildings.Values.Where(site => site.Nation == soldier.Nation &&
                 DepotCapacity(site, Resource.Food) > 0 && LocalStock(site, Resource.Food) >= Rules.Meal)
@@ -131,9 +132,9 @@ public sealed partial class Simulation
         }
         var needy = company.Members.Where(State.Citizens.ContainsKey).Select(id => State.Citizens[id])
             .Where(c => c.Health > 0 && UsesFieldRations(c) && c.Rations <= RationCapacity - .1f)
-            .OrderBy(c => c.Rations).ThenBy(c => c.Id).ToArray();
+            .OrderBy(FieldDays).ThenBy(c => c.Id).ToArray();
         if (needy.Length == 0) { worker.NextAction = Time + 1; return; }
-        if (worker.Cargo <= .01f)
+        if (worker.Cargo <= 0)
         {
             if (!ReachSupply(worker, Entrance(depot, worker.Id)))
             {
@@ -146,7 +147,7 @@ public sealed partial class Simulation
             worker.CargoAlreadyCounted = worker.Cargo > 0;
             if (worker.Cargo > 0) WorkedAs(worker, "Company supply carrier", depot.Id);
             worker.Activity = worker.Cargo > 0 ? Activity.Hauling : Activity.Idle;
-            if (worker.Cargo <= .01f) worker.NextAction = Time + 1.5f;
+            if (worker.Cargo <= 0) worker.NextAction = Time + 1.5f;
             return;
         }
         foreach (var soldier in needy.Where(c => c.Position.DistanceTo(worker.Position) <= 3 &&
@@ -161,7 +162,7 @@ public sealed partial class Simulation
                 company.DeliveredSinceReview += moved;
             }
         }
-        if (worker.Cargo <= .01f)
+        if (worker.Cargo <= 0)
         {
             worker.CargoAlreadyCounted = false;
             worker.NextAction = Time + .6f;
@@ -184,9 +185,9 @@ public sealed partial class Simulation
     public FieldSupplyStatus FieldSupply(Company company)
     {
         var soldiers = FieldMembers(company).ToArray();
-        return new FieldSupplyStatus(soldiers.Length == 0 ? 0 : soldiers.Average(soldier => soldier.Rations) / Rules.Meal,
-            soldiers.Length == 0 ? 0 : soldiers.Min(soldier => soldier.Rations) / Rules.Meal,
-            soldiers.Count(soldier => soldier.Rations < Rules.Meal),
+        return new FieldSupplyStatus(soldiers.Length == 0 ? 0 : soldiers.Average(FieldDays),
+            soldiers.Length == 0 ? 0 : soldiers.Min(FieldDays),
+            soldiers.Count(soldier => FieldDays(soldier) < 1),
             State.Citizens.Values.Count(worker => worker.Health > 0 && worker.Resupply?.Company == company.Id));
     }
 
@@ -203,7 +204,7 @@ public sealed partial class Simulation
             if (company.Archived || company.Id % 8 != second % 8) continue;
             var soldiers = FieldMembers(company).ToArray();
             if (soldiers.Length == 0) continue;
-            int risk = soldiers.Count(soldier => soldier.Rations < Rules.Meal);
+            int risk = soldiers.Count(soldier => FieldDays(soldier) < 1);
             if (risk > 0 && company.LastSupplyWarningDay != Day)
             {
                 company.LastSupplyWarningDay = Day;
@@ -212,7 +213,7 @@ public sealed partial class Simulation
             }
             if (!company.AutoResupply || State.Nations[company.Nation].Administration is { Paused: true } or { Supply: false }) continue;
             var carriers = State.Citizens.Values.Where(worker => worker.Health > 0 && worker.Resupply?.Company == company.Id).ToArray();
-            var front = soldiers.MinBy(soldier => soldier.Rations)!;
+            var front = soldiers.MinBy(FieldDays)!;
             var depots = State.Buildings.Values.Where(depot => depot.Nation == company.Nation && DepotCapacity(depot, Resource.Food) > 0 &&
                     RationStock(depot, company.CivilianFoodReserve) >= Rules.Meal && FindEnemy(company.Nation, depot.Position, 10, true) is null)
                 .OrderByDescending(depot => depot.Id == company.PreferredFoodDepot)
@@ -239,7 +240,7 @@ public sealed partial class Simulation
             company.SupplyDepot = best?.Id ?? 0;
             company.ExpectedRoundTrip = best is null ? 0 : travel * 2 / Rules.WalkingSpeed + 2;
             float dailyMeal = Rules.Meal * (PolicyActive(company.Nation, CivicPolicy.Rationing) ? .86f : 1);
-            float dailyDemand = soldiers.Length * dailyMeal;
+            float dailyDemand = soldiers.Sum(c => MealDue(c, dailyMeal));
             float days = (Tick - company.SupplyReviewTick) / (Rules.TickRate * (float)Rules.SecondsPerDay);
             if (company.SupplyReviewTick > 0 && days > 0)
                 company.DeliveredPerDay = .6f * company.DeliveredPerDay + .4f * company.DeliveredSinceReview / days;

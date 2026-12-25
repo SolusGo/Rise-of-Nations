@@ -20,7 +20,7 @@ public sealed partial class Simulation
                 person.Position.DistanceTo(town.Center) > 17) continue;
             if (person.Nation == town.Nation) defenders++;
             else if (person.Health >= Rules.Units[person.Unit.Value].Health * .35f &&
-                (!UsesFieldRations(person) || person.Rations >= Rules.Meal) &&
+                (!UsesFieldRations(person) || FieldDays(person) >= 1) &&
                 !StructureScreens(attacker, person.Position, town.Center))
                 guards++;
         }

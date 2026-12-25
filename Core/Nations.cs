@@ -46,9 +46,10 @@ public sealed partial class Simulation
             var focusPolicy = Policy(nation.Id).Government.Focus;
             var priority = new List<BuildingKind>();
             bool foodPressure = FoodPressure(nation, people.Length);
-            bool relief = foodPressure && people.Length >= 45 && FoodDays(nation.Id, people.Length) < 4;
+            bool relief = foodPressure && (people.Length >= 45 || HasLocalInventories && people.Length >= 8 &&
+                nation.MealCoverage < .97f) && FoodDays(nation.Id, people.Length) < 4;
             if (relief) ReviewFoodReserve(nation, people, buildings);
-            if (people.Length >= 45 || people.Any(person => person.HarvestShiftEnds > 0))
+            if (relief || people.Any(person => person.HarvestShiftEnds > 0))
                 ReviewHarvestShifts(nation, buildings, people, relief);
             if (relief && !buildings.Any(site => !site.Complete && site.Kind is BuildingKind.Farm or
                 BuildingKind.Farmhouse or BuildingKind.Windmill) && buildings.Count(site => !site.Complete) < 3 &&
@@ -247,7 +248,7 @@ public sealed partial class Simulation
         }
         if (HasLocalInventories)
             forces = forces.Where(c => !c.ReturningToSafety && !c.ManualMilitaryOrder && c.Orders.Count == 0 &&
-                c.JoiningCompany == 0 && c.DeploymentRally is null && c.Rations >= Rules.Meal).ToArray();
+                c.JoiningCompany == 0 && c.DeploymentRally is null && FieldDays(c) >= 1).ToArray();
         if (forces.Length == 0)
             return;
         int reserve = Math.Max(1, (int)MathF.Ceiling(forces.Length * doctrine.HomeReserve));

@@ -62,6 +62,10 @@ public sealed class ServiceRules
     public float[] PromotionExperience { get; set; } = [0, 10, 28, 55];
     public float CommandRadius { get; set; } = 13;
     public float CommandMorale { get; set; } = 8;
+    public float MarchMealPerMetre { get; set; } = .0025f;
+    public float MealPerAttack { get; set; } = .03f;
+    public float ExtraMealLimit { get; set; } = .4f;
+    public int DesertionDays { get; set; } = 6;
 }
 
 public sealed partial class Simulation
@@ -213,6 +217,8 @@ public sealed partial class Simulation
             person.Health = Math.Clamp(person.Health * 100 / Rules.Units[unit].Health, 1, 100);
             person.Unit = null;
             person.RamBlows = 0;
+            person.ShortMeals = 0;
+            person.FieldEffort = 0;
             person.UnpaidServiceDays = 0;
             person.Company = 0;
             person.JoiningCompany = 0;

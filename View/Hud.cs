@@ -631,6 +631,8 @@ internal sealed class Hud
                 _summary.Text += $"\nFreight {route.Origin} → {route.Destination} · {route.Delivered:0.#} delivered";
             if (person.StrikeUntilDay > sim.Day)
                 _summary.Text += $"\nOn strike until {new CampaignDate(person.StrikeUntilDay)}";
+            if (person.ReenlistAfter > sim.Day)
+                _summary.Text += $"\nOut of service until {new CampaignDate(person.ReenlistAfter)}";
             if (person.Resupply is { } supply && sim.State.Companies.TryGetValue(supply.Company, out var supported))
                 _summary.Text += $"\nSupply route · Depot #{supply.Depot} → {supported.Name}";
             if (person.Unit is UnitKind militaryUnit)
@@ -641,7 +643,7 @@ internal sealed class Hud
                 _summary.Text += $"\nRam · {person.RamBlows} blows · {(sim.RamSupported(person) ? "Ready" : "Needs infantry within 4 m")}";
             if (person.Unit is not null)
                 _summary.Text += $"\n{sim.Rank(person)} · {person.Experience:0.#} experience\nFatigue {person.Fatigue:0}% · {person.Stance} stance" +
-                    (sim.HasLocalInventories ? $"\nField rations {person.Rations / sim.Rules.Meal:0.0} days" : "") +
+                    (sim.HasLocalInventories ? $"\nField rations {sim.FieldDays(person):0.0} days · {sim.Readiness(person)}" : "") +
                     (sim.State.Companies.TryGetValue(person.Company, out var company) ? $"\n{company.Name}" : "") +
                     (person.Orders.Count > 0 ? $"\nQueued orders  {person.Orders.Count}" : "");
         }

@@ -318,18 +318,9 @@ public sealed partial class Simulation
             Dictionary<int, float>? localMeals = null;
             if (HasLocalInventories)
             {
-                localMeals = new Dictionary<int, float>();
-                foreach (var local in population.Where(c => !EatsProvisions(c)).GroupBy(MealLocation))
-                {
-                    Point source = State.Buildings.TryGetValue(local.Key, out var residence) ? BuildingEntrance(residence) :
-                        AccessiblePoint(nation.Id, nation.Capital, 6, nation.Capital + new Point(0, 5));
-                    float meals = local.Count() * sizeOfMeal;
-                    float purchased = HasMonetaryEconomy ? local.GroupBy(person => person.Household).Sum(household =>
-                        PurchaseGrain(nation, household, source, household.Count() * sizeOfMeal * .30f)) : 0;
-                    localMeals[local.Key] = (purchased + SpendNear(nation.Id, Resource.Food, meals - purchased, source)) / meals;
-                }
+                localMeals = ServeLocalMeals(nation, population, sizeOfMeal);
                 availableFood = population.Length == 0 ? 1 : population.Average(c => EatsProvisions(c)
-                    ? Math.Min(1, c.Rations / sizeOfMeal) : localMeals[MealLocation(c)]);
+                    ? Math.Min(1, c.Rations / MealDue(c, sizeOfMeal)) : localMeals[MealLocation(c)]);
             }
             else if (State.World.Geography == Geography.Archipelago && population.Any(p => p.IslandCamp != 0))
             {
@@ -361,10 +352,12 @@ public sealed partial class Simulation
                 float meal = localMeals?.GetValueOrDefault(MealLocation(c)) ?? availableFood;
                 if (EatsProvisions(c))
                 {
-                    float eaten = Math.Min(c.Rations, sizeOfMeal);
+                    float due = MealDue(c, sizeOfMeal);
+                    float eaten = Math.Min(c.Rations, due);
                     c.Rations -= eaten;
                     nation.UsedToday[(int)Resource.Food] += eaten;
-                    meal = eaten / sizeOfMeal;
+                    meal = eaten / due;
+                    if (UsesFieldRations(c)) ReviewFieldMeal(c, meal);
                 }
                 if (meal < .99f)
                 {
@@ -438,7 +431,7 @@ public sealed partial class Simulation
                 }
                 else
                 {
-                    c.Health = Math.Min(c.Unit is UnitKind type ? Rules.Units[type].Health : 100, c.Health + 2);
+                    c.Health = Math.Min(c.Unit is UnitKind type ? Rules.Units[type].Health : 100, c.Health + 2 * ShortageFactor(c, .5f, 0));
                     // An unpaid guard can recover in this same daily update.
                     if (c.Health > 0) c.DeathCause = null;
                 }
@@ -447,6 +440,7 @@ public sealed partial class Simulation
                     c.Health -= Math.Min(5, (exposure - 3) * .6f);
                     if (c.Health <= 0) c.DeathCause ??= "Industrial pollution";
                 }
+                if (c.ShortMeals > 0) CheckDesertion(c);
             }
             Array.Copy(nation.ProducedToday, nation.Production, Nation.ResourceCount);
             Array.Copy(nation.UsedToday, nation.Consumption, Nation.ResourceCount);

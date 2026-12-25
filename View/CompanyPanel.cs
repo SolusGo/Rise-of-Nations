@@ -276,7 +276,7 @@ public sealed partial class Game
         {
             var lowest = company.Members.Select(id => Sim.State.Citizens.GetValueOrDefault(id))
                 .OfType<Citizen>().Where(c => c.Health > 0 && c.Embarked == 0 && c.Unit is not null)
-                .MinBy(c => c.Rations);
+                .MinBy(Sim.FieldDays);
             if (lowest is not null)
             {
                 var urgent = Ui.Row(body, 6);
@@ -288,7 +288,7 @@ public sealed partial class Game
                 MenuButton(urgent, "Send to selected depot", () =>
                 {
                     if (!Sim.State.Buildings.TryGetValue(depots.GetSelectedId(), out var store)) return;
-                    if (Sim.AvailableRations(company, store) + lowest.Rations < Sim.Rules.Meal)
+                    if (Sim.AvailableRations(company, store) + lowest.Rations < Sim.FieldMeal(lowest))
                     {
                         CloseOverlay();
                         _hud?.Log("That depot cannot provide a full meal after reservations. Choose a different depot.");
@@ -304,7 +304,16 @@ public sealed partial class Game
         if (company.SupplyDepot != 0)
             Ui.Text(body, $"Depot #{company.SupplyDepot} · estimated round trip {company.ExpectedRoundTrip:0.#} s · {company.FailedDeliveries} failed runs", 14, Ui.Muted);
         Ui.Text(body, $"Carriers {supply.Assigned} assigned · {company.EstimatedCarriers} estimated · {supply.AtRisk} soldiers below one day", 14);
-        Ui.Text(body, $"Estimated from meal demand, walking time and load size · recent deliveries {company.DeliveredPerDay:0.#} food/day", 13, Ui.Muted);
+        var troops = company.Members.Select(id => Sim.State.Citizens.GetValueOrDefault(id)).OfType<Citizen>()
+            .Where(p => p.Health > 0 && p.Embarked == 0 && p.Unit is not null).ToArray();
+        Ui.Text(body, $"Next meal {troops.Sum(Sim.FieldMeal):0.##} food · recent deliveries {company.DeliveredPerDay:0.#} food/day", 13, Ui.Muted);
+        NationText.Paragraph(body, "Carriers are estimated from demand, walking time and load size. Marching and fighting increase the next meal.", 13);
+        if (troops.Any(p => p.ShortMeals > 0))
+        {
+            string stages = string.Join(" · ", troops.Where(p => p.ShortMeals > 0).GroupBy(Sim.Readiness)
+                .OrderByDescending(g => g.Key).Select(g => $"{g.Key} {g.Count()}"));
+            NationText.Paragraph(body, $"{stages}. Missed meals reduce morale, recovery, speed and damage. Full meals restore readiness.", 14, Ui.Gold);
+        }
         if (company.SupplyBlocker is string issue) Ui.Text(body, issue, 14, Ui.Gold);
         if (company.LastRationDelivery > 0)
             Ui.Text(body, $"Last delivery {(Sim.Tick - company.LastRationDelivery) / (float)Sim.Rules.TickRate:0} simulation seconds ago", 14, Ui.Muted);

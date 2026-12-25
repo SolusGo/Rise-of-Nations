@@ -14,7 +14,9 @@ public sealed partial class Simulation
     public bool HasLocalInventories => State.World.LocalStores;
     private const float LocalReach = 37;
 
-    public float DepotCapacity(Building store, Resource material)
+    public float DepotCapacity(Building store, Resource material) => ReceivingCapacity(store, material, 0);
+
+    private float ReceivingCapacity(Building store, Resource material, int unloadingShip)
     {
         if (material == Resource.Gold || !store.Complete || store.Health <= 0) return 0;
         if (store.Kind == BuildingKind.Marketplace && material == Resource.Textiles) return 70;
@@ -22,8 +24,17 @@ public sealed partial class Simulation
         var rule = Rules.Buildings[store.Kind];
         float dedicated = material == Resource.Food ? rule.FoodStorage : 0;
         if (rule.DropOff == material && dedicated == 0) dedicated = 120;
-        return (rule.Storage + dedicated + (LevelOf(store)?.Storage ?? 0)) * Policy(store.Nation).Factor(NationEffect.Storage) *
+        float capacity = (rule.Storage + dedicated + (LevelOf(store)?.Storage ?? 0)) * Policy(store.Nation).Factor(NationEffect.Storage) *
             ResearchFactor(store.Nation, NationEffect.Storage);
+        // Keep the departure slots free until the settlers land. A crew loss
+        // must not strand the passengers because a lumberjack filled the pier.
+        // Derive the claim from the live hold so recalls and reloads agree.
+        if (HasLocalInventories && IsPort(store.Kind) &&
+            State.Nations[store.Nation].Expedition is { Ship: > 0, Landing: 0 } plan &&
+            plan.Origin == store.Id && plan.Ship != unloadingShip &&
+            State.Vessels.TryGetValue(plan.Ship, out var ship) && ship.Health > 0 && ship.Nation == store.Nation)
+            return Math.Max(0, capacity - ship.Hold[(int)material]);
+        return capacity;
     }
 
     public float LocalStock(Building store, Resource material) =>

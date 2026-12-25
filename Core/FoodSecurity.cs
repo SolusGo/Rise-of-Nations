@@ -54,23 +54,37 @@ public sealed partial class Simulation
         if (!relief) return;
         bool crisis = FoodDays(nation.Id, people.Length) < 1.5f &&
             (people.Length >= 100 || nation.MealCoverage < .8f && people.Any(person => person.Hunger > 75));
-        int need = Math.Min(4, people.Length / (crisis ? 8 : 10) - active);
+        bool emergency = HasLocalInventories && FoodDays(nation.Id, people.Length) < 1.5f && nation.MealCoverage < .97f;
+        int need = Math.Min(4, people.Length / (crisis || emergency ? 8 : 10) - active);
         if (need <= 0) return;
         var helpers = people.Where(worker => CanOrder(worker, nation.Id) && worker.Workplace == 0 &&
                 worker.WorkOrder == WorkerOrder.Automatic && worker.Cargo == 0 && (!worker.Moving || crisis && worker.TrafficWait >= 24) &&
                 worker.Activity == Activity.Idle && worker.PendingTasks is not { Count: > 0 } && worker.Migration is null &&
                 worker.StrikeUntilDay <= Day && worker.Id != nation.Leader?.Citizen && (worker.RestedDay >= Day - 2 || crisis))
-            .Skip(4).Take(need).ToArray();
+            .Skip(emergency ? 0 : 4).Take(need).ToArray();
+        // A small town can have ripe fields but no unemployed reserve.
+        // Borrow auxiliary hands, leaving a worker at each producing site.
+        if (emergency && helpers.Length < need)
+        {
+            var reliefHands = people.Where(p => CanOrder(p, nation.Id) && p.WorkOrder == WorkerOrder.Automatic &&
+                    p.Id != nation.Leader?.Citizen && p.Cargo == 0 && p.Migration is null && p.Supply is null &&
+                    p.StrikeUntilDay <= Day && p.PendingTasks is not { Count: > 0 } && p.IslandCamp == 0 &&
+                    State.Buildings.TryGetValue(p.Workplace, out var job) && job.Complete &&
+                    job.Kind is BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Marketplace)
+                .GroupBy(p => p.Workplace).SelectMany(group => group.Skip(1))
+                .Take(need - helpers.Length);
+            helpers = helpers.Concat(reliefHands).ToArray();
+        }
         if (helpers.Length == 0) return;
         var fields = sites.Where(site => site.Kind == BuildingKind.Farm && site.Complete && site.CropStock >= 12).ToArray();
         var assigned = people.Where(worker => worker.HarvestShiftEnds != 0 && worker.GatherTarget is not null)
             .GroupBy(worker => worker.GatherTarget!.Value.Farm).ToDictionary(group => group.Key, group => group.Count());
         foreach (var helper in helpers)
         {
-            var field = fields.Where(plot => assigned.GetValueOrDefault(plot.Id) < 4)
+            var field = fields.Where(plot => assigned.GetValueOrDefault(plot.Id) < 4 && SameShore(helper.Position, plot.Position))
                 .OrderBy(plot => assigned.GetValueOrDefault(plot.Id) + (crisis ? plot.Position.DistanceTo(helper.Position) / 9 : 0))
                 .ThenBy(plot => plot.Position.DistanceTo(helper.Position)).ThenBy(plot => plot.Id).FirstOrDefault();
-            if (field is null) break;
+            if (field is null) continue;
             if (OrderWorkers(nation.Id, [helper.Id], field.Position, SourceForBuilding(field)) == 0) continue;
             assigned[field.Id] = assigned.GetValueOrDefault(field.Id) + 1;
             helper.HarvestShiftEnds = Day + 3;

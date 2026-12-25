@@ -15,7 +15,8 @@
   "CropRegrowth": 5.5,
   "Vision": {"CellSize": 4.5, "WorkerRadius": 17, "SoldierRadius": 22, "ScoutRadius": 36, "HallRadius": 34,
     "TowerRadius": 46, "OtherBuildingRadius": 17, "ForestDetectionRadius": 10},
-  "Service": {"PromotionExperience": [0, 10, 28, 55], "CommandRadius": 13, "CommandMorale": 8},
+  "Service": {"PromotionExperience": [0, 10, 28, 55], "CommandRadius": 13, "CommandMorale": 8,
+    "MarchMealPerMetre": 0.0025, "MealPerAttack": 0.03, "ExtraMealLimit": 0.4, "DesertionDays": 6},
   "CivicPolicies": {
     "Rationing": {"Name": "Emergency rationing", "Description": "Meals use 14% less food. Smaller portions recover less hunger and reduce the happiness target by 6 points.", "Cost": 9, "Duration": 7},
     "PublicWorks": {"Name": "Public works appropriation", "Description": "Funded tools increase construction labour speed by 16%. Workers must still deliver resources and perform the work.", "Cost": 24, "Duration": 10},

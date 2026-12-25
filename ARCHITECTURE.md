@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Field effort accumulates from movement and attack events. Daily settlement debits real carried food, resets effort and updates each soldier’s shortage counter. Demobilisation and recruitment share the same service record. Local household meals distribute a first share after construction reservations, then release unused food through the usual reach and stock checks. Expedition return capacity is derived from the ship’s current manifest until landing. Only the returning vessel can use the reservation.
+
 Surrender is an optional flag on SettlementPeaceTerms. It uses the normal treaty offer, reply, refusal, withdrawal, expiry, ownership transfer and demilitarisation systems. Demand creation and acceptance both check live control, supplies, sight, gate access and legal transfer eligibility. AI demands begin on establishment of an occupation, excluding Dominion objectives and limited wars. Ordinary negotiated peace remains available.
 
 Settlement assignment caches at most 8,192 raw travel costs per world. Keys include exact positions, nation and passage permissions. A road revision clears all costs. Seasonal worlds bypass reuse. Candidate ranking, abandonment and the preference for the current town remain outside the cache. The simulation profiler reports catchmentHits separately from path reuse.

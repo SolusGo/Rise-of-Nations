@@ -15,7 +15,7 @@ public sealed partial class Simulation
     }
 
     public float Morale(Citizen soldier) => Math.Clamp(soldier.Happiness + (StandardNear(soldier)?.StandardMorale ?? 0) +
-        CommandMorale(soldier) + (int)Rank(soldier) * 3 - soldier.Fatigue * .16f - (UsesFieldRations(soldier) ? soldier.Hunger * .20f : 0), 0, 100);
+        CommandMorale(soldier) + (int)Rank(soldier) * 3 - soldier.Fatigue * .16f - (UsesFieldRations(soldier) ? soldier.Hunger * .20f + soldier.ShortMeals * 2 : 0), 0, 100);
     public static string UnitName(UnitKind unit) => unit == UnitKind.FlagBearer ? "Flag Bearer" : unit.ToString();
 
     private void ReviewEnlistment(Nation nation, Building[] sites)
@@ -49,7 +49,7 @@ public sealed partial class Simulation
         if (!CanPayNearby(nation, rule.Cost, BuildingEntrance(barracks)))
             return HasLocalInventories ? "Supplies for recruitment are missing nearby" : "Insufficient resources for recruitment";
         var candidate = State.Citizens.Values.Where(c => c.Nation == nation && c.Adult && c.Age < Rules.RetirementAge &&
-            c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site && c.StrikeUntilDay <= Day &&
+            c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site && c.StrikeUntilDay <= Day && c.ReenlistAfter <= Day &&
             c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 && c.Id != faction.Leader?.Citizen && SameShore(c.Position, barracks.Position) &&
             (company == 0 && !enlist || c.Workplace == 0 && c.Activity == Activity.Idle && !c.Moving))
             .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(barracks.Position)).FirstOrDefault();
@@ -334,11 +334,12 @@ public sealed partial class Simulation
                 c.CombatAim = point;
                 if (Time >= c.NextAttack)
                 {
+                    AddFieldEffort(c, Rules.Service.MealPerAttack);
                     bool ram = structure is not null && IsRampart(structure.Kind) && RamSupported(c);
                     c.NextAttack = Time + rule.AttackSeconds * (ram ? 1.45f : 1);
                     Strike?.Invoke(new CombatStrike(c.Id, foe?.Id ?? 0, c.Position, point, c.Nation, kind == UnitKind.Archer, 1.35f));
                     Sound?.Invoke(ram ? GameCue.Hammer : kind == UnitKind.Archer ? GameCue.Archer : GameCue.Infantry, c.Position, c.Nation);
-                    float damage = rule.Damage * Policy(c.Nation).Factor(NationEffect.Damage) * ResearchFactor(c.Nation, NationEffect.Damage) *
+                    float damage = rule.Damage * ShortageFactor(c, .85f, .65f) * Policy(c.Nation).Factor(NationEffect.Damage) * ResearchFactor(c.Nation, NationEffect.Damage) *
                         (0.92f + Morale(c) * 0.0012f) * (1 + (StandardNear(c)?.StandardDamage ?? 0));
                     if (foe is not null)
                     {

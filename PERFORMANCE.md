@@ -1,5 +1,15 @@
 # Administration update measurements
 
+## 0.11.70 · Year 400
+
+The year 360 national-inventory campaign continued for 960 days on the 0.11.68 runner. All eight 120-day intervals retained full meal coverage. No load remained unchanged for a complete interval. Minimum sampled food reserve was 3.41 days. There were 5,152 births and 5,156 deaths, all attributed to old age. The final population was 6,473 across 20 sovereign nations. A separate run with the new field logistics and junction changes matched uninterrupted play and daily reloads from days 9,601 to 9,607.
+
+| Years | Ticks | Seconds | Median / p95 tick (ms) | Failed route requests | Checkpoint working set (MiB) | Ending save bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 360–400 | 107,520 | 810.15 | 3.794 / 13.214 | 11,151 | 1,893–4,261 | 186,004,486 |
+
+Timings include concurrent development activity. The percentiles sample every fifth tick. Archive size grew by 22,062,992 bytes in this interval. Monitor resident memory separately from the archived save and compare under matched conditions before drawing speed conclusions.
+
 ## 0.11.69 · Year 360
 
 Same original Huge seed 2412 campaign and settings as year 300 below. Five consecutive runs covering day 6,025 to day 8,641 recorded 11,962 births and 11,995 old-age deaths, ending at 6,477 residents. All 29 audit intervals had full daily meal coverage across all 2,616 new days. No worker carried an unchanged load for an entire audit interval. Shorter delays are possible. The lowest sampled food reserve in the last ten years was 1.83 days.
