@@ -112,11 +112,15 @@ public sealed partial class Simulation
             recruit.JoiningCompany = ActiveCompany(recruit.Nation, recruitment.Company)?.Id ?? 0;
             if (UsesFieldRations(recruit)) RefillNearbyRations(recruit);
             if (recruit.JoiningCompany == 0) recruit.DeploymentRally = barracks.Rally;
+            recruit.AwaitingDeployment = UsesFieldRations(recruit) && !State.Nations[recruit.Nation].Computer &&
+                recruit.JoiningCompany == 0 && recruit.DeploymentRally is null;
             barracks.Queue.RemoveAt(0);
             Record(HistoricalEventKind.Enlistment, recruit.Nation, recruit.Id, recruit.PersonalName, recruit.Position,
                 UnitName(recruitment.Kind), barracks.Id);
             Tell(recruit.Nation, UsesFieldRations(recruit) && recruit.Rations < Rules.Meal
-                ? $"{recruit.PersonalName} is awaiting rations. Refill near a stocked depot before moving out."
+                ? CanFetchOwnRations(recruit, State.Nations[recruit.Nation])
+                    ? $"{recruit.PersonalName} will seek food at a stocked depot before deployment."
+                    : $"{recruit.PersonalName} is awaiting rations. Refill near a stocked depot before moving out."
                 : $"{UnitName(recruitment.Kind)} ready for orders.");
         }
     }
@@ -170,6 +174,7 @@ public sealed partial class Simulation
             {
                 if (!State.Nations[nation].Computer)
                 {
+                    c.AwaitingDeployment = false;
                     c.ManualMilitaryOrder = true;
                     EndRetreat(c);
                 }

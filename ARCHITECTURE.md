@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+A recruit trained in a human nation with local stores and no rally or company enters `AwaitingDeployment`. This optional field defaults to false for old saves. The independent ration routine uses the same threat checks, stock reservations, doorway checks and travel as an AI guard. Pausing or disabling supply stops the walk and restores the stance. Personal orders, company membership and demobilisation clear eligibility.
+
 Local purchases outside the 37-unit travel budget get a bounded visibility search using up to 48 corners from the nearest twelve structures. It uses the current road speed and real collisions, without changing movement paths. After 32 blocked ticks automated local workers stagger a private 96-expansion detour around the queue. No temporary obstacles enter shared route caches. Factory dispatch checks domestic trains travelling toward a nearer platform or awaiting a crew there for less than a day. Existing orders finish normally. No new save fields.
 
 Gold keeps the existing float stock entry for resource APIs and a signed double TreasuryRemainder to recover the difference after each transaction. The optional field defaults to zero. Splitting regional assets divides the combined amount. CampaignAudit compares completed-day reports to balances adjusted for the current open day.

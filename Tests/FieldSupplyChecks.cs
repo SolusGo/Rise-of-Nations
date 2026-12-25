@@ -12,6 +12,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyMealDistribution(rules);
         Simulation.VerifyCrowdedBend(rules);
         Simulation.VerifyRationApproach(rules);
+        Simulation.VerifyRecruitMeals(rules);
         var sim = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
         foreach (var country in sim.State.Nations)
         {
@@ -85,6 +86,60 @@ namespace Sovereign.Core
 {
     public sealed partial class Simulation
     {
+        internal static void VerifyRecruitMeals(Balance rules)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
+            var hall = game.State.Buildings.Values.First();
+            var recruit = game.State.Citizens.Values.First(p => p.Nation == 0);
+            var door = game.BuildingEntrance(hall);
+            var start = door + new Point(0, 14);
+            recruit.Position = recruit.OrderPoint = start;
+            recruit.Unit = UnitKind.Archer;
+            recruit.NextAction = game.Time;
+            recruit.AwaitingDeployment = true;
+            game.RefreshPeople();
+            recruit.Activity = Activity.Guarding;
+            recruit.Order = Order.Hold;
+            recruit.Stance = SoldierStance.Defend;
+            float stock = game.LocalStock(hall, Resource.Food);
+            game.SetSupplyPermission(0, false);
+            game.ResupplyAtDepots();
+            if (recruit.Moving || recruit.Rations != 0) throw new InvalidOperationException("Supply switch ignored.");
+            game.SetSupplyPermission(0, true);
+            recruit.DeploymentRally = start;
+            game.ResupplyAtDepots();
+            if (recruit.Moving) throw new InvalidOperationException("Independent supply overrode a rally.");
+            recruit.DeploymentRally = null;
+            game.ResupplyAtDepots();
+            if (!recruit.Moving || !recruit.ReturningToSafety || recruit.Rations != 0 ||
+                stock != game.LocalStock(hall, Resource.Food))
+                throw new InvalidOperationException("An idle recruit should walk first and draw food at the door.");
+            var saved = game.Save();
+            var mirror = Load(rules, saved);
+            var stopped = Load(rules, saved);
+            stopped.SetAdministrationPause(0, true);
+            var guard = stopped.State.Citizens[recruit.Id];
+            if (guard.Moving || guard.ReturningToSafety || guard.Stance != SoldierStance.Defend)
+                throw new InvalidOperationException("Pause must cancel an automatic ration trip and restore stance.");
+            var held = Load(rules, saved);
+            held.Command(0, [recruit.Id], Order.Hold, start, Formation.Line);
+            for (int i = 0; i < rules.TickRate * 10; i++)
+            {
+                game.Advance();
+                mirror.Advance();
+                held.Advance();
+            }
+            guard = held.State.Citizens[recruit.Id];
+            if (guard.Moving || guard.ReturningToSafety || guard.Rations > 0 || guard.Position != start)
+                throw new InvalidOperationException("An explicit hold must supersede automatic supply.");
+            if (game.Save() != mirror.Save() || recruit.Moving || recruit.ReturningToSafety ||
+                recruit.Stance != SoldierStance.Defend || recruit.Rations < rules.Meal ||
+                recruit.Position.DistanceTo(door) > RationReach ||
+                Math.Abs(stock - game.LocalStock(hall, Resource.Food) - recruit.Rations) > .001f)
+                throw new InvalidOperationException("Recruit pickup must preserve stock, stance and replay after loading.");
+            Console.WriteLine("Idle recruit collected rations with pause, hold, disabled supply, rally and reload checks.");
+        }
+
         internal static void VerifyRationApproach(Balance rules)
         {
             var game = New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));

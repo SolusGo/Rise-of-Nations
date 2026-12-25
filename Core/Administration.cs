@@ -87,6 +87,7 @@ public sealed partial class Simulation
         owner.Administration.Paused = paused;
         if (!paused) return;
         ReconcileWorkforce(nation);
+        StopRationWalks(nation);
         foreach (var worker in State.Citizens.Values.Where(c => c.Nation == nation && c.Resupply is { Automatic: true }))
             UnassignFreight(worker, "Automatic supply paused");
     }
@@ -134,10 +135,18 @@ public sealed partial class Simulation
         RefreshAssignments();
     }
 
+    private void StopRationWalks(int nation)
+    {
+        if (State.Nations[nation].Computer) return;
+        foreach (var person in State.Citizens.Values)
+            if (person.Nation == nation && person.Unit is not null) FinishRationWalk(person);
+    }
+
     public void SetSupplyPermission(int nation, bool enabled)
     {
         State.Nations[nation].Administration.Supply = enabled;
         if (enabled) return;
+        StopRationWalks(nation);
         foreach (var worker in State.Citizens.Values.Where(c => c.Nation == nation && c.Resupply is { Automatic: true }))
             UnassignFreight(worker, "Automatic supply disabled");
     }

@@ -124,6 +124,7 @@ public sealed partial class Simulation
         foreach (int member in members)
         {
             var soldier = State.Citizens[member];
+            soldier.AwaitingDeployment = false;
             soldier.Company = company.Id;
             soldier.JoiningCompany = 0;
             soldier.DeploymentRally = null;
@@ -219,6 +220,7 @@ public sealed partial class Simulation
             if (State.Companies.TryGetValue(person.Company, out var force))
                 force.Members = force.Members.Where(member => member != person.Id).ToArray();
             person.Health = Math.Clamp(person.Health * 100 / Rules.Units[unit].Health, 1, 100);
+            person.AwaitingDeployment = false;
             person.Unit = null;
             person.RamBlows = 0;
             person.ShortMeals = 0;
@@ -270,6 +272,7 @@ public sealed partial class Simulation
                 if (!State.Nations[nation].Computer)
                 {
                     EndRetreat(unit);
+                    unit.AwaitingDeployment = false;
                     unit.ManualMilitaryOrder = true;
                     unit.JoiningCompany = 0;
                     unit.DeploymentRally = null;

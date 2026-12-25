@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.90 · Meals before a recruit’s first order
+
+- With local stores and automatic supply enabled, new unassigned recruits can walk to safe, stocked depots before their first deployment. Explicit orders, barracks rallies and companies take priority.
+- Pausing administration or disabling automatic supply stops an automatic ration trip. Existing guards retain their orders when loading old campaigns.
+- The long-running seed 2412 world reached year 800 with 6,479 residents.
+
 ## 0.11.89 · Food access in crowded towns and station deliveries
 
 - Automatic workers stuck facing a queue can take another legal path around it. Residents can reach nearby stores through courtyards even when the coarse route would put food out of range.

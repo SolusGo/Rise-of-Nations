@@ -34,7 +34,8 @@ public sealed partial class Simulation
         foreach (var soldier in State.Citizens.Values)
         {
             if (soldier.Health <= 0 || !UsesFieldRations(soldier)) continue;
-            bool independent = State.Nations[soldier.Nation].Computer && soldier.Company == 0 &&
+            var owner = State.Nations[soldier.Nation];
+            bool independent = (owner.Computer || CanFetchOwnRations(soldier, owner)) && soldier.Company == 0 &&
                 soldier.JoiningCompany == 0 && soldier.DeploymentRally is null && soldier.Orders.Count == 0 &&
                 !soldier.ManualMilitaryOrder && !soldier.Reserved;
             float threshold = Math.Min(RationCapacity, FieldMeal(soldier) *
@@ -43,11 +44,31 @@ public sealed partial class Simulation
             if (!independent) continue;
             if (soldier.Rations >= threshold)
             {
-                EndRetreat(soldier);
+                if (owner.Computer) EndRetreat(soldier);
+                else FinishRationWalk(soldier);
                 continue;
             }
             ReturnForProvisions(soldier);
         }
+    }
+
+    // Player recruits without a company or rally can otherwise starve
+    // just outside their barracks. Explicit orders always take precedence.
+    private static bool CanFetchOwnRations(Citizen soldier, Nation owner) =>
+        soldier.AwaitingDeployment && owner.Administration is { Supply: true, Paused: false } &&
+        soldier.GuardDestination == 0 &&
+        soldier.Activity != Activity.Fighting && (soldier.ReturningToSafety ||
+            soldier.Order == Order.Hold && !soldier.Moving);
+
+    private static void FinishRationWalk(Citizen soldier)
+    {
+        if (!soldier.AwaitingDeployment || !soldier.ReturningToSafety || soldier.Company != 0 || soldier.ManualMilitaryOrder) return;
+        EndRetreat(soldier);
+        soldier.Path.Clear();
+        soldier.Waypoint = 0;
+        soldier.Order = Order.Hold;
+        soldier.OrderPoint = soldier.Position;
+        soldier.Activity = Activity.Guarding;
     }
 
     private void ReturnForProvisions(Citizen soldier)

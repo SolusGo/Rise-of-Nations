@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Feeding new recruits** — In local inventory games the Administration supply switch lets unassigned recruits walk to a depot and wait there for orders. Give a direct order, set a barracks rally before training or enrol the recruit in a company to take control of deployment. Enable that company's automatic supply for campaigns away from home.
+
 In local inventory games a blocked automatic worker may go around a queue. Households check routes between buildings before giving up on nearby stores. A factory can wait up to a day for a loaded train at its local platform. Keep station staff on duty to avoid delays.
 
 Run `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --access-replay` to replay the three affected towns and compare saves across the disruption.

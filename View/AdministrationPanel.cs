@@ -266,7 +266,7 @@ public sealed partial class Game
         Option("Permit company reinforcement orders", admin.Reinforce, enabled => admin.Reinforce = enabled);
         Option("Train requested recruits at barracks", admin.Recruit, enabled => admin.Recruit = enabled);
         if (Sim.HasLocalInventories)
-            Option("Permit automatic company supply runs", admin.Supply, enabled => Sim.SetSupplyPermission(0, enabled));
+            Option("Supply companies and let idle recruits fetch food", admin.Supply, enabled => Sim.SetSupplyPermission(0, enabled));
         Option("Permit company defensive orders", admin.AllowDefensiveOrders, enabled => admin.AllowDefensiveOrders = enabled);
         var free = AddLimit(rows, "Free worker reserve", admin.FreeWorkers, 200, value => admin.FreeWorkers = value, true);
         var builders = AddLimit(rows, "Dedicated builders", admin.DedicatedBuilders, 200, value => admin.DedicatedBuilders = value, true);
