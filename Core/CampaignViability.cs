@@ -11,6 +11,7 @@ public sealed partial class Simulation
         var residents = State.Citizens.Values.Where(person => person.Health > 0).ToLookup(person => person.Nation);
         foreach (var nation in State.Nations)
         {
+            if (nation.AbsorbedBy.HasValue) continue;
             var population = residents[nation.Id].ToArray();
             var previous = nation.Viability;
             if (population.Length == 0 && previous?.Population == 0) continue;

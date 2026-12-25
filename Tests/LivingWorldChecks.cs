@@ -352,7 +352,7 @@ internal static class LivingWorldChecks
         var rules = Balance.Read(balance, nations);
         rules.StartingCitizens = 10;
         var world = Simulation.New(rules, 2412, world: new WorldSettings(MapSize.Huge, 20, Reconnaissance: true,
-            LocalStores: true, Diplomacy: true));
+            LocalStores: true, Diplomacy: true, MonetaryEconomy: true));
         var office = Place(world, 0, BuildingKind.CivicOffice);
         var warehouse = Place(world, 0, BuildingKind.Warehouse);
         var house = Place(world, 0, BuildingKind.House);
@@ -408,6 +408,48 @@ internal static class LivingWorldChecks
             loaded.State.Citizens.Values.Count(person => person.Health > 0) &&
             loaded.PopulationSurvey(20, PopulationMap.Residents).Count() <= loaded.Population(20),
             "The overlay counts each visible person once and never reveals foreign home assignments");
+
+        var returning = Simulation.Load(rules, saved);
+        var reject = returning.ProposeTreaty(0, 20, TreatyKind.Reintegration).Offer;
+        returning.State.Relations["0/20"] = new Relation { Trust = -60, Grievance = 50 };
+        returning.State.Relations["20/0"] = new Relation { Trust = -60, Grievance = 50 };
+        Check(reject is not null && returning.AnswerTreaty(20, reject.Id, true) is not null &&
+            reject.Status == OfferState.Rejected && returning.Population(20) == 5,
+            "Governments cannot waive the two votes required for reunification");
+        returning.State.Relations["0/20"] = new Relation { Trust = 80 };
+        returning.State.Relations["20/0"] = new Relation { Trust = 80 };
+        returning.State.Nations[20].Intel.Nations.Add(2);
+        returning.State.Nations[2].Intel.Nations.Add(20);
+        Sign(returning, 20, 2, TreatyKind.MilitaryAccess);
+        returning.State.Relations["2/20"] = new Relation { Trust = 25 };
+        Check(returning.RequestReserveLoan(20, 2) is null, "A third country's actual reserve loan can survive reunification");
+        var former = returning.State.Nations[20];
+        var parentNation = returning.State.Nations[0];
+        float reunitedGold = former.Amount(Resource.Gold) + parentNation.Amount(Resource.Gold);
+        var households = returning.State.Citizens.Values.Where(person => person.Nation == 20)
+            .ToDictionary(person => person.Id, person => (person.Household, person.BirthNation, person.Culture, person.Wealth));
+        var reunification = returning.ProposeTreaty(0, 20, TreatyKind.Reintegration).Offer;
+        Check(reunification is not null, "A recognised successor can receive an offer to reunite");
+        var beforeRatification = Simulation.Load(rules, returning.Save());
+        Check(returning.AnswerTreaty(20, reunification!.Id, true) is null &&
+            beforeRatification.AnswerTreaty(20, reunification.Id, true) is null && beforeRatification.Save() == returning.Save() &&
+            returning.Standing(20).Status == NationStatus.Absorbed && returning.State.Nations.Count == 21 &&
+            former.AbsorbedBy == 0 && returning.Population(0) == 10 && returning.State.Citizens.Count == people &&
+            returning.State.Atlas[0].Nations.Length == 20 && returning.State.Settlements[id].Nation == 0 &&
+            returning.State.Buildings[warehouse.Id].Nation == 0 && returning.LocalStock(returning.State.Buildings[warehouse.Id], Resource.Iron) == 11 &&
+            Math.Abs(parentNation.Amount(Resource.Gold) - reunitedGold) < .001f && former.Amount(Resource.Gold) == 0 &&
+            parentNation.Money is { Creditor: 2, Principal: 20 } && former.Money.Principal == 0 &&
+            returning.State.Treaties.Values.All(treaty => treaty.Ended.HasValue || treaty.Proposer != 20 && treaty.Receiver != 20) &&
+            households.All(pair => returning.State.Citizens[pair.Key] is { Nation: 0 } resident &&
+                (resident.Household, resident.BirthNation, resident.Culture, resident.Wealth) == pair.Value),
+            "Ratified reintegration keeps identities and campaign IDs, transfers real property and savings once, and retires former treaties");
+        var afterRatification = Simulation.Load(rules, returning.Save());
+        Advance(returning, (int)(rules.TickRate * rules.SecondsPerDay));
+        Advance(afterRatification, (int)(rules.TickRate * rules.SecondsPerDay));
+        Check(returning.Save() == afterRatification.Save() && returning.Standing(20).Status == NationStatus.Absorbed &&
+            returning.State.History.Count(entry => entry.Kind == HistoricalEventKind.Reintegration && entry.Subject == 20) == 1 &&
+            !returning.State.History.Any(entry => entry.Kind == HistoricalEventKind.PopulationFailure && entry.Nation == 20),
+            "Reload keeps a reunified nation in the historical record without creating a population-failure story");
 
         var negotiated = Simulation.Load(rules, baseline);
         var receiver = negotiated.State.Nations[1];

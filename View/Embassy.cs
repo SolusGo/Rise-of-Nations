@@ -47,6 +47,8 @@ public sealed partial class Game
                     (offer.Kind == TreatyKind.IronSupply ? "3 iron." : "6 food while the seller has a surplus."), 13);
             if (offer.Kind == TreatyKind.FreightAccess)
                 NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} permits the recipient's supply deliveries by land.", 13);
+            if (offer.Kind == TreatyKind.Reintegration)
+                NationText.Paragraph(records, "Each state must approve by 60%. The returning state transfers its residents, holdings and obligations.", 13);
             if (offer.Kind == TreatyKind.WhitePeace && offer.Tribute > 0)
                 NationText.Paragraph(records, $"The proposer pays {offer.Tribute:0.#} gold when the agreement is signed.", 13);
             if (offer.SettlementTerms is SettlementPeaceTerms conditions)
@@ -109,7 +111,8 @@ public sealed partial class Game
     {
         var body = CampaignPanel("Offer terms", 310, specific == TreatyKind.WhitePeace ? 244 : 163);
         var choices = specific is TreatyKind exact ? new[] { exact } : Enum.GetValues<TreatyKind>()
-            .Where(k => k != TreatyKind.WhitePeace && (k != TreatyKind.FreightAccess || Sim.HasLocalInventories)).ToArray();
+            .Where(k => k != TreatyKind.WhitePeace && (k != TreatyKind.FreightAccess || Sim.HasLocalInventories) &&
+                (k != TreatyKind.Reintegration || Sim.CanOfferReintegration(0, nation))).ToArray();
         var kinds = new OptionButton();
         foreach (var kind in choices) kinds.AddItem(Simulation.TreatyName(kind), (int)kind);
         kinds.Select(0);
@@ -168,6 +171,8 @@ public sealed partial class Game
                 var theirs = Sim.FederationVote(nation, 0);
                 forecast.Text = $"Ratification at 60% each · Votes {ours.Yes}–{ours.No} and {theirs.Yes}–{theirs.No} · Minimum 24 days";
             }
+            if (kind == TreatyKind.Reintegration)
+                forecast.Text = "Both states need 60% support. A ratified charter reunites their assets, households and reserve loans.";
             if (kind == TreatyKind.ResearchPact)
                 forecast.Text = "Spare scholars can teach known technologies. Partners fund their contributions from the treasury.";
             if (kind == TreatyKind.IronSupply)
@@ -182,6 +187,7 @@ public sealed partial class Game
                 forecast.Text = "Let this nation send commercial shipments into your territory on open roads.";
             if (kind == TreatyKind.WhitePeace)
                 forecast.Text = $"Estimated willingness {willingness}%. Your treasury pays reparations once, at signing.";
+            ((Control)duration.GetParent()).Visible = kind != TreatyKind.Reintegration;
             ((Control)tribute.GetParent()).Visible = kind is TreatyKind.Tribute or TreatyKind.WhitePeace || Simulation.IsSupplyTreaty(kind);
         }
         kinds.ItemSelected += _ => Refresh();

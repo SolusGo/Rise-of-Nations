@@ -66,6 +66,8 @@ public sealed partial class Game
                 if ((entry.Kind is HistoricalEventKind.Unrest or HistoricalEventKind.Occupation or HistoricalEventKind.Independence) &&
                     Sim.State.Settlements.TryGetValue(entry.Subject, out var town))
                     MenuButton(row, "Settlement", () => ShowTownDetails(town));
+                if (entry.Kind == HistoricalEventKind.Reintegration && Sim.State.Settlements.TryGetValue(entry.Related, out var reunitedTown))
+                    MenuButton(row, "Former capital", () => ShowTownDetails(reunitedTown));
                 if (entry.Kind == HistoricalEventKind.Diplomacy && !Spectating &&
                     (entry.Nation == 0 || entry.Related == 0))
                 {
@@ -349,6 +351,6 @@ public sealed partial class Game
         HistoricalEventKind.SettlementTier => "Settlement growth",
         HistoricalEventKind.SettlementAbandoned => "Settlement abandoned",
         HistoricalEventKind.LocalPriority => "Local priorities", HistoricalEventKind.Unrest => "Labour dispute",
-        HistoricalEventKind.IndustrialAir => "Industrial air quality", _ => type.ToString()
+        HistoricalEventKind.IndustrialAir => "Industrial air quality", HistoricalEventKind.Reintegration => "Reunification", _ => type.ToString()
     };
 }

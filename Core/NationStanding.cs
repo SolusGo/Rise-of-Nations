@@ -9,6 +9,8 @@ public sealed partial class Simulation
     public NationStanding Standing(int nation)
     {
         int population = Population(nation);
+        if (State.Nations[nation] is { AbsorbedBy: int parent, AbsorbedDay: int since })
+            return new(NationStatus.Absorbed, population, null, since, $"Reintegrated into {State.Nations[parent].Name}");
         if (population == 0)
         {
             var loss = State.History.FindLast(entry => entry.Nation == nation &&

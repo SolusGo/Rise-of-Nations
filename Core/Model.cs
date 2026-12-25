@@ -157,6 +157,8 @@ public sealed class Nation
     public Office? Leader { get; set; }
     public Point Capital { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? OriginNation { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AbsorbedBy { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AbsorbedDay { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SeatBuilding { get; set; }
     public bool Computer { get; set; }
     public bool ConstructionAutomation { get; set; }

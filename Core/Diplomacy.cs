@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Sovereign.Core;
 
-public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation, ResearchPact, IronSupply, GrainSupply, FreightAccess }
+public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation, ResearchPact, IronSupply, GrainSupply, FreightAccess, Reintegration }
 public enum OfferState { Pending, Accepted, Rejected, Withdrawn, Expired }
 public sealed record SettlementPeaceTerms(int Town, bool Demilitarise, bool ProtectLocalFood, int? CedingNation = null);
 
@@ -80,6 +80,7 @@ public sealed partial class Simulation
         TreatyKind.IronSupply => "Iron supply agreement",
         TreatyKind.GrainSupply => "Grain supply agreement",
         TreatyKind.FreightAccess => "Freight access",
+        TreatyKind.Reintegration => "Reintegration charter",
         TreatyKind.WhitePeace => "White peace", _ => kind.ToString()
     };
 
@@ -150,6 +151,8 @@ public sealed partial class Simulation
             return (null, kind == TreatyKind.WhitePeace ? "There is no war to resolve" : "Sign peace before proposing this agreement");
         if (kind == TreatyKind.Federation && (duration < 24 || FederationMembers(proposer).Contains(receiver)))
             return (null, "A charter needs at least 24 days and two separate federations or nations");
+        if (kind == TreatyKind.Reintegration && ReintegrationProblem(proposer, receiver) is string problem)
+            return (null, problem);
         if (State.DiplomaticOffers.Values.Any(o => o.Status == OfferState.Pending && o.Kind == kind &&
             SameParties(proposer, receiver, o.Proposer, o.Receiver)) ||
             LiveTreaties(proposer, receiver, kind).Any(t => kind is not (TreatyKind.MilitaryAccess or TreatyKind.FreightAccess) || t.Proposer == proposer))
@@ -184,10 +187,12 @@ public sealed partial class Simulation
         if (IsSupplyTreaty(offer.Kind) && HasLocalInventories && !CommercialPassage(offer.Receiver, offer.Proposer))
             return "The seller's access agreement has expired";
         (int Yes, int No) first = default, second = default;
-        if (offer.Kind == TreatyKind.Federation)
+        if (offer.Kind is TreatyKind.Federation or TreatyKind.Reintegration)
         {
-            if (FederationMembers(offer.Proposer).Any(a => FederationMembers(nation).Any(b => MayFight(a, b))))
+            if (offer.Kind == TreatyKind.Federation && FederationMembers(offer.Proposer).Any(a => FederationMembers(nation).Any(b => MayFight(a, b))))
                 return "Resolve wars between prospective members before ratification";
+            if (offer.Kind == TreatyKind.Reintegration && ReintegrationProblem(offer.Proposer, nation) is string problem)
+                return problem;
             first = FederationVote(offer.Proposer, nation);
             second = FederationVote(nation, offer.Proposer);
             if (!Ratified(first) || !Ratified(second))
@@ -224,6 +229,11 @@ public sealed partial class Simulation
             SettlementTerms = offer.SettlementTerms
         };
         State.Treaties.Add(id, agreement);
+        if (offer.Kind == TreatyKind.Reintegration)
+        {
+            var successor = ReintegratingNation(offer.Proposer, nation)!;
+            Reintegrate(successor, State.Nations[successor.OriginNation!.Value]);
+        }
         if (agreement.SettlementTerms is SettlementPeaceTerms settlement)
         {
             var town = State.Settlements[settlement.Town];
@@ -285,6 +295,9 @@ public sealed partial class Simulation
 
     public float TreatyWillingness(TreatyOffer offer)
     {
+        if (offer.Kind == TreatyKind.Reintegration)
+            return ReintegrationProblem(offer.Proposer, offer.Receiver) is null &&
+                Ratified(FederationVote(offer.Proposer, offer.Receiver)) && Ratified(FederationVote(offer.Receiver, offer.Proposer)) ? 100 : 0;
         var relation = Attitude(offer.Receiver, offer.Proposer);
         if (IsSupplyTreaty(offer.Kind))
         {
@@ -385,6 +398,14 @@ public sealed partial class Simulation
                      treaty.SettlementTerms is { Demilitarise: true }))
             EnforceDemilitarisation(peace);
         ReviewStrategicWars();
+        foreach (var successor in State.Nations.Where(nation => nation.Computer && nation.OriginNation.HasValue &&
+                     nation.AbsorbedBy is null && Day % 12 == nation.Id % 12 &&
+                     nation.Strategy is { Goal: StrategicGoal.Survival or StrategicGoal.Rebuilding }))
+        {
+            int parent = successor.OriginNation!.Value;
+            if (ReintegrationProblem(successor.Id, parent) is null && Ratified(FederationVote(successor.Id, parent)) &&
+                Ratified(FederationVote(parent, successor.Id))) ProposeTreaty(successor.Id, parent, TreatyKind.Reintegration);
+        }
         foreach (var buyer in State.Nations.Where(nation => nation.Computer && FoodPressure(nation, Population(nation.Id)) &&
                      nation.Amount(Resource.Gold) >= 12 && Day % 4 == nation.Id % 4))
         {

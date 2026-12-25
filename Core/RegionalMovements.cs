@@ -110,7 +110,7 @@ public sealed partial class Simulation
         town.Capital = true;
         town.AnchorBuilding = seat.Id;
         town.Movement = movement with { Stage = contested ? MovementStage.Seceded : MovementStage.Recognised, Successor = successor };
-        TransferRegionalAssets(town, country, sites, local, residents, people, people.Count / (float)residents.Length);
+        TransferRegionalAssets(parent, country, [town], sites, local, residents, people, people.Count / (float)residents.Length);
         if (contested) DeclareWar(successor, nation, $"Defend the secession of {name}");
         Record(HistoricalEventKind.Independence, successor, town.Id, name, town.Center, contested ?
             $"Seceded after a rejected referendum and an organised local garrison joined the movement" :
@@ -159,20 +159,19 @@ public sealed partial class Simulation
         var people = RegionalResidents(ceding, residents, local);
         town.OccupyingNation = null;
         town.OccupationDays = 0;
-        TransferRegionalAssets(town, State.Nations[recipient], sites, local, residents, people, share: 0);
+        TransferRegionalAssets(State.Nations[ceding], State.Nations[recipient], [town], sites, local, residents, people, share: 0);
         UpdateSettlementTotals(advance: false);
         Record(HistoricalEventKind.Diplomacy, recipient, town.Id, town.Name, town.Center,
             $"{State.Nations[ceding].Name} agreed to transfer {town.Name}, its residents and local assets in the peace settlement",
             ceding, people.Count, [ceding, recipient]);
     }
 
-    private void TransferRegionalAssets(Settlement town, Nation country, Building[] sites, HashSet<int> local,
-        Citizen[] parentCitizens, HashSet<int> people, float share)
+    private void TransferRegionalAssets(Nation parent, Nation country, Settlement[] towns, Building[] sites, HashSet<int> local,
+        Citizen[] parentCitizens, HashSet<int> people, float share, bool entireNation = false)
     {
-        int nation = town.Nation;
+        int nation = parent.Id;
         int successor = country.Id;
-        var parent = State.Nations[nation];
-        var vessels = State.Vessels.Values.Where(ship => ship.Nation == nation && local.Contains(ship.HomePort));
+        var vessels = State.Vessels.Values.Where(ship => ship.Nation == nation && (entireNation || local.Contains(ship.HomePort)));
         foreach (var site in sites) site.Nation = successor;
         foreach (var ship in vessels) ship.Nation = successor;
         foreach (var person in parentCitizens)
@@ -185,12 +184,27 @@ public sealed partial class Simulation
                 person.Freight is not null || person.Supply is not null || person.Resupply is not null ||
                 person.Migration is not null)
             {
+                var relocation = person.Migration;
                 Release(person);
                 person.Order = Order.Hold;
                 person.WorkOrder = WorkerOrder.Automatic;
                 person.Orders.Clear();
                 person.PatrolReturn = null;
                 person.Storehouse = 0;
+                if (relocation is not null && crosses && State.Buildings.TryGetValue(relocation.Destination, out var destination) &&
+                    destination.Nation == person.Nation &&
+                    (relocation.AdmittedNation is null || relocation.AdmittedNation == parent.Id || relocation.AdmittedNation == country.Id))
+                {
+                    relocation.AdmittedNation = null;
+                    person.Migration = relocation;
+                }
+                else if (relocation is { UsesProvisions: true } && person.Rations > 0 && person.Cargo <= .001f)
+                {
+                    person.Cargo = person.Rations;
+                    person.CargoKind = Resource.Food;
+                    person.CargoAlreadyCounted = true;
+                    person.Rations = 0;
+                }
             }
         }
         foreach (var site in State.Buildings.Values.Where(site => site.Nation == nation || site.Nation == successor))
@@ -211,7 +225,7 @@ public sealed partial class Simulation
         foreach (var company in State.Companies.Values.Where(company => company.Nation == nation))
         {
             int[] transferred = company.Members.Where(people.Contains).ToArray();
-            if (transferred.Length > 0 && transferred.Length == company.Members.Length) company.Nation = successor;
+            if (entireNation || transferred.Length > 0 && transferred.Length == company.Members.Length) company.Nation = successor;
             else if (transferred.Length > 0)
             {
                 company.Members = company.Members.Where(id => !people.Contains(id)).ToArray();
@@ -219,10 +233,11 @@ public sealed partial class Simulation
             }
         }
         foreach (var line in State.Railways.Values.Where(line => line.Nation == nation &&
-                     (local.Contains(line.From) || local.Contains(line.To))))
+                     (entireNation || local.Contains(line.From) || local.Contains(line.To))))
         {
-            if (local.Contains(line.From)) line.Nation = successor;
-            if (local.Contains(line.From) != local.Contains(line.To)) line.Closed = true;
+            if (entireNation || local.Contains(line.From)) line.Nation = successor;
+            if (!State.Buildings.TryGetValue(line.From, out var from) || !State.Buildings.TryGetValue(line.To, out var to) ||
+                from.Nation != to.Nation) line.Closed = true;
         }
         foreach (var resource in Enum.GetValues<Resource>())
         {
@@ -245,8 +260,11 @@ public sealed partial class Simulation
             }
         }
 
-        town.Nation = successor;
-        if (town.Governor is Office governor && !people.Contains(governor.Citizen)) town.Governor = null;
+        foreach (var town in towns)
+        {
+            town.Nation = successor;
+            if (town.Governor is Office governor && !people.Contains(governor.Citizen)) town.Governor = null;
+        }
         SettlementRevision++;
         if (parent.Leader is Office office && people.Contains(office.Citizen)) parent.Leader = null;
         State.RoadRevision++;

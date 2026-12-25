@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.5
+
+- An independent successor can reunite with its original state through a charter approved by both electorates. Reunification transfers existing residents, property, savings and reserve-loan obligations. The former state's ID, flag and chronicle remain available in the campaign history.
+
 ## 0.11.4
 
 - Cached repeated terrain walkability samples at their original coordinates. In two matched runs from a 4,562-resident campaign, median tick time fell from 11.85–12.29 ms to 8.22–8.35 ms. All four ending saves were byte-identical.
