@@ -279,9 +279,9 @@ public sealed partial class Simulation
     private void PlanIndustrialFreight(Nation faction, Building[] buildings, Citizen[] people)
     {
         if (!HasLocalInventories || faction.MealCoverage < .95f || people.Length < 22) return;
-        var worker = people.FirstOrDefault(p => CanOrder(p, faction.Id) && p.Workplace == 0 &&
-            p.WorkOrder == WorkerOrder.Automatic && p.Cargo <= .001f && !p.Moving);
-        if (worker is null) return;
+        bool rail = faction.Research.Completed.Contains("rail-engineering") && !FoodPressure(faction, people.Length);
+        ReviewFactoryCarriers(faction, people);
+        if (rail) MaintainDomesticRail(faction, buildings, people);
         foreach (var factory in buildings.Where(b => b.Complete && Rules.Buildings[b.Kind].Recipe is not null &&
                      b.Factory is not { AirPause: true } && b.Factory is not { OperatorPause: true }))
         {
@@ -294,7 +294,10 @@ public sealed partial class Simulation
                 var source = buildings.Where(store => store.Id != factory.Id && store.Complete &&
                         LocalStock(store, material) >= amount + 4)
                     .OrderBy(store => store.Position.DistanceTo(factory.Position)).ThenBy(store => store.Id).FirstOrDefault();
-                if (source is not null && AssignFreight(faction.Id, [worker.Id], source.Id, factory.Id, material, 3, amount * 5) > 0)
+                if (source is null) continue;
+                if (rail && TryIndustrialRail(faction, buildings, people, source, factory, material, amount)) continue;
+                var worker = IndustrialHauler(faction, people, source, factory);
+                if (worker is not null && AssignFreight(faction.Id, [worker.Id], source.Id, factory.Id, material, 3, amount * 5) > 0)
                     return;
             }
         }

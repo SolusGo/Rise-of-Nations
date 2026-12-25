@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.43 · Industrial freight planning
+
+M8.2 and Living World economic follow-up. The seed 42 controlled start in --late-campaign supplies 28 citizens per nation, two stations, steel, a toolworks and the relevant technologies. No scripted track, train or freight order. Without fuel the AI made tools using worker delivery. With fuel it paid for a line and an engine, dispatched steel, unloaded it, staffed delivery from the destination to the plant, produced another batch after delivery, restored damaged track with local steel and continued byte-identically from a mid-trip save. In the original attempt 61 steel reached the platform and the factory starved because all 28 hands had jobs. Spare hands now cover this. The fixture starts with the two stations. Funding new stations from an ordinary five-person start remains unverified. Release suites, both administration soaks, 30-day Standard and 10-day Huge daily comparisons, Debug and Windows smoke passed. Inspected .tools/rail-investment/status.png at 1280×720.
+
 ## 0.11.42 · Movement through crowded towns
 
 Administration P2–P4 follow-up. The 1,600-person crossing test compares each step with a full scan. The terrain test checks 52,992 locations across all geographies on Standard and Huge. The five mature and four synthetic checkpoints matched b08a9e7 byte for byte. The first Windows trial series revealed an exception in the field company panel when a selected soldier demobilised. The corrected build prunes the stale selection before rendering. Release suites, both 20-nation freight soaks, 30-day Standard and 10-day Huge daily reloads, Debug smoke and Windows smoke passed. See PERFORMANCE.md for timings, including the slower mature headless p95.

@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In local inventory games, open Railways with R by default. Each domestic departure uses one fuel per 35 m rounded up. Stock both stations to let a locomotive return. For an international contract, put the round trip's fuel at the origin. The panel shows repair costs. AI governments now weigh track and engine costs against repeated deliveries, and can switch to worker freight when a route is unavailable. Your own contracts and worker orders remain under your control.
+
 Armies keep their usual spacing and routes. If the last soldier in your selection leaves active duty or boards a train, Attack and Patrol are cancelled. Select available troops to issue another order. See [the timing results](PERFORMANCE.md) for the separate mature campaign and population stress tests.
 
 Open **Frontier scenario** and choose **Lead Briar Reach instead**. This optional start has 80 residents in Briar Crossing and ten in the capital. The game starts paused. Use **Towns → Briar Crossing → Order farm and crew** to pay for new fields and send idle builders. Food production is enabled in this opening. Fund relief if workers petition, or let the local movement put independence to a vote. Check the town's farms before recognition. An independent government needs new contracts. Your iron-offer choice affects the two neighbouring governments. The original Ironwood start remains available.

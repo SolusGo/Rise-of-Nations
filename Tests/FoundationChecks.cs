@@ -352,6 +352,7 @@ internal static class FoundationChecks
     public static void LateCampaign(Balance rules)
     {
         IndustryAndRail(rules);
+        IndustrialRailPlanning();
         Victory(rules);
         ScientificAndProsperity(rules);
     }
@@ -450,6 +451,92 @@ internal static class FoundationChecks
             site.Inventory ??= new float[Nation.ResourceCount];
             site.Inventory[(int)material] += amount;
             faction.Stock[(int)material] += amount;
+        }
+    }
+
+    private static void IndustrialRailPlanning()
+    {
+        var rules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+        rules.StartingCitizens = 28;
+        var game = Simulation.New(rules, 42, allComputer: true, world: WorldSettings.Standard with { LocalStores = true });
+        var nation = game.State.Nations[0];
+        nation.Research.Completed.UnionWith(["charcoal-ovens", "steelmaking", "mechanical-workshops", "rail-engineering"]);
+        nation.Stock[(int)Resource.Gold] += 500;
+        var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
+        var origin = Finish(BuildingKind.FreightStation, new Point(8, 9));
+        var destination = Finish(BuildingKind.FreightStation, new Point(30, 9));
+        var factory = Finish(BuildingKind.Toolworks, new Point(30, 18));
+        Supply(origin, Resource.Steel, 130);
+        Supply(origin, Resource.Tools, 70);
+        Supply(origin, Resource.Food, 140);
+        Supply(destination, Resource.Food, 140);
+        Supply(factory, Resource.Food, 65);
+        Supply(factory, Resource.Wood, 55);
+        var dry = Simulation.Load(rules, game.Save());
+        Supply(origin, Resource.Fuel, 55);
+        Supply(destination, Resource.Fuel, 55);
+        var survey = game.SurveyRail(0, origin.Id, destination.Id);
+        Check(survey.Problem is null, $"Industrial route survey {survey.Problem}");
+
+        // The fixture supplies two freight stations and a factory. Only ordinary AI reviews
+        // may fund track, commission a train or choose the last-mile carrier.
+        for (int i = 0; i < rules.TickRate * 150; i++)
+        {
+            game.Advance();
+            dry.Advance();
+            if (game.State.Trains.Values.Any(t => t.Moving && t.Load > 0)) break;
+        }
+        Check(!dry.State.Railways.Values.Any(l => l.Nation == 0), "Unfuelled trains must not attract investment");
+        Check(dry.State.Buildings[factory.Id].Factory is { Batches: > 0 },
+            "The unfuelled factory should receive its steel by road instead");
+        var line = game.State.Railways.Values.SingleOrDefault(l => l.From == origin.Id && l.To == destination.Id);
+        var train = game.State.Trains.Values.FirstOrDefault(t => t.Line == line?.Id);
+        Check(line is { Construction: >= 1 } && train is { Material: Resource.Steel, Moving: true, Load: > 0 },
+            $"Expected AI steel train. Track {line?.Construction}, train {train?.Status}, stock {game.LocalStock(origin, Resource.Steel)}, " +
+            $"factory {game.FactoryStatus(factory)}, workers {game.Workers(origin.Id)} / {game.Workers(destination.Id)}");
+        var loaded = Simulation.Load(rules, game.Save());
+        bool supplied = false;
+        int batches = factory.Factory?.Batches ?? 0;
+        for (int i = 0; i < rules.TickRate * 80; i++)
+        {
+            game.Advance();
+            loaded.Advance();
+            if (!supplied && game.State.Citizens.Values.Any(p => p.Freight is { Delivered: > 0, Material: Resource.Steel } job &&
+                    job.Origin == destination.Id && job.Destination == factory.Id))
+            {
+                supplied = true;
+                batches = factory.Factory?.Batches ?? 0;
+            }
+            if (supplied && factory.Factory?.Batches > batches) break;
+        }
+        Check(train!.Delivered > 0 && supplied && factory.Factory?.Batches > batches && game.Save() == loaded.Save(),
+            $"Train should supply actual tool production after reload. Delivered {train.Delivered}, supplied {supplied}, {game.FactoryStatus(factory)}");
+        float steel = nation.Amount(Resource.Steel);
+        line!.Health = 8;
+        for (int i = 0; i < rules.TickRate * 12 && line.Health < 20; i++) game.Advance();
+        Check(line.Health > 90 && nation.Amount(Resource.Steel) < steel, "AI must pay for track repair");
+        Console.WriteLine("Domestic industrial rail passed investment, fuel restraint, last mile, repair and mid-trip reload.");
+
+        Building Finish(BuildingKind kind, Point offset)
+        {
+            for (int i = 0; i < 200; i++)
+            {
+                Point p = hall.Position + offset + Point.Polar(i * 2.399963f, MathF.Sqrt(i) * 1.15f);
+                if (!game.Place(0, kind, p, out _)) continue;
+                var site = game.At(p)!;
+                site.Progress = 1;
+                game.State.RoadRevision++;
+                return site;
+            }
+            throw new InvalidOperationException($"No industrial test position for {kind}");
+        }
+
+        void Supply(Building site, Resource material, float amount)
+        {
+            site.Inventory ??= new float[Nation.ResourceCount];
+            site.Inventory[(int)material] += amount;
+            nation.Stock[(int)material] += amount;
         }
     }
 

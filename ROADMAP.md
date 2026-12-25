@@ -12,11 +12,11 @@
 
 ## Next iterations
 
-1. Keep the successive-gate, coastal navigation and large-world comparisons running. Investigate the remaining extreme-scale queues and frame spikes.
+1. Keep the successive-gate, coastal navigation and large-world comparisons running. The matched 5,000-resident trials exceed 60 FPS near 4× after the traffic changes. Investigate the remaining save and day-boundary spikes, and repeat the short 50,000-person check over a longer period.
 2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
 3. Exercise company supply under sustained siege and compare long expeditions on larger island maps. The Standard physical-store matrix now covers independent guards and scouts.
 4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.
-5. Expand domestic rail planning, detours and failure recovery. Passenger coaches and industrial electricity are playable. Continue long-run validation and Windows exports.
+5. Check how often governments fund domestic freight routes in ordinary games. The funded steel train, staffed delivery, fuel shortage and paid repair tests use a controlled industrial start. Extend detours and failure recovery.
 
 The milestone checklist, evidence and next implementation steps live in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 

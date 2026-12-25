@@ -1,0 +1,134 @@
+namespace Sovereign.Core;
+
+public sealed partial class Simulation
+{
+    // The two ends still need people. Reconsider only empty domestic factory
+    // orders. A loaded worker must finish the trip even if the line reopens.
+    private void ReviewFactoryCarriers(Nation nation, Citizen[] people)
+    {
+        foreach (var worker in people)
+        {
+            if (worker.Freight is not { TreatyId: 0, Loaded: false } order || worker.Cargo > 0 ||
+                !State.Buildings.TryGetValue(order.Origin, out var from) ||
+                !State.Buildings.TryGetValue(order.Destination, out var to) ||
+                from.Nation != nation.Id || to.Nation != nation.Id ||
+                to.Kind != BuildingKind.FreightStation && Rules.Buildings[to.Kind].Recipe is null) continue;
+            if (LocalStock(to, order.Material) < order.Target - .05f &&
+                LocalStock(from, order.Material) > order.Reserve + .05f) continue;
+            Release(worker);
+            worker.WorkOrder = WorkerOrder.Automatic;
+        }
+    }
+
+    private void MaintainDomesticRail(Nation nation, Building[] stores, Citizen[] people)
+    {
+        foreach (var line in State.Railways.Values)
+        {
+            if (line.Nation != nation.Id || line.Closed || line.Construction < 1 || !DomesticRail(line)) continue;
+            if (line.Health < 35)
+                RepairRail(nation.Id, line.Id);
+            if (line.Health < 20 || !State.Trains.Values.Any(t => t.Line == line.Id)) continue;
+            // Keep a reserve at BOTH platforms so even an empty returning
+            // locomotive is able to get home when the factory is stocked.
+            float fuel = RailFuel(line.Length);
+            FuelStation(State.Buildings[line.From], fuel);
+            FuelStation(State.Buildings[line.To], fuel);
+        }
+
+        void FuelStation(Building stop, float cost)
+        {
+            if (LocalStock(stop, Resource.Fuel) >= 2 * cost) return;
+            var source = stores.Where(s => s.Complete && s.Kind != BuildingKind.FreightStation &&
+                    LocalStock(s, Resource.Fuel) >= 4 * cost + 6)
+                .OrderBy(s => s.Position.DistanceTo(stop.Position)).ThenBy(s => s.Id).FirstOrDefault();
+            if (source is not null)
+                FeedStation(nation, people, source, stop, Resource.Fuel, 6, 4 * cost);
+        }
+    }
+
+    private bool FeedStation(Nation nation, Citizen[] people, Building from, Building to,
+        Resource material, float reserve, float target)
+    {
+        if (people.Any(p => p.Freight is { } job && job.Destination == to.Id && job.Material == material))
+            return true;
+        var carrier = IndustrialHauler(nation, people, from, to);
+        return carrier is not null && AssignFreight(nation.Id, [carrier.Id], from.Id, to.Id, material, reserve, target) > 0;
+    }
+
+    private Citizen? IndustrialHauler(Nation nation, Citizen[] people, Building from, Building to)
+    {
+        // A fully staffed destination can be idle for lack of a single
+        // delivery. Let one of its own hands fetch it without closing it.
+        bool Spare(Building site) => site.Complete &&
+            (site.Kind == BuildingKind.FreightStation || Rules.Buildings[site.Kind].Recipe is not null) &&
+            Workers(site.Id) > Math.Max(1, site.MinimumWorkers);
+        return people.Where(p => CanOrder(p, nation.Id) && p.WorkOrder == WorkerOrder.Automatic &&
+                p.Cargo <= .001f && !p.Moving && p.Id != nation.Leader?.Citizen && p.Supply is null &&
+                p.Migration is null && p.StrikeUntilDay <= Day && p.Resupply is null &&
+                (p.Workplace == 0 || p.Workplace == to.Id && Spare(to) || p.Workplace == from.Id && Spare(from)))
+            .OrderBy(p => p.Workplace == 0 ? 0 : 1).ThenBy(p => p.Position.DistanceTo(from.Position))
+            .ThenBy(p => p.Id).FirstOrDefault();
+    }
+
+    // Estimate 40 units as four walks versus one train and four short
+    // feeder journeys. Require the labour saving to pay back the track
+    // and engine over a season of repeated deliveries.
+    private bool TryIndustrialRail(Nation nation, Building[] buildings, Citizen[] people, Building source,
+        Building factory, Resource goods, float amount)
+    {
+        float distance = source.Position.DistanceTo(factory.Position);
+        if (distance < 18 || LocalStock(source, goods) < Math.Max(16, 4 * amount) ||
+            goods is Resource.Gold or Resource.Fuel || nation.Amount(Resource.Fuel) < 8) return false;
+        var stops = buildings.Where(b => b.Kind == BuildingKind.FreightStation).ToArray();
+        Building? Nearest(Building b) => stops.Where(s => s.Position.DistanceTo(b.Position) <= 18)
+            .OrderBy(s => s.Position.DistanceTo(b.Position)).ThenBy(s => s.Id).FirstOrDefault();
+        var first = Nearest(source);
+        var last = Nearest(factory);
+        if (first is null || last is null)
+        {
+            // Don't crowd a capital or compete with emergency construction.
+            if (distance >= 54 && distance <= 210 && people.Length >= 48 && stops.Length < 4 &&
+                !buildings.Any(b => !b.Complete) && nation.Amount(Resource.Gold) >= 110 &&
+                nation.Amount(Resource.Steel) >= 70 + .31f * distance && nation.Amount(Resource.Tools) >= 26 &&
+                nation.Amount(Resource.Wood) >= 180 && nation.Amount(Resource.Stone) >= 115)
+                Plan(nation, BuildingKind.FreightStation, first is null ? source.Position : factory.Position);
+            return false;
+        }
+        if (first == last || !first.Complete || !last.Complete) return false;
+        int id = nation.Id;
+        var line = State.Railways.Values.FirstOrDefault(r => r.From == first.Id && r.To == last.Id && r.Nation == id);
+        if (line is null)
+        {
+            if (nation.Amount(Resource.Gold) < 55 || !OnDuty(first) || !OnDuty(last)) return false;
+            var plan = SurveyRail(id, first.Id, last.Id);
+            if (plan.Problem is not null) return false;
+            float approaches = source.Position.DistanceTo(first.Position) + factory.Position.DistanceTo(last.Position);
+            float secondsSaved = 8 * (distance - approaches) / Rules.WalkingSpeed - 2 * plan.Length / 13;
+            var budget = new Dictionary<Resource, float>(plan.Cost);
+            foreach (var (item, cost) in LocomotiveCost) budget[item] = budget.GetValueOrDefault(item) + cost;
+            if (secondsSaved * 12 < budget.Values.Sum() || !CanPayNearby(id, budget, plan.Path[0]) ||
+                !CanRunRoundTrip(first, last, plan.Length, buildings)) return false;
+            return BuildRail(id, first.Id, last.Id) is null;
+        }
+        if (line.Closed || line.Health < 20 || !OnDuty(first) || !OnDuty(last)) return false;
+        if (line.Construction < 1) return true;
+        var train = State.Trains.Values.FirstOrDefault(t => t.Line == line.Id && t.Material == goods && t.TreatyId == 0);
+        if (train is null)
+        {
+            if (nation.Amount(Resource.Gold) < 45 || !CanRunRoundTrip(first, last, line.Length, buildings) ||
+                CommissionTrain(id, line.Id, goods, 3) is not null) return false;
+        }
+        else if (train.Load > 0) return true;
+        if (!CanRunRoundTrip(first, last, line.Length, buildings)) return false;
+        if (source == first || LocalStock(first, goods) >= amount + 3) return true;
+        return FeedStation(nation, people, source, first, goods, 4, Math.Max(24, 6 * amount));
+    }
+
+    private bool CanRunRoundTrip(Building first, Building last, float length, Building[] buildings)
+    {
+        float cost = RailFuel(length);
+        if (LocalStock(first, Resource.Fuel) >= cost && LocalStock(last, Resource.Fuel) >= cost) return true;
+        return buildings.Any(b => b.Complete && b.Kind != BuildingKind.FreightStation &&
+            LocalStock(b, Resource.Fuel) >= 8 * cost + 6);
+    }
+}

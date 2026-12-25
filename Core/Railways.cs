@@ -42,6 +42,8 @@ public sealed record RailwayPlan(Point[] Path, float Length, Dictionary<Resource
 public sealed partial class Simulation
 {
     private readonly Dictionary<int, HashSet<(int, int)>> _railBlocks = [];
+    private static readonly Dictionary<Resource, float> LocomotiveCost = new()
+        { [Resource.Steel] = 14, [Resource.Tools] = 6, [Resource.Wood] = 8, [Resource.Gold] = 16 };
 
     private bool RailStation(int nation, int id) => State.Buildings.TryGetValue(id, out var station) &&
         station.Nation == nation && station.Kind == BuildingKind.FreightStation && station.Complete && station.Health > 0;
@@ -85,7 +87,7 @@ public sealed partial class Simulation
             !float.IsFinite(reserve) || reserve < 0)
             return "Select a completed route and a freight material";
         if (State.Trains.Values.Count(t => t.Line == id) >= 3) return "The station sidings are full";
-        var cost = new Dictionary<Resource, float> { [Resource.Steel] = 14, [Resource.Tools] = 6, [Resource.Wood] = 8, [Resource.Gold] = 16 };
+        var cost = LocomotiveCost;
         if (!CanPayNearby(nation, cost, line.Path[0])) return "A locomotive needs 14 steel, 6 tools, 8 wood and 16 gold";
         foreach (var (material, amount) in cost) SpendNear(nation, material, amount, line.Path[0]);
         var train = new FreightTrain { Id = State.NextId++, Line = id, Material = goods, Reserve = reserve, ReadySince = Tick };
@@ -101,13 +103,20 @@ public sealed partial class Simulation
         return true;
     }
 
+    public static Dictionary<Resource, float> RailRepairCost(RailLine line)
+    {
+        float cost = MathF.Ceiling((100 - line.Health) * line.Length / 850);
+        return new() { [Resource.Steel] = cost, [Resource.Tools] = MathF.Ceiling(cost / 2) };
+    }
+
+    public static float RailFuel(float metres) => MathF.Ceiling(metres / 35);
+
     public string? RepairRail(int nation, int id)
     {
         if (!State.Railways.TryGetValue(id, out var line) || line.Nation != nation || line.Construction < 1 || line.Health >= 100 ||
             !RailStation(nation, line.From) || !OnDuty(State.Buildings[line.From]))
             return "Repair needs finished track, damage and an on-duty origin crew";
-        float cost = MathF.Ceiling((100 - line.Health) * line.Length / 850);
-        var required = new Dictionary<Resource, float> { [Resource.Steel] = cost, [Resource.Tools] = MathF.Ceiling(cost / 2) };
+        var required = RailRepairCost(line);
         if (!CanPayNearby(nation, required, line.Path[0])) return "Bring steel and tools to the origin station";
         foreach (var (material, amount) in required) SpendNear(nation, material, amount, line.Path[0]);
         line.Health = 100;
@@ -186,7 +195,7 @@ public sealed partial class Simulation
                 if (train.Load > 0) { train.Status = "Destination stock is full"; continue; }
             }
             if (line.Closed || line.Health < 20) { train.Status = line.Closed ? "Track closed" : "Track needs repair"; continue; }
-            float entryFuel = MathF.Ceiling(line.Length / 35);
+            float entryFuel = RailFuel(line.Length);
             if (FactoryStock(station, Resource.Fuel) < entryFuel) { train.Status = "Waiting for locomotive fuel"; continue; }
             var blocks = RailBlocks(line);
             if (occupied.Any(other => RailBlocks(other).Overlaps(blocks))) { train.Status = "Signal red · shared block occupied"; continue; }

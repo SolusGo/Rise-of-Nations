@@ -60,7 +60,13 @@ public sealed partial class Game
                 MenuButton(row, "Commission train", () => ShowRailways(Sim.CommissionTrain(0, line.Id,
                     (Resource)goods.GetSelectedId(), (float)reserve.Value) ?? "Freight service scheduled."));
                 MenuButton(row, line.Closed ? "Reopen" : "Close", () => { Sim.ToggleRail(0, line.Id); ShowRailways(); });
-                MenuButton(row, "Repair", () => ShowRailways(Sim.RepairRail(0, line.Id) ?? "Track restored."));
+                MenuButton(row, "Repair", () => ShowRailways(Sim.RepairRail(0, line.Id) ?? "Track restored.")).Disabled = line.Health >= 100;
+                float fuel = Simulation.RailFuel(line.Length);
+                string supply = Sim.DomesticRail(line)
+                    ? $"Each departure needs {fuel:0} fuel.   #{line.From} holds {Sim.LocalStock(Sim.State.Buildings[line.From], Resource.Fuel):0.#}   ·   #{line.To} holds {Sim.LocalStock(Sim.State.Buildings[line.To], Resource.Fuel):0.#}"
+                    : $"International service needs {2 * fuel:0} fuel at #{line.From} for a round trip.";
+                if (line.Health < 100) supply += $"   ·   Repair costs {Ui.Cost(Simulation.RailRepairCost(line))}";
+                NationText.Paragraph(list, supply, 14, line.Health < 20 ? Ui.Gold : Ui.Muted);
             }
             foreach (var train in Sim.State.Trains.Values.Where(t => t.Line == line.Id))
             {

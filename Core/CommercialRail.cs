@@ -33,7 +33,7 @@ public sealed partial class Simulation
             return;
         }
         if (line.Closed) return;
-        float fuel = 2 * MathF.Ceiling(line.Length / 35);
+        float fuel = 2 * RailFuel(line.Length);
         foreach (var (item, target) in new[] { (Resource.Fuel, fuel * 2), (material, quantity * 2) })
         {
             if (FactoryStock(source, item) >= target / 2 ||
@@ -57,7 +57,7 @@ public sealed partial class Simulation
                 !RailStation(seller, line.From) || !RailStation(buyer, line.To)) continue;
             var source = State.Buildings[line.From];
             var destination = State.Buildings[line.To];
-            float fuel = 2 * MathF.Ceiling(line.Length / 35);
+            float fuel = 2 * RailFuel(line.Length);
             if (!CommercialDestination(treaty, destination) || !OnDuty(source) ||
                 FactoryStock(source, Resource.Fuel) < fuel || FactoryStock(source, material) < quantity ||
                 DepotCapacity(destination, material) - LocalStock(destination, material) < quantity) continue;

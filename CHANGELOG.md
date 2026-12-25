@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.43 · Industrial freight planning
+
+- AI governments can fund domestic industrial railways, supply both platforms and pay for maintenance. For distant factories they can also plan new stations. Short or unfuelled trips can stay with workers.
+- Factories waiting for supplies can send a spare hand to collect them. An active crew stays on duty.
+- Railways shows departure fuel, stock at both domestic stations and repair costs.
+
 ## 0.11.42 · Movement through crowded towns
 
 - Workers and soldiers now check their immediate neighbours as they move. Crowded streets and the level ground around capitals take less time to simulate.
