@@ -9,6 +9,8 @@ public sealed class ConflictRules
     public float MarshalRatio { get; set; } = 1.4f;
     public int DemandDays { get; set; } = 4;
     public int IntelligenceDays { get; set; } = 8;
+    public float MaxSailingDays { get; set; } = 6;
+    public float BlockadeDailyCost { get; set; } = 1.5f;
 }
 
 public enum DemandPurpose { IronAccess, RestorePassage }
@@ -119,15 +121,22 @@ public sealed partial class Simulation
 
             Point approach = AccessiblePoint(id, mine.Position, 5, nation.Capital);
             var route = TravelRoute(nation.Capital, approach, id);
+            BlockadePlan? expedition = null;
             if (route.Count == 0 || TravelCost(nation.Capital, route) > rules.MineRange * 1.4f)
             {
-                if (demand is not null) CloseDemand("Mine demand withdrawn after losing a viable route.");
-                Assess("No verified land route for the force");
-                continue;
+                if (purpose == DemandPurpose.IronAccess)
+                    expedition = PlanBlockade(id, mine, gold - rules.GoldReserve - projectedWages, food);
+                if (expedition is null)
+                {
+                    if (demand is not null) CloseDemand("Demand withdrawn after losing a viable route.");
+                    Assess("No verified land route or affordable naval expedition to a known port");
+                    continue;
+                }
             }
             if (demand is null)
             {
-                string reason = purpose == DemandPurpose.IronAccess ? $"Secure access to the iron mine held by {State.Nations[target].Name}" :
+                string reason = expedition is not null ? "Negotiate iron deliveries or face a port blockade" :
+                    purpose == DemandPurpose.IronAccess ? $"Secure access to the iron mine held by {State.Nations[target].Name}" :
                     $"Restore passage to an isolated settlement after {State.Nations[target].Name} ended access";
                 nation.Demand = new BorderDemand(target, mine.Id, Day, Day + rules.DemandDays, reason, purpose);
                 if (HasReconnaissance && State.Citizens.Values.FirstOrDefault(person => CanOrder(person, id) &&
@@ -141,7 +150,8 @@ public sealed partial class Simulation
                 else ProposeTreaty(id, target, TreatyKind.FreightAccess, 24);
                 RecordDiplomacy(id, target, mine.Id, $"{reason}. Demand expires on day {nation.Demand.Deadline}.");
                 Tell(target, $"{nation.Name} requests {(purpose == DemandPurpose.IronAccess ? "iron supplies" : "renewed passage")} by day {nation.Demand.Deadline}.");
-                Assess("Seeking a negotiated supply agreement before escalation");
+                Assess(expedition is null ? "Seeking a negotiated supply agreement before escalation" :
+                    $"Offered trade before a blockade at port #{expedition.Port.Id} costing {expedition.Cost:0} gold");
             }
             else if (Day >= demand.Deadline)
             {
@@ -149,18 +159,21 @@ public sealed partial class Simulation
                 if (HasLocalInventories && purpose == DemandPurpose.IronAccess && demand.Deadline < extendedDeadline &&
                     !TradeRestricted(id, target) && CommercialPassage(target, id) &&
                     LiveTreaties(id, target, TreatyKind.IronSupply).Any(treaty => treaty.Proposer == id &&
-                        State.Citizens.Values.Any(person => person.Health > 0 && person.Freight?.TreatyId == treaty.Id)))
+                        (State.Citizens.Values.Any(person => person.Health > 0 && person.Freight?.TreatyId == treaty.Id) ||
+                        State.Vessels.Values.Any(ship => ship.Health > 0 && ship.Commerce is { Returning: false } cargo && cargo.TreatyId == treaty.Id))))
                 {
                     nation.Demand = demand with { Deadline = extendedDeadline };
                     RecordDiplomacy(id, target, demand.Mine, "Extended the deadline while the contracted iron shipment is under way");
                     Assess("Waiting for a physical delivery already dispatched");
                     continue;
                 }
-                string? problem = DeclareWar(id, target, demand.Reason);
+                string? problem = DeclareWar(id, target, expedition is null ? demand.Reason :
+                    "Blockade the supply port for two days after iron negotiations failed");
                 if (problem is null)
                 {
                     var war = State.Wars.Values.Last();
-                    war.ObjectiveSite = demand.Mine;
+                    if (expedition is null) war.ObjectiveSite = demand.Mine;
+                    else LaunchBlockade(war, expedition);
                     nation.Demand = null;
                 }
                 else CloseDemand("Mine demand withdrawn. The declaration was rejected.");

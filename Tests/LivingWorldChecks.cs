@@ -238,6 +238,7 @@ internal static class LivingWorldChecks
             stage.Water.Route(origin.Water!.Value, landing.Water!.Value).Count > 0);
         var source = AddPort(0, origin.Shore);
         var target = AddPort(1, destination.Shore);
+        MaritimeDispute(stage, source, target);
         source.Inventory![(int)Resource.Iron] = 18;
         stage.State.Nations[0].Stock[(int)Resource.Iron] = 18;
         var cargo = new Vessel { Id = stage.State.NextId++, Nation = 0, Kind = VesselKind.CargoShip, HomePort = source.Id,
@@ -314,6 +315,65 @@ internal static class LivingWorldChecks
 
         static float BuyerBalances(Simulation run) => run.State.Nations[1].Amount(Resource.Gold) +
             run.State.Citizens.Values.Where(person => person.Nation == 1).Sum(person => person.Wealth);
+    }
+
+    private static void MaritimeDispute(Simulation stage, Building source, Building target)
+    {
+        var rules = stage.Rules;
+        // A staged iron works on the far island, watched from a real, navigable berth.
+        // Use the same commercial island pair in all branches.
+        rules.Conflict.MineRange = 1200;
+        int dayTicks = (int)(rules.SecondsPerDay * rules.TickRate);
+        var position = Enumerable.Range(0, 32).Select(i => target.Position + Point.Polar(i * MathF.Tau / 32, 9))
+            .First(p => stage.Terrain.Walkable(p) && stage.Navigation.Route(stage.State.Nations[0].Capital, p).Count == 0);
+        foreach (string branch in new[] { "unarmed", "damaged", "blockade" })
+        {
+            var sim = Simulation.Load(rules, stage.Save());
+            var fleet = sim.State.Nations[0];
+            fleet.Computer = true;
+            var mine = new Building { Id = sim.State.NextId++, Kind = BuildingKind.IronMine, Nation = 1,
+                Position = position,
+                Progress = 1, Health = rules.Buildings[BuildingKind.IronMine].Health };
+            sim.State.Buildings.Add(mine.Id, mine);
+            Arm(sim, 0, 150);
+            foreach (var soldier in sim.State.Citizens.Values.Where(person => person.Nation == 0))
+                soldier.Rations = 12 * rules.Meal;
+            var sailor = sim.State.Citizens.Values.First(c => c.Nation == 0);
+            sailor.Unit = null;
+            var hull = branch == "unarmed" ? VesselKind.CoastalScout : VesselKind.Escort;
+            var ship = new Vessel { Id = sim.State.NextId++, Nation = 0, Kind = hull, HomePort = source.Id,
+                Position = sim.Berth(source.Position)!.Value, Crew = [sailor.Id], Health = rules.Vessels[hull].Health };
+            sailor.Embarked = ship.Id;
+            sim.State.Vessels.Add(ship.Id, ship);
+            sim.State.RoadRevision++;
+            Advance(sim, dayTicks * 2);
+            if (branch == "unarmed")
+            {
+                Check(fleet.Demand is null, "An unarmed scout cannot threaten a disconnected mine");
+                continue;
+            }
+            Check(fleet.Demand?.Mine == mine.Id, $"A reachable trading port makes negotiation possible. {sim.WarAssessment(0)}");
+            if (branch == "damaged") ship.Health *= .25f;
+            Advance(sim, dayTicks * rules.Conflict.DemandDays - 1);
+            var resumed = Simulation.Load(rules, sim.Save());
+            sim.Advance();
+            resumed.Advance();
+            Check(sim.Save() == resumed.Save(), "Same fleet assessment after a reload on the eve of the deadline");
+            if (branch == "damaged")
+            {
+                Check(!sim.MayFight(0, 1) && fleet.Demand is null, "Losing naval reach cancels the threat");
+                continue;
+            }
+            Check(sim.MayFight(0, 1) && ship.Moving, $"AI should dispatch its own armed ship. {sim.WarAssessment(0)}");
+            var war = sim.State.Wars.Values.Single();
+            for (int i = 0; i < dayTicks * 14 && war.ObjectiveHeldDays < 2; i++) sim.Advance();
+            Check(war.ObjectiveSite == target.Id && war.ObjectiveHeldDays == 2 &&
+                sim.NavalBlockade(1, sim.Berth(target.Position)!.Value) &&
+                !sim.MineWorkSuspended(1, mine.Position), "A blockade closes the berth without occupying the mine");
+            var peace = sim.State.DiplomaticOffers.Values.Single(o => o.Kind == TreatyKind.WhitePeace && o.Status == OfferState.Pending);
+            Check(sim.AnswerTreaty(1, peace.Id, true) is null && !sim.MayFight(0, 1) && ship.Moving,
+                "Negotiated peace releases the port and recalls the expedition");
+        }
     }
 
     private static void DisasterRelief(string balance, string nations)

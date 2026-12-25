@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+When an iron demand threatens a blockade, grant freight access and agree on an iron shipment before the deadline. An outbound shipment can buy time. If negotiations fail, check Fleet for closed ports. Drive off the blockading ship or negotiate peace through the embassy. Two days of control encourages the attacker to seek a ceasefire.
+
 - Open **Frontier scenario** from the title screen to play Ironwood Works or observe the AI. Start with an iron purchase offer or let the shortage develop. The Embassy shows demands, shipping terms, deadlines, war weariness, and peace payments. In local-inventory campaigns, offer **Freight access** before purchasing iron or grain. Workers deliver by land. A crewed cargo ship can deliver from a stocked port when a land delivery is unavailable. The seller's treasury is paid on arrival.
 - In a limited mine dispute, a sustained garrison can stop extraction while the mine remains the defender's property. Check the Embassy or select the mine for its status. A signed peace lets workers resume extraction.
 - While at war, open the rival's Embassy and choose **Offer peace**. Select a settlement to negotiate an end to occupation, a demilitarised area, a local food charter, or ownership of an inhabited frontier town. The recipient sees the terms before accepting.

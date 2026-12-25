@@ -88,7 +88,8 @@ public sealed partial class Simulation
         var warObjectives = State.Wars.Values.Where(war => war.Ended is null && war.Declarer == nation.Id && war.ObjectiveSite != 0)
             .Select(war => war.ObjectiveSite).ToHashSet();
         var targets = KnownForeignStructures(nation.Id).Where(site => MayFight(nation.Id, site.Nation) && site.Complete && Day - site.SeenDay <= 12 &&
-                (warObjectives.Count > 0 ? warObjectives.Contains(site.Id) : site.Kind is not (BuildingKind.Road or BuildingKind.Wall or BuildingKind.House or BuildingKind.Gate)))
+                (warObjectives.Count > 0 ? warObjectives.Contains(site.Id) && !IsPort(site.Kind) :
+                    site.Kind is not (BuildingKind.Road or BuildingKind.Wall or BuildingKind.House or BuildingKind.Gate)))
             .OrderByDescending(site => Value(site) - hall.Position.DistanceTo(site.Position) * .15f)
             .ThenBy(site => site.Id).Take(4);
         float high = float.NegativeInfinity;

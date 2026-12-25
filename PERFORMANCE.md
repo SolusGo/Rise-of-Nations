@@ -83,6 +83,15 @@ Run the Release checks with `--route-study`. For 240 arrivals around a town hall
 
 The five checkpoint replays before and after enabling corridor reuse produced identical final saves. The mature replay reused 2,978 of 10,992 requests. Synthetic populations of 150, 500, 1,000 and 5,000 reused 195, 1,445, 1,168 and 673 corridors respectively. The 560 measured ticks of the mature replay took 4.51 seconds end to end with a 5.74 ms median and 10.46 ms p95. This measures cache use and correctness. The timings alone cannot isolate a speedup from the cache.
 
+### Windows rerun at f26eba5
+
+Same mature save, continuous camera, selection, 4× and Ultra. Medians across three 20-second trials per size. Compare the original baseline and this version below. The final campaign at day 1,152 again matched byte for byte. The slowest frame still exceeded 180 ms.
+
+| Size | FPS before → after | Final FPS range | Speed | p95 frame ms before → after | Final p99 / worst ms | Peak draws before → after | Working set MiB before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1280 × 720 | 54.40 → 78.99 | 77.87–79.81 | 3.986× | 43.28 → 23.01 | 64.16 / 185.98 | 11,856 → 2,281 | 2,121 → 1,333 |
+| 1920 × 1061 | 52.35 → 73.54 | 73.49–73.92 | 3.992× | 44.54 → 23.83 | 67.15 / 181.23 | 12,057 → 2,312 | 2,132 → 1,338 |
+
 ### Isolated simulation experiment
 
 `dotnet $dll --isolation-check $inputSave` runs a serial simulation and a separate experimental simulation after two warm-up days. It checks two timestamped tax commands, 224 frames of immutable citizen data and the final saved state. The experiment uses at most two queued frames and a two-worker read-only count merged in a fixed order. Three runs matched exactly. Serial times were 1,788, 1,834 and 1,815 ms. Isolated times were 1,778, 1,764 and 1,742 ms. A 2.8% median difference in this small presentation workload does not demonstrate lower input latency in Godot. The live game retains a single simulation owner. Only detached autosave data crosses to the writer.

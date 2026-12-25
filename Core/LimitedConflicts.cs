@@ -7,6 +7,7 @@ public sealed partial class Simulation
     private void ConcludeWar(War war)
     {
         war.Ended = Day;
+        RecallBlockade(war);
         State.RoadRevision++;
         var demobilising = war.Attackers.Concat(war.Defenders).Where(nation => !State.Wars.Values.Any(other =>
             other.Ended is null && (other.Attackers.Contains(nation) || other.Defenders.Contains(nation)))).ToHashSet();
@@ -33,6 +34,19 @@ public sealed partial class Simulation
             site.Health <= 0 || !site.Complete || site.Nation != war.Defender)
         {
             war.ObjectiveHeldDays = 0;
+            return;
+        }
+        if (war.BlockadeShip != 0)
+        {
+            bool closed = !FleetUnfit(war) && State.Vessels.TryGetValue(war.BlockadeShip, out var vessel) &&
+                !vessel.Moving && Berth(site.Position) is Point berth &&
+                vessel.Position.DistanceTo(berth) <= Rules.Vessels[vessel.Kind].Range && Water.Clear(vessel.Position, berth);
+            int prior = war.ObjectiveHeldDays;
+            war.ObjectiveHeldDays = closed ? Math.Min(DaysToHoldObjective, prior + 1) : 0;
+            if (prior == 0 && closed || prior > 0 && !closed)
+                RecordDiplomacy(war.Declarer, war.Defender, war.Id, closed
+                    ? "The blockade has closed the port. Drive off the fleet or negotiate a ceasefire."
+                    : "The naval expedition lost control of the port.");
             return;
         }
         int attacking = 0, defending = 0;

@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+BlockadePlans only evaluates observed ports and crewed, docked armed ships. StrategicDiplomacy validates a water route, estimated return costs, reserves, opposition and treaty terms before calling DeclareWar. The optional War.BlockadeShip identifies the expedition, and ObjectiveSite identifies the receiving port. LimitedConflicts records consecutive days in range. CommercialVoyages checks both recipient and carrier before unloading. Naval pressure alone cannot suspend work at a mine.
+
 - `StrategicPlans` stores dated commitments and reserves per nation. `Doctrines` scores the same kinds of observations with or without fog and retains a home reserve. `StrategicDiplomacy` uses dated intelligence, reserve and alliance checks, and a saved demand before calling the existing declaration service. Trade, reparations and organisational payments draw on real balances.
 - `FoodSecurity` uses actual reserve days, meal coverage and delivered production to set staffing and building priorities. Regional independence and negotiated territorial transfers share the same people, property, vessel and railway reconciliation. The signed terms preserve the settlement identifier and revalidate legal ownership at acceptance.
 - `CommercialFreight` adds treaty cargo to the existing worker freight order. It validates permissions, sanctions, reserves, capacity and ownership at dispatch and delivery, with payment on arrival. `Industry` checks occupied homes exposed to emissions, records when AI factories pause and uses the existing council process for filtration.

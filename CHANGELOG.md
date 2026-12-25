@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.17 · Naval diplomacy and blockades
+
+- A rival that cannot reach an iron mine by land can negotiate deliveries and threaten a nearby port. Its fleet must be able to make the voyage, pay for it and withstand the opposition it can see.
+- Shipyards can build escorts under AI control. Damaged ships, exhausted supplies or peace can bring an expedition home.
+- The embassy reports control of the berth. A blockaded port suspends commercial unloading, including neutral imports, until the water is clear.
+
 ## 0.11.16 · Shared routes and treaty transfers
 
 - Travellers can reuse the same clear stretch of ground while keeping their own destinations, road choices and collision checks. Construction refreshes nearby grid edges.

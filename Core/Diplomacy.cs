@@ -59,6 +59,7 @@ public sealed class War
     public int? Ended { get; set; }
     public string Goal { get; set; } = "";
     public int ObjectiveSite { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int BlockadeShip { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ObjectiveHeldDays { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int NextPeaceOfferDay { get; set; }
     public float AttackerExhaustion { get; set; }
@@ -521,9 +522,13 @@ public sealed partial class Simulation
             void AssessPeace(int nation, int partner, float exhaustion)
             {
                 var state = State.Nations[nation];
-                bool aimMet = nation == war.Declarer && war.ObjectiveSite != 0 &&
-                    (!State.Buildings.TryGetValue(war.ObjectiveSite, out var mine) || mine.Nation == nation || war.ObjectiveHeldDays >= DaysToHoldObjective);
-                if (state.Computer && Day >= war.NextPeaceOfferDay && (exhaustion >= 45 || state.MealCoverage < .88f || aimMet) &&
+                bool lostFleet = nation == war.Declarer && FleetUnfit(war);
+                bool objectiveGone = nation == war.Declarer && war.ObjectiveSite != 0 &&
+                    (KnownForeignStructure(nation, war.ObjectiveSite) is not { Complete: true } objective ||
+                        objective.Nation != war.Defender || Day - objective.SeenDay > Rules.Conflict.IntelligenceDays);
+                if (state.Computer && (lostFleet || objectiveGone)) RecallBlockade(war);
+                bool seekExit = nation == war.Declarer && (lostFleet || objectiveGone || war.ObjectiveHeldDays >= DaysToHoldObjective);
+                if (state.Computer && Day >= war.NextPeaceOfferDay && (exhaustion >= 45 || state.MealCoverage < .88f || seekExit) &&
                     ProposeTreaty(nation, partner, TreatyKind.WhitePeace, 20).Offer is not null)
                     war.NextPeaceOfferDay = Day + 5;
             }

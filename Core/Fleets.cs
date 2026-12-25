@@ -59,7 +59,11 @@ public sealed partial class Simulation
         if (Workers(site.Id) == 0) return "The port needs workers";
         if (!CanPayNearby(nation, hull.Cost, BuildingEntrance(site))) return "The port needs materials and funding";
         var crew = State.Citizens.Values.Where(p => CanOrder(p, nation) && p.Id != State.Nations[nation].Leader?.Citizen &&
-                p.Workplace != port && p.Cargo <= .001f && p.WorkOrder == WorkerOrder.Automatic)
+                p.Workplace != port && p.Cargo <= .001f && p.WorkOrder == WorkerOrder.Automatic &&
+                p.PendingTasks is not { Count: > 0 } && p.Migration is null && p.Resupply is null && p.Supply is null &&
+                p.Freight is null && p.StrikeUntilDay <= Day &&
+                (!State.Nations[nation].Computer || !State.Buildings.TryGetValue(p.Workplace, out var job) ||
+                    job.Complete && !FoodWork(job) && Workers(job.Id) > job.MinimumWorkers))
             .OrderBy(p => p.Workplace != 0).ThenBy(p => p.Position.DistanceTo(site.Position)).ThenBy(p => p.Id).Take(hull.Crew).ToArray();
         if (crew.Length != hull.Crew) return "Too few eligible citizens to crew the vessel";
         var routes = crew.Select(p => TravelRoute(p.Position, Entrance(site, p.Id), nation)).ToArray();

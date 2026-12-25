@@ -23,6 +23,9 @@ public sealed partial class Game
             if (site.Id == preferredPort) port.Select(port.ItemCount - 1);
         }
         if (ports.Length > 0 && port.Selected < 0) port.Select(0);
+        foreach (var site in ports)
+            if (Sim.Berth(site.Position) is Point berth && Sim.NavalBlockade(0, berth))
+                NationText.Paragraph(body, $"Port #{site.Id} is blockaded. Send armed ships or negotiate peace to restore deliveries.", 13, Ui.Red);
         var kind = new OptionButton();
         toolbar.AddChild(kind);
         foreach (var (value, specification) in Sim.Rules.Vessels)

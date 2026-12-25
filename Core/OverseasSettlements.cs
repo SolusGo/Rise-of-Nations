@@ -66,14 +66,27 @@ public sealed partial class Simulation
             population < 12 || FoodDays(nation.Id, population) < 2) return;
         nation.LastNavalPlanDay = Day;
         var docks = structures.Where(b => IsPort(b.Kind)).ToArray();
-        if (docks.Length == 0)
+        var scout = State.Vessels.Values.FirstOrDefault(v => v.Nation == nation.Id && v.Kind == VesselKind.CoastalScout && v.Health > 0);
+        bool patrol = scout is not null && population >= 24 && nation.MealCoverage >= .98f &&
+            FoodDays(nation.Id, population) >= Rules.Conflict.FoodReserveDays && !FoodPressure(nation, population) &&
+            nation.Strategy?.Goal is StrategicGoal.MaritimeExpansion or StrategicGoal.Deterrence or StrategicGoal.TerritorialRecovery &&
+            !State.Vessels.Values.Any(ship => ship.Nation == nation.Id && ship.Health > 0 && Rules.Vessels[ship.Kind].Damage > 0) &&
+            !docks.Any(site => site.VesselWork is not null) &&
+            KnownForeignStructures(nation.Id).Any(site => IsPort(site.Kind) && site.Complete &&
+                Day - site.SeenDay <= Rules.Conflict.IntelligenceDays && KnowsNation(nation.Id, site.Nation));
+        var yard = docks.FirstOrDefault(site => site.Kind == BuildingKind.Shipyard);
+        BuildingKind desired = patrol && docks.Length > 0 ? BuildingKind.Shipyard : BuildingKind.Dock;
+        if (docks.Length == 0 || patrol && yard is null)
         {
-            if (!nation.CanAfford(Rules.Buildings[BuildingKind.Dock].Cost) || structures.Count(b => !b.Complete) >= 3) return;
+            var cost = Rules.Buildings[desired].Cost;
+            if (!nation.CanAfford(cost) || structures.Count(b => !b.Complete) >= 3 ||
+                patrol && (nation.Amount(Resource.Gold) - cost.GetValueOrDefault(Resource.Gold) < Rules.Conflict.GoldReserve ||
+                    nation.Amount(Resource.Wood) - cost.GetValueOrDefault(Resource.Wood) < 40)) return;
             for (int step = 0; step < 96; step++)
             {
                 Point here = nation.Capital + Point.Polar(step * 2.399963f, 22 + MathF.Sqrt(step) * 4);
                 if (!Terrain.Walkable(here) || Terrain.Slope(here) > .4f || Berth(here) is null) continue;
-                if (Place(nation.Id, BuildingKind.Dock, here, out _))
+                if (Place(nation.Id, desired, here, out _))
                 {
                     At(here)!.Priority = 1;
                     return;
@@ -81,7 +94,13 @@ public sealed partial class Simulation
             }
             return;
         }
-        var scout = State.Vessels.Values.FirstOrDefault(v => v.Nation == nation.Id && v.Kind == VesselKind.CoastalScout && v.Health > 0);
+        if (patrol && yard is { Complete: true } && Workers(yard.Id) > 0)
+        {
+            var cost = Rules.Vessels[VesselKind.Escort].Cost;
+            if (nation.Amount(Resource.Gold) - cost.GetValueOrDefault(Resource.Gold) >= Rules.Conflict.GoldReserve &&
+                nation.Amount(Resource.Wood) - cost.GetValueOrDefault(Resource.Wood) >= 40)
+                LayKeel(nation.Id, yard.Id, VesselKind.Escort);
+        }
         if (scout is null)
         {
             if (docks.Any(d => d.VesselWork is not null)) return;
@@ -91,7 +110,8 @@ public sealed partial class Simulation
             else
             {
                 var staff = State.Citizens.Values.Where(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic &&
-                        c.Cargo <= .001f && (!State.Buildings.TryGetValue(c.Workplace, out var site) ||
+                        c.Cargo <= .001f && c.Migration is null && c.Supply is null && c.PendingTasks is not { Count: > 0 } &&
+                        (!State.Buildings.TryGetValue(c.Workplace, out var site) ||
                             site.Complete && site.Kind is BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Marketplace))
                     .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(dock.Position)).ThenBy(c => c.Id).FirstOrDefault();
                 if (staff is not null && Travel(staff, Entrance(dock, staff.Id))) staff.Workplace = dock.Id;

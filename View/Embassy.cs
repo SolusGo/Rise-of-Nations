@@ -27,7 +27,8 @@ public sealed partial class Game
             NationText.Paragraph(records, $"{war.Goal}. War weariness on your side " +
                 $"{(war.Attackers.Contains(0) ? war.AttackerExhaustion : war.DefenderExhaustion):0}/100.", 15, Ui.Gold);
             if (war.ObjectiveHeldDays > 0 && Sim.State.Buildings.TryGetValue(war.ObjectiveSite, out var site))
-                NationText.Paragraph(records, $"A garrison has held the disputed {Sim.Rules.Buildings[site.Kind].Name.ToLowerInvariant()} " +
+                NationText.Paragraph(records, (war.BlockadeShip != 0 ? "The fleet has blockaded the supply port " :
+                    $"A garrison has held the disputed {Sim.Rules.Buildings[site.Kind].Name.ToLowerInvariant()} ") +
                     $"for {war.ObjectiveHeldDays} {(war.ObjectiveHeldDays == 1 ? "day" : "days")}.", 13);
         }
         foreach (var offer in Sim.State.DiplomaticOffers.Values.Where(o => o.Status == OfferState.Pending &&
