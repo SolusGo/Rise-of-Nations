@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+**Government continuity.** Daily civic review checks established occupation and prefers a populated replacement seat. A recognised exile mission retains a host ID, start day and incumbent. Active alliances and federation agreements determine eligibility. Host change, succession and restoration leave separate records. Missions move no people or stock and confer no territorial rights. Historical frames store their own optional host ID with restricted display for each observer.
+
 **Shipwrecks.** After a volley only living ships can rescue. Water visibility, capacity, range, distance and ID determine the recipient. Each survivor retains the same ID, transfers into the normal passenger list and remembers the wreck until landing. A survivor cannot be recruited into an expedition while awaiting landing. An idle computer vessel can seek an alternative open port without cancelling trade, escorts, patrols or a blockade.
 
 **Personal history.** Work at a site or loading real cargo establishes a trade. The last trade is saved to suppress repeated events. Active engagements count hits per soldier and record attacker and military target once each. The counters disappear at close and the events keep the engagement ID. The in-memory register indexes witnessed records once per visit and renders 25 entries per page.

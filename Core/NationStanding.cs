@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum NationStatus { Sovereign, Occupied, Displaced, Absorbed, Eliminated, Extinct }
+public enum NationStatus { Sovereign, Occupied, Displaced, Absorbed, Eliminated, Extinct, Exiled }
 
 public sealed record NationStanding(NationStatus Status, int Population, int? Occupier, int? LastLossDay, string? LastLoss);
 
@@ -26,6 +26,8 @@ public sealed partial class Simulation
         bool hasCapitalHall = State.Buildings.Values.Any(site => site.Nation == nation &&
             (site.Id == State.Nations[nation].SeatBuilding || site.Kind == BuildingKind.TownHall) &&
             site.Complete && site.Health > 0 && site.Position.DistanceTo(State.Nations[nation].Capital) < 10);
+        if (!hasCapitalHall && State.Nations[nation].Exile is not null)
+            return new(NationStatus.Exiled, population, null, null, null);
         return new(hasCapitalHall ? NationStatus.Sovereign : NationStatus.Displaced, population, null, null, null);
     }
 }

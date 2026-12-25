@@ -1943,6 +1943,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--harbour")) StageHarbour();
             if (OS.GetCmdlineUserArgs().Contains("--battle-history")) StageBattleHistory();
             if (OS.GetCmdlineUserArgs().Contains("--biography")) StageBiography();
+            if (OS.GetCmdlineUserArgs().Contains("--exile")) StageExile();
             if (OS.GetCmdlineUserArgs().Contains("--field-orders")) StageFieldOrders();
             if (OS.GetCmdlineUserArgs().Contains("--construction-demo"))
             {
@@ -2056,6 +2057,30 @@ public sealed partial class Game : Node
             throw new InvalidOperationException("Control-shift-click did not queue the escort.");
         ShowSelectedOrders();
         GD.Print("Field commands verified selection, mouse shortcuts and queued orders.");
+    }
+
+    private void StageExile()
+    {
+        var stage = Simulation.New(_rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        foreach (var nation in stage.State.Nations)
+        {
+            nation.Computer = false;
+            nation.ConstructionAutomation = false;
+        }
+        var offer = stage.ProposeTreaty(0, 1, TreatyKind.DefensiveAlliance, 24).Offer;
+        if (offer is null || stage.AnswerTreaty(1, offer.Id, true) is not null)
+            throw new InvalidOperationException("The host must consent before recognising an exiled government.");
+        stage.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall).Progress = .5f;
+        for (int i = 0; i < _rules.TickRate * _rules.SecondsPerDay * 10; i++) stage.Advance();
+        Mount(stage, true);
+        SetSpeed(0);
+        bool HasText(string phrase) => _overlay!.FindChildren("*", "Label", true, false).OfType<Label>()
+            .Any(label => label.Text.Contains(phrase));
+        ShowCampaignResult();
+        if (!HasText("Recognised in exile")) throw new InvalidOperationException("Missing diplomatic seat in campaign results.");
+        ShowAtlas();
+        if (!HasText("In exile")) throw new InvalidOperationException("The atlas did not record the host nation.");
+        GD.Print("Exile verified in campaign results and historical atlas.");
     }
 
     private void StageBiography()

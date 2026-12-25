@@ -51,6 +51,7 @@ public sealed partial class Simulation
         parent.Research.Completed.UnionWith(successor.Research.Completed);
         successor.AbsorbedBy = to;
         successor.AbsorbedDay = Day;
+        EndExile(successor, "Reunification");
         LeaveOffice(successor, successor.Leader, "Reunification");
         successor.Leader = null;
         successor.Strategy = null;

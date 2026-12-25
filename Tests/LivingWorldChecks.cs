@@ -4,6 +4,7 @@ internal static class LivingWorldChecks
 {
     internal static void Run(string balance, string nations)
     {
+        ExileAndReturn(Balance.Read(balance, nations));
         ServicePay(Balance.Read(balance, nations));
         RecoveredGuard(Balance.Read(balance, nations));
         GrainPurchases(Balance.Read(balance, nations));
@@ -1591,6 +1592,52 @@ internal static class LivingWorldChecks
         game.ReviewServicePay(game.State.Nations[0], game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray());
         Check(game.State.Citizens[people[0].Id].Unit is not null, "An enemy at the capital prevents peacetime discharge");
         Console.WriteLine("Service budget: wages, arrears, player control, field orders, home defence and reload passed.");
+    }
+
+    private static void ExileAndReturn(Balance rules)
+    {
+        var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true });
+        foreach (var country in game.State.Nations)
+        {
+            country.Computer = false;
+            country.ConstructionAutomation = false;
+        }
+        int day = (int)(rules.TickRate * rules.SecondsPerDay);
+        Sign(game, 0, 1, TreatyKind.DefensiveAlliance, 24);
+        var domestic = game.State.Nations[0];
+        var hall = game.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        hall.Progress = .5f;
+        Advance(game, day * 2);
+        Check(domestic.Exile is null && game.Standing(0).Status == NationStatus.Displaced, "A brief loss does not cause exile");
+        var noHost = Simulation.Load(rules, game.Save());
+        var pact = noHost.State.Treaties.Values.Single();
+        pact.Expires = noHost.Day;
+        Advance(noHost, day);
+        Advance(game, day);
+        Check(domestic.Exile is { Host: 1 } mission && mission.Holder == domestic.Leader!.Citizen &&
+            game.Standing(0).Status == NationStatus.Exiled && noHost.State.Nations[0].Exile is null &&
+            game.State.Citizens.Keys.SequenceEqual(noHost.State.Citizens.Keys) &&
+            game.State.Citizens.Values.All(p => noHost.State.Citizens[p.Id].Position == p.Position &&
+                noHost.State.Citizens[p.Id].Nation == p.Nation) &&
+            game.State.Nations.All(n => n.Stock.SequenceEqual(noHost.State.Nations[n.Id].Stock)) &&
+            game.KnownHistory(1).Any(e => e.Kind == HistoricalEventKind.Exile) &&
+            !game.KnownHistory(2).Any(e => e.Kind == HistoricalEventKind.Exile),
+            "Recognition requires a living ally and cannot move assets, reveal private records or change citizen positions");
+        var reload = Simulation.Load(rules, game.Save());
+        foreach (var branch in new[] { game, reload })
+        {
+            Advance(branch, day * 7);
+            Check(branch.State.Atlas.Last().Statistics.Single(n => n.Nation == 0).ExileHost == 1,
+                "The archived frame remembers the host");
+            branch.State.Buildings[hall.Id].Progress = 1;
+            Advance(branch, day);
+            Check(branch.State.Nations[0].Exile is null && branch.Standing(0).Status == NationStatus.Sovereign &&
+                branch.State.History.Any(e => e.Kind == HistoricalEventKind.Exile && e.Cause.Contains("Domestic seat restored")) &&
+                branch.State.Atlas.Last().Statistics.Single(n => n.Nation == 0).ExileHost == 1,
+                "Domestic restoration leaves the old atlas record intact");
+        }
+        Check(game.Save() == reload.Save(), "Exile, atlas and restoration survive reload deterministically");
+        Console.WriteLine("Government exile, ally recognition, assets, privacy, atlas, reload and restoration passed.");
     }
 
     private static Simulation Fixture(Balance rules, WorldSettings world)

@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Losing a capital.** The government first seeks a working Town Hall or Civic Office in an inhabited, unoccupied settlement. After two days without a domestic seat, a defensive ally or federation partner with a safe capital can recognise the government in exile. See Campaign results for your host. Rebuilding a domestic seat ends that mission. Recognition is diplomatic. You retain control of your citizens and holdings.
+
 **Rescue at sea.** Keep a crewed vessel with free passenger seats within six metres of the transport. If it sinks, the nearest eligible ships of the same nation take passengers first and then crew. The cargo is lost. Stop the rescuing vessel at an unblocked friendly berth to land survivors automatically. Your other passengers stay aboard. See the rescue and landing in Chronicle → Citizen register.
 
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.

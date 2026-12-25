@@ -11,7 +11,7 @@ public sealed partial class Game
         HistoricalEventKind.Governor, HistoricalEventKind.Command, HistoricalEventKind.Promotion, HistoricalEventKind.Demobilisation,
         HistoricalEventKind.Relocation, HistoricalEventKind.Inheritance, HistoricalEventKind.LeftOffice,
         HistoricalEventKind.Employment, HistoricalEventKind.Retirement, HistoricalEventKind.MilitaryService, HistoricalEventKind.Honour,
-        HistoricalEventKind.Rescue];
+        HistoricalEventKind.Rescue, HistoricalEventKind.Exile];
 
     internal void ShowChronicle()
         => ShowChronicleForSite(null);
@@ -266,7 +266,10 @@ public sealed partial class Game
                 atlas.Texture = ImageTexture.CreateFromImage(surface);
                 Ui.Clear(legend);
                 var visibleOwners = field.Where(cell => cell > 0 && cell < 255).Select(cell => cell - 1).ToHashSet();
-                foreach (var country in snapshot.Nations.Where(n => n.Id == observer || visibleOwners.Contains(n.Id)))
+                var missions = snapshot.Statistics.Where(s => s.ExileHost.HasValue &&
+                        (observer < 0 || s.Nation == observer || s.ExileHost == observer))
+                    .ToDictionary(s => s.Nation, s => s.ExileHost!.Value);
+                foreach (var country in snapshot.Nations.Where(n => n.Id == observer || visibleOwners.Contains(n.Id) || missions.ContainsKey(n.Id)))
                 {
                     byte[]? png = country.ImportedFlag is string key ? Sim.State.AtlasFlags.GetValueOrDefault(key) : null;
                     var flag = NationFlags.Texture(new NationProfile
@@ -275,6 +278,9 @@ public sealed partial class Game
                     });
                     NationFlags.Add(legend, new Vector2(36, 23), flag);
                     Ui.Text(legend, country.Name, 12, Ui.Muted);
+                    if (missions.TryGetValue(country.Id, out int host) &&
+                        snapshot.Nations.FirstOrDefault(n => n.Id == host) is { } abroad)
+                        Ui.Text(legend, $"In exile · {abroad.Name}", 12, Ui.Gold);
                 }
                 results.Text = $"{settlements.Length} known settlements · {settlements.Sum(t => t.Residents)} recorded residents" +
                     (observer >= 0 && snapshot.KnownBorders.Count > 0 ? " · Last observed borders" : "") +

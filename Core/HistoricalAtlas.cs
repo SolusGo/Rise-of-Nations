@@ -8,6 +8,8 @@ public sealed record NationStatistics(int Nation, int Population, float Territor
     public LivingStatistics? Living { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public float? IronUnitPrice { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? ExileHost { get; init; }
 }
 
 public sealed record LivingStatistics(float GoodsPerPerson, float FoodDays, float Wellbeing, float IronTraded, int ReadyForces,
@@ -137,7 +139,7 @@ public sealed partial class Simulation
             deaths[n.Id], n.Production.Skip((int)Resource.Fuel).Sum(), n.Research.Completed.Count, n.Profile!.Government)
         {
             Living = MeasureLivingStatistics(n, residents[n.Id].ToArray()),
-            IronUnitPrice = IronUnitPrice(n.Id)
+            IronUnitPrice = IronUnitPrice(n.Id), ExileHost = n.Exile?.Host
         }).ToArray();
         State.Atlas.Add(frame);
     }

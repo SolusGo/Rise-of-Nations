@@ -48,14 +48,22 @@ public sealed partial class Simulation
         foreach (var nation in State.Nations)
         {
             var capitals = State.Settlements.Values.Where(town => town.Nation == nation.Id && town.Capital).ToArray();
-            if (State.Buildings.Values.Any(site => site.Nation == nation.Id && site.Complete && site.Health > 0 &&
+            if (!capitals.Any(t => Occupant(t) is not null) &&
+                State.Buildings.Values.Any(site => site.Nation == nation.Id && site.Complete && site.Health > 0 &&
                 (site.Id == nation.SeatBuilding || site.Kind == BuildingKind.TownHall && site.Position.DistanceTo(nation.Capital) < 10)))
+            {
+                ReviewExile(nation, functioning: true);
                 continue;
+            }
             var replacement = State.Buildings.Values.Where(site => site.Nation == nation.Id && site.Complete && site.Health > 0 &&
                     site.Kind is BuildingKind.TownHall or BuildingKind.CivicOffice &&
                     SettlementOf(site) is { Residents: > 0, AbandonedDay: null } town && Occupant(town) is null)
                 .OrderByDescending(site => SettlementOf(site)!.Residents).ThenBy(site => site.Id).FirstOrDefault();
-            if (replacement is null || nation.Leader is null) continue;
+            if (replacement is null || nation.Leader is null)
+            {
+                ReviewExile(nation, functioning: false);
+                continue;
+            }
             var destination = SettlementOf(replacement)!;
             foreach (var capital in capitals) capital.Capital = false;
             destination.Capital = true;
@@ -63,6 +71,7 @@ public sealed partial class Simulation
             destination.AnchorBuilding = replacement.Id;
             nation.SeatBuilding = replacement.Id;
             nation.Capital = replacement.Position;
+            ReviewExile(nation, functioning: true);
             SettlementRevision++;
             Record(HistoricalEventKind.Strategy, nation.Id, destination.Id, destination.Name, destination.Center,
                 "The government moved its seat to an inhabited, unoccupied settlement after the old seat was lost");

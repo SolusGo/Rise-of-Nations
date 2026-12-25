@@ -73,6 +73,8 @@ public sealed partial class Game
             var standing = seePrivate ? Sim.Standing(nation.Id) : null;
             Ui.Text(text, standing is null ? nation.Name :
                 $"{nation.Name} · {standing.Status} · {standing.Population} citizens", 16, Ui.Gold, true);
+            if (nation.Exile is ExileMission mission && (seePrivate || mission.Host == Sim.ObservationNation))
+                NationText.Paragraph(text, $"Recognised in exile by {Sim.State.Nations[mission.Host].Name} since {new CampaignDate(mission.SinceDay)}. Restore an unoccupied Town Hall or Civic Office in an inhabited settlement.", 13);
             if (seePrivate && nation.Strategy is StrategicPlan plan)
             {
                 NationText.Paragraph(text, $"{Simulation.StrategicGoalName(plan.Goal)}. {plan.Evidence} " +

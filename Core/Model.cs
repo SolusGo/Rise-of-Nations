@@ -166,6 +166,8 @@ public sealed class Nation
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AbsorbedBy { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AbsorbedDay { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SeatBuilding { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SeatLostDay { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ExileMission? Exile { get; set; }
     public bool Computer { get; set; }
     public bool ConstructionAutomation { get; set; }
     public SortedDictionary<int, int[]> ControlGroups { get; set; } = [];

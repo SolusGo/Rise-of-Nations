@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.61 · Governments in exile
+
+Living World B4, M6.3 and M9. Tested domestic seat loss, lapsed and active alliances, a witnessed mission, preservation of stock and citizen coordinates, save and reload, restoration and the prior atlas date. Six Release suites, two 20-nation soaks, both replay comparisons, Debug and Windows smoke passed. The Windows render checked the campaign results, historical atlas, shipwreck and service panels. Exile is diplomatic recognition by a treaty partner. Physical court evacuation and prisoner exchange remain open.
+
 ## 0.11.60 · Rescue at sea
 
 M7 and M6.3. The convoy fixtures cover spare seats, preserving regular passengers, no distant rescue, real loss, blockade, survivor privacy, deterministic mid-rescue reload and landing. Six Release suites, both soaks and daily replay comparisons passed. Debug and Windows smoke passed. The exported fleet screen showed two of three seats occupied by rescued sailors after a guarded cargo ship went down. Capture and prisoner exchanges are still open.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.61 · Governments in exile
+
+- A sustained occupation can force the government to move its seat to another inhabited, unoccupied Town Hall or Civic Office.
+- When no domestic seat survives, a defensive ally or federation partner with a functioning capital can recognise the government in exile. Campaign results, the historical atlas and the leader's biography show the mission and its return.
+
 ## 0.11.60 · Rescue at sea
 
 - Nearby ships can save passengers and crew when a vessel sinks. They need a living crew, a clear path across water and free seats.
