@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Choose **Patrol** in **Fleet**, then right-click open water at least four metres away. The ship travels from its position at confirmation to that point and back until reassigned. Escape cancels point selection. **End patrol** stops at the current position.
+
 In **Fleet**, select a cargo ship or troop transport under the guard’s name and press **Escort**. **Stand down** stops the guard. A valid **Sail** order takes it off escort duty. Guards need crews and a reachable route. A guard following a ship beyond a headland may fall behind. A guard under blockade orders is unavailable.
 
 When a computer-controlled food carrier is still waiting four days after its last action was due, the worker can try a different receiving site. The worker must walk there with the original load. The rule leaves your delivery orders intact.

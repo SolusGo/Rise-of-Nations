@@ -362,7 +362,7 @@ public sealed partial class Game : Node
             var action = BoundAction(key.PhysicalKeycode);
             if (action == WorldAction.Back)
             {
-                if (_playing && _overlay is null && (Placement is not null || AttackArmed || PatrolArmed || DrawingHousing || _coastalLanding != 0))
+                if (_playing && _overlay is null && (Placement is not null || AttackArmed || PatrolArmed || DrawingHousing || _coastalLanding != 0 || _planningSeaPatrol))
                 {
                     Placement = null;
                     ResetInfrastructure();
@@ -371,6 +371,7 @@ public sealed partial class Game : Node
                     DrawingHousing = false;
                     _housingStart = null;
                     _coastalLanding = 0;
+                    if (_planningSeaPatrol) ClearSelection();
                 }
                 else if (_playing)
                     ToggleMenu();
@@ -480,6 +481,13 @@ public sealed partial class Game : Node
                 {
                     if (_selectedVessel != 0)
                     {
+                        if (_planningSeaPatrol)
+                        {
+                            string? error = Sim.OrderSeaPatrol(0, _selectedVessel, where);
+                            _hud?.Log(error ?? "Patrol started. Use Fleet to end the patrol.");
+                            if (error is null) ClearSelection();
+                            break;
+                        }
                         bool sailed = Sim.Sail(0, _selectedVessel, where);
                         _hud?.Log(sailed ? "Vessel under way." : "Choose reachable water with enough depth.");
                         break;
@@ -751,6 +759,7 @@ public sealed partial class Game : Node
         Person = Site = 0;
         AttackArmed = false;
         PatrolArmed = false;
+        _planningSeaPatrol = false;
         _selectedVessel = 0;
     }
 
@@ -2076,7 +2085,19 @@ public sealed partial class Game : Node
             Press(_overlay!, "Stand down");
             if (guard.Escort is not null) throw new InvalidOperationException("Fleet controls failed to end escort orders.");
             Press(_overlay!, "Escort");
-            GD.Print("Fleet controls verified escort and stand down orders.");
+            Press(_overlay!, "Patrol");
+            if (!_planningSeaPatrol || _selectedVessel != guard.Id || guard.Escort?.Ship != vessel.Id)
+                throw new InvalidOperationException("Choosing a patrol point must preserve the current escort until confirmed.");
+            ClearSelection();
+            var patrolEnd = Enumerable.Range(0, 64).Select(i => berth + Point.Polar(i * 2.399963f, 12))
+                .First(p => Sim.Water.Route(berth, p).Count > 0);
+            if (Sim.OrderSeaPatrol(0, guard.Id, patrolEnd) is not null || guard.Escort is not null)
+                throw new InvalidOperationException("A valid patrol should replace the escort.");
+            ShowFleet(dock.Id);
+            Press(_overlay!, "End patrol");
+            if (guard.Patrolling || guard.Moving) throw new InvalidOperationException("End patrol failed.");
+            Press(_overlay!, "Escort");
+            GD.Print("Fleet controls verified escort, patrol and stand down orders.");
         }
     }
 

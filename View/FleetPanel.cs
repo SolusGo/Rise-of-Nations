@@ -7,6 +7,7 @@ namespace Sovereign.View;
 public sealed partial class Game
 {
     private int _selectedVessel, _coastalLanding;
+    private bool _planningSeaPatrol;
 
     internal void ShowFleet(int preferredPort = 0, string? message = null)
     {
@@ -72,6 +73,7 @@ public sealed partial class Game
             Ui.Text(identity, $"{hull.Name} #{ship.Id}", 18, Ui.Gold, true);
             Ui.Text(identity, $"{ship.Health:0} integrity · {ship.Crew.Length} crew · {ship.Passengers.Length}/{hull.Seats} passengers", 13);
             Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{hull.Cargo:0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
+            if (ship.Patrolling) Ui.Text(identity, "Patrolling both ways", 13, Ui.Gold);
             if (ship.Commerce is CommercialVoyage commercial)
                 Ui.Text(identity, commercial.Returning ? "Commercial voyage returning to port" : "Carrying a treaty shipment", 13, Ui.Gold);
             if (ship.Escort is { } duty && Sim.State.Vessels.TryGetValue(duty.Ship, out var escorted))
@@ -79,7 +81,9 @@ public sealed partial class Game
             foreach (var guard in ships.Where(v => v.Escort?.Ship == ship.Id))
                 Ui.Text(identity, $"Escorted by #{guard.Id}", 13, Ui.Gold);
             if (Sim.NavalBlockade(0, ship.Position)) Ui.Text(identity, "Enemy blockade", 13, Ui.Red);
-            MenuButton(row, "Sail", () =>
+            var commands = Ui.Row(row, 6);
+            commands.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            MenuButton(commands, "Sail", () =>
             {
                 ClearSelection();
                 _selectedVessel = ship.Id;
@@ -90,16 +94,34 @@ public sealed partial class Game
                     "A manual sailing order replaces the shipment route. Cargo stays aboard.");
             }, true);
 
-            MenuButton(row, "Board", () => ShowFleet(port.GetSelectedId(), ShipNote(
+            if (ship.Kind is VesselKind.Escort or VesselKind.Warship or VesselKind.CoastalScout)
+            {
+                MenuButton(commands, ship.Patrolling ? "End patrol" : "Patrol", () =>
+                {
+                    if (ship.Patrolling)
+                    {
+                        ShowFleet(port.GetSelectedId(), Sim.OrderSeaPatrol(0, ship.Id, null) ?? $"Vessel #{ship.Id} holding position.");
+                        return;
+                    }
+                    ClearSelection();
+                    _selectedVessel = ship.Id;
+                    _planningSeaPatrol = true;
+                    Placement = null;
+                    Camera.Focus(ship.Position);
+                    CloseOverlay();
+                    _hud?.Log("Right-click the other end of the patrol. The ship will return along the same route. Esc cancels.");
+                });
+            }
+            MenuButton(commands, "Board", () => ShowFleet(port.GetSelectedId(), ShipNote(
                 Sim.Embark(0, ship.Id, port.GetSelectedId(), Workers.Concat(Soldiers)), "people boarded")));
-            MenuButton(row, "Disembark", () => ShowFleet(port.GetSelectedId(), ShipNote(
+            MenuButton(commands, "Disembark", () => ShowFleet(port.GetSelectedId(), ShipNote(
                 Sim.Disembark(0, ship.Id, port.GetSelectedId()), "passengers disembarked")));
-            MenuButton(row, "Load", () => ShowFleet(port.GetSelectedId(), ShipNote(
+            MenuButton(commands, "Load", () => ShowFleet(port.GetSelectedId(), ShipNote(
                 Sim.TransferShipCargo(0, ship.Id, port.GetSelectedId(), (Resource)material.GetSelectedId(), (float)amount.Value, true), "units loaded")));
-            MenuButton(row, "Unload", () => ShowFleet(port.GetSelectedId(), ShipNote(
+            MenuButton(commands, "Unload", () => ShowFleet(port.GetSelectedId(), ShipNote(
                 Sim.TransferShipCargo(0, ship.Id, port.GetSelectedId(), (Resource)material.GetSelectedId(), (float)amount.Value, false), "units unloaded")));
             if (hull.Seats >= 2 && hull.Cargo >= Sim.Rules.Buildings[BuildingKind.Dock].Cost.Values.Sum())
-                MenuButton(row, "Land expedition", () =>
+                MenuButton(commands, "Land expedition", () =>
                 {
                     ClearSelection();
                     _coastalLanding = ship.Id;

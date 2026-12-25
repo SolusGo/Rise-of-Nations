@@ -917,6 +917,31 @@ internal static class FoundationChecks
             world.State.Nations[0].Amount(Resource.Wood) == original - 6, "The cargo hold takes real stock at a berth");
         Check(world.TransferShipCargo(0, ship.Id, dock.Id, Resource.Wood, 6, load: false) == 6 &&
             world.State.Nations[0].Amount(Resource.Wood) == original, "Unloading exactly restores the stock");
+        Check(world.OrderSeaPatrol(0, ship.Id, berth) is not null && world.OrderSeaPatrol(1, ship.Id, destination) is not null &&
+            world.OrderSeaPatrol(0, ship.Id, destination) is null && ship.Patrolling &&
+            world.OrderSeaPatrol(0, ship.Id, capital) is not null && ship.Patrolling, "Only valid naval patrol orders replace the course");
+        int launches = world.State.History.Count(h => h.Kind == HistoricalEventKind.Voyage);
+        var copy = Simulation.Load(rules, world.Save());
+        bool turned = false, returned = false;
+        for (int i = 0; i < rules.TickRate * 24 && !returned; i++)
+        {
+            world.Advance();
+            copy.Advance();
+            Check(world.Water.Open(ship.Position) && ship.Moving, "The patrol follows navigable segments between both ends");
+            if (ship.Position.DistanceTo(destination) < .01f)
+            {
+                turned = true;
+                copy = Simulation.Load(rules, copy.Save());
+            }
+            if (turned && ship.Position.DistanceTo(berth) < .01f) returned = true;
+        }
+        Check(returned && ship.Patrolling && ship.Path[^1] == destination && world.Save() == copy.Save() &&
+            world.State.History.Count(h => h.Kind == HistoricalEventKind.Voyage) == launches,
+            "A two-way patrol reverses after reload without logging a new voyage on each leg");
+        Check(world.OrderSeaPatrol(0, ship.Id, null) is null && !ship.Moving && !ship.Patrolling &&
+            world.OrderSeaPatrol(0, ship.Id, destination) is null && world.Sail(0, ship.Id, destination) &&
+            !ship.Patrolling, "Both cancellation and a new sail command supersede patrol");
+        Console.WriteLine("Coastal patrol, return leg, interruption and deterministic reload passed.");
         Console.WriteLine("Naval opening: staffed coastal launch, real crew, water-only travel, cargo and mid-voyage reload.");
     }
 

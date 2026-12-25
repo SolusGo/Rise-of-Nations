@@ -30,6 +30,7 @@ public sealed partial class Simulation
         var path = Water.Route(guard.Position, ship.Position);
         if (path.Count == 0) return "The guard cannot reach that vessel by sea";
         guard.Escort = new(shipId, commercial);
+        guard.Patrolling = false;
         guard.Path = guard.Position.DistanceTo(ship.Position) <= 2 && Water.Clear(guard.Position, ship.Position) ? [] : path;
         guard.Waypoint = 0;
         Record(HistoricalEventKind.Voyage, nation, guard.Id, Rules.Vessels[guard.Kind].Name, guard.Position,

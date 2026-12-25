@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.52 · Coastal patrols
+
+- Patrol a water route with a coastal scout, escort or warship. Choose **End patrol** to hold position, or assign a new voyage.
+- Keep existing orders when the proposed point is inland, too close or unreachable. Fleet controls now use compact rows.
+
 ## 0.11.51 · Naval escorts
 
 - Use **Fleet** to assign escorts and warships to cargo ships or troop transports. Both rows show the assignment, and the guard reports distance to its ship.

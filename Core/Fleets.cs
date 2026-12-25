@@ -29,6 +29,7 @@ public sealed class Vessel
     public float[] Hold { get; set; } = new float[Sovereign.Core.Nation.ResourceCount];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CommercialVoyage? Commerce { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EscortDuty? Escort { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Patrolling { get; set; }
     public bool Moving => Waypoint < Path.Count;
 }
 
@@ -88,7 +89,38 @@ public sealed partial class Simulation
         if (!SetCourse(ship, target)) return false;
         ship.Commerce = null;
         ship.Escort = null;
+        ship.Patrolling = false;
         return true;
+    }
+
+    public string? OrderSeaPatrol(int nation, int id, Point? destination)
+    {
+        if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 ||
+            ship.Kind is not (VesselKind.CoastalScout or VesselKind.Warship or VesselKind.Escort))
+            return "Choose a scout, escort or warship from your fleet";
+        if (destination is not Point target)
+        {
+            if (!ship.Patrolling) return "This vessel is not on patrol";
+            ship.Patrolling = false;
+            ship.Path.Clear();
+            ship.Waypoint = 0;
+            Record(HistoricalEventKind.Voyage, nation, id, Rules.Vessels[ship.Kind].Name, ship.Position, "Patrol ended");
+            return null;
+        }
+        if (ship.Commerce is not null || !HasCrew(ship) || State.Wars.Values.Any(w => w.Ended is null && w.BlockadeShip == id))
+            return "The vessel needs a crew and must be free of other duties";
+        if (target.DistanceTo(ship.Position) < 4) return "Choose a point at least four metres from the ship";
+        var route = Water.Route(ship.Position, target);
+        if (route.Count == 0) return "Choose a reachable patrol point in open water";
+        // Keep both endpoints. Coastlines are fixed, so each return trip can
+        // retrace the original navigable segments without another search.
+        route.Insert(0, ship.Position);
+        ship.Path = route;
+        ship.Waypoint = 1;
+        ship.Patrolling = true;
+        ship.Escort = null;
+        Record(HistoricalEventKind.Voyage, nation, id, Rules.Vessels[ship.Kind].Name, ship.Position, "Coastal patrol began");
+        return null;
     }
 
     private bool SetCourse(Vessel ship, Point target)
@@ -247,6 +279,7 @@ public sealed partial class Simulation
                 vessel.Path.Clear();
                 vessel.Waypoint = 0;
                 vessel.Commerce = null;
+                vessel.Patrolling = false;
                 if (vessel.Escort is not null) StandDown(vessel, false);
                 continue;
             }
@@ -269,6 +302,11 @@ public sealed partial class Simulation
                     vessel.Position = Point.Lerp(vessel.Position, next, budget / distance);
                     break;
                 }
+            }
+            if (underWay && !vessel.Moving && vessel.Patrolling && vessel.Path.Count > 1)
+            {
+                vessel.Path.Reverse();
+                vessel.Waypoint = 1;
             }
             if (underWay && !vessel.Moving && vessel.Escort is null)
                 Record(HistoricalEventKind.Voyage, vessel.Nation, vessel.Id, rule.Name, vessel.Position, "Voyage completed");
