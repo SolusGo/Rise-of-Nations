@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.47 · Unload at full depots
+
+Administration and M9 follow-up. A matched replay from .tools/mediation/ochre/day-003098.json compared 120 days before and after receiving changes. The old and new audit counts for repeated position, cargo and quantity were 866 → 1 on day 3,158, 827 → 4 on day 3,188 and 904 → 1 on day 3,218. Matching all four sample dates fell from 644 people to zero. At day 3,218 the number carrying goods fell from 1,557 to 84 and retirees with loads from 282 to 5. The revised run held 3,918 units across 126 receiving sites. Each branch recorded 1,217 deaths from age. Births changed from 1,213 to 1,192. All four census points had full meal coverage. The smallest final reserve changed from 14.14 to 4.05 days. This is an intentional behaviour change. See .tools/endurance-audit/continuation.json and .tools/receiving/continuation.json. The later campaign continues from .tools/receiving/continuation/day-003218.json. The administration fixture checks the retiring carrier, manual order, partial admission, detached snapshot and reload. All Release suites, both freight soaks, daily seed 42 Standard and Huge seed 2412 comparisons, Debug and Windows smoke passed.
+
 ## 0.11.46 · Long campaign checkpoint checks
 
 M9.3. --until-day validates the calendar against the warm-up and rejects conflicting --days. The all-AI Standard seed 42 local, seasons, communities, currency, diplomacy and fog run matched its daily loads and its day 11 restart byte for byte at day 31. Checked ten saves apiece over 100 days at Briar Crossing, seed 19 with open hostility, and seed 58 with local inventories on Archipelago. Reports in .tools/endurance-audit. The day 3,038 Ochre Hills branch had full meals on every day through 3,098. Three seven-lot grain contracts were active on day 3,058. Workers recovered from 55 to 75 and reserves reached 3.6 days.

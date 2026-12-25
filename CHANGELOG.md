@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.47 · Unload at full depots
+
+- Automatic harvesters pause when national storage is full. If a load is already on the way, the worker can leave it at a depot and return home. This also lets retired workers finish a last delivery.
+- Select a depot to see goods waiting for storage. They enter the national stockpile and production figures only when space opens. Manual gathering, local freight and queued orders keep their previous handling.
+
 ## 0.11.46 · Long campaign checkpoint checks
 
 - The campaign test runner can stop at a fixed calendar day and verify every saved checkpoint. Separate reports track population turnover, retirement, prices, reserves, occupied transports, route delays and repeated cargo positions.

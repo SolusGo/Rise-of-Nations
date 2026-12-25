@@ -707,6 +707,9 @@ internal sealed class Hud
                     work += "\nLocal stock  " + string.Join(" · ", materials.Where(resource => sim.DepotCapacity(site, resource) > 0)
                         .Select(resource => $"{resource} {sim.LocalStock(site, resource):0.#}/{sim.DepotCapacity(site, resource):0.#}"));
             }
+            if (site.WaitingHarvest is { Count: > 0 } waiting &&
+                (site.Nation == sim.ObservationNation || sim.ObservationNation < 0))
+                work += "\nWaiting for storage  " + string.Join(" · ", waiting.Select(item => $"{item.Value:0.#} {item.Key}"));
             _summary.Text = $"{sim.State.Nations[site.Nation].Name} · {site.Health:0} integrity\n\n{rule.Description}\n\n{work}" +
                 (sim.SettlementOf(site) is Settlement town ? $"\nSettlement  {town.Name}" : "") +
                 (rule.Housing > 0 ? $"\nResidents {sim.Residents(site.Id)} / {sim.Capacity(site)}" : "") +

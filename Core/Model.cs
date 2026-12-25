@@ -263,6 +263,10 @@ public sealed class Building
     public RetailMarket? Retail { get; set; }
     public int LastStaffedDay { get; set; }
     public int MonumentPaidDay { get; set; }
+    // Harvest waiting on the loading platform is neither spendable stock
+    // nor production until the depot actually has room to receive it.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<Resource, float>? WaitingHarvest { get; set; }
     public float[]? Inventory { get; set; }
     public float[]? SiteMaterials { get; set; }
     public List<Training> Queue { get; set; } = [];

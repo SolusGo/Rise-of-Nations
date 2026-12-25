@@ -321,6 +321,7 @@ public sealed partial class Simulation
                 else if (Command(soldier.Nation, [soldier.Id], Order.Move, rally, Formation.Column) == 0)
                     soldier.NextAction = Time + 4;
             }
+            ReceiveWaitingHarvest();
             AdvanceResearch();
             AdvanceShipyards();
             AdvanceIntelligenceMissions();

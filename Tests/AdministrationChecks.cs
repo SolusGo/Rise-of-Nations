@@ -101,6 +101,49 @@ internal static class AdministrationChecks
               archer.Rations == rules.Meal, "Empty stores reconcile rounding without creating or losing a load");
     }
 
+    private static void FullNationalDepot(Balance rules)
+    {
+        var game = Simulation.New(rules, 42);
+        var nation = game.State.Nations[0];
+        var store = game.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var carrier = game.State.Citizens.Values.First(c => c.Nation == 0 && c.Id % 7 == 3);
+        const Resource wood = Resource.Wood;
+        float capacity = game.Storage(0, wood);
+        nation.Stock[(int)wood] = capacity;
+        carrier.Age = rules.RetirementAge + 1;
+        carrier.CargoKind = wood;
+        carrier.Cargo = 6;
+        carrier.NextAction = 0;
+        carrier.Storehouse = store.Id;
+        carrier.Position = game.BuildingEntrance(store) + new Point(0, .4f);
+        carrier.WorkOrder = WorkerOrder.Automatic;
+        var manual = Simulation.Load(rules, game.Save());
+        manual.State.Citizens[carrier.Id].WorkOrder = WorkerOrder.Gather;
+        RunTicks(manual, 12);
+        Check(manual.State.Citizens[carrier.Id].Cargo == 6 && manual.State.Buildings[store.Id].WaitingHarvest is null,
+            "Manual cargo must stay on the worker at a full depot");
+        RunTicks(game, 12);
+        Check(carrier.Cargo == 0 && store.WaitingHarvest?[wood] == 6 &&
+            nation.Amount(wood) == capacity && nation.ProducedToday[(int)wood] == 0,
+            "Retiring worker unloaded but goods were neither spendable nor counted");
+        var fork = CampaignSnapshot.Capture(game.State);
+        var loaded = Simulation.Load(rules, game.Save());
+        foreach (int spend in new[] { 2, 4 })
+        {
+            foreach (var branch in new[] { game, loaded })
+            {
+                branch.State.Nations[0].Spend(wood, spend);
+                RunTicks(branch, rules.TickRate);
+            }
+            Check(game.Save() == loaded.Save() && nation.Amount(wood) == capacity &&
+                nation.ProducedToday[(int)wood] == (spend == 2 ? 2 : 6) &&
+                (spend == 2 ? store.WaitingHarvest?[wood] == 4 : store.WaitingHarvest is null),
+                "Queued harvest must enter stock exactly once across reload");
+        }
+        Check(fork.Buildings[store.Id].WaitingHarvest?[wood] == 6, "Detached save shared the live receipt queue");
+        Console.WriteLine("Full national store: retirement, manual cargo, partial receipt, snapshot isolation and reload passed.");
+    }
+
     private static void CrossingTraffic()
     {
         var grid = new TrafficGrid();
@@ -151,6 +194,7 @@ internal static class AdministrationChecks
 
     internal static void Run(Balance rules)
     {
+        FullNationalDepot(rules);
         CapitalTerrain();
         CrossingTraffic();
         IndependentRations(rules);

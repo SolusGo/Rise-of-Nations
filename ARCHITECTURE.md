@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Building.WaitingHarvest is optional and saved only for occupied platforms. National automatic harvesting stops at capacity. Excess loads already in transit require a physical delivery and platform space. The depot admits one material per second in resource order, counting only accepted goods. Ownership follows the site. Loading an older national game with local inventories enabled also respects the receiving depot's physical limit. Orders with previously counted cargo bypass this system.
+
 Tests/CampaignAudit.cs runs only with --audit-checkpoints in the campaign test runner. Saved text is read back and compared both to the original snapshot and to a new simulation's serialisation. It checks identifiers, time resolution, leaders, seats, cargo and transport identity. Reports are published through separate temporary files. Repeated position, material and quantity are candidates for inspection. Two samples alone cannot establish whether a person moved in between. Memory measurements include loading and verification, outside the per-tick timer.
 
 OrganisationMotion ties a mediation request to its original war and saves a six-day invitation deadline. A neutral sponsor must know both parties, remain outside the fighting and, with reconnaissance, have witnessed the declaration. The new request contains no delegated signing rights. Only the invited government can create the normal white peace offer. Direct proposals by an original party retain their existing flow. Legacy motions without a war ID still resolve through the prior bilateral path.

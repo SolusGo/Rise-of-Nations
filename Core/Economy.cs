@@ -2,6 +2,41 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    private const float PlatformLimit = 42;
+    private static bool PlatformRoom(Building site, Citizen hauler) =>
+        (site.WaitingHarvest?.GetValueOrDefault(hauler.CargoKind) ?? 0) + hauler.Cargo <= PlatformLimit;
+
+    private bool NationalStoreFull(int nation, Resource goods) =>
+        Storage(nation, goods) - State.Nations[nation].Amount(goods) <= .001f;
+
+    private void ReceiveWaitingHarvest()
+    {
+        foreach (var depot in State.Buildings.Values)
+        {
+            if (depot.WaitingHarvest is not { Count: > 0 } queue || !depot.Complete || depot.Health <= 0) continue;
+            var owner = State.Nations[depot.Nation];
+            foreach (var (kind, quantity) in queue)
+            {
+                float capacity = HasLocalInventories
+                    ? owner.Amount(kind) + Math.Max(0, DepotCapacity(depot, kind) - LocalStock(depot, kind))
+                    : Storage(depot.Nation, kind);
+                if (capacity <= owner.Amount(kind)) continue;
+                float accepted = owner.Store(kind, quantity, capacity);
+                if (HasLocalInventories)
+                {
+                    depot.Inventory ??= new float[Nation.ResourceCount];
+                    depot.Inventory[(int)kind] += accepted;
+                }
+                if (quantity <= accepted) queue.Remove(kind);
+                else queue[kind] = quantity - accepted;
+                if (queue.Count == 0) depot.WaitingHarvest = null;
+                // One material per platform per second. Changing a sorted
+                // dictionary invalidates its enumerator.
+                break;
+            }
+        }
+    }
+
     private void Civilian(Citizen c, float dt)
     {
         if (c.StrikeUntilDay > Day)
@@ -190,12 +225,16 @@ public sealed partial class Simulation
         }
         if (c.RouteRoadRevision == State.RoadRevision && Tick < c.RetryRouteAt)
             return;
+        bool automatic = !HasLocalInventories && c.WorkOrder == WorkerOrder.Automatic && !c.CargoAlreadyCounted;
+        bool saturated = automatic && NationalStoreFull(c.Nation, c.CargoKind);
         if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Nation != c.Nation ||
+            saturated && !PlatformRoom(store, c) ||
             !store.Complete || store.Health <= 0 ||
             HasLocalInventories && LocalStock(store, c.CargoKind) >= DepotCapacity(store, c.CargoKind))
         {
             var barrier = TravelBarrier(c.Nation);
             store = State.Buildings.Values.Where(b => b.Nation == c.Nation && b.Complete && b.Health > 0 &&
+                (!saturated || PlatformRoom(b, c)) &&
                 (HasLocalInventories ? DepotCapacity(b, c.CargoKind) > LocalStock(b, c.CargoKind) :
                     Rules.Buildings[b.Kind].Storage > 0 || Rules.Buildings[b.Kind].DropOff == c.CargoKind))
                 .OrderBy(b => b.Position.DistanceTo(c.Position) - (Rules.Buildings[b.Kind].DropOff == c.CargoKind ? 9 : 0))
@@ -220,6 +259,12 @@ public sealed partial class Simulation
         }
         float delivered = AcceptDelivery(c, store);
         c.Cargo -= delivered;
+        if (automatic && c.Cargo > .001f && PlatformRoom(store, c))
+        {
+            store.WaitingHarvest ??= [];
+            store.WaitingHarvest[c.CargoKind] = store.WaitingHarvest.GetValueOrDefault(c.CargoKind) + c.Cargo;
+            c.Cargo = 0;
+        }
         if (c.Cargo <= .001f)
         {
             c.Cargo = 0;

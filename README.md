@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In campaigns with national stores, a depot can hold up to 42 units of each incoming harvest on its platform. These goods remain at that building. Use stock or expand storage to move them onto the shelves. Workers under manual gather orders still hold their own cargo when the store is full.
+
 For long headless campaigns, add `--checkpoint <folder> --checkpoint-every 120 --audit-checkpoints` to the simulation runner. Use `--until-day 24001` instead of a day count to reach 1,000 elapsed years from any earlier checkpoint. Each save has a separate .audit.json report. Select the actual day-NNNNNN.json when resuming.
 
 In a diplomacy campaign, open Nations → Organisations → Propose → Mediate. Choose a dispute and which government to invite. An approved motion appears under Organisations for the invited side, even if it is outside the council. Choose Offer peace or Decline talks before the listed deadline. The other government receives an ordinary treaty offer. A vote alone never ends fighting.

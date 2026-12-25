@@ -201,6 +201,13 @@ public sealed partial class Simulation
 
     private void Harvest(Citizen worker, GatherSource source, Point target, float dt)
     {
+        if (worker.WorkOrder == WorkerOrder.Automatic && !HasLocalInventories &&
+            NationalStoreFull(worker.Nation, source.Resource))
+        {
+            worker.Activity = Activity.Idle;
+            worker.NextAction = Time + 1.5f;
+            return;
+        }
         if (source.Ruin != 0)
         {
             if (SalvageSource(worker.Nation, source.Ruin) is not { } current)
