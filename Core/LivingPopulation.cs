@@ -2,57 +2,111 @@ namespace Sovereign.Core;
 
 public enum Culture { Vale, Estuary, Highland, Heath, Fen, Orchard }
 public enum Belief { Unaffiliated, HearthCircle, TideObservance, LanternSociety }
+public enum CommunityProgramme { OpenForum, LanguageClasses, SharedMeals, GuestSpeakers }
+public sealed record CommunitySession(int Nation, int Day, CommunityProgramme Programme, Culture Language,
+    Belief? Speaker, int Learners, int Served, float Support);
 
 public sealed partial class Simulation
 {
+    public static string ProgrammeName(CommunityProgramme programme) => programme switch
+    {
+        CommunityProgramme.LanguageClasses => "Language classes",
+        CommunityProgramme.SharedMeals => "Shared meals",
+        CommunityProgramme.GuestSpeakers => "Guest speakers",
+        _ => "Open forum"
+    };
+
+    public static string BeliefName(Belief group) => group switch
+    {
+        Belief.HearthCircle => "Hearth Circle", Belief.TideObservance => "Tide Observance",
+        Belief.LanternSociety => "Lantern Society", _ => "Unaffiliated"
+    };
+
+    public bool SetCommunityProgramme(int nation, int townId, CommunityProgramme programme)
+    {
+        if (!State.World.LivingPopulation || !Enum.IsDefined(programme) ||
+            !State.Settlements.TryGetValue(townId, out var town) || town.Nation != nation ||
+            town.AbandonedDay is not null || Occupant(town) is not null || town.Programme == programme) return false;
+        town.Programme = programme;
+        Record(HistoricalEventKind.CivicPolicy, nation, town.Id, town.Name, town.Center,
+            $"Meeting house priority changed to {ProgrammeName(programme)}", town.Id);
+        return true;
+    }
+
     private Culture FoundingCulture(int nation) => (Culture)RandomInt(unchecked(18679459 + nation * 56123), Enum.GetValues<Culture>().Length);
 
-    private void ReviewCommunities()
+    internal void ReviewCommunities()
     {
         if (!State.World.LivingPopulation) return;
-        var hosts = State.Buildings.Values.Where(site => site.Kind == BuildingKind.MeetingHouse && site.Complete &&
-            site.Health > 0 && OnDuty(site)).ToLookup(site => site.Settlement);
+        var hosts = State.Buildings.Values.Where(site =>
+            site.Kind is BuildingKind.MeetingHouse or BuildingKind.School or BuildingKind.University &&
+            site.Complete && site.Health > 0 && OnDuty(site)).ToLookup(site => (site.Nation, site.Settlement));
         var communities = State.Citizens.Values.Where(person => person.Health > 0 && person.Home != 0 &&
                 State.Buildings.ContainsKey(person.Home)).ToLookup(person => State.Buildings[person.Home].Settlement);
         foreach (var town in State.Settlements.Values.Where(town => town.AbandonedDay is null))
         {
-            var residents = communities[town.Id].ToArray();
+            var residents = communities[town.Id].Where(person => person.Nation == town.Nation &&
+                person.Embarked == 0 && person.Position.DistanceTo(town.Center) <= 40).ToArray();
             if (residents.Length < 3) continue;
             var majority = residents.GroupBy(person => person.CommunityCulture ?? person.Culture)
                 .OrderByDescending(group => group.Count()).ThenBy(group => group.Key).First();
-            bool hosted = hosts[town.Id].Any();
-            var belief = residents.Where(person => person.Belief != Belief.Unaffiliated).GroupBy(person => person.Belief)
-                .OrderByDescending(group => group.Count()).ThenBy(group => group.Key).Select(group => (Belief?)group.Key).FirstOrDefault();
+            var services = hosts[(town.Nation, town.Id)];
+            bool hosted = services.Any(site => site.Kind == BuildingKind.MeetingHouse) && Occupant(town) is null;
+            bool teaching = services.Any(site => site.Kind is BuildingKind.School or BuildingKind.University);
+            var programme = town.Programme;
+            if (hosted && State.Nations[town.Nation].Computer)
+                programme = residents.Any(person => person.Hunger >= 28) ? CommunityProgramme.SharedMeals :
+                    residents.Any(person => person.Culture != majority.Key && person.CommunityCulture is null) ?
+                        CommunityProgramme.LanguageClasses : Day % 3 == 0 ? CommunityProgramme.GuestSpeakers : CommunityProgramme.OpenForum;
+            // One turn per community, including unaffiliated residents. No creed has a permanent advantage.
+            var groups = hosted ? residents.Where(p => p.Adult).Select(p => p.Belief).Distinct().Order().ToArray() : [];
+            Belief? speaker = groups.Length > 1 && programme == CommunityProgramme.GuestSpeakers ?
+                groups[(Day + town.Id) % groups.Length] : null;
+            int learners = 0;
             foreach (var resident in residents)
             {
                 if (resident.Culture != majority.Key && resident.CommunityCulture is null && resident.Happiness >= 53 &&
-                    resident.Hunger <= 32 && (resident.Workplace != 0 || hosted))
+                    resident.Hunger <= 32 && (resident.Workplace != 0 || hosted || teaching))
                 {
-                    resident.Integration = Math.Min(1, resident.Integration + (hosted ? .052f : .03f));
+                    if (resident.LearningLanguage is { } previous && previous != majority.Key) resident.Integration = 0;
+                    resident.LearningLanguage = majority.Key;
+                    learners++;
+                    float exposure = (hosted ? .052f : .03f) + (teaching ? .015f : 0) +
+                        (hosted && programme == CommunityProgramme.LanguageClasses ? .028f : 0);
+                    resident.Integration = Math.Min(1, resident.Integration + exposure);
                     if (resident.Integration >= 1)
                     {
                         resident.CommunityCulture = majority.Key;
+                        resident.LearningLanguage = null;
                         Record(HistoricalEventKind.Community, resident.Nation, resident.Id, resident.PersonalName, town.Center,
                             $"Adopted a local {majority.Key} identity while keeping their {resident.Culture} origins", town.Id);
                     }
                 }
-                if (hosted && belief is Belief communityBelief && resident.Belief == Belief.Unaffiliated && resident.Adult &&
-                    resident.Happiness >= 65 && resident.Hunger < 27 && Day % 28 == resident.Id % 28)
+                if (speaker is Belief guest && resident.Belief != guest && resident.Adult &&
+                    resident.Happiness >= 65 && resident.Hunger < 27 &&
+                    RandomInt(unchecked(Day * 1567 + resident.Id * 7159), resident.Belief == Belief.Unaffiliated ? 42 : 126) == 0)
                 {
-                    resident.Belief = communityBelief;
+                    var former = resident.Belief;
+                    resident.Belief = guest;
                     Record(HistoricalEventKind.Community, resident.Nation, resident.Id, resident.PersonalName, town.Center,
-                        "Chose to join a local belief community", town.Id);
+                        $"Chose a new affiliation after a guest meeting. {BeliefName(former)} → {BeliefName(guest)}", town.Id);
                 }
             }
             if (hosted)
             {
-                var recipient = residents.Where(person => person.Hunger >= 28 && person.Embarked == 0)
-                    .OrderByDescending(person => person.Hunger).ThenBy(person => person.Id).FirstOrDefault();
-                if (recipient is not null)
+                int served = 0;
+                foreach (var recipient in residents.Where(person => person.Hunger >= 28)
+                    .OrderByDescending(person => person.Hunger).ThenBy(person => person.Id)
+                    .Take(programme == CommunityProgramme.SharedMeals ? 4 : 1))
                 {
                     float offered = SpendNear(town.Nation, Resource.Food, Rules.Meal / 2, town.Center);
+                    if (offered <= 0) break;
                     recipient.Hunger = Math.Max(0, recipient.Hunger - offered / Rules.Meal * 12);
+                    served++;
                 }
+                float support = programme == CommunityProgramme.OpenForum ? 3 :
+                    1 + Math.Min(2, served + (programme == CommunityProgramme.LanguageClasses ? learners : 0));
+                town.LastGathering = new(town.Nation, Day, programme, majority.Key, speaker, learners, served, support);
             }
         }
         if (!HasLocalInventories || !HasDiplomacy) return;

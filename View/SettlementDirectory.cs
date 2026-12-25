@@ -202,12 +202,49 @@ public sealed partial class Game
             var locals = Sim.State.Citizens.Values.Where(person => person.Health > 0 && person.Nation == town.Nation &&
                 Sim.State.Buildings.TryGetValue(person.Home, out var home) && home.Settlement == town.Id).ToArray();
             Ui.Text(details, "Community", 18, Ui.Gold, true);
-            NationText.Paragraph(details, $"Cultural origins · {string.Join(", ", locals.GroupBy(person => person.Culture)
-                .OrderBy(group => group.Key).Select(group => $"{group.Key} {group.Count()}"))}", 13);
-            NationText.Paragraph(details, $"Beliefs · {string.Join(", ", locals.GroupBy(person => person.Belief)
-                .OrderBy(group => group.Key).Select(group => $"{group.Key} {group.Count()}"))}", 13);
-            int plural = locals.Count(person => person.CommunityCulture is not null);
-            if (plural > 0) NationText.Paragraph(details, $"{plural} residents also identify with a local culture.", 13);
+            ShowBreakdown(locals);
+            if (town.LastGathering is { } session && session.Nation == town.Nation)
+            {
+                string topic = session.Speaker is { } guest ? $" · {Simulation.BeliefName(guest)}" : "";
+                NationText.Paragraph(details, $"Day {session.Day} · {Simulation.ProgrammeName(session.Programme)}{topic} · " +
+                    $"{session.Learners} learning {session.Language} · {session.Served} served food · +{session.Support:0} support for the following day", 13);
+            }
+            if (town.Nation == 0 && !Spectating && Sim.Occupant(town) is null)
+            {
+                NationText.Paragraph(details, "A staffed meeting house holds one daily gathering. A forum builds support. Classes speed up language learning. Shared meals use up to two meals for four neighbours. Guest speakers rotate between groups and attendance is voluntary.", 13);
+                var options = Ui.Row(details);
+                foreach (var programme in Enum.GetValues<CommunityProgramme>())
+                {
+                    if (programme == CommunityProgramme.SharedMeals) options = Ui.Row(details);
+                    MenuButton(options, Simulation.ProgrammeName(programme), () =>
+                    {
+                        if (Sim.SetCommunityProgramme(0, town.Id, programme)) ShowTownDetails(town);
+                    }, town.Programme == programme);
+                }
+            }
+            Ui.Text(details, "Across the nation", 16, Ui.Gold, true);
+            ShowBreakdown(Sim.State.Citizens.Values.Where(p => p.Health > 0 && p.Nation == town.Nation).ToArray());
+            int changes = 0, local = 0;
+            for (int i = Sim.State.History.Count - 1; i >= 0; i--)
+            {
+                var entry = Sim.State.History[i];
+                if (entry.Day <= Sim.Day - CampaignDate.DaysPerYear) break;
+                if (entry.Nation != town.Nation || entry.Kind != HistoricalEventKind.Community) continue;
+                changes++;
+                if (entry.Related == town.Id && ++local <= 3)
+                    NationText.Paragraph(details, $"Day {entry.Day} · {entry.Name} · {entry.Cause}", 13);
+            }
+            NationText.Paragraph(details, $"Identity and affiliation changes in the past 24 days · {local} local · {changes} nationwide", 13);
+
+            void ShowBreakdown(Citizen[] people)
+            {
+                NationText.Paragraph(details, $"Origins · {string.Join(", ", people.GroupBy(p => p.Culture)
+                    .OrderBy(group => group.Key).Select(group => $"{group.Key} {group.Count()}"))}", 13);
+                NationText.Paragraph(details, $"Beliefs · {string.Join(", ", people.GroupBy(p => p.Belief)
+                    .OrderBy(group => group.Key).Select(group => $"{Simulation.BeliefName(group.Key)} {group.Count()}"))}", 13);
+                int plural = people.Count(p => p.CommunityCulture is not null);
+                if (plural > 0) NationText.Paragraph(details, $"{plural} residents also identify with a local culture.", 13);
+            }
         }
         MenuButton(body, "Back", ShowSettlements, true);
     }

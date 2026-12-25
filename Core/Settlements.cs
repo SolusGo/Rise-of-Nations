@@ -28,6 +28,10 @@ public sealed class Settlement
     public int AnchorBuilding { get; set; }
     public bool Capital { get; set; }
     public int FoodCharterDay { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public CommunityProgramme Programme { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CommunitySession? LastGathering { get; set; }
     public RegionalMovement? Movement { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public CapitalChallenge? Challenge { get; set; }

@@ -1812,6 +1812,11 @@ public sealed partial class Game : Node
                 if (OS.GetCmdlineUserArgs().Contains("--forecast-demo")) ShowWeather();
                 else ShowIntelligence(1);
             }
+            if (OS.GetCmdlineUserArgs().Contains("--gathering-demo"))
+            {
+                Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: false), true);
+                ShowTownDetails(Sim.State.Settlements.Values.Single(town => town.Nation == 0 && town.Capital));
+            }
             if (OS.GetCmdlineUserArgs().Contains("--negotiation-demo") || OS.GetCmdlineUserArgs().Contains("--economy-demo"))
             {
                 Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: true), true);

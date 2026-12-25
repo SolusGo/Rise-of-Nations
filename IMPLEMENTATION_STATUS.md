@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.23 · Meeting houses and shared languages
+
+D3. Release Living World checks passed the empty venue, foreign order denial, learning vs open forum, dual identity, all four speaker groups, food conservation and continuation cases. Debug build and headless smoke passed. At 4628141 the default, foundations, late campaign, administration, both mixed logistics soaks and Living World passed. Seed 42 with diplomacy, fog and local stores matched 30 daily reloads. Huge 5,004 residents matched ten days after two days of warmup. The six-day congested save also matched through day 881. Continue with `--campaign --resume .tools/passages-test/shoulder-save/day-000881.json --days 23120 --checkpoint .tools/resume881 --checkpoint-every 30 --output .tools/resume881.json`. Check longer-term integration, shortages, regional loyalties and fiscal flows.
+
 ## 0.11.22 · Crowded crossings and the frontier mine
 
 Day 875 seed 2412 Huge, six days at 112 ticks per day. The same save on 9a50a63 and this change produced 62.9% → 100% average meal coverage in Gullhaven. End reserves rose from 0 to 2.36 days, capped waits fell from 113 to 0 and pre-day-875 harvest shifts still outstanding fell from 15 to 0. The intermediate one-step retreat still left six overdue shifts. Movement outcomes intentionally change. No schema change.

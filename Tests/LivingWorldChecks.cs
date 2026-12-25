@@ -76,6 +76,7 @@ internal static class LivingWorldChecks
         }
         Independence(balance, nations);
         HarvestRecovery(balance, nations);
+        CommunityMeetings(balance, nations);
         CapitalStrike(balance, nations);
         Weather(balance, nations);
         Intelligence(balance, nations);
@@ -624,6 +625,65 @@ internal static class LivingWorldChecks
         estimates.State.Tick += (long)((Simulation.ReportLifetime + 1) * rules.TickRate * rules.SecondsPerDay);
         Check(estimates.CurrentMilitaryReport(0, 1) is null, "Stale observations cannot guide military decisions");
     }
+    private static void CommunityMeetings(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { LivingPopulation = true });
+        var town = world.State.Settlements.Values.Single(t => t.Nation == 0);
+        var house = Place(world, 0, BuildingKind.MeetingHouse);
+        house.Settlement = town.Id;
+        var people = world.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+        for (int i = 0; i < people.Length; i++)
+        {
+            var local = people[i];
+            local.Position = world.BuildingEntrance(house);
+            local.Home = town.AnchorBuilding;
+            local.Hunger = 0;
+            local.Happiness = 82;
+            local.Belief = (Belief)(i % 4);
+            local.Culture = i == 1 ? Culture.Orchard : Culture.Vale;
+        }
+        Check(!world.SetCommunityProgramme(1, town.Id, CommunityProgramme.LanguageClasses) &&
+            world.SetCommunityProgramme(0, town.Id, CommunityProgramme.LanguageClasses), "Only local authorities set meeting priorities");
+        world.ReviewCommunities();
+        Check(town.LastGathering is null, "An empty meeting house cannot host classes");
+        people[0].Workplace = house.Id;
+        people[0].Activity = Activity.Working;
+        world = Simulation.Load(rules, world.Save());
+        town = world.State.Settlements[town.Id];
+        var pupil = world.State.Citizens[people[1].Id];
+        pupil.Integration = .93f;
+        var control = Simulation.Load(rules, world.Save());
+        control.SetCommunityProgramme(0, town.Id, CommunityProgramme.OpenForum);
+        control.ReviewCommunities();
+        var replay = Simulation.Load(rules, world.Save());
+        world.ReviewCommunities();
+        replay.ReviewCommunities();
+        Check(world.Save() == replay.Save() && town.LastGathering is { Learners: 1 } &&
+            pupil.CommunityCulture == Culture.Vale && pupil.Culture == Culture.Orchard &&
+            control.State.Citizens[pupil.Id].CommunityCulture is null,
+            $"Staffed classes preserve origins. Meeting {town.LastGathering}, class {pupil.Integration}, forum {control.State.Citizens[pupil.Id].Integration}");
+        world.SetCommunityProgramme(0, town.Id, CommunityProgramme.GuestSpeakers);
+        var speakers = new HashSet<Belief>();
+        int daily = (int)(rules.TickRate * rules.SecondsPerDay);
+        foreach (var person in people) world.State.Citizens[person.Id].Happiness = 60;
+        for (int day = 0; day < 4; day++)
+        {
+            world.State.Tick += daily;
+            world.ReviewCommunities();
+            if (town.LastGathering?.Speaker is Belief speaker) speakers.Add(speaker);
+        }
+        Check(speakers.Count == 4, "Every belief and unaffiliated residents must have a turn");
+        world.State.Tick += daily;
+        world.SetCommunityProgramme(0, town.Id, CommunityProgramme.SharedMeals);
+        foreach (var person in people) world.State.Citizens[person.Id].Hunger = 50;
+        float food = world.State.Nations[0].Amount(Resource.Food);
+        world.ReviewCommunities();
+        Check(town.LastGathering is { Served: 4 } &&
+            Math.Abs(food - world.State.Nations[0].Amount(Resource.Food) - 2 * rules.Meal) < .001f,
+            "Meals use food already in stores and have limited seats");
+    }
+
     private static void HarvestRecovery(string balance, string nations)
     {
         var rules = Balance.Read(balance, nations);

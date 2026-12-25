@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.23 · Meeting houses and shared languages
+
+- Towns can prioritise open forums, shared meals, guest speakers or language classes. Lessons preserve each resident’s cultural origins. Guest speakers rotate through local groups, including the unaffiliated.
+- Review the last gathering, national and local identities and recent changes under Towns. AI settlements respond to hunger and language needs.
+
 ## 0.11.22 · Crowded crossings and the frontier mine
 
 - Travellers caught in a crowd can back out of a bottleneck and let others through. Temporary harvesters finish their last delivery before returning to ordinary work.

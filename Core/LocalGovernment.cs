@@ -171,6 +171,10 @@ public sealed partial class Simulation
         town.LoyaltyFactors["Access to capital"] = town.CapitalAccess ? 4 : -14;
         town.LoyaltyFactors["Recent casualties"] = -Math.Min(18, combatDeaths * 2.5f);
         town.LoyaltyFactors["Occupation"] = Occupant(town) is null ? 0 : -18;
+        if (State.World.LivingPopulation && town.LastGathering is { } session &&
+            session.Day == Day - 1 && session.Nation == town.Nation)
+            town.LoyaltyFactors["Community support"] = session.Support;
+        else town.LoyaltyFactors.Remove("Community support");
         if (sites.Any(site => site.Kind == BuildingKind.HallOfRecords && ActiveMonument(site)))
             town.LoyaltyFactors["Hall of Records"] = 8;
         else town.LoyaltyFactors.Remove("Hall of Records");

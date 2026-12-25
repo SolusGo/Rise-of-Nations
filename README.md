@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In campaigns with living communities, open Towns, then Details. Choose a meeting house programme. A staffed forum offers three points of support at the next daily review. Classes help residents learn the local language, and visiting speakers let adults reconsider their affiliation. Shared meals can feed four neighbours from existing supplies.
+
 In The frontier mine, choose whether Gullhaven offers to pay a premium for iron. Both choices start with the same foundry, mine and iron. Town workers can now step back to clear a jam without losing their route or cargo.
 
 Open the weather forecast to prepare a town or move up to six willing residents to available beds. The intelligence panel offers an eight-day watch for six gold at a staffed civic office or watchtower. Conflicting reports widen the estimate and reduce confidence.
