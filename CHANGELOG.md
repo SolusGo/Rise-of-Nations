@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.106 · Less work in crowded campaigns
+
+- Movement and visibility reuse citizens in the same order between changes to the population.
+- Diplomatic decisions can skip settled offers and ended treaties. Historical reports still read the complete archive. Idle researchers skip the treaty scan.
+- Replayed the same 2,688 ticks from year 1,011 before and after these changes. The compressed campaign files matched exactly. See [matched timings](PERFORMANCE.md).
+
 ## 0.11.105 · Coastal reconnaissance and local shipyards
 
 - Sailors and ships now see across open water from sea level. Contact follows a visible vessel instead of its crew's last address on land.

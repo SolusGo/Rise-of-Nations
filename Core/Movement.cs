@@ -18,6 +18,20 @@ public sealed partial class Simulation
     public long OldestReplanTicks { get; private set; }
     public long FailedRoutes { get; private set; }
 
+    // Births and arrivals advance the shared ID counter. Departures and
+    // deaths reduce the count. Keep references in the original sorted order
+    // between those changes, including a birth and death on the same day.
+    private readonly List<Citizen> _movementRoster = [];
+    private int _rosterNextId = -1;
+    private List<Citizen> MovementRoster()
+    {
+        if (_rosterNextId == State.NextId && _movementRoster.Count == State.Citizens.Count) return _movementRoster;
+        _movementRoster.Clear();
+        foreach (var citizen in State.Citizens.Values) _movementRoster.Add(citizen);
+        _rosterNextId = State.NextId;
+        return _movementRoster;
+    }
+
     private readonly List<Citizen> _civilianSlice = [];
     private void AdvanceMovement(int batch)
     {
@@ -31,7 +45,7 @@ public sealed partial class Simulation
         int current = (int)(Tick % batch);
         foreach (var bucket in _movementPriority) bucket.Clear();
         _unusualMovementPriority.Clear();
-        foreach (var person in State.Citizens.Values)
+        foreach (var person in MovementRoster())
         {
             if (person.Id % batch == current) _civilianSlice.Add(person);
             if (person.Health <= 0 || person.Embarked != 0) continue;

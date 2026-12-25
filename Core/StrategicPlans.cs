@@ -52,7 +52,7 @@ public sealed partial class Simulation
             (capital.Improvement is { Kind: ImprovementKind.Upgrade } ||
                 CivicInvestment(nation, capital, population));
         bool needsAlly = partner is not null && wellSupplied && Attitude(nation.Id, partner.Id).Trust > 24 &&
-            !State.Treaties.Values.Any(t => t.Kind == TreatyKind.DefensiveAlliance && t.Ended is null &&
+            !TreatyCandidates.Any(t => t.Kind == TreatyKind.DefensiveAlliance && t.Ended is null &&
                 Day < t.Expires && (t.Proposer == nation.Id || t.Receiver == nation.Id));
         var choices = new (StrategicGoal Goal, float Score, int? Partner, string Evidence, string End, float Food, float Gold)[]
         {

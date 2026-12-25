@@ -271,6 +271,8 @@ public sealed partial class Simulation
             _projectCarriers.Clear();
             _storageResearch.Clear();
             _inTick = false;
+            _tickTreaties = null;
+            _tickOffers = null;
             _researchFactors.Clear();
         }
     }
@@ -439,7 +441,7 @@ public sealed partial class Simulation
     private void RefreshPeople()
     {
         _people.Clear();
-        foreach (var citizen in State.Citizens.Values)
+        foreach (var citizen in MovementRoster())
             if (citizen.Health > 0 && citizen.Embarked == 0)
                 _people.Add(citizen.Position, citizen);
     }

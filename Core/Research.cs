@@ -111,7 +111,8 @@ public sealed partial class Simulation
     {
         foreach (var institute in State.Buildings.Values.Where(b => b.Kind == BuildingKind.ResearchInstitute && b.Complete && b.Health > 0))
             if (OnDuty(institute)) institute.LastStaffedDay = Day;
-        var agreements = State.Treaties.Values.Where(t => t.Kind == TreatyKind.ResearchPact && t.Ended is null && Day < t.Expires).ToArray();
+        if (!State.Nations.Any(n => n.Research.Queue.Count > 0 && !n.Research.Paused)) return;
+        var agreements = TreatyCandidates.Where(t => t.Kind == TreatyKind.ResearchPact && t.Ended is null && Day < t.Expires).ToArray();
         var contributed = agreements.Length > 0 ? new HashSet<int>() : null;
         foreach (var nation in State.Nations)
         {

@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+For late-campaign diagnostics the headless runner supports **--profile --all-ticks**. See [Performance](PERFORMANCE.md) for results from a 20-nation campaign after 1,011 years.
+
 When local stores are active, AI shipyards can request a delivery from another depot. Island Realms uses the same option for early scout boats. Each delivery needs a carrier and an accessible route. Under reconnaissance, a remembered dock can attract a scout, and the transport still needs a visible enemy port to land troops.
 
 For a naval campaign choose **Island realms**. In **Fleet and coastal yards**, build a troop transport at a staffed shipyard. Bring soldiers to the entrance, select them and choose **Board**. With local stores, give every soldier at least a day of rations. Stop within 17 metres of a visible enemy Dock or Shipyard and choose **Raid port**. For extraction, select survivors on clear coastal ground within 14 metres of the stopped ship and choose **Pick up soldiers**. Return to a friendly port to disembark. A blockade can prevent both landing and pickup.

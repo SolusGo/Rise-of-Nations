@@ -4,6 +4,7 @@ public sealed partial class Simulation
 {
     internal static void VerifyPlanner(Balance rules)
     {
+        VerifyLateArchive(rules);
         VerifyLeagueAgenda(rules);
         int trials = 0;
         foreach (bool local in new[] { false, true })
@@ -47,6 +48,36 @@ public sealed partial class Simulation
             }
         }
         Console.WriteLine($"Verified {trials} planning and preview comparisons, both inventories, civic investment and changing research staff.");
+    }
+
+    private static void VerifyLateArchive(Balance rules)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(Diplomacy: true));
+        var state = sim.State;
+        for (int i = 0; i < 80; i++)
+        {
+            int id = state.NextDiplomaticId++;
+            state.Treaties.Add(id, new Treaty { Id = id, Proposer = 0, Receiver = 1, Ended = 1, Kind = TreatyKind.ResearchPact });
+            state.DiplomaticOffers.Add(id, new TreatyOffer { Id = id, Proposer = 0, Receiver = 1,
+                Kind = TreatyKind.ResearchPact, UntilDay = -10, Status = OfferState.Expired });
+        }
+        sim._inTick = true;
+        if (sim.TreatyCandidates.Any() || sim.RecentOffers.Any() || sim.Agreements(0, 1).Count() != 80)
+            throw new InvalidOperationException("Historical diplomacy leaked into the active list or was discarded.");
+        var pact = sim.ProposeTreaty(0, 1, TreatyKind.ResearchPact).Offer!;
+        if (sim.RecentOffers.Single() != pact || sim.ProposeTreaty(0, 1, TreatyKind.ResearchPact).Offer != null ||
+            sim.AnswerTreaty(1, pact.Id, true) is not null || sim.LiveTreaties(0, 1, pact.Kind).Count() != 1)
+            throw new InvalidOperationException("A same-tick proposal or acceptance was missed.");
+        sim.TreatyCandidates.Single().Ended = sim.Day;
+        if (sim.LiveTreaties(0, 1, pact.Kind).Any()) throw new InvalidOperationException("Termination was not observed.");
+        sim._inTick = false;
+
+        var first = sim.MovementRoster().First();
+        state.Citizens.Remove(first.Id);
+        sim.AddCitizen(first.Nation, first.Position, 18);
+        if (!sim.MovementRoster().SequenceEqual(state.Citizens.Values))
+            throw new InvalidOperationException("Equal-sized census replacement left a stale movement list.");
+        Console.WriteLine("Large diplomatic history, same-tick changes and equal-sized population replacement passed.");
     }
 
     private static void VerifyLeagueAgenda(Balance rules)

@@ -1,5 +1,19 @@
 # Administration update measurements
 
+## 0.11.106 · Replaying the year after 1,011
+
+Huge Classic Island, diplomacy, national inventory, seed 2412, 20 AI nations. Each new Release process started with the same 6,806 residents on day 24,265 and measured all 2,688 ticks through day 24,289. The 0.11.105 changes affect coastal campaigns and were also present in the first baseline. The comparison command was `--campaign --resume <year-1011-directory> --days 24 --profile --all-ticks --checkpoint <new-directory> --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output <report.json>`. Simulation seconds exclude loading, checkpoint writing and audit work.
+
+| Run in execution order | Median ms | p95 ms | p99 ms | Worst day change ms | Traffic index ms | Treaty stage ms | Simulation s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 3.764 | 15.742 | 54.993 | 183.550 | 1,722 | 342 | 16.190 |
+| Discarded grid clearing trial | 4.261 | 16.338 | 57.465 | 185.213 | 1,958 | 327 | 18.070 |
+| Ordered roster and diplomacy | 3.834 | 15.972 | 54.885 | 185.975 | 1,254 | 302 | 16.421 |
+| Baseline | 3.837 | 16.616 | 54.519 | 188.792 | 1,741 | 355 | 16.618 |
+| Ordered roster and diplomacy | 3.475 | 13.084 | 52.074 | 180.320 | 1,110 | 305 | 14.922 |
+
+Traffic index and treaty stage columns are totals. The retained version cut mean traffic indexing time by 32% and mean treaty work by 13%. Mean simulation time fell by about 4.5%. Individual whole-run timings overlap. Day transitions still exceed 180 ms and allocations were about 2,520 MiB per run. These are headless timings. Rendered frame rates were not measured here. All five archives matched byte for byte, including the 173 overdue travellers. The slower trial used a dense grid clear and did not yet reuse the citizen list.
+
 ## 0.11.102 · Research effects after 1,010 years
 
 Release runner, Huge Classic Island, 20 AI countries, seed 2412, national inventories, diplomacy, day 24,241 with 6,810 residents. Each fresh process simulated the same 896 ticks in eight days. The two 0.11.101 runs bracketed two runs with per-tick research reuse. Each requested 28,532 routes. Times are headless simulation measurements, excluding archive loading and saves.

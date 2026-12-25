@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.106 · Less work in crowded campaigns
+
+P3–P6. The two baseline and two retained candidate runs from day 24,265 produced identical compressed day-24,289 files. Average traffic indexing time dropped from 1,732 to 1,182 ms per simulated year. Whole-year simulation times varied from 14.92 to 16.62 seconds. See [matched runs](PERFORMANCE.md) for the discarded variant and limits. Added tests for replacing a citizen without changing population, same-tick offers and expiry, and keeping public history complete.
+
 ## 0.11.105 · Coastal reconnaissance and local shipyards
 
 Living World B and M7. With local stores, reconnaissance, three AI nations and 200 days on seeds 1, 42 and 2412, losses at sea fell from 30 to four after scouts began rechecking their courses. Longer 355-day trials on those seeds plus 58 produced two landings, one each on 42 and 58. Many defended ports still turned transports back. The day-244 regression covers a real shore evacuation and a mid-delivery reload. The civilian expedition founded Flinthaven 2 and had eight residents on day 166. An early scout hauling change altered the scripted diplomatic crisis, so mainland scouts retain their normal supply. The integrated replay again matched daily.tsv and orders.tsv exactly.
@@ -224,7 +228,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | --- | --- | --- |
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
-| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Hostile crossings with local stores and reconnaissance, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
+| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
 | Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,011 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint

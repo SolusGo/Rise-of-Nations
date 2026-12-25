@@ -101,6 +101,43 @@ public sealed partial class Simulation
     public bool MayFight(int nation, int other) => nation != other && (!HasDiplomacy ||
         State.Wars.Values.Any(war => war.Ended is null && OnOppositeSides(war, nation, other)));
 
+    // Keep historical queries on the complete archive. During one tick,
+    // ended treaties cannot reopen and resolved offers cannot become pending.
+    // Hold the objects themselves, so acceptance, cancellation and expiry
+    // remain visible. Either collection can grow while the AI is planning.
+    private Treaty[]? _tickTreaties;
+    private TreatyOffer[]? _tickOffers;
+    private int _treatyCount, _offerCount;
+
+    private IEnumerable<Treaty> TreatyCandidates
+    {
+        get
+        {
+            if (!_inTick || State.Treaties.Count < 64) return State.Treaties.Values;
+            if (_tickTreaties is null || _treatyCount != State.Treaties.Count)
+            {
+                _treatyCount = State.Treaties.Count;
+                _tickTreaties = State.Treaties.Values.Where(t => t.Ended is null).ToArray();
+            }
+            return _tickTreaties;
+        }
+    }
+
+    private IEnumerable<TreatyOffer> RecentOffers
+    {
+        get
+        {
+            if (!_inTick || State.DiplomaticOffers.Count < 64) return State.DiplomaticOffers.Values;
+            if (_tickOffers is null || _offerCount != State.DiplomaticOffers.Count)
+            {
+                int cutoff = Day - 8;
+                _offerCount = State.DiplomaticOffers.Count;
+                _tickOffers = State.DiplomaticOffers.Values.Where(o => o.Status == OfferState.Pending || o.UntilDay > cutoff).ToArray();
+            }
+            return _tickOffers;
+        }
+    }
+
     public bool MayUseGate(int traveller, int owner) => traveller == owner || HasDiplomacy &&
         !MayFight(traveller, owner) && State.Treaties.Values.Any(agreement => agreement.Kind == TreatyKind.MilitaryAccess &&
             agreement.Proposer == traveller && agreement.Receiver == owner && Day < (agreement.Ended ?? agreement.Expires) + 4);
@@ -108,14 +145,17 @@ public sealed partial class Simulation
     public IEnumerable<Treaty> Agreements(int nation, int with) =>
         State.Treaties.Values.Where(t => SameParties(nation, with, t.Proposer, t.Receiver));
 
+    private IEnumerable<Treaty> ActiveAgreements(int nation, int with) =>
+        TreatyCandidates.Where(t => SameParties(nation, with, t.Proposer, t.Receiver) && t.Ended is null && Day < t.Expires);
+
     private IEnumerable<Treaty> LiveTreaties(int nation, int with, TreatyKind type) =>
-        Agreements(nation, with).Where(t => t.Kind == type && t.Ended is null && Day < t.Expires);
+        ActiveAgreements(nation, with).Where(t => t.Kind == type);
 
     // Use the same conflicts of interest when estimating a coalition,
     // proposing a new defence agreement and actually calling allies.
     private bool CanAnswerDefence(int attacker, int defender, int ally) =>
         ally != attacker && ally != defender && !MayFight(defender, ally) && !ShareWarSide(attacker, ally) &&
-        !Agreements(attacker, ally).Any(t => t.Ended is null && Day < t.Expires &&
+        !ActiveAgreements(attacker, ally).Any(t =>
             t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation) &&
         Population(ally) > 0;
 
@@ -127,7 +167,7 @@ public sealed partial class Simulation
         if (Population(nation) == 0 || Population(target) == 0) return "Both sides need a living population";
         if (MayFight(nation, target)) return "Your nations are already at war";
         if (ShareWarSide(nation, target)) return "Your nations have active commitments on the same side of a war";
-        var pact = Agreements(nation, target).Where(t => t.Ended is null && Day < t.Expires &&
+        var pact = ActiveAgreements(nation, target).Where(t =>
             t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation).ToArray();
         if (pact.Length > 0 && !acceptPactBreach) return "Declaring war would break a non-aggression pact";
         var war = new War
@@ -172,7 +212,7 @@ public sealed partial class Simulation
             return (null, "A charter needs at least 24 days and two separate federations or nations");
         if (kind == TreatyKind.Reintegration && ReintegrationProblem(proposer, receiver) is string problem)
             return (null, problem);
-        if (State.DiplomaticOffers.Values.Any(o => o.Status == OfferState.Pending && o.Kind == kind &&
+        if (RecentOffers.Any(o => o.Status == OfferState.Pending && o.Kind == kind &&
             SameParties(proposer, receiver, o.Proposer, o.Receiver)) ||
             LiveTreaties(proposer, receiver, kind).Any(t => kind is not (TreatyKind.MilitaryAccess or TreatyKind.FreightAccess) || t.Proposer == proposer))
             return (null, "The agreement already exists or awaits a reply");
@@ -384,7 +424,7 @@ public sealed partial class Simulation
             int vanished = populated.Contains(war.Declarer) ? war.Defender : war.Declarer;
             RecordDiplomacy(war.Declarer, war.Defender, war.Id, $"Hostilities ended after {State.Nations[vanished].Name} lost its last resident");
         }
-        foreach (var offer in State.DiplomaticOffers.Values.Where(o => o.Status == OfferState.Pending).ToArray())
+        foreach (var offer in RecentOffers.Where(o => o.Status == OfferState.Pending).ToArray())
         {
             if (Day >= offer.UntilDay || !populated.Contains(offer.Proposer) || !populated.Contains(offer.Receiver) ||
                 offer.Kind == TreatyKind.WhitePeace && !MayFight(offer.Proposer, offer.Receiver) ||
@@ -430,7 +470,7 @@ public sealed partial class Simulation
             }
         }
         ReviewWarExhaustion();
-        foreach (var peace in State.Treaties.Values.Where(treaty => treaty.Ended is null && Day < treaty.Expires &&
+        foreach (var peace in TreatyCandidates.Where(treaty => treaty.Ended is null && Day < treaty.Expires &&
                      treaty.SettlementTerms is { Demilitarise: true }))
             EnforceDemilitarisation(peace);
         ReviewStrategicWars();
@@ -454,7 +494,7 @@ public sealed partial class Simulation
                 ProposeTreaty(nation.Id, contact.Id, TreatyKind.Federation, 60);
             else if (nation.Strategy is { Goal: StrategicGoal.AllianceBuilding, Partner: int partner } &&
                 populated.Contains(partner) && !MayFight(nation.Id, partner) && Attitude(nation.Id, partner).Trust > 24 &&
-                !State.DiplomaticOffers.Values.Any(o => o.Kind == TreatyKind.DefensiveAlliance &&
+                !RecentOffers.Any(o => o.Kind == TreatyKind.DefensiveAlliance &&
                     SameParties(nation.Id, partner, o.Proposer, o.Receiver) && Day < o.UntilDay + 8))
                 ProposeTreaty(nation.Id, partner, TreatyKind.DefensiveAlliance, 24);
             else if (!MayFight(nation.Id, contact.Id) && nation.Amount(Resource.Gold) > 15 &&
@@ -470,7 +510,7 @@ public sealed partial class Simulation
         (!terms.Surrender || town.Nation == receiver && terms == SurrenderTerms(proposer, town.Id)) &&
         (terms.CedingNation is null || terms.CedingNation == town.Nation && CanCedeSettlement(town));
 
-    private bool Demilitarised(int nation, Point position) => State.Treaties.Values.Any(treaty =>
+    private bool Demilitarised(int nation, Point position) => TreatyCandidates.Any(treaty =>
         treaty.Ended is null && Day < treaty.Expires && (treaty.Proposer == nation || treaty.Receiver == nation) &&
         treaty.SettlementTerms is { Demilitarise: true } terms && State.Settlements.TryGetValue(terms.Town, out var town)
         && town.Center.DistanceTo(position) < 16);
@@ -507,7 +547,7 @@ public sealed partial class Simulation
                     if (contract.Ended is null && contract.Expires > Day + 1) continuing++;
                     else if (contract.LastDeliveryDay == Day - 1) expiring += SupplyCargo(contract).Quantity;
                 }
-                foreach (var offer in State.DiplomaticOffers.Values)
+                foreach (var offer in RecentOffers)
                 {
                     if (offer.Kind != TreatyKind.GrainSupply || offer.Proposer != buyer.Id) continue;
                     if (offer.Status == OfferState.Pending) pending++;
@@ -653,7 +693,7 @@ public sealed partial class Simulation
 
     public HashSet<int> FederationMembers(int nation)
     {
-        var charter = State.Treaties.Values.Where(t => t.Kind == TreatyKind.Federation && t.Ended is null && Day < t.Expires).ToArray();
+        var charter = TreatyCandidates.Where(t => t.Kind == TreatyKind.Federation && t.Ended is null && Day < t.Expires).ToArray();
         var members = new HashSet<int> { nation };
         var queue = new Queue<int>();
         queue.Enqueue(nation);

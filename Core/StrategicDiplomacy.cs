@@ -34,7 +34,7 @@ public sealed partial class Simulation
     {
         var government = State.Nations[defender];
         if (!government.Computer || !KnowsNation(defender, attacker) ||
-            State.DiplomaticOffers.Values.Any(o => o.Proposer == attacker && o.Receiver == defender &&
+            RecentOffers.Any(o => o.Proposer == attacker && o.Receiver == defender &&
                 o.Status == OfferState.Pending && o.Kind is TreatyKind.IronSupply or TreatyKind.MilitaryAccess &&
                 TreatyWillingness(o) >= 50)) return;
 
@@ -64,7 +64,7 @@ public sealed partial class Simulation
         foreach (var friend in friends)
         {
             if (LiveTreaties(defender, friend.Id, TreatyKind.DefensiveAlliance).Any()) return;
-            if (State.DiplomaticOffers.Values.Any(o => o.Kind == TreatyKind.DefensiveAlliance &&
+            if (RecentOffers.Any(o => o.Kind == TreatyKind.DefensiveAlliance &&
                 SameParties(defender, friend.Id, o.Proposer, o.Receiver) && Day < o.UntilDay + 4)) continue;
             Point approach = AccessiblePoint(defender, friend.Post!.Position, 8, government.Capital);
             var route = TravelRoute(government.Capital, approach, defender);
@@ -146,7 +146,7 @@ public sealed partial class Simulation
                 Assess("Renewed passage avoids a war");
                 continue;
             }
-            if (Agreements(id, target).Any(treaty => treaty.Ended is null && Day < treaty.Expires &&
+            if (ActiveAgreements(id, target).Any(treaty =>
                 treaty.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation or TreatyKind.DefensiveAlliance))
             {
                 if (demand is not null) CloseDemand("Mine demand withdrawn under an active treaty.");
@@ -154,7 +154,7 @@ public sealed partial class Simulation
                 continue;
             }
 
-            var allies = State.Treaties.Values.Where(treaty => treaty.Kind == TreatyKind.DefensiveAlliance &&
+            var allies = TreatyCandidates.Where(treaty => treaty.Kind == TreatyKind.DefensiveAlliance &&
                     treaty.Ended is null && Day < treaty.Expires && (treaty.Proposer == target || treaty.Receiver == target))
                 .Select(treaty => treaty.Proposer == target ? treaty.Receiver : treaty.Proposer)
                 .Where(ally => CanAnswerDefence(id, target, ally)).Distinct().Order().ToArray();

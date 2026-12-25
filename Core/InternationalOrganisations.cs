@@ -309,7 +309,7 @@ public sealed partial class Simulation
             {
                 if (LiveTreaties(delegateId, partner, treaty).Any(t => treaty != TreatyKind.FreightAccess ||
                         t.Proposer == delegateId) || Recent(proposal, partner) ||
-                    State.DiplomaticOffers.Values.Any(o => o.Kind == treaty && Day < o.UntilDay + 4 &&
+                    RecentOffers.Any(o => o.Kind == treaty && Day < o.UntilDay + 4 &&
                         SameParties(delegateId, partner, o.Proposer, o.Receiver))) return false;
                 return SubmitOrganisationMotion(delegateId, body.Id, proposal, partner) is not null;
             }
@@ -340,7 +340,7 @@ public sealed partial class Simulation
             if (KnownCapital(delegateId, neighbour.Id) is not { } seat ||
                 Day - seat.SeenDay > Rules.Conflict.IntelligenceDays ||
                 seat.Position.DistanceTo(sponsor.Capital) > Rules.Conflict.MineRange * 1.4f ||
-                !Agreements(delegateId, neighbour.Id).Any(t => t.Ended is null && Day < t.Expires &&
+                !ActiveAgreements(delegateId, neighbour.Id).Any(t =>
                     t.Kind is TreatyKind.NonAggression or TreatyKind.DefensiveAlliance or TreatyKind.FreightAccess)) continue;
             if (SubmitOrganisationMotion(delegateId, body.Id, OrganisationProposal.Admit, neighbour.Id) is not null) return;
         }
