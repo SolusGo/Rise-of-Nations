@@ -148,7 +148,10 @@ public sealed partial class Simulation
                 bool close = soldier.Position.DistanceTo(goal) < 1.5f;
                 if (close && soldier.Order == Order.Hold && soldier.Stance == SoldierStance.Defend) continue;
                 if (Command(company.Nation, [id], close ? Order.Hold : Order.Move, goal, Formation.Column, preserveQueue: true) > 0)
+                {
                     soldier.Stance = SoldierStance.Defend;
+                    soldier.GuardDestination = close ? 0 : post.Id;
+                }
                 budget--;
                 continue;
             }

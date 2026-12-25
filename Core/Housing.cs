@@ -29,28 +29,54 @@ public readonly record struct HousingDemand(int Beds, int Residents, int QueuedB
 
 public sealed partial class Simulation
 {
-    // Sample disjoint footprints for the drag preview. The planner searches more finely and checks live routes.
-    public (List<Point> Plots, string Message) PreviewHousing(int nation, HousingZone zone)
+    // Include the same edge cells as the planner. Limit the live logistics probe
+    // to a single sample so dragging a large zone cannot start dozens of routes.
+    public (List<Point> Plots, string Message) PreviewHousing(int nation, HousingZone zone, bool compact = false)
     {
         float width = zone.Max.X - zone.Min.X, depth = zone.Max.Y - zone.Min.Y;
         if (!OnMap(zone.Min) || !OnMap(zone.Max) || width < 8 || depth < 8)
             return ([], "Minimum 8 × 8 m inside the map");
         var rule = Rules.Buildings[BuildingKind.House];
-        float spacing = rule.Radius * 2 + 1;
-        int columns = Math.Clamp((int)(width / spacing), 1, 7);
-        int rows = Math.Clamp((int)(depth / spacing), 1, 7);
+        float edge = rule.Radius + (compact ? 0 : .5f);
+        width -= edge * 2;
+        depth -= edge * 2;
+        if (width < 0 || depth < 0) return ([], "Enlarge to fit a house footprint");
+        int columns = (int)MathF.Ceiling(width / 2), rows = (int)MathF.Ceiling(depth / 2);
+        float spacing = rule.Radius * 2 + .55f;
+        int nx = Math.Min(8, columns), ny = Math.Min(8, rows);
         string blocked = "No room for a house";
         var plots = new List<Point>();
-        for (int y = 0; y < rows; y++)
-        for (int x = 0; x < columns; x++)
+        for (int y = 0; y <= ny; y++)
+        for (int x = 0; x <= nx; x++)
         {
-            var point = zone.Min + new Point((x + .5f) * width / columns, (y + .5f) * depth / rows);
-            if (!zone.Contains(point, rule.Radius + .5f)) continue;
+            int col = x * columns / Math.Max(1, nx), row = y * rows / Math.Max(1, ny);
+            var point = zone.Min + new Point(edge + width * col / Math.Max(1, columns),
+                edge + depth * row / Math.Max(1, rows));
+            if (plots.Any(other => (other - point).LengthSquared < spacing * spacing)) continue;
             if (PlacementProblem(nation, BuildingKind.House, point, checkFunds: false) is string problem) blocked = problem;
             else plots.Add(point);
         }
-        return (plots, plots.Count == 0 ? blocked :
-            $"{plots.Count} potential plots · ~{plots.Count * rule.Housing} beds before access checks");
+        if (plots.Count == 0) return (plots, $"No sampled plot · {blocked}");
+        var town = HousingTown(nation, zone.Center);
+        string? issue = HousingAccessProblem(nation, new HousingDistrict { Settlement = town?.Id ?? 0 });
+        if (issue is null)
+        {
+            var crew = AvailableHousingBuilders(nation, town!.Id).Take(rule.Builders).Select(person => person.Id).ToArray();
+            issue = crew.Length == 0 ? "No free builders" : PlotAccessProblem(nation, plots[0], crew);
+        }
+        return (plots, $"~{plots.Count * rule.Housing} beds · first plot · {issue ?? "crew and materials in reach"}");
+    }
+
+    private string? PlotAccessProblem(int nation, Point point, int[] crew)
+    {
+        if (HousingShortage(nation, point) is string shortage) return shortage;
+        var proposed = new Building { Nation = nation, Kind = BuildingKind.House, Position = point, Id = State.NextId };
+        foreach (int id in crew)
+        {
+            var builder = State.Citizens[id];
+            if (TravelRoute(builder.Position, WorkPosition(proposed, builder), nation).Count > 0) return null;
+        }
+        return "No free builder can reach this plot.";
     }
 
     private string? HousingShortage(int nation, Point point)
@@ -266,15 +292,9 @@ public sealed partial class Simulation
                 reason = blocker;
                 continue;
             }
-            if (HousingShortage(nation, point) is string shortage)
+            if (PlotAccessProblem(nation, point, crew) is string shortage)
             {
                 reason = shortage;
-                continue;
-            }
-            var proposed = new Building { Nation = nation, Kind = BuildingKind.House, Position = point, Id = State.NextId };
-            if (!crew.Any(id => TravelRoute(State.Citizens[id].Position, WorkPosition(proposed, State.Citizens[id]), nation).Count > 0))
-            {
-                reason = "No free builder can reach this plot.";
                 continue;
             }
             int siteId = State.NextId;

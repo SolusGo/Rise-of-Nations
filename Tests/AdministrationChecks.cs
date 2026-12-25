@@ -73,7 +73,9 @@ internal static class AdministrationChecks
                 if (valid.Length != 1 || valid[0].row == 1 || valid[0].column == 1) continue;
                 Check(edgeCase.DesignateHousing(0, origin, origin + new Point(8, 8)), "Minimum zone designation");
                 var district = edgeCase.State.Nations[0].HousingDistricts.Values.Last();
+                var corner = edgeCase.PreviewHousing(0, district.Bounds);
                 if (!edgeCase.BuildDistrictHouse(0, district.Id, out _)) continue;
+                Check(corner.Plots.Count == 1 && corner.Plots[0].DistanceTo(valid[0].p) < .001f, "Preview matches the corner-only plot");
                 found = edgeCase.State.Buildings.Values.Last().Position.DistanceTo(valid[0].p) < .001f;
             }
             Check(found, "The only usable corner of an eight-metre zone must be found");
@@ -82,6 +84,12 @@ internal static class AdministrationChecks
             Check(world.DesignateHousing(0, high, low), "Reverse drag");
             var zone = nation.HousingDistricts.Values.Single();
             Check(world.PreviewHousing(0, zone.Bounds).Plots.Count > 0, "Zoning preview found no plots");
+            string beforePreview = world.Save();
+            var sample = world.PreviewHousing(0, zone.Bounds);
+            Check(sample.Message.Contains("crew and materials") && beforePreview == world.Save(), "Read-only access preview");
+            var occupied = Simulation.Load(rules, beforePreview);
+            foreach (var person in occupied.IdleWorkers(0).ToArray()) person.WorkOrder = WorkerOrder.Hold;
+            Check(occupied.PreviewHousing(0, zone.Bounds).Message.Contains("No free builders"), "Occupied crew preview");
             var old = Simulation.Load(rules, world.Save());
             old.State.Version = 23;
             old.State.Nations[0].HousingDistricts.Clear();
@@ -120,6 +128,18 @@ internal static class AdministrationChecks
         int foreign = sim.State.Citizens.Values.First(p => p.Nation == 1).Id;
         Check(sim.AddCompanyMembers(0, force.Id, [people[1].Id, people[2].Id, people[1].Id, foreign, people[3].Id]) == 2, "Roster eligibility");
         Check(force.Commander == commander && force.Casualties == 3 && force.Rally == front && sim.FieldSupply(force).AtRisk == 1, "Company identity and individual risk");
+        var succession = Simulation.Load(rules, sim.Save());
+        var sailors = succession.State.Companies[force.Id];
+        var veteran = succession.State.Citizens[people[1].Id];
+        veteran.Embarked = 81;
+        veteran.Experience = 90;
+        Check(succession.Demobilise(0, [veteran.Id]) == 0, "Disembark before demobilising");
+        succession.State.Citizens[commander].Health = 0;
+        RunTicks(succession, rules.TickRate);
+        Check(sailors.Commander == people[2].Id && sailors.Casualties == 4, "Field officer succeeds the commander once");
+        var marines = succession.FormCompany(0, [veteran.Id], "Marines")!;
+        Check(succession.MergeCompanies(0, marines.Id, sailors.Id) == 1 && veteran.Embarked == 81 &&
+            veteran.Company == sailors.Id && sailors.Commander == people[2].Id && sailors.Casualties == 4, "Embarked split and merge");
         force.CarrierLimit = 1;
         sim.SetAutomaticSupply(force, true);
         int warnings = 0;
@@ -349,7 +369,7 @@ internal static class AdministrationChecks
 
     private static void InterruptedConvoy(Balance rules)
     {
-        var sim = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true });
+        var sim = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true, Diplomacy = true });
         var hall = sim.State.Buildings.Values.First();
         Point crossing = hall.Position + new Point(0, 11);
         int gate = 0;
@@ -377,6 +397,26 @@ internal static class AdministrationChecks
         }
         Check(carrier is not null && carrier.Position.Y < crossing.Y, "Automatic convoy must depart with rations");
         float loaded = carrier!.Cargo + soldier.Rations;
+        var border = Simulation.Load(rules, sim.Save());
+        foreach (var wall in border.State.Buildings.Values.Where(site => site.Kind is BuildingKind.Gate or BuildingKind.Wall))
+            wall.Nation = 1;
+        border.State.RoadRevision++;
+        var pass = border.ProposeTreaty(0, 1, TreatyKind.MilitaryAccess);
+        Check(pass.Offer is not null && border.AnswerTreaty(1, pass.Offer.Id, true) is null &&
+            !border.BlocksMovement(0, crossing), "Foreign gate opens under military access");
+        int permit = border.State.Treaties.Values.Single(t => t.Kind == TreatyKind.MilitaryAccess).Id;
+        Check(border.RevokeTreaty(1, permit) && !border.BlocksMovement(0, crossing), "Withdrawal grace after revocation");
+        Check(border.DeclareWar(1, 0, "Border incident") is null && border.BlocksMovement(0, crossing), "Hostility closes the gate");
+        var borderReload = Simulation.Load(rules, border.Save());
+        for (int tick = 0; tick < 25; tick++)
+        {
+            border.Advance();
+            borderReload.Advance();
+            var runner = border.State.Citizens[carrier.Id];
+            Check(!border.BlocksMovement(0, runner.Position), "Carrier entered a gate after losing access");
+            Check(Math.Abs(runner.Cargo + border.State.Citizens[soldier.Id].Rations - loaded) < .001f, "Food lost at closed border");
+        }
+        Check(border.Save() == borderReload.Save(), "Access revocation must be deterministic across reload");
         var diversion = Simulation.Load(rules, sim.Save());
         var directed = diversion.State.Citizens[carrier.Id];
         var origin = diversion.State.Buildings[hall.Id];
@@ -442,6 +482,14 @@ internal static class AdministrationChecks
         post.EnlistRemaining = 1;
         post.EnlistRole = UnitKind.Scout;
         drill.State.Nations[0].Administration.Recruit = true;
+        var capture = Simulation.Load(rules, drill.Save());
+        var sentry = capture.State.Citizens[commander.Id];
+        for (int i = 0; i < 70 && sentry.GuardDestination == 0; i++) capture.Advance();
+        Check(sentry.Moving && sentry.GuardDestination == post.Id, "Guard starts a real march");
+        Point stop = sentry.Position;
+        capture.State.Buildings[post.Id].Nation = 1;
+        capture.Advance();
+        Check(!sentry.Moving && sentry.Position == stop && sentry.GuardDestination == 0, "Captured post cancels the march before the next step");
         RunTicks(drill, 128);
         Check(guard.Position.DistanceTo(post.Position) < 7 && guard.Stance == SoldierStance.Defend &&
             post.Queue.Count == 0 && post.EnlistRemaining == 1, "Guard must reach the post while automatic training is capped");
@@ -488,6 +536,14 @@ internal static class AdministrationChecks
         Check(barracks.Queue.Count == 1 && sim.StrengthOf(company, UnitKind.Archer).Missing == 0,
             $"One real recruit should cover the deficit. {company.ReplacementBlocker}");
         var training = Simulation.Load(rules, sim.Save());
+        var merger = Simulation.Load(rules, sim.Save());
+        var other = merger.State.Citizens.Values.First(person => merger.CanOrder(person, 0));
+        other.Unit = UnitKind.Scout;
+        var receiving = merger.FormCompany(0, [other.Id], "Receiving guard")!;
+        Check(merger.MergeCompanies(0, company.Id, receiving.Id) == 1 &&
+            merger.StrengthOf(receiving, UnitKind.Archer).Training == 1, "Paid trainees follow merged companies");
+        Check(merger.ArchiveCompany(0, receiving.Id) &&
+            merger.State.Buildings[barracks.Id].Queue.Single().Company == 0, "Disband preserves training without a stale company");
         int recruitId = barracks.Queue[0].Citizen;
         var recruit = sim.State.Citizens[recruitId];
         for (int i = 0; i < 360 && recruit.JoiningCompany == 0; i++)

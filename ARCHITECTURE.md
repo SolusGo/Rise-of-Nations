@@ -2,6 +2,8 @@
 
 ## Administration and command
 
+The housing preview checks at most 81 candidates and probes access to one. Mergers retarget pending barracks orders and marching recruits. The optional GuardDestination field tracks automatic garrison trips. AdvanceTraveler revalidates the post before moving.
+
 Independent barracks requests and company replacements share the normal queue and payment path. The barracks cap limits automatic admissions. Only a successful request reduces the number outstanding. ReviewDefence rotates order priority while assigning a fixed slot per roster index. A garrison controls travel to the perimeter and a defensive hold on arrival. A manually directed soldier stays under player control. Loss of the post cancels garrison orders. Player-only harvest counters record the quantity actually removed from crop stock. Missed pay records retain the occupation at the time of settlement and expire on the next daily review.
 
 RtsControls keeps physical key defaults and user overrides. The editor rejects duplicate keys across camera, combat, panels, railways and speed controls before writing preferences. HUD hints read the same assignments. Escape and group numbers remain reserved. The key file sits outside campaign and nation data.

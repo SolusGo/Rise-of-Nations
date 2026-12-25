@@ -49,7 +49,8 @@ internal sealed class SettlementOverlays
             DrawZone(mesh, bounds, selected ? new Color("#97d98545") : new Color("#97d9851a"));
         if (zone is HousingZone active)
         {
-            var preview = _sim.PreviewHousing(Math.Max(0, _sim.ObservationNation), active);
+            var preview = _sim.PreviewHousing(Math.Max(0, _sim.ObservationNation), active,
+                districts.GetValueOrDefault(selectedDistrict)?.Compact == true);
             PreviewMessage = preview.Message;
             DrawZone(mesh, active, preview.Plots.Count == 0 ? new Color("#e16c5532") : new Color("#dfbd7c26"));
             float radius = _sim.Rules.Buildings[BuildingKind.House].Radius;

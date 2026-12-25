@@ -212,6 +212,7 @@ public sealed partial class Simulation
 
     private static void Release(Citizen c)
     {
+        c.GuardDestination = 0;
         c.Workplace = 0;
         c.Worked = 0;
         c.Path.Clear();

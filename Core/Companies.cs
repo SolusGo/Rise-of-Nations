@@ -141,9 +141,22 @@ public sealed partial class Simulation
         if (sourceId == destinationId || ActiveCompany(nation, sourceId) is not Company source ||
             ActiveCompany(nation, destinationId) is null) return 0;
         int transferred = AddCompanyMembers(nation, destinationId, source.Members);
+        // Paid training and soldiers already on the road must count towards the
+        // merged roster before the next automatic replacement review.
+        RedirectRecruits(nation, sourceId, destinationId);
         ArchiveCompany(nation, sourceId);
         Record(HistoricalEventKind.Company, nation, sourceId, source.Name, source.Rally, "Company merged", destinationId, transferred);
         return transferred;
+    }
+
+    private void RedirectRecruits(int nation, int source, int destination)
+    {
+        foreach (var site in State.Buildings.Values)
+            if (site.Nation == nation && site.Kind == BuildingKind.Barracks)
+                foreach (var recruit in site.Queue)
+                    if (recruit.Company == source) recruit.Company = destination;
+        foreach (var person in State.Citizens.Values)
+            if (person.Nation == nation && person.JoiningCompany == source) person.JoiningCompany = destination;
     }
 
     public bool ArchiveCompany(int nation, int id)
@@ -151,6 +164,7 @@ public sealed partial class Simulation
         if (ActiveCompany(nation, id) is not Company company) return false;
         RemoveCompanyMembers(nation, id, company.Members);
         company.Archived = true;
+        RedirectRecruits(nation, id, 0);
         foreach (var worker in State.Citizens.Values.Where(worker => worker.Resupply?.Company == id))
             UnassignFreight(worker, "The company was archived");
         Record(HistoricalEventKind.Company, nation, id, company.Name, company.Rally, "Company archived");
@@ -189,7 +203,7 @@ public sealed partial class Simulation
         foreach (int id in units.Distinct())
         {
             if (!State.Citizens.TryGetValue(id, out var person) || person.Nation != nation || person.Health <= 0 ||
-                person.Activity == Activity.Fighting || person.Unit is not UnitKind unit) continue;
+                person.Activity == Activity.Fighting || person.Embarked != 0 || person.Unit is not UnitKind unit) continue;
             if (State.Companies.TryGetValue(person.Company, out var force))
                 force.Members = force.Members.Where(member => member != person.Id).ToArray();
             person.Health = Math.Clamp(person.Health * 100 / Rules.Units[unit].Health, 1, 100);
@@ -278,7 +292,8 @@ public sealed partial class Simulation
                 .ToArray();
             if (force.Members.Contains(force.Commander)) continue;
             int commander = force.Members.Select(id => State.Citizens[id])
-                .OrderByDescending(p => p.Experience).ThenByDescending(p => p.ServiceDays).ThenBy(p => p.Id).FirstOrDefault()?.Id ?? 0;
+                .OrderBy(p => p.Embarked != 0).ThenByDescending(p => p.Experience).ThenByDescending(p => p.ServiceDays)
+                .ThenBy(p => p.Id).FirstOrDefault()?.Id ?? 0;
             if (commander == force.Commander) continue;
             force.Commander = commander;
             if (commander != 0)

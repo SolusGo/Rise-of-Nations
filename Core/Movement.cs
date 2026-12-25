@@ -56,6 +56,20 @@ public sealed partial class Simulation
 
     private void AdvanceTraveler(Citizen person, ref int budget)
     {
+        // Ownership may change between scheduled company reviews.
+        if (person.GuardDestination != 0 &&
+            (!State.Buildings.TryGetValue(person.GuardDestination, out var post) ||
+             post.Nation != person.Nation || !post.Complete || post.Health <= 0 ||
+             !State.Companies.TryGetValue(person.Company, out var force) || force.GarrisonSite != post.Id))
+        {
+            person.GuardDestination = 0;
+            person.Path.Clear();
+            person.Waypoint = 0;
+            person.Order = Order.Hold;
+            person.OrderPoint = person.Position;
+            person.Activity = Activity.Guarding;
+            return;
+        }
         if (person.RouteRoadRevision != State.RoadRevision)
         {
             if (budget > 0 && (person.TrafficWait > 0 || person.Id % Rules.TickRate == Tick % Rules.TickRate))
@@ -72,6 +86,7 @@ public sealed partial class Simulation
             }
         }
         Move(person, Step);
+        if (!person.Moving) person.GuardDestination = 0;
     }
 
     private void Replan(Citizen person)

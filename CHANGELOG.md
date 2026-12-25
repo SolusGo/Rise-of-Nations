@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.12 · Administration acceptance
+
+- Housing previews include edge plots and check access to a sample site. Review all current blockers and move a saved zone to the camera centre.
+- Paid training and travelling replacements follow company mergers. Demobilise troops after disembarking. Guards stop marching to a post if it falls.
+
 ## 0.11.11 · Military command and combat
 
 - Infantry, archers, scouts and flag bearers each have 15 new voice lines. Selection, movement, attacks, patrols, exploration, holding ground and stance changes have distinct replies. Flag bearers lead a group call.

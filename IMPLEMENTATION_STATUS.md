@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.12 · Administration acceptance
+
+From 156d437, reproduced the Windows housing drag at 1280 × 720 in both inventory modes and all three HUD scales. Release --administration and Debug Godot --smoke passed after correcting the corner preview. Added checks for lost garrisons, embarked soldiers, succession, pending recruits and a loaded convoy losing access after treaty revocation and war. Next verify repairs, staffing, mixed orders and the overview, then run matched measurements from .tools/command-156d437. Living World and master milestones remain queued behind Administration.
+
 ## 0.11.11 · Military command and combat
 
 Added 15 recorded responses for each military role, seven battle cues, a bounded combat timeline and detailed weapon, shield and standard poses. Reproduce the staged encounter with `--render-check --combat-detail`. Living World remains paused. Administration work continues below.

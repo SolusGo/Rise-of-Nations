@@ -172,6 +172,7 @@ public sealed partial class Simulation
                 c.JoiningCompany = 0;
                 c.DeploymentRally = null;
             }
+            c.GuardDestination = 0;
             c.Order = order;
             c.OrderPoint = destination;
             c.PatrolReturn = order == Order.Patrol ? c.Position : null;

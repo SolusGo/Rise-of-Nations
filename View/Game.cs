@@ -299,7 +299,7 @@ public sealed partial class Game : Node
         _view.Render(renderDt, active ? Speed < 0 ? 1 : Speed : 0, Political, Soldiers, Workers, Person, Site, preview, Placement, PlacementMessage is null,
             HoveredResource, HousingDraft, InfrastructureDraft, InfrastructureOrigin, InvalidSegment,
             constantDaylight: _visualOptions.Daylight || !_playing, reducedEffects: _visualOptions.ReduceEffects || !_performance.Effects,
-            showHousing: DrawingHousing || _showHousingZones, selectedDistrict: _selectedHousingDistrict,
+            showHousing: DrawingHousing || _showHousingZones, selectedDistrict: DrawingHousing ? _editHousingDistrict : _selectedHousingDistrict,
             shadows: _performance.Shadows, unitDetail: _performance.UnitDetail, profile: _benchmarkTicks is not null);
         _view.Density.Update(DensityMode);
         if (presentationStart != 0)
@@ -434,8 +434,9 @@ public sealed partial class Game : Node
                 {
                     DrawingHousing = false;
                     _selectedHousingDistrict = _editHousingDistrict != 0 ? _editHousingDistrict : Sim.State.NextHousingDistrictId - 1;
-                    _hud?.Log(Sim.State.Nations[0].ConstructionAutomation
-                        ? "Zone saved for automatic housing." : "Housing zone saved. Enable Auto housing to let residents build.");
+                    var zone = Sim.State.Nations[0].HousingDistricts[_selectedHousingDistrict];
+                    _hud?.Log(Sim.HousingAccessProblem(0, zone) ?? (Sim.State.Nations[0].ConstructionAutomation
+                        ? "Zone saved. Open Housing to review demand and builders." : "Housing zone saved. Enable Auto housing to let residents build."));
                     if (!Sim.State.Nations[0].ConstructionAutomation) OfferHousingAutomation();
                 }
                 else _hud?.Log("Drag a housing zone at least 8 × 8 metres inside the map.");

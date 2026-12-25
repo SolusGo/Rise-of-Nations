@@ -73,13 +73,21 @@ public sealed partial class Game
         Ui.Text(contents, $"{demand.Beds} beds · {demand.Residents} residents · {demand.QueuedBeds} beds queued", 15);
         Ui.Text(contents, $"{demand.ProjectedSpare} projected spare beds · target {demand.Target} · {demand.Builders} idle builders",
             14, demand.ProjectedSpare < demand.Target ? Ui.Gold : Ui.Muted);
-        string state = selected is not null && Sim.HousingAccessProblem(nation, selected) is string restriction ? restriction
-            : owner.Administration.Paused ? "Automation is paused in Overview."
-            : !owner.ConstructionAutomation ? "Automatic housing is off."
-            : selected?.Paused == true ? "This zone is paused."
-            : demand.ProjectedSpare >= demand.Target ? "Projected beds meet the target."
-            : demand.Builders == 0 ? "Waiting for free builders nearby."
-            : selected?.LastBlocker ?? "Housing is eligible to plan when land and materials are available.";
+        var blockers = new List<string>();
+        if (owner.Administration.Paused) blockers.Add("Automation is paused in Overview.");
+        if (!owner.ConstructionAutomation) blockers.Add("Automatic housing is off.");
+        if (selected is not null)
+        {
+            if (Sim.HousingAccessProblem(nation, selected) is string restriction) blockers.Add(restriction);
+            else if (Sim.State.Settlements[selected.Settlement].PauseHousing) blockers.Add("Town housing is paused.");
+            if (selected.Paused) blockers.Add("This zone is paused.");
+            if (selected.LastBlocker is string reason) blockers.Add($"Last planning attempt · {reason}");
+        }
+        if (demand.ProjectedSpare >= demand.Target) blockers.Add("Projected beds meet the target.");
+        if (demand.Builders == 0) blockers.Add("No free builders nearby.");
+        else if (demand.Builders <= owner.Administration.FreeWorkers)
+            blockers.Add($"The reserve protects {owner.Administration.FreeWorkers} free workers.");
+        string state = blockers.Count == 0 ? "Ready for the next housing review." : string.Join(" ", blockers);
         var status = Ui.Text(contents, state, 14, Ui.Muted);
         status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         if (!Spectating)
@@ -124,6 +132,16 @@ public sealed partial class Game
                 {
                     Sim.ClearHousing(nation, selected.Id);
                     ShowHousing();
+                });
+                MenuButton(contents, "Move zone to camera centre", () =>
+                {
+                    var offset = Camera.FocusPoint - selected.Bounds.Center;
+                    if (Sim.DesignateHousing(nation, selected.Bounds.Min + offset, selected.Bounds.Max + offset, selected.Id))
+                    {
+                        _showHousingZones = true;
+                        ShowHousing();
+                    }
+                    else status.Text = "Move the camera farther from the map edge. The zone has not moved.";
                 });
                 var edit = Ui.Row(contents, 6);
                 var rename = new LineEdit { Text = selected.Name, MaxLength = 36, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };

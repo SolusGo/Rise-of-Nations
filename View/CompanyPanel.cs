@@ -209,8 +209,8 @@ public sealed partial class Game
     private void ConfirmCompanyChange(Company company, bool merge)
     {
         var body = CampaignPanel(merge ? "Merge companies" : "Disband company?", 270, 145);
-        Ui.Text(body, merge ? "Soldiers transfer to the destination. The source retains its casualty history and is archived."
-            : "Soldiers stay enlisted and keep their orders. The company is archived and its carriers return to civilian work.", 14, Ui.Muted)
+        Ui.Text(body, merge ? "Soldiers, trainees and incoming recruits transfer. Carriers return to civilian work. The source keeps its casualty history and is archived."
+            : "Soldiers stay enlisted. Paid recruits finish unassigned. The company is archived and its carriers return to civilian work.", 14, Ui.Muted)
             .AutowrapMode = TextServer.AutowrapMode.WordSmart;
         OptionButton? destination = null;
         if (merge)
