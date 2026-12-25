@@ -1,0 +1,54 @@
+Day	Tick	Order
+1	0	Enable auto housing, manual site staffing, farms and gathering. Reserve one builder.
+1	0	Research seed selection
+1	0	Place Farmhouse at -61.27237, -59.27186
+1	0	Place Farm at -53.865837, -58.893322
+1	0	Place Marketplace at -76.41377, -49.29278
+1	0	Zone housing from (-22,5) to (20,22) relative to the capital
+4	336	Staff Farm #20 with 1 to 2
+7	672	Staff Marketplace #21 with 1 to 3
+7	672	Place LumberCamp at -79.169044, -57.29773
+11	1120	Staff LumberCamp #37 with 1 to 2
+11	1120	Place CivicOffice at -69.091194, -65.443375
+12	1232	Reserve two builders
+18	1904	Staff CivicOffice #49 with 1 to 1
+18	1904	Place Farm at -60.229298, -66.74929
+22	2352	Staff Farm #62 with 1 to 2
+22	2352	Place Quarry at -67.47625, -72.81224
+27	2912	Staff Quarry #70 with 1 to 1
+27	2912	Place Dock at -100.29608, -71.2894
+34	3696	Staff Dock #83 with 1 to 1
+34	3696	Lock and reopen #83 to apply the cap to existing staff
+34	3696	Place Barracks at -66.33163, -46.47659
+38	4144	Offer Verdant League freight access for 110 days
+39	4256	Staff Barracks #99 with 1 to 1
+39	4256	Lock and reopen #99 to apply the cap to existing staff
+39	4256	Place IronMine at -44.344482, -58.137466
+46	5040	Staff IronMine #109 with 1 to 1
+46	5040	Lock and reopen #109 to apply the cap to existing staff
+52	5712	Place Farmhouse at -26.62166, -57.65581
+54	5936	Offer five gold per shipment of grain for 90 days
+57	6272	Place Farm at -28.742489, -49.376274
+57	6272	Prefer sea for treaty #10
+60	6608	Place House at -32.109352, -56.001514
+62	6832	Staff Farm #143 with 1 to 2
+62	6832	Lock and reopen #143 to apply the cap to existing staff
+62	6832	Place House at -28.826538, -62.842663
+68	7504	Place Marketplace at -11.626749, -55.685226
+75	8288	Train Infantry at #99
+78	8624	Staff Marketplace #159 with 1 to 3
+78	8624	Lock and reopen #159 to apply the cap to existing staff
+78	8624	Train Archer at #99
+81	8960	Train Infantry at #99
+84	9296	Train Archer at #99
+87	9632	Train Infantry at #99
+90	9968	Train Archer at #99
+93	10304	Train Infantry at #99
+96	10640	Train Archer at #99
+99	10976	Form Orchard Watch with 77, 98, 115, 118, 139, 145, 162, 184 and enable automatic supply
+103	11424	Declare war on Crimson March
+103	11424	Attack move in line towards the Crimson March capital
+107	11872	Return in column to (6,3) relative to the capital
+112	12432	Accept peace offer #26
+116	12880	Suspend staffing on farms
+124	13776	Raise each farm limit to four and reopen farm staffing

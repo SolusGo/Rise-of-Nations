@@ -127,6 +127,10 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Life on map** — Open a citizen's biography and choose **Life on map**. Select an event to see its location on the nearest recorded map. Return through **Biography** or use **Follow citizen** on a living resident.
+
+[The founding of Mossfield](Docs/Campaign/README.md) includes a complete campaign, its commands and screenshots. From the repository root run `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign-story .tools/replay` to reproduce the orders, crisis save, daily comparisons and victory.
+
 **Prefer sea** — In Nations, open a trading partner’s Embassy and select **Prefer sea** under a grain or iron supply agreement. Both countries need local inventories, freight passage and reachable harbours. The seller needs a crewed cargo ship with stock at its home port. Computer sellers can fund a ship for a long contract. A player seller controls their own shipbuilding and dock deliveries. The count advances on unloading. The agreement can still use trains and land carriers.
 
 **Feeding new recruits** — In local inventory games the Administration supply switch lets unassigned recruits walk to a depot and wait there for orders. Give a direct order, set a barracks rally before training or enrol the recruit in a company to take control of deployment. Enable that company's automatic supply for campaigns away from home.

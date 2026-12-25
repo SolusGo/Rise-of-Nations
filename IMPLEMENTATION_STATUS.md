@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.92 · Life on the map and a complete player campaign
+
+M9 final integrated scenario passed. [Seed 42 and the full order log](Docs/Campaign/README.md) cover ordinary construction from five residents, elections, farming research, a second town, negotiated access, land and sea trade, war, an accepted peace offer, a food crisis and Endurance victory. All 38 daily states including the crisis day matched after loading the day-123 file. Separate four-day checks after mid-haul and mid-voyage saves passed. The exported game rendered the crisis, a battle, a biography, the atlas, an Embassy and victory. Release checks, both soaks, six Frontier branches, three opening regressions, Debug and Windows smoke passed.
+
+M9.3. Thirty additional audits from year 700 through 850 recorded 15,739 births, 15,710 deaths, 6,300 office events, no battle events, full meal coverage and no recurring stationary cargo. All 20 populations were positive. The largest sampled working set was 822 MiB. Continue to check long-run economic behaviour and the absence of conflict in this particular world.
+
 ## 0.11.91 · Choosing sea freight
 
 M7 and Living World E. A human Commonwealth on Archipelago seed 42 started receiving grain from Verdant League on day 59 by land. The computer seller stocked a port and delivered its first sea shipment on day 72. By expiry it had shipped 78 grain including 10 loads by sea. Mid-voyage preference change, non-party refusal, payment once, revoked access, all Release suites, opening and Frontier replays, both soaks, daily comparisons and exported Windows Embassy rendering passed. The full player order replay and atlas changes follow separately.
@@ -141,11 +147,11 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements. | Unscripted hostile crossings, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves and campaign restart. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile, the complete campaign demonstration and the rest of the 1,000-year endurance run. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart and an integrated player victory. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and the rest of the 1,000-year endurance run. |
 
 ### Continue the long campaign
 
-Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 19,201 is 800 elapsed years, or 80% of the endurance target.** This fraction measures simulated time only. The run spans releases. At that checkpoint the campaign held 6,479 people, 620,052 events, 76,964 biographies and 1,921 atlas frames. The compressed save took 44,872,121 bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off.
+Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 20,401 is 850 elapsed years, or 85% of the endurance target.** This fraction measures simulated time only. The run spans releases. At that checkpoint the campaign held 6,492 people, 664,492 events, 82,499 biographies and 2,041 atlas frames. The compressed save took 47,908,317 bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off.
 
 The current continuation is in progress on 0.11.87. Inspect `.tools/years1000/years.log` and the rotating directory's `latest.json` before starting a replacement. The last fully completed leg ended on day 16,801 in `.tools/years700/checks/run-74800ade3bb84752a53ea50b3dc18857`. These files are local and excluded from Git. If the run stops before day 24,001 use the verified directory below as input and a fresh directory for output.
 
@@ -155,8 +161,8 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/mess/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
-4. Repeat local distribution trials in denser cities and on islands. Continue the complete campaign narrative, prisoner exchanges and evacuation by sea.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/annals/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
+4. Repeat local distribution trials in denser cities and on islands. Continue prisoner exchanges and evacuation by sea. Rerun the player story after any balance or AI changes.
 
 ## 0.11.61 · Governments in exile
 

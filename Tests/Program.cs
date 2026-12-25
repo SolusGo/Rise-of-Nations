@@ -16,6 +16,13 @@ if (args is ["--compare-checkpoints", string reference, string candidate])
     return;
 }
 
+if (args is ["--campaign-story", string folder])
+{
+    CampaignStory.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), folder);
+    return;
+}
+
 if (args is ["--route-study"])
 {
     var routeStudyRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

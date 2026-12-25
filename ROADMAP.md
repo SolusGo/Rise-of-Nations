@@ -22,9 +22,11 @@ The milestone checklist, evidence and next implementation steps live in [IMPLEME
 
 ## Living World validation and follow-through
 
+[The complete player campaign](Docs/Campaign/README.md) reached an Endurance victory after a leadership transition, a settlement founding, a trade agreement with ten sea deliveries, a war and a recovered food shortage. Recheck these orders when balance changes affect the opening. The separate 20-nation run has passed 850 years. See [the live tracker](IMPLEMENTATION_STATUS.md) for the latest checkpoint and remaining work.
+
 The 0.11.36 replays covered all five seeds in Standard local-store and Archipelago campaigns with reconnaissance and diplomacy. All 30 nations survived 100 elapsed days. The island results include an autonomous iron dispute and ten combat deaths. The established Huge campaign reached day 1,778 at 6,377 citizens. Continue from the checkpoint and commands in IMPLEMENTATION_STATUS.md.
 
 1. Exercise strategic restraint and recovery across identical seed matrices, coastal campaigns, and hostile starts. A staged blockade and a natural mine war passed. Exercise autonomous naval deployment and relief on more island maps. A protected voyage, a merchant loss, a returning escort and two-way patrols pass controlled checks.
 2. The staged ballot, coup, divided railway, crew, passenger, reunification, repeated independence and neutral mediation checks pass. Observe organic movements and multi-party settlements in long campaigns.
-3. Measure rail and maritime trade in natural campaigns. Matched Frontier offers and autonomous mine conflict now use the same starting stock. Verify emergency grain delivery during floods, local price effects and an organic political split.
+3. Extend the maritime result with natural cross-border rail service. Matched Frontier offers and autonomous mine conflict now use the same starting stock. Verify emergency grain delivery during floods, local price effects and an organic political split.
 4. Repeat active-workload and rendered performance tests after each systems pass. The 20-nation campaign reached day 4,849 with 6,468 people. Continue toward 24,000 elapsed days as documented in the latest tracker entry.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.92 · Life on the map and a complete player campaign
+
+- Select **Life on map** from a biography to follow the citizen's history. The atlas now shows terrain, an event list and the recorded location on the nearest saved map. The date of the event and the date of the map are both visible.
+- Reloaded games show the current date and a meal warning when appropriate. New games still show the opening instructions.
+- [Replay Tess Moor's campaign](Docs/Campaign/README.md) from five citizens to victory on day 160. It includes the full orders, daily results, trade and war, a food crisis, a save and reload comparison and five exported game screenshots.
+- The separate 20-nation campaign passed its 850th year.
+
 ## 0.11.91 · Choosing sea freight
 
 - Either trading partner can now select **Prefer sea** for an active grain or iron agreement in the Embassy when local stores are enabled. The Embassy counts sea deliveries and records the first arrival.

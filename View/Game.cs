@@ -1860,7 +1860,29 @@ public sealed partial class Game : Node
     {
         bool menu = OS.GetCmdlineUserArgs().Contains("--menu");
         bool huge = OS.GetCmdlineUserArgs().Contains("--huge");
-        if (OS.GetCmdlineUserArgs().Contains("--designer"))
+        var args = OS.GetCmdlineUserArgs();
+        if (args.FirstOrDefault(a => a.StartsWith("--campaign-save=")) is string source)
+        {
+            Mount(Simulation.Load(_rules, System.IO.File.ReadAllText(source["--campaign-save=".Length..])), true);
+            Speed = 0;
+            int OptionId(string prefix) => int.TryParse(args.FirstOrDefault(a => a.StartsWith(prefix))?[prefix.Length..],
+                out int id) ? id : 0;
+            int person = OptionId("--person=");
+            int date = OptionId("--date=");
+            if (person > 0 && Sim.State.Citizens.TryGetValue(person, out var citizen) &&
+                Sim.CanSeeCitizen(Sim.ObservationNation, citizen))
+            {
+                Camera.Focus(citizen.Position, true);
+                _followCitizen = person;
+                Camera.Zoom(6);
+            }
+            if (args.Contains("--atlas")) ShowAtlas(date > 0 ? date : Sim.Day, person);
+            else if (args.Contains("--biography")) ShowBiography(person);
+            else if (args.Contains("--embassy")) ShowEmbassy(OptionId("--partner="));
+            else if (args.Contains("--result")) ShowCampaignResult();
+            GD.Print($"Campaign capture day {Sim.Day}, citizen {person}, atlas date {date}.");
+        }
+        else if (OS.GetCmdlineUserArgs().Contains("--designer"))
         {
             ShowDesigner();
             if (huge) _designer!.PreviewFullRoster();

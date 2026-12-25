@@ -296,8 +296,17 @@ internal sealed class Hud
         _densityLegend.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _densityLegend.Visible = false;
 
-        Log(game.Spectating ? "Double-click a citizen to follow them. Open Observe to change perspective." :
-            $"{game.Sim.State.Nations[0].Name} founded. Select workers, then right-click trees, ore, berries or a completed farm.");
+        var home = game.Sim.State.Nations[0];
+        if (game.Spectating)
+            Log("Double-click a citizen to follow them. Open Observe to change perspective.");
+        else if (game.Sim.State.Tick == 0)
+            Log($"{home.Name} founded. Select workers, then right-click trees, ore, berries or a completed farm.");
+        else
+        {
+            Log($"{home.Name} · {game.Sim.Date} · {game.Sim.Population(0)} residents");
+            if (home.MealCoverage < .99f)
+                Log($"Last meal · {home.MealCoverage:P0} served. Check farms and food deliveries.");
+        }
         RefreshShortcuts();
         Refresh(true);
     }

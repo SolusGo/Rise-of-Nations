@@ -107,18 +107,85 @@ public sealed partial class Game
         Refresh();
     }
 
+    private Color[] AtlasTerrain(int size, float half)
+    {
+        var baseMap = new Color[size * size];
+        Color hills = new("#88815f"), grass = new("#465f4f"), beach = new("#80795a");
+        Color sea = new("#152330"), shallows = new("#2c4a57");
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            var p = new Point(((x + .5f) * 2 / size - 1) * half, ((y + .5f) * 2 / size - 1) * half);
+            float height = Sim.Terrain.Height(p);
+            baseMap[y * size + x] = height <= 0 ? sea.Lerp(shallows, Math.Clamp(1 + height / 9, 0, 1)) :
+                height < 2 ? beach.Lerp(grass, height / 2) : grass.Lerp(hills, Math.Clamp((height - 5) / 25, 0, 1));
+        }
+        return baseMap;
+    }
+
+    // Mark only the event recorded for this observer, never a live position.
+    private static void MarkEvent(byte[] rgb, int size, float half, Point at)
+    {
+        int x = (int)((at.X / half * .5f + .5f) * size);
+        int y = (int)((at.Y / half * .5f + .5f) * size);
+        for (int j = -4; j <= 4; j++)
+        for (int i = -4; i <= 4; i++)
+        {
+            int d = Math.Abs(i) + Math.Abs(j);
+            if (d > 4 || d == 1 || (uint)(x + i) >= size || (uint)(y + j) >= size) continue;
+            int offset = ((y + j) * size + x + i) * 3;
+            (rgb[offset], rgb[offset + 1], rgb[offset + 2]) = d == 4
+                ? ((byte)30, (byte)24, (byte)18) : ((byte)255, (byte)207, (byte)82);
+        }
+    }
+
     private void ShowAtlas() => ShowAtlas(-1);
 
-    private void ShowAtlas(int initialDay)
+    private void ShowAtlas(int initialDay, int person = 0)
     {
-        var body = CampaignPanel("Historical atlas", 486, 307);
+        var life = person <= 0 ? Array.Empty<HistoricalEvent>() : Sim.KnownHistory(Sim.ObservationNation)
+            .Where(e => e.Subject == person && PersonalEvents.Contains(e.Kind)).ToArray();
+        var title = life.Length == 0 ? "Historical atlas" : $"Historical atlas · {life[^1].Name} #{person}";
+        var body = CampaignPanel(title, 486, 307);
         var options = Ui.Row(body, 8);
         var date = Ui.Text(options, "", 16, Ui.Gold);
         Ui.Space(options);
         var comparison = new CheckButton { Text = "Compare with preceding map" };
         options.AddChild(comparison);
-        var atlas = NationFlags.Add(body, new Vector2(420, 390));
+        var geography = Ui.Row(body, 16);
+        geography.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        var atlas = NationFlags.Add(geography, life.Length > 0 ? new Vector2(310, 304) : new Vector2(420, 390));
+        atlas.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         atlas.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        ItemList? milestones = null;
+        int selected = 0;
+        Label? eventDetail = null;
+        if (life.Length > 0)
+        {
+            var journal = Ui.Column(geography, 7);
+            journal.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var timeline = Ui.Row(journal);
+            Ui.Text(timeline, "LIFE EVENTS", 15, Ui.Gold);
+            Ui.Space(timeline);
+            MenuButton(timeline, "Biography", () => ShowBiography(person));
+            milestones = new ItemList { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+            milestones.AddThemeFontSizeOverride("font_size", 15);
+            milestones.AddThemeConstantOverride("v_separation", 5);
+            journal.AddChild(milestones);
+            foreach (var e in life)
+            {
+                string reference = e.Kind == HistoricalEventKind.MilitaryService && e.Related > 0 ? $" #{e.Related}" : "";
+                milestones.AddItem($"{new CampaignDate(e.Day)} · {EventLabel(e.Kind)}{reference}");
+                milestones.SetItemTooltip(milestones.ItemCount - 1, e.Cause);
+            }
+            selected = Math.Max(0, Array.FindLastIndex(life, e => e.Day <= initialDay));
+            milestones.Select(selected);
+            milestones.CallDeferred(ItemList.MethodName.EnsureCurrentIsVisible);
+            initialDay = life[selected].Day;
+            eventDetail = Ui.Text(journal, "", 14, Ui.Gold);
+            eventDetail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
+        var terrain = new Dictionary<(int Size, float Half), Color[]>();
         var strip = new ScrollContainer { CustomMinimumSize = new Vector2(0, 40),
             VerticalScrollMode = ScrollContainer.ScrollMode.Disabled };
         body.AddChild(strip);
@@ -238,6 +305,11 @@ public sealed partial class Game
                 colours[255] = new Color("#152330");
                 foreach (var country in snapshot.Nations)
                     if (country.Id is >= 0 and < 254) colours[country.Id + 1] = new Color(country.Color);
+                // Static terrain has no current unit, border or settlement
+                // data. Decode supplies the historical visibility mask.
+                var terrainKey = (size, snapshot.HalfExtent);
+                if (!terrain.TryGetValue(terrainKey, out var land))
+                    terrain[terrainKey] = land = AtlasTerrain(size, snapshot.HalfExtent);
                 Color highlight = new("#f4c67d");
                 int changed = 0;
                 for (int y = 0; y < size; y++)
@@ -245,7 +317,7 @@ public sealed partial class Game
                 {
                     int pixel = y * size + x;
                     int territory = field[pixel];
-                    Color tint = colours[territory];
+                    Color tint = territory == 0 ? land[pixel] : colours[territory];
                     if (preceding is not null && territory != 255 && preceding[pixel] != 255 && preceding[pixel] != territory)
                     {
                         tint = tint.Lerp(highlight, .60f);
@@ -261,6 +333,13 @@ public sealed partial class Game
                     int x = Math.Clamp((int)((town.Position.X / snapshot.HalfExtent * .5f + .5f) * size), 0, size - 1);
                     int y = Math.Clamp((int)((town.Position.Y / snapshot.HalfExtent * .5f + .5f) * size), 0, size - 1);
                     rgb.AsSpan((y * size + x) * 3, 3).Fill(255);
+                }
+                if (milestones is not null && eventDetail is not null)
+                {
+                    var moment = life[selected];
+                    bool pinned = Sim.AtlasIndex(moment.Day) == index;
+                    eventDetail.Text = pinned ? $"Gold marker · {moment.Cause}" : "Choose a life event to return to its nearest map.";
+                    if (pinned) MarkEvent(rgb, size, snapshot.HalfExtent, moment.Position);
                 }
                 using var surface = Image.CreateFromData(size, size, false, Image.Format.Rgb8, rgb);
                 atlas.Texture = ImageTexture.CreateFromImage(surface);
@@ -294,6 +373,15 @@ public sealed partial class Game
                 results.Text = error.Message;
             }
         }
+        if (milestones is not null)
+            milestones.ItemSelected += value =>
+            {
+                if (!timer.IsStopped()) Toggle();
+                selected = (int)value;
+                int target = Sim.AtlasIndex(life[selected].Day);
+                if ((int)seek.Value == target) Show();
+                else seek.Value = target;
+            };
         seek.ValueChanged += _ => Show();
         comparison.Toggled += _ => Show();
         Show();
