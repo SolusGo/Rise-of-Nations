@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.82 · Supply convoys under fire
+
+- A carrier who has already collected food can finish the delivery if the supply depot falls.
+- Companies now report food lost when a carrier dies, separately from rations stolen in a raid. The Chronicle records the carrier's name, cargo and position.
+- Tested a sustained siege with a convoy ambush, replacement delivery, reinforcements and an ordered withdrawal across a save and reload.
+
 ## 0.11.81 · Clearing a crowded corner and reaching year 600
 
 - An AI worker stuck on a harvest delivery can step out of the crowd before trying another depot. The worker still walks the route and carries the original load.

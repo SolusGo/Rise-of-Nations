@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In Companies, open Supply to distinguish food seized by raiders from cargo lost with a carrier. Find the carrier in the Chronicle to see where the delivery failed. Loaded workers continue to their company after losing the depot. Automatic resupply can send a replacement when an eligible worker and provisions are available.
+
 When an automated delivery in an AI nation has waited for days, the worker can leave a crowded corner before trying another receiving building. This applies to harvested food, wood, stone and iron. Player orders, company rations and commercial shipments use their existing rules.
 
 A nation facing a border demand can ask a trusted neighbour for a defensive alliance through the embassy. An offer alone does not commit troops. A non-aggression pact, ceasefire, federation or shared war effort with the attacker can prevent a call to arms. The Chronicle records requests for protection.

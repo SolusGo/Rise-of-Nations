@@ -2,6 +2,98 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    private static void VerifyContestedConvoy(Simulation original, int forceId, int depotId, int townId)
+    {
+        static void Require(bool ok, string message)
+        {
+            if (!ok) throw new InvalidOperationException(message);
+        }
+
+        var sim = Load(original.Rules, original.Save());
+        var company = sim.State.Companies[forceId];
+        var town = sim.State.Settlements[townId];
+        var depot = sim.State.Buildings[depotId];
+        var runner = sim.State.Citizens.Values.First(p => p.Resupply?.Company == forceId && p.Cargo > 1 &&
+            p.Position.DistanceTo(depot.Position) > 22 && p.Position.DistanceTo(town.Center) > 35);
+        float stock = sim.LocalStock(depot, Resource.Food);
+        float carried = runner.Cargo;
+
+        // Losing the origin cannot cancel the physical load. The carrier may
+        // have to choose a different source for a subsequent trip.
+        var cut = Load(sim.Rules, sim.Save());
+        var isolated = cut.State.Citizens[runner.Id];
+        cut.State.Buildings.Remove(depotId);
+        cut.State.RoadRevision++;
+        cut.CarryRations(isolated, isolated.Resupply!);
+        Require(isolated.Cargo == carried && isolated.Resupply is not null && isolated.Moving,
+            "An outbound carrier must finish the journey after the depot falls.");
+
+        // Stage a wounded escort and two full-pack raiders on the actual
+        // convoy route. Their focus orders must strike the escort first.
+        Citizen Infantry(int nation, float x)
+        {
+            var guard = sim.AddCitizen(nation, runner.Position + new Point(x, 0), 24);
+            guard.Unit = UnitKind.Infantry;
+            guard.Activity = Activity.Guarding;
+            guard.Stance = SoldierStance.Advance;
+            guard.Rations = sim.RationCapacity;
+            guard.Order = Order.Hold;
+            return guard;
+        }
+        var escort = Infantry(0, .5f);
+        var attackers = new[] { Infantry(1, .95f), Infantry(1, 1.1f) };
+        escort.Health = runner.Health = 1;
+        var reserve = sim.AddCitizen(0, sim.BuildingEntrance(depot), 26);
+        sim.RefreshPeople();
+        Require(sim.Command(0, [escort.Id], Order.Escort, runner.Position, Formation.Line,
+            objective: new FieldTarget(runner.Id, 0)) == 1, "Assign a real escort.");
+        foreach (var attacker in attackers)
+            Require(sim.Command(1, [attacker.Id], Order.Focus, runner.Position, Formation.Line,
+                objective: new FieldTarget(runner.Id, 0)) == 1, "The raiders need legal orders.");
+        var replay = Load(sim.Rules, sim.Save());
+        foreach (var campaign in new[] { sim, replay })
+        {
+            campaign.RefreshPeople();
+            campaign.ResolveCombat();
+            campaign.RemoveCasualties();
+            campaign.RemoveCasualties();
+        }
+        Require(sim.Save() == replay.Save(), "Convoy interception must survive reload.");
+        Require(!sim.State.Citizens.ContainsKey(runner.Id) && !sim.State.Citizens.ContainsKey(escort.Id) &&
+            company.FailedDeliveries == 1 && company.FoodLostInTransit == carried && company.FoodSeized == 0 &&
+            sim.LocalStock(depot, Resource.Food) == stock && sim.State.History.Count(e =>
+                e.Kind == HistoricalEventKind.FoodSupply && e.Subject == runner.Id && e.Value == carried) == 1,
+            "A fallen escort and carrier must lose the cargo once, without refund, payment or seizure.");
+
+        long attack = sim.Tick;
+        foreach (var attacker in attackers) attacker.Stance = SoldierStance.Passive;
+        // The relief force marches back to the seat while the company
+        // restores the line with the one additional worker at the depot.
+        Require(sim.Command(1, attackers.Select(p => p.Id), Order.Move,
+            town.Center + new Point(0, 11), Formation.Line) == 2, "Order relief toward the seat.");
+        bool restored = false, relieved = false;
+        while (sim.Day < 18)
+        {
+            sim.Advance();
+            restored |= reserve.Resupply?.Company == forceId && reserve.Cargo > 0;
+            relieved |= attackers.All(a => a.Position.DistanceTo(town.Center) <= ControlRadius) &&
+                sim.Occupant(town) is null;
+            Require(sim.LocalStock(depot, Resource.Food) >= company.CivilianFoodReserve, "Relief spent protected stores.");
+        }
+        Require(restored && relieved && company.LastRationDelivery > attack,
+            $"Resupply and relief must both arrive. Replacement {restored}, relief {relieved}, delivered {company.LastRationDelivery}.");
+        var home = sim.BuildingEntrance(depot);
+        Require(sim.Command(0, company.Members, Order.Move, home, Formation.Line) == 3,
+            "All three troops should obey the manual withdrawal.");
+        var withdrawing = Load(sim.Rules, sim.Save());
+        while (sim.Day < 25) { sim.Advance(); withdrawing.Advance(); }
+        Require(sim.Save() == withdrawing.Save() && company.Members.Length == 3 &&
+            company.Members.All(id => sim.State.Citizens[id].Position.DistanceTo(home) < 9) &&
+            sim.Occupant(town) is null && sim.LocalStock(depot, Resource.Food) >= company.CivilianFoodReserve,
+            "Manual withdrawal, protected stores and a relieved town must survive reload.");
+        Console.WriteLine("Siege convoy attack, escort loss, replacement, relief march and manual withdrawal passed.");
+    }
+
     internal static void VerifySiegeSupply(Balance rules)
     {
         static void Check(bool ok, string message)
@@ -74,12 +166,20 @@ public sealed partial class Simulation
             "A partial load should serve the next meal before filling anyone's pack.");
 
         Simulation? reloaded = null;
+        bool ambushed = false;
         int deliveries = 0;
         while (sim.Day < 25)
         {
             sim.Advance();
             reloaded?.Advance();
             if (force.LastRationDelivery == sim.Tick) deliveries++;
+            if (!ambushed && sim.Day >= 6 && sim.Occupant(town) == 0 &&
+                people.Any(p => p.Resupply?.Company == force.Id && p.Cargo > 1 &&
+                    p.Position.DistanceTo(home.Position) > 22 && p.Position.DistanceTo(town.Center) > 35))
+            {
+                VerifyContestedConvoy(sim, force.Id, home.Id, town.Id);
+                ambushed = true;
+            }
             if (reloaded is null && people.Count(p => p.Resupply is not null && p.Cargo > 0) == 2)
             {
                 float underway = people.Sum(p => p.Cargo);
@@ -150,7 +250,7 @@ public sealed partial class Simulation
         }
         Check(sim.Occupant(town) == 0 && sim.State.History.Count(e => e.Subject == town.Id &&
             e.Cause == "Siege began") == 1, "A fed garrison must hold the town continuously.");
-        Check(reloaded is not null && reloaded.Save() == sim.Save() && deliveries >= 8,
+        Check(ambushed && reloaded is not null && reloaded.Save() == sim.Save() && deliveries >= 8,
             "Long-distance supply diverged after a loaded convoy was restored.");
         Console.WriteLine($"Siege supply for 24 days, {deliveries} delivery ticks, civilian reserve, pause and reload passed.");
     }

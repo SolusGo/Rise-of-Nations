@@ -443,6 +443,7 @@ public sealed partial class Simulation
         var deaths = State.Citizens.Values.Where(c => c.Health <= 0).ToArray();
         foreach (var c in deaths)
         {
+            LostRationCarrier(c);
             ArchiveCitizen(c);
             if (c.Embarked != 0 && State.Vessels.TryGetValue(c.Embarked, out var vessel))
             {

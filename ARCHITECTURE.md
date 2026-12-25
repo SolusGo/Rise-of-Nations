@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+A shipment leaves the stores at collection. Casualty processing counts a loaded ration carrier once against the matching company's failed deliveries and FoodLostInTransit, with a food event for the owner. It never debits the depot twice. Empty couriers still need a valid source. The optional total defaults to zero in existing saves.
+
 RedirectHarvest can prepend one walkable exit up to 4.4 metres away for an overdue automatic harvest near an obstructed waypoint. At the existing daily check it samples a bounded set of short directions against the live traffic grid. The usual navigation, movement budget and delivery code enforce terrain, speed, collisions and the actual stock transfer. There is no persistent route state beyond the existing waypoints.
 
 A computer-controlled recipient of a border ultimatum first evaluates the pending supply or access offer. If it needs protection, it ranks trusted contacts by ties, distance and ID. A known capital or a recently observed post within reach is required. The existing offer, acceptance and declaration paths handle the response. Strategic estimates and defensive calls use the same eligibility checks. No additional diplomatic state is saved.

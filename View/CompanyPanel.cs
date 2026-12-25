@@ -323,6 +323,8 @@ public sealed partial class Game
                 .OrderByDescending(g => g.Key).Select(g => $"{g.Key} {g.Count()}"));
             NationText.Paragraph(body, $"{stages}. Missed meals reduce morale, recovery, speed and damage. Full meals restore readiness.", 14, Ui.Gold);
         }
+        if (company.FoodLostInTransit > 0)
+            NationText.Paragraph(body, $"{company.FoodLostInTransit:0.##} food lost with supply carriers. See the Chronicle for names and locations.", 14, Ui.Gold);
         if (company.FoodSeized > 0)
             NationText.Paragraph(body, $"Lost {company.FoodSeized:0.##} food to raids. Order soldiers to escort the carrier on exposed routes.", 14, Ui.Gold);
         if (company.SupplyBlocker is string issue) Ui.Text(body, issue, 14, Ui.Gold);

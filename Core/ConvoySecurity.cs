@@ -36,6 +36,22 @@ public sealed partial class Simulation
         }
     }
 
+    private void LostRationCarrier(Citizen person)
+    {
+        if (person.Resupply is not { } task || person.CargoKind != Resource.Food || !person.CargoAlreadyCounted ||
+            person.Cargo <= 0 || !State.Companies.TryGetValue(task.Company, out var company) ||
+            company.Nation != person.Nation) return;
+        // Collection already debited the depot. The load is lost with this
+        // carrier and must neither be refunded nor charged a second time.
+        company.FoodLostInTransit += person.Cargo;
+        company.FailedDeliveries++;
+        string cause = $"{company.Name} lost {person.Cargo:0.##} food with {person.PersonalName}";
+        company.SupplyBlocker = cause;
+        Record(HistoricalEventKind.FoodSupply, person.Nation, person.Id, person.PersonalName,
+            person.Position, cause, company.Id, person.Cargo, [person.Nation]);
+        Tell(person.Nation, $"{cause}. Review carriers and escorts in Companies.");
+    }
+
     private Citizen? ConvoyScreen(Citizen attacker, Citizen carrier)
     {
         // Even focused attacks must get past a close, visible escort. No

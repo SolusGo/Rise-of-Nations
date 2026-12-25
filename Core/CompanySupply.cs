@@ -182,9 +182,11 @@ public sealed partial class Simulation
 
     private void CarryRations(Citizen worker, CompanySupply assignment)
     {
-        if (!State.Buildings.TryGetValue(assignment.Depot, out var depot) || depot.Nation != worker.Nation ||
-            DepotCapacity(depot, Resource.Food) <= 0 || !State.Companies.TryGetValue(assignment.Company, out var company) ||
-            company.Nation != worker.Nation || company.Members.Length == 0)
+        // A paid-for load can finish its trip even if the store falls.
+        var depot = State.Buildings.GetValueOrDefault(assignment.Depot);
+        if (!State.Companies.TryGetValue(assignment.Company, out var company) ||
+            company.Nation != worker.Nation || company.Members.Length == 0 ||
+            worker.Cargo <= 0 && (depot is null || depot.Nation != worker.Nation || DepotCapacity(depot, Resource.Food) <= 0))
         {
             UnassignFreight(worker, "A company or supply depot is unavailable");
             return;
@@ -194,13 +196,13 @@ public sealed partial class Simulation
             .OrderBy(FieldDays).ThenBy(c => c.Id).ToArray();
         if (needy.Length == 0)
         {
-            if (assignment.Automatic && worker.Cargo <= 0 && !ReachSupply(worker, Entrance(depot, worker.Id))) return;
+            if (assignment.Automatic && worker.Cargo <= 0 && !ReachSupply(worker, Entrance(depot!, worker.Id))) return;
             worker.NextAction = Time + 1;
             return;
         }
         if (worker.Cargo <= 0)
         {
-            if (!ReachSupply(worker, Entrance(depot, worker.Id)))
+            if (!ReachSupply(worker, Entrance(depot!, worker.Id)))
             {
                 if (worker.RouteFailures >= 3) ReportFailedDelivery(worker, company, "The company supply depot cannot be reached");
                 return;
@@ -209,11 +211,11 @@ public sealed partial class Simulation
             float payload = 10 + ShippingBonus(worker.Nation);
             float request = assignment.Automatic ? DispatchLoad(company, needy, payload)
                 : Math.Min(payload, needy.Sum(c => RationCapacity - c.Rations));
-            worker.Cargo = CollectRations(depot, request, assignment.Automatic ? company.CivilianFoodReserve : 0);
+            worker.Cargo = CollectRations(depot!, request, assignment.Automatic ? company.CivilianFoodReserve : 0);
             worker.CargoAlreadyCounted = worker.Cargo > 0;
             if (worker.Cargo > 0)
             {
-                WorkedAs(worker, "Company supply carrier", depot.Id);
+                WorkedAs(worker, "Company supply carrier", depot!.Id);
                 RequestConvoyGuard(worker, needy[0].Position);
             }
             worker.Activity = worker.Cargo > 0 ? Activity.Hauling : Activity.Idle;

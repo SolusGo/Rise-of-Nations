@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.82 · Supply convoys under fire
+
+Q3 and M5.3. The 24-day siege now includes two attackers, a wounded screening escort and a loaded worker, a replacement delivery, relief and a manual withdrawal. A second casualty pass and a reload agreed on one lost shipment and no additional stock debit. A separate branch checked a loaded worker after loss of the depot. All Release suites, both administration soaks, daily reload comparisons, Godot Debug, Windows smoke and the exported supply and surrender views passed. The endurance continuation from year 600 uses 0.11.81 in `.tools/years650/checks/run-c2f66874d48043c18abc3a496fd3677d` and passed year 620.
+
 ## 0.11.81 · Clearing a crowded corner and reaching year 600
 
 P4 and M9.3. The original campaign is preserved through [year 600](#continue-the-long-campaign). All ten intervals from year 550 had full meal coverage. Investigated worker 62403, the sole continuous load flagged in that interval. From day 14,281 the old route finished on day 14,301 and the new route on day 14,287. Starting at day 14,161 the new route completed the same day. Continuous and daily reload tests matched from 14,281 through 14,288 and from 14,401 through 14,407 on the new runner. The earlier saves remain in slots 2 and 3.
@@ -90,7 +94,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 
 | Area | Verified through this release | Still open |
 | --- | --- | --- |
-| Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day supplied siege. | Simultaneous convoy raids and siege relief, additional keyboard layouts and extended campaigns with manual overrides. |
+| Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognised governments in exile and autonomous island settlements. | Unscripted hostile crossings and alliances under fog, long-term integration, natural capital recovery and sustained economic tuning. |
 | Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves and campaign restart. | Sustained field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 400 more years of endurance. |
@@ -108,7 +112,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
 3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/byway/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
-4. For the next gameplay work, extend Tests/SiegeSupplyChecks.cs with an actual convoy attack during the 24-day siege. Exercise escort loss, relief, civilian reserves and a manual retreat in the same branch. The individual cases for surrender, relief and raiding passed separately. Repeat the five diplomacy seeds with reconnaissance and measure whether current information or trust rules limit coalition formation. Continue the complete campaign narrative, naval capture and court evacuation.
+4. Repeat the five diplomacy seeds with reconnaissance and measure whether current information or trust rules limit coalition formation. Continue the complete campaign narrative, naval capture and court evacuation.
 
 ## 0.11.61 · Governments in exile
 

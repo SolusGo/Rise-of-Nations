@@ -42,6 +42,8 @@ public sealed class Company
     public long LastRationDelivery { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public float FoodSeized { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float FoodLostInTransit { get; set; }
     public int FailedDeliveries { get; set; }
     public int BackupFoodDepot { get; set; }
     public float ExpectedRoundTrip { get; set; }
