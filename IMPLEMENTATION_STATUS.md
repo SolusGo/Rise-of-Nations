@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.67 · Settlement travel costs
+
+P4. Three matched ten-day runs from day 7,801 per build. Settlement review took a median 238.15 ms total, previously 619.38 ms. The slowest review regressed from 106.96 to 114.94 ms. Day 7,811 matched byte for byte. Dedicated tests cover gate permissions, topology, reload, seasons and abandonment. All Release suites, island replay, save interruption, both administration soaks, 5,000-citizen daily reload, Debug and Windows smoke passed. Continue profiling strategy and the first review after a reload.
+
 ## 0.11.66 · Interrupted save recovery
 
 P5. `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --save-interruption` passed all four cases, including a retry followed by deliberate damage to the disposable primary. The game compiled and Debug smoke passed. Child processes exit inside the real writer. The disk-full case uses an injected I/O error. Machine power failure and filesystem failure are outside this test.
@@ -41,7 +45,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game and tests are in `.tools/siege`.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game and tests are in `.tools/cost`.
 4. For the next gameplay work, exercise prolonged supply and relief under fire, add surrender terms, and run the campaign narrative. Recheck guarded island landings under hostile blockades.
 
 ## 0.11.61 · Governments in exile

@@ -1,5 +1,20 @@
 # Administration update measurements
 
+## 0.11.67 · Choosing between overlapping towns
+
+Matched Release profiles used the year 325 save, seed 2412 and all 1,120 ticks over ten days. Each build ran three times. The first run of each wrote the final checkpoint. The next two only profiled. The identical day 7,811 saves were compared byte for byte. Measurements include first-use costs and other development activity. They describe headless simulation, not frame rate.
+
+| Metric | Before | With reuse |
+| --- | ---: | ---: |
+| Settlement route searches per run | 28,630 | 2,863 |
+| Previously computed costs used per run | 0 | 25,767 |
+| Median total settlement review, ms | 619.38 | 238.15 |
+| Median of slowest settlement review, ms | 106.96 | 114.94 |
+| Median of slowest day boundary, ms | 272.7 | 247.3 |
+| Median total run, seconds | 11.04 | 9.75 |
+
+The first review still has to populate the cache. The worst individual settlement review regressed despite the lower total. Use `--profile --all-ticks --days 10` with the day 7,801 directory to reproduce. Inspect `performance.catchmentHits` and `performance.routeSources.RefreshSettlementLinks`. Review the strategy pass separately. The pre-change first run spent 2,756 ms there across 35 calls.
+
 ## 0.11.65 · Year 325 and the gate assault
 
 Year 300 to 325 used 0.11.64. The same 20 nations reached day 7,801 with 6,455 residents. Across 600 days the run recorded 3,045 births, 3,082 old-age deaths, full meal coverage and a minimum 2.55 days of reserve. Six audits found no continuous loads. There were 5,619 failed route requests. The 67,200 ticks took 524.04 seconds under development load. The sampled median was 3.721 ms with p95 of 13.425 ms. The working set ranged from 2,061 to 2,338 MiB at the checkpoints. The final save took 148,142,399 bytes.

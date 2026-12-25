@@ -219,8 +219,49 @@ public sealed partial class Simulation
         }
     }
 
+    // Only the raw travel cost is stable. The current district preference,
+    // occupants and nearest candidates are deliberately evaluated anew.
+    private readonly Dictionary<(Point From, Point To, int Nation, ulong Access), float> _catchmentCosts = [];
+    private int _catchmentRevision = -1;
+    private const int CatchmentLimit = 8192;
+
+    private float CatchmentCost(Point from, Point to, int nation, ulong access, bool cache)
+    {
+        var key = (from, to, nation, access);
+        if (cache && _catchmentCosts.TryGetValue(key, out float known))
+        {
+            System.Diagnostics.Debug.Assert(known == Measure(), "Settlement travel costs must match the live route.");
+            if (ProfileTicks is not null) ProfileTicks.CatchmentHits++;
+            return known;
+        }
+        float cost = Measure();
+        if (cache && _catchmentCosts.Count < CatchmentLimit) _catchmentCosts[key] = cost;
+        return cost;
+
+        float Measure()
+        {
+            var route = TravelRoute(from, to, nation, nameof(RefreshSettlementLinks));
+            return route.Count == 0 ? float.PositiveInfinity : TravelCost(from, route);
+        }
+    }
+
     private void RefreshSettlementLinks()
     {
+        if (State.RoadRevision != _catchmentRevision)
+        {
+            _catchmentCosts.Clear();
+            _catchmentRevision = State.RoadRevision;
+        }
+        // Passage can expire after treaty grace without a topology change.
+        // Include every current permission in the key, and bypass moving floods.
+        CheckFortifications();
+        bool reuse = State.Nations.Count <= 64 && !State.World.Seasons;
+        Span<ulong> access = stackalloc ulong[64];
+        access.Clear();
+        if (reuse && _barrierCount > 0 && HasDiplomacy)
+            foreach (var traveller in State.Nations)
+                foreach (var owner in State.Nations)
+                    if (MayUseGate(traveller.Id, owner.Id)) access[traveller.Id] |= 1UL << owner.Id;
         var byNation = State.Settlements.Values.Where(town => town.AbandonedDay is null).ToLookup(town => town.Nation);
         // The settlements are ordered by ID. Insert after ties to preserve the
         // distance/ID ordering without sorting an array for each site.
@@ -257,9 +298,8 @@ public sealed partial class Simulation
             {
                 Point to = State.Buildings.TryGetValue(town.AnchorBuilding, out var around)
                     ? BuildingEntrance(around) : town.Center;
-                var route = TravelRoute(from, to, building.Nation);
-                if (route.Count == 0) continue;
-                float cost = TravelCost(from, route) - (building.Settlement == town.Id ? 3.5f : 0);
+                float cost = CatchmentCost(from, to, building.Nation, reuse ? access[building.Nation] : 0, reuse);
+                if (building.Settlement == town.Id) cost -= 3.5f;
                 if (cost >= best) continue;
                 best = cost;
                 preferred = town;

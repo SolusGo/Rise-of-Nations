@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.67 · Settlement travel costs
+
+- Town assignment reuses matching travel costs while roads, buildings and gate access stay unchanged. Town eligibility and the preference for the current town are still evaluated daily.
+- On the year 325 campaign, ten days required 2,863 settlement searches, down from 28,630. Final saves matched exactly. See [measurements](PERFORMANCE.md) for the first-review cost.
+
 ## 0.11.66 · Interrupted save recovery
 
 - A failed write now releases the space used by the incomplete file when possible. The original error still reaches the save queue.

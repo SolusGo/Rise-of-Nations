@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+When a workplace or home is within reach of several towns, the game considers the trip to each nearby centre. Changing a gate or losing passage can change the preferred town.
+
 After an interrupted save, reload the last committed slot. A temporary file never takes priority over the saved campaign. If a write fails for lack of space, free disk space and retry.
 
 For a gate assault, gather at least two infantry within 7 m of the same barracks entrance. Open **Companies → Manage → Equip battering ram**. It costs 24 wood and 4 iron. In local-store campaigns keep supplies nearby. The carrier walks 22% slower. Focus the gate with a second active infantry soldier within 4 m. A supported blow takes 45% longer, deals five times ordinary structural damage to walls and gates and uses one of twelve blows. Unsupported attacks preserve the ram. The equipment stays with the carrier until it breaks or the soldier leaves service.

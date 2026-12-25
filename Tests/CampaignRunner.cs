@@ -240,7 +240,7 @@ internal static class CampaignRunner
                 workingSetBytes = Environment.WorkingSet, maxReplans, oldestReplanTicks, pendingReplansAtEnd = game.PendingReplans, game.FailedRoutes, saveBytes, saveMs,
                 corridorHits = game.Navigation.CorridorHits - priorCorridors,
                 routeRequests = game.ProfileTicks?.RouteRequests, routeFailures = game.ProfileTicks?.RouteFailures, routeHits = game.ProfileTicks?.RouteHits,
-                stageTiming = game.ProfileTicks?.Timing(), routeSources = game.ProfileTicks?.RouteSources },
+                catchmentHits = game.ProfileTicks?.CatchmentHits, stageTiming = game.ProfileTicks?.Timing(), routeSources = game.ProfileTicks?.RouteSources },
             events = history.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => g.Count()),
             deaths = history.Where(e => e.Kind == HistoricalEventKind.Death).GroupBy(e => e.Cause).ToDictionary(g => g.Key, g => g.Count()),
             wars = game.State.Wars.Values.ToArray(),
