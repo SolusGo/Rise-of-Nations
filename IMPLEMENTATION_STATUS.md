@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.46 · Long campaign checkpoint checks
+
+M9.3. --until-day validates the calendar against the warm-up and rejects conflicting --days. The all-AI Standard seed 42 local, seasons, communities, currency, diplomacy and fog run matched its daily loads and its day 11 restart byte for byte at day 31. Checked ten saves apiece over 100 days at Briar Crossing, seed 19 with open hostility, and seed 58 with local inventories on Archipelago. Reports in .tools/endurance-audit. The day 3,038 Ochre Hills branch had full meals on every day through 3,098. Three seven-lot grain contracts were active on day 3,058. Workers recovered from 55 to 75 and reserves reached 3.6 days.
+
+The next 120 days reached day 3,218 with 6,454 residents. All 1,217 deaths were attributed to age. The four audited saves had full meals, zero pending replans and float time resolution of 0.00390625 seconds. The last has 85,075 historical events, 322 atlas frames and 64,232,845 bytes. At day 3,218, 904 people matched the previous cargo sample. 644 matched across four samples. Investigate full stores and retirees using .tools/endurance-audit/continuation and the earlier .tools/mediation/ochre/day-003098.json. Resume endurance with `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/endurance-audit/continuation/day-003218.json --until-day 24001 --checkpoint .tools/later --checkpoint-every 120 --audit-checkpoints --output .tools/later.json`.
+
 ## 0.11.45 · Neutral peace talks
 
 Living World E5. The --living-world seed 42 cases check conflict eligibility, duplicate motions, independent consent, refusal, expiry, withdrawal, AI sponsorship and war weariness. Saving one tick before the council session yields the same result. Godot smoke selects a war via the actual controls, checks sponsor restrictions and opens talks for a non-member. Reviewed the staged --render-check --mediation-demo at 1280×720 in .tools/mediation/status.png. Release suites, both soaks, daily save comparisons on Standard and Huge, Debug and Windows smoke passed.

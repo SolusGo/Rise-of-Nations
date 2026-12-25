@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+For long headless campaigns, add `--checkpoint <folder> --checkpoint-every 120 --audit-checkpoints` to the simulation runner. Use `--until-day 24001` instead of a day count to reach 1,000 elapsed years from any earlier checkpoint. Each save has a separate .audit.json report. Select the actual day-NNNNNN.json when resuming.
+
 In a diplomacy campaign, open Nations → Organisations → Propose → Mediate. Choose a dispute and which government to invite. An approved motion appears under Organisations for the invited side, even if it is outside the council. Choose Offer peace or Decline talks before the listed deadline. The other government receives an ordinary treaty offer. A vote alone never ends fighting.
 
 Keep two routes between important industrial towns. If a direct track falls below 20% condition, trains automatically use the shortest working connection through one other domestic station. Both sections need to be clear and fuel covers the longer trip. A deliberate closure suspends departures. Repairing the direct line affects the next departure. If a depot fills while a train is moving, keep the return platform staffed and fuelled. After one day the surplus can travel back when there is room at home.

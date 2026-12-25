@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.46 · Long campaign checkpoint checks
+
+- The campaign test runner can stop at a fixed calendar day and verify every saved checkpoint. Separate reports track population turnover, retirement, prices, reserves, occupied transports, route delays and repeated cargo positions.
+
 ## 0.11.45 · Neutral peace talks
 
 - Council members can propose mediation between two known governments at war. Select the conflict and the government that should open talks.

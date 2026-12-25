@@ -9,13 +9,13 @@ internal static class CampaignRunner
     {
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
         string[] parameters = ["seed", "size", "nations", "days", "controllers", "output", "checkpoint", "checkpoint-every", "resume",
-            "stress-citizens", "victory", "endurance-day", "geography", "warmup-days"];
+            "stress-citizens", "victory", "endurance-day", "geography", "warmup-days", "until-day"];
         for (int i = 0; i < args.Length; i++)
         {
             string key = args[i].TrimStart('-');
             if (key is "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
                 or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated"
-                or "crossing" or "route-cache" or "no-corridors")
+                or "crossing" or "route-cache" or "no-corridors" or "audit-checkpoints")
                 options.Add(key, "true");
             else if (parameters.Contains(key) && i + 1 < args.Length) options.Add(key, args[++i]);
             else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
@@ -65,7 +65,17 @@ internal static class CampaignRunner
         int warmup = Number("warmup-days", 0);
         game.Navigation.ShareCorridors = !options.ContainsKey("no-corridors");
         if (warmup < 0) throw new ArgumentException("Warm-up days cannot be negative.");
-        int firstMeasuredDay = game.Day + warmup;
+        int firstMeasuredDay = checked(game.Day + warmup);
+        if (options.ContainsKey("until-day"))
+        {
+            if (options.ContainsKey("days")) throw new ArgumentException("Choose --days or --until-day.");
+            int end = Number("until-day", 0);
+            if (end <= firstMeasuredDay) throw new ArgumentException("End day must follow the warm-up period.");
+            days = end - firstMeasuredDay;
+        }
+        if (days > int.MaxValue - firstMeasuredDay) throw new ArgumentException("Campaign duration exceeds the calendar.");
+        if (options.ContainsKey("audit-checkpoints") && !options.ContainsKey("checkpoint"))
+            throw new ArgumentException("Specify a --checkpoint directory for --audit-checkpoints.");
         while (game.Day < firstMeasuredDay) game.Advance();
         if (options.ContainsKey("profile")) game.ProfileTicks = new SimulationProfile();
         game.MeasureRouteReuse = options.ContainsKey("route-cache");
@@ -90,6 +100,7 @@ internal static class CampaignRunner
         bool sampleAllTicks = options.ContainsKey("all-ticks");
         string? firstSnapshot = options.ContainsKey("compare") ? game.Save() : null;
         var replica = firstSnapshot is not null ? Simulation.Load(rules, firstSnapshot) : null;
+        var audit = options.ContainsKey("audit-checkpoints") ? new CampaignAudit(game) : null;
         long saveBytes = 0;
         double saveMs = 0;
         if (options.TryGetValue("checkpoint", out string? checkpoint))
@@ -151,6 +162,7 @@ internal static class CampaignRunner
                 File.Move(path + ".tmp", path, overwrite: true);
                 saveMs = Stopwatch.GetElapsedTime(saveStart).TotalMilliseconds;
                 saveBytes = new FileInfo(path).Length;
+                audit?.Checkpoint(game, path, snapshot);
             }
             // Daily records are enough for change over time. Keep one in ten after the first hundred days.
             if (game.Day - startDay <= 100 || (game.Day - startDay) % 10 == 0 || game.Day == startDay + days)
