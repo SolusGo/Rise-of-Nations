@@ -10,7 +10,8 @@ public sealed partial class Game
         HistoricalEventKind.Death, HistoricalEventKind.Departure, HistoricalEventKind.Office, HistoricalEventKind.Enlistment,
         HistoricalEventKind.Governor, HistoricalEventKind.Command, HistoricalEventKind.Promotion, HistoricalEventKind.Demobilisation,
         HistoricalEventKind.Relocation, HistoricalEventKind.Inheritance, HistoricalEventKind.LeftOffice,
-        HistoricalEventKind.Employment, HistoricalEventKind.Retirement, HistoricalEventKind.MilitaryService, HistoricalEventKind.Honour];
+        HistoricalEventKind.Employment, HistoricalEventKind.Retirement, HistoricalEventKind.MilitaryService, HistoricalEventKind.Honour,
+        HistoricalEventKind.Rescue];
 
     internal void ShowChronicle()
         => ShowChronicleForSite(null);

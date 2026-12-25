@@ -464,6 +464,38 @@ internal static class LivingWorldChecks
             Advance(clash, rules.TickRate);
             Check(!clash.State.Vessels.ContainsKey(merchant.Id) && defending.Escort is null,
                 "A sunk merchant releases its escort");
+            Check(clash.SurvivorsAboard(defending) == 2 && defending.Passengers.SequenceEqual(merchant.Crew) &&
+                merchant.Crew.All(id => clash.State.Citizens[id].Embarked == defending.Id) &&
+                !clash.KnownHistory(2).Any(e => e.Kind == HistoricalEventKind.Rescue) &&
+                clash.Disembark(0, defending.Id, source.Id) == 0, "A blockaded escort rescues actual sailors without landing them");
+            var savedRescue = Simulation.Load(rules, clash.Save());
+            foreach (var branch in new[] { savedRescue, clash })
+            {
+                branch.State.Vessels[foe.Id].Position = destination.Water!.Value;
+                Advance(branch, rules.TickRate * 2);
+                Check(merchant.Crew.All(id => branch.State.Citizens[id].Embarked == 0 &&
+                        branch.State.Citizens[id].RescuedFrom == 0 &&
+                        branch.State.Citizens[id].Position.DistanceTo(origin.Shore) < 12) &&
+                    branch.State.History.Count(e => e.Kind == HistoricalEventKind.Rescue) == 4,
+                    "Once the blockade lifts both sailors reach dry land and have a personal history");
+            }
+            Check(savedRescue.Save() == clash.Save(), "Sea rescue and landing persist through a mid-rescue save");
+
+            var limited = Simulation.Load(rules, ready);
+            var tender = limited.State.Vessels[guard.Id];
+            var evacuees = tender.Crew.Skip(1).ToArray();
+            tender.Crew = [tender.Crew[0]];
+            tender.Passengers = evacuees;
+            limited.State.Vessels[merchant.Id].Health = 0;
+            Advance(limited, rules.TickRate * 2);
+            Check(tender.Passengers.SequenceEqual(evacuees) && limited.State.Citizens[merchant.Crew[0]].Embarked == 0 &&
+                limited.State.CitizenArchive[merchant.Crew[1]].Cause == "Lost at sea",
+                "One free seat saves one person, regular passengers remain on board and others are recorded lost");
+            distant.State.Vessels[merchant.Id].Health = 0;
+            Advance(distant, rules.TickRate);
+            Check(merchant.Crew.All(id => distant.State.CitizenArchive[id].Cause == "Lost at sea"),
+                "Distant escorts cannot rescue through open ocean");
+            Console.WriteLine("Rescue seats, blockade, private histories, automatic landings, loss and reload passed.");
             Check(run.Sail(0, guard.Id, destination.Water!.Value) && guard.Escort is null &&
                 run.OrderEscort(0, guard.Id, merchant.Id) is null && run.OrderEscort(0, guard.Id, 0) is null && !guard.Moving,
                 "A manual sail or stand-down order supersedes escorting");

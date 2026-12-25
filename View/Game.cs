@@ -2162,6 +2162,16 @@ public sealed partial class Game : Node
             if (guard.Patrolling || guard.Moving) throw new InvalidOperationException("End patrol failed.");
             Press(_overlay!, "Escort");
             GD.Print("Fleet controls verified escort, patrol and stand down orders.");
+            if (OS.GetCmdlineUserArgs().Contains("--rescue"))
+            {
+                vessel.Health = 0;
+                for (int i = 0; i < Sim.Rules.TickRate && Sim.State.Vessels.ContainsKey(vessel.Id); i++) Sim.Advance();
+                ShowFleet(dock.Id);
+                if (Sim.SurvivorsAboard(guard) != 2 ||
+                    !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(label => label.Text.Contains("Rescued aboard")))
+                    throw new InvalidOperationException("The fleet list did not show the two rescued sailors.");
+                GD.Print("Sea rescue verified after losing a guarded ship.");
+            }
         }
     }
 

@@ -303,6 +303,7 @@ public sealed class Citizen
     public float Fatigue { get; set; }
     public int Company { get; set; }
     public int Embarked { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RescuedFrom { get; set; }
     public int AgentMission { get; set; }
     public SoldierStance Stance { get; set; }
     public float Age { get; set; }

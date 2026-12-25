@@ -169,16 +169,34 @@ public sealed partial class Simulation
     {
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || Docked(ship, port) is not Building landing)
             return 0;
+        return LandPassengers(ship, landing, rescuedOnly: false);
+    }
+
+    private int LandPassengers(Vessel ship, Building landing, bool rescuedOnly)
+    {
+        int nation = ship.Nation;
         var stayed = new List<int>();
         int count = 0;
         foreach (int passenger in ship.Passengers)
         {
-            if (!State.Citizens.TryGetValue(passenger, out var person) || person.Health <= 0) continue;
+            if (!State.Citizens.TryGetValue(passenger, out var person) || person.Health <= 0 ||
+                person.Embarked != ship.Id) continue;
+            if (rescuedOnly && person.RescuedFrom == 0)
+            {
+                stayed.Add(passenger);
+                continue;
+            }
             Point ground = Entrance(landing, passenger);
             if (!Terrain.Walkable(ground) || BlocksMovement(nation, ground))
             {
                 stayed.Add(passenger);
                 continue;
+            }
+            if (person.RescuedFrom > 0)
+            {
+                Record(HistoricalEventKind.Rescue, person.Nation, person.Id, person.PersonalName, ground,
+                    $"Brought ashore at {Rules.Buildings[landing.Kind].Name} #{landing.Id} after the loss of ship #{person.RescuedFrom}", landing.Id);
+                person.RescuedFrom = 0;
             }
             person.Embarked = 0;
             person.Position = ground;
@@ -310,7 +328,11 @@ public sealed partial class Simulation
             }
             if (underWay && !vessel.Moving && vessel.Escort is null)
                 Record(HistoricalEventKind.Voyage, vessel.Nation, vessel.Id, rule.Name, vessel.Position, "Voyage completed");
-            if (vessel.Commerce is not null && Tick % Rules.TickRate == 0) AdvanceCommercialVessel(vessel);
+            if (Tick % Rules.TickRate == 0)
+            {
+                if (vessel.Passengers.Length > 0) LandSurvivors(vessel);
+                if (vessel.Commerce is not null) AdvanceCommercialVessel(vessel);
+            }
             if (!combat || rule.Damage <= 0) continue;
             var enemy = State.Vessels.Values.FirstOrDefault(other => MayFight(vessel.Nation, other.Nation) && other.Health > 0 &&
                 vessel.Position.DistanceTo(other.Position) <= rule.Range && Water.Clear(vessel.Position, other.Position));
@@ -319,14 +341,7 @@ public sealed partial class Simulation
         if (!combat) return;
         foreach (var vessel in State.Vessels.Values.Where(ship => ship.Health <= 0).ToArray())
         {
-            foreach (int passenger in vessel.Crew.Concat(vessel.Passengers))
-                if (State.Citizens.TryGetValue(passenger, out var person))
-                {
-                    person.Health = 0;
-                    person.Position = vessel.Position;
-                    person.DeathCause = "Lost at sea";
-                }
-            Record(HistoricalEventKind.Voyage, vessel.Nation, vessel.Id, Rules.Vessels[vessel.Kind].Name, vessel.Position, "Vessel lost");
+            RescueSurvivors(vessel);
             State.Vessels.Remove(vessel.Id);
             foreach (var guard in State.Vessels.Values)
                 if (guard.Health > 0 && guard.Escort is { } order && order.Ship == vessel.Id)

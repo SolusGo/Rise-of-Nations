@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.60 · Rescue at sea
+
+M7 and M6.3. The convoy fixtures cover spare seats, preserving regular passengers, no distant rescue, real loss, blockade, survivor privacy, deterministic mid-rescue reload and landing. Six Release suites, both soaks and daily replay comparisons passed. Debug and Windows smoke passed. The exported fleet screen showed two of three seats occupied by rescued sailors after a guarded cargo ship went down. Capture and prisoner exchanges are still open.
+
 ## 0.11.59 · Lives and service records
 
 M6.3 added personal work and land combat histories, retirement and family and service navigation. Thirty farmers, repeated harvests, retirement, passive defenders, one award across a mid-battle load and private records passed. All six simulation suites, transfer soak, both replay checks and Debug smoke passed. The older Huge day 5,425 checkpoint also matched daily reloads for six days with 1,943 employment records, 17 retirements and 29 deaths. The Windows check walks from an ID-filtered military register into family, service, engagement and commander panels. New service events cover land combat, with no reconstruction of past jobs or strikes. Naval rescue and exile remain open.

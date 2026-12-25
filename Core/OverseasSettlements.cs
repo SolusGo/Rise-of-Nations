@@ -48,7 +48,7 @@ public sealed partial class Simulation
     }
 
     private IEnumerable<Citizen> ExpeditionWorkers(Vessel vessel) => vessel.Passengers.Where(State.Citizens.ContainsKey)
-        .Select(id => State.Citizens[id]).Where(c => c.Nation == vessel.Nation && c.Embarked == vessel.Id && c.Health > 0 &&
+        .Select(id => State.Citizens[id]).Where(c => c.Nation == vessel.Nation && c.Embarked == vessel.Id && c.Health > 0 && c.RescuedFrom == 0 &&
             c.Unit is null && c.Adult && c.Age < Rules.RetirementAge && !c.Reserved && c.Cargo <= .001f).Take(Rules.Buildings[BuildingKind.Dock].Builders);
 
     private void EstablishCoastalTown(Building port)

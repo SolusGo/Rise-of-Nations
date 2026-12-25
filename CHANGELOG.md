@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.60 · Rescue at sea
+
+- Nearby ships can save passengers and crew when a vessel sinks. They need a living crew, a clear path across water and free seats.
+- The fleet panel lists survivors aboard. They disembark at an unblocked port of their own nation. Personal histories show both rescue and landfall, and deaths free passenger seats.
+
 ## 0.11.59 · Lives and service records
 
 - Search the entire register by name or exact citizen number, page through all results and filter by residents, leaders, military service or archives. Follow parents, siblings, grandparents, children and grandchildren.

@@ -80,6 +80,8 @@ public sealed partial class Game
                 Ui.Text(identity, $"Guarding #{duty.Ship}  ·  {ship.Position.DistanceTo(escorted.Position):0.#} m away", 13, Ui.Gold);
             foreach (var guard in ships.Where(v => v.Escort?.Ship == ship.Id))
                 Ui.Text(identity, $"Escorted by #{guard.Id}", 13, Ui.Gold);
+            int rescued = Sim.SurvivorsAboard(ship);
+            if (rescued > 0) Ui.Text(identity, $"Rescued aboard · {rescued} · stop at a safe home port", 13, Ui.Gold);
             if (Sim.NavalBlockade(0, ship.Position)) Ui.Text(identity, "Enemy blockade", 13, Ui.Red);
             var commands = Ui.Row(row, 6);
             commands.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;

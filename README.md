@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Rescue at sea.** Keep a crewed vessel with free passenger seats within six metres of the transport. If it sinks, the nearest eligible ships of the same nation take passengers first and then crew. The cargo is lost. Stop the rescuing vessel at an unblocked friendly berth to land survivors automatically. Your other passengers stay aboard. See the rescue and landing in Chronicle → Citizen register.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 **Succession and kinship.** In a monarchy, eligible children come first, then further descendants, then other relatives by distance. The eldest in each group has precedence. When the recorded line ends, the eldest eligible citizen begins a new dynasty. In the Chronicle, select Left office to see when a leader or governor stepped down.

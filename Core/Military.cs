@@ -428,6 +428,11 @@ public sealed partial class Simulation
         foreach (var c in deaths)
         {
             ArchiveCitizen(c);
+            if (c.Embarked != 0 && State.Vessels.TryGetValue(c.Embarked, out var vessel))
+            {
+                vessel.Passengers = vessel.Passengers.Where(id => id != c.Id).ToArray();
+                vessel.Crew = vessel.Crew.Where(id => id != c.Id).ToArray();
+            }
             if (c.Embarked != 0 && State.Trains.TryGetValue(c.Embarked, out var train) && train.Passengers is { } riders)
             {
                 train.Passengers = riders.Where(id => id != c.Id).ToArray();
