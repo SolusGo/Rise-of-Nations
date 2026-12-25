@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+MarketReserve is fixed from the latest daily census, or from the population at first work for older saves. EarnMarketIncome limits only newly produced merchant gold, using the precise treasury balance. Transactions between accounts and goods already in transit follow the normal ledgers. MarketIncomeToday rolls into LastMarketIncome on the same boundary as resource flows.
+
 OpenServiceLane accepts the existing harvest age and rest checks even if short steps repeatedly clear the wait counter. It uses the same movement orders and one-guard limit. Active deployments, manual commands, garrisons, companies, combat and retreats remain excluded.
 
 Strategic reviews identify established industries from completed, surviving factories with recorded batches. The civic goal reuses the improvement eligibility check, route search and ordinary builder orders, with a second budget check at dispatch. Defensive planning considers trusted contacts independently of the closest border. The new goal is appended to preserve old identifiers.

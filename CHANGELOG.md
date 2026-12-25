@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.100 · Market earnings and national reserves
+
+- Merchant work now earns outside income at full rate up to 75% of a national working reserve. Earnings then taper to zero as the reserve fills. Existing gold stays in the treasury. Spending restores demand.
+- The treasury tooltip and economy panel show the reserve, current rate and last day's outside earnings. Real sales, taxes, loans and exports remain separate.
+- Replayed the 20-nation economy for 48 days. The change removed 150,781 gold in outside income without changing population, deaths or building improvements. Three smaller campaigns retained full final meal coverage.
+
 ## 0.11.99 · Make room for overdue deliveries
 
 - Idle AI defenders can step away from a congested town hall or warehouse even when a carrier keeps moving in tiny steps. Guards walk to another post nearby. Companies, deployment orders, retreats and player commands stay in place.

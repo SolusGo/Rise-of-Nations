@@ -1,6 +1,6 @@
 # Tess Moor and the founding of Mossfield
 
-Aurelia won on day 160 with 255.8 points, ahead of Verdant League at 228.7 and Crimson March at 122.1. The country had 84 residents in two settlements. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
+Aurelia won on day 160 with 255.8 points, ahead of Verdant League at 230.8 and Crimson March at 122.1. The country had 84 residents in two settlements, 564 food and 1,359 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
 
 ## Replay the campaign
 

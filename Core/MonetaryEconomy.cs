@@ -28,6 +28,13 @@ public sealed class MonetaryAccount
     public TradeReceipts? Receipts { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public TradeReceipts? LastTrade { get; set; }
+    // The ledger also applies to campaigns using the standard treasury.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float MarketReserve { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float MarketIncomeToday { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float LastMarketIncome { get; set; }
     public float LastPayroll { get; set; }
     public float LastTax { get; set; }
     public float LastUpkeep { get; set; }

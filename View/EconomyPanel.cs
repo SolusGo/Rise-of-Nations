@@ -51,6 +51,8 @@ public sealed partial class Game
             Ui.Text(figures, $"Exchange {rate:0.00} domestic units per settlement gold · Money supply {circulation * rate:0.##}", 14);
             Ui.Text(figures, $"Daily wage reference {wage:0.##} · Wage tax {nation.Tax:P0}", 14);
             NationText.Paragraph(figures, $"Last day at current rates · Payroll {money.LastPayroll * rate:0.##} · Tax collected {money.LastTax * rate:0.##} · Military upkeep {money.LastUpkeep * rate:0.##}", 14);
+            NationText.Paragraph(figures, $"Outside market earnings last day {money.LastMarketIncome:0.##} gold · Current rate {Sim.MarketRate(nation):P0}. " +
+                $"The rate falls above 75% of the {Sim.MarketReserve(nation):N0} gold reserve and stops at 100%. Sales, taxes and exports continue.", 14);
             if (money.LastTrade is { } trade)
                 NationText.Paragraph(figures, $"At delivery · Imports {trade.DomesticCost:0.##} · Exports {trade.DomesticRevenue:0.##} · Balance {trade.Exports - trade.Imports:+0.##;-0.##;0} gold", 14);
             else Ui.Text(figures, "Trade accounts close at the next daily review.", 14, Ui.Muted);

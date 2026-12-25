@@ -10,6 +10,26 @@ public sealed class RetailMarket
 
 public sealed partial class Simulation
 {
+    // Outside customers pay for merchant labour while the treasury builds
+    // a working reserve. Domestic sales and treaty transfers never use this
+    // allowance. A market cannot sell its own receipts back to the state.
+    private float MarketReserve(int population) =>
+        Math.Max(600, CampaignDate.DaysPerYear * Rules.DailyWage * population);
+
+    public float MarketReserve(Nation nation) => nation.Money.MarketReserve > 0
+        ? nation.Money.MarketReserve : MarketReserve(Population(nation.Id));
+
+    public float MarketRate(Nation nation) => (float)Math.Clamp(4 * (1 - nation.Treasury / MarketReserve(nation)), 0, 1);
+
+    internal void EarnMarketIncome(Nation nation, float work)
+    {
+        if (nation.Money.MarketReserve <= 0) nation.Money.MarketReserve = MarketReserve(Population(nation.Id));
+        double room = nation.Money.MarketReserve - nation.Treasury;
+        if (room <= 0 || work <= 0) return;
+        float earned = (float)Math.Min(room, work * MarketRate(nation));
+        nation.Money.MarketIncomeToday += nation.Store(Resource.Gold, earned, float.PositiveInfinity);
+    }
+
     // One trip per request. The next decision can use the hauler elsewhere
     // if food or industry needs attention or the market has lost its staff.
     private void SupplyTextileShops(Nation nation, Building[] sites, Citizen[] people)

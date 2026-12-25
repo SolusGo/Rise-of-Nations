@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.100 · Market earnings and national reserves
+
+M4 and E1. Day 24,001 held 61,511,283 gold across public treasuries. Matched 48-day continuations ended at 61,579,081 before and 61,428,300 after, rounded to gold. Both ended with 6,804 residents, 95 old-age deaths and 64 upgrades. This measures treasury balances, not the purchasing power of households. The large archive uses the standard treasury. The reserve test covers both standard and monetary modes.
+
+The 365-day five-nation trials on seeds 1, 42 and 2412 ended at 12,388, 10,205 and 15,732 combined treasury gold, down from 25,396, 25,299 and 23,697. All nations served full meals at the end, with no starvation deaths. See local `.tools/merchant`, `.tools/markets` and `.tools/provisions`. The campaign story preserved every order, 38 identical reloads and the day-160 victory. Food totals changed from day 145.
+
 ## 0.11.99 · Make room for overdue deliveries
 
 Q3 and M4. Replayed day 529 to 553 from the dense trade save. The 0.11.98 branch in `.tools/guardpre` left carrier 2820 with 2.71 stone and last rest day 517. In `.tools/guardpost` this worker had rested on day 549 and was carrying a new load. The audit fell from one persistent nearby cargo to zero, with 4,849 residents and 24 daily reload matches. Workers 504, 1606 and 1706 also released their original loads. Worker 1606 still had a long trip home and last rested on day 495. The audit tracks loads only. The administration fixture protects recent arrivals, player orders, active units and cargo.

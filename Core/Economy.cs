@@ -151,10 +151,16 @@ public sealed partial class Simulation
             Resource.Food => NationEffect.Food, Resource.Gold => NationEffect.Trade, _ => NationEffect.Materials
         });
         if (resource == Resource.Gold) productivity *= LocalFactor(job, NationEffect.Trade) * ResearchFactor(c.Nation, NationEffect.Trade);
-        c.CargoKind = resource;
-        c.Cargo = rule.Yield * c.Worked / Rules.SecondsPerDay * productivity;
-        c.CargoAlreadyCounted = false;
+        float output = rule.Yield * c.Worked / Rules.SecondsPerDay * productivity;
         c.Worked = 0;
+        if (resource == Resource.Gold && job.Kind == BuildingKind.Marketplace)
+        {
+            EarnMarketIncome(State.Nations[c.Nation], output);
+            return;
+        }
+        c.CargoKind = resource;
+        c.Cargo = output;
+        c.CargoAlreadyCounted = false;
         Deliver(c);
     }
 
@@ -318,6 +324,9 @@ public sealed partial class Simulation
             var policy = Policy(nation.Id);
             MaintainStructures(nation);
             var population = census[nation.Id].ToArray();
+            nation.Money.MarketReserve = MarketReserve(population.Length);
+            nation.Money.LastMarketIncome = nation.Money.MarketIncomeToday;
+            nation.Money.MarketIncomeToday = 0;
             if (HasMonetaryEconomy)
             {
                 nation.Money.GrainVolume = nation.Money.GrainRevenue = 0;

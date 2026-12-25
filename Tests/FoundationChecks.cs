@@ -1886,9 +1886,43 @@ internal static class FoundationChecks
         Console.WriteLine("Large treasury debits, credits, refunds and reload passed.");
     }
 
+    private static void MarketEarnings(Balance rules)
+    {
+        foreach (bool local in new[] { false, true })
+        {
+            var sim = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: local, MonetaryEconomy: local));
+            var country = sim.State.Nations[0];
+            float limit = sim.MarketReserve(country);
+            country.SetTreasury(limit * .875);
+            sim.EarnMarketIncome(country, 10);
+            Check(country.Treasury == limit * .875 + 5 && country.Money.MarketIncomeToday == 5,
+                "Outside market income tapers as reserves fill");
+            var replay = Simulation.Load(rules, sim.Save());
+            foreach (var game in new[] { sim, replay })
+            {
+                var nation = game.State.Nations[0];
+                game.EarnMarketIncome(nation, limit * 10);
+                Check(nation.Treasury == limit, "Oversized merchant shifts cannot exceed the reserve");
+                nation.Store(Resource.Gold, 30, float.PositiveInfinity);
+                game.EarnMarketIncome(nation, 10);
+                Check(nation.Treasury == limit + 30 && nation.Money.MarketIncomeToday == limit * .125f,
+                    "Additional outside work stops, existing gold and other sources remain untouched");
+                nation.Spend(Resource.Gold, limit);
+                game.EarnMarketIncome(nation, 10);
+                Check(nation.Treasury == 40, "Outside earnings resume after spending");
+                while (game.Day == 1) game.Advance();
+                Check(nation.Money.LastMarketIncome == limit * .125f + 10 && nation.Money.MarketIncomeToday == 0,
+                    "Market earnings close once per day");
+            }
+            Check(sim.Save() == replay.Save(), "Market reserve and daily receipts survive a mid-shift save");
+        }
+        Console.WriteLine("Bounded outside earnings, transfers, spending and mid-shift reload passed.");
+    }
+
     private static void CargoContinuity(Balance rules)
     {
         TreasuryPrecision(rules);
+        MarketEarnings(rules);
         var game = Simulation.New(rules, 42);
         var people = game.State.Citizens.Values.Take(3).ToArray();
         foreach (var citizen in people)

@@ -395,6 +395,10 @@ internal sealed class Hud
             _flows[resource].Text = sim.ObservationNation < 0 ? "World total" : $"+{nation.Production[i]:0.#}   −{nation.Consumption[i]:0.#}";
             string capacity = resource == Resource.Gold ? $"Treasury {balance:N2}" : $"Capacity {sim.Storage(nation.Id, resource):0}";
             _stocks[resource].TooltipText = $"{resource} · {capacity}\nInflow and outflow over the last completed day.";
+            if (resource == Resource.Gold && sim.ObservationNation >= 0)
+                _stocks[resource].TooltipText += $"\nOutside market earnings yesterday {nation.Money.LastMarketIncome:N2} gold" +
+                    $"\nCurrent rate {sim.MarketRate(nation):P0} · Full reserve {sim.MarketReserve(nation):N0} gold" +
+                    "\nOutside income tapers above 75% of reserve. Sales and taxes continue.";
         }
         var people = sim.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
         int beds = sim.Beds(0);
