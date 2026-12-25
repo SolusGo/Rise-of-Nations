@@ -326,6 +326,7 @@ public sealed class Citizen
     public int Workplace { get; set; }
     public float Wealth { get; set; }
     public WorkerOrder WorkOrder { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CourtJourney? Court { get; set; }
     public GatherSource? GatherTarget { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int HarvestShiftEnds { get; set; }
     public Point WorkPoint { get; set; }

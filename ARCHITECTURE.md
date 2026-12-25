@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Recognition still changes no citizen coordinates. An optional CourtJourney records a civilian leader's destination and progress while the normal hold order and route handle movement. The host must retain a pact and a safe governing seat. A new worker command clears the trip. Domestic restoration replaces the outbound order with a physical return to the new seat. The commander and household systems keep the same citizen ID.
+
 LandRoute calls the existing paved and terrain navigation first. On a failed trip up to LocalReach it checks one or two adjacent corners of each intersecting footprint. The ordinary obstacle predicate validates every segment and the normal travel cost ranks alternatives. This fallback does not change successful routes or inventory accounting.
 
 ProvenPact uses the current demand window, six trust and fewer than four grievance points. The first signed treaty typically gives the parties eight and six trust. A kept pact supplements the ordinary ten-trust proposal test and adds two willingness points for the recipient. Neither the sighting and route tests nor CanAnswerDefence are bypassed.

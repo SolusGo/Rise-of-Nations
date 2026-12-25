@@ -2220,6 +2220,16 @@ public sealed partial class Game : Node
         ShowAtlas();
         if (!HasText("In exile")) throw new InvalidOperationException("The atlas did not record the host nation.");
         GD.Print("Exile verified in campaign results and historical atlas.");
+        if (OS.GetCmdlineUserArgs().Contains("--evacuate"))
+        {
+            ShowCampaignResult();
+            Press(_overlay!, "Evacuate leader");
+            if (!HasText("travelling to")) throw new InvalidOperationException("Missing court journey in campaign results.");
+            Press(_overlay!, "End journey");
+            Press(_overlay!, "Evacuate leader");
+            if (!HasText("travelling to")) throw new InvalidOperationException("Could not resume court travel.");
+            GD.Print("Court travel verified in campaign results.");
+        }
     }
 
     private void StageBiography()

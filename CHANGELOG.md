@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.86 · A journey into exile and year 700
+
+- Open Victory conditions during a recognised exile to send an eligible civilian leader to an allied seat. The leader travels in person and returns when an unoccupied domestic seat is restored. AI leaders can make the same journey.
+- Redirecting the leader ends the journey without cancelling recognition. The two governments see the journey in their chronicles.
+- The original campaign reached day 16,801 with all 20 nations sovereign. [Year 700 results](PERFORMANCE.md) include a six-day save and reload comparison.
+
 ## 0.11.85 · Reaching food in crowded towns
 
 - Citizens can find narrow paths around building corners when the main walking grid misses a gap. Walls, closed gates, terrain, food reserves and the local delivery radius still apply.

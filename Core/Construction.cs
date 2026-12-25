@@ -192,6 +192,8 @@ public sealed partial class Simulation
         if (c.GatherTarget is GatherSource source) return GatheringTrade(source, State.Buildings.GetValueOrDefault(source.Farm));
         if (c.Freight is not null) return "Freight carrier";
         if (c.Resupply is not null) return "Company supply carrier";
+        if (c.Court is { } court) return court.Returning ? "Returning from exile" :
+            court.Arrived ? "Governing in exile" : "Travelling to refuge";
         if (c.WorkOrder == WorkerOrder.Hold) return "Directed worker";
         if (!State.Buildings.TryGetValue(c.Workplace, out var site)) return "Unemployed";
         if (!site.Complete) return "Builder";
@@ -239,6 +241,11 @@ public sealed partial class Simulation
         c.Freight = null;
         c.Resupply = null;
         c.Migration = null;
+        if (c.Court is not null)
+        {
+            c.Court = null;
+            c.WorkOrder = WorkerOrder.Automatic;
+        }
         if (c.WorkOrder == WorkerOrder.Build) c.WorkOrder = c.AutomaticRepair || c.Cargo > 0 ? WorkerOrder.Automatic : WorkerOrder.Hold;
         c.AutomaticRepair = false;
     }

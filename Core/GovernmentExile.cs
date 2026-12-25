@@ -3,6 +3,7 @@ namespace Sovereign.Core;
 // A host recognises a government diplomatically. This changes neither the
 // physical location of its leader nor the title to any occupied territory.
 public readonly record struct ExileMission(int Host, int SinceDay, int Holder, string Name);
+public sealed record CourtJourney(int Host, int Seat, bool Returning, bool Arrived = false);
 
 public sealed partial class Simulation
 {
@@ -13,7 +14,7 @@ public sealed partial class Simulation
         if (functioning || nation.AbsorbedBy is not null || office is null ||
             !State.Citizens.TryGetValue(office.Citizen, out var leader) || leader.Health <= 0 || leader.Nation != nation.Id)
         {
-            if (previous is not null) EndExile(nation, functioning ? "Domestic seat restored" : "Mandate ended");
+            if (previous is not null) EndExile(nation, functioning ? "Domestic seat restored" : "Mandate ended", functioning);
             if (functioning || nation.AbsorbedBy is not null) nation.SeatLostDay = 0;
             return;
         }
@@ -33,7 +34,11 @@ public sealed partial class Simulation
             .ThenBy(n => n.Id).FirstOrDefault();
         if (previous is ExileMission mission)
         {
-            if (mission.Host == partner?.Id && mission.Holder == office.Citizen) return;
+            if (mission.Host == partner?.Id && mission.Holder == office.Citizen)
+            {
+                if (nation.Computer && leader.Court is null) EvacuateLeader(nation.Id);
+                return;
+            }
             EndExile(nation, mission.Host == partner?.Id ? "New leadership" : "Host agreement or safe seat lost");
         }
         if (partner is null) return;
@@ -44,9 +49,10 @@ public sealed partial class Simulation
             partner.Id, witnesses: [nation.Id, partner.Id]);
         Tell(nation.Id, message);
         Tell(partner.Id, message);
+        if (nation.Computer) EvacuateLeader(nation.Id);
     }
 
-    private void EndExile(Nation nation, string reason)
+    private void EndExile(Nation nation, string reason, bool restored = false)
     {
         if (nation.Exile is not ExileMission mission) return;
         string message = $"{nation.Name} ended its mission in {State.Nations[mission.Host].Name} · {reason}";
@@ -55,5 +61,14 @@ public sealed partial class Simulation
         Tell(nation.Id, message);
         Tell(mission.Host, message);
         nation.Exile = null;
+        if (!State.Citizens.TryGetValue(mission.Holder, out var holder) || holder.Court?.Host != mission.Host) return;
+        Release(holder);
+        if (restored && holder.Health > 0 && holder.Nation == nation.Id && nation.AbsorbedBy is null &&
+            CourtSeat(nation) is Building home)
+        {
+            holder.WorkOrder = WorkerOrder.Hold;
+            holder.Court = new(mission.Host, home.Id, true);
+            ContinueCourtJourney(holder, holder.Court);
+        }
     }
 }

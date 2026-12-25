@@ -72,9 +72,35 @@ public sealed partial class Game
             bool seePrivate = Sim.ObservationNation < 0 || nation.Id == Sim.ObservationNation;
             var standing = seePrivate ? Sim.Standing(nation.Id) : null;
             Ui.Text(text, standing is null ? nation.Name :
-                $"{nation.Name} · {standing.Status} · {standing.Population} citizens", 16, Ui.Gold, true);
+                $"{nation.Name} · {standing.Status} · {standing.Population} {(standing.Population == 1 ? "citizen" : "citizens")}", 16, Ui.Gold, true);
             if (nation.Exile is ExileMission mission && (seePrivate || mission.Host == Sim.ObservationNation))
                 NationText.Paragraph(text, $"Recognised in exile by {Sim.State.Nations[mission.Host].Name} since {new CampaignDate(mission.SinceDay)}. Restore an unoccupied Town Hall or Civic Office in an inhabited settlement.", 13);
+            if (seePrivate && nation.Leader is { } office && Sim.State.Citizens.TryGetValue(office.Citizen, out var leader))
+            {
+                if (leader.Court is { } trip)
+                {
+                    var destination = Sim.State.Nations[trip.Host].Name;
+                    string action = trip.Returning ? "returning to the restored seat" :
+                        trip.Arrived ? $"in residence in {destination}" : $"travelling to {destination}";
+                    Ui.Text(text, $"{leader.PersonalName} · {action}", 14, Ui.Gold);
+                    if (!Spectating && nation.Id == 0)
+                        MenuButton(text, "End journey", () =>
+                        {
+                            Sim.ReleaseWorkers(0, [leader.Id]);
+                            ShowCampaignResult();
+                        });
+                }
+                else if (nation.Exile is not null && !Spectating && nation.Id == 0)
+                {
+                    var note = Ui.Text(text, "", 13, Ui.Gold);
+                    note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                    MenuButton(text, "Evacuate leader", () =>
+                    {
+                        if (Sim.EvacuateLeader(0) is string problem) note.Text = problem;
+                        else ShowCampaignResult();
+                    });
+                }
+            }
             if (seePrivate && nation.Strategy is StrategicPlan plan)
             {
                 NationText.Paragraph(text, $"{Simulation.StrategicGoalName(plan.Goal)}. {plan.Evidence} " +

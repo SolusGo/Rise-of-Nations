@@ -1,5 +1,11 @@
 # Administration update measurements
 
+## 0.11.86 · Year 700
+
+The 0.11.82 runner continued day 15,601 through 16,801 on the original 20-nation branch. All 20 remained sovereign. Population grew from 6,448 to 6,463 with 4,312 births and 4,297 old-age deaths. All ten audits recorded full meals, at least 6.00 days of sampled reserves and no repeated nearby cargo. The seven historical wars remained unchanged and combined treasury balances reached 43.49 million gold. Household purchases and physical local inventories remain separate trials.
+
+The 134,400 ticks took 699.28 seconds, median 3.384 ms and p95 11.242 ms over 26,880 samples. The runner reported 11,309 failed routes. At day 16,201 there were 194 pending replans with an oldest wait of 83 ticks. The other nine audits had zero pending. Sampled working sets ranged from 2,768 to 6,945 MiB. The campaign had 538,418 events, 66,789 biographies and 1,681 atlas frames. The 334,918,393-byte save compressed to 39,135,027 bytes. Clock precision remained 0.015625 s. Other checks ran concurrently. The 0.11.86 simulation separately matched daily reloads through day 16,807 with 6,469 residents.
+
 ## 0.11.85 · Walking to the local food store
 
 Standard seed 42, five AI nations, diplomacy, fog, local stores, 120 days, checkpoints every four days. This reruns a failure from the five-seed matrix. The 0.11.84 control and the 0.11.85 candidate started with 25 residents and the same settings.

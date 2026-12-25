@@ -1710,6 +1710,49 @@ internal static class LivingWorldChecks
             game.KnownHistory(1).Any(e => e.Kind == HistoricalEventKind.Exile) &&
             !game.KnownHistory(2).Any(e => e.Kind == HistoricalEventKind.Exile),
             "Recognition requires a living ally and cannot move assets, reveal private records or change citizen positions");
+        var travel = Simulation.Load(rules, game.Save());
+        var head = travel.State.Citizens[domestic.Leader!.Citizen];
+        Point start = head.Position;
+        var home = travel.State.Buildings[hall.Id];
+        var host = travel.State.Nations[1];
+        Check(travel.EvacuateLeader(1) is not null, "A host cannot evacuate another leader.");
+        string? failure = travel.EvacuateLeader(0);
+        Check(failure is null && head.Moving && head.Position == start && travel.EvacuateLeader(0) is not null,
+            $"An eligible leader needs a real route to refuge. {failure} {head.WorkOrder} {head.Cargo} {head.Age}");
+        Advance(travel, 5);
+        Check(head.Position != start && head.Moving && head.Position.DistanceTo(host.Capital) > 10,
+            "Physical evacuation cannot skip the journey.");
+        var interrupted = Simulation.Load(rules, travel.Save());
+        interrupted.ReleaseWorkers(0, [head.Id]);
+        Check(interrupted.State.Citizens[head.Id].Court is null && interrupted.State.Nations[0].Exile is not null,
+            "Manual control must cancel travel without withdrawing recognition.");
+        var revoked = Simulation.Load(rules, travel.Save());
+        revoked.State.Treaties.Values.Single().Expires = revoked.Day + 1;
+        Advance(revoked, day);
+        Check(revoked.State.Citizens[head.Id].Court is null && revoked.State.Nations[0].Exile is null,
+            "Loss of host consent ends the journey.");
+        var automatic = Simulation.Load(rules, game.Save());
+        automatic.State.Nations[0].Computer = true;
+        Advance(automatic, day);
+        Check(automatic.State.Citizens[head.Id].Court is not null, "Autonomous government failed to seek refuge.");
+        var tripReplay = Simulation.Load(rules, travel.Save());
+        foreach (var branch in new[] { travel, tripReplay })
+        {
+            var person = branch.State.Citizens[head.Id];
+            for (int i = 0; i < day * 7 && person.Court?.Arrived != true; i++) branch.Advance();
+            Check(person.Court?.Arrived == true && person.Position.DistanceTo(host.Capital) < 8 &&
+                person.Nation == 0 && !branch.KnownHistory(2).Any(e => e.Kind == HistoricalEventKind.Exile),
+                $"Leader must arrive at the host without changing citizenship. {person.Position} {person.Court}");
+            branch.State.Buildings[home.Id].Progress = 1;
+            Advance(branch, day);
+            Check(person.Court is { Returning: true }, "Restoring the seat should send the leader home.");
+            for (int i = 0; i < day * 7 && person.Court is not null; i++) branch.Advance();
+            Check(person.Court is null && person.Position.DistanceTo(home.Position) < 8 &&
+                branch.State.History.Count(e => e.Kind == HistoricalEventKind.Exile && e.Cause.StartsWith("Returned to")) == 1,
+                "Returning to the seat should end the mission exactly once.");
+        }
+        Check(travel.Save() == tripReplay.Save(), "A mid-journey reload changed the outcome.");
+        Console.WriteLine("Exile travel, automatic departure, withdrawal, cancellation and physical return passed.");
         var reload = Simulation.Load(rules, game.Save());
         foreach (var branch in new[] { game, reload })
         {

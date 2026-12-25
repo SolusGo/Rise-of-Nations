@@ -52,6 +52,11 @@ public sealed partial class Simulation
             return;
         }
         if (AdvanceWorkerQueue(c)) return;
+        if (c.Court is { } journey)
+        {
+            ContinueCourtJourney(c, journey);
+            return;
+        }
         if (c.WorkOrder == WorkerOrder.Hold)
         {
             c.Activity = Activity.Idle;
