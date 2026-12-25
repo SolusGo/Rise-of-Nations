@@ -329,10 +329,18 @@ public sealed partial class Simulation
             town.Nation = successor;
             if (town.District is { Joined: false }) town.District = null;
             town.Challenge = null;
-            if (town.Governor is Office governor && !people.Contains(governor.Citizen)) town.Governor = null;
+            if (town.Governor is Office governor && !people.Contains(governor.Citizen))
+            {
+                LeaveOffice(parent, governor, "Town changed allegiance", town);
+                town.Governor = null;
+            }
         }
         SettlementRevision++;
-        if (parent.Leader is Office office && people.Contains(office.Citizen)) parent.Leader = null;
+        if (parent.Leader is Office office && people.Contains(office.Citizen))
+        {
+            LeaveOffice(parent, office, "Changed allegiance");
+            parent.Leader = null;
+        }
         State.RoadRevision++;
         RefreshAssignments();
         RefreshPeople();

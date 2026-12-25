@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.58 · Lines of succession
+
+- Hereditary governments can pass power through a deceased child to a living grandchild. Clan rotation follows recorded branches. Ballots recognise close family ties by identity.
+- The chronicle records departures from national and local office. Emigrants in campaigns with national stores retain a distinct departure record. A past meeting with a foreign citizen no longer exposes their private death record.
+
 ## 0.11.57 · Rotating endurance checkpoints
 
 - Use **--checkpoint-slots 3** to keep three recent headless saves and all dated audit reports in a new run directory. Resume directly from that folder.

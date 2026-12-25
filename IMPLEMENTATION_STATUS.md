@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.58 · Lines of succession
+
+M6.3 now tracks office departures and preserves emigrants in the national inventory rules. The foundation regression saves after an intermediate generation dies, restores, then checks the grandchild beats an unrelated namesake and a line without relatives starts a new dynasty. Hidden archives remain private. Debug smoke and the simulation checks cover government behaviour and campaign compatibility. Existing saves have no retroactive emigrant data. Next add careers, service events and register navigation.
+
 ## 0.11.57 · Rotating endurance checkpoints
 
 ## Current scope and next checks

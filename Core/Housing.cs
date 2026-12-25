@@ -337,6 +337,9 @@ public sealed partial class Simulation
                     nation.BirthProgress = Math.Max(0, nation.BirthProgress - .5f);
                     return;
                 }
+                State.CitizenArchive[migrant.Id] = new ArchivedCitizen(migrant.Id, nation.Id, migrant.PersonalName,
+                    migrant.Family, migrant.Parent, migrant.Household, migrant.Age, Day, Occupation(migrant),
+                    "Overcrowding", migrant.ServiceDays, 0, [], 0) { Emigrated = true };
                 State.Citizens.Remove(migrant.Id);
                 Record(HistoricalEventKind.Departure, nation.Id, migrant.Id, migrant.PersonalName, migrant.Position, "Overcrowding");
                 Tell(nation.Id, $"{migrant.PersonalName} left because of overcrowding and low morale.");

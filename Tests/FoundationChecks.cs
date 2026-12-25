@@ -83,6 +83,7 @@ internal static class FoundationChecks
         CouncilAndResearch(marketRules);
         SharedResearch(marketRules);
         BattleAndInheritance(marketRules);
+        RecordedLineage(marketRules);
         LabourDisputeChecks(marketRules);
         Fleet(marketRules);
         OverseasExpedition(marketRules);
@@ -127,6 +128,43 @@ internal static class FoundationChecks
             peaceReloaded.State.Nations[0].Amount(Resource.Gold) == recipientGold + 5,
             "The settlement's demilitarisation and one-time payment survive reload");
         Console.WriteLine("Occupation: sustained garrison, saved control, Dominion contribution, reparations and demilitarisation.");
+    }
+
+    private static void RecordedLineage(Balance rules)
+    {
+        var crown = rules.Nations.Defaults[0] with { Government = Government.Monarchy, Traits = [] };
+        var world = Simulation.New(rules, 42, [crown, rules.Nations.Defaults[1], rules.Nations.Defaults[2]]);
+        var court = world.State.Nations[0];
+        var ruler = world.State.Citizens[court.Leader!.Citizen];
+        var eligible = world.State.Citizens.Values.Where(c => c.Nation == 0 && c.Id != ruler.Id).ToArray();
+        var parent = eligible[0];
+        var heir = eligible[1];
+        var impostor = eligible[2];
+        parent.Parent = ruler.Id;
+        heir.Parent = parent.Id;
+        heir.Age = 18;
+        heir.Family = "Other";
+        impostor.Age = 65;
+        impostor.Family = ruler.Family;
+        parent.Health = 0;
+        for (int i = 0; i < rules.TickRate; i++) world.Advance();
+        Check(world.KnownArchive(0, parent.Id)?.Parent == ruler.Id && world.KnownArchive(1, parent.Id) is null,
+            "The deceased parent's ancestry is retained privately");
+        var restored = Simulation.Load(rules, world.Save());
+        foreach (var game in new[] { world, restored })
+        {
+            game.State.Citizens[ruler.Id].Health = 0;
+            game.ReviewLeadership();
+            Check(game.State.Nations[0].Leader?.Citizen == heir.Id &&
+                game.State.History.Count(e => e.Kind == HistoricalEventKind.LeftOffice && e.Subject == ruler.Id) == 1,
+                "A grandchild inherits through a deceased parent before an unrelated namesake");
+            game.State.Citizens[heir.Id].Health = 0;
+            game.ReviewLeadership();
+            Check(game.State.Nations[0].Leader?.Reason.Contains("new dynasty") == true,
+                "An unrelated successor founds a new dynasty");
+        }
+        Check(world.Save() == restored.Save(), "Succession follows stable identity across save and reload");
+        Console.WriteLine("Lineage, archive privacy and succession through deceased parents passed.");
     }
 
     private static void BattleAndInheritance(Balance rules)

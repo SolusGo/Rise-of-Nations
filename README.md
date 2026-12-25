@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+**Succession and kinship.** In a monarchy, eligible children come first, then further descendants, then other relatives by distance. The eldest in each group has precedence. When the recorded line ends, the eldest eligible citizen begins a new dynasty. In the Chronicle, select Left office to see when a leader or governor stepped down.
+
 Computer workers hauling wood, stone and iron use the same congestion checks as automatic food deliveries. Alternative depots must handle the actual cargo. A warehouse with only two units of free local storage will decline a four-unit load. Manual orders, counted freight and resupply remain separate.
 
 Select soldiers, open **Orders**, choose **Escort or focus**, then click a friendly worker or a visible hostile unit or building. Ctrl + right-click is the shortcut. Shift queues either order. Escorts stay near the worker and respond to nearby military threats according to stance. A flag bearer can follow workers. Only armed troops with an active stance can focus fire. A continuing escort holds its place in the queue until it ends. **Hold** cancels the order and queue.

@@ -26,7 +26,11 @@ public sealed class Engagement
 }
 
 public sealed record ArchivedCitizen(int Id, int Nation, string Name, string Family, int Parent, int Household, float Age,
-    int LastDay, string Occupation, string Cause, int ServiceDays, int Battle, int[] Heirs, float Estate);
+    int LastDay, string Occupation, string Cause, int ServiceDays, int Battle, int[] Heirs, float Estate)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Emigrated { get; init; }
+}
 
 public sealed partial class Simulation
 {

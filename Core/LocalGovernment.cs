@@ -71,6 +71,7 @@ public sealed partial class Simulation
         var office = town.Governor;
         if (town.Tier < SettlementTier.Town)
         {
+            LeaveOffice(State.Nations[town.Nation], office, "Town reclassified", town);
             town.Governor = null;
             return;
         }
@@ -83,6 +84,7 @@ public sealed partial class Simulation
         if (eligible.Length > 1 && incumbent) eligible = eligible.Where(p => p.Id != office!.Citizen).ToArray();
         if (eligible.Length == 0)
         {
+            LeaveOffice(State.Nations[town.Nation], office, "Office vacant", town);
             town.Governor = null;
             return;
         }
@@ -93,6 +95,8 @@ public sealed partial class Simulation
             : eligible.OrderByDescending(p => p.Wealth * .5f + p.Age * .4f + p.Happiness * .3f).ThenBy(p => p.Id).First();
         int next = government.TermDays > 0 ? Day + government.TermDays : 0;
         string reason = vote ? "Elected by local residents" : "Appointed by the government from established residents";
+        if (governor.Id != office?.Citizen)
+            LeaveOffice(State.Nations[town.Nation], office, incumbent ? "Term ended" : "Succession", town);
         town.Governor = new Office(governor.Id, governor.PersonalName, Day, next, (office?.Sequence ?? 0) + 1, reason);
         Record(HistoricalEventKind.Governor, town.Nation, governor.Id, governor.PersonalName, town.Center, reason, town.Id);
         Tell(town.Nation, $"{governor.PersonalName} is governor of {town.Name}.");

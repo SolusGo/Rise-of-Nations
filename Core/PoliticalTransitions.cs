@@ -96,10 +96,14 @@ public sealed partial class Simulation
         }
         var rule = Policy(nation.Id).Government;
         string result = $"{cause}. {leader.PersonalName} now leads the {rule.Name}.";
+        if (leader.Id != prior?.Citizen) LeaveOffice(nation, prior, cause);
         nation.Leader = new Office(leader.Id, leader.PersonalName, Day, rule.TermDays > 0 ? Day + rule.TermDays : 0,
             (prior?.Sequence ?? 0) + 1, cause);
         foreach (var place in State.Settlements.Values.Where(place => place.Nation == nation.Id && place.Governor?.Citizen == leader.Id))
+        {
+            LeaveOffice(nation, place.Governor, "Took national office", place);
             place.Governor = null;
+        }
         foreach (int id in town.Labour.Signers)
             if (State.Citizens.TryGetValue(id, out var worker) && worker.Nation == nation.Id)
                 worker.StrikeUntilDay = Math.Min(worker.StrikeUntilDay, Day);

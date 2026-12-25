@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+**Lineage.** Parent IDs join active citizens to the archive across generations. Missing records terminate a branch at the last known ID. A visited set bounds traversal even for a damaged cycle. Surnames are display text. Clan rotation uses the oldest recorded ancestor ID. Ballots give a family preference to parents, children and siblings. An emigration is distinct from a death and does not award an estate.
+
 `RedirectHarvest` selects by the cargo kind for automatic raw material deliveries. A candidate in local mode must accept the entire remaining load. The national path uses the matching receiving platform when saturated. There is no new simulation state.
 
 `FieldTarget` carries an ID, owner and structure flag. `Command` and `QueueOrders` resolve it with current visibility and diplomacy. `ResolveCombat` checks each active objective again and drops a lost contact. Escorts stagger route updates, stay near their worker and ignore hostile buildings and noncombatants. Regular movement, retreat, demobilisation and successor transfers can clear an objective. Legacy saves omit the optional field.

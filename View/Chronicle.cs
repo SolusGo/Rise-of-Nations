@@ -9,7 +9,7 @@ public sealed partial class Game
     private static readonly HistoricalEventKind[] PersonalEvents = [HistoricalEventKind.Birth, HistoricalEventKind.Adulthood,
         HistoricalEventKind.Death, HistoricalEventKind.Departure, HistoricalEventKind.Office, HistoricalEventKind.Enlistment,
         HistoricalEventKind.Governor, HistoricalEventKind.Command, HistoricalEventKind.Promotion, HistoricalEventKind.Demobilisation,
-        HistoricalEventKind.Relocation, HistoricalEventKind.Inheritance];
+        HistoricalEventKind.Relocation, HistoricalEventKind.Inheritance, HistoricalEventKind.LeftOffice];
 
     internal void ShowChronicle()
         => ShowChronicleForSite(null);
@@ -329,15 +329,13 @@ public sealed partial class Game
         Sim.State.Citizens.TryGetValue(id, out var person);
         var transitions = Sim.KnownHistory(Sim.ObservationNation).Where(e => PersonalEvents.Contains(e.Kind) && e.Subject == id).ToArray();
         if (person is not null && !Sim.CanSeeCitizen(Sim.ObservationNation, person)) person = null;
-        var retained = Sim.State.CitizenArchive.GetValueOrDefault(id);
-        if (retained is not null && Sim.ObservationNation >= 0 && retained.Nation != Sim.ObservationNation && transitions.Length == 0)
-            retained = null;
+        var retained = Sim.KnownArchive(Sim.ObservationNation, id);
         string name = person?.PersonalName ?? retained?.Name ?? transitions.LastOrDefault()?.Name ?? $"Citizen {id}";
         var body = CampaignPanel(name, 422, 254);
         if (person is not null)
             Ui.Text(body, $"{Sim.Occupation(person)} · Age {person.Age:0.#} · {person.Wealth:0.#} gold saved", 15, Ui.Gold);
         else if (retained is not null)
-            Ui.Text(body, $"{retained.Occupation} · Age {retained.Age:0.#} · Died {new CampaignDate(retained.LastDay)} · {retained.Cause}", 15, Ui.Gold);
+            Ui.Text(body, $"{retained.Occupation} · Age {retained.Age:0.#} · {(retained.Emigrated ? "Departed" : "Died")} {new CampaignDate(retained.LastDay)} · {retained.Cause}", 15, Ui.Gold);
         else Ui.Text(body, "Archived citizen", 15, Ui.Gold);
         var family = Ui.Row(body, 7);
         int parent = person?.Parent ?? retained?.Parent ?? transitions.FirstOrDefault(e => e.Kind == HistoricalEventKind.Birth)?.Related ?? 0;
