@@ -11,6 +11,10 @@ public sealed class RailLine
     public float Construction { get; set; }
     public float Health { get; set; } = 100;
     public bool Closed { get; set; }
+    // Composite paths are transient and never enter the campaign's line list.
+    internal int Via { get; init; }
+    internal RailLine? FirstLeg { get; init; }
+    internal RailLine? LastLeg { get; init; }
 }
 
 public sealed class FreightTrain
@@ -25,9 +29,11 @@ public sealed class FreightTrain
     public bool Returning { get; set; }
     public bool Moving { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Via { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int TreatyId { get; set; }
     public long ReadySince { get; set; }
-    public string Status { get; set; } = "Waiting for track";
+    public string Status { get; set; } = "Awaiting dispatch";
     // Null means this locomotive has no passenger coach.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int[]? Passengers { get; set; }
@@ -125,7 +131,7 @@ public sealed partial class Simulation
 
     public Point TrainLocation(FreightTrain train)
     {
-        var line = State.Railways[train.Line];
+        var line = TrainTrack(train);
         return RailPoint(line, train.Returning ? line.Length - train.Distance : train.Distance);
     }
 
@@ -157,6 +163,57 @@ public sealed partial class Simulation
         return blocks;
     }
 
+    private readonly Dictionary<(int Line, int Via), RailLine> _diversions = [];
+
+    // Reserve the entire alternate journey before leaving the platform.
+    // A deliberate closure stops departures on the service, including detours.
+    public RailLine? DispatchTrack(RailLine line)
+    {
+        if (line.Closed || line.Construction < 1) return null;
+        if (line.Health >= 20) return line;
+        if (!DomesticRail(line)) return null;
+        RailLine? best = null;
+        foreach (var span in State.Railways.Values)
+        {
+            if (span == line || span.Nation != line.Nation || span.Closed || span.Health < 20 || span.Construction < 1) continue;
+            int via = span.From == line.From ? span.To : span.To == line.From ? span.From : 0;
+            if (via == 0 || !RailStation(line.Nation, via) || Detour(line, via) is not { } route ||
+                route.LastLeg is not { Closed: false, Health: >= 20, Construction: >= 1 } last || last.Nation != line.Nation) continue;
+            if (best is null || route.Length < best.Length || route.Length == best.Length && via < best.Via)
+                best = route;
+        }
+        return best;
+    }
+
+    public RailLine TrainTrack(FreightTrain train)
+    {
+        var service = State.Railways[train.Line];
+        // Repairs during a journey can't change the route under the wheels.
+        return train.Via == 0 ? service : Detour(service, train.Via) ?? service;
+    }
+
+    private RailLine? Detour(RailLine line, int via)
+    {
+        if (_diversions.TryGetValue((line.Id, via), out var saved))
+        {
+            saved.Nation = line.Nation;
+            return saved;
+        }
+        RailLine? Span(int a, int b) => State.Railways.Values.FirstOrDefault(r =>
+            r.From == a && r.To == b || r.From == b && r.To == a);
+        var first = Span(line.From, via);
+        var last = Span(via, line.To);
+        if (first is null || last is null || first == last) return null;
+        IEnumerable<Point> Directed(RailLine track, int from) => track.From == from ? track.Path : track.Path.Reverse();
+        // Negative IDs are private to this simulation's signal cache.
+        return _diversions[(line.Id, via)] = new RailLine
+        {
+            Id = -1 - _diversions.Count, Nation = line.Nation, From = line.From, To = line.To,
+            Length = first.Length + last.Length, Construction = 1, Via = via, FirstLeg = first, LastLeg = last,
+            Path = [.. Directed(first, line.From), .. Directed(last, via).Skip(1)]
+        };
+    }
+
     private void DispatchTrains()
     {
         foreach (var line in State.Railways.Values)
@@ -164,7 +221,7 @@ public sealed partial class Simulation
                 RailDestination(line.Nation, line.To) && OnDuty(State.Buildings[line.From]))
                 line.Construction = Math.Min(1, line.Construction + 3f / line.Length);
 
-        var occupied = State.Trains.Values.Where(t => t.Moving).Select(t => State.Railways[t.Line]).ToList();
+        var occupied = State.Trains.Values.Where(t => t.Moving).Select(TrainTrack).ToList();
         foreach (var train in State.Trains.Values.Where(t => !t.Moving).OrderBy(t => t.ReadySince).ThenBy(t => t.Id))
         {
             var line = State.Railways[train.Line];
@@ -182,34 +239,58 @@ public sealed partial class Simulation
             {
                 if (line.Closed && train.Load > 0 && State.Buildings.TryGetValue(train.Returning ? line.To : line.From, out var platform) &&
                     RailStation(platform.Nation, platform.Id) && OnDuty(platform))
-                    DischargeTrain(train, platform);
+                    DischargeTrain(train, platform, returned: !train.Returning);
                 train.Status = train.Load > 0 ? "Route suspended · cargo held at platform" : line.Closed ? "Track closed" :
                     RailDestination(line.Nation, line.To, train.Material) ? "Waiting for treaty shipment" : "Station or freight agreement unavailable";
                 continue;
             }
             var station = State.Buildings[train.Returning ? line.To : line.From];
             if (!OnDuty(station)) { train.Status = "Waiting for station staff"; continue; }
-            if (train.Returning && train.Load > 0)
+            if (train.Load > 0)
             {
-                DischargeTrain(train, station);
-                if (train.Load > 0) { train.Status = "Destination stock is full"; continue; }
+                DischargeTrain(train, station, returned: !train.Returning);
+                if (!train.Returning)
+                {
+                    train.Status = train.Load > 0 ? "Waiting for space to return cargo" : "Undelivered cargo returned";
+                    continue;
+                }
+                if (train.Load > 0)
+                {
+                    var home = State.Buildings[line.From];
+                    if (Tick - train.ReadySince < Rules.TickRate * Rules.SecondsPerDay ||
+                        DepotCapacity(home, train.Material) - LocalStock(home, train.Material) < train.Load)
+                    {
+                        train.Status = "Destination full · waiting for space or a return trip";
+                        continue;
+                    }
+                }
             }
-            if (line.Closed || line.Health < 20) { train.Status = line.Closed ? "Track closed" : "Track needs repair"; continue; }
-            float entryFuel = RailFuel(line.Length);
+            var route = DispatchTrack(line);
+            if (route is null) { train.Status = line.Closed ? "Track closed" : "Track needs repair"; continue; }
+            float entryFuel = RailFuel(route.Length);
             if (FactoryStock(station, Resource.Fuel) < entryFuel) { train.Status = "Waiting for locomotive fuel"; continue; }
-            var blocks = RailBlocks(line);
+            var blocks = RailBlocks(route);
             if (occupied.Any(other => RailBlocks(other).Overlaps(blocks))) { train.Status = "Signal red · shared block occupied"; continue; }
-            if (train.Passengers is not null) BoardMigrants(train, line, station);
+            if (train.Passengers is not null) BoardMigrants(train, route, station);
             if (!train.Returning)
             {
                 float local = FactoryStock(station, train.Material) - train.Reserve - (train.Material == Resource.Fuel ? entryFuel : 0);
-                train.Load = Math.Min(42, Math.Max(0, local));
+                // Another service or a worker can fill a depot between
+                // dispatch and arrival. Avoid shipping into a known backlog.
+                var target = State.Buildings[line.To];
+                float space = DepotCapacity(target, train.Material) - LocalStock(target, train.Material);
+                foreach (var other in State.Trains.Values)
+                    if (other != train && other.Load > 0 && other.Material == train.Material &&
+                        other.Moving != other.Returning && State.Railways[other.Line].To == target.Id)
+                        space -= other.Load;
+                train.Load = Math.Max(0, Math.Min(space, Math.Min(42, local)));
                 if (train.Load <= .01f)
                 {
                     train.Load = 0;
                     if (train.Passengers is not { Length: > 0 })
                     {
-                        train.Status = train.Passengers is null ? "Waiting for scheduled freight" : "Waiting for freight or passengers";
+                        train.Status = space <= .01f ? "Destination full · holding freight at origin" :
+                            train.Passengers is null ? "Waiting for scheduled freight" : "Waiting for freight or passengers";
                         continue;
                     }
                 }
@@ -220,8 +301,9 @@ public sealed partial class Simulation
             State.Nations[line.Nation].Spend(Resource.Fuel, entryFuel);
             train.Distance = 0;
             train.Moving = true;
-            train.Status = "Under way";
-            occupied.Add(line);
+            train.Via = route.Via;
+            train.Status = train.Returning && train.Load > 0 ? "Returning surplus" : route.Via == 0 ? "Under way" : $"Diverted via #{route.Via}";
+            occupied.Add(route);
         }
     }
 
@@ -247,7 +329,9 @@ public sealed partial class Simulation
         {
             if (!train.Moving) continue;
             var line = State.Railways[train.Line];
-            train.Distance += Step * (line.Health < 20 ? 5 : 13);
+            var route = TrainTrack(train);
+            bool damaged = route.Health < 20 || route.FirstLeg?.Health < 20 || route.LastLeg?.Health < 20;
+            train.Distance += Step * (damaged ? 5 : 13);
             if (train.Passengers is { Length: > 0 })
             {
                 Point at = TrainLocation(train);
@@ -255,8 +339,11 @@ public sealed partial class Simulation
                     if (State.Citizens.TryGetValue(id, out var rider) && rider.Embarked == train.Id)
                         rider.Position = at;
             }
-            if (train.Distance < line.Length) continue;
-            line.Health = Math.Max(0, line.Health - line.Length * .013f);
+            if (train.Distance < route.Length) continue;
+            static void Wear(RailLine span) => span.Health = Math.Max(0, span.Health - span.Length * .013f);
+            Wear(route.FirstLeg ?? line);
+            if (route.LastLeg is { } last) Wear(last);
+            train.Via = 0;
             train.Returning = !train.Returning;
             train.Distance = 0;
             train.Moving = false;

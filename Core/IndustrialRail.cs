@@ -27,10 +27,10 @@ public sealed partial class Simulation
             if (line.Nation != nation.Id || line.Closed || line.Construction < 1 || !DomesticRail(line)) continue;
             if (line.Health < 35)
                 RepairRail(nation.Id, line.Id);
-            if (line.Health < 20 || !State.Trains.Values.Any(t => t.Line == line.Id)) continue;
+            if (DispatchTrack(line) is not { } track || !State.Trains.Values.Any(t => t.Line == line.Id)) continue;
             // Keep a reserve at BOTH platforms so even an empty returning
             // locomotive is able to get home when the factory is stocked.
-            float fuel = RailFuel(line.Length);
+            float fuel = RailFuel(track.Length);
             FuelStation(State.Buildings[line.From], fuel);
             FuelStation(State.Buildings[line.To], fuel);
         }
@@ -110,16 +110,17 @@ public sealed partial class Simulation
                 !CanRunRoundTrip(first, last, plan.Length, buildings)) return false;
             return BuildRail(id, first.Id, last.Id) is null;
         }
-        if (line.Closed || line.Health < 20 || !OnDuty(first) || !OnDuty(last)) return false;
+        if (line.Closed || !OnDuty(first) || !OnDuty(last)) return false;
         if (line.Construction < 1) return true;
+        if (DispatchTrack(line) is not { } track) return false;
         var train = State.Trains.Values.FirstOrDefault(t => t.Line == line.Id && t.Material == goods && t.TreatyId == 0);
         if (train is null)
         {
-            if (nation.Amount(Resource.Gold) < 45 || !CanRunRoundTrip(first, last, line.Length, buildings) ||
+            if (nation.Amount(Resource.Gold) < 45 || !CanRunRoundTrip(first, last, track.Length, buildings) ||
                 CommissionTrain(id, line.Id, goods, 3) is not null) return false;
         }
         else if (train.Load > 0) return true;
-        if (!CanRunRoundTrip(first, last, line.Length, buildings)) return false;
+        if (!CanRunRoundTrip(first, last, track.Length, buildings)) return false;
         if (source == first || LocalStock(first, goods) >= amount + 3) return true;
         return FeedStation(nation, people, source, first, goods, 4, Math.Max(24, 6 * amount));
     }

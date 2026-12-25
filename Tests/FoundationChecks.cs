@@ -414,6 +414,7 @@ internal static class FoundationChecks
         Check(line.Construction >= 1, "An on-duty station crew completes the line");
         Check(world.CommissionTrain(0, line.Id, Resource.Steel, 0) is null &&
             world.CommissionTrain(0, line.Id, Resource.Steel, 0) is null, "Commission two physical trains for the same line");
+        RailDetour(Simulation.Load(railRules, world.Save()), line.Id);
         RailPassengers(Simulation.Load(railRules, world.Save()), line.Id);
         for (int i = 0; i < railRules.TickRate * 50 && !world.State.Trains.Values.Any(t => t.Moving); i++) world.Advance();
         Check(world.State.Trains.Values.Count(t => t.Moving) == 1 && world.State.Trains.Values.Any(t => t.Status.Contains("Signal red")),
@@ -538,6 +539,76 @@ internal static class FoundationChecks
             site.Inventory[(int)material] += amount;
             nation.Stock[(int)material] += amount;
         }
+    }
+
+    private static void RailDetour(Simulation game, int lineId)
+    {
+        var service = game.State.Railways[lineId];
+        var origin = game.State.Buildings[service.From];
+        var destination = game.State.Buildings[service.To];
+        var train = game.State.Trains.Values.First();
+        service.Health = 5;
+        Check(game.DispatchTrack(service) is null, "A damaged single line must suspend service");
+        var at = origin.Position + new Point(11, -14);
+        Check(game.Place(0, BuildingKind.FreightStation, at, out string issue), issue);
+        var relay = game.At(at)!;
+        relay.Progress = 1;
+        game.State.RoadRevision++;
+        // Build both links in reverse direction to check path ordering.
+        var problem = game.BuildRail(0, relay.Id, origin.Id) ?? game.BuildRail(0, destination.Id, relay.Id);
+        Check(problem is null, $"Diversion track survey {problem}");
+        var spans = game.State.Railways.Values.Where(l => l != service).ToArray();
+        foreach (var span in spans) span.Construction = 1;
+        var route = game.DispatchTrack(service);
+        Check(route?.Via == relay.Id && route.Path.First() == service.Path.First() &&
+            route.Path.Last() == service.Path.Last() && route.Length > service.Length, "Expected one two-span bypass");
+        spans[0].Closed = true;
+        Check(game.DispatchTrack(service) is null, "An order to close a leg must block the bypass");
+        spans[0].Closed = false;
+        service.Closed = true;
+        Check(game.DispatchTrack(service) is null, "Do not bypass a deliberate service suspension");
+        service.Closed = false;
+        Check(game.AttachCoach(0, train.Id) is null, "Coach for the diversion");
+        var rider = game.State.Citizens.Values.First(c => c.Nation == 0 && c.Workplace == origin.Id &&
+            game.Workers(origin.Id) > 1);
+        rider.Position = game.BuildingEntrance(origin);
+        Check(game.BoardTrain(0, train.Id, [rider.Id]) == 1, "A usable bypass permits boarding");
+        float fuel = game.LocalStock(origin, Resource.Fuel);
+        for (int i = 0; i < 80 && !train.Moving; i++) game.Advance();
+        Check(train.Moving && train.Load > 0 && train.Via == relay.Id &&
+            game.State.Trains.Values.Count(t => t.Moving) == 1 &&
+            game.LocalStock(origin, Resource.Fuel) == fuel - Simulation.RailFuel(route!.Length),
+            $"The bypass needs its full fuel and both block reservations. {train.Status}");
+        var mid = game.TrainLocation(train);
+        // Stop the second engine so it cannot immediately enter the repaired track.
+        game.State.Trains.Values.Last().Reserve = 1000;
+        Check(game.RepairRail(0, service.Id) is null && game.TrainLocation(train) == mid &&
+            game.DispatchTrack(service) == service, "Repair reopens the direct track for later departures only");
+        var loaded = Simulation.Load(game.Rules, game.Save());
+        float shipment = train.Load;
+        var full = Simulation.Load(game.Rules, game.Save());
+        var receiver = full.State.Buildings[destination.Id];
+        float extra = full.DepotCapacity(receiver, Resource.Steel) - full.LocalStock(receiver, Resource.Steel);
+        receiver.Inventory![(int)Resource.Steel] += extra;
+        full.State.Nations[0].Stock[(int)Resource.Steel] += extra;
+        var held = full.State.Trains[train.Id];
+        float starting = full.State.Nations[0].Amount(Resource.Steel);
+        for (int i = 0; i < 320 && held.Load > 0; i++) full.Advance();
+        Check(held is { Returning: false, Load: 0, Delivered: 0 } &&
+            Math.Abs(full.State.Nations[0].Amount(Resource.Steel) - starting - shipment) < .001f,
+            $"Return rejected freight without sale or loss. {held.Status}, {held.Load}");
+        float remaining = full.LocalStock(full.State.Buildings[origin.Id], Resource.Fuel);
+        for (int i = 0; i < 32; i++) full.Advance();
+        Check(held.Load == 0 && !held.Moving && full.LocalStock(full.State.Buildings[origin.Id], Resource.Fuel) == remaining,
+            "A full destination should stop repeat dispatches without fuel loss");
+        for (int i = 0; i < 120 && train.Delivered == 0; i++)
+        {
+            game.Advance();
+            loaded.Advance();
+        }
+        Check(train.Delivered == shipment && train.Via == 0 && rider.Embarked == 0 && train.PassengerTrips == 1 &&
+            spans.All(s => s.Health < 100) && game.Save() == loaded.Save(), "Diversion wear, one delivery and saved passenger identity");
+        Console.WriteLine("Damaged direct track, reserved diversion, full fuel, reversed links, mid-trip repair and reload passed.");
     }
 
     private static void RailPassengers(Simulation game, int lineId)

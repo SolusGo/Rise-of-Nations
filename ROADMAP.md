@@ -16,7 +16,7 @@
 2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
 3. Exercise company supply under sustained siege and compare long expeditions on larger island maps. The Standard physical-store matrix now covers independent guards and scouts.
 4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.
-5. Check how often governments fund domestic freight routes in ordinary games. The funded steel train, staffed delivery, fuel shortage and paid repair tests use a controlled industrial start. Extend detours and failure recovery.
+5. Check how often governments fund domestic freight routes in ordinary games. The funded steel train, staffed delivery, fuel shortage and paid repair tests use a controlled industrial start. Single-relay domestic detours, mid-trip restoration and surplus return are covered. Exercise longer networks, repeated foreign closures and military supply.
 
 The milestone checklist, evidence and next implementation steps live in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
@@ -27,4 +27,4 @@ The 0.11.36 replays covered all five seeds in Standard local-store and Archipela
 1. Exercise strategic restraint and recovery across identical seed matrices, coastal campaigns, and hostile starts. A staged blockade and a natural mine war passed. Exercise autonomous naval deployment and relief on more island maps.
 2. The staged ballot, coup, divided railway, crew, passenger, reunification and repeated independence checks pass. Observe organic movements and multi-party settlements in long campaigns.
 3. Measure rail and maritime trade in natural campaigns. Matched Frontier offers and autonomous mine conflict now use the same starting stock. Verify emergency grain delivery during floods, local price effects and an organic political split.
-4. Repeat active-workload and rendered performance tests after each systems pass. Resume the recorded endurance checkpoint toward 24,000 elapsed days.
+4. Repeat active-workload and rendered performance tests after each systems pass. The 20-nation campaign reached day 2,738 with 6,477 people. Continue toward 24,000 elapsed days as documented in the latest tracker entry.

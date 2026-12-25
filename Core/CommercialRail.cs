@@ -70,7 +70,7 @@ public sealed partial class Simulation
                     t.Passengers is not { Length: > 0 } &&
                     FactoryStock(source, material) - t.Reserve >= quantity)
                 .OrderBy(t => t.ReadySince).ThenBy(t => t.Id).FirstOrDefault();
-            if (train is null || State.Trains.Values.Any(t => t.Moving && RailBlocks(State.Railways[t.Line]).Overlaps(RailBlocks(line)))) continue;
+            if (train is null || State.Trains.Values.Any(t => t.Moving && RailBlocks(TrainTrack(t)).Overlaps(RailBlocks(line)))) continue;
             // Fuel both legs at the seller's station. A revoked permit must
             // never strand a train or charge the other nation for its return.
             source.Inventory![(int)Resource.Fuel] -= fuel;

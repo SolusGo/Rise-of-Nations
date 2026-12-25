@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Keep two routes between important industrial towns. If a direct track falls below 20% condition, trains automatically use the shortest working connection through one other domestic station. Both sections need to be clear and fuel covers the longer trip. A deliberate closure suspends departures. Repairing the direct line affects the next departure. If a depot fills while a train is moving, keep the return platform staffed and fuelled. After one day the surplus can travel back when there is room at home.
+
 In local inventory games, open Railways with R by default. Each domestic departure uses one fuel per 35 m rounded up. Stock both stations to let a locomotive return. For an international contract, put the round trip's fuel at the origin. The panel shows repair costs. AI governments now weigh track and engine costs against repeated deliveries, and can switch to worker freight when a route is unavailable. Your own contracts and worker orders remain under your control.
 
 Armies keep their usual spacing and routes. If the last soldier in your selection leaves active duty or boards a train, Attack and Patrol are cancelled. Select available troops to issue another order. See [the timing results](PERFORMANCE.md) for the separate mature campaign and population stress tests.

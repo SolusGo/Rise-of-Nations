@@ -27,7 +27,7 @@ public sealed partial class Simulation
     {
         if (!State.Trains.TryGetValue(trainId, out var train) || train.Moving || train.TreatyId != 0 ||
             train.Passengers is null || train.WaitingToUnload || !State.Railways.TryGetValue(train.Line, out var line) ||
-            line.Nation != nation || line.Closed || line.Health < 20 || !DomesticRail(line)) return 0;
+            line.Nation != nation || !DomesticRail(line) || DispatchTrack(line) is null) return 0;
         var station = State.Buildings[Platform(train, line)];
         var entry = BuildingEntrance(station);
         var destination = BuildingEntrance(State.Buildings[train.Returning ? line.From : line.To]);

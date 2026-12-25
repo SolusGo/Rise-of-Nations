@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.44 · Rail diversions and returned freight
+
+M8.2 and Living World F3. The three-station diversion fixture uses two reverse links, damaged direct track, explicit closures, a coach, a second locomotive, an in-flight repair, a full depot branch and a mid-trip save. The trip uses the full fuel cost and both reservations. Excess steel comes back once without throughput credit. The staged 1280×720 panel in .tools/rail-diversions/status.png shows the 43 m bypass, 2 fuel and repair bill. Run --render-check --rail --coach --coach-panel --rail-diversion. Six Release suites, both freight soaks, 30-day Standard and 10-day Huge daily reloads, six Frontier replays, Debug and Windows smoke passed. Longer diversions and international rerouting remain unverified.
+
+Repeated 30 unmodified five-worker starts for 100 days per run. Use --campaign --all-ai --size Standard --nations 3 --days 100 --all-ticks --seed N for each of 2, 19, 42, 58 and 2412, combining --diplomacy, --reconnaissance and --local-stores as listed. The last group also adds --geography Archipelago. Reports in .tools/rail-diversions/matrix. No starvation in any run. The three final losses in open hostilities were combat on seed 19 day 99 and seed 42 days 85 and 86. Without diplomacy, fighting does not create formal war records.
+
+| World | Nations with residents | Formal wars | Combat and tower deaths |
+| --- | ---: | ---: | ---: |
+| Open hostilities | 12/15 | — | 361 |
+| Reconnaissance | 15/15 | — | 323 |
+| Diplomacy | 15/15 | 6 | 0 |
+| Both | 15/15 | 2 | 0 |
+| Both and local stores | 15/15 | 0 | 0 |
+| Both and local stores on islands | 15/15 | 1 | 10 |
+
+Endurance on b89f5a1 resumed the schema 24 national-inventory game at day 2,138. The 360-day run and its 240-day continuation reached day 2,738. All 20 had full meal coverage at both endpoints, with 6,477 residents in the latest census. All 1,736 deaths over the 600 days were old age. The final save was 55,618,595 bytes, with 71,482 events and 274 atlas frames. Three average decode samples for days 1, 1371 and 2731 were 0.028, 0.022 and 0.021 ms. Reports in .tools/step-grid/continuation.json and continuation2.json. Timings overlap other checks. This is 2,737 of 24,000 elapsed days. Resume from the local checkpoint with `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/step-grid/continuation/day-002738.json --days 21263 --checkpoint .tools/later --checkpoint-every 120 --output .tools/later.json`. The remaining duration and sustained extreme populations are open.
+
 ## 0.11.43 · Industrial freight planning
 
 M8.2 and Living World economic follow-up. The seed 42 controlled start in --late-campaign supplies 28 citizens per nation, two stations, steel, a toolworks and the relevant technologies. No scripted track, train or freight order. Without fuel the AI made tools using worker delivery. With fuel it paid for a line and an engine, dispatched steel, unloaded it, staffed delivery from the destination to the plant, produced another batch after delivery, restored damaged track with local steel and continued byte-identically from a mid-trip save. In the original attempt 61 steel reached the platform and the factory starved because all 28 hands had jobs. Spare hands now cover this. The fixture starts with the two stations. Funding new stations from an ordinary five-person start remains unverified. Release suites, both administration soaks, 30-day Standard and 10-day Huge daily comparisons, Debug and Windows smoke passed. Inspected .tools/rail-investment/status.png at 1280×720.

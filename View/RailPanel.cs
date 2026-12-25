@@ -61,10 +61,12 @@ public sealed partial class Game
                     (Resource)goods.GetSelectedId(), (float)reserve.Value) ?? "Freight service scheduled."));
                 MenuButton(row, line.Closed ? "Reopen" : "Close", () => { Sim.ToggleRail(0, line.Id); ShowRailways(); });
                 MenuButton(row, "Repair", () => ShowRailways(Sim.RepairRail(0, line.Id) ?? "Track restored.")).Disabled = line.Health >= 100;
-                float fuel = Simulation.RailFuel(line.Length);
+                var route = Sim.DispatchTrack(line);
+                float fuel = Simulation.RailFuel(route?.Length ?? line.Length);
                 string supply = Sim.DomesticRail(line)
                     ? $"Each departure needs {fuel:0} fuel.   #{line.From} holds {Sim.LocalStock(Sim.State.Buildings[line.From], Resource.Fuel):0.#}   ·   #{line.To} holds {Sim.LocalStock(Sim.State.Buildings[line.To], Resource.Fuel):0.#}"
                     : $"International service needs {2 * fuel:0} fuel at #{line.From} for a round trip.";
+                if (route is { Via: > 0 }) supply = $"Via #{route.Via} ({route.Length:0} m)   ·   " + supply;
                 if (line.Health < 100) supply += $"   ·   Repair costs {Ui.Cost(Simulation.RailRepairCost(line))}";
                 NationText.Paragraph(list, supply, 14, line.Health < 20 ? Ui.Gold : Ui.Muted);
             }
@@ -91,7 +93,7 @@ public sealed partial class Game
                         int boarded = Sim.BoardTrain(0, train.Id, Workers.Concat(Soldiers));
                         ShowRailways(boarded > 0 ? $"{boarded} aboard for station #{next}. Riders leave automatically on arrival." :
                             $"Bring selected units within 7 m of #{station}. Leave cargo, combatants and the last station worker behind.");
-                    }).Disabled = train.Moving || line.Closed || line.Health < 20 || train.Passengers.Length >= Simulation.CoachCapacity;
+                    }).Disabled = train.Moving || Sim.DispatchTrack(line) is null || train.Passengers.Length >= Simulation.CoachCapacity;
                     MenuButton(coach, "Disembark", () =>
                         ShowRailways($"{Sim.LeaveTrain(0, train.Id)} left the train.")).Disabled = train.Moving || train.Passengers.Length == 0;
                 }
@@ -131,7 +133,7 @@ internal sealed class RailView(Node3D root, Simulation game, Landscape land, Nat
         if (changed) land.ClearRailCover(_visibleLines);
         foreach (var train in game.State.Trains.Values)
         {
-            var line = game.State.Railways[train.Line];
+            var line = game.TrainTrack(train);
             if (!_trains.TryGetValue(train.Id, out var vehicles))
             {
                 var model = new Node3D();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.44 · Rail diversions and returned freight
+
+- A damaged domestic line can send freight and passengers over two working tracks through a third station. Railways shows the diversion, distance and fuel. Closing a line still halts its service.
+- A full destination now holds goods at the source. If the depot fills in transit, the crew can bring excess cargo back after a day. Only accepted goods count as delivered.
+
 ## 0.11.43 · Industrial freight planning
 
 - AI governments can fund domestic industrial railways, supply both platforms and pay for maintenance. For distant factories they can also plan new stations. Short or unfuelled trips can stay with workers.

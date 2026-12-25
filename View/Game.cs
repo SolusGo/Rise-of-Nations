@@ -2031,6 +2031,15 @@ public sealed partial class Game : Node
             var problem = Sim.AttachCoach(0, train.Id);
             if (problem is not null) throw new InvalidOperationException(problem);
         }
+        if (OS.GetCmdlineUserArgs().Contains("--rail-diversion"))
+        {
+            var bypass = Stage(BuildingKind.FreightStation, capital + new Point(-3, 24));
+            string? routeIssue = Sim.BuildRail(0, first.Id, bypass.Id) ?? Sim.BuildRail(0, bypass.Id, second.Id);
+            if (routeIssue is not null) throw new InvalidOperationException(routeIssue);
+            foreach (var track in Sim.State.Railways.Values) track.Construction = 1;
+            line.Health = 12;
+            if (Sim.DispatchTrack(line)?.Via != bypass.Id) throw new InvalidOperationException("Missing rail diversion");
+        }
         train.Distance = line.Length * .55f;
         Camera.Focus(capital + new Point(-1, 2), true);
         Camera.Zoom(6);
