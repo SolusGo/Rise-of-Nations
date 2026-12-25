@@ -45,6 +45,7 @@ public sealed partial class Simulation
             var priority = new List<BuildingKind>();
             bool foodPressure = FoodPressure(nation, people.Length);
             bool relief = foodPressure && people.Length >= 45 && FoodDays(nation.Id, people.Length) < 4;
+            if (relief) ReviewFoodReserve(nation, people, buildings);
             if (people.Length >= 45 || people.Any(person => person.HarvestShiftEnds > 0))
                 ReviewHarvestShifts(nation, buildings, people, relief);
             if (relief && !buildings.Any(site => !site.Complete && site.Kind is BuildingKind.Farm or

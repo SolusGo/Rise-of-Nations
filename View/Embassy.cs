@@ -45,7 +45,8 @@ public sealed partial class Game
             else MenuButton(line, "Withdraw", () => ShowEmbassy(nation, Sim.WithdrawOffer(0, offer.Id) ? "Offer withdrawn." : "Offer unavailable."));
             if (Simulation.IsSupplyTreaty(offer.Kind))
                 NationText.Paragraph(records, $"The buyer pays {offer.Tribute:0.#} gold for a delivery of " +
-                    (offer.Kind == TreatyKind.IronSupply ? "3 iron." : "6 food while the seller has a surplus."), 13);
+                    (offer.Kind == TreatyKind.IronSupply ? "3 iron." :
+                        $"{6 * (1 + offer.ExtraGrainLots)} food while the seller has a surplus."), 13);
             if (offer.Kind == TreatyKind.FreightAccess)
                 NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} permits the recipient's supply deliveries by road or sea.", 13);
             if (offer.Kind == TreatyKind.Reintegration)
@@ -67,7 +68,7 @@ public sealed partial class Game
             if (agreement.Kind == TreatyKind.IronSupply)
                 payment = $" · {agreement.Tribute:0.#} gold per delivery · {agreement.IronDelivered:0} iron delivered";
             if (agreement.Kind == TreatyKind.GrainSupply)
-                payment = $" · {agreement.Tribute:0.#} gold per delivery · {agreement.GrainDelivered:0} food delivered";
+                payment = $" · {agreement.Tribute:0.#} gold per {6 * (1 + agreement.ExtraGrainLots)} food · {agreement.GrainDelivered:0} food delivered";
             if (agreement.Kind == TreatyKind.GrainRelief && agreement.ReliefSettlement is int destination &&
                 Sim.State.Settlements.TryGetValue(destination, out var receivingTown))
                 payment = $" · {Simulation.ReliefGrain} food for {receivingTown.Name}";
@@ -116,7 +117,7 @@ public sealed partial class Game
 
     private void ShowOfferTerms(int nation, TreatyKind? specific = null)
     {
-        var body = CampaignPanel("Offer terms", 310, specific == TreatyKind.WhitePeace ? 244 : 163);
+        var body = CampaignPanel("Offer terms", 338, specific == TreatyKind.WhitePeace ? 244 : 200);
         var choices = specific is TreatyKind exact ? new[] { exact } : Enum.GetValues<TreatyKind>()
             .Where(k => k is not (TreatyKind.WhitePeace or TreatyKind.GrainRelief) && (k != TreatyKind.FreightAccess || Sim.HasLocalInventories) &&
                 (k != TreatyKind.Reintegration || Sim.CanOfferReintegration(0, nation))).ToArray();
@@ -126,6 +127,7 @@ public sealed partial class Game
         body.AddChild(kinds);
         var duration = OptionNumber(body, "Duration in days", 120, 16);
         var tribute = OptionNumber(body, "Gold payment", 30, 4);
+        var lots = OptionNumber(body, "Grain lots · 6 food each", 7, 1);
         var forecast = Ui.Text(body, "", 14, Ui.Muted);
         Func<SettlementPeaceTerms?> settlementTerms = static () => null;
         if (specific == TreatyKind.WhitePeace)
@@ -167,7 +169,11 @@ public sealed partial class Game
         void Refresh()
         {
             var kind = (TreatyKind)kinds.GetSelectedId();
+            bool bulk = !Sim.HasLocalInventories && kind == TreatyKind.GrainSupply;
+            ((Control)lots.GetParent()).Visible = bulk;
+            int quantity = bulk ? (int)lots.Value : 1;
             int willingness = (int)Sim.TreatyWillingness(new TreatyOffer { Proposer = 0, Receiver = nation,
+                ExtraGrainLots = quantity - 1,
                 Kind = kind, Duration = (int)duration.Value,
                 Tribute = kind is TreatyKind.Tribute or TreatyKind.WhitePeace || Simulation.IsSupplyTreaty(kind) ? (float)tribute.Value : 0,
                 SettlementTerms = settlementTerms() });
@@ -185,7 +191,9 @@ public sealed partial class Game
             if (kind == TreatyKind.IronSupply)
                 forecast.Text = "Buy 3 iron per day from the other nation when the seller has a surplus and your treasury can pay.";
             if (kind == TreatyKind.GrainSupply)
-                forecast.Text = "Buy 6 food per day while the seller has reserves and your treasury can pay.";
+                forecast.Text = quantity > 1 && tribute.Value < 4 * quantity ?
+                    $"Offer at least {4 * quantity} gold for {6 * quantity} food per delivery." :
+                    $"Buy {6 * quantity} food per day while reserves last. Estimated willingness {willingness}%.";
             if (Simulation.IsSupplyTreaty(kind) && Sim.HasLocalInventories)
                 forecast.Text = Sim.CommercialPassage(nation, 0)
                     ? "The seller sends a worker or cargo ship and is paid when the shipment arrives."
@@ -199,13 +207,19 @@ public sealed partial class Game
         }
         kinds.ItemSelected += _ => Refresh();
         tribute.ValueChanged += _ => Refresh();
+        lots.ValueChanged += _ =>
+        {
+            if (lots.Value > 1) tribute.Value = Math.Max(tribute.Value, lots.Value * 4);
+            Refresh();
+        };
         Refresh();
         var actions = Ui.Row(body);
         MenuButton(actions, "Send offer", () =>
         {
             var kind = (TreatyKind)kinds.GetSelectedId();
             var (_, error) = Sim.ProposeTreaty(0, nation, kind, (int)duration.Value,
-                kind is TreatyKind.Tribute or TreatyKind.WhitePeace || Simulation.IsSupplyTreaty(kind) ? (float)tribute.Value : 0, settlementTerms());
+                kind is TreatyKind.Tribute or TreatyKind.WhitePeace || Simulation.IsSupplyTreaty(kind) ? (float)tribute.Value : 0, settlementTerms(),
+                kind == TreatyKind.GrainSupply && !Sim.HasLocalInventories ? (int)lots.Value : 1);
             ShowEmbassy(nation, error ?? "Offer sent. The recipient will consider it as time advances.");
         }, true);
         MenuButton(actions, "Cancel", () => ShowEmbassy(nation));

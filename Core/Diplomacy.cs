@@ -15,6 +15,7 @@ public sealed class Relation
 
 public sealed class TreatyOffer
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExtraGrainLots { get; set; }
     public int Id { get; set; }
     public int Proposer { get; set; }
     public int Receiver { get; set; }
@@ -28,6 +29,7 @@ public sealed class TreatyOffer
 
 public sealed class Treaty
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExtraGrainLots { get; set; }
     public int Id { get; set; }
     public int Proposer { get; set; }
     public int Receiver { get; set; }
@@ -139,8 +141,11 @@ public sealed partial class Simulation
     }
 
     public (TreatyOffer? Offer, string? Problem) ProposeTreaty(int proposer, int receiver, TreatyKind kind, int duration = 16,
-        float tribute = 0, SettlementPeaceTerms? settlementTerms = null)
+        float tribute = 0, SettlementPeaceTerms? settlementTerms = null, int grainLots = 1)
     {
+        if (grainLots is < 1 or > 7 || grainLots > 1 &&
+            (HasLocalInventories || kind != TreatyKind.GrainSupply || tribute < 4 * grainLots))
+            return (null, "Bulk grain requires national stores and at least four gold per six food");
         if (!HasDiplomacy || !ValidParties(proposer, receiver) || !KnowsNation(proposer, receiver) ||
             !Enum.IsDefined(kind) || kind == TreatyKind.GrainRelief || duration is < 1 or > 120 || !float.IsFinite(tribute) || tribute is < 0 or > 30 ||
             (kind == TreatyKind.Tribute || IsSupplyTreaty(kind)) && tribute <= 0)
@@ -162,7 +167,7 @@ public sealed partial class Simulation
             return (null, "The agreement already exists or awaits a reply");
         var offer = new TreatyOffer { Id = State.NextDiplomaticId++, Proposer = proposer, Receiver = receiver, Kind = kind,
             Duration = duration, Tribute = kind is TreatyKind.Tribute or TreatyKind.WhitePeace || IsSupplyTreaty(kind) ? tribute : 0,
-            UntilDay = Day + 4, SettlementTerms = settlementTerms };
+            UntilDay = Day + 4, SettlementTerms = settlementTerms, ExtraGrainLots = grainLots - 1 };
         State.DiplomaticOffers.Add(offer.Id, offer);
         Tell(receiver, $"{State.Nations[proposer].Name} proposed {TreatyName(kind).ToLowerInvariant()}.");
         return (offer, null);
@@ -227,7 +232,7 @@ public sealed partial class Simulation
         var agreement = new Treaty
         {
             Id = offer.Id, Proposer = offer.Proposer, Receiver = offer.Receiver, Kind = offer.Kind, Since = Day,
-            Expires = Day + offer.Duration, Tribute = offer.Tribute,
+            Expires = Day + offer.Duration, Tribute = offer.Tribute, ExtraGrainLots = offer.ExtraGrainLots,
             ProposerYes = first.Yes, ProposerNo = first.No, ReceiverYes = second.Yes, ReceiverNo = second.No,
             SettlementTerms = offer.SettlementTerms
         };
@@ -308,7 +313,10 @@ public sealed partial class Simulation
                 FoodDays(offer.Receiver, Population(offer.Receiver)) >= 7;
             if ((HasLocalInventories && !CommercialPassage(offer.Receiver, offer.Proposer)) || !saleable ||
                 State.Nations[offer.Proposer].Amount(Resource.Gold) < offer.Tribute) return 0;
-            return Math.Clamp(54 + relation.Trust * .4f - relation.Grievance * .5f + (offer.Tribute - 3) * 3, 0, 100);
+            if (offer.ExtraGrainLots > 0 && (HasLocalInventories || !CanExportGrain(offer.Receiver, 6 * (1 + offer.ExtraGrainLots))))
+                return 0;
+            float price = offer.Tribute / (1 + offer.ExtraGrainLots);
+            return Math.Clamp(54 + relation.Trust * .4f - relation.Grievance * .5f + (price - 3) * 3, 0, 100);
         }
         float support = 59 + relation.Trust * .56f - relation.Grievance * .38f + relation.Fear * .08f;
         if (offer.Kind is TreatyKind.NonAggression or TreatyKind.Federation &&
@@ -410,18 +418,58 @@ public sealed partial class Simulation
                 Ratified(FederationVote(parent, successor.Id))) ProposeTreaty(successor.Id, parent, TreatyKind.Reintegration);
         }
         foreach (var buyer in State.Nations.Where(nation => nation.Computer && FoodPressure(nation, Population(nation.Id)) &&
-                     nation.Amount(Resource.Gold) >= 12 && Day % 4 == nation.Id % 4))
+                     nation.Amount(Resource.Gold) >= 12))
         {
-            var seller = State.Nations.Where(nation => nation.Id != buyer.Id && populated.Contains(nation.Id) && KnowsNation(buyer.Id, nation.Id) &&
-                    !MayFight(buyer.Id, nation.Id))
+            int count = Population(buyer.Id);
+            bool emergency = !HasLocalInventories && count >= 60 && FoodDays(buyer.Id, count) < 2 &&
+                buyer.Amount(Resource.Gold) >= Math.Max(90, count * Rules.DailyWage * 2);
+            if (!emergency && Day % 4 != buyer.Id % 4) continue;
+            int lots = 1, solicit = 1;
+            HashSet<int>? unavailable = null;
+            if (emergency)
+            {
+                // New offers are decided tomorrow. Replace expiring shipments
+                // using only our own delivery records and known contacts.
+                float expiring = 0;
+                int continuing = 0, pending = 0;
+                unavailable = [];
+                foreach (var contract in State.Treaties.Values)
+                {
+                    if (contract.Kind != TreatyKind.GrainSupply) continue;
+                    if (contract.Ended is null && contract.Expires > Day)
+                    {
+                        if (contract.Proposer == buyer.Id) unavailable.Add(contract.Receiver);
+                        if (contract.Receiver == buyer.Id) unavailable.Add(contract.Proposer);
+                    }
+                    if (contract.Proposer != buyer.Id) continue;
+                    if (contract.Ended is null && contract.Expires > Day + 1) continuing++;
+                    else if (contract.LastDeliveryDay == Day - 1) expiring += SupplyCargo(contract).Quantity;
+                }
+                foreach (var offer in State.DiplomaticOffers.Values)
+                {
+                    if (offer.Kind != TreatyKind.GrainSupply || offer.Proposer != buyer.Id) continue;
+                    if (offer.Status == OfferState.Pending) pending++;
+                    if (offer.UntilDay > Day - 3) unavailable.Add(offer.Receiver);
+                }
+                int slots = 3 - continuing - pending;
+                if (slots <= 0) continue;
+                float unmet = count * Rules.Meal * 1.12f - buyer.Production[(int)Resource.Food] + expiring;
+                if (unmet <= 0) continue;
+                solicit = Math.Min(slots, Math.Max(1, (int)MathF.Ceiling(unmet / 42)));
+                lots = Math.Clamp((int)MathF.Ceiling(unmet / (6 * solicit)), 1, 7);
+            }
+            var sellers = State.Nations.Where(nation => nation.Id != buyer.Id && populated.Contains(nation.Id) && KnowsNation(buyer.Id, nation.Id) &&
+                    !MayFight(buyer.Id, nation.Id) && (unavailable is null ||
+                        !unavailable.Contains(nation.Id) && !TradeRestricted(buyer.Id, nation.Id)))
                 .OrderByDescending(nation => HasLocalInventories && CommercialPassage(nation.Id, buyer.Id))
                 .ThenByDescending(nation => Attitude(buyer.Id, nation.Id).Trust)
-                .ThenBy(nation => nation.Capital.DistanceTo(buyer.Capital)).ThenBy(nation => nation.Id).FirstOrDefault();
-            if (seller is not null)
+                .ThenBy(nation => nation.Capital.DistanceTo(buyer.Capital)).ThenBy(nation => nation.Id).Take(solicit).ToArray();
+            foreach (var seller in sellers)
             {
                 if (HasLocalInventories && !CommercialPassage(seller.Id, buyer.Id))
                     ProposeTreaty(buyer.Id, seller.Id, TreatyKind.FreightAccess, 24);
-                else ProposeTreaty(buyer.Id, seller.Id, TreatyKind.GrainSupply, HasLocalInventories ? 12 : 9, 4);
+                else ProposeTreaty(buyer.Id, seller.Id, TreatyKind.GrainSupply, emergency ? 6 : HasLocalInventories ? 12 : 9,
+                    4 * lots, grainLots: lots);
             }
         }
         foreach (var nation in State.Nations.Where(n => n.Computer && populated.Contains(n.Id) && n.Demand is null && Day >= 4 && Day % 9 == n.Id % 9))
@@ -489,6 +537,7 @@ public sealed partial class Simulation
         var buyer = State.Nations[treaty.Proposer];
         var seller = State.Nations[treaty.Receiver];
         float capacity = Storage(buyer.Id, material);
+        if (treaty.ExtraGrainLots > 0 && !CanExportGrain(seller.Id, shipment)) return;
         if (buyer.Amount(Resource.Gold) < treaty.Tribute || seller.Amount(material) < 2 * shipment ||
             capacity - buyer.Amount(material) < shipment ||
             material == Resource.Food && FoodDays(seller.Id, Population(seller.Id)) < 5) return;
@@ -496,6 +545,13 @@ public sealed partial class Simulation
         buyer.Store(material, shipment, capacity);
         PayForShipment(treaty);
         RecordSupplyDelivery(treaty, material, shipment);
+    }
+
+    private bool CanExportGrain(int seller, float quantity)
+    {
+        var country = State.Nations[seller];
+        return country.MealCoverage >= .99f && country.Amount(Resource.Food) - quantity >=
+            7 * Population(seller) * Rules.Meal;
     }
 
     private void ReviewWarExhaustion()

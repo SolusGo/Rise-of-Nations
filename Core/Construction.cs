@@ -311,10 +311,13 @@ public sealed partial class Simulation
             provision ??= wagePressure ? jobs.FirstOrDefault(site => site.Kind == BuildingKind.Marketplace) : null;
             if (provision is not null)
             {
+                bool urgentHarvest = nation.Computer && FoodWork(provision) && provision.Complete &&
+                    FoodDays(nation.Id, citizens.Length) < 3 && nation.Amount(Resource.Gold) > citizens.Length * Rules.DailyWage * 5;
                 var worker = citizens.Where(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic &&
                         c.Cargo <= .001f && c.Migration is null && c.StrikeUntilDay <= Day &&
                         State.Buildings.TryGetValue(c.Workplace, out var current) && !FoodWork(current) &&
-                        (current.Kind != BuildingKind.Marketplace || !wagePressure && Workers(current.Id) > 2) &&
+                        (current.Kind != BuildingKind.Marketplace || !wagePressure &&
+                            Workers(current.Id) > (urgentHarvest ? Math.Max(1, current.MinimumWorkers) : 2)) &&
                         (current.Kind != BuildingKind.LumberCamp || Workers(current.Id) > 1))
                     .OrderBy(c => c.Position.DistanceTo(provision.Position)).ThenBy(c => c.Id).FirstOrDefault();
                 if (worker is not null)

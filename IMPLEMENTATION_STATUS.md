@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.33 · Emergency grain purchases
+
+B4, F and trade. On the depleted day 1,523 branch, Ochre Hills lost 264 people to hunger over 30 days without the change and three during the first three days with it. It reached full meals and 539 food in reserve. The earlier-start development replay from 1,463 through 1,568 (.tools/buy-grain/d1463) recorded 530 births and 535 deaths from age, zero starvation deaths and full meals for all 20 nations at the endpoint. This is one seed and does not rule out other famines. The Release default and focused checks, both freight soaks, daily seed 42 and Huge 5k comparisons, Debug and Windows smoke passed. A control without a sale isolates treaty income from the day's payroll. Checked the Embassy at 1280×720 in .tools/architecture/offer.png.
+
+Continue the matched 105-day comparison in .tools/grain-validation/d1463 and inspect mortality through day 1,778 in .tools/grain-validation/beyond. To resume directly from the development replay use --campaign --resume .tools/buy-grain/d1463/day-001568.json --days 22433 --checkpoint .tools/from1568 --checkpoint-every 30 --output .tools/from1568.json. Next improve the visual distinction between civic upgrades and architectural styles at ports and factories.
+
 ## 0.11.32 · Relieving crowded harvest routes
 
 B4, P3 and F. Huge 2412 reached day 1,523 on 41cdc3d with 144 deaths from age and 298 starvation deaths concentrated in Ashwood. Preserve .tools/service-budget/thru1523/day-001523.json as the failing case. From the day 1,463 checkpoint the short-step experiment served 76% of Ashwood meals on day 1,511. The full response in .tools/harvest-pay/famine reached 1,523 with 6,256 residents, 145 deaths from age and zero starvation deaths in the 60-day replay. Ashwood served all meals with 122 food remaining. Ochre Hills served only 54%. Investigate its ageing workforce before treating this as resolved. Preserve both branches. The new packed-ring fixture verifies 0.45 m separation and deterministic continuation with cargo. Release default and all focused suites, both freight soaks, 30-day seed 42 and Huge 5k daily comparisons, Debug and headless smoke passed. Next check .tools/harvest-pay/ochre.json and .tools/harvest-pay/d1433.json.

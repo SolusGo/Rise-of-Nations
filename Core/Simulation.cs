@@ -182,7 +182,22 @@ public sealed partial class Simulation
         if (state.Version < 7) state.RoadRevision++;
         if (state.Version < 8) state.World = WorldSettings.Standard;
         bool migrateInventory = (localInventory && !state.World.LocalStores) || state.Version < 12 && state.World.LocalStores;
-        if (localInventory) state.World = state.World with { LocalStores = true };
+        if (localInventory && !state.World.LocalStores)
+        {
+            state.World = state.World with { LocalStores = true };
+            // A physical carrier transports a single lot. Keep the agreed unit
+            // price on conversion and leave the diplomatic history untouched.
+            foreach (var treaty in state.Treaties.Values.Where(t => t.ExtraGrainLots > 0 && t.Ended is null && t.Expires > state.LastDay))
+            {
+                treaty.Tribute /= 1 + treaty.ExtraGrainLots;
+                treaty.ExtraGrainLots = 0;
+            }
+            foreach (var offer in state.DiplomaticOffers.Values.Where(o => o.ExtraGrainLots > 0 && o.Status == OfferState.Pending))
+            {
+                offer.Tribute /= 1 + offer.ExtraGrainLots;
+                offer.ExtraGrainLots = 0;
+            }
+        }
         bool addCapitals = state.Version < 9;
         if (state.Version < 10)
         {

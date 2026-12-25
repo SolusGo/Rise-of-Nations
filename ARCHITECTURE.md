@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+Grain contracts store optional extra lots. Zero retains the historic six food. New bulk purchases require national storage. When explicitly converting a campaign to physical depots, pending and active orders keep the price per lot and ship one lot. The emergency buyer subtracts recent production, accounts for expiring deliveries and limits outstanding offers and continuing orders to three suppliers. It uses diplomatic contacts, embargoes, distance and trust. The seller evaluates its own reserves. Food labour reviews release at most one eligible nearby guard, with a minimum reserve of three or one per 30 residents.
+
 Movement tries a 30% step after at least 24 ticks of obstruction and a failed full shoulder step. Both routes check collision and the onward waypoint. Staggered redirects cover obstructed AI food loads, excluding contracted shipments. Crisis harvest shifts remain capped per field and return helpers to ordinary work. The planner can fund one additional market with spare labour and two outstanding projects. This changes path choices and AI behaviour intentionally.
 
 GatherSource can identify a ruin. Each pickup validates ownership, an uncovered site and remaining stock. RuinedSite tracks the total taken across a fixed material order, with up to one quarter of the original wood, stone and iron costs rounded down for each material. The last load closes the original claim once and records the site and worker IDs. Salvage uses ordinary hauling, save data and delivery rules.

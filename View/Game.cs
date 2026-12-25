@@ -1783,6 +1783,11 @@ public sealed partial class Game : Node
                 TogglePolitical();
             }
             if (OS.GetCmdlineUserArgs().Contains("--nations")) ShowNations();
+            if (OS.GetCmdlineUserArgs().Contains("--grain-demo"))
+            {
+                SetSpeed(0);
+                ShowOfferTerms(1, TreatyKind.GrainSupply);
+            }
             if (OS.GetCmdlineUserArgs().Contains("--unit-detail")) StageUnitDetail();
             if (OS.GetCmdlineUserArgs().Contains("--combat-detail"))
             {

@@ -9,6 +9,25 @@ public sealed partial class Simulation
             population >= 12 && reserve < 14 && nation.Production[(int)Resource.Food] < population * Rules.Meal * .90f);
     }
 
+    internal void ReviewFoodReserve(Nation nation, Citizen[] people, Building[] sites)
+    {
+        // An ageing country may have plenty of savings but too few hands.
+        // Return at most one working-age home guard per review to a vacant farm.
+        if (!nation.Computer || FoodDays(nation.Id, people.Length) >= 4 ||
+            !sites.Any(s => s.Complete && s.Kind == BuildingKind.Farm && s.CropStock > 5 && Workers(s.Id) < StaffingLimit(s)) ||
+            people.Count(p => CanOrder(p, nation.Id)) * 3 >= people.Length ||
+            people.Count(p => p.Unit is not null && p.Embarked == 0) <= Math.Max(3, people.Length / 30) ||
+            FindEnemy(nation.Id, nation.Capital, 49, true) is not null) return;
+        var guard = people.Where(p => p.Unit is not null && p.Embarked == 0 && !p.ManualMilitaryOrder &&
+                p.Age < Rules.RetirementAge && !p.Moving && p.Activity == Activity.Guarding &&
+                p.Company == 0 && nation.Operation?.Participants?.Contains(p.Id) != true &&
+                p.Position.DistanceTo(nation.Capital) < 35)
+            .OrderBy(p => p.Experience).ThenBy(p => p.Id).FirstOrDefault();
+        if (guard is not null && FindEnemy(nation.Id, guard.Position, 24, true) is null &&
+            Demobilise(nation.Id, [guard.Id]) == 1)
+            nation.PlanningNote = $"Released {guard.PersonalName} to help fill vacant farm jobs";
+    }
+
     private void ReviewHarvestShifts(Nation nation, Building[] sites, Citizen[] people, bool relief)
     {
         int active = 0;

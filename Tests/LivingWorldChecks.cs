@@ -5,6 +5,7 @@ internal static class LivingWorldChecks
     internal static void Run(string balance, string nations)
     {
         ServicePay(Balance.Read(balance, nations));
+        GrainPurchases(Balance.Read(balance, nations));
         foreach (bool fog in new[] { false, true })
         foreach (bool diplomacy in new[] { false, true })
         {
@@ -1085,6 +1086,76 @@ internal static class LivingWorldChecks
         Check(world.RecogniseIndependence(0, town) is null && region.Nation == 21 && world.State.Nations[20].AbsorbedBy == 0 &&
             vessel.Nation == 21 && line.Nation == 21 && train.Load == 7 && world.State.Citizens.Count == count &&
             world.State.Trains.Count == 1 && world.State.Vessels.Count == 1, "A repeated separation gets a fresh identity without copying trains or ships");
+    }
+
+    private static void GrainPurchases(Balance rules)
+    {
+        rules.StartingCitizens = 12;
+        var config = WorldSettings.Standard with { Diplomacy = true };
+        var game = Simulation.New(rules, 42, world: config);
+        foreach (var nation in game.State.Nations) nation.Computer = false;
+        var buyer = game.State.Nations[0];
+        var seller = game.State.Nations[1];
+        var physical = Simulation.New(rules, 42, world: config with { LocalStores = true });
+        Check(physical.ProposeTreaty(0, 1, TreatyKind.GrainSupply, 6, 28, grainLots: 7).Offer is null &&
+            game.ProposeTreaty(0, 1, TreatyKind.GrainSupply, 6, 4, grainLots: 7).Offer is null &&
+            game.ProposeTreaty(0, 1, TreatyKind.IronSupply, 6, 28, grainLots: 7).Offer is null,
+            "Only funded grain lots in national inventory campaigns are eligible for bulk shipments");
+        var agreement = game.ProposeTreaty(0, 1, TreatyKind.GrainSupply, 6, 28, grainLots: 7).Offer!;
+        Check(game.AnswerTreaty(1, agreement.Id, true) is null, "The exporter accepts seven grain lots");
+        int daily = (int)(rules.TickRate * rules.SecondsPerDay);
+        float meals = rules.StartingCitizens * rules.Meal;
+        var treaty = game.State.Treaties[agreement.Id];
+        seller.Stock[(int)Resource.Food] = 42 + meals * 8 - 1;
+        buyer.Stock[(int)Resource.Food] = meals * 3;
+        float money = buyer.Amount(Resource.Gold);
+        game.State.Tick = daily - 1;
+        game.Advance();
+        Check(treaty.GrainDelivered == 0 && buyer.Amount(Resource.Gold) == money,
+            "If a delivery would leave less than seven days of food the seller keeps the grain");
+        seller.Stock[(int)Resource.Food] = 160;
+        buyer.Stock[(int)Resource.Food] = game.Storage(0, Resource.Food);
+        game.State.Tick = 2 * daily - 1;
+        game.Advance();
+        Check(treaty.GrainDelivered == 0 && buyer.Amount(Resource.Gold) == money, "No payment for a full receiver");
+        float before = buyer.Stock[(int)Resource.Food] = 20;
+        float offered = seller.Stock[(int)Resource.Food] = 160;
+        game.State.Tick = 3 * daily - 1;
+        var repeat = Simulation.Load(rules, game.Save());
+        var converted = Simulation.Load(rules, game.Save(), localInventory: true);
+        Check(converted.State.Treaties[agreement.Id] is { ExtraGrainLots: 0, Tribute: 4 },
+            "Opting into physical inventory keeps the price per six food");
+        // Compare with the same day's payroll and taxation without the sale.
+        var control = Simulation.Load(rules, game.Save());
+        control.State.Treaties[agreement.Id].Ended = control.Day;
+        control.Advance();
+        game.Advance();
+        repeat.Advance();
+        Check(treaty.GrainDelivered == 42 && Math.Abs(buyer.Amount(Resource.Food) - (before + 42 - meals)) < .001f &&
+            Math.Abs(seller.Amount(Resource.Food) - (offered - 42 - meals)) < .001f &&
+            Math.Abs(buyer.Amount(Resource.Gold) - control.State.Nations[0].Amount(Resource.Gold) + 28) < .001f &&
+            Math.Abs(seller.Amount(Resource.Gold) - control.State.Nations[1].Amount(Resource.Gold) - 28) < .001f &&
+            repeat.Save() == game.Save(), "One delivery transfers the negotiated grain and payment once through reload");
+        rules.StartingCitizens = 60;
+        var crisis = Simulation.New(rules, 42, world: config);
+        var farmers = crisis.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+        var country = crisis.State.Nations[0];
+        country.Computer = true;
+        country.Stock[(int)Resource.Food] = 10;
+        var field = Place(crisis, 0, BuildingKind.Farm);
+        field.CropStock = 80;
+        foreach (var person in farmers) person.Age = 70;
+        foreach (var guard in farmers.Take(9))
+        {
+            guard.Age = 30;
+            guard.Unit = UnitKind.Infantry;
+            guard.Activity = Activity.Guarding;
+        }
+        farmers[0].ManualMilitaryOrder = true;
+        for (int i = 0; i < 10; i++) crisis.ReviewFoodReserve(country, farmers, [field]);
+        Check(farmers.Count(c => c.Unit is not null) == 3 && farmers[0].Unit is not null &&
+            crisis.Population(0) == 60, "Emergency farm labour preserves the home reserve, explicit orders and population");
+        Console.WriteLine("Emergency grain: seller protection, full receiver, conserved payment, food and reserve labour passed.");
     }
 
     private static void ServicePay(Balance rules)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.33 · Emergency grain purchases
+
+- The Embassy now lets national-store campaigns negotiate up to seven lots of grain per delivery. Check the quantity and payment before sending. Large deliveries require a week of food left in the seller's stores.
+- When a large country is within two days of exhausting its food, the AI can seek several suppliers. An ageing population can temporarily draw on idle home guards to fill vacant farm jobs. Manual orders, companies, expeditions and the last defenders stay protected.
+- Physical deliveries still use real carriers. Opting into local stores converts outstanding bulk commitments to one lot at the agreed price per lot.
+
 ## 0.11.32 · Relieving crowded harvest routes
 
 - Pedestrians can take a shorter step when a full stride would hit a neighbour. Long-delayed AI farm deliveries can seek another depot.

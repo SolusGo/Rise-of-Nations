@@ -122,7 +122,7 @@ public sealed partial class Simulation
         {
             TreatyKind.IronSupply => (Resource.Iron, 3),
             TreatyKind.GrainRelief => (Resource.Food, ReliefGrain),
-            _ => (Resource.Food, 6)
+            _ => (Resource.Food, 6 * (1 + treaty.ExtraGrainLots))
         };
 
     private bool EmbargoApplies(Treaty treaty) => treaty.Kind != TreatyKind.GrainRelief && TradeRestricted(treaty.Proposer, treaty.Receiver);

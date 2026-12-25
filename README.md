@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+In the Embassy, choose a grain supply agreement to buy food. With national stores you can request one to seven lots of six food each, for up to 42 per delivery. For multiple lots offer at least four gold per lot. The seller must be feeding its own population and keep a week's supply. The buyer needs space for the whole shipment. Payment is due only when the food arrives. Local stores use single loads and require passage.
+
 Crowded paths now allow smaller yielding steps while preserving personal space. AI towns can draw on nearby idle helpers when less than a day and a half of food remains. Market construction still needs normal costs, a legal site and enough unused workers to staff the project and leave four others free.
 
 Left-click rubble to inspect its former level, architecture, remaining materials and site history. Select workers and right-click the rubble for salvage. You can still rebuild until the final load leaves, at the usual full construction cost. Unique world wonders are reserved for restoration.
