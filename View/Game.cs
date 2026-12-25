@@ -1454,7 +1454,11 @@ public sealed partial class Game : Node
             // The headless driver mixes on a separate clock. One idle frame can be
             // shorter than a mix buffer, leaving the final looping streams alive.
             if (DisplayServer.GetName() == "headless")
-                await ToSignal(GetTree().CreateTimer(.18, ignoreTimeScale: true), SceneTreeTimer.SignalName.Timeout);
+            {
+                var drain = System.Diagnostics.Stopwatch.StartNew();
+                while (drain.ElapsedMilliseconds < 350)
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             GetTree().Quit();
         }
@@ -1992,6 +1996,12 @@ public sealed partial class Game : Node
         if (guard.GarrisonSite != hall.Id || guard.DefendRally) throw new InvalidOperationException("Garrison picker failed.");
         Press(_overlay!, "Defend rally off");
         if (guard.GarrisonSite != 0 || !guard.DefendRally) throw new InvalidOperationException("Rally did not replace garrison.");
+        ShowAutomation();
+        var towns = (OptionButton)_overlay!.FindChild("AutomationTown", true, false);
+        if (towns.ItemCount < 2) throw new InvalidOperationException("Automation is missing the capital.");
+        towns.Select(1);
+        towns.EmitSignal(OptionButton.SignalName.ItemSelected, 1);
+        ShowStaffing(hall);
         CloseOverlay();
         GD.Print("Combat smoke verified military responses, releases, impacts, pause, cleanup, unchanged campaign data and garrison controls.");
     }

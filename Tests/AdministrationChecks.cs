@@ -45,6 +45,7 @@ internal static class AdministrationChecks
     {
         DailyReport(rules);
         LossReports(rules);
+        Workforce(rules);
         foreach (bool local in new[] { false, true })
         {
             var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = local });
@@ -332,6 +333,58 @@ internal static class AdministrationChecks
         Check(homes > 0 && deliveries > 0 && freight > 0, "Workers must complete real housing, freight and field supply");
     }
 
+    private static void Workforce(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42);
+        var owner = sim.State.Nations[0];
+        var plot = owner.Capital + new Point(12, 1);
+        Check(sim.Place(0, BuildingKind.Farm, plot, out string reason), reason);
+        var field = sim.At(plot)!;
+        field.Progress = 1;
+        field.Health *= .7f;
+        field.CropStock = rules.Buildings[field.Kind].Crops;
+        field.MaximumWorkers = 3;
+        field.Settlement = sim.State.Settlements.Values.First(t => t.Nation == 0).Id;
+        sim.State.RoadRevision++;
+        var policy = new TownStaffing { Food = true, Repairs = true };
+        owner.Administration.Towns[field.Settlement] = policy;
+        RunTicks(sim, 32);
+        Check(sim.Workers(field.Id) == 3 && sim.Builders(field) == 2 && field.Improvement?.Kind == ImprovementKind.Repair,
+            $"Farm needs 3 farmers plus 2 builders. Found {sim.Workers(field.Id)} and {sim.Builders(field)}. {owner.Administration.LastAction}");
+        var restored = Simulation.Load(rules, sim.Save());
+        RunTicks(sim, 8);
+        RunTicks(restored, 8);
+        Check(sim.Save() == restored.Save(), "Repair continuation");
+        policy.Repairs = false;
+        sim.ReconcileWorkforce(0);
+        Check(sim.Builders(field) == 0 && sim.Workers(field.Id) == 3, "Town override released the wrong workers");
+        Check(sim.AssignIdleCrew(field) == 2 && sim.Builders(field) == 2, "Manual repair at a staffed farm");
+        sim.SetAdministrationPause(0, true);
+        Check(sim.Builders(field) == 2 && sim.Workers(field.Id) == 0, "Pause must preserve manual repairs");
+
+        var mixed = Simulation.New(rules, 42);
+        var worker = mixed.IdleWorkers(0).First();
+        Check(mixed.Place(0, BuildingKind.Farm, plot, out reason), reason);
+        var farm = mixed.At(plot)!;
+        var source = new GatherSource(Resource.Food, plot, rules.Buildings[farm.Kind].Radius, farm.Id);
+        Check(mixed.OrderWorkers(0, [worker.Id], plot + new Point(-6, 1)) == 1 &&
+            mixed.QueueWorkerTask(0, [worker.Id], new WorkerTask(plot, Construction: farm.Id)) == 1 &&
+            mixed.QueueWorkerTask(0, [worker.Id], new WorkerTask(plot, source)) == 1 &&
+            mixed.QueueWorkerTask(0, [worker.Id], new WorkerTask(plot + new Point(-7, 1))) == 1, "Mixed worker orders");
+        var other = Simulation.Load(rules, mixed.Save());
+        bool harvesting = false;
+        for (int i = 0; i < 960; i++)
+        {
+            mixed.Advance();
+            other.Advance();
+            harvesting |= worker.Cargo > 0 && worker.CargoKind == Resource.Food;
+            if (worker.PendingTasks is null && !worker.Moving) break;
+        }
+        Check(farm.Complete && harvesting && worker.WorkOrder == WorkerOrder.Hold && worker.PendingTasks is null &&
+            worker.Cargo == 0 && mixed.Save() == other.Save(), "Mixed orders must finish delivery before moving on");
+        Console.WriteLine("Occupied repairs, town override, manual crews and mixed order continuation passed.");
+    }
+
     private static void LossReports(Balance rules)
     {
         var sim = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true });
@@ -389,6 +442,11 @@ internal static class AdministrationChecks
         var company = sim.FormCompany(0, [soldier.Id], "Pass guard")!;
         company.CarrierLimit = 1;
         sim.SetAutomaticSupply(company, true);
+        var protectedLabour = Simulation.Load(rules, sim.Save());
+        protectedLabour.State.Nations[0].Administration.DedicatedBuilders = protectedLabour.IdleWorkers(0).Count();
+        RunTicks(protectedLabour, 70);
+        Check(!protectedLabour.State.Citizens.Values.Any(c => c.Nation == 0 && c.Resupply is not null) &&
+            protectedLabour.State.Companies[company.Id].SupplyBlocker?.Contains("reserve") == true, "Protect dedicated builders from resupply");
         Citizen? carrier = null;
         for (int i = 0; i < 130 && carrier is null; i++)
         {

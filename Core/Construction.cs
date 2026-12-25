@@ -246,12 +246,14 @@ public sealed partial class Simulation
             bool wagePressure = nation.Computer && citizens.Length >= 12 &&
                 nation.Amount(Resource.Gold) < citizens.Length * Rules.DailyWage * 3 &&
                 nation.Production[(int)Resource.Gold] < citizens.Length * Rules.DailyWage;
-            var jobs = sites.Where(b => Workers(b.Id) < StaffingLimit(b) && AutomaticJob(nation, b))
-                .OrderByDescending(b => (foodPressure || !nation.Computer && policy.EmergencyFood && nation.MealCoverage < .99f) && FoodWork(b))
+            bool urgentFood = foodPressure || !nation.Computer && policy.EmergencyFood && nation.MealCoverage < .99f;
+            List<Building> RankJobs(IEnumerable<Building> openings) => openings
+                .OrderByDescending(b => urgentFood && FoodWork(b))
                 .ThenByDescending(b => wagePressure && b.Kind == BuildingKind.Marketplace)
                 .ThenByDescending(b => Workers(b.Id) < b.MinimumWorkers)
                 .ThenByDescending(b => policy.Priorities.GetValueOrDefault(b.Kind))
                 .ThenByDescending(b => b.Priority).ThenBy(b => b.Complete).ThenBy(b => b.Id).ToList();
+            var jobs = RankJobs(sites.Where(b => Workers(b.Id) < StaffingLimit(b) && AutomaticJob(nation, b)));
 
             foreach (var c in citizens)
             {
@@ -275,6 +277,8 @@ public sealed partial class Simulation
                 Assign(c, job);
                 available--;
                 if (Workers(job.Id) >= StaffingLimit(job)) jobs.Remove(job);
+                else if (Workers(job.Id) == job.MinimumWorkers && jobs.Count > 1)
+                    jobs = RankJobs(jobs);
             }
 
             Building? provision = foodPressure ? jobs.FirstOrDefault(FoodWork) : null;
@@ -321,7 +325,7 @@ public sealed partial class Simulation
             Release(worker);
         worker.Workplace = job.Id;
         worker.NextAction = 0;
-        _assigned[job.Id] = Workers(job.Id) + 1;
+        CountWorker(worker);
     }
 
 }

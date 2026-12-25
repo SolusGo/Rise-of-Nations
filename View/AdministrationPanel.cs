@@ -11,8 +11,7 @@ public sealed partial class Game
 
     private string ProjectProgress(Building site)
     {
-        int crew = Sim.State.Citizens.Values.Count(person => person.Nation == site.Nation && person.Health > 0 &&
-            person.Workplace == site.Id && (!site.Complete || person.WorkOrder == WorkerOrder.Build));
+        int crew = Sim.Builders(site);
         var details = new List<string>();
         if (crew > 0) details.Add($"{crew} builders");
         else if (site.BlockAutomaticCrew) details.Add("Manual crew only");
@@ -113,7 +112,7 @@ public sealed partial class Game
         {
             if (Simulation.NeedsConstruction(site))
                 entries.Add(($"{Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · {ProjectProgress(site)}",
-                    Sim.Workers(site.Id) == 0 ? 1 : 0, "Staffing", () => ShowStaffing(site)));
+                    Sim.Builders(site) == 0 ? 1 : 0, "Staffing", () => ShowStaffing(site)));
             if (!Sim.HasLocalInventories || Sim.DepotCapacity(site, Resource.Food) <= 0) continue;
             entries.Add(($"{Sim.SettlementOf(site)?.Name} · {Sim.Rules.Buildings[site.Kind].Name} #{site.Id} · " +
                 $"{Sim.LocalStock(site, Resource.Food):0.#} food stored locally", 0, "Locate", () => Locate(site)));
@@ -187,10 +186,16 @@ public sealed partial class Game
         });
         var search = new LineEdit { PlaceholderText = "Find a task, site or town", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         header.AddChild(search);
+        var district = FreightPicker(body, "Settlement");
+        district.Name = "AutomationTown";
+        district.AddItem("All towns and national settings", 0);
+        var projects = new CheckButton { Text = "Only construction and repairs" };
+        body.AddChild(projects);
         Ui.Text(body, $"Select workers and press {Shortcut(WorldAction.Release)} to return them to automatic assignments.", 14, Ui.Muted);
         if (admin.LastAction.Length > 0) Ui.Text(body, admin.LastAction, 14, Ui.Gold);
         var rows = AdministrationRows(body);
-        var filters = new List<(Control Row, string Key)>();
+        var filters = new List<(Control Row, string Key, int Town, bool Project)>();
+        int currentTown = 0;
         void Option(string title, bool state, Action<bool> apply)
         {
             var option = new CheckButton { Text = title, ButtonPressed = state };
@@ -200,7 +205,7 @@ public sealed partial class Game
                 if (!enabled) Sim.ReconcileWorkforce(0);
             };
             rows.AddChild(option);
-            filters.Add((option, title));
+            filters.Add((option, title, currentTown, false));
         }
         Option("Auto housing", nation.ConstructionAutomation, enabled => Sim.SetConstructionAutomation(0, enabled));
         Option("Auto staff my construction", nation.StaffManualConstruction, enabled => Sim.SetManualConstructionStaffing(0, enabled));
@@ -214,15 +219,17 @@ public sealed partial class Game
         if (Sim.HasLocalInventories)
             Option("Permit automatic company supply runs", admin.Supply, enabled => Sim.SetSupplyPermission(0, enabled));
         Option("Permit company defensive orders", admin.AllowDefensiveOrders, enabled => admin.AllowDefensiveOrders = enabled);
-        AddLimit(rows, "Free worker reserve", admin.FreeWorkers, 200, value => admin.FreeWorkers = value);
-        AddLimit(rows, "Additional workers reserved for construction", admin.DedicatedBuilders, 200, value => admin.DedicatedBuilders = value);
+        var free = AddLimit(rows, "Free worker reserve", admin.FreeWorkers, 200, value => admin.FreeWorkers = value, true);
+        var builders = AddLimit(rows, "Dedicated builders", admin.DedicatedBuilders, 200, value => admin.DedicatedBuilders = value, true);
+        filters.Add(((Control)free.GetParent(), "Free worker reserve", 0, false));
+        filters.Add(((Control)builders.GetParent(), "Dedicated builders", 0, false));
         if (Sim.HasDiplomacy)
         {
             var partners = Sim.State.Nations.Where(other => other.Id != 0 && Sim.KnowsNation(0, other.Id)).ToArray();
             foreach (var kind in new[] { TreatyKind.GrainSupply, TreatyKind.NonAggression })
             {
                 var row = Ui.Row(rows, 5);
-                filters.Add((row, "Trade diplomacy " + Simulation.TreatyName(kind)));
+                filters.Add((row, "Trade diplomacy " + Simulation.TreatyName(kind), 0, false));
                 if (admin.Mandates.TryGetValue(kind, out var pending))
                 {
                     Ui.Text(row, $"{Simulation.TreatyName(kind)} · {Sim.State.Nations[pending.Partner].Name} · expires day {pending.Deadline}", 14);
@@ -235,11 +242,23 @@ public sealed partial class Game
                 MenuButton(row, "Review delegation", () => ConfirmMandate(kind, partner.GetSelectedId())).Disabled = partners.Length == 0;
             }
         }
+        foreach (var company in Sim.State.Companies.Values.Where(c => c.Nation == 0 && !c.Archived))
+        {
+            var row = Ui.Row(rows, 6);
+            var name = Ui.Text(row, $"{company.Name} · {company.Members.Length} troops", 14, Ui.Gold);
+            name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            MenuButton(row, "Orders", () => ManageCompany(company));
+            if (Sim.HasLocalInventories) MenuButton(row, "Supply", () => ShowCompanySupply(company));
+            filters.Add((row, company.Name + " company orders supply reinforcement", 0, false));
+        }
         foreach (var town in Sim.State.Settlements.Values.Where(t => t.Nation == 0 && t.AbandonedDay is null))
         {
+            currentTown = town.Id;
+            district.AddItem(town.Name, town.Id);
             var local = admin.Towns.GetValueOrDefault(town.Id);
             var row = Ui.Row(rows, 6);
-            filters.Add((row, town.Name + " staffing override"));
+            filters.Add((row, town.Name + " staffing override", town.Id, false));
             Ui.Text(row, town.Name, 15, Ui.Gold);
             MenuButton(row, local is null ? "Override national staffing" : "Restore national staffing", () =>
             {
@@ -270,12 +289,18 @@ public sealed partial class Game
             line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             MenuButton(row, "Staffing", () => ShowStaffing(site));
             MenuButton(row, "Locate", () => Locate(site));
-            filters.Add((row, name));
+            filters.Add((row, name + " " + work, site.Settlement, Simulation.NeedsConstruction(site) || site.Health < Sim.MaxStructureHealth(site)));
         }
-        search.TextChanged += query =>
+        void Filter()
         {
-            foreach (var filter in filters) filter.Row.Visible = filter.Key.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase);
-        };
+            string query = search.Text.Trim();
+            int town = district.GetSelectedId();
+            foreach (var filter in filters) filter.Row.Visible = (town == 0 || town == filter.Town) &&
+                (!projects.ButtonPressed || filter.Project) && filter.Key.Contains(query, StringComparison.OrdinalIgnoreCase);
+        }
+        search.TextChanged += _ => Filter();
+        projects.Toggled += _ => Filter();
+        district.ItemSelected += _ => Filter();
         MenuButton(body, "Overview", ShowOverview);
     }
 
@@ -299,9 +324,19 @@ public sealed partial class Game
         var body = AdministrationRows(CampaignPanel($"{rule.Name} #{site.Id}", 320, 245));
         int limit = site.Complete ? rule.Jobs : rule.Builders;
         Ui.Text(body, $"{Sim.Workers(site.Id)} assigned · {limit} positions · limits apply to new assignments", 14, Ui.Muted);
-        AddLimit(body, "Minimum staffing priority", site.MinimumWorkers, limit, value => site.MinimumWorkers = value);
-        AddLimit(body, "Maximum workers", site.MaximumWorkers ?? limit, limit, value => site.MaximumWorkers = value);
-        AddLimit(body, $"National priority for {rule.Name}", policy.Priorities.GetValueOrDefault(site.Kind), 9, value => policy.Priorities[site.Kind] = value);
+        if (limit > 0)
+        {
+            var min = AddLimit(body, "Minimum staffing", Math.Min(site.MinimumWorkers, Sim.StaffingLimit(site)), limit, value => site.MinimumWorkers = value, true);
+            var max = AddLimit(body, "Maximum workers", Sim.StaffingLimit(site), limit, value => site.MaximumWorkers = value, true);
+            min.ValueChanged += value => { if (max.Value < value) max.Value = value; };
+            max.ValueChanged += value =>
+            {
+                if (site.MinimumWorkers <= value) return;
+                min.Value = value;
+                site.MinimumWorkers = (int)value;
+            };
+        }
+        AddLimit(body, $"National priority for {rule.Name}", policy.Priorities.GetValueOrDefault(site.Kind), 9, value => policy.Priorities[site.Kind] = value, true);
         MenuButton(body, site.BlockAutomaticCrew ? "Allow automatic staffing" : "Lock to manual crews", () =>
         {
             Sim.SetCrewLock(site, !site.BlockAutomaticCrew);
@@ -309,6 +344,17 @@ public sealed partial class Game
         });
         if (Simulation.NeedsConstruction(site))
         {
+            var progress = Ui.Text(body, ProjectProgress(site), 14, Ui.Gold);
+            progress.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            if (Sim.HasLocalInventories && !site.Complete && site.Progress == 0)
+                foreach (var (material, amount) in rule.Cost)
+                {
+                    if (material == Resource.Gold || amount <= Sim.ConstructionMaterials(site, material) + .001f) continue;
+                    var sources = Sim.ProjectSources(site, material).Take(3).ToArray();
+                    if (sources.Length == 0) Ui.Text(body, $"No reachable depot with unreserved {material}.", 14, Ui.Muted);
+                    foreach (var (depot, available) in sources)
+                        MenuButton(body, $"Locate {Sim.Rules.Buildings[depot.Kind].Name} #{depot.Id} · {available:0.#} {material} free", () => Locate(depot));
+                }
             MenuButton(body, "Assign idle crew", () => { Sim.AssignIdleCrew(site); ShowStaffing(site); });
             MenuButton(body, site.Priority == 0 ? "Prioritise construction" : "Clear priority", () =>
             {

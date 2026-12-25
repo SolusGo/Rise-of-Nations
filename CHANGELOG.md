@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.13 · Workforce and project controls
+
+- Filter Automation by settlement, show only construction and repairs, or open a company's orders and supply settings. Use staffing sliders to balance minimum and maximum headcounts.
+- Check a project's remaining materials and locate reachable depots with free stock. Repair crews now work alongside permanent staff. Automatic carriers respect dedicated builders.
+
 ## 0.11.12 · Administration acceptance
 
 - Housing previews include edge plots and check access to a sample site. Review all current blockers and move a saved zone to the camera centre.

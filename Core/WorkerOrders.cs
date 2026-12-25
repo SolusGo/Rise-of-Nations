@@ -99,7 +99,9 @@ public sealed partial class Simulation
             site.Health <= 0 || (!NeedsConstruction(site) && !IsRouteSegment(site.Kind)))
             return 0;
         var sites = IsRouteSegment(site.Kind) ? RoadRoute(site).Where(NeedsConstruction).ToArray() : new[] { site };
-        var filled = State.Citizens.Values.Where(c => c.Workplace != 0 && CanOrder(c, nation))
+        bool Builds(Citizen c) => c.Workplace != 0 && (c.WorkOrder == WorkerOrder.Build ||
+            State.Buildings.TryGetValue(c.Workplace, out var building) && !building.Complete);
+        var filled = State.Citizens.Values.Where(c => Builds(c) && CanOrder(c, nation))
             .GroupBy(c => c.Workplace).ToDictionary(group => group.Key, group => group.Count());
         int assigned = 0;
         var candidates = ids.Distinct().Where(State.Citizens.ContainsKey).Select(id => State.Citizens[id])
@@ -107,6 +109,7 @@ public sealed partial class Simulation
         foreach (var worker in candidates)
         {
             int previous = worker.Workplace;
+            bool wasBuilder = Builds(worker);
             if (worker.WorkOrder == WorkerOrder.Build && sites.Any(project => project.Id == previous))
             {
                 assigned++;
@@ -114,14 +117,14 @@ public sealed partial class Simulation
             }
             foreach (var project in sites)
             {
-                if (previous != project.Id && filled.GetValueOrDefault(project.Id) >= Rules.Buildings[project.Kind].Builders)
+                if ((!wasBuilder || previous != project.Id) && filled.GetValueOrDefault(project.Id) >= Rules.Buildings[project.Kind].Builders)
                     continue;
                 if (!SendBuilder(worker, project))
                     continue;
                 if (!preserveQueue) worker.PendingTasks = null;
-                if (previous != project.Id)
+                if (!wasBuilder || previous != project.Id)
                 {
-                    if (previous != 0) filled[previous] = Math.Max(0, filled.GetValueOrDefault(previous) - 1);
+                    if (wasBuilder) filled[previous] = Math.Max(0, filled.GetValueOrDefault(previous) - 1);
                     filled[project.Id] = filled.GetValueOrDefault(project.Id) + 1;
                 }
                 assigned++;

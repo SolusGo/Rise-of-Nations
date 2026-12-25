@@ -20,6 +20,7 @@ public sealed partial class Simulation
     private readonly SpatialIndex<Building> _sites = new(14);
     private readonly SpatialIndex<Citizen> _people = new(12);
     private readonly Dictionary<int, int> _assigned = [];
+    private readonly Dictionary<int, int> _improvementCrews = [];
     private readonly Dictionary<int, int> _residents = [];
     private float[] _storage;
     private float[] _foodStorage;
@@ -325,6 +326,14 @@ public sealed partial class Simulation
         ResearchFactor(nation, NationEffect.Storage);
     public int Beds(int nation) => _beds[nation];
     public int Workers(int building) => _assigned.GetValueOrDefault(building);
+    public int Builders(Building site) => site.Complete ? _improvementCrews.GetValueOrDefault(site.Id) : Workers(site.Id);
+
+    private void CountWorker(Citizen worker)
+    {
+        var count = worker.WorkOrder == WorkerOrder.Build &&
+            State.Buildings.TryGetValue(worker.Workplace, out var site) && site.Complete ? _improvementCrews : _assigned;
+        count[worker.Workplace] = count.GetValueOrDefault(worker.Workplace) + 1;
+    }
     public int Residents(int building) => _residents.GetValueOrDefault(building);
     public int Capacity(Building building) =>
         (building.HousingCapacity ?? Rules.Buildings[building.Kind].Housing) + (LevelOf(building)?.Beds ?? 0);
@@ -347,6 +356,7 @@ public sealed partial class Simulation
     private void RefreshAssignments()
     {
         _assigned.Clear();
+        _improvementCrews.Clear();
         _residents.Clear();
         Array.Clear(_beds);
         Array.Clear(_storage);
@@ -364,7 +374,7 @@ public sealed partial class Simulation
             if (citizen.Health <= 0)
                 continue;
             if (citizen.Workplace != 0 && citizen.Unit is null && !citizen.Reserved)
-                _assigned[citizen.Workplace] = _assigned.GetValueOrDefault(citizen.Workplace) + 1;
+                CountWorker(citizen);
             if (citizen.Home != 0)
                 _residents[citizen.Home] = _residents.GetValueOrDefault(citizen.Home) + 1;
         }

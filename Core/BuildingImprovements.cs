@@ -98,6 +98,7 @@ public sealed partial class Simulation
             if (site.Kind == BuildingKind.Road) State.RoadRevision++;
         }
         site.Improvement = null;
+        _improvementCrews.Remove(site.Id);
         string action = project.Kind == ImprovementKind.Upgrade ? $"Upgraded to level {site.Level}" : "Repairs completed";
         Record(HistoricalEventKind.StructureImproved, site.Nation, site.Id, Rules.Buildings[site.Kind].Name, site.Position, action, person.Id);
         Tell(site.Nation, $"{Rules.Buildings[site.Kind].Name}. {action}.");

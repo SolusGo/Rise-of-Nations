@@ -88,6 +88,16 @@ public sealed partial class Simulation
         }
     }
 
+    public IEnumerable<(Building Depot, float Available)> ProjectSources(Building site, Resource material)
+    {
+        if (!HasLocalInventories || site.Complete || material == Resource.Gold) yield break;
+        foreach (var store in StoresNear(site.Nation, material, BuildingEntrance(site), float.PositiveInfinity))
+        {
+            float free = LocalStock(store, material) - ReservedAt(store.Id, material);
+            if (free > .001f) yield return (store, free);
+        }
+    }
+
     private float ReservedAt(int store, Resource material, int except = 0) =>
         State.Citizens.Values.Where(c => c.Id != except && c.Health > 0 &&
             c.Supply is { Collected: false } trip && trip.Source == store && trip.Material == material)

@@ -189,13 +189,20 @@ public sealed partial class Game
         MenuButton(body, "Return to campaign", CloseOverlay);
     }
 
-    private static void AddLimit(Control parent, string caption, int current, int maximum, Action<int> change)
+    private static SpinBox AddLimit(Control parent, string caption, int current, int maximum, Action<int> change, bool slider = false)
     {
         var row = Ui.Row(parent, 4);
         Ui.Text(row, caption, 13, Ui.Muted);
         var input = new SpinBox { MinValue = 0, MaxValue = maximum, Step = 1, Value = current };
+        if (slider)
+        {
+            var bar = new HSlider { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(75, 0) };
+            row.AddChild(bar);
+            input.Share(bar);
+        }
         row.AddChild(input);
         input.ValueChanged += value => change((int)value);
+        return input;
     }
 
     private void DrawHousingDistrict(int district)

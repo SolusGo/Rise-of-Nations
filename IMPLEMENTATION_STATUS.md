@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.13 · Workforce and project controls
+
+Release --administration passed occupied farm repairs, independent town policy, manual repairs under pause, dedicated builder protection and move → build → harvest → deliver → move across a save. Debug --verbose --headless -- --smoke passed the settlement picker and staffing screen. The smoke shutdown uses a wall clock to let the audio mixer release playback. Next measure renderer and save phases and verify performance and strategic settings.
+
 ## 0.11.12 · Administration acceptance
 
 From 156d437, reproduced the Windows housing drag at 1280 × 720 in both inventory modes and all three HUD scales. Release --administration and Debug Godot --smoke passed after correcting the corner preview. Added checks for lost garrisons, embarked soldiers, succession, pending recruits and a loaded convoy losing access after treaty revocation and war. Next verify repairs, staffing, mixed orders and the overview, then run matched measurements from .tools/command-156d437. Living World and master milestones remain queued behind Administration.

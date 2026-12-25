@@ -210,7 +210,8 @@ public sealed partial class Simulation
                 !carriers.Any(c => c.Cargo > 0)) estimated++;
             company.EstimatedCarriers = Math.Max(estimated, company.EstimatedCarriers - 1);
             company.SupplyBlocker = best is null ? "No reachable depot with food above the civilian reserve." : null;
-            int target = best is null ? 0 : Math.Min(company.CarrierLimit, company.EstimatedCarriers);
+            int manual = carriers.Count(worker => worker.Resupply is { Automatic: false });
+            int target = best is null ? manual : Math.Min(manual + company.CarrierLimit, Math.Max(manual, company.EstimatedCarriers));
             if (carriers.Length <= target) company.SurplusCarrierSince = 0;
             else if (company.SurplusCarrierSince == 0) company.SurplusCarrierSince = Tick;
             bool sustained = company.SurplusCarrierSince > 0 && Tick - company.SurplusCarrierSince >= 16 * Rules.TickRate;
@@ -220,7 +221,8 @@ public sealed partial class Simulation
                 UnassignFreight(releasable, "Company supply requirements changed");
             else if (best is not null && carriers.Length < target)
             {
-                int reserve = State.Nations[company.Nation].Administration.FreeWorkers;
+                var staffing = State.Nations[company.Nation].Administration;
+                int reserve = staffing.FreeWorkers + staffing.DedicatedBuilders;
                 var available = AvailableHousingBuilders(company.Nation, 0)
                     .OrderBy(worker => worker.Position.DistanceTo(best.Position)).Take(reserve + 4).ToArray();
                 if (available.Length <= reserve)

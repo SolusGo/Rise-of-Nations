@@ -77,6 +77,8 @@ Workers and soldiers compare predicted travel time on normal ground and complete
 
 ## Administration and command
 
+In **Automation**, choose a settlement and enable **Only construction and repairs**. Open **Staffing** to locate unreserved materials or adjust limits. A building's regular staff keep working while a separate crew repairs it.
+
 While dragging, the bed estimate uses sampled plots. The crew and material check applies to the first plot. Select a zone and use **Move zone to camera centre** to keep its shape and settings.
 
 **Housing (F2)** is next to construction and in Civic. Drag at least 8 × 8 m in either direction. Green patches estimate possible house sites. Builders still need access and materials. Escape or right-click cancels a draft. Select a saved zone to rename it, redraw its boundaries, focus, pause, limit houses or choose compact spacing. Clear removes the designation and keeps paid work. **Build now** requests one paid house even when the town has spare beds. Enable automatic housing separately. Towns target two spare beds by default. Zoned towns need permission to build outside the zones.

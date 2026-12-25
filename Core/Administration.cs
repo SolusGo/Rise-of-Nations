@@ -134,6 +134,7 @@ public sealed partial class Simulation
         if (admin.Paused || !admin.Repair && admin.Towns.Count == 0 ||
             !AvailableHousingBuilders(nation.Id, 0).Skip(admin.FreeWorkers).Any()) return;
         var site = buildings.Where(b => !b.BlockAutomaticCrew && b.Complete && RepairAllowed(nation, b) &&
+                Builders(b) < Rules.Buildings[b.Kind].Builders &&
                 (b.Improvement?.Kind == ImprovementKind.Repair || b.Improvement is null && b.Health < MaxStructureHealth(b) * .95f))
             .OrderByDescending(b => b.Priority).ThenBy(b => b.Health / MaxStructureHealth(b)).FirstOrDefault();
         if (site is null) return;
@@ -147,7 +148,7 @@ public sealed partial class Simulation
         int count = 0;
         foreach (var worker in available.Take(Math.Max(0, available.Length - admin.FreeWorkers)))
         {
-            if (Workers(site.Id) >= Rules.Buildings[site.Kind].Builders) break;
+            if (Builders(site) >= Rules.Buildings[site.Kind].Builders) break;
             if (!SendBuilder(worker, site)) continue;
             worker.AutomaticRepair = true;
             count++;
