@@ -45,6 +45,13 @@ if (args.Contains("--administration"))
     return;
 }
 
+if (args is ["--island-replay"])
+{
+    IslandReplay.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args.FirstOrDefault() == "--frontier-replay")
 {
     if (args.Length != 2) throw new ArgumentException("Supply a directory for the six Frontier replays.");

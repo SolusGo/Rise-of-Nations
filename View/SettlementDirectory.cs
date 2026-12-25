@@ -39,6 +39,37 @@ public sealed partial class Game
                 _ => towns.OrderByDescending(t => t.Residents).ThenBy(t => t.Id)
             };
             int shown = 0;
+            if (Spectating)
+                foreach (var country in Sim.State.Nations)
+                {
+                    if (country.Expedition is not { } voyage ||
+                        Sim.ObservationNation >= 0 && Sim.ObservationNation != country.Id ||
+                        !$"{country.Name} Island expedition".Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+                    shown++;
+                    var ship = Sim.State.Vessels.GetValueOrDefault(voyage.Ship);
+                    var origin = Sim.State.Buildings.GetValueOrDefault(voyage.Origin);
+                    string stage = voyage.Returning ? "Returning to harbour" :
+                        voyage.House != 0 ? "Building island homes" :
+                        voyage.Landing != 0 ? "Establishing a dock" :
+                        voyage.Sailed ? "Under sail" :
+                        voyage.Settlers.Length != 0 ? "Boarding" : "Gathering supplies";
+                    var row = Ui.Row(rows, 9);
+                    NationFlags.Add(row, new Vector2(42, 27), _view.Nations.Flag(country.Id));
+                    var identity = Ui.Column(row, 3);
+                    identity.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                    Ui.Text(identity, "Island expedition", 21, Ui.Gold, true);
+                    Ui.Text(identity, $"{country.Name} · {stage}", 14, Ui.Paper);
+                    int living = voyage.Settlers.Count(id => Sim.State.Citizens.GetValueOrDefault(id) is { Health: > 0 });
+                    string hold = ship is null ? "Awaiting transport" :
+                        $"Ship #{ship.Id} · {ship.Hold.Sum():0.#} cargo";
+                    Ui.Text(identity, $"{hold} · {living} settlers", 13, Ui.Muted);
+                    MenuButton(row, "Locate", () =>
+                    {
+                        CloseOverlay();
+                        Camera.Focus(voyage.Landing != 0 && !voyage.Returning ? voyage.Shore :
+                            ship?.Position ?? origin?.Position ?? voyage.Shore);
+                    }, true);
+                }
             foreach (var town in towns)
             {
                 shown++;

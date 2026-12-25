@@ -179,6 +179,8 @@ public sealed class Nation
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int NextOperationDay { get; set; }
     public string PlanningNote { get; set; } = "";
     public int LastNavalPlanDay { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IslandExpedition? Expedition { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int NextExpeditionDay { get; set; }
     public ResearchProgramme Research { get; set; } = new();
     public SortedDictionary<CivicPolicy, int> PolicyExpiry { get; set; } = [];
     public float Tax { get; set; }
@@ -305,6 +307,7 @@ public sealed class Citizen
     public float Fatigue { get; set; }
     public int Company { get; set; }
     public int Embarked { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int IslandCamp { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RescuedFrom { get; set; }
     public int AgentMission { get; set; }
     public SoldierStance Stance { get; set; }

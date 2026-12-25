@@ -236,7 +236,11 @@ public sealed partial class Simulation
         foreach (var person in parentCitizens)
         {
             bool crosses = people.Contains(person.Id);
-            if (crosses) person.Nation = successor;
+            if (crosses)
+            {
+                person.Nation = successor;
+                person.IslandCamp = 0;
+            }
             if (person.Home != 0 && State.Buildings.TryGetValue(person.Home, out var home) && home.Nation != person.Nation)
                 person.Home = 0;
             if (person.JoiningCompany != 0 && ActiveCompany(person.Nation, person.JoiningCompany) is null)

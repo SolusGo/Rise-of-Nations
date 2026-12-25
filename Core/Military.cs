@@ -50,7 +50,7 @@ public sealed partial class Simulation
             return HasLocalInventories ? "Supplies for recruitment are missing nearby" : "Insufficient resources for recruitment";
         var candidate = State.Citizens.Values.Where(c => c.Nation == nation && c.Adult && c.Age < Rules.RetirementAge &&
             c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site && c.StrikeUntilDay <= Day &&
-            c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 && c.Id != faction.Leader?.Citizen &&
+            c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 && c.Id != faction.Leader?.Citizen && SameShore(c.Position, barracks.Position) &&
             (company == 0 && !enlist || c.Workplace == 0 && c.Activity == Activity.Idle && !c.Moving))
             .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(barracks.Position)).FirstOrDefault();
         if (candidate is null)

@@ -11,6 +11,7 @@ public sealed class FreightOrder
     public float Target { get; set; }
     public bool Loaded { get; set; }
     public float Delivered { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IslandSupply { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TreatyId { get; set; }
 }
 
@@ -42,6 +43,12 @@ public sealed partial class Simulation
 
     private void CarryFreight(Citizen worker, FreightOrder order)
     {
+        if (order.IslandSupply && !order.Loaded && State.Nations[worker.Nation].Expedition is null)
+        {
+            Release(worker);
+            worker.WorkOrder = WorkerOrder.Automatic;
+            return;
+        }
         if (order.TreatyId != 0)
         {
             CarryCommercialCargo(worker, order);

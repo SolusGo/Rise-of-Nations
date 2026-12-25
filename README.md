@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+On Archipelago, prosperous AI nations can fund one expedition at a time. Their scouts need a visible coast, their settlers walk to port, and a ship must actually carry the building supplies. In spectator mode, open **Towns** and use **Locate** beside an expedition to see its port, ship or landing. Choosing a national perspective limits the list to that nation's plans.
+
 **Returning merchant ships.** Check the Chronicle under Voyage for a diversion. A ship without a suitable port retains its goods and checks again every four simulation seconds. Opening a reachable, unblocked port with storage lets it return.
 
 **Reading an endurance report.** With rotating checkpoints or `--audit-checkpoints`, each dated audit reports `daysObserved`, the lowest daily meal coverage and its nation and day. The runner tracks each original cargo quantity and material every tick. A nearby load without rest is a reason to investigate. A worker might have been moving throughout that interval.

@@ -274,6 +274,12 @@ public sealed partial class Simulation
             foreach (var c in citizens)
             {
                 if (c.Migration is not null) continue;
+                if (c.IslandCamp > 0)
+                {
+                    if (State.Buildings.TryGetValue(c.IslandCamp, out var camp) && camp.Nation == c.Nation && camp.Health > 0)
+                        continue;
+                    c.IslandCamp = 0;
+                }
                 if (c.Home == 0 || !State.Buildings.ContainsKey(c.Home))
                 {
                     Building? home = null;
@@ -282,7 +288,7 @@ public sealed partial class Simulation
                     {
                         if (Residents(house.Id) + reserved.GetValueOrDefault(house.Id) >= Capacity(house)) continue;
                         float distance = house.Position.DistanceTo(c.Position);
-                        if (distance >= nearest) continue;
+                        if (distance >= nearest || !SameShore(c.Position, house.Position)) continue;
                         nearest = distance;
                         home = house;
                     }
@@ -296,7 +302,10 @@ public sealed partial class Simulation
                 if ((c.Workplace != 0 && State.Buildings.ContainsKey(c.Workplace)) || c.Cargo > 0 || jobs.Count == 0)
                     continue;
                 if (available <= policy.FreeWorkers) continue;
-                var job = available <= policy.FreeWorkers + policy.DedicatedBuilders ? jobs.FirstOrDefault(b => !b.Complete) : jobs[0];
+                bool buildersOnly = available <= policy.FreeWorkers + policy.DedicatedBuilders;
+                var job = State.World.Geography == Geography.Archipelago
+                    ? jobs.FirstOrDefault(b => (!buildersOnly || !b.Complete) && SameShore(c.Position, b.Position))
+                    : buildersOnly ? jobs.FirstOrDefault(b => !b.Complete) : jobs[0];
                 if (job is null) continue;
                 Assign(c, job);
                 available--;
@@ -312,7 +321,7 @@ public sealed partial class Simulation
                 bool urgentHarvest = nation.Computer && FoodWork(provision) && provision.Complete &&
                     FoodDays(nation.Id, citizens.Length) < 3 && nation.Amount(Resource.Gold) > citizens.Length * Rules.DailyWage * 5;
                 var worker = citizens.Where(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic &&
-                        c.Cargo <= .001f && c.Migration is null && c.StrikeUntilDay <= Day &&
+                        c.Cargo <= .001f && c.Migration is null && c.StrikeUntilDay <= Day && SameShore(c.Position, provision.Position) &&
                         State.Buildings.TryGetValue(c.Workplace, out var current) && !FoodWork(current) &&
                         (current.Kind != BuildingKind.Marketplace || !wagePressure &&
                             Workers(current.Id) > (urgentHarvest ? Math.Max(1, current.MinimumWorkers) : 2)) &&
@@ -330,7 +339,7 @@ public sealed partial class Simulation
             if (urgent is null || !nation.Computer)
                 continue;
             var helper = citizens.Where(c => c.Cargo == 0 && (nation.Computer || c.WorkOrder == WorkerOrder.Automatic) &&
-                !c.Moving && c.Activity == Activity.Working && State.Buildings.TryGetValue(c.Workplace, out var site) &&
+                !c.Moving && c.Activity == Activity.Working && SameShore(c.Position, urgent.Position) && State.Buildings.TryGetValue(c.Workplace, out var site) &&
                 site.Complete && Workers(site.Id) > 1 && (site.Kind != BuildingKind.Farm || nation.Amount(Resource.Food) > 160))
                 .MinBy(c => c.Position.DistanceTo(urgent.Position));
             if (helper is not null)

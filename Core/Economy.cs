@@ -319,7 +319,7 @@ public sealed partial class Simulation
             if (HasLocalInventories)
             {
                 localMeals = new Dictionary<int, float>();
-                foreach (var local in population.Where(c => !EatsProvisions(c)).GroupBy(c => c.Home))
+                foreach (var local in population.Where(c => !EatsProvisions(c)).GroupBy(MealLocation))
                 {
                     Point source = State.Buildings.TryGetValue(local.Key, out var residence) ? BuildingEntrance(residence) :
                         AccessiblePoint(nation.Id, nation.Capital, 6, nation.Capital + new Point(0, 5));
@@ -329,7 +329,13 @@ public sealed partial class Simulation
                     localMeals[local.Key] = (purchased + SpendNear(nation.Id, Resource.Food, meals - purchased, source)) / meals;
                 }
                 availableFood = population.Length == 0 ? 1 : population.Average(c => EatsProvisions(c)
-                    ? Math.Min(1, c.Rations / sizeOfMeal) : localMeals[c.Home]);
+                    ? Math.Min(1, c.Rations / sizeOfMeal) : localMeals[MealLocation(c)]);
+            }
+            else if (State.World.Geography == Geography.Archipelago && population.Any(p => p.IslandCamp != 0))
+            {
+                int regular = population.Count(c => !EatsProvisions(c));
+                availableFood = regular == 0 ? 1 : Math.Min(1, nation.Amount(Resource.Food) / (regular * sizeOfMeal));
+                nation.Spend(Resource.Food, regular * sizeOfMeal);
             }
             else nation.Spend(Resource.Food, population.Length * sizeOfMeal);
             int fieldShort = 0, localShort = 0;
@@ -352,7 +358,7 @@ public sealed partial class Simulation
                     c.WorkOrder = WorkerOrder.Automatic;
                     c.GatherTarget = null;
                 }
-                float meal = localMeals?.GetValueOrDefault(c.Home) ?? availableFood;
+                float meal = localMeals?.GetValueOrDefault(MealLocation(c)) ?? availableFood;
                 if (EatsProvisions(c))
                 {
                     float eaten = Math.Min(c.Rations, sizeOfMeal);
@@ -463,5 +469,8 @@ public sealed partial class Simulation
         }
     }
 
-    private bool EatsProvisions(Citizen person) => UsesFieldRations(person) || person.Migration?.UsesProvisions == true;
+    private static int MealLocation(Citizen person) => person.IslandCamp != 0 ? person.IslandCamp : person.Home;
+
+    private bool EatsProvisions(Citizen person) => UsesFieldRations(person) || person.Migration?.UsesProvisions == true ||
+        person.IslandCamp != 0 && person.Rations >= Rules.Meal;
 }

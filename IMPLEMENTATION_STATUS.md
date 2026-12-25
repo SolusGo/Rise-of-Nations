@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.64 · Island expeditions and a 300-year campaign
+
+M7.2 and M9.3. Seed 42 progressed without scripted orders through freight on day 72, departure on 77, foundations on 80, housing on 87, return on 91 and eight residents on 166. The separate loss-of-crew branch recovered passengers and cargo. The first planner stalled on getting materials to the port. The revised planner completed seven inhabited towns across five local-store seeds. A separate national-store series yielded nine. The restored year 300 campaign matched through six more days. Release suites, both administration soaks, the 5,000-person reload comparison, Godot Debug and exported Windows smoke passed. Inspected the exported 1280×720 `--island-view` on day 77 with three passengers and 80 cargo. Hostile crossings still need extended coverage.
+
 ## 0.11.63 · Home ports and diverted shipping
 
 M7.2. Reopened the day 6,025 checkpoint from 0.11.62 in a fresh rotating directory. Baseline Archipelago seeds 2, 19, 42, 58 and 2412, 100 days each, three normal AI starts, fog, diplomacy and local stores produced 13 scouts, no overseas settlements and no starvation. The AI lacked an expedition planner. The lost-port regression revokes passage with three iron underway, destroys the origin, then provides a replacement after waiting offshore. The restored and original campaigns both unload exactly once without paying the buyer. Living World checks and Godot Debug smoke passed. Next implement the autonomous voyage.
@@ -14,23 +18,23 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | --- | --- | --- |
 | Administration Q1–Q6 | Functional pass. Direct housing, staffing, company management, supply, alerts and input checks. | Sustained siege supply, very large alert lists, additional keyboard layouts. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, abrupt process interruption, sustained large-population trials and long-run memory growth. |
-| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions and recognised governments in exile. | Unscripted island expeditions, coalition behaviour, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Most recently tested recorded kinship, careers, military service, sea rescue, historical seats and campaign restart. | Siege equipment, field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 749 more years of endurance. |
+| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognised governments in exile and autonomous island settlements. | Escorted voyages through hostile waters, coalition behaviour, long-term integration, natural capital recovery and sustained economic tuning. |
+| Master milestones M1–M9 | Most recently tested recorded kinship, careers, military service, sea rescue, historical seats and campaign restart. | Siege equipment, field logistics, deeper domestic markets, political influence, naval capture, court evacuation, the complete campaign demonstration and 700 more years of endurance. |
 
 ### Continue the long campaign
 
-Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 6,025 is 251 elapsed years, or 25.1% of the endurance target.** This fraction measures simulated time only. The run spans releases. All 20 nations remained sovereign at the latest checkpoint, with 6,510 people, 151,485 events, 19,517 retained biographies, 603 atlas frames and 108,748,259 save bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off. The separate test campaigns below exercise those options.
+Seed 2412 Huge started with five citizens in each of 20 AI nations. **Day 7,201 is 300 elapsed years, or 30% of the endurance target.** This fraction measures simulated time only. The run spans releases. All 20 nations remained sovereign at the latest checkpoint, with 6,492 people, 195,413 events, 25,290 retained biographies, 721 atlas frames and 133,919,968 save bytes. National inventories and diplomacy were active on Classic Island. Local stores, living population, monetary economy, weather and reconnaissance were off. The separate test campaigns below exercise those options.
 
-The latest verified rotating directory is local and excluded from Git. Use .NET 8 from this checkout and write into a fresh run folder. The day 6,001 fallback is `.tools/quarter-world/checks/run-ee1df863c3114dfd8d35ab7b5eeb7c9e`.
+The latest verified rotating directory is local and excluded from Git. Use .NET 8 from this checkout and write into a fresh run folder. The day 6,601 fallback is `.tools/years275/checks/run-89064e41b411499cb0f7201dda9376e7`.
 
 ```powershell
-dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/carrier-watch/traffic/run-9d6181386e864cf487fc8c05e00f7cef --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --output .tools/endurance-next.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/years300/checks/run-2385dc47ffa94ab8a6a391406904b7dc --until-day 24001 --checkpoint .tools/endurance-next --checkpoint-every 120 --checkpoint-slots 3 --audit-checkpoints --output .tools/endurance-next.json
 ```
 
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
-2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Carriers 23,646 and 25,386 both emptied their loads by day 6,025. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
-3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game and tests are in `.tools/restoration`. The newest test runner is in `.tools/carrier-watch/checked`.
-4. For the next gameplay work, test an autonomous island settlement from ordinary starts, track transport loading, guard assignment and return to a replacement port, then run the campaign narrative and remaining military checks. Keep the false starts in the results.
+2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
+3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game and tests are in `.tools/island`.
+4. For the next gameplay work, test closed-gate combat with siege equipment, exercise supply and relief under fire, and run the campaign narrative. Recheck guarded island landings under hostile blockades.
 
 ## 0.11.61 · Governments in exile
 

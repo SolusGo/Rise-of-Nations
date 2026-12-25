@@ -1,5 +1,18 @@
 # Administration update measurements
 
+## 0.11.64 · Year 300 and autonomous island campaigns
+
+Continued the same seed 2412 campaign. Each of the 14 audit intervals recorded full daily meal coverage for all nations. No carrier held the same load across an entire interval. All recorded deaths were from old age. Timings include shared-machine contention and exclude the Windows renderer.
+
+| Simulation build | Elapsed years | Ticks | Seconds | Median / p95 tick (ms) | Births / deaths | End population | Save bytes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.11.62 | 251–275 | 64,512 | 502.19 | 3.788 / 13.287 | 4,182 / 4,194 | 6,498 | 124,257,930 |
+| 0.11.63 | 275–300 | 67,200 | 511.63 | 3.685 / 13.495 | 1,573 / 1,579 | 6,492 | 133,919,968 |
+
+The second leg logged 5,299 failed route requests. Checkpoint working sets ranged from 1,583 to 1,890 MiB. Save growth remains material. In 0.11.64 a second simulation with daily reloads matched six uninterrupted days from day 7,201.
+
+A separate Archipelago series used three AI nations on Standard, diplomacy, reconnaissance and seeds 2, 19, 42, 58 and 2412. At 100 days with local stores, the previous release had no overseas towns and the new build had four. At 165 days, seven towns held 54 residents with local stores and nine held 61 with national inventories. Local seed 58 founded none. All ten runs finished without starvation. An earlier run lost a flag bearer on day 144 of seed 2. Replaying days 111–146 with the entrance fix and daily reload checks kept her alive. Use `--island-replay` for the separate uninterrupted and restored seed 42 checks, including a crew loss branch.
+
 ## 0.11.62 · 251 elapsed years on Huge
 
 Seed 2412, 20 AI nations and a 24-day year. The campaign began from five people per nation and crosses multiple game revisions. The long leg used 0.11.57. The next six days used the 0.11.61 game with daily reload comparisons. The last 18 days were repeated with 0.11.62 diagnostics. There was no synthetic crowd. Diplomacy and national inventories were enabled. This was a headless endurance test, with other development jobs sharing the machine. Use the isolated Windows trials below for frame performance.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.64 · Island expeditions and a 300-year campaign
+
+- Archipelago nations can scout a coast, organise freight, sail with settlers and supplies, build a port and settle a family. Spectators can follow each voyage from **Towns → Locate**.
+- Island residents now look for reachable homes and jobs. A surviving passenger can take the helm on a disabled charter.
+- Soldiers can approach a stocked entrance when their waiting position is around a blocked corner.
+- Continued the existing 20-nation campaign from year 251 to year 300. See [measurements](PERFORMANCE.md) for map settings and the separate island tests.
+
 ## 0.11.63 · Home ports and diverted shipping
 
 - A merchant returning from an interrupted trade can divert to another friendly port if the original berth is destroyed, full or blockaded.

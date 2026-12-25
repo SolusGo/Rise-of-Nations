@@ -62,6 +62,13 @@ public sealed partial class Simulation
         {
             if (RationStock(depot) < Rules.Meal || FindEnemy(soldier.Nation, depot.Position, 9, true) is not null) continue;
             var goal = Entrance(depot, soldier.Id);
+            // A crowded service position can stop a soldier just around the
+            // corner. Walk to the actual ration door instead of repeatedly
+            // requesting the same offset or handing food through a wall.
+            var door = BuildingEntrance(depot);
+            if (soldier.Position.DistanceTo(goal) <= 1.3f &&
+                !Navigation.Clear(soldier.Position, door, TravelBarrier(soldier.Nation)))
+                goal = door;
             if (soldier.ReturningToSafety && soldier.Moving && soldier.OrderPoint == goal && soldier.TrafficWait < 16) return;
             if (Command(soldier.Nation, [soldier.Id], Order.Move, goal, Formation.Column, preserveQueue: true) == 0) continue;
             if (!soldier.ReturningToSafety) soldier.PreRetreatStance = soldier.Stance;

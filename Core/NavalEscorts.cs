@@ -64,7 +64,7 @@ public sealed partial class Simulation
     private void FollowVessel(Vessel guard, EscortDuty order)
     {
         if (!State.Vessels.TryGetValue(order.Ship, out var ship) || ship.Nation != guard.Nation ||
-            ship.Health <= 0 || !HasCrew(ship) || order.Commercial && ship.Commerce is null)
+            ship.Health <= 0 || !HasCrew(ship) || order.Commercial && ship.Commerce is null && !ExpeditionShip(ship))
         {
             StandDown(guard, order.Commercial);
             return;

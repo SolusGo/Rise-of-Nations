@@ -34,6 +34,7 @@ public sealed partial class Simulation
             ReviewServicePay(nation, people);
             OpenBarracksLane(nation, buildings, people);
             var strategy = ReviewStrategicPlan(nation, buildings, people.Length);
+            if (nation.Expedition is not null) ReviewExpedition(nation, buildings, people);
             MaintainLocalWorks(nation, buildings, people);
             PlanResearch(nation, people.Length, strategy);
             if (strategy.Goal is not (StrategicGoal.Survival or StrategicGoal.Rebuilding))

@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+An optional IslandExpedition on each nation stores origin, ship, passengers, destination and construction IDs. The planner uses visible, independently reachable coastlines, normal freight and construction orders, paid cargo transfers and existing return routes. On Archipelago, Navigation labels static land components lazily to exclude disconnected workplaces before normal route and obstruction checks. New state defaults to absent in previous saves. The standalone simulation harness supports `--island-replay`.
+
 **Harbour access.** Returning cargo ships prefer their origin, then open ports by distance and ID. A zero return origin identifies a waiting ship. A second capacity check before unloading handles concurrent arrivals. The manifest and its cargo persist until a safe return.
 
 **Checkpoint diagnostics.** Only sampled carriers with unchanged goods survive the interval watch. The watch runs after each measured tick outside its timing window. Daily coverage minima include every populated nation from the viability census. Both are runner-local and reset on a verified checkpoint.

@@ -1945,6 +1945,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--biography")) StageBiography();
             if (OS.GetCmdlineUserArgs().Contains("--exile")) StageExile();
             if (OS.GetCmdlineUserArgs().Contains("--field-orders")) StageFieldOrders();
+            if (OS.GetCmdlineUserArgs().Contains("--island-view")) StageIslandVoyage();
             if (OS.GetCmdlineUserArgs().Contains("--construction-demo"))
             {
                 StageSettlement();
@@ -2022,6 +2023,22 @@ public sealed partial class Game : Node
         _music?.Stop();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GetTree().Quit(status == Error.Ok ? 0 : 1);
+    }
+
+    private void StageIslandVoyage()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(Reconnaissance: true,
+            LocalStores: true, Diplomacy: true, Geography: Geography.Archipelago), allComputer: true);
+        while (game.Day < 100 && game.State.Nations[1].Expedition is not { Sailed: true, Returning: false }) game.Advance();
+        var plan = game.State.Nations[1].Expedition ?? throw new InvalidOperationException("No island voyage");
+        var ship = game.State.Vessels[plan.Ship];
+        Mount(game, true);
+        SetSpeed(0);
+        Camera.Focus(ship.Position, true);
+        ShowSettlements();
+        if (!Spectating || !ship.Moving || ship.Passengers.Length < 2)
+            throw new InvalidOperationException("Expected a loaded transport under sail");
+        GD.Print($"Island voyage verified on day {game.Day} with {ship.Passengers.Length} settlers.");
     }
 
     private void StageFieldOrders()

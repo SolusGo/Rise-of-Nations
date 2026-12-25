@@ -370,7 +370,10 @@ public sealed partial class Simulation
         if (nation.BirthProgress < 1)
             return;
         var home = State.Buildings.Values.FirstOrDefault(b => b.Nation == nation.Id && b.Complete &&
-            b.Health > 0 && Capacity(b) > Residents(b.Id));
+            b.Health > 0 && Capacity(b) > Residents(b.Id) && (State.World.Geography != Geography.Archipelago ||
+                parents.Any(c => c.Embarked == 0 && SameShore(c.Position, b.Position))));
+        if (home is not null && State.World.Geography == Geography.Archipelago)
+            parents = parents.Where(c => c.Embarked == 0 && SameShore(c.Position, home.Position)).ToArray();
         var parent = parents.OrderByDescending(c => home is not null && c.Home == home.Id)
             .ThenBy(c => RandomInt(c.Id + Day * 1049, 32768)).First();
         Point location = home is null ? parent.Position : Entrance(home, State.NextId);
