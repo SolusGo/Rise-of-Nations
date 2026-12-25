@@ -27,7 +27,7 @@ public sealed partial class Simulation
 
     private bool BeginRelocation(Citizen person, string reason, Building? destination = null)
     {
-        if (person.Migration is not null || person.Unit is not null || person.Reserved || !person.Adult ||
+        if (person.Migration is not null || person.Unit is not null || person.Reserved || person.Embarked != 0 || !person.Adult ||
             person.Cargo > .001f || person.Id == State.Nations[person.Nation].Leader?.Citizen)
             return false;
         var home = destination ?? FindResidence(person, person.Position, person.Home);

@@ -177,7 +177,7 @@ public sealed partial class Simulation
 
     public string Occupation(Citizen c)
     {
-        if (c.Embarked != 0) return "At sea";
+        if (c.Embarked != 0) return State.Trains.ContainsKey(c.Embarked) ? "Rail passenger" : "At sea";
         if (c.Unit is UnitKind unit) return UnitName(unit);
         if (c.Reserved) return "Recruit";
         if (c.Migration is not null) return "Relocating resident";

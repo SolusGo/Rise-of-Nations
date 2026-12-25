@@ -86,6 +86,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+An absent FreightTrain.Passengers array denotes a freight-only locomotive. A fitted coach contains at most eight existing citizen IDs. Trains and vessels use the shared entity counter and Embarked excludes riders from ground activity. Boarding clears previous tasks while retaining a migration reservation and company ID. Passengers use existing fuel, signal and damage rules. A line closing before departure releases passengers. In motion the train finishes its journey. Disembarkation retries if no safe ground is free. The train view samples each car along the same polyline, independent of previous rendered frames.
+
 A PowerStation uses a production recipe with no material product. Grid capacity is measured in seconds of service. DispatchPower reserves the nearest eligible domestic customers before factories progress, breaking ties by site ID. PowerSeconds and PoweredBy default to zero for older saves. A plant draws unreserved fuel through the ordinary recipe ledger and shares repair, freight, filtering and air controls. Living citizens discard obsolete provisional causes on load and on recovery.
 
 Factory controls preserve batch work. OperatorPause and FilterInstalled are optional fields on FactoryOperation. A transfer clears the outgoing operator's orders and the temporary safety closure. Filters stay in place. Local purchases use the same reservation-aware preflight and spending rules as research. Emissions are reduced at production, before daily policy and decay. The AI uses a lower domestic threshold when a home includes someone aged 76 or over or below 30 health. ResidentialAir reports only occupied domestic homes.

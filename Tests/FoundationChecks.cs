@@ -413,6 +413,7 @@ internal static class FoundationChecks
         Check(line.Construction >= 1, "An on-duty station crew completes the line");
         Check(world.CommissionTrain(0, line.Id, Resource.Steel, 0) is null &&
             world.CommissionTrain(0, line.Id, Resource.Steel, 0) is null, "Commission two physical trains for the same line");
+        RailPassengers(Simulation.Load(railRules, world.Save()), line.Id);
         for (int i = 0; i < railRules.TickRate * 50 && !world.State.Trains.Values.Any(t => t.Moving); i++) world.Advance();
         Check(world.State.Trains.Values.Count(t => t.Moving) == 1 && world.State.Trains.Values.Any(t => t.Status.Contains("Signal red")),
             "Only one train can reserve the shared block");
@@ -450,6 +451,89 @@ internal static class FoundationChecks
             site.Inventory[(int)material] += amount;
             faction.Stock[(int)material] += amount;
         }
+    }
+
+    private static void RailPassengers(Simulation game, int lineId)
+    {
+        var line = game.State.Railways[lineId];
+        var train = game.State.Trains.Values.First();
+        train.Returning = true;
+        var station = game.State.Buildings[line.To];
+        var destination = game.State.Buildings[line.From];
+        var hall = game.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        foreach (var kind in new[] { Resource.Tools, Resource.Wood, Resource.Steel })
+        {
+            station.Inventory![(int)kind] += 20;
+            game.State.Nations[0].Stock[(int)kind] += 20;
+        }
+        float steel = game.State.Nations[0].Amount(Resource.Steel);
+        Check(game.AttachCoach(1, train.Id) != null && game.AttachCoach(0, train.Id) == null &&
+            game.AttachCoach(0, train.Id) != null && game.State.Nations[0].Amount(Resource.Steel) == steel - 6,
+            "A domestic coach has one owner and a real one-time cost");
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var soldier = people[0];
+        var worker = people[1];
+        var migrant = people[2];
+        var door = game.BuildingEntrance(station);
+        foreach (var c in people)
+        {
+            c.Position = door;
+            c.Path.Clear();
+            c.Waypoint = 0;
+            c.Workplace = 0;
+            c.WorkOrder = WorkerOrder.Hold;
+            c.NextAction = game.Time + 2;
+            c.Activity = Activity.Idle;
+        }
+        people[3].Workplace = station.Id;
+        people[3].Activity = Activity.Working;
+        people[4].Cargo = 1;
+        soldier.Unit = UnitKind.Infantry;
+        var company = game.FormCompany(0, [soldier.Id], "Rail Guard")!;
+        migrant.Home = 0;
+        migrant.Migration = new ResidenceMove { Destination = hall.Id, BeganDay = game.Day, Reason = "Moving home" };
+        game = Simulation.Load(game.Rules, game.Save());
+        train = game.State.Trains[train.Id];
+        Check(game.BoardTrain(0, train.Id, [worker.Id, worker.Id, soldier.Id, people[3].Id, people[4].Id]) == 2 &&
+            game.BoardTrain(0, train.Id, [worker.Id]) == 0, "No double boarding, cargo abandonment or removal of the last crew");
+        var cancel = Simulation.Load(game.Rules, game.Save());
+        cancel.ToggleRail(0, line.Id);
+        for (int i = 0; i < game.Rules.TickRate; i++) cancel.Advance();
+        Check(cancel.State.Trains[train.Id].Passengers is { Length: 0 } &&
+            cancel.State.Citizens[worker.Id].Embarked == 0, "A closure before departure lets passengers leave");
+        var fuel = game.State.Nations[0].Amount(Resource.Fuel);
+        for (int i = 0; i < game.Rules.TickRate && !train.Moving; i++) game.Advance();
+        Check(train.Moving && train.Passengers?.Length == 3 && game.State.Citizens[migrant.Id].Embarked == train.Id &&
+            game.State.Nations[0].Amount(Resource.Fuel) == fuel - MathF.Ceiling(line.Length / 35),
+            $"A relocating resident takes a faster train. {train.Status} with {train.Passengers?.Length} aboard");
+        Check(game.PopulationSurvey(0, PopulationMap.Present).Count(p => p.Presence == PopulationPresence.Passenger) == 3 &&
+            !game.PopulationSurvey(1, PopulationMap.Present).Any(p => p.Presence == PopulationPresence.Passenger) &&
+            game.Command(0, [soldier.Id], Order.Hold, door, Formation.Line) == 0 && game.LeaveTrain(0, train.Id) == 0,
+            "Travellers are present once and unavailable to ground orders while moving");
+        var disruption = Simulation.Load(game.Rules, game.Save());
+        disruption.State.Buildings[destination.Id].Health = 0;
+        disruption.State.Citizens[worker.Id].Health = 0;
+        for (int i = 0; i < game.Rules.TickRate * 12; i++) disruption.Advance();
+        Check(!disruption.State.Citizens.ContainsKey(worker.Id) && !disruption.State.Buildings.ContainsKey(destination.Id) &&
+            disruption.State.Trains[train.Id] is { Passengers.Length: 0, PassengerTrips: 2 } &&
+            disruption.State.Citizens[soldier.Id].Embarked == 0 && disruption.State.Citizens[migrant.Id].Embarked == 0,
+            "A casualty frees a seat and surviving passengers safely leave at a destroyed platform");
+        var restored = Simulation.Load(game.Rules, game.Save());
+        game.ToggleRail(0, lineId);
+        restored.ToggleRail(0, lineId);
+        for (int i = 0; i < game.Rules.TickRate * 15 && train.Moving; i++)
+        {
+            game.Advance();
+            restored.Advance();
+        }
+        Check(train.PassengerTrips == 3 && train.Passengers is { Length: 0 } && game.Save() == restored.Save() &&
+            game.State.Citizens[soldier.Id].Company == company.Id && game.State.Citizens[migrant.Id].Migration?.Destination == hall.Id &&
+            people.Take(3).All(c => game.State.Citizens[c.Id].Embarked == 0 &&
+                game.State.Citizens[c.Id].Position.DistanceTo(game.BuildingEntrance(destination)) < 5),
+            "Closing an occupied line preserves the journey, identities, company, housing reservation and save state");
+        for (int i = 0; i < game.Rules.TickRate * 22 && game.State.Citizens[migrant.Id].Migration != null; i++) game.Advance();
+        Check(game.State.Citizens[migrant.Id].Home == hall.Id, "A rail passenger walks the last leg and occupies the reserved home");
+        Console.WriteLine("Rail coach: staff, fuel, boarding, privacy, troop identity, migration, closure and reload passed.");
     }
 
     private static void InternationalRail(Simulation world, int origin, int destination)

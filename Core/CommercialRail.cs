@@ -67,6 +67,7 @@ public sealed partial class Simulation
                 CommissionTrain(seller, line.Id, material, 0) is null)
                 service = [State.Trains.Values.Last()];
             var train = service.Where(t => !t.Moving && !t.Returning && t.TreatyId == 0 && t.Load == 0 &&
+                    t.Passengers is not { Length: > 0 } &&
                     FactoryStock(source, material) - t.Reserve >= quantity)
                 .OrderBy(t => t.ReadySince).ThenBy(t => t.Id).FirstOrDefault();
             if (train is null || State.Trains.Values.Any(t => t.Moving && RailBlocks(State.Railways[t.Line]).Overlaps(RailBlocks(line)))) continue;

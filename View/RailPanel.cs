@@ -9,9 +9,10 @@ public sealed partial class Game
     internal void ShowRailways(string? message = null)
     {
         if (!_playing || Spectating || !Sim.HasLocalInventories) return;
-        var body = CampaignPanel("Railways", 457, 271);
-        Ui.Text(body, message ?? "Staff both stations. For foreign deliveries, sign freight access and a supply treaty. Load round-trip fuel at the origin.",
+        var body = CampaignPanel("Railways", 457, 297);
+        Ui.Text(body, message ?? "Staff both stations and supply fuel. For foreign deliveries, sign freight access and a supply treaty. Load round-trip fuel at the origin.",
             14, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        NationText.Paragraph(body, "Domestic coaches carry up to 8. Select workers or soldiers within 7 m of the platform. Migrants board automatically when it saves time.");
         var stations = Sim.State.Buildings.Values.Where(b => b.Nation == 0 && b.Kind == BuildingKind.FreightStation && b.Complete && b.Health > 0).ToArray();
         var endpoints = Ui.Row(body, 10);
         var from = FreightPicker(endpoints, "Origin");
@@ -62,7 +63,35 @@ public sealed partial class Game
                 MenuButton(row, "Repair", () => ShowRailways(Sim.RepairRail(0, line.Id) ?? "Track restored."));
             }
             foreach (var train in Sim.State.Trains.Values.Where(t => t.Line == line.Id))
-                Ui.Text(list, $"Train #{train.Id} · {train.Load:0.0}/42 {train.Material} · {train.Delivered:0.0} delivered · {train.Status}", 14);
+            {
+                int station = train.Returning ? line.To : line.From;
+                int next = train.Returning ? line.From : line.To;
+                string stop = train.Moving ? $"to #{next}" : $"at #{station}";
+                NationText.Paragraph(list, $"Train #{train.Id} {stop}   ·   {train.Load:0.0}/42 {train.Material}   ·   {train.Delivered:0.0} delivered   ·   {train.Status}", 14, Ui.Paper);
+                if (!Sim.DomesticRail(line) || train.TreatyId != 0) continue;
+                var coach = new HFlowContainer();
+                list.AddChild(coach);
+                if (train.Passengers is null)
+                {
+                    MenuButton(coach, "Fit coach  ·  12 wood + 6 steel + 3 tools", () =>
+                        ShowRailways(Sim.AttachCoach(0, train.Id) ?? "Coach fitted. Bring your selection to the platform.")).Disabled = train.Moving;
+                }
+                else
+                {
+                    Ui.Text(coach, $"{train.Passengers.Length}/{Simulation.CoachCapacity} aboard   ·   {train.PassengerTrips} rides   ", 14, Ui.Gold)
+                        .SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+                    MenuButton(coach, "Board selected", () =>
+                    {
+                        int boarded = Sim.BoardTrain(0, train.Id, Workers.Concat(Soldiers));
+                        ShowRailways(boarded > 0 ? $"{boarded} aboard for station #{next}. Riders leave automatically on arrival." :
+                            $"Bring selected units within 7 m of #{station}. Leave cargo, combatants and the last station worker behind.");
+                    }).Disabled = train.Moving || line.Closed || line.Health < 20 || train.Passengers.Length >= Simulation.CoachCapacity;
+                    MenuButton(coach, "Disembark", () =>
+                        ShowRailways($"{Sim.LeaveTrain(0, train.Id)} left the train.")).Disabled = train.Moving || train.Passengers.Length == 0;
+                }
+                MenuButton(coach, "Locate platform", () => { CloseOverlay(); FocusSite(station); });
+            }
+            list.AddChild(new HSeparator());
         }
         MenuButton(body, "Return to campaign", CloseOverlay, true);
     }
@@ -71,10 +100,13 @@ public sealed partial class Game
 internal sealed class RailView(Node3D root, Simulation game, Landscape land, NationVisuals nations)
 {
     private readonly Dictionary<int, (Node3D Root, bool Complete)> _tracks = [];
-    private readonly Dictionary<int, Node3D> _trains = [];
+    private readonly Dictionary<int, (Node3D Engine, Node3D Wagon)> _trains = [];
+    private readonly Dictionary<int, Node3D> _coaches = [];
+    private readonly HashSet<int> _visibleLines = [];
 
     public void Update()
     {
+        bool changed = false;
         foreach (var line in game.State.Railways.Values)
         {
             bool complete = line.Construction >= 1;
@@ -88,29 +120,58 @@ internal sealed class RailView(Node3D root, Simulation game, Landscape land, Nat
             }
             track.Root.Visible = line.Nation == game.ObservationNation ||
                 line.Path.All(p => game.VisibilityAt(game.ObservationNation, p) == Sight.Visible);
+            changed |= track.Root.Visible ? _visibleLines.Add(line.Id) : _visibleLines.Remove(line.Id);
         }
+        if (changed) land.ClearRailCover(_visibleLines);
         foreach (var train in game.State.Trains.Values)
         {
-            if (!_trains.TryGetValue(train.Id, out var model))
+            var line = game.State.Railways[train.Line];
+            if (!_trains.TryGetValue(train.Id, out var vehicles))
             {
-                model = new Node3D();
+                var model = new Node3D();
                 root.AddChild(model);
-                _trains[train.Id] = model;
+                var wagon = new Node3D();
+                root.AddChild(wagon);
+                _trains[train.Id] = vehicles = (model, wagon);
                 Color accent = nations.Color(game.State.Railways[train.Line].Nation).Darkened(.22f);
                 Art.Box(model, new(1.39f, .68f, 2.8f), new(0, .48f, 0), new Color("#29282a"));
                 Art.Box(model, new(1.14f, .90f, .98f), new(0, 1.12f, -.60f), accent);
                 Art.Box(model, new(.85f, .52f, 1.26f), new(0, .99f, .47f), new Color("#313c41"));
                 Art.Box(model, new(.23f, .52f, .26f), new(0, 1.49f, .83f), Art.Stone.Darkened(.62f));
-                Art.Box(model, new(1.27f, .6f, 2.1f), new(0, .63f, -2.63f), Art.Wood.Darkened(.19f));
+                Art.Box(wagon, new(1.27f, .6f, 2.1f), new(0, .63f, 0), Art.Wood.Darkened(.19f));
             }
-            var at = game.TrainLocation(train);
-            model.Visible = game.State.Railways[train.Line].Nation == game.ObservationNation ||
-                game.VisibilityAt(game.ObservationNation, at) == Sight.Visible;
-            Vector3 world = land.Ground(at, .17f);
-            Vector3 direction = world - model.Position;
-            if (train.Moving && direction.LengthSquared() > .001f) model.Rotation = new Vector3(0, Mathf.Atan2(direction.X, direction.Z), 0);
-            model.Position = world;
+            if (train.Passengers is not null && !_coaches.ContainsKey(train.Id))
+            {
+                var model = new Node3D();
+                root.AddChild(model);
+                _coaches.Add(train.Id, model);
+                Color paint = nations.Color(game.State.Railways[train.Line].Nation);
+                Art.Box(model, new(1.32f, 1.12f, 2.72f), new(0, .86f, 0), paint.Darkened(.19f));
+                Art.Box(model, new(1.5f, .19f, 2.91f), new(0, 1.46f, 0), new Color("#47372b"));
+                Art.Box(model, new(1.22f, .16f, 2.68f), new(0, .24f, 0), Art.Stone.Darkened(.6f));
+                for (int bay = -1; bay <= 1; bay++)
+                    Art.Box(model, new(1.36f, .47f, .54f), new(0, 1.07f, bay * .81f), new Color("#dfb879"));
+            }
+            float tail = train.Passengers is null ? 3.7f : 6.7f;
+            float lead = Mathf.Lerp(tail, line.Length - 1.4f, train.Distance / line.Length);
+            PositionCar(vehicles.Engine, train, line, lead);
+            PositionCar(vehicles.Wagon, train, line, lead - 2.63f);
+            if (_coaches.TryGetValue(train.Id, out var carriage)) PositionCar(carriage, train, line, lead - 5.22f);
         }
+    }
+
+    private void PositionCar(Node3D car, FreightTrain train, RailLine line, float along)
+    {
+        float position = train.Returning ? line.Length - along : along;
+        Point at = Simulation.RailPoint(line, position);
+        car.Visible = line.Nation == game.ObservationNation || game.VisibilityAt(game.ObservationNation, at) == Sight.Visible;
+        if (!car.Visible) return;
+        float span = train.Returning ? -1 : 1;
+        Vector3 direction = land.Ground(Simulation.RailPoint(line, position + span)) -
+            land.Ground(Simulation.RailPoint(line, position - span));
+        car.Position = land.Ground(at, .17f);
+        car.Rotation = new Vector3(-Mathf.Atan2(direction.Y, new Vector2(direction.X, direction.Z).Length()),
+            Mathf.Atan2(direction.X, direction.Z), 0);
     }
 
     private void BuildTrack(Node3D model, RailLine line, bool complete)

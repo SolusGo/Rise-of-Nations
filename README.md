@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+With local inventories enabled, open **Railways** and fit a coach to a stopped domestic train for 12 wood, 6 steel and 3 tools. Staff the station, bring fuel, move troops or empty-handed workers within 7 metres of the entrance, and choose **Board selected**. You can disembark before departure. A train with passengers can depart without freight. Everyone steps off at the next stop. A relocating resident near a departing platform will take a quicker rail route automatically.
+
 Research **Electricity** at a university, then build a **Power Station** from the Industry tab. Staff it, deliver fuel and keep workshops within 32 metres. It warms up when a customer can work and conserves its remaining service time during shutdowns. The nearest four eligible factories share the bonus. Gaps in coverage leave the workshops at their usual speed.
 
 In **Industry**, check the actual ingredients and available output storage beside each production line. Locate the most exposed occupied home and check the air reading. Exposure above 3 damages health. Pause the source, request Clean Air in Council or fit a permanent filter. In campaigns with physical stores, the tools and steel must be available within 37 metres. Staff stay assigned during a pause.

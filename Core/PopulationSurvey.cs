@@ -23,6 +23,8 @@ public sealed partial class Simulation
 
             if (person.Embarked != 0)
             {
+                if (privateData && State.Trains.TryGetValue(person.Embarked, out var train))
+                    yield return new PopulationSample(TrainLocation(train), PopulationPresence.Passenger);
                 if (privateData && State.Vessels.TryGetValue(person.Embarked, out var vessel) && vessel.Health > 0)
                 {
                     if (!passengerStatus.TryGetValue(vessel.Id, out var status))

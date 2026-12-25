@@ -28,6 +28,13 @@ public sealed class FreightTrain
     public int TreatyId { get; set; }
     public long ReadySince { get; set; }
     public string Status { get; set; } = "Waiting for track";
+    // Null means this locomotive has no passenger coach.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? Passengers { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int PassengerTrips { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool WaitingToUnload { get; set; }
 }
 
 public sealed record RailwayPlan(Point[] Path, float Length, Dictionary<Resource, float> Cost, string? Problem);
@@ -110,7 +117,11 @@ public sealed partial class Simulation
     public Point TrainLocation(FreightTrain train)
     {
         var line = State.Railways[train.Line];
-        float offset = train.Returning ? line.Length - train.Distance : train.Distance;
+        return RailPoint(line, train.Returning ? line.Length - train.Distance : train.Distance);
+    }
+
+    public static Point RailPoint(RailLine line, float offset)
+    {
         for (int i = 1; i < line.Path.Length; i++)
         {
             float length = line.Path[i - 1].DistanceTo(line.Path[i]);
@@ -120,7 +131,7 @@ public sealed partial class Simulation
         return line.Path[^1];
     }
 
-    private static IEnumerable<Point> RailSamples(Point[] path)
+    public static IEnumerable<Point> RailSamples(Point[] path)
     {
         for (int i = 1; i < path.Length; i++)
         {
@@ -148,6 +159,11 @@ public sealed partial class Simulation
         foreach (var train in State.Trains.Values.Where(t => !t.Moving).OrderBy(t => t.ReadySince).ThenBy(t => t.Id))
         {
             var line = State.Railways[train.Line];
+            if (train.Passengers is { Length: > 0 } && (train.WaitingToUnload || line.Closed || !DomesticRail(line)))
+            {
+                UnloadCoach(train, line);
+                if (train.Passengers.Length > 0) { train.Status = "Waiting for a safe platform"; continue; }
+            }
             if (train.TreatyId != 0)
             {
                 ServiceTreatyTrain(train, line, occupied);
@@ -174,11 +190,20 @@ public sealed partial class Simulation
             if (FactoryStock(station, Resource.Fuel) < entryFuel) { train.Status = "Waiting for locomotive fuel"; continue; }
             var blocks = RailBlocks(line);
             if (occupied.Any(other => RailBlocks(other).Overlaps(blocks))) { train.Status = "Signal red · shared block occupied"; continue; }
+            if (train.Passengers is not null) BoardMigrants(train, line, station);
             if (!train.Returning)
             {
                 float local = FactoryStock(station, train.Material) - train.Reserve - (train.Material == Resource.Fuel ? entryFuel : 0);
                 train.Load = Math.Min(42, Math.Max(0, local));
-                if (train.Load <= .01f) { train.Load = 0; train.Status = "Waiting for scheduled freight"; continue; }
+                if (train.Load <= .01f)
+                {
+                    train.Load = 0;
+                    if (train.Passengers is not { Length: > 0 })
+                    {
+                        train.Status = train.Passengers is null ? "Waiting for scheduled freight" : "Waiting for freight or passengers";
+                        continue;
+                    }
+                }
                 station.Inventory![(int)train.Material] -= train.Load;
                 TransferFromStores(line.Nation, train.Material, train.Load);
             }
@@ -214,6 +239,13 @@ public sealed partial class Simulation
             if (!train.Moving) continue;
             var line = State.Railways[train.Line];
             train.Distance += Step * (line.Health < 20 ? 5 : 13);
+            if (train.Passengers is { Length: > 0 })
+            {
+                Point at = TrainLocation(train);
+                foreach (int id in train.Passengers)
+                    if (State.Citizens.TryGetValue(id, out var rider) && rider.Embarked == train.Id)
+                        rider.Position = at;
+            }
             if (train.Distance < line.Length) continue;
             line.Health = Math.Max(0, line.Health - line.Length * .013f);
             train.Returning = !train.Returning;
@@ -221,6 +253,12 @@ public sealed partial class Simulation
             train.Moving = false;
             train.ReadySince = Tick;
             train.Status = "Waiting at station";
+            if (train.Passengers is { Length: > 0 })
+            {
+                train.WaitingToUnload = true;
+                UnloadCoach(train, line);
+                if (train.Passengers.Length > 0) train.Status = "Waiting for a safe platform";
+            }
         }
     }
 }

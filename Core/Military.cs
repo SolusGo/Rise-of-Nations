@@ -403,6 +403,11 @@ public sealed partial class Simulation
         foreach (var c in deaths)
         {
             ArchiveCitizen(c);
+            if (c.Embarked != 0 && State.Trains.TryGetValue(c.Embarked, out var train) && train.Passengers is { } riders)
+            {
+                train.Passengers = riders.Where(id => id != c.Id).ToArray();
+                if (train.Passengers.Length == 0) train.WaitingToUnload = false;
+            }
             State.Citizens.Remove(c.Id);
             RegisterCompanyLoss(c);
             Record(HistoricalEventKind.Death, c.Nation, c.Id, c.PersonalName, c.Position, c.DeathCause ?? "Unrecorded cause", c.FinalBattle);

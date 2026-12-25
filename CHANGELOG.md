@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.40 · Domestic passenger rail
+
+- Fit an eight-seat coach to a stopped domestic train. Board nearby workers and soldiers in Railways, or let relocating residents choose a faster service. Passengers step off on arrival and migrants walk the last leg.
+- Passenger location, housing reservations and company membership survive a save in transit. The population map counts a rider once. Rail controls show seat counts, completed journeys and the current platform.
+- Locomotives, wagons and coaches follow the track and slope individually, even in paused games. Visible tracks clear surrounding brush.
+
 ## 0.11.39 · Electricity and the factory district
 
 - Research Electricity after Steam engines and Precision tools. A staffed Power Station uses three fuel per 14 seconds of service to accelerate up to four nearby factories by 35%. Multiple stations share work without stacking bonuses.

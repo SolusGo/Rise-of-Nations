@@ -1998,10 +1998,21 @@ public sealed partial class Game : Node
         line.Construction = 1;
         Sim.CommissionTrain(0, line.Id, Sovereign.Core.Resource.Steel, 10);
         var train = Sim.State.Trains.Values.Single();
+        if (OS.GetCmdlineUserArgs().Contains("--coach"))
+        {
+            var problem = Sim.AttachCoach(0, train.Id);
+            if (problem is not null) throw new InvalidOperationException(problem);
+        }
         train.Distance = line.Length * .55f;
         Camera.Focus(capital + new Point(-1, 2), true);
         Camera.Zoom(6);
         SetSpeed(0);
+        if (OS.GetCmdlineUserArgs().Contains("--coach-panel"))
+        {
+            train.Distance = 0;
+            ShowRailways();
+            return;
+        }
         _hud!.Root.Hide();
 
         Building Stage(BuildingKind kind, Point near)

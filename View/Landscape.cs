@@ -20,6 +20,8 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     private readonly List<Point> _treeRoots = [];
     private readonly List<TreeLayer> _canopies = [];
     private HashSet<int> _visiblePlots = [], _nextPlots = [];
+    private Point[] _roadClearance = [], _railClearance = [];
+    private bool _railTreesChanged;
     private int _coverPercent = -1;
 
     public void SetGroundCover(int percent)
@@ -62,14 +64,27 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
 
     public void ClearRoadCover(IReadOnlyList<Point> pavement)
     {
-        const float radius = 1.05f;
         _pavement.Clear();
         var margin = new Point(1.21f, 1.21f);
         foreach (var center in pavement) _pavement.Cover(center - margin, center + margin, center);
+        _roadClearance = pavement.ToArray();
+        ClearGroundCover();
+    }
+
+    public void ClearRailCover(IEnumerable<int> lines)
+    {
+        _railClearance = lines.SelectMany(id => Simulation.RailSamples(game.State.Railways[id].Path)).ToArray();
+        _railTreesChanged = true;
+        ClearGroundCover();
+    }
+
+    private void ClearGroundCover()
+    {
+        const float radius = 1.05f;
         foreach (var batch in _groundCover)
         {
             var hidden = new HashSet<int>();
-            foreach (var center in pavement)
+            foreach (var center in _roadClearance.Concat(_railClearance))
                 foreach (int index in batch.ByPosition.Around(center, radius))
                 {
                     var p = batch.Poses[index].Origin;
@@ -302,9 +317,13 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
 
     internal void FinishPlots()
     {
-        if (_visiblePlots.SetEquals(_nextPlots)) return;
+        if (!_railTreesChanged && _visiblePlots.SetEquals(_nextPlots)) return;
+        _railTreesChanged = false;
         (_visiblePlots, _nextPlots) = (_nextPlots, _visiblePlots);
         var cleared = new HashSet<int>();
+        foreach (var sample in _railClearance)
+            foreach (int tree in _trees.Around(sample, 1.75f))
+                if (sample.DistanceTo(_treeRoots[tree]) <= 1.75f) cleared.Add(tree);
         foreach (int id in _visiblePlots)
         {
             var site = game.State.Buildings[id];
