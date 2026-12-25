@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.81 · Clearing a crowded corner and reaching year 600
+
+- An AI worker stuck on a harvest delivery can step out of the crowd before trying another depot. The worker still walks the route and carries the original load.
+- The original 20-nation campaign reached year 600 with 6,503 residents. A worker flagged in the year-595 audit delivered food 14 days earlier in the replay.
+- [Performance notes](PERFORMANCE.md) record the remaining day-transition, memory and economic concerns.
+
 ## 0.11.80 · Allies respond to border demands
 
 - When an ultimatum arrives, the AI can request a defensive alliance from a trusted neighbour. It considers trade and renewed access first.

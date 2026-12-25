@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+When an automated delivery in an AI nation has waited for days, the worker can leave a crowded corner before trying another receiving building. This applies to harvested food, wood, stone and iron. Player orders, company rations and commercial shipments use their existing rules.
+
 A nation facing a border demand can ask a trusted neighbour for a defensive alliance through the embassy. An offer alone does not commit troops. A non-aggression pact, ceasefire, federation or shared war effort with the attacker can prevent a call to arms. The Chronicle records requests for protection.
 
 Open **Towns** and select a visible enemy settlement during a war. Maintain at least three combat troops within 17 metres of its centre, two more than the defenders, with a clear approach. Three consecutive daily reviews establish occupation. Supplied forces can request surrender after the first review. A closed wall, a soldier below 35% health or a missing next meal can prevent the demand. Occupying a capital does not itself transfer ownership.

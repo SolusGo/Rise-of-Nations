@@ -430,6 +430,22 @@ internal static class AdministrationChecks
         replay.Advance();
         Check(carrier.Storehouse == second.Id && carrier.Cargo == 4 && sim.Save() == replay.Save(),
             "An overdue AI harvest must try another depot even when a repeated retreat resets its wait counter");
+        var queued = Simulation.Load(rules, saved);
+        queued.State.Tick += 5 * interval;
+        queued.State.LastDay = queued.Day;
+        var delayed = queued.State.Citizens[carrier.Id];
+        Point origin = capital + new Point(6, 10);
+        Point corner = origin + new Point(-2, 0);
+        delayed.Position = origin;
+        delayed.Path = [corner, delayed.Destination];
+        var resumed = Simulation.Load(rules, queued.Save());
+        queued.Advance();
+        resumed.Advance();
+        Check(delayed.Storehouse == second.Id && delayed.Path.Count >= 2 &&
+            delayed.Path[0].DistanceTo(corner) > origin.DistanceTo(corner) + .5f &&
+            delayed.Position.DistanceTo(origin) <= rules.WalkingSpeed / rules.TickRate + .001f &&
+            delayed.Cargo == 4 && queued.Save() == resumed.Save(),
+            "A long-delayed delivery needs a walkable way out before the new route. Keep cargo and normal movement speed.");
         foreach (string kind in new[] { "manual", "counted", "recent", "player", "unblocked", "full" })
         {
             var branch = Simulation.Load(rules, saved);

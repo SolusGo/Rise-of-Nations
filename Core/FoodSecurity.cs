@@ -104,18 +104,58 @@ public sealed partial class Simulation
             (HasLocalInventories ? DepotCapacity(site, person.CargoKind) - LocalStock(site, person.CargoKind) >= person.Cargo :
                 Rules.Buildings[site.Kind].Storage > 0 || Rules.Buildings[site.Kind].DropOff == person.CargoKind))
             .OrderBy(site => site.Position.DistanceTo(person.Position)).ThenBy(site => site.Id).Take(6).ToArray();
+        // Several depots can share the same first waypoint. After an extended
+        // delay, try to leave the queue before routing to another entrance.
+        Point? bypass = options.Length > 0 && person.WorkOrder == WorkerOrder.Automatic &&
+            Time - person.NextAction >= 8 * Rules.SecondsPerDay && person.Moving
+            ? HarvestExit(person) : null;
         // Rotating the alternatives breaks a loop between the two nearest stores when
         // both approaches share the same bottleneck. Try at most three paths per day.
         for (int i = 0; i < Math.Min(3, options.Length); i++)
         {
             var site = options[(person.Id + Day + i) % options.Length];
             var door = Entrance(site, person.Id);
-            var route = TravelRoute(person.Position, door, person.Nation);
-            if (route.Count == 0) continue;
+            var route = TravelRoute(bypass ?? person.Position, door, person.Nation);
+            if (route.Count == 0)
+            {
+                // Keep the ordinary fallback even with only one other store.
+                if (bypass is not null && options.Length == 1)
+                    route = TravelRoute(person.Position, door, person.Nation);
+                bypass = null;
+                if (route.Count == 0) continue;
+            }
+            if (bypass is Point exit) route.Insert(0, exit);
             person.Storehouse = site.Id;
             FollowRoute(person, door, route);
             return;
         }
+    }
+
+    private Point? HarvestExit(Citizen worker)
+    {
+        Point start = worker.Position;
+        Point blocked = worker.Path[worker.Waypoint];
+        if (blocked.DistanceTo(start) > 5) return null;
+        var obstacle = TravelBarrier(worker.Nation);
+        Point? best = null;
+        float space = blocked.DistanceTo(start) + .5f;
+        for (int i = 0; i < 16; i++)
+        {
+            Point stride = Point.Polar(i * MathF.Tau / 16, .44f);
+            for (int step = 1; step <= 10; step++)
+            {
+                Point point = start + stride * step;
+                if (!RoomToStep(worker, point)) break;
+                if (step < 4) continue;
+                float score = point.DistanceTo(blocked);
+                if (score > space && Navigation.Clear(start, point, obstacle))
+                {
+                    space = score;
+                    best = point;
+                }
+            }
+        }
+        return best;
     }
 
     // Developed capitals can exhaust every legal placement in the normal

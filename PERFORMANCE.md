@@ -1,5 +1,15 @@
 # Administration update measurements
 
+## 0.11.81 · Year 600 and a crowded warehouse approach
+
+From year 550 to 600, seed 2412 continued on the 0.11.77 runner. The 20 sovereign nations grew from 6,482 to 6,503 residents through 5,398 births and 5,377 deaths from old age. Ten 120-day audits measured full meal coverage and a minimum sampled national reserve of 2.75 days. The combined treasury grew from 33.47 million at year 550 to 37.16 million at year 600. The newest war ended on day 94. This branch predates the new defensive diplomacy and uses pooled food. It does not exercise physical company supply or consumer price changes.
+
+134,400 ticks took 743.17 s with median 3.614 ms and p95 12.062 ms across 26,880 samples. There were 10,387 failed route requests. Checkpoint working sets ranged from 2,663 to 4,770 MiB. Day 14,401 had 451,941 events, 56,525 biographies and 1,441 atlas frames. Its 284,211,706-byte save compressed to 33,134,593 bytes. The seconds clock had a resolution of 0.015625 s. More than 2.14 billion positive IDs remained. Continue to track memory and cash accumulation.
+
+### Investigating a delayed food load
+
+The day-14,281 audit found worker 62403 with the same 5.246138 food since day 14,161. The worker had moved 0.53 m between samples. Nine paths to nearby depots all shared the same first waypoint. In a replay from the second checkpoint, the prior code emptied the load on day 14,301. The updated worker reached a farmhouse on day 14,287. Restarting the new code at day 14,161 cleared the delivery that same day. The original day-14,401 slot showed an empty load and a recent rest. These replays were separate from the uninterrupted branch.
+
 ## 0.11.78 · Shorter searches and daily reviews
 
 Three Release processes per build resumed Huge day 12,001 with 20 AI nations. Each ran 672 ticks through day 12,007 using `--days 6 --all-ticks --profile`. Trial one in each group wrote an audited compressed checkpoint. The baseline used 0.11.76. The interim build added a check for isolated destinations. The final build also spread cold settlement lookups over the last 24 ticks before review. The 0.11.77 ration changes are inactive in this national inventory world. A separate endurance campaign ran during the trials. Background load varies.

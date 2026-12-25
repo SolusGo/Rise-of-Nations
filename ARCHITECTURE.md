@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+RedirectHarvest can prepend one walkable exit up to 4.4 metres away for an overdue automatic harvest near an obstructed waypoint. At the existing daily check it samples a bounded set of short directions against the live traffic grid. The usual navigation, movement budget and delivery code enforce terrain, speed, collisions and the actual stock transfer. There is no persistent route state beyond the existing waypoints.
+
 A computer-controlled recipient of a border ultimatum first evaluates the pending supply or access offer. If it needs protection, it ranks trusted contacts by ties, distance and ID. A known capital or a recently observed post within reach is required. The existing offer, acceptance and declaration paths handle the response. Strategic estimates and defensive calls use the same eligibility checks. No additional diplomatic state is saved.
 
 Occupation and surrender share an approach assessment for each attacker. A current garrison can use its final carried meal, but actually missing a meal while out of supplies breaks that soldier's contribution. Defenders remain counted. Pressure is reevaluated from live troops, direct fortification screens and stock each day. Siege reports contain only the viewer's own troop counts at a visible enemy town. The existing occupation counter and diplomatic offer expiry retain the progress and eight-day demand cooldown.
