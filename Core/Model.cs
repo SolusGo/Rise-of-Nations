@@ -290,6 +290,7 @@ public sealed class Citizen
     public int Household { get; set; }
     public int MaturesOn { get; set; }
     public int ServiceDays { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int UnpaidServiceDays { get; set; }
     public float Experience { get; set; }
     public float Fatigue { get; set; }
     public int Company { get; set; }

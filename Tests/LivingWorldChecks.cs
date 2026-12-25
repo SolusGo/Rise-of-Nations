@@ -4,6 +4,7 @@ internal static class LivingWorldChecks
 {
     internal static void Run(string balance, string nations)
     {
+        ServicePay(Balance.Read(balance, nations));
         foreach (bool fog in new[] { false, true })
         foreach (bool diplomacy in new[] { false, true })
         {
@@ -1084,6 +1085,48 @@ internal static class LivingWorldChecks
         Check(world.RecogniseIndependence(0, town) is null && region.Nation == 21 && world.State.Nations[20].AbsorbedBy == 0 &&
             vessel.Nation == 21 && line.Nation == 21 && train.Load == 7 && world.State.Citizens.Count == count &&
             world.State.Trains.Count == 1 && world.State.Vessels.Count == 1, "A repeated separation gets a fresh identity without copying trains or ships");
+    }
+
+    private static void ServicePay(Balance rules)
+    {
+        var game = Fixture(rules, WorldSettings.Standard);
+        var owner = game.State.Nations[0];
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var sites = game.State.Buildings.Values.Where(b => b.Nation == 0).ToArray();
+        var worker = people[^1];
+        worker.Unit = null;
+        worker.Workplace = sites[0].Id;
+        float expected = 2 * (people.Length - 1) * rules.Units[UnitKind.Infantry].Upkeep *
+            game.Policy(0).Factor(NationEffect.Upkeep) + rules.DailyWage * (1 - owner.Tax);
+        Check(Math.Abs(game.ServiceBudget(owner, people, sites) - expected) < .001f,
+            "Recruitment protects civilian payroll and two days of actual service cost");
+        owner.Stock[(int)Resource.Gold] = 0;
+        foreach (var soldier in people[..^1]) soldier.UnpaidServiceDays = 2;
+        people[0].ManualMilitaryOrder = true;
+        people[1].Activity = Activity.Fighting;
+        people[2].Embarked = 999;
+        var guard = people[3];
+        guard.Rations = 2;
+        Check(float.IsPositiveInfinity(game.ServiceBudget(owner, people, sites)),
+            "Arrears block recruiting even if a market sells goods before the next payroll");
+        owner.Computer = false;
+        game.ReviewServicePay(owner, people);
+        Check(guard.Unit is not null, "Human garrisons cannot be discharged by AI budgeting");
+        owner.Computer = true;
+        var copy = Simulation.Load(rules, game.Save());
+        game.ReviewServicePay(owner, people);
+        copy.ReviewServicePay(copy.State.Nations[0], copy.State.Citizens.Values.Where(c => c.Nation == 0).ToArray());
+        Check(guard.Unit is null && guard.Cargo == 2 && guard.UnpaidServiceDays == 0 &&
+            people.Take(3).All(p => p.Unit is not null) && game.Save() == copy.Save(),
+            "Only an eligible quiet guard can leave service. Rations and unpaid records persist through reload");
+        Arm(game, 1, 20);
+        var attacker = game.State.Citizens.Values.First(p => p.Nation == 1);
+        attacker.Position = owner.Capital + new Point(9, 3);
+        people[0].ManualMilitaryOrder = false;
+        game = Simulation.Load(rules, game.Save());
+        game.ReviewServicePay(game.State.Nations[0], game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray());
+        Check(game.State.Citizens[people[0].Id].Unit is not null, "An enemy at the capital prevents peacetime discharge");
+        Console.WriteLine("Service budget: wages, arrears, player control, field orders, home defence and reload passed.");
     }
 
     private static Simulation Fixture(Balance rules, WorldSettings world)

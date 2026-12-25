@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.30 · Paying the standing army
+
+- AI governments protect a civilian payday and two days of military upkeep when recruiting. Unpaid service blocks further enlistment until the debt pressure clears.
+- Garrison troops missing two consecutive payments can return to civilian work when the capital is safe. Manual orders, field operations, embarked units and active combat are protected.
+- When there is no room in the capital, AI planners look for market sites near occupied outlying homes.
+
 ## 0.11.29 · Town accounts and governor succession
 
 - Inspect a town’s households, staffed services, food cover, gross pay, tax and take-home pay. Local inventories show delivered imports and exports by material.

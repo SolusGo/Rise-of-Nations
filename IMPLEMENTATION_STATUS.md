@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.30 · Paying the standing army
+
+B, F and M3.3. Compared e458673 and the new budget for 36 days from .tools/districts-run/longrun/day-001217.json. On the control there were 28 enlistments, 29 demobilisations, two unpaid deaths and two deaths from age. On the new branch there were 13 enlistments, 11 demobilisations, zero unpaid deaths and two deaths from age. Both affected nations grew from two to six markets with 20 and 25 soldiers respectively. Population 5,926 vs 5,942 at day 1,253. See .tools/town-payroll/risk.json and .tools/service-budget/risk.json. These are paired gameplay outcomes, not a speed benchmark. Default, foundations, administration, late campaign, Living World, both soaks, both reload comparisons, Debug and Godot smoke passed. The focused check covers actual wages and unit costs, garrison release, retained rations, human control, nearby threats and reload.
+
+Continuation from day 1,367. The 36-day --compare run ended on day 1,403 with 6,204 people, 63 births, two deaths from age and all nations at full meal coverage. Copper Strand fell to one guard on day 1,379 before recovering. On day 1,403 both affected nations had 17 soldiers and six markets. Their treasuries held roughly 4,217 and 1,876 gold. Continue using --campaign --resume .tools/service-budget/recovery/day-001403.json --days 22598 --checkpoint .tools/from1403 --checkpoint-every 30 --output .tools/from1403.json. Still verify defence during recovery in unscripted wars and inspect multi-seed behaviour.
+
 ## 0.11.29 · Town accounts and governor succession
 
 M2.2. Controlled tests covered a farm-to-market employment shift across the cooldown, governor replacement on enlistment, full and unpaid payroll, and tax. A foreign station outside its capital catchment now has an explicit frontier settlement in the treaty fixture. Both ledgers credit three iron on arrival and zero on recall. A detached snapshot mutation leaves the live records untouched. Release default, administration, foundations, late campaign, Living World, both freight soaks and both daily comparisons passed. Debug and headless smoke passed. Windows export and smoke passed. The inspected 1280×720 town report is .tools/town-payroll/town2.png. Next implement finite worker salvage and exercise both inventory modes.

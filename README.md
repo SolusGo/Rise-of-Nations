@@ -125,6 +125,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Computer governments consider civilian wages, service costs, recruits in training and current arrears before sponsoring new soldiers. They can release a repeatedly unpaid guard near a safe capital. Human players retain their existing controls over recruitment and demobilisation.
+
 **Towns → Details** shows what households earned at the last payroll and how much tax was collected. Food cover uses local inventory less reserved supplies when local stores are enabled. Other campaigns label the national reserve. The freight rows count completed inter-town shipments by land or rail and treaty deliveries by sea.
 
 In **Towns**, open a hamlet’s details to check a pending merger or select **Keep administration separate**. After six consecutive days with at least 60% commuting to a connected centre, the hamlet can become a district. Select **Include archives** to find it later. At least five residents and 60% working locally for four consecutive days restore its own administration.

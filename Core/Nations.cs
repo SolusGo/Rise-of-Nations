@@ -31,6 +31,7 @@ public sealed partial class Simulation
                 Plan(nation, BuildingKind.House, nation.HousingArea?.Center ?? nation.Capital, true);
             if (!nation.Computer)
                 continue;
+            ReviewServicePay(nation, people);
             var strategy = ReviewStrategicPlan(nation, buildings, people.Length);
             MaintainLocalWorks(nation, buildings, people);
             PlanResearch(nation, people.Length, strategy);
@@ -117,11 +118,6 @@ public sealed partial class Simulation
             if (survival)
             {
                 priority.RemoveAll(kind => kind is not (BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.Marketplace or BuildingKind.LumberCamp));
-                if (nation.Amount(Resource.Gold) < 4 && FindEnemy(nation.Id, nation.Capital, 42, true) is null &&
-                    people.Count(citizen => citizen.Unit is not null) > 1)
-                    Demobilise(nation.Id, people.Where(citizen => citizen.Unit is not null && citizen.Embarked == 0 &&
-                        citizen.Position.DistanceTo(nation.Capital) < 28).OrderBy(citizen => citizen.Experience).ThenBy(citizen => citizen.Id)
-                        .Take(1).Select(citizen => citizen.Id));
             }
             if (buildings.Count(b => !b.Complete && b.Kind != BuildingKind.House) < 2 ||
                 survival && !buildings.Any(b => !b.Complete && b.Kind is BuildingKind.Farm or BuildingKind.Farmhouse))
@@ -137,6 +133,8 @@ public sealed partial class Simulation
                     };
                     if (Plan(nation, kind, focus))
                         break;
+                    if (wagePressure && kind == BuildingKind.Marketplace && Count(kind) >= 1 &&
+                        PlanOutlyingMarket(nation, buildings)) break;
                 }
             DirectTroops(nation, buildings, people);
             if (Day % 3 == nation.Id % 3) PlanMonument(nation, buildings, people.Length, strategy);
@@ -212,13 +210,17 @@ public sealed partial class Simulation
         if (hall is null)
             return;
         var barracks = buildings.FirstOrDefault(b => b.Kind == BuildingKind.Barracks && b.Complete);
-        if (barracks is not null && forces.Length + barracks.Queue.Count < SustainableForce(nation, people, doctrine) &&
+        if (barracks is not null && people.Count(p => p.Unit is not null) + buildings.Sum(b => b.Queue.Count) < SustainableForce(nation, people, doctrine) &&
             barracks.Queue.Count < 2 && (nation.Amount(Resource.Gold) > 16 || forces.Length == 0) &&
             nation.Amount(Resource.Food) > people.Length * 1.2f)
         {
             UnitKind preferred = PreferredRecruit(nation, barracks, forces, doctrine);
-            if (Recruit(nation.Id, barracks.Id, preferred) is not null && preferred != UnitKind.Archer)
-                Recruit(nation.Id, barracks.Id, UnitKind.Archer);
+            float payroll = ServiceBudget(nation, people, buildings);
+            bool TrySponsor(UnitKind kind) => nation.Amount(Resource.Gold) >= payroll +
+                Rules.Units[kind].Cost.GetValueOrDefault(Resource.Gold) +
+                2 * Rules.Units[kind].Upkeep * Policy(nation.Id).Factor(NationEffect.Upkeep) &&
+                Recruit(nation.Id, barracks.Id, kind) is null;
+            if (!TrySponsor(preferred) && preferred != UnitKind.Archer) TrySponsor(UnitKind.Archer);
         }
         if (forces.Length == 0)
             return;

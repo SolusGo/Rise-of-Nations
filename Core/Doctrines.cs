@@ -26,10 +26,58 @@ public sealed partial class Simulation
         int replacements = people.Count(p => p.Adult && p.Age < Rules.RetirementAge && p.Health > 0) - minimumWorkers;
         if (replacements <= 0) return 0;
         float perSoldier = .74f * Policy(nation.Id).Factor(NationEffect.Upkeep);
-        float netGold = Math.Max(0, nation.Production[(int)Resource.Gold] - nation.Consumption[(int)Resource.Gold] * .7f);
+        float netGold = Math.Max(0, nation.Production[(int)Resource.Gold] - nation.Consumption[(int)Resource.Gold]);
         int affordable = (int)((nation.Amount(Resource.Gold) / 10 + netGold) / perSoldier);
         int preference = Math.Max(1, (int)(people.Length * doctrine.Recruitment));
         return Math.Max(0, Math.Min(Math.Min(replacements, affordable), preference));
+    }
+
+    // Keep a full civilian payday and two days of actual service costs in hand.
+    // A brief surge in gold before the daily payroll is not a recruiting surplus.
+    internal float ServiceBudget(Nation nation, Citizen[] people, Building[] sites)
+    {
+        float wages = 0, upkeep = 0;
+        foreach (var person in people)
+        {
+            if (person.Unit is UnitKind kind)
+            {
+                if (person.UnpaidServiceDays > 0) return float.PositiveInfinity;
+                upkeep += Rules.Units[kind].Upkeep;
+            }
+            else if ((person.Workplace != 0 || person.WorkOrder == WorkerOrder.Gather) &&
+                !person.Reserved && person.StrikeUntilDay <= Day)
+                wages += WageDue(nation, person);
+        }
+        foreach (var site in sites)
+            foreach (var training in site.Queue) upkeep += Rules.Units[training.Kind].Upkeep;
+        return wages * (1 - nation.Tax) + 2 * upkeep * Policy(nation.Id).Factor(NationEffect.Upkeep);
+    }
+
+    internal void ReviewServicePay(Nation nation, Citizen[] people)
+    {
+        if (!nation.Computer || !people.Any(p => p.Unit is not null && p.UnpaidServiceDays >= 2) ||
+            FindEnemy(nation.Id, nation.Capital, 49, true) is not null) return;
+        var guard = people.Where(p => p.Unit is not null && p.UnpaidServiceDays >= 2 && p.Embarked == 0 &&
+                !p.ManualMilitaryOrder && !p.Moving && p.Activity != Activity.Fighting &&
+                nation.Operation?.Participants?.Contains(p.Id) != true &&
+                p.Position.DistanceTo(nation.Capital) <= 35)
+            .OrderBy(p => p.Health / Rules.Units[p.Unit!.Value].Health).ThenByDescending(p => p.UnpaidServiceDays)
+            .ThenBy(p => p.Experience).ThenBy(p => p.Id).FirstOrDefault();
+        if (guard is null || FindEnemy(nation.Id, guard.Position, 24, true) is not null) return;
+        int days = guard.UnpaidServiceDays;
+        if (Demobilise(nation.Id, [guard.Id]) > 0)
+            nation.PlanningNote = $"Returned {guard.PersonalName} to civilian work after {days} missed upkeep payments";
+    }
+
+    private bool PlanOutlyingMarket(Nation nation, Building[] sites)
+    {
+        // Try an inhabited area outside the crowded core every fourth planning pass.
+        long review = Tick / (Rules.TickRate * 4);
+        if (review % 4 != nation.Id % 4 || sites.Any(b => b.Kind == BuildingKind.Marketplace && !b.Complete)) return false;
+        var homes = sites.Where(b => b.Kind == BuildingKind.House && b.Complete && Residents(b.Id) > 0 &&
+            b.Position.DistanceTo(nation.Capital) >= 19).ToArray();
+        if (homes.Length == 0) return false;
+        return Plan(nation, BuildingKind.Marketplace, homes[(Day + nation.Id) % homes.Length].Position);
     }
 
     private UnitKind PreferredRecruit(Nation nation, Building barracks, Citizen[] forces, DoctrineRule doctrine)

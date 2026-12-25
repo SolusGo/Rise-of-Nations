@@ -236,6 +236,11 @@ public sealed partial class Simulation
         c.Activity = Activity.Hauling;
     }
 
+    private float WageDue(Nation nation, Citizen person) =>
+        Rules.DailyWage * (HasMonetaryEconomy ? nation.Money.PricePressure : 1) *
+        (State.Buildings.TryGetValue(person.Workplace, out var worksite) &&
+        worksite.Factory is { LastWorkedDay: > 0 } factory && factory.LastWorkedDay >= Day - 1 ? 1.22f : 1);
+
     private void NewDay()
     {
         State.LastDay = Day;
@@ -324,11 +329,13 @@ public sealed partial class Simulation
                     float upkeep = Rules.Units[unit].Upkeep * policy.Factor(NationEffect.Upkeep);
                     if (nation.Amount(Resource.Gold) >= upkeep)
                     {
+                        c.UnpaidServiceDays = 0;
                         nation.Spend(Resource.Gold, upkeep);
                         if (HasMonetaryEconomy) nation.Money.LastUpkeep += upkeep;
                     }
                     else
                     {
+                        c.UnpaidServiceDays++;
                         if (!nation.Computer)
                             (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, UnitName(unit), upkeep, true));
                         target -= 16;
@@ -338,9 +345,7 @@ public sealed partial class Simulation
                 }
                 else if ((c.Workplace != 0 || c.WorkOrder == WorkerOrder.Gather) && !c.Reserved && c.StrikeUntilDay <= Day)
                 {
-                    float wage = Rules.DailyWage * (HasMonetaryEconomy ? nation.Money.PricePressure : 1) *
-                        (State.Buildings.TryGetValue(c.Workplace, out var worksite) &&
-                        worksite.Factory is { LastWorkedDay: > 0 } factory && factory.LastWorkedDay >= Day - 1 ? 1.22f : 1);
+                    float wage = WageDue(nation, c);
                     float gross = Math.Min(nation.Amount(Resource.Gold), wage);
                     if (!nation.Computer && gross + .0001f < wage)
                         (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, Occupation(c), wage - gross, false));
