@@ -198,7 +198,8 @@ internal sealed class UnitView
             _motion.Remove(id);
     }
 
-    public void Render(float dt, int speed, StrategyCamera camera, int detail, bool profile, bool reducedEffects)
+    public void Render(float dt, int speed, StrategyCamera camera, int detail, bool profile, bool reducedEffects,
+        int animationRange = 100, bool dynamicLod = true)
     {
         long start = profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         EnsureStandards();
@@ -210,8 +211,8 @@ internal sealed class UnitView
         float halfWidth = camera.Size * .5f * viewport.X / Math.Max(1, viewport.Y) + 7;
         float pixels = viewport.Y * 1.85f / camera.Size;
         float threshold = detail switch { 0 => 28, 1 => 19, 2 => 13, _ => 9 };
-        _simplified = pixels < threshold * (_simplified ? 1.06f : .94f);
-        _distant = pixels < (detail == 3 ? 4 : 7) * (_distant ? 1.06f : .94f);
+        _simplified = dynamicLod ? pixels * animationRange / 100f < threshold * (_simplified ? 1.06f : .94f) : detail < 2;
+        _distant = dynamicLod ? pixels < (detail == 3 ? 5 : 7) * (_distant ? 1.06f : .94f) : detail == 0;
         _effects = !reducedEffects && !ClothFlags.ReducedMotion && camera.Size <= 64;
         _drawnCitizens.Clear();
         _toolPositions.Clear();

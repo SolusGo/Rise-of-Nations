@@ -78,6 +78,7 @@ internal static class CampaignRunner
         int[] collections = Enumerable.Range(0, GC.MaxGeneration + 1).Select(GC.CollectionCount).ToArray();
         long peakMemory = GC.GetTotalMemory(false);
         int maxReplans = 0;
+        long oldestReplanTicks = 0;
         int minPopulation = startPopulation, maxPopulation = startPopulation;
         double totalTickMs = 0;
         bool sampleAllTicks = options.ContainsKey("all-ticks");
@@ -103,6 +104,7 @@ internal static class CampaignRunner
                 tickSamples.Add(elapsed);
             }
             maxReplans = Math.Max(maxReplans, game.PendingReplans);
+            oldestReplanTicks = Math.Max(oldestReplanTicks, game.OldestReplanTicks);
             minPopulation = Math.Min(minPopulation, game.State.Citizens.Count);
             maxPopulation = Math.Max(maxPopulation, game.State.Citizens.Count);
             replica?.Advance();
@@ -183,7 +185,7 @@ internal static class CampaignRunner
                 simulationSeconds = totalTickMs / 1000, headlessSpeed = (game.Tick - startTick) / rules.TickRate / clock.Elapsed.TotalSeconds,
                 allocatedBytes = GC.GetTotalAllocatedBytes() - allocated, peakManagedBytes = peakMemory,
                 collections = collections.Select((count, generation) => GC.CollectionCount(generation) - count).ToArray(),
-                workingSetBytes = Environment.WorkingSet, maxReplans, pendingReplansAtEnd = game.PendingReplans, game.FailedRoutes, saveBytes, saveMs,
+                workingSetBytes = Environment.WorkingSet, maxReplans, oldestReplanTicks, pendingReplansAtEnd = game.PendingReplans, game.FailedRoutes, saveBytes, saveMs,
                 routeRequests = game.ProfileTicks?.RouteRequests, routeFailures = game.ProfileTicks?.RouteFailures, routeHits = game.ProfileTicks?.RouteHits,
                 stageTiming = game.ProfileTicks?.Timing(), routeSources = game.ProfileTicks?.RouteSources },
             events = history.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => g.Count()),

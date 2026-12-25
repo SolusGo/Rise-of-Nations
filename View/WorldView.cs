@@ -13,6 +13,10 @@ internal sealed class WorldView
     private readonly Dictionary<int, SiteModel> _sites = [];
     private readonly Dictionary<int, Node3D> _ruins = [];
     private readonly UnitView _units;
+    private readonly UnitView.Batch _walls, _roofs;
+    private bool _wide;
+    private int _selectedSite;
+    internal int BatchedBuildings { get; private set; }
     private readonly ConstructionGhost _ghost;
     private readonly SettlementMarkers _settlements;
     private readonly ReconView _recon;
@@ -59,6 +63,8 @@ internal sealed class WorldView
         _roads = new RoadView(root, Land, sim);
         _overlays = new SettlementOverlays(root, Land, sim);
         _units = new UnitView(root, sim, Land, Nations);
+        _walls = new UnitView.Batch(root, Art.Shape("box", Vector3.One));
+        _roofs = new UnitView.Batch(root, Art.Shape("plain", Vector3.One));
         _ghost = new ConstructionGhost(root, Land, sim, Nations);
         _settlements = new SettlementMarkers(root, Land, sim, Nations);
         _recon = new ReconView(root, sim, Land, Nations);
@@ -86,12 +92,21 @@ internal sealed class WorldView
     public void Render(float dt, int speed, bool political, HashSet<int> soldiers, HashSet<int> workers, int person, int site, Point? preview,
         BuildingKind? kind, bool valid, GatherSource? hover, HousingZone? housing = null, IReadOnlyList<Point>? line = null,
         Point? anchor = null, Point? gap = null, bool constantDaylight = false, bool reducedEffects = false,
-        bool showHousing = false, int selectedDistrict = 0, bool shadows = true, int unitDetail = 2, bool profile = false)
+        bool showHousing = false, int selectedDistrict = 0, bool shadows = true, int unitDetail = 2, bool profile = false,
+        int buildingDetail = 2, int animationRange = 100, int shadowQuality = 2, bool dynamicLod = true, bool strategic = false)
     {
         long clock = profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+        float screenHeight = _camera.GetViewport().GetVisibleRect().Size.Y;
+        float metresPerPixel = _camera.Size / Math.Max(1, screenHeight);
+        float threshold = buildingDetail switch { 0 => 54, 1 => 38, 2 => 28, _ => 22 };
+        bool wide = dynamicLod ? 3.35f / metresPerPixel < threshold * (_wide ? 1.07f : .93f) : buildingDetail == 0;
         if (_seenTick != _sim.Tick || _siteCount != _sim.State.Buildings.Count || _observer != _sim.ObservationNation ||
-            _siteRevision != _sim.State.RoadRevision)
+            _siteRevision != _sim.State.RoadRevision || wide != _wide || site != _selectedSite)
         {
+            if (wide != _wide || _observer != _sim.ObservationNation || _siteCount != _sim.State.Buildings.Count ||
+                _siteRevision != _sim.State.RoadRevision) _lastLights = -1;
+            _wide = wide;
+            _selectedSite = site;
             _observer = _sim.ObservationNation;
             _seenTick = _sim.Tick;
             _siteCount = _sim.State.Buildings.Count;
@@ -99,16 +114,18 @@ internal sealed class WorldView
             RenderSites();
         }
         clock = Mark("Buildings", clock);
-        Land.SetShadows(shadows);
+        Land.SetShadows(shadows, shadowQuality);
+        clock = Mark("ShadowSettings", clock);
         Land.Animate(speed > 0 ? dt : 0, reducedEffects);
+        clock = Mark("Terrain", clock);
         Land.UpdateLight(constantDaylight);
         RenderWindows();
         clock = Mark("Lighting", clock);
-        _units.Render(dt, speed, _camera, unitDetail, profile, reducedEffects);
+        _units.Render(dt, speed, _camera, unitDetail, profile, reducedEffects, animationRange, dynamicLod);
         clock = Mark("Citizens", clock);
         _overlays.Housing(housing, showHousing, selectedDistrict);
         Land.ShowBorders(political);
-        _settlements.Update();
+        _settlements.Update(metresPerPixel, strategic || metresPerPixel > .18f);
         clock = Mark("Map", clock);
         _recon.Update();
         clock = Mark("Reconnaissance", clock);
@@ -128,6 +145,9 @@ internal sealed class WorldView
     {
         _roads.Update();
         _overlays.Fortifications();
+        _walls.Begin();
+        _roofs.Begin();
+        BatchedBuildings = 0;
         foreach (var site in _sim.State.Buildings.Values)
         {
             if (site.Kind == BuildingKind.Road)
@@ -138,18 +158,28 @@ internal sealed class WorldView
                 previous.Root.QueueFree();
                 _sites.Remove(site.Id);
             }
+            bool seen = _sim.CanSeeBuilding(_sim.ObservationNation, site);
+            bool damaged = site.Complete && site.Health < _sim.MaxStructureHealth(site) * .72f;
+            if (!seen || _wide && site.Complete && !damaged && site.Improvement is null && site.Id != _selectedSite &&
+                site.Kind is BuildingKind.House or BuildingKind.Farm or BuildingKind.Pasture)
+            {
+                if (_sites.TryGetValue(site.Id, out var detailed) && detailed.LastState is not null)
+                {
+                    detailed.Root.Visible = false;
+                    detailed.LastState = null;
+                }
+                if (seen) DistantSite(site);
+                continue;
+            }
             if (!_sites.TryGetValue(site.Id, out var view))
             {
                 view = DrawSite(site);
                 _sites.Add(site.Id, view);
             }
-            bool seen = _sim.CanSeeBuilding(_sim.ObservationNation, site);
-            bool damaged = site.Complete && site.Health < _sim.MaxStructureHealth(site) * .72f;
             var state = (seen, site.Progress, damaged, site.Improvement is not null, site.CropStock);
             if (view.LastState == state && site.Kind is not (BuildingKind.Windmill or BuildingKind.Pasture or BuildingKind.Gate)) continue;
             view.LastState = state;
             view.Root.Visible = seen;
-            if (!seen) continue;
             bool staged = _sim.BuildingFootprint(site.Kind, site.Position) is not null;
             view.Stakes.Visible = !site.Complete && site.Progress < .2f;
             view.Foundation.Visible = staged && !site.Complete && site.Progress is >= .12f and < .76f;
@@ -182,6 +212,8 @@ internal sealed class WorldView
                     gate.Position = gate.Position.Lerp(new Vector3(0, _sim.GateOpens(site) ? 2.25f : 0, 0), .25f);
             }
         }
+        _walls.End();
+        _roofs.End();
         foreach (int id in _sites.Keys.Where(id => !_sim.State.Buildings.ContainsKey(id)).ToArray())
         {
             _sites[id].Root.QueueFree();
@@ -189,6 +221,33 @@ internal sealed class WorldView
         }
         RenderRuins();
         _units.RemoveCasualties();
+    }
+
+    private void DistantSite(Building site)
+    {
+        BatchedBuildings++;
+        var ground = Land.Ground(site.Position, .07f);
+        var banner = Nations.Color(site.Nation);
+        void Box(Vector3 size, Vector3 offset, Color tint) =>
+            _walls.Put(new Transform3D(Basis.Identity.Scaled(size), ground + offset), tint);
+        if (site.Kind == BuildingKind.House)
+        {
+            var (wall, roof) = Art.ThemeColours(site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture, banner);
+            float height = site.Level >= 4 ? 3.55f : 2;
+            Box(new(3.35f, height, 2.8f), new(0, height / 2, 0), site.Level == 1 ? Art.Wood.Lightened(.15f) : wall);
+            Box(new(.68f, 1.45f, .16f), new(0, .73f, 1.41f), Art.Dark);
+            Box(new(.53f, 1.4f, .53f), new(.94f, height + .6f, -.5f), Art.Stone);
+            _roofs.Put(new Transform3D(Basis.Identity.Scaled(new Vector3(3.8f, 1.18f, 3.24f)), ground + Vector3.Up * height), roof);
+            return;
+        }
+        bool grain = site.Kind == BuildingKind.Farm;
+        float stock = Mathf.Clamp(site.CropStock / Math.Max(1, _sim.Rules.Buildings[site.Kind].Crops), 0, 1);
+        Box(new(6.2f, .24f, 4.8f), new(0, .1f, 0), grain ? new("#80613b") : new("#648052"));
+        for (int i = -2; i <= 2; i++)
+            Box(new(.79f, .14f + .48f * stock, grain ? 4.25f : .65f),
+                new(i * 1.12f, .19f + .23f * stock, grain ? 0 : i % 2),
+                grain ? new Color("#a48246").Lerp(new("#d2bb57"), stock) : Art.Linen);
+        Box(new(6.2f, .25f, .14f), new(0, .43f, 2.4f), banner);
     }
 
     private void RenderRuins()
@@ -387,7 +446,7 @@ internal sealed class WorldView
 
     private void RenderWindows()
     {
-        _windows.Visible = WindowLights && Land.Night;
+        _windows.Visible = WindowLights && Land.Night && !_wide;
         long second = _sim.Tick / _sim.Rules.TickRate;
         if (!_windows.Visible || _lastLights == second) return;
         _lastLights = second;

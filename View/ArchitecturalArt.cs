@@ -7,7 +7,7 @@ internal static partial class Art
 {
     public static string ThemeName(ArchitectureTheme theme) => theme == ArchitectureTheme.EastAsian ? "East Asian" : theme.ToString();
 
-    private static (Color Wall, Color Roof) ThemeColours(ArchitectureTheme theme, Color banner) => theme switch
+    internal static (Color Wall, Color Roof) ThemeColours(ArchitectureTheme theme, Color banner) => theme switch
     {
         ArchitectureTheme.Imperial => (new Color("#dcd6bf"), new Color("#b59b5e").Lerp(banner, .12f)),
         ArchitectureTheme.Nordic => (new Color("#a28361"), new Color("#4e4a40").Lerp(banner, .16f)),

@@ -213,13 +213,26 @@ public sealed partial class Game
 internal sealed class SettlementMarkers(Node3D root, Landscape land, Simulation simulation, NationVisuals visuals)
 {
     private readonly Dictionary<int, Label3D> _signs = [];
+    private readonly List<Label3D> _standards = [];
+    private int _observer = -2;
+    private long _tick = -1;
+    private float _scale;
+    private bool _strategic;
     private int _revision = -1;
 
-    public void Update()
+    public void Update(float metresPerPixel, bool strategic)
     {
         int revision = simulation.SettlementRevision + simulation.SightRevision;
-        if (_revision == revision) return;
+        float scale = strategic ? Math.Max(.024f, metresPerPixel * .44f) : .024f;
+        if (_revision == revision && _observer == simulation.ObservationNation && _strategic == strategic &&
+            Math.Abs(_scale - scale) < .002f && (!strategic || _tick == simulation.Tick)) return;
+        _scale = scale;
+        _tick = simulation.Tick;
+        _observer = simulation.ObservationNation;
+        _strategic = strategic;
         _revision = revision;
+        foreach (var pair in _signs)
+            if (!simulation.State.Settlements.ContainsKey(pair.Key)) pair.Value.Visible = false;
         foreach (var town in simulation.State.Settlements.Values)
         {
             if (!_signs.TryGetValue(town.Id, out var sign))
@@ -237,7 +250,40 @@ internal sealed class SettlementMarkers(Node3D root, Landscape land, Simulation 
             sign.Visible = town.AbandonedDay is null && (town.Nation == simulation.ObservationNation || simulation.VisibilityAt(simulation.ObservationNation, town.Center) == Sight.Visible);
             sign.Position = land.Ground(town.Center, town.Capital ? 10.5f : 4.2f + (int)town.Tier * .7f);
             sign.Modulate = visuals.Color(town.Nation);
+            sign.PixelSize = scale;
             sign.Text = town.Capital ? town.Name.ToUpperInvariant() : $"{town.Name}  ·  {town.Tier}";
         }
+        int used = 0;
+        if (strategic)
+        {
+            foreach (var company in simulation.State.Companies.Values)
+            {
+                if (company.Archived) continue;
+                int visible = 0;
+                var centre = new Point(0, 0);
+                foreach (int id in company.Members)
+                {
+                    if (!simulation.State.Citizens.TryGetValue(id, out var member) || member.Embarked != 0 ||
+                        member.Health <= 0 || !simulation.CanSeeCitizen(_observer, member)) continue;
+                    centre += member.Position;
+                    visible++;
+                }
+                if (visible == 0) continue;
+                if (used == _standards.Count)
+                {
+                    var label = new Label3D { Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                        NoDepthTest = true, FontSize = 32, OutlineSize = 12, OutlineModulate = new Color("#101820") };
+                    root.AddChild(label);
+                    _standards.Add(label);
+                }
+                var standard = _standards[used++];
+                standard.Position = land.Ground(centre * (1f / visible), 4);
+                standard.Modulate = visuals.Color(company.Nation).Lightened(.18f);
+                standard.PixelSize = scale;
+                standard.Text = $"◆  {visible}";
+                standard.Visible = true;
+            }
+        }
+        for (int i = used; i < _standards.Count; i++) _standards[i].Visible = false;
     }
 }

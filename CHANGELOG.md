@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.14 · Strategic map and save performance
+
+- Performance has a 15-second preview with automatic rollback. Choose building detail, animation range, shadow quality and automatic zoom detail. Strategic labels show visible company strength.
+- Distant homes and fields share render batches. Roof tiles join each building's static mesh. Selected, damaged and active project sites retain their detailed models.
+- Save files use compact JSON with the existing format and backup checks. The writer reports encoding, verification and disk time separately.
+
 ## 0.11.13 · Workforce and project controls
 
 - Filter Automation by settlement, show only construction and repairs, or open a company's orders and supply settings. Use staffing sliders to balance minimum and maximum headcounts.

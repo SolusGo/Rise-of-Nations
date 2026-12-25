@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 
@@ -17,7 +19,18 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
     private sealed record Snapshot(SaveSlot Slot, string World);
     internal sealed record CapturedSave(SaveSlot Slot, GameState World, long Tick);
     private sealed record Envelope(int Format, string Integrity, string Data);
-    private readonly Dictionary<Guid, (long Length, DateTime Stamp, SaveSlot Slot)> _metadata = [];
+    // Keep the format-1 envelope and integrity check. The inner world is only
+    // used as local JSON, so avoid indentation and multiple layers of \u0022.
+    private static readonly JsonSerializerOptions Compact = new(Balance.Json)
+    {
+        WriteIndented = false, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+    internal readonly record struct SaveResult(SaveSlot Slot, double EncodingMs, double VerificationMs, double DiskMs)
+    {
+        public double TotalMs => EncodingMs + VerificationMs + DiskMs;
+    }
+    private readonly ConcurrentDictionary<Guid, (long Length, DateTime Stamp, SaveSlot Slot)> _metadata = new();
+    private readonly ConcurrentDictionary<Guid, byte[]> _written = new();
 
     public IReadOnlyList<SaveSlotEntry> List(Balance rules)
     {
@@ -78,10 +91,12 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
         return new CapturedSave(slot, CampaignSnapshot.Capture(world.State), world.Tick);
     }
 
-    internal SaveSlot Write(CapturedSave capture)
+    internal SaveSlot Write(CapturedSave capture) => WriteMeasured(capture).Slot;
+
+    internal SaveResult WriteMeasured(CapturedSave capture)
     {
-        WriteSnapshot(new Snapshot(capture.Slot, JsonSerializer.Serialize(capture.World, Balance.Json)));
-        return capture.Slot;
+        long start = Stopwatch.GetTimestamp();
+        return WriteSnapshot(new Snapshot(capture.Slot, JsonSerializer.Serialize(capture.World, Compact)), start);
     }
 
     public (SaveSlot Slot, Simulation World, bool Recovered) Load(Balance rules, Guid id)
@@ -101,13 +116,14 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
     {
         var (snapshot, _) = Read(id);
         var renamed = snapshot.Slot with { Name = CleanName(title) };
-        WriteSnapshot(snapshot with { Slot = renamed });
+        WriteSnapshot(snapshot with { Slot = renamed }, Stopwatch.GetTimestamp());
         return renamed;
     }
 
     public void Delete(Guid id)
     {
-        _metadata.Remove(id);
+        _metadata.TryRemove(id, out _);
+        _written.TryRemove(id, out _);
         string path = PathFor(id);
         File.Delete(path + ".tmp");
         File.Delete(path + ".bak");
@@ -169,28 +185,47 @@ public sealed class CampaignSaves(string directory, string? legacy = null)
         return snapshot;
     }
 
-    private void WriteSnapshot(Snapshot snapshot)
+    private SaveResult WriteSnapshot(Snapshot snapshot, long start)
     {
         Directory.CreateDirectory(directory);
         string path = PathFor(snapshot.Slot.Id);
-        string data = JsonSerializer.Serialize(snapshot, Balance.Json);
-        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new Envelope(1, Digest(data), data), Balance.Json);
+        string data = JsonSerializer.Serialize(snapshot, Compact);
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new Envelope(1, Digest(data), data), Compact);
+        byte[] fingerprint = SHA256.HashData(bytes);
+        long encoded = Stopwatch.GetTimestamp();
         string temporary = path + ".tmp";
         using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
         {
             stream.Write(bytes);
             stream.Flush(flushToDisk: true);
         }
-        if (File.Exists(path))
+        long flushed = Stopwatch.GetTimestamp();
+        bool replace = File.Exists(path);
+        bool valid = false;
+        if (replace)
         {
-            bool valid;
-            try { ReadFile(path, snapshot.Slot.Id); valid = true; }
+            try
+            {
+                // An unchanged file from this writer already passed encoding. A file
+                // changed outside the game still needs the complete reader check.
+                if (_written.TryGetValue(snapshot.Slot.Id, out var expected))
+                {
+                    using var current = File.OpenRead(path);
+                    valid = SHA256.HashData(current).AsSpan().SequenceEqual(expected);
+                }
+                if (!valid) { ReadFile(path, snapshot.Slot.Id); valid = true; }
+            }
             catch (Exception error) when (IsSaveError(error)) { valid = false; }
-            // Retain a healthy backup if the current primary is already damaged.
-            File.Replace(temporary, path, valid ? path + ".bak" : null);
         }
-        else
-            File.Move(temporary, path);
+        long verified = Stopwatch.GetTimestamp();
+        // Retain a healthy backup if the current primary is already damaged.
+        if (replace) File.Replace(temporary, path, valid ? path + ".bak" : null);
+        else File.Move(temporary, path);
+        _written[snapshot.Slot.Id] = fingerprint;
+        _metadata[snapshot.Slot.Id] = (bytes.Length, File.GetLastWriteTimeUtc(path), snapshot.Slot);
+        return new(snapshot.Slot, Stopwatch.GetElapsedTime(start, encoded).TotalMilliseconds,
+            Stopwatch.GetElapsedTime(flushed, verified).TotalMilliseconds,
+            Stopwatch.GetElapsedTime(encoded, flushed).TotalMilliseconds + Stopwatch.GetElapsedTime(verified).TotalMilliseconds);
     }
 
     private static string Digest(string data) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(data)));

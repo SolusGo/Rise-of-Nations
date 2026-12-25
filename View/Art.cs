@@ -36,9 +36,13 @@ internal static partial class Art
     public static void Cone(Node3D parent, float radius, float top, float height, Vector3 at, Color color) =>
         Part(parent, Shape("cone", new Vector3(radius, top, height)), at, color);
 
-    public static void Roof(Node3D parent, float width, float depth, float height, Vector3 at, Color color, float turn = 0) =>
-        parent.AddChild(new MeshInstance3D { Mesh = Shape("roof", new Vector3(width, height, depth)),
+    public static void Roof(Node3D parent, float width, float depth, float height, Vector3 at, Color color, float turn = 0)
+    {
+        var mesh = Shape("roof", new Vector3(width, height, depth));
+        if (parent is BuildingParts batch && batch.Collect(mesh, at, color, turn)) return;
+        parent.AddChild(new MeshInstance3D { Mesh = mesh,
             Position = at, Rotation = new Vector3(0, turn, 0), MaterialOverride = Paint(color, true) });
+    }
 
     public static void Part(Node3D parent, Mesh mesh, Vector3 p, Color color, float turn = 0)
     {
@@ -55,13 +59,13 @@ internal static partial class Art
             "box" => new BoxMesh { Size = size },
             "cone" => new CylinderMesh { BottomRadius = size.X, TopRadius = size.Y, Height = size.Z, RadialSegments = 7, Rings = 0 },
             "stone" => new SphereMesh { Radius = 1, Height = 1.45f, RadialSegments = 5, Rings = 2, IsHemisphere = false },
-            _ => Gable(size)
+            _ => Gable(size, shape != "plain")
         };
         Shapes.Add((shape, size), mesh);
         return mesh;
     }
 
-    private static Mesh Gable(Vector3 s)
+    private static Mesh Gable(Vector3 s, bool tiles)
     {
         var a = new Vector3(-s.X / 2, 0, -s.Z / 2);
         var b = new Vector3(s.X / 2, 0, -s.Z / 2);
@@ -77,6 +81,7 @@ internal static partial class Art
         Triangle(mesh, d, c, f, Colors.White.Darkened(0.31f));
         Triangle(mesh, b, e, f, Colors.White.Darkened(0.31f));
         Triangle(mesh, b, f, c, Colors.White.Darkened(0.31f));
+        if (!tiles) return mesh.Commit();
         int rows = Math.Max(2, (int)(s.X * 1.04f)), columns = Math.Max(2, (int)(s.Z * 2.5f));
         for (int side = 0; side < 2; side++)
         for (int row = 0; row < rows; row++)

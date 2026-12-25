@@ -25,6 +25,11 @@ public sealed partial class Game
             string mode = Setting("--benchmark-mode=") ?? "combined";
             bool cameraPath = OS.GetCmdlineUserArgs().Contains("--benchmark-camera-path");
             bool continuous = OS.GetCmdlineUserArgs().Contains("--benchmark-continuous");
+            bool clash = OS.GetCmdlineUserArgs().Contains("--benchmark-battle");
+            bool probe = OS.GetCmdlineUserArgs().Contains("--benchmark-input");
+            int preset = Math.Clamp(Number("--benchmark-preset=", 3), 0, PerformancePresets.Length - 1);
+            if (clash && (checkpoint is not null || citizens < 1000))
+                throw new InvalidOperationException("Stage a battle on a fresh synthetic map with at least 1000 citizens.");
             if (mode is not ("combined" or "render-only" or "simulation-only"))
                 throw new InvalidOperationException("Choose combined, render-only or simulation-only.");
             var rules = Balance.Read(Godot.FileAccess.GetFileAsString("res://Data/balance.json"),
@@ -43,12 +48,38 @@ public sealed partial class Game
                 simulation.State.World = simulation.State.World with { Spectator = true };
             }
             Mount(simulation, true);
+            int staged = 0, strikes = 0;
+            Point battlefield = Sim.State.Nations[0].Capital + new Point(0, 15);
+            if (clash)
+            {
+                for (int nation = 0; nation < 2; nation++)
+                {
+                    var ranks = Sim.State.Citizens.Values.Where(person => Sim.CanOrder(person, nation))
+                        .Take(Math.Min(300, citizens / 25)).ToArray();
+                    int i = 0;
+                    foreach (var soldier in ranks)
+                    {
+                        soldier.Unit = (i % 10) switch { 0 => UnitKind.FlagBearer, 1 or 2 => UnitKind.Archer, 3 => UnitKind.Scout, _ => UnitKind.Infantry };
+                        soldier.Health = rules.Units[soldier.Unit.Value].Health;
+                        soldier.Position = battlefield + new Point((i % 18 - 8.5f) * .85f, (nation == 0 ? -1 : 1) * (1 + i / 18 * .76f));
+                        soldier.Order = Order.Hold;
+                        soldier.OrderPoint = soldier.Position;
+                        i++;
+                    }
+                    foreach (var squad in ranks.Chunk(20))
+                        Sim.FormCompany(nation, squad.Select(s => s.Id), $"Battalion {++staged}");
+                }
+                Sim.Strike += _ => strikes++;
+                Camera.Focus(battlefield, true);
+            }
             _campaignSaves = new CampaignSaves(ProjectSettings.GlobalizePath($"user://benchmark-{Guid.NewGuid():N}"));
             if (cameraPath) _autosaves = new AutosaveOptions(true, 1, 2);
-            _performance = PerformancePresets[3];
-            SetSpeed(mode == "render-only" ? 0 : speed);
+            _performance = PerformancePresets[preset];
+            SetSpeed(mode == "render-only" || clash ? 0 : speed);
             _benchmarkSimulationOnly = mode == "simulation-only";
             await ToSignal(GetTree().CreateTimer(3), SceneTreeTimer.SignalName.Timeout);
+            if (clash && mode != "render-only") SetSpeed(speed);
+            _view.Phases.Clear();
             long start = Stopwatch.GetTimestamp(), last = start, ticks = Sim.Tick;
             int first = Sim.State.Citizens.Count, min = first, max = first;
             var samples = new SampleWindow();
@@ -59,8 +90,14 @@ public sealed partial class Game
             _benchmarkPresentation = new SampleWindow();
             _inputDelay = new SampleWindow();
             _hudRefresh = new SampleWindow();
+            _captures = new SampleWindow();
+            _encodings = new SampleWindow();
+            _verifications = new SampleWindow();
+            _diskWrites = new SampleWindow();
             bool selectArmy = OS.GetCmdlineUserArgs().Contains("--benchmark-selection");
             int selectionSize = 0;
+            int peakBatchedBuildings = 0, probes = 0;
+            var phases = Enumerable.Range(0, 8).Select(_ => new SampleWindow()).ToArray();
             int frames = 0, peakReplans = 0, peakVisible = 0, phase = -1;
             long oldestReplanTicks = 0, peakDrawCalls = 0;
             double worstFrame = 0;
@@ -68,7 +105,7 @@ public sealed partial class Game
             long allocations = GC.GetTotalAllocatedBytes();
             int[] collections = [GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2)];
             Point capital = Sim.State.Nations[0].Capital;
-            Point battle = Sim.State.Battles.Values.LastOrDefault()?.Position ?? capital;
+            Point battle = clash ? battlefield : Sim.State.Battles.Values.LastOrDefault()?.Position ?? capital;
             Sim.ProfileTicks = new SimulationProfile();
             while (Stopwatch.GetElapsedTime(start).TotalSeconds < seconds)
             {
@@ -78,6 +115,13 @@ public sealed partial class Game
                 samples.Add(frameTime);
                 worstFrame = Math.Max(worstFrame, frameTime);
                 frames++;
+                phases[Math.Max(0, phase)].Add(frameTime);
+                if (probe && frames % 10 == 1)
+                {
+                    using var motion = new InputEventMouseMotion { Position = GetViewport().GetMousePosition() };
+                    GetViewport().PushInput(motion, true);
+                    probes++;
+                }
                 last = now;
                 min = Math.Min(min, Sim.State.Citizens.Count);
                 max = Math.Max(max, Sim.State.Citizens.Count);
@@ -85,15 +129,16 @@ public sealed partial class Game
                 oldestReplanTicks = Math.Max(oldestReplanTicks, Sim.OldestReplanTicks);
                 peakDrawCalls = Math.Max(peakDrawCalls, (long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame));
                 peakVisible = Math.Max(peakVisible, _view.VisibleCitizens);
+                peakBatchedBuildings = Math.Max(peakBatchedBuildings, _view.BatchedBuildings);
                 if (!_benchmarkSimulationOnly)
                 {
                     poses.Add(_view.Units.PoseMilliseconds);
                     uploads.Add(_view.Units.UploadMilliseconds);
                     uploadBytes += _view.Units.UploadedBytes;
                 }
-                if (!cameraPath) continue;
+                if (!cameraPath && !clash) continue;
                 double fraction = Stopwatch.GetElapsedTime(start, now).TotalSeconds / seconds;
-                int nextPhase = Math.Min(7, (int)(fraction * 8));
+                int nextPhase = cameraPath ? Math.Min(7, (int)(fraction * 8)) : 2;
                 if (nextPhase == 5)
                     Camera.Focus(Point.Lerp(capital, Sim.State.Nations[^1].Capital, (float)(fraction * 8 - 5)), immediate: true);
                 if (nextPhase == phase) continue;
@@ -126,6 +171,8 @@ public sealed partial class Game
             var stats = new
             {
                 Sim.State.Seed, requestedSpeed = speed, measuredSpeed = (Sim.Tick - ticks) / (rules.TickRate * elapsed),
+                preset = _performance.Preset, stagedCompanies = staged, strikes, syntheticPointerEvents = probes, peakBatchedBuildings,
+                phaseTiming = phases.Select(p => p.Summary()).ToArray(),
                 continuous, housingPauseSeconds = elapsed - activeSeconds,
                 speedOutsideHousing = (Sim.Tick - ticks) / (rules.TickRate * activeSeconds),
                 mode, cameraPath, startTick = ticks, ticks = Sim.Tick - ticks, frames, fps = frames / elapsed,
@@ -136,6 +183,8 @@ public sealed partial class Game
                 selectionSize, inputToUpdate = _inputDelay.Summary(), hudRefresh = _hudRefresh.Summary(), viewPhases = _view.Phases,
                 poses = poses.Summary(), uploads = uploads.Summary(), uploadBytes, lastAutosaveCaptureMs = _lastSaveCaptureMs,
                 peakReplans, peakVisible, oldestReplanTicks, peakDrawCalls, lastAutosaveWriteMs = _lastSaveWriteMs,
+                autosaveCapture = _captures.Summary(), autosaveEncoding = _encodings.Summary(),
+                autosaveVerification = _verifications.Summary(), autosaveDisk = _diskWrites.Summary(),
                 allocations = GC.GetTotalAllocatedBytes() - allocations,
                 collections = collections.Select((count, index) => GC.CollectionCount(index) - count).ToArray(),
                 workingSetBytes = System.Environment.WorkingSet, gpuTiming = "Unmeasured",

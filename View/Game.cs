@@ -179,6 +179,7 @@ public sealed partial class Game : Node
         if (_world is null)
             return;
         if (_autosaveWrite is not null) PumpAutosaves();
+        if (_preview is { } trial && Time.GetTicksMsec() >= trial.Expires) ShowPerformance();
         float dt = Math.Min(0.12f, (float)delta);
         bool active = _playing && _overlay is null;
         long frameStart = MeasurePresentation ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
@@ -300,7 +301,10 @@ public sealed partial class Game : Node
             HoveredResource, HousingDraft, InfrastructureDraft, InfrastructureOrigin, InvalidSegment,
             constantDaylight: _visualOptions.Daylight || !_playing, reducedEffects: _visualOptions.ReduceEffects || !_performance.Effects,
             showHousing: DrawingHousing || _showHousingZones, selectedDistrict: DrawingHousing ? _editHousingDistrict : _selectedHousingDistrict,
-            shadows: _performance.Shadows, unitDetail: _performance.UnitDetail, profile: _benchmarkTicks is not null);
+            shadows: _performance.Shadows, unitDetail: _performance.UnitDetail, profile: _benchmarkTicks is not null,
+            buildingDetail: _performance.BuildingDetail, animationRange: _performance.AnimationRange,
+            shadowQuality: _performance.ShadowQuality, dynamicLod: !_performance.FixedDetail,
+            strategic: Spectating && _performance.Preset == "Strategic spectator");
         _view.Density.Update(DensityMode);
         if (presentationStart != 0)
             _benchmarkPresentation?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(presentationStart).TotalMilliseconds);
@@ -1153,6 +1157,11 @@ public sealed partial class Game : Node
 
     private void CloseOverlay()
     {
+        if (_preview is { } previous)
+        {
+            _preview = null;
+            ApplyPerformance(previous.Options, previous.Political);
+        }
         CancelWorldGestures();
         if (_overlay is null) return;
         _canvas.RemoveChild(_overlay);
@@ -1273,6 +1282,11 @@ public sealed partial class Game : Node
             Press(_overlay!, "Return to campaign");
             ShowPerformance();
             Press(_overlay!, "Reset defaults");
+            var initialGraphics = _performance;
+            PreviewPerformance(PerformancePresets[0] with { InterfaceScale = 110 });
+            if (_performance.Shadows || _performance.InterfaceScale != 110) throw new InvalidOperationException("Preview failed.");
+            Press(_overlay!, "Revert");
+            if (_performance != initialGraphics || _preview is not null) throw new InvalidOperationException("Rollback failed.");
             Press(_overlay!, "Back");
             CloseOverlay();
             Press(_hud.Root, "Food");
@@ -1412,8 +1426,34 @@ public sealed partial class Game : Node
             VerifyWorkerAnimation();
             VerifyCombat();
             await VerifyRailInput();
+            var backlog = Simulation.New(_rules, DefaultSeed);
+            Guid campaign = Guid.NewGuid();
+            CampaignSaves.CapturedSave Pending(int index) => _campaignSaves.Capture(backlog, campaign,
+                "Switch check", SaveSlotKind.Automatic, index, null);
+            QueueAutosave(Pending(0));
+            PumpAutosaves();
+            backlog.Advance();
+            var stale = Pending(0);
+            QueueAutosave(stale);
+            QueueAutosave(Pending(1));
+            var manual = _campaignSaves.Write(backlog, campaign, "Keep me", SaveSlotKind.Manual);
+            backlog.Advance();
+            var latest = Pending(0);
+            QueueAutosave(latest);
+            QueueAutosave(stale);
+            if (_pendingAutosaves.Count != 2) throw new InvalidOperationException("Rotation coalescing failed.");
             Mount(Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with
                 { Reconnaissance = true, Spectator = true }), true);
+            var checks = _campaignSaves.List(_rules).Where(s => s.Slot?.Campaign == campaign).ToArray();
+            if (_pendingAutosaves.Count > 0 || _autosaveWrite is not null || checks.Length != 3 ||
+                _campaignSaves.Load(_rules, latest.Slot.Id).World.Save() != backlog.Save() ||
+                _campaignSaves.Load(_rules, manual.Id).World.Tick != stale.Tick)
+                throw new InvalidOperationException("Campaign switch failed to flush the latest captures.");
+            foreach (var check in checks) _campaignSaves.Delete(check.Id);
+            PumpAutosaves(drain: true);
+            if (_campaignSaves.List(_rules).Any(s => s.Slot?.Campaign == campaign))
+                throw new InvalidOperationException("Deleted autosave reappeared.");
+            GD.Print("Save backlog verified coalescing, manual save, campaign switch and deletion.");
             if (!Spectating || !Sim.State.Nations.All(n => n.Computer) || Sim.ObservationNation != -1)
                 throw new InvalidOperationException("All-AI setup did not activate unrestricted observation.");
             Press(_hud!.Root, "10×");

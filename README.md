@@ -77,6 +77,8 @@ Workers and soldiers compare predicted travel time on normal ground and complete
 
 ## Administration and command
 
+Use **Menu → Performance → Preview** and **Keep changes** within 15 seconds. The strategic spectator preset highlights borders, settlement labels and the number of visible troops in each company. Zoom in to restore detail.
+
 In **Automation**, choose a settlement and enable **Only construction and repairs**. Open **Staffing** to locate unreserved materials or adjust limits. A building's regular staff keep working while a separate crew repairs it.
 
 While dragging, the bed estimate uses sampled plots. The crew and material check applies to the first plot. Select a zone and use **Move zone to camera centre** to keep its shape and settings.

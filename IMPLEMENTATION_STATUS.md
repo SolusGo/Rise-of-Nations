@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.14 · Strategic map and save performance
+
+Release --administration and --foundations passed for the save changes. Windows Release --smoke passed the preview rollback, mixer, campaign switch with coalesced writes, concurrent manual save and deletion. The pilot at requested 1920 × 1080 recorded 53.6 FPS and 3.99× with 787 batched buildings and 5,038 peak draw calls. The 1280 × 720 synthetic clash staged 20 companies, 200 selected troops, 480 strikes and 36 simulated pointer events. Run --frame-benchmark --benchmark-battle --benchmark-input --benchmark-selection --citizens=5000 --speed=1 --seconds=7. Pending P3 and P4 comparisons and the complete matched trials.
+
 ## 0.11.13 · Workforce and project controls
 
 Release --administration passed occupied farm repairs, independent town policy, manual repairs under pause, dedicated builder protection and move → build → harvest → deliver → move across a save. Debug --verbose --headless -- --smoke passed the settlement picker and staffing screen. The smoke shutdown uses a wall clock to let the audio mixer release playback. Next measure renderer and save phases and verify performance and strategic settings.

@@ -83,9 +83,19 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     }
 
     public Vector3 Ground(Point p, float offset = 0) => new(p.X, Terrain.Height(p) + offset, p.Y);
-    public void SetShadows(bool enabled)
+    private int _shadowTier = 2;
+    public void SetShadows(bool enabled, int quality)
     {
         if (_sun.ShadowEnabled != enabled) _sun.ShadowEnabled = enabled;
+        if (quality == _shadowTier) return;
+        _shadowTier = quality;
+        _sun.DirectionalShadowMode = quality switch
+        {
+            0 => DirectionalLight3D.ShadowMode.Orthogonal,
+            1 => DirectionalLight3D.ShadowMode.Parallel2Splits,
+            _ => DirectionalLight3D.ShadowMode.Parallel4Splits
+        };
+        _sun.DirectionalShadowMaxDistance = quality switch { 0 => 250, 1 => 275, _ => 300 };
     }
 
     public void Create()

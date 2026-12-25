@@ -13,7 +13,8 @@ public sealed partial class Game
     private byte[]? _pausedThumbnail;
     private AutosaveOptions _autosaves = new(true, 10, 5);
     private readonly Dictionary<Guid, CampaignSaves.CapturedSave> _pendingAutosaves = [];
-    private Task<(SaveSlot Slot, double Milliseconds)>? _autosaveWrite;
+    private Task<CampaignSaves.SaveResult>? _autosaveWrite;
+    private SampleWindow? _captures, _encodings, _verifications, _diskWrites;
     private double _lastSaveWriteMs;
     private double _lastSaveCaptureMs;
     private string _autosaveStatus = "Idle";
@@ -78,13 +79,20 @@ public sealed partial class Game
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
             var capture = _campaignSaves.Capture(Sim, _campaignId, CampaignName, SaveSlotKind.Automatic, index, SaveThumbnail());
             _lastSaveCaptureMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            _pendingAutosaves[capture.Slot.Id] = capture;
+            _captures?.Add(_lastSaveCaptureMs);
+            QueueAutosave(capture);
             PumpAutosaves();
         }
         catch (Exception error) when (CampaignSaves.IsSaveError(error))
         {
             _hud?.Log($"Autosave failed. {error.Message}");
         }
+    }
+
+    private void QueueAutosave(CampaignSaves.CapturedSave capture)
+    {
+        if (!_pendingAutosaves.TryGetValue(capture.Slot.Id, out var previous) || previous.Tick <= capture.Tick)
+            _pendingAutosaves[capture.Slot.Id] = capture;
     }
 
     private void PumpAutosaves(bool drain = false)
@@ -96,9 +104,12 @@ public sealed partial class Game
                 if (!drain && !_autosaveWrite.IsCompleted) return;
                 try
                 {
-                    var (completed, duration) = _autosaveWrite.GetAwaiter().GetResult();
-                    _lastSaveWriteMs = duration;
-                    _autosaveStatus = $"Day {completed.Day} saved";
+                    var completed = _autosaveWrite.GetAwaiter().GetResult();
+                    _lastSaveWriteMs = completed.TotalMs;
+                    _encodings?.Add(completed.EncodingMs);
+                    _verifications?.Add(completed.VerificationMs);
+                    _diskWrites?.Add(completed.DiskMs);
+                    _autosaveStatus = $"Day {completed.Slot.Day} saved";
                 }
                 catch (Exception error) when (CampaignSaves.IsSaveError(error))
                 {
@@ -112,12 +123,7 @@ public sealed partial class Game
             _pendingAutosaves.Remove(next.Slot.Id);
             _autosaveStatus = $"Writing day {next.Slot.Day}";
             var saves = _campaignSaves;
-            _autosaveWrite = Task.Run(() =>
-            {
-                long start = System.Diagnostics.Stopwatch.GetTimestamp();
-                var slot = saves.Write(next);
-                return (slot, System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
-            });
+            _autosaveWrite = Task.Run(() => saves.WriteMeasured(next));
         } while (drain);
     }
 

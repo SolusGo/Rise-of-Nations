@@ -14,7 +14,7 @@ internal sealed partial class BuildingParts : Node3D
 
     public bool Collect(Mesh shape, Vector3 at, Color color, float turn)
     {
-        if (_sealed || shape is not (BoxMesh or CylinderMesh)) return false;
+        if (_sealed || shape is not (BoxMesh or CylinderMesh or ArrayMesh)) return false;
         _parts.Add((shape, new Transform3D(new Basis(Vector3.Up, turn), at), color));
         return true;
     }
@@ -33,10 +33,13 @@ internal sealed partial class BuildingParts : Node3D
                 var vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                 var normals = arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();
                 var indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
-                surface.SetColor(color.SrgbToLinear());
+                var shades = shape is ArrayMesh ? arrays[(int)Mesh.ArrayType.Color].AsColorArray() : null;
+                var tint = color.SrgbToLinear();
+                surface.SetColor(tint);
                 for (int i = 0; i < (indices.Length == 0 ? vertices.Length : indices.Length); i++)
                 {
                     int index = indices.Length == 0 ? i : indices[i];
+                    if (shades is { Length: > 0 }) surface.SetColor(shades[index] * tint);
                     surface.SetNormal(pose.Basis * normals[index]);
                     surface.AddVertex(pose * vertices[index]);
                 }
