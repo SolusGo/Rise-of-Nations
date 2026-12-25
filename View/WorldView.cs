@@ -109,10 +109,11 @@ internal sealed class WorldView
         clock = Mark("Buildings", clock);
         if (speed > 0) _animation += dt;
         Land.SetShadows(shadows);
+        Land.Animate(speed > 0 ? dt : 0, reducedEffects);
         Land.UpdateLight(constantDaylight);
         RenderWindows();
         clock = Mark("Lighting", clock);
-        _units.Render(dt, speed, _camera, unitDetail, profile);
+        _units.Render(dt, speed, _camera, unitDetail, profile, reducedEffects);
         clock = Mark("Citizens", clock);
         _overlays.Housing(housing, showHousing, selectedDistrict);
         Land.ShowBorders(political);

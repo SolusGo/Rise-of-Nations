@@ -39,7 +39,7 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 
 | Action | Control |
 | --- | --- |
-| Pan, rotate, zoom | WASD or middle-drag, Q/E, mouse wheel |
+| Pan, rotate, zoom | WASD or middle-drag, Q/E, mouse wheel. Zoom all the way in for a lower view of workers and soldiers. |
 | Focus a building or return to the capital | Double-click the building or press B |
 | Inspect a citizen or building | Left-click |
 | Place a building | Open a construction tab and pick a building, then click suitable ground. Switching tabs cancels the current placement |
@@ -54,7 +54,7 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Save or recall a control group | Ctrl+1–9 replaces a group. Shift+1–9 adds the selection. Press the number to recall and press it twice to centre |
 | Find idle workers | Press I or click **Idle workers** |
 | Order workers | Right-click an unfinished building to build, a resource to gather, or walkable ground to move. X releases manual orders |
-| Toggle sound effects | Use **Mute sound effects** or **Unmute sound effects** in the pause menu |
+| Toggle voices, ambience and sound effects | Use **Mute sound effects** or **Unmute sound effects** in the pause menu |
 | Toggle the soundtrack | Use **Mute music** or **Unmute music** in the title screen or pause menu |
 | Change resolution or window mode | Open **Display** from the title screen or pause menu, choose a mode and, in Windowed mode, a size, then click **Apply** |
 | Change lighting or effects | **Visual settings** offers constant daylight and reduced decorative motion or battlefield effects |

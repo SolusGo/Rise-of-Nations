@@ -7,7 +7,7 @@ internal sealed class RoadView
 {
     private readonly Landscape _land;
     private readonly Simulation _game;
-    private readonly MeshInstance3D _paving = new() { MaterialOverride = Art.VertexPaint(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+    private readonly MeshInstance3D _paving = new() { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly MeshInstance3D _survey = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly Dictionary<int, (bool Complete, int Level)> _rendered = [];
     private readonly Dictionary<(int Building, int Road), bool> _renderedEntrances = [];
@@ -20,6 +20,26 @@ internal sealed class RoadView
     {
         _land = land;
         _game = game;
+        _paving.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
+            shader_type spatial;
+            render_mode cull_disabled;
+            varying vec2 ground;
+            void vertex() { ground = (MODEL_MATRIX * vec4(VERTEX, 1.)).xz; }
+            float stone(vec2 p) {
+                vec3 q = fract(vec3(p.xyx) * vec3(.1031,.103,.0973));
+                q += dot(q, q.yzx + 33.33);
+                return fract((q.x + q.y) * q.z);
+            }
+            void fragment() {
+                vec2 p = ground * 7.;
+                float coarse = stone(floor(p));
+                float grit = stone(floor(p * 3.));
+                float chip = smoothstep(.45,.49,coarse * .5) * (1. - smoothstep(.12,.46,length(fract(p) - .5)));
+                float fade = 1. - smoothstep(.15,.50,length(fwidth(p)));
+                ALBEDO = COLOR.rgb * (1. + fade * (.13 * (coarse - .5) + .26 * (grit - .5) + chip * .52));
+                ROUGHNESS = .94;
+            }
+            """ } };
         root.AddChild(_paving);
         root.AddChild(_survey);
     }

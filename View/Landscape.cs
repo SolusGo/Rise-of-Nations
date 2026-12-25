@@ -27,6 +27,15 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     private DirectionalLight3D _sun = null!;
     private Godot.Environment _sky = null!;
     private float _lastSun = -1;
+    private readonly List<ShaderMaterial> _weather = [];
+    private float _windTime;
+
+    public void Animate(float dt, bool reduced)
+    {
+        if (dt <= 0 || reduced || ClothFlags.ReducedMotion) return;
+        _windTime += dt;
+        foreach (var material in _weather) material.SetShaderParameter("season_time", _windTime);
+    }
     public bool Night { get; private set; }
 
     private sealed record GroundCover(MultiMesh Mesh, List<Transform3D> Poses, SpatialIndex<int> ByPosition)
@@ -34,9 +43,23 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         public HashSet<int> Hidden { get; set; } = [];
     }
 
+    private readonly SpatialIndex<Point> _pavement = new(3);
+
+    public float RoadLift(Point at)
+    {
+        var centers = _pavement.At(at);
+        float nearest = 2;
+        for (int i = 0; i < centers.Count; i++)
+            nearest = Math.Min(nearest, (centers[i] - at).LengthSquared);
+        return .30f * (1 - Mathf.SmoothStep(.70f, 1.45f, nearest));
+    }
+
     public void ClearRoadCover(IReadOnlyList<Point> pavement)
     {
         const float radius = 1.05f;
+        _pavement.Clear();
+        var margin = new Point(1.21f, 1.21f);
+        foreach (var center in pavement) _pavement.Cover(center - margin, center + margin, center);
         foreach (var batch in _groundCover)
         {
             var hidden = new HashSet<int>();
@@ -99,8 +122,10 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         Night = day < .46f;
         _sun.RotationDegrees = new Vector3(-20 - Math.Max(0, height) * 30, -147 + time * 215, 0);
         _sun.LightEnergy = Mathf.Lerp(.27f, .95f, day);
-        _sun.LightColor = new Color("#b6cceb").Lerp(new Color("#fff1db"), day);
-        _sky.AmbientLightColor = new Color("#a3b5df").Lerp(new Color("#c2dfdb"), day);
+        float sunset = day * (1 - Mathf.SmoothStep(.06f, .56f, height));
+        _sun.LightColor = new Color("#b6cceb").Lerp(new Color("#fff3dc"), day).Lerp(new Color("#ffa267"), sunset);
+        _sky.FogLightColor = new Color("#41517c").Lerp(new Color("#a4c2cb"), day).Lerp(new Color("#efb48d"), sunset);
+        _sky.AmbientLightColor = new Color("#a3b5df").Lerp(new Color("#bfd9ed"), day);
         _sky.AmbientLightEnergy = Mathf.Lerp(.49f, .65f, day);
         _sky.BackgroundColor = new Color("#122632").Lerp(new Color("#183e50"), day);
     }
@@ -141,6 +166,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
                 shader_type spatial;
                 render_mode cull_disabled;
                 varying vec3 terrain_world;
+                uniform float season_time;
                 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
                 float noise(vec2 p) {
                     vec2 i = floor(p), f = fract(p);
@@ -150,19 +176,22 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
                 void vertex() { terrain_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
                 void fragment() {
                     vec2 p = terrain_world.xz;
-                    float patches = noise(p * .11) * .50 + noise(p * .46) * .25;
-                    float grain = noise(p * 2.4) * .15 + noise(p * 7.0) * .10;
-                    float detail = patches + grain;
-                    float seam = smoothstep(.78,.91,noise(p * vec2(2.2,.97)));
-                    vec3 earth = mix(COLOR.rgb * vec3(.80,.86,.89), COLOR.rgb * vec3(1.17,1.10,.96), detail);
-                    ALBEDO = earth * (1.0 - .14 * seam);
+                    float loam = noise(p * .27);
+                    float blades = noise(p * vec2(10.,5.) + loam);
+                    float grain = noise(p * 3.4) * .5 + blades * .5;
+                    float patches = smoothstep(.21,.78, noise(p * .09) * .55 + loam * .28 + grain * .17);
+                    vec3 shade = mix(vec3(.62,.81,.82),vec3(1.19,1.12,.91),patches);
+                    float sun = smoothstep(.22,.73, noise(p * .047 + season_time * vec2(.027,.014)));
+                    float beach = 1. - smoothstep(1.35, 3.0, terrain_world.y + .58 * loam + grain * .46);
+                    vec3 sand = mix(vec3(.42,.31,.19),vec3(.79,.61,.35),smoothstep(.12,1.2,terrain_world.y));
+                    ALBEDO = mix(COLOR.rgb * shade, sand, beach) * (.89 + grain * .22) * (.83 + .17 * sun);
                     ROUGHNESS = .95;
-                    NORMAL_MAP = vec3(.5 + .12 * (noise(p * 5.0)-.5), .5 + .1 * (noise(p * 4.7 + 12.0)-.5), 1.0);
-                    NORMAL_MAP_DEPTH = .24;
                 }
                 """
         };
-        root.AddChild(new MeshInstance3D { Mesh = mesh.Commit(), MaterialOverride = new ShaderMaterial { Shader = surface } });
+        var turf = new ShaderMaterial { Shader = surface };
+        _weather.Add(turf);
+        root.AddChild(new MeshInstance3D { Mesh = mesh.Commit(), MaterialOverride = turf });
     }
 
     private void LandFace(SurfaceTool mesh, Vector3 a, Vector3 b, Vector3 c)
@@ -170,7 +199,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         var middle = (a + b + c) / 3;
         var p = new Point(middle.X, middle.Z);
         var normal = (c - a).Cross(b - a).Normalized();
-        Art.Triangle(mesh, a, b, c, LandColor(p, middle.Y, normal.Y));
+        Art.Triangle(mesh, a, b, c, LandColor(p, Math.Max(2.31f, middle.Y), normal.Y));
     }
 
     public Color LandColor(Point p, float height, float up)
@@ -199,32 +228,54 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
             Code = """
                 shader_type spatial;
                 render_mode cull_disabled, specular_schlick_ggx;
+                uniform float season_time;
+                uniform sampler2D depth_field : filter_linear, repeat_disable;
+                uniform float span;
                 varying vec2 water_position;
                 void vertex() {
                     water_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
                 }
                 void fragment() {
                     vec2 p = water_position;
-                    float wave = sin(p.x * .19 + p.y * .30 + TIME * .68) +
-                        sin(p.x * .31 - p.y * .20 - TIME * .41) * .58 +
-                        sin(p.x * .57 + p.y * .08 - TIME * .46) * .29;
-                    float ripple = sin(p.x * 1.8 + p.y * .44 + TIME * 1.43) *
-                        sin(p.y * 1.1 - p.x * .71 - TIME * .88);
-                    float glint = smoothstep(1.48, 1.80, wave) * .032;
-                    float shallows = 1.0 - smoothstep(120.0, 210.0, length(p));
-                    ALBEDO = mix(vec3(.032,.112,.159), vec3(.061,.214,.221), shallows) +
-                        vec3(.009,.019,.020) * wave + glint;
+                    float t = season_time;
+                    float wave = sin(p.x * .19 + p.y * .30 + t * .68) +
+                        sin(p.x * .31 - p.y * .20 - t * .41) * .58 +
+                        sin(p.x * .57 + p.y * .08 - t * .46) * .29;
+                    float ripple = sin(p.x * 1.8 + p.y * .44 + t * 1.43) *
+                        sin(p.y * 1.1 - p.x * .71 - t * .88);
+                    float facets = sin(p.y * 8.2 + t * 1.8 + ripple * 3.) * sin(p.x * 3.5 - t + wave);
+                    float glint = smoothstep(1.53, 2.18, wave + ripple * .65) * (.073 + .12 * facets);
+                    float depth = texture(depth_field, p / span + .5).r * 12. - 2.;
+                    float shallows = 1.0 - smoothstep(.05, 7., depth + .17 * wave);
+                    float breaker = .5 + .5 * cos(depth * 8. + ripple + t * 2.3 + wave + .5 * facets);
+                    float foam = (1. - smoothstep(.15,1.6,depth)) * smoothstep(.57,1.,breaker) * (.2 + .15*ripple + .06*facets);
+                    ALBEDO = mix(vec3(.026,.123,.20), vec3(.11,.43,.42), shallows) +
+                        vec3(.012,.024,.029) * wave + glint + foam;
                     ROUGHNESS = .26 + ripple * .10;
                     SPECULAR = .78;
-                    NORMAL_MAP = vec3(.50 + .12 * sin(p.x*.62 + p.y*.43 + TIME), .50 + .11 * ripple, 1.0);
+                    NORMAL_MAP = vec3(.50 + .12 * sin(p.x*.62 + p.y*.43 + t), .50 + .11 * ripple, 1.0);
                 }
                 """
         };
+        // Sample the actual coastline once. No screen-depth copy or per-frame terrain queries.
+        const int resolution = 384;
+        var depth = new byte[resolution * resolution];
+        float span = Terrain.Half * 2;
+        for (int y = 0; y < resolution; y++)
+        for (int x = 0; x < resolution; x++)
+        {
+            Point point = new(((x + .5f) / resolution - .5f) * span, ((y + .5f) / resolution - .5f) * span);
+            depth[y * resolution + x] = (byte)Math.Clamp((2.08f - Terrain.Height(point)) * (255 / 12f), 0, 255);
+        }
+        var water = new ShaderMaterial { Shader = shader };
+        water.SetShaderParameter("depth_field", ImageTexture.CreateFromImage(Image.CreateFromData(resolution, resolution, false, Image.Format.R8, depth)));
+        water.SetShaderParameter("span", span);
+        _weather.Add(water);
         root.AddChild(new MeshInstance3D
         {
             Position = new Vector3(0, 0.08f, 0),
             Mesh = new PlaneMesh { Size = Vector2.One * Terrain.Half * 4 },
-            MaterialOverride = new ShaderMaterial { Shader = shader },
+            MaterialOverride = water,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         });
     }
@@ -295,16 +346,93 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
             scrub.Add(Pose(Ground(p, 0.21f), i * 0.47f, new Vector3(s, s * 0.69f, s)));
         }
         Scatter(trunks, Art.Shape("cone", new Vector3(0.23f, 0.12f, 1.8f)), new Color("#67523c"));
-        Scatter(pines, Art.Shape("cone", new Vector3(1.22f, 0, 2.5f)), new Color("#346c54"));
-        Scatter(spruces, Art.Shape("cone", new Vector3(1.03f, 0, 2.78f)), new Color("#4b8056"));
+        Scatter(pines, Evergreen(1.22f, 2.5f), new Color("#36705e"), wind: .06f);
+        Scatter(spruces, Evergreen(1.03f, 2.78f), new Color("#578552"), wind: .08f);
         var foliage = new SphereMesh { Radius = 1, Height = 1.54f, RadialSegments = 9, Rings = 5 };
-        Scatter(broadleaf, foliage, new Color("#607c4d"));
+        Scatter(broadleaf, foliage, new Color("#729544"), wind: .10f);
         Scatter(stone, Art.Shape("stone", Vector3.One), new Color("#a0a8a1"));
         Scatter(ore, Art.Shape("stone", Vector3.One), new Color("#9b6854"));
-        Scatter(scrub, Art.Shape("stone", Vector3.One), new Color("#768752"), clearForRoad: true);
-        Scatter(berries, Art.Shape("stone", Vector3.One), new Color("#8b5149"));
-        Scatter(grass, Tuft(), new Color("#83915b"), false, true);
-        Scatter(dryGrass, Tuft(), new Color("#ada176"), false, true);
+        Scatter(scrub, foliage, new Color("#658243"), clearForRoad: true, wind: .045f);
+        Scatter(berries, BerryClusters(), new Color("#df4a34"), wind: .045f);
+        var tuft = Tuft();
+        Scatter(grass, tuft, new Color("#92ac57"), false, true, .13f);
+        Scatter(dryGrass, tuft, new Color("#c8ab60"), false, true, .13f);
+    }
+
+    private static Mesh Evergreen(float radius, float height)
+    {
+        var mesh = new SurfaceTool();
+        mesh.Begin(Mesh.PrimitiveType.Triangles);
+        for (int tier = 0; tier < 3; tier++)
+        {
+            float y = height * (-.5f + tier * .23f);
+            var peak = new Vector3(0, y + height * .54f, 0);
+            Vector3 Edge(int i)
+            {
+                float angle = (i % 12) * Mathf.Tau / 12 + tier * .89f;
+                float r = radius * (1 - .24f * tier) * (i % 2 == 0 ? 1 : .73f);
+                return new Vector3(r * Mathf.Cos(angle), y + (i % 2) * .13f, r * Mathf.Sin(angle));
+            }
+            for (int i = 0; i < 12; i++)
+            {
+                var shade = Colors.White.Darkened(.08f * (2 - tier) + .06f * (i % 3));
+                Art.Triangle(mesh, Edge(i), Edge(i + 1), peak, shade);
+                Art.Triangle(mesh, Edge(i + 1), Edge(i), new Vector3(0, y, 0), shade.Darkened(.38f));
+            }
+        }
+        return mesh.Commit();
+    }
+
+    private static Mesh BerryClusters()
+    {
+        var mesh = new SurfaceTool();
+        mesh.Begin(Mesh.PrimitiveType.Triangles);
+        for (int i = 0; i < 17; i++)
+        {
+            float angle = 2.4f * i;
+            float r = .94f * Mathf.Sqrt(i / 17f);
+            Vector3 p = new(Mathf.Sin(angle) * r, .66f * Mathf.Sqrt(1 - r * r), Mathf.Cos(angle) * r);
+            for (int j = 0; j < 5; j++)
+            {
+                Vector3 a = p + new Vector3(Mathf.Sin(j * Mathf.Tau / 5), 0, Mathf.Cos(j * Mathf.Tau / 5)) * .104f;
+                Vector3 b = p + new Vector3(Mathf.Sin((j + 1) * Mathf.Tau / 5), 0, Mathf.Cos((j + 1) * Mathf.Tau / 5)) * .104f;
+                Art.Triangle(mesh, b, a, p + Vector3.Up * .14f, Colors.White);
+                Art.Triangle(mesh, a, b, p - Vector3.Up * .13f, Colors.White);
+            }
+        }
+        return mesh.Commit();
+    }
+
+    private Shader? _foliage;
+    private ShaderMaterial Leaves(Color color, float wind)
+    {
+        _foliage ??= new Shader { Code = """
+            shader_type spatial;
+            render_mode cull_disabled, world_vertex_coords;
+            uniform vec4 tint : source_color;
+            uniform float sway;
+            uniform float season_time;
+            varying float light;
+            void vertex() {
+                vec3 base = MODEL_MATRIX[3].xyz;
+                float phase = dot(base.xz, vec2(.45,.23));
+                float height = VERTEX.y - base.y;
+                float weight = clamp(sway > .12 ? height * 2. : .50 + height * .43, 0., 1.);
+                float gust = sin(phase - season_time * 1.72) + .38 * sin(phase * 2.3 + season_time * 3.38);
+                VERTEX.xz += vec2(1.,.43) * weight * sway * gust;
+                light = .63 + weight * .54 + .12 * sin(phase * 3.27);
+            }
+            void fragment() {
+                ALBEDO = tint.rgb * COLOR.rgb * light;
+                ROUGHNESS = .94;
+                SPECULAR = .16;
+            }
+            """ };
+        var material = new ShaderMaterial { Shader = _foliage };
+        material.SetShaderParameter("tint", color.SrgbToLinear());
+        material.SetShaderParameter("sway", wind);
+        _weather.Add(material);
+        return material;
     }
 
     private static Mesh Tuft()
@@ -325,7 +453,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
 
     private static Transform3D Pose(Vector3 p, float y, Vector3 scale) => new(new Basis(Vector3.Up, y).Scaled(scale), p);
 
-    private void Scatter(List<Transform3D> instances, Mesh mesh, Color color, bool shadows = true, bool clearForRoad = false)
+    private void Scatter(List<Transform3D> instances, Mesh mesh, Color color, bool shadows = true, bool clearForRoad = false, float wind = 0)
     {
         var batch = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = instances.Count };
         for (int i = 0; i < instances.Count; i++)
@@ -342,7 +470,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         }
         root.AddChild(new MultiMeshInstance3D
         {
-            Multimesh = batch, MaterialOverride = Art.Paint(color),
+            Multimesh = batch, MaterialOverride = wind > 0 ? Leaves(color, wind) : Art.Paint(color),
             CastShadow = shadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
         });
     }

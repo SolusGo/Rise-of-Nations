@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.10 · Citizens and countryside
+
+Presentation update only. Campaign schema 24, simulation rules and preset data are unchanged. The Godot smoke test now covers both voice banks, all four tool contacts, footsteps and paused worker motion. Use `--render-check --work-detail` to inspect the five worker poses, `--unit-detail` for soldiers and cargo, and `--harbour --archipelago` for coastal lighting. The earlier Administration benchmarks below predate these changes.
+
 ## Administration, command and performance
 
 Living World is paused at 0.11.8. The Administration pass uses `8a3ecb0c46b2063434e346121edc512e30ca10a2`, Godot 4.4.1 .NET Compatibility rendering for Windows and the portable .NET 8 SDK. The Release baseline, executable and disposable day 1,146 input are under `.tools/qol-baseline-75443960f549434691fe15f4b3513d72`.

@@ -34,12 +34,14 @@ public sealed partial class StrategyCamera : Camera3D
         }
     }
 
-    public void Zoom(float direction) => _zoom = Mathf.Clamp(_zoom * Mathf.Pow(0.85f, direction), 15, Terrain.Half * (278f / 190));
+    public void Zoom(float direction) => _zoom = Mathf.Clamp(_zoom * Mathf.Pow(0.85f, direction), 8, Terrain.Half * (278f / 190));
+
+    private float Elevation => Mathf.Lerp(.61f, .92637f, Mathf.SmoothStep(8, 23, Size));
 
     public void Drag(Vector2 movement)
     {
         float scale = Size / GetViewport().GetVisibleRect().Size.Y;
-        Pan(-movement.X * scale, -movement.Y * scale / 0.77f);
+        Pan(-movement.X * scale, -movement.Y * scale / Mathf.Sin(Elevation));
     }
 
     public void Animate(float dt, Vector2 pan, float rotation)
@@ -97,7 +99,8 @@ public sealed partial class StrategyCamera : Camera3D
     private void UpdateTransform()
     {
         var look = new Vector3(_focus.X, Math.Max(0, Terrain?.Height(_focus) ?? 0), _focus.Y);
-        Position = look + new Vector3(MathF.Sin(_yaw) * 133, 177, MathF.Cos(_yaw) * 133);
+        float distance = 221.4f * MathF.Cos(Elevation);
+        Position = look + new Vector3(MathF.Sin(_yaw) * distance, 221.4f * MathF.Sin(Elevation), MathF.Cos(_yaw) * distance);
         LookAt(look, Vector3.Up);
     }
 }

@@ -3,13 +3,33 @@ using Sovereign.Core;
 
 namespace Sovereign.View;
 
+internal enum Reply { Select, Move, Build, Gather, Wood, Stone, Iron, Food, Release, Queue }
+
 internal sealed class GameAudio
 {
     private readonly Dictionary<GameCue, AudioStreamWav> _worldClips;
     private readonly AudioStreamWav _select = Load("select");
     private readonly AudioStreamWav _march = Load("march");
-    private readonly AudioStreamPlayer _orders = new() { VolumeDb = -7 };
+    private readonly AudioStreamPlayer _orders = new() { VolumeDb = -12 };
     private readonly AudioStreamPlayer _voice = new() { VolumeDb = -6 };
+    private readonly AudioStreamPlayer _outdoors = new();
+    private readonly AudioStreamWav[] _steps = [Load("step-0"), Load("step-1"), Load("step-2")];
+    private int _step;
+    private ulong _lastStep;
+    private AudioStreamWav? _pending;
+    private float _pendingPitch;
+    private readonly Dictionary<(bool, Reply), int> _rotation = [];
+    private static readonly string[][] Lark =
+    [
+        ["hello", "hand", "help"], ["move", "follow", "gladly"], ["build", "hammer"],
+        ["gather", "gladly"], ["wood", "gather"], ["stone", "gladly"], ["iron", "gather"],
+        ["food", "gladly"], ["return", "gladly"], ["queue"]
+    ];
+    private static readonly string[][] Reed =
+    [
+        ["help"], ["move", "return"], ["build", "hammer"], ["gather"], ["wood", "gather"],
+        ["stone", "gather"], ["iron", "gather"], ["food", "gather"], ["return"], ["queue"]
+    ];
     private readonly Dictionary<string, AudioStreamWav> _voices = new();
     private readonly AudioListener3D _listener = new();
     private readonly AudioStreamPlayer3D[] _emitters;
@@ -31,9 +51,21 @@ internal sealed class GameAudio
         _listener.MakeCurrent();
         world.AddChild(_orders);
         world.AddChild(_voice);
-        foreach (string name in new[] { "worker-select", "worker-move", "worker-gather", "worker-build",
-            "soldier-select", "soldier-move", "soldier-attack", "soldier-hold" })
+        _voice.Finished += () =>
+        {
+            if (!_muted && _pending is { } next) Speak(next, _pendingPitch);
+        };
+        var meadow = Load("meadow");
+        meadow.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+        meadow.LoopEnd = Mathf.RoundToInt((float)meadow.GetLength() * meadow.MixRate);
+        _outdoors.Stream = meadow;
+        world.AddChild(_outdoors);
+        foreach (string name in new[] { "soldier-select", "soldier-move", "soldier-attack", "soldier-hold" })
             _voices.Add(name, Load(name));
+        foreach (string line in Lark.SelectMany(pool => pool).Distinct())
+            _voices.Add("lark-" + line, Load("lark-" + line));
+        foreach (string line in Reed.SelectMany(pool => pool).Distinct())
+            _voices.Add("reed-" + line, Load("reed-" + line));
         _emitters = new AudioStreamPlayer3D[12];
         for (int i = 0; i < _emitters.Length; i++)
         {
@@ -47,13 +79,19 @@ internal sealed class GameAudio
     {
         _listener.Position = _land.Ground(camera.FocusPoint, 7);
         _listener.Rotation = new Vector3(0, camera.Rotation.Y, 0);
+        _outdoors.VolumeDb = -18 - Mathf.Clamp(camera.Size / 15, 0, 9) - (_land.Night ? 11 : 0);
     }
 
     public void SetMuted(bool muted)
     {
         _muted = muted;
         if (!muted)
+        {
+            if (!_outdoors.Playing) _outdoors.Play();
             return;
+        }
+        _outdoors.Stop();
+        _pending = null;
         _orders.Stop();
         _voice.Stop();
         foreach (var emitter in _emitters)
@@ -65,19 +103,57 @@ internal sealed class GameAudio
         SetMuted(true);
         _orders.Stream = null;
         _voice.Stream = null;
+        _outdoors.Stream = null;
         foreach (var emitter in _emitters)
             emitter.Stream = null;
     }
 
     public bool Select() => PlayOrder(_select);
     public bool Acknowledge() => PlayOrder(_march);
-    public bool Voice(string name)
+    public bool CitizenReply(int id, Reply action)
     {
-        if (_muted || _voice.Playing && _voice.Stream == _voices[name])
+        if (_muted) return false;
+        // A citizen keeps the same voice across selections and save loads.
+        bool reed = id % 3 == 0;
+        var pool = (reed ? Reed : Lark)[(int)action];
+        int index = _rotation.GetValueOrDefault((reed, action));
+        _rotation[(reed, action)] = (index + 1) % pool.Length;
+        return Speak(_voices[(reed ? "reed-" : "lark-") + pool[index]], (reed ? 1.10f : 1f) + (id % 5 - 2) * .014f);
+    }
+
+    public bool Voice(string name) => Speak(_voices[name], 1);
+
+    private bool Speak(AudioStreamWav clip, float pitch)
+    {
+        if (_muted)
             return false;
-        _voice.Stream = _voices[name];
+        // Keep only the newest command while a short reply finishes.
+        if (_voice.Playing)
+        {
+            _pending = _voice.Stream == clip ? null : clip;
+            _pendingPitch = pitch;
+            return true;
+        }
+        _pending = null;
+        _voice.Stream = clip;
+        _voice.PitchScale = pitch;
         _voice.Play();
         return _voice.Playing;
+    }
+
+    public void Footfall(Vector3 position)
+    {
+        if (_muted || position.DistanceSquaredTo(_listener.Position) > 23 * 23) return;
+        ulong now = Time.GetTicksMsec();
+        if (now - _lastStep < 145) return;
+        var emitter = _emitters.FirstOrDefault(e => !e.Playing);
+        if (emitter is null) return;
+        _lastStep = now;
+        emitter.Position = position;
+        emitter.VolumeDb = -18;
+        emitter.PitchScale = .92f + (_step % 5) * .04f;
+        emitter.Stream = _steps[_step++ % _steps.Length];
+        emitter.Play();
     }
 
     private bool PlayOrder(AudioStreamWav clip)
@@ -107,7 +183,8 @@ internal sealed class GameAudio
         int severity = cue is GameCue.Delivery or GameCue.Food ? 4 : 0;
         emitter.Position = origin;
         emitter.VolumeDb = -5 - severity - (nation == 0 ? 0 : 3);
-        emitter.PitchScale = 0.91f + (Math.Abs(position.X + position.Y) % 17) / 94f;
+        float pitch = cue switch { GameCue.Wood => .71f, GameCue.Hammer => .84f, _ => 1 };
+        emitter.PitchScale = pitch * (.93f + (now % 151) * .001f);
         emitter.Stream = _worldClips[cue];
         emitter.Play();
         return emitter.Playing;

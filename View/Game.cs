@@ -146,10 +146,15 @@ public sealed partial class Game : Node
         {
             var audio = new GameAudio(_world, _view.Land);
             _audio = audio;
+            _view.Units.Footfall += audio.Footfall;
+            _view.Units.Impact += (cue, point, nation) => audio.Play(cue, point, nation);
             audio.Follow(Camera);
             audio.SetMuted(_soundMuted);
             Sim.Sound += (cue, point, nation) =>
             {
+                // Detailed workers already make a sound when the tool lands.
+                if (cue is GameCue.Wood or GameCue.Stone or GameCue.Food or GameCue.Hammer &&
+                    _view.Units.HasToolContact(point)) return;
                 if (nation == Sim.ObservationNation || Sim.VisibilityAt(Sim.ObservationNation, point) == Sight.Visible) audio.Play(cue, point, nation);
             };
             _hud = new Hud(_canvas, this, _view.Land, _view.Nations);
@@ -612,7 +617,7 @@ public sealed partial class Game : Node
             {
                 Workers.Add(person.Id);
                 _audio?.Select();
-                _audio?.Voice("worker-select");
+                _audio?.CitizenReply(person.Id, Reply.Select);
                 Person = additive ? 0 : person.Id;
             }
             else
@@ -698,7 +703,8 @@ public sealed partial class Game : Node
         if (Workers.Count + Soldiers.Count > 0)
         {
             _audio?.Select();
-            _audio?.Voice(Soldiers.Count > 0 ? "soldier-select" : "worker-select");
+            if (Soldiers.Count > 0) _audio?.Voice("soldier-select");
+            else _audio?.CitizenReply(Workers.First(), Reply.Select);
         }
         _hud?.Refresh();
     }
@@ -792,6 +798,7 @@ public sealed partial class Game : Node
     {
         if (Workers.Count == 0) return;
         Sim.ReleaseWorkers(0, Workers);
+        _audio?.CitizenReply(Workers.First(), Reply.Release);
         _hud?.Log("Workers released to civic duties.");
     }
 
@@ -830,7 +837,7 @@ public sealed partial class Game : Node
         if (count > 0)
         {
             _audio?.Acknowledge();
-            _audio?.Voice("worker-build");
+            _audio?.CitizenReply(Workers.First(), Reply.Build);
             _hud?.Log(Simulation.IsRouteSegment(site.Kind) ? $"{count} workers assigned to the connected route." :
                 $"{count} workers ordered to build {Sim.Rules.Buildings[site.Kind].Name}.");
         }
@@ -855,7 +862,15 @@ public sealed partial class Game : Node
         if (accepted > 0)
         {
             _audio?.Acknowledge();
-            _audio?.Voice(source is null ? "worker-move" : "worker-gather");
+            _audio?.CitizenReply(Workers.First(), source?.Resource switch
+            {
+                null => Reply.Move,
+                Sovereign.Core.Resource.Wood => Reply.Wood,
+                Sovereign.Core.Resource.Stone => Reply.Stone,
+                Sovereign.Core.Resource.Iron => Reply.Iron,
+                Sovereign.Core.Resource.Food => Reply.Food,
+                _ => Reply.Gather
+            });
         }
         _hud?.Log(accepted == 0 ? "Workers could not reach that destination." :
             source is GatherSource gather ? $"{accepted} workers sent to gather {gather.Resource.ToString().ToLowerInvariant()}." :
@@ -865,6 +880,7 @@ public sealed partial class Game : Node
     private void QueueWorkers(WorkerTask task)
     {
         int accepted = Sim.QueueWorkerTask(0, Workers, task);
+        if (accepted > 0) _audio?.CitizenReply(Workers.First(), Reply.Queue);
         _hud?.Log($"{accepted} workers accepted the queued task.");
     }
 
@@ -1312,11 +1328,11 @@ public sealed partial class Game : Node
             if (_overlay is null || !Political || Speed != 4)
                 throw new InvalidOperationException("Campaign interface did not update.");
             Press(_overlay, "Mute sound effects");
-            if (_audio!.Acknowledge())
+            if (_audio!.Acknowledge() || _audio.CitizenReply(worker.Id, Reply.Move))
                 throw new InvalidOperationException("Muted sound played.");
             Press(_overlay!, "Unmute sound effects");
             Press(_overlay!, "Resume");
-            if (!_audio.Select() || !_audio.Voice("worker-gather") || !_audio.Voice("soldier-attack"))
+            if (!_audio.Select() || !_audio.CitizenReply(worker.Id, Reply.Gather) || !_audio.Voice("soldier-attack"))
                 throw new InvalidOperationException("Selection sound did not start.");
             if (!_audio.Play(GameCue.Wood, Sim.State.Nations[0].Capital, 0) ||
                 !_audio.Play(GameCue.Infantry, Sim.State.Nations[0].Capital, 0) ||
@@ -1371,6 +1387,7 @@ public sealed partial class Game : Node
             CloseOverlay();
             ShowIndustry();
             Press(_overlay!, "Return to campaign");
+            VerifyWorkerAnimation();
             await VerifyRailInput();
             Mount(Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with
                 { Reconnaissance = true, Spectator = true }), true);
@@ -1648,6 +1665,11 @@ public sealed partial class Game : Node
                     Geography = OS.GetCmdlineUserArgs().Contains("--archipelago") ? Geography.Archipelago : Geography.ClassicIsland }), true);
             if (OS.GetCmdlineUserArgs().Contains("--nations")) ShowNations();
             if (OS.GetCmdlineUserArgs().Contains("--unit-detail")) StageUnitDetail();
+            if (OS.GetCmdlineUserArgs().Contains("--work-detail"))
+            {
+                StageWorkers();
+                for (int i = 0; i < 24; i++) _view.Units.Render(1 / 30f, 1, Camera, 3, false, false);
+            }
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
             if (OS.GetCmdlineUserArgs().Contains("--settlement")) StageSettlement();
             if (OS.GetCmdlineUserArgs().Contains("--themes")) StageArchitecturalThemes();
@@ -1811,6 +1833,59 @@ public sealed partial class Game : Node
             }
             throw new InvalidOperationException($"No render position for {kind}.");
         }
+    }
+
+    private Citizen[] StageWorkers()
+    {
+        SetSpeed(0);
+        _hud!.Root.Hide();
+        Point focus = Sim.State.Nations[0].Capital + new Point(-16, 2);
+        Camera.Focus(focus, true);
+        Camera.Zoom(20);
+        var crew = Sim.State.Citizens.Values.Where(c => c.Nation == 0).Take(5).ToArray();
+        Sovereign.Core.Resource[] goods = [Sovereign.Core.Resource.Wood, Sovereign.Core.Resource.Stone, Sovereign.Core.Resource.Food];
+        for (int i = 0; i < crew.Length; i++)
+        {
+            var worker = crew[i];
+            worker.Position = focus + new Point((i - 2) * 2.6f, 0);
+            worker.Unit = null;
+            worker.Workplace = 0;
+            worker.Activity = i < 3 ? Activity.Gathering : i == 3 ? Activity.Building : Activity.Hauling;
+            worker.GatherTarget = i < 3 ? new GatherSource(goods[i], worker.Position + new Point(-1, 1), 1) : null;
+            worker.Cargo = i == 4 ? 5 : 0;
+            worker.CargoKind = Sovereign.Core.Resource.Food;
+        }
+        return crew;
+    }
+
+    private void VerifyWorkerAnimation()
+    {
+        // This is a disposable smoke campaign. Never mutate the save under test.
+        Mount(Simulation.New(_rules, DefaultSeed), true);
+        var crew = StageWorkers();
+        var units = _view.Units;
+        var contacts = new HashSet<GameCue>();
+        int steps = 0;
+        units.Impact += (cue, _, _) => contacts.Add(cue);
+        units.Footfall += _ => steps++;
+        for (int i = 0; i < 36; i++)
+        {
+            crew[4].Position += new Point(0, .11f);
+            units.Render(1 / 30f, 1, Camera, 3, false, false);
+        }
+        if (!contacts.SetEquals([GameCue.Hammer, GameCue.Wood, GameCue.Stone, GameCue.Food]) || steps == 0)
+            throw new InvalidOperationException("Missing worker impact or footstep.");
+        contacts.Clear();
+        steps = 0;
+        Point held = units.At(crew[4]);
+        for (int i = 0; i < 40; i++) units.Render(1 / 30f, 0, Camera, 3, false, false);
+        if (contacts.Count != 0 || steps != 0 || units.At(crew[4]) != held)
+            throw new InvalidOperationException("A paused worker moved or made a sound.");
+        foreach (var reply in Enum.GetValues<Reply>())
+            foreach (var speaker in new[] { 1, 3 })
+                for (int i = 0; i < 3; i++)
+                    if (!_audio!.CitizenReply(speaker, reply)) throw new InvalidOperationException($"Missing {reply} reply.");
+        GD.Print("Worker animation smoke verified contacts, footsteps, pause and both citizen voice sets.");
     }
 
     private void StageUnitDetail()

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.10 · Citizens and countryside
+
+- Citizens have two brighter voices and 26 spoken replies. Send a worker to a forest, quarry, iron deposit or harvest to hear task-specific lines. Workers also acknowledge queued jobs and release orders.
+- Hear nearby footsteps and tool strikes in time with the animation. A quiet outdoor soundscape fades with distance and nightfall. **Mute sound effects** silences voices, tools and ambience independently of the score.
+- Zoom closer for a lower camera angle, detailed faces and clothing, a running stride, shifting loads, and distinct hammer, axe, pick and sickle motions. Archers now draw a visible arrow and infantry brace their shields on impact.
+- Added wind in trees and grass, moving cloud shadows, textured roads, warmer sunrises and sunsets, and shallow water with waves along the shoreline. Use **Reduce decorative motion** for a calmer view.
+- Existing campaign saves and presets work without conversion.
+
 ## 0.11.9 · Administration and command
 
 - Reduced mature-world building draw calls and border sampling. The housing panel links to unfinished sites and their materials. Automatic carriers now account for recent delivery rates and competing depots and wait before releasing surplus capacity.

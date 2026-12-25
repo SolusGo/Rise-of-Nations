@@ -54,7 +54,7 @@ The default campaign uses a national materials account with per-resource storage
 
 **View/Game.cs** mounts campaigns, maps controls to simulation commands, and manages menus and persistence. **Landscape** creates terrain facets, water, foliage, deposits, and the meshes for clipped influence contours. **RoadView** rebuilds planned and paved meshes when road segments are added, removed or finished. **UnitView** uses batched procedural equipment and pose geometry. Gait phase follows distance travelled, feet sample terrain height, and strikes drive aiming, weapon motion and hit reactions. **Hud** and **Minimap** read the campaign state. The minimap draws settlements, military units, territory, and the camera footprint.
 
-**GameAudio** plays selection and distinct worker and soldier order calls locally. Work, delivery, construction and combat events use a spatial emitter pool near the camera's terrain focus. **GameMusic** plays the looping campaign score across screens, with its own mute control. **ClothFlags** draws a subdivided, wind-animated banner mesh from each nation's selected texture.
+**GameAudio** assigns citizen voices by ID and rotates replies by task without consuming simulation randomness. The newest pending order plays after the current line. **UnitView** emits footsteps and tool contacts for visible detailed units. Simulation cues still cover distant work, deliveries, construction and combat. These sounds share a spatial emitter pool near the camera's terrain focus. Outdoor ambience follows the effects mute control. **GameMusic** plays the looping campaign score across screens, with its own mute control. **ClothFlags** draws a subdivided, wind-animated banner mesh from each nation's selected texture.
 
 ## Persistence and tests
 

@@ -12,6 +12,9 @@ internal static class UnitModels
         Loft(mesh, [(-0.42f, 0.27f, 0.18f), (-0.17f, 0.22f, 0.17f), (0.02f, 0.24f, 0.18f),
             (0.23f, 0.30f, 0.20f), (0.37f, 0.25f, 0.16f), (0.42f, 0.13f, 0.13f)], Colors.White);
         Box(mesh, new(0.41f, 0.032f, 0.07f), new(0, -0.37f, 0.15f), Colors.White.Darkened(0.22f));
+        Loft(mesh, [(.33f,.255f,.19f),(.39f,.206f,.166f),(.434f,.148f,.145f)], new Color("#ffe7b8"));
+        for (int i = 0; i < 3; i++)
+            Box(mesh, new(.033f,.034f,.032f), new(0, .285f - i * .075f, .197f), Brass);
     });
 
     public static Mesh Head() => Mesh(mesh =>
@@ -22,14 +25,25 @@ internal static class UnitModels
         foreach (int side in new[] { -1, 1 })
         {
             Box(mesh, new(0.042f, 0.055f, 0.052f), new(side * 0.164f, -0.009f, 0), Colors.White.Darkened(0.10f));
-            Box(mesh, new(0.043f, 0.022f, 0.023f), new(side * 0.067f, 0.035f, 0.146f), Colors.White.Darkened(0.51f));
+            Box(mesh, new(.042f, .031f, .023f), new(side * .067f, .035f, .146f), new Color("#483836"));
+            Box(mesh, new(.068f, .013f, .023f), new(side * .067f, .071f, .139f), new Color("#71493b"));
+            Bar(mesh, new(0, -.092f, .145f), new(side * .049f, -.081f, .141f), .012f, new Color("#a45649"));
         }
+    });
+
+    public static Mesh Hair() => Mesh(mesh =>
+    {
+        Loft(mesh, [(.086f,.174f,.158f), (.167f,.17f,.151f), (.237f,.10f,.094f)], Colors.White);
+        Loft(mesh, [(-.143f,.158f,.158f), (.02f,.184f,.17f), (.131f,.174f,.156f)], Colors.White.Darkened(.14f), true);
+        Box(mesh, new(.097f,.108f,.065f), new(-.119f,.09f,.106f), Colors.White, new Basis(Vector3.Back,.36f));
     });
 
     public static Mesh Cap() => Mesh(mesh =>
     {
         Loft(mesh, [(-0.10f, .21f, .20f), (-0.058f, .24f, .21f), (-0.03f, .205f, .17f),
             (.074f, .17f, .15f), (.105f, .11f, .10f)], Colors.White);
+        Loft(mesh, [(-.094f,.245f,.225f),(-.069f,.254f,.23f)], Leather);
+        Loft(mesh, [(-.042f,.215f,.183f),(.003f,.203f,.173f)], Colors.White.Darkened(.29f));
     });
 
     public static Mesh Helmet() => Mesh(mesh =>
@@ -40,7 +54,8 @@ internal static class UnitModels
         Box(mesh, new(.057f, .22f, .045f), new(0, -.094f, .202f), Iron);
         foreach (int side in new[] { -1, 1 })
             Box(mesh, new(.065f, .16f, .104f), new(side * .168f, -.10f, .036f), Steel);
-        Box(mesh, new(.047f, .034f, .29f), new(0, .165f, 0), Brass);
+        Bar(mesh, new(0, .046f, .196f), new(0, .264f, .04f), .044f, Brass);
+        Bar(mesh, new(0, .264f, .04f), new(0, .195f, -.13f), .044f, Brass);
     });
 
     public static Mesh Hood() => Mesh(mesh =>
@@ -88,6 +103,8 @@ internal static class UnitModels
         TwoSided(mesh, a, e, b, Colors.White);
         TwoSided(mesh, b, e, d, Colors.White.Darkened(.22f));
         Box(mesh, new(.37f, .065f, .14f), new(0, .27f, -.19f), Colors.White.Darkened(.3f));
+        Bar(mesh, c, e, .035f, Brass);
+        Bar(mesh, e, d, .035f, Brass);
     });
 
     public static Mesh Shield() => Mesh(mesh =>
