@@ -116,12 +116,12 @@ public sealed partial class Simulation
                 if (ProfileTicks is not null) ProfileTicks.RouteHits++;
                 return [..path];
             }
-            var computed = Navigation.Route(from, to, Paving, obstacles);
+            var computed = LandRoute(from, to, obstacles);
             if (_recentRoutes.Count >= 2048) _recentRoutes.Clear();
             if (computed.Count <= 64) _recentRoutes[(from, to, nation)] = computed.ToArray();
             return computed;
         }
-        var route = Navigation.Route(from, to, Paving, obstacles);
+        var route = LandRoute(from, to, obstacles);
         if (route.Count == 1 || !obstacles.HasRamparts || obstacles.Blocks(to))
             return route;
 

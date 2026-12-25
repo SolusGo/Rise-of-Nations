@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.85 · Reaching food in crowded towns
+
+P4, Q3 and Living World B. The 0.11.84 control reproduced all ten deaths at Silver Sound. The new route passed a two-way footprint test, stock debit and reload, all five local-store runs, the original day-61 rescue through day 121, all Release suites, both soaks, daily comparisons, Godot Debug and Windows smoke and supply controls. See [matched measurements](PERFORMANCE.md). The independent long campaign passed year 685 using 0.11.82.
+
 ## 0.11.84 · A diplomatic track record
 
 Living World B3. Fresh contacts in seed 2412 had eight trust on a live pact. They previously needed ten to send a request. Verified new, honoured, expired, strained and stale-contact cases, including expiry before answering. In 120-day five-nation Standard runs on seeds 2, 19, 42, 58 and 2412 with diplomacy and no hostile start, fog gave two requests and two alliances, both in seed 2412, and seven wars overall. The same seeds previously gave no requests and seven wars. Without fog the new rules gave eight requests, eight alliances and four wars. Neither pooled series had starvation deaths. With local stores and fog there were five wars, two alliances and ten starvation deaths at house 157 on seed 42. The 0.11.83 baseline reproduced those deaths. Check its entrance and reachable depot routes using `.tools/housebaseline/checks/day-000061.json`. All Release suites, both soaks, daily replay comparisons, Godot Debug and exported Windows smoke and fleet controls passed.
@@ -122,7 +126,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 1. For a shorter continuation replace `--until-day 24001` with `--days 6 --compare`. On a fresh checkout replace `--resume` and its directory with `--seed 2412 --size Huge --nations 20 --all-ai --diplomacy`. Starting from scratch cannot reproduce earlier versions' decisions.
 2. Inspect checkpoint memory, failed routes, treasury growth and continuous loads. Investigate any carrier that retains cargo across a full interval. Repeat the long test with local stores and currencies before drawing conclusions about price stability.
 3. Recheck selected day-boundary spikes with the same native-resolution run described in [PERFORMANCE.md](PERFORMANCE.md). The latest exported game is in `.tools/supply` and the Release runner is in `.tools/prize/checked`. For headless comparisons use `--profile --all-ticks`. Compare the native large-world display with 0.11.78 headless results. Profile the remaining daily labour, treaty and workforce costs separately.
-4. Investigate house 157 on seed 42 with local stores and fog. Continue the complete campaign narrative, prisoner exchanges and court evacuation.
+4. Repeat local distribution trials in denser cities and on islands. Continue the complete campaign narrative, prisoner exchanges and court evacuation.
 
 ## 0.11.61 · Governments in exile
 

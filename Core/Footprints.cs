@@ -88,6 +88,48 @@ public sealed partial class Simulation
         return null;
     }
 
+    // A legal gap between two buildings can fall entirely between the four-metre
+    // navigation samples. On a failed local trip, try the corners of the actual
+    // obstruction. Each segment must pass the same tests as a walking citizen.
+    private List<Point> LandRoute(Point from, Point to, RouteObstacles barrier)
+    {
+        var best = Navigation.Route(from, to, Paving, barrier);
+        if (best.Count != 0 || from.DistanceTo(to) > LocalReach || !Terrain.Walkable(to) ||
+            barrier.Blocks(to) || !barrier.CrossesBuilding(from, to)) return best;
+
+        float cost = float.PositiveInfinity;
+        Span<Point> corners = stackalloc Point[4];
+        foreach (var site in _sites.Around(Point.Lerp(from, to, .5f), from.DistanceTo(to) * .5f + 8))
+        {
+            if (!site.Complete || site.Health <= 0 || BuildingFootprint(site.Kind, site.Position) is not Footprint area ||
+                !area.Intersects(from, to)) continue;
+            var half = area.HalfExtents + new Point(.25f, .25f);
+            corners[0] = area.Center - half;
+            corners[1] = area.Center + new Point(half.X, -half.Y);
+            corners[2] = area.Center + half;
+            corners[3] = area.Center + new Point(-half.X, half.Y);
+            for (int i = 0; i < 4; i++)
+            {
+                Point turn = corners[i];
+                if (!Navigation.Clear(from, turn, barrier)) continue;
+                if (Navigation.Clear(turn, to, barrier)) Consider([turn, to]);
+                else for (int side = -1; side <= 1; side += 2)
+                {
+                    Point next = corners[(i + side + 4) % 4];
+                    if (Navigation.Clear(turn, next, barrier) && Navigation.Clear(next, to, barrier))
+                        Consider([turn, next, to]);
+                }
+            }
+        }
+        return best;
+
+        void Consider(List<Point> route)
+        {
+            float price = TravelCost(from, route);
+            if (price < cost) (cost, best) = (price, route);
+        }
+    }
+
     private Point AccessiblePoint(int nation, Point target, float radius, Point from)
     {
         if (Terrain.Walkable(target) && !BlocksMovement(nation, target))

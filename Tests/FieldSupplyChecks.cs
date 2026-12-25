@@ -175,6 +175,52 @@ namespace Sovereign.Core
             if (separated[cottage.Id] != 0 || separated[hall.Id] <= .6f || Math.Abs(hall.Inventory[food] - 1) > .001f)
                 throw new InvalidOperationException("Redistribute leftovers without feeding across an inaccessible route.");
             Console.WriteLine("Shared shortage, reserved stock and disconnected households passed.");
+            VerifyCourtyardMeals(rules);
+        }
+
+        private static void VerifyCourtyardMeals(Balance rules)
+        {
+            // Silver Sound, day 61 of the five-nation local-store run. The town
+            // hall and neighbouring houses leave a passage between grid samples.
+            var game = New(rules, 42, world: new WorldSettings(MapSize.Standard, 5, true, true, true, false), allComputer: true);
+            int nation = 3;
+            var hall = game.State.Buildings.Values.First(b => b.Nation == nation && b.Kind == BuildingKind.TownHall);
+            game.AddBuilding(nation, BuildingKind.House, new Point(16.81843f, 98.679504f), 1);
+            game.AddBuilding(nation, BuildingKind.Barracks, new Point(11.419525f, 93.89112f), 1);
+            var home = game.AddBuilding(nation, BuildingKind.House, new Point(18.035381f, 90.881256f), 1);
+            game.State.RoadRevision++;
+            var residents = game.State.Citizens.Values.Where(c => c.Nation == nation).ToArray();
+            foreach (var person in residents) person.Home = home.Id;
+            Point door = game.BuildingEntrance(home), store = game.BuildingEntrance(hall);
+            var barrier = game.TravelBarrier(nation);
+            if (game.Navigation.Clear(door, store, barrier))
+                throw new InvalidOperationException("The household cannot walk straight through the hall.");
+            foreach (var (a, b) in new[] { (door, store), (store, door) })
+            {
+                var route = game.TravelRoute(a, b, nation);
+                if (route.Count < 2 || route[^1] != b || game.TravelCost(a, route) > LocalReach)
+                    throw new InvalidOperationException("Household and store need a walkable two-way route.");
+                Point previous = a;
+                foreach (var turn in route)
+                {
+                    if (!game.Navigation.Clear(previous, turn, barrier))
+                        throw new InvalidOperationException("A household route crossed a building.");
+                    previous = turn;
+                }
+            }
+            var replay = Load(rules, game.Save());
+            foreach (var branch in new[] { game, replay })
+            {
+                var group = branch.State.Citizens.Values.Where(c => c.Nation == nation).ToArray();
+                var country = branch.State.Nations[nation];
+                float before = branch.LocalStock(branch.State.Buildings[hall.Id], Resource.Food);
+                var meals = branch.ServeLocalMeals(country, group, rules.Meal);
+                float spent = before - branch.LocalStock(branch.State.Buildings[hall.Id], Resource.Food);
+                if (meals[home.Id] < .999f || Math.Abs(spent - rules.Meal * group.Length) > .001f)
+                    throw new InvalidOperationException("Each resident must consume one real meal from the hall.");
+            }
+            if (game.Save() != replay.Save()) throw new InvalidOperationException("Courtyard meals diverged after loading.");
+            Console.WriteLine("Silver Sound courtyard, meal debit, two-way access and reload passed.");
         }
     }
 }

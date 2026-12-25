@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.85 · Reaching food in crowded towns
+
+- Citizens can find narrow paths around building corners when the main walking grid misses a gap. Walls, closed gates, terrain, food reserves and the local delivery radius still apply.
+- In the matched Silver Sound test, failed routes fell from 122 to 22 and starvation deaths fell from ten to zero. The fix also saved the six residents who were one day from starvation in the original campaign save. [See the comparison](PERFORMANCE.md).
+
 ## 0.11.84 · A diplomatic track record
 
 - Neighbours that honour a non-aggression pact through a full ultimatum period can build on it when requesting or considering a defensive alliance.

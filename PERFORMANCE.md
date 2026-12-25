@@ -1,5 +1,20 @@
 # Administration update measurements
 
+## 0.11.85 · Walking to the local food store
+
+Standard seed 42, five AI nations, diplomacy, fog, local stores, 120 days, checkpoints every four days. This reruns a failure from the five-seed matrix. The 0.11.84 control and the 0.11.85 candidate started with 25 residents and the same settings.
+
+| Measure | Control | Corner routes |
+| --- | ---: | ---: |
+| Starvation deaths | 10 | 0 |
+| Failed routes | 122 | 22 |
+| Silver Sound residents on day 121 | 19 | 52 |
+| Residents worldwide | 222 | 252 |
+| Sampled median tick | 0.151 ms | 0.170 ms |
+| Sampled p95 tick | 1.044 ms | 1.100 ms |
+
+The control took 5.13 seconds and the candidate 5.22 seconds, with the endurance campaign running in the background. Populations and downstream decisions diverge, so these timings describe the two campaigns. The control's first six victims shared house 157. On day 61 its occupants had 2.12 health and 100 hunger. The nearby town hall had 816.3 food, but the grid could find no route from the door. The fixed simulation resumed that same day-61 save for 60 days, had no deaths and agreed with daily reloads at each boundary. A fresh run also had no starvation deaths on any of the five seeds 2, 19, 42, 58 and 2412. Five wars occurred across those runs. See local reports in `.tools/housecontrol`, `.tools/housefix`, `.tools/lane` and `.tools/lane-local`.
+
 ## 0.11.83 · Year 650 and maritime delivery
 
 The 0.11.81 runner advanced the original national-inventory campaign from day 14,401 to 15,601. All 20 nations remained sovereign. The 5,912 births and 5,967 old-age deaths left 6,448 residents. All ten five-year samples had complete meal coverage, at least 2.58 food days, no continuous nearby load and no pending route delay. National treasuries together rose from 37.16 to 41.02 million gold. The seven recorded wars were unchanged. Treat the growing treasury as an open economy question. This world does not simulate consumer price inflation.

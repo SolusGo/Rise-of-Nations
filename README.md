@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Crowded town layouts can leave narrow paths around houses. Workers and local food deliveries now check the actual corners of an obstructing building when a short trip fails. A sealed courtyard still needs a gate or a store on the inside.
+
 A non-aggression pact can become the foundation for a defensive alliance. Keeping it in force for four days under the default rules helps both sides consider the proposal. A pact alone promises no military assistance. Player recipients retain the decision.
 
 **Boarding.** Open Fleet and turn Boarding on for a warship with four sailors. Sail within five metres of a hostile cargo ship at half integrity or less. A close escort can intercept. Passengers prevent capture. The defending crew must have a friendly berth or enough seats on one rescue ship nearby. Two of your sailors bring the ship home and unload once there is room. A manual sailing order takes over the return trip and leaves the cargo aboard. Board civilian workers at a friendly port and use Crew from passengers to fill vacancies.
