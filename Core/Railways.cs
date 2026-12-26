@@ -301,10 +301,15 @@ public sealed partial class Simulation
         {
             var line = State.Railways[train.Line];
             RecordTownDelivery(line.From, station, train.Material, delivered, line.Nation);
-            train.Delivered += delivered;
-            if (train.LastPickup is long at)
-                train.Receipts = [new(Day, delivered, (Tick - at) / (float)Rules.TickRate), .. (train.Receipts ?? []).Take(4)];
+            RecordRailReceipt(train, delivered);
         }
+    }
+
+    private void RecordRailReceipt(FreightTrain train, float delivered)
+    {
+        train.Delivered += delivered;
+        if (train.LastPickup is long at)
+            train.Receipts = [new(Day, delivered, (Tick - at) / (float)Rules.TickRate), .. (train.Receipts ?? []).Take(4)];
     }
 
     private void AdvanceTrains()

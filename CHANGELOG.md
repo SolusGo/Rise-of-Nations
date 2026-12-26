@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.242 · International rail service
+
+- Export trains confirm that both crews are on duty and allow for incoming freight before taking fuel. If a crew goes on break or the receiving depot fills after departure, the train waits for up to one day. A closed line or revoked permit still sends unpaid cargo home.
+- The Railways panel explains blocked departures, shows recent international deliveries and tells you if a line cannot reopen. Local freight and other carriers can still serve the agreement when the railway is unavailable.
+
 ## 0.11.241 · Passengers during a territorial transfer
 
 - If a transfer of territory changes who owns your family’s transport or their reserved home, the old booking is cancelled before boarding. Passengers already at sea remain together on the transport, keep their provisions and seek a friendly port.

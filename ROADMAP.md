@@ -22,7 +22,7 @@
 2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
 3. Exercise company supply under sustained siege and compare long expeditions on larger island maps. The Standard physical-store matrix now covers independent guards and scouts.
 4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.
-5. Check how often governments fund domestic freight routes in ordinary games. The funded steel train, staffed delivery, fuel shortage and paid repair tests use a controlled industrial start. Single-relay domestic detours, mid-trip restoration and surplus return are covered. Exercise longer networks, repeated foreign closures and military supply.
+5. Check how often governments fund domestic freight routes in ordinary games. The funded steel train, staffed delivery, fuel shortage and paid repair tests use a controlled industrial start. Single-relay domestic detours, mid-trip restoration and surplus return are covered. A 22-day international contract now covers closure and reopening during two loaded journeys. Exercise longer networks and military supply.
 
 Optimisation and checkpoint advancement are paused. Earlier [performance trials](PERFORMANCE.md) remain available. The milestone checklist, evidence and next implementation steps live in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 

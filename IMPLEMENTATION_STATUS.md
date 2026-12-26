@@ -1,12 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.242 · International rail service
+
+**Q4–Q5, Living World B/E and M3/M7.** International freight now waits for unloading confirmation, reserves space against other incoming trains and carts and honours a one-day unloading window. Payments and receipts happen only at successful handover. Failed dispatch does not spend fuel. No additional saved properties. The current Windows build is installed at `.tools/supply/SOVEREIGN.exe`.
+
+**Controlled 22-day comparison.** Run `--late-campaign` or `--foundations`. Both start with a staffed line, an iron agreement and one shipment already moving. The AI controls the exporter. The test closes the first and fourth loaded journeys and reopens the line on return. In the distant commuter branch only the first closure occurred after the fix. The earlier run sent 18 trains, made no rail deliveries and used 38 of 60 fuel including the final departure. Other carriers delivered 12 iron. With the fix there was one train and the other carriers delivered 63 iron. Fuel remaining increased from 22 to 58. Local housing and food allowed 15 paid rail trips and two unpaid returns, with the final trip underway. Rail delivered 45 of 60 total iron and the importer retained 20 in duties. Both daily reload series matched. The focused test also checked a shift change, one missed day, a timely return to work and one payment. This measures operations on an existing railway. Long-term foreign investment remains open.
+
+**Verification.** Debug, Release, staging and installed smoke passed. Repeated foundations, late campaign, Living World, Administration, coalitions, family crossings, flood relief and company routes. All 12 story files still matched the prior run, as did 48 daily manual-order reloads. The day 1,494 and 25,585 archives reopened exactly in clean libraries. The installed game passed export closure and reopening at 1280×720 (`--rail --export-rail-check`), the domestic timetable at 1440×900, family journeys at 1920×1080 and a separate peace at 2560×1080. Captures used dummy audio. No physical keyboard layout or listening check.
+
+**Next.** Separate the old world's quiet borders from the causes of restraint in fresh campaigns. Preserve voluntary diplomacy. Continue the open gameplay checks in [Current scope](#current-scope-and-next-checks). Optimisation and long checkpoint advancement remain paused.
+
 ## 0.11.241 · Passengers during a territorial transfer
 
 **Living World B2, D3 and M4/M7.** A change of ownership used to leave people aboard while wiping their travel orders and packing their rations as ordinary cargo. Regional handovers now recall an active voyage or cancel a pending passage before changing rosters. The station, train, vessel, passengers and crew still transfer through the existing ownership rules. No schema changes.
 
 **Verified.** The new `--family-crossings` case failed before the fix. Departure and arrival towns were each transferred before boarding and at sea. After transfer the checks closed the quay, checked released beds, passenger positions, rations and a seven-stone train on a closed domestic line, then reopened the routes and compared both continuations against reloads. A test setup that moved a clerk without clearing their previous route was corrected to use normal job release and construction completion. The new owner alone could reopen the line. One load arrived. The family came ashore together.
 
-**Other checks.** Clean Release runner, Living World, Administration, foundations, late campaign, coalition wars, the day-160 campaign and all 48 manual-order reloads passed. Both historical archives still open identically in clean libraries. Next test repeat international freight before the next Windows export. Optimisation stays paused.
+**Other checks.** Clean Release runner, Living World, Administration, foundations, late campaign, coalition wars, the day-160 campaign and all 48 manual-order reloads passed. Both historical archives still open identically in clean libraries. See 0.11.242 for the repeated international freight trial and Windows export. Optimisation stays paused.
 
 ## 0.11.240 · Allied decisions and wartime accounts
 
@@ -1853,7 +1863,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Plot-by-plot access, paid manual placement, staffing, role-specific replacements, alert controls, military route previews and detours, ammunition, escorted freight and a 24-day siege. | Physical non-US keyboard testing and repeated manual orders during long blockades. |
 | Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
 | Living World A–F | Physical trade, flooded relief, political transitions, recognition, evacuation and return by sea, multilingual households, island settlements, capital recovery and defensive coalitions in six unscripted campaigns under fog. | No separate AI truce arose in the six latest starts. Port and rail closures during cession now pass in controlled branches. Test extended integration across governments and examine the mature economy. |
-| Master milestones M1–M9 | Two identical five-citizen campaigns through victory, maritime grain, industrial rail, household budgets, field supply, siege, surrender, exile, political succession, a larger council agenda, service contracts and 1,066 years with 20 AI nations. | Exercise extended automatic cross-border rail service and repeated closures. Investigate the historic absence of new wars after day 94 without imposing a war quota. |
+| Master milestones M1–M9 | Two identical five-citizen campaigns through victory, maritime grain, industrial rail, household budgets, field supply, siege, surrender, exile, political succession, a larger council agenda, service contracts and 1,066 years with 20 AI nations. | The 22-day international supply test now includes two closures. Check multi-year investment in new lines and investigate the historic absence of new wars after day 94 without imposing a war quota. |
 
 ### Reopen the original 1,000-year checkpoint
 

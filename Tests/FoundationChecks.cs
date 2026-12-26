@@ -873,6 +873,7 @@ internal static class FoundationChecks
             !world.State.Citizens.Values.Any(c => c.Freight?.TreatyId == contract),
             $"Pay round-trip fuel at dispatch and avoid duplicate carriers. {train.Status}, freight {train.Load}, fuel {world.LocalStock(source, Resource.Fuel)}");
         var restored = Simulation.Load(rules, world.Save());
+        if (customs) Simulation.Load(rules, world.Save()).VerifyExportRail(train.Id, contract);
         var recalled = Simulation.Load(rules, world.Save());
         Check(recalled.RevokeTreaty(1, access), "Revoke rail access in transit");
         float before = world.State.Nations[1].Amount(Resource.Gold);

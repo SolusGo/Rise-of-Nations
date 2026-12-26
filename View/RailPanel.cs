@@ -6,6 +6,30 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private void StageExportRail(RailLine line, FreightTrain train, Building receiver)
+    {
+        Sim.State.World = Sim.State.World with { Diplomacy = true };
+        Sim.State.Nations[1].Computer = false;
+        receiver.Nation = 1;
+        train.Distance = 0;
+        train.Material = Resource.Iron;
+        foreach (var kind in new[] { TreatyKind.FreightAccess, TreatyKind.IronSupply })
+        {
+            var offer = Sim.ProposeTreaty(1, 0, kind, 24, kind == TreatyKind.IronSupply ? 4 : 0);
+            if (offer.Offer == null || Sim.AnswerTreaty(0, offer.Offer.Id, true) != null)
+                throw new InvalidOperationException(offer.Problem ?? "Could not stage the export contract.");
+        }
+        string state = Sim.Save();
+        ShowRailways();
+        if (Sim.ExportRailAdvice(0, train.Id) is null || Sim.Save() != state)
+            throw new InvalidOperationException("The export report must be read-only.");
+        Press(_overlay!, "Close");
+        if (!line.Closed) throw new InvalidOperationException("The player could not suspend export rail.");
+        Press(_overlay!, "Reopen");
+        if (line.Closed || Sim.Save() != state) throw new InvalidOperationException("Could not resume the export service.");
+        GD.Print("Verified export advice, closure and reopening of an international line.");
+    }
+
     internal void ShowRailways(string? message = null)
     {
         if (!_playing || Spectating || !Sim.HasLocalInventories) return;
@@ -59,7 +83,8 @@ public sealed partial class Game
             {
                 MenuButton(row, "Commission train", () => ShowRailways(Sim.CommissionTrain(0, line.Id,
                     (Resource)goods.GetSelectedId(), (float)reserve.Value) ?? "Freight service scheduled."));
-                MenuButton(row, line.Closed ? "Reopen" : "Close", () => { Sim.ToggleRail(0, line.Id); ShowRailways(); });
+                MenuButton(row, line.Closed ? "Reopen" : "Close", () => ShowRailways(Sim.ToggleRail(0, line.Id) ? null :
+                    "Unable to reopen. Check both stations, foreign access and the supply agreement."));
                 MenuButton(row, "Repair", () => ShowRailways(Sim.RepairRail(0, line.Id) ?? "Track restored.")).Disabled = line.Health >= 100;
                 var route = Sim.DispatchTrack(line);
                 float fuel = Simulation.RailFuel(route?.Length ?? line.Length);
@@ -76,7 +101,15 @@ public sealed partial class Game
                 int next = train.Returning ? line.From : line.To;
                 string stop = train.Moving ? $"to #{next}" : $"at #{station}";
                 NationText.Paragraph(list, $"Train #{train.Id} {stop}   ·   {train.Load:0.0}/42 {train.Material}   ·   {train.Delivered:0.0} delivered   ·   {train.Status}", 14, Ui.Paper);
-                if (!Sim.DomesticRail(line) || train.TreatyId != 0) continue;
+                if (!Sim.DomesticRail(line) || train.TreatyId != 0)
+                {
+                    if (Sim.ExportRailAdvice(0, train.Id) is { } advice)
+                        NationText.Paragraph(list, advice, 14, Ui.Muted);
+                    if (train.Receipts is { Length: > 0 } receipts)
+                        NationText.Paragraph(list, "Recent deliveries   ·   " + string.Join("   ·   ",
+                            receipts.Select(r => $"D{r.Day}   {r.Quantity:0.#} in {r.Seconds:0.#} s")), 13, Ui.Muted);
+                    continue;
+                }
                 var coach = new HFlowContainer();
                 list.AddChild(coach);
                 MenuButton(coach, "Timetable", () => ShowRailSchedule(train));

@@ -48,6 +48,27 @@ public sealed partial class Simulation
         }
     }
 
+    public string? ExportRailAdvice(int viewer, int trainId)
+    {
+        if (!State.Trains.TryGetValue(trainId, out var train) ||
+            !State.Railways.TryGetValue(train.Line, out var line) || line.Nation != viewer ||
+            DomesticRail(line) || train.Moving || train.TreatyId != 0) return null;
+        if (!RailStation(viewer, line.From)) return "Restore the departure station first.";
+        if (line.Closed) return "Reopen the line to accept new shipments.";
+        if (line.Health < 20) return "Repair the direct line before exporting.";
+        if (!State.Buildings.TryGetValue(line.To, out var stop) || !CanSeeBuilding(viewer, stop))
+            return "Check the receiving station and freight agreement.";
+        if (!RailDestination(viewer, line.To, train.Material))
+            return $"Confirm passage and a supply agreement for {train.Material.ToString().ToLowerInvariant()}.";
+        var source = State.Buildings[line.From];
+        if (!OnDuty(source)) return "Assign a worker to the departure station.";
+        float fuel = 2 * RailFuel(line.Length);
+        float missing = fuel - FactoryStock(source, Resource.Fuel);
+        if (missing > 0) return $"Bring {missing:0.##} more fuel for the round trip.";
+        if (!OnDuty(stop)) return "Waiting for the receiving station to confirm unloading.";
+        return $"Awaiting the next shipment. Keep {train.Reserve:0.#} at the origin.";
+    }
+
     private bool DispatchTreatyTrain(Treaty treaty, Resource material, float quantity)
     {
         int seller = treaty.Receiver, buyer = treaty.Proposer;
@@ -58,9 +79,12 @@ public sealed partial class Simulation
             var source = State.Buildings[line.From];
             var destination = State.Buildings[line.To];
             float fuel = 2 * RailFuel(line.Length);
-            if (!CommercialDestination(treaty, destination) || !OnDuty(source) ||
+            // Require an unloading confirmation from the receiving platform
+            // before paying round-trip fuel. Other transport can still serve.
+            if (!CommercialDestination(treaty, destination) || !OnDuty(source) || !OnDuty(destination) ||
                 FactoryStock(source, Resource.Fuel) < fuel || FactoryStock(source, material) < quantity ||
-                DepotCapacity(destination, material) - LocalStock(destination, material) < quantity) continue;
+                DepotCapacity(destination, material) - LocalStock(destination, material) -
+                    InboundRail(destination.Id, material) - InboundFreight(destination.Id, material) < quantity) continue;
             var service = State.Trains.Values.Where(t => t.Line == line.Id && t.Material == material).ToArray();
             if (service.Length == 0 && State.Nations[seller].Computer &&
                 State.Nations[seller].Amount(Resource.Gold) >= Rules.Conflict.GoldReserve + 16 &&
@@ -78,6 +102,7 @@ public sealed partial class Simulation
             source.Inventory[(int)material] -= quantity;
             TransferFromStores(seller, material, quantity);
             train.Load = quantity;
+            train.LastPickup = Tick;
             train.TreatyId = treaty.Id;
             train.Distance = 0;
             train.Moving = true;
@@ -116,8 +141,15 @@ public sealed partial class Simulation
             if (OnDuty(stop) && DepotCapacity(stop, train.Material) - LocalStock(stop, train.Material) >= train.Load)
             {
                 CompleteCommercialDelivery(treaty, line.From, stop, train.Material, train.Load, "rail freight");
-                train.Delivered += train.Load;
+                RecordRailReceipt(train, train.Load);
                 train.Load = 0;
+            }
+            else if (Tick - train.ReadySince < Rules.TickRate * Rules.SecondsPerDay)
+            {
+                // A shift change or a full dock can clear. A revoked permit,
+                // closed line or invalid contract still sends the train home.
+                train.Status = "At the border · waiting up to one day to unload";
+                return;
             }
         }
         if (occupied.Any(other => RailBlocks(other).Overlaps(RailBlocks(line))))
