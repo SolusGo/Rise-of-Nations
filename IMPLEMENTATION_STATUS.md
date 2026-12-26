@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.171 · Homeward journeys and year 1,046
+
+Q3–Q4 / P3. An automatic resident walking home with no load or pending tasks can request a lane after missing a year of rest and waiting 24 consecutive steps. One independent AI guard walks 1.5 or 2.75 metres to clear ground, avoiding roads, occupied positions, doorways, combat and assigned duties. No teleport, instant rest, altered collision radius or new save fields. Guard tests caught a second route through the previous repositioning rule. It now also protects a hungry guard from a request by a homebound civilian.
+
+**Verification.** Both inventory modes passed short and prolonged wait checks, explicit player orders, company commitments, field rations, physical movement and reload. All 12 Release suites and day-160 story passed including both logs and 38 reload comparisons. Debug and both Windows export smoke tests passed. From the same year 1,045 checkpoint, the five longest overdue civilians all rested by day 25,084. With .170 all five were still waiting on day 25,105. Over the same 24 days, total overdue journeys changed from 173 to 166, year-long delays from 17 to 10 and overdue travellers waiting at least 24 consecutive steps from 21 to 10. Both runs trained soldiers and served full meals. Investigate the remaining bottlenecks before declaring the crowd problem solved.
+
+All 24 national and 12 local reload comparisons matched with no repeated cargo positions and both archives loaded through fresh libraries. Local day 1,144 has 6,338 residents, 52 overdue travellers, 1,612 soldiers, four deaths from old age and no hunger at the end. Ravenford reported 99.69% meal coverage on day 1,141 with 11.76 days of food. All other daily reports had full coverage. Local SHA-256 `173BCE8B1D3034C88436553A2E253EAE4DB1BD7EF0C1AEACCA49EAB206FEEDF0`.
+
+**Continue here.** Compare daily settlement and vacancy checks with earlier saves byte for byte. Reproduce Ravenford's missed meal from the .170 local day-1,132 checkpoint and check individual rations against household access. Review the remaining delays around barracks 347 and use the [open checks](#current-scope-and-next-checks) for wider testing.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1046/run-55a914889077417ea4bae5a3a3624c25 --days 24 --compare --profile --all-ticks --trace-citizens 106469,106052,106351,106302,106145 --checkpoint .tools/through1047 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1047.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1132/run-aecfc4744c7646968cc415b19bc74abc --days 12 --compare --profile --all-ticks --trace-citizens 923,5041,1767,4929,5315 --checkpoint .tools/after1144 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1144.json
+```
+
 ## 0.11.170 · Alternative iron suppliers and year 1,045
 
 B3 / M5.1–5.2. Before a mine ultimatum the planner checks whether domestic net production covers the gap by the deadline. At mobilisation strength it can approach one trusted commercial partner, subject to contact, sanctions, observed mine age, access, pay and meal reserves. It uses the normal offer and delivery systems. A promise or a load still travelling does not settle an iron claim. Supply from a third party can resolve it on arrival. The standings show up to three ranked options with `--strategy-debug` for authorised viewers. No save changes.
@@ -975,7 +990,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,045 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,046 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

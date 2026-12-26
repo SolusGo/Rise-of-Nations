@@ -2,6 +2,72 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    private static void VerifyGuardYield(Balance rules, bool local)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
+        var nation = sim.State.Nations[0];
+        var yard = sim.AddBuilding(0, BuildingKind.Barracks, nation.Capital + new Point(10, 0), 1);
+        sim.State.RoadRevision++;
+        var crew = sim.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var walker = crew[0];
+        var guard = crew[1];
+        sim.State.Tick = rules.TickRate * 16L * CampaignDate.DaysPerYear;
+        walker.RestedDay = sim.Day - CampaignDate.DaysPerYear;
+        walker.Position = sim.BuildingEntrance(yard) + new Point(0, 1.1f);
+        var home = sim.HomePosition(sim.State.Buildings[walker.Home], walker.Id);
+        sim.FollowRoute(walker, home, [home]);
+        walker.Activity = Activity.GoingHome;
+        walker.TrafficWait = 23;
+        guard.Unit = UnitKind.Infantry;
+        guard.Rations = rules.Meal * 2;
+        guard.Activity = Activity.Guarding;
+        guard.Order = Order.Hold;
+        var start = guard.Position = guard.OrderPoint = walker.Position + new Point(.5f, 0);
+        void Hold()
+        {
+            sim.OpenServiceLane(nation, [yard], crew);
+            if (guard.Moving || guard.Order != Order.Hold || walker.Destination != home)
+                throw new InvalidOperationException("Premature guard movement or lost civilian order.");
+        }
+        // Ordinary service orders have a separate threshold of three.
+        // Only test the short-distance fallback at the 24-step boundary.
+        if (sim.OpenHomewardLane(nation, [yard], crew))
+            throw new InvalidOperationException("A brief wait triggered the homeward fallback.");
+        walker.TrafficWait = 24;
+        walker.RestedDay++;
+        Hold();
+        walker.RestedDay--;
+        guard.ManualMilitaryOrder = true;
+        Hold();
+        guard.ManualMilitaryOrder = false;
+        guard.JoiningCompany = 1;
+        Hold();
+        guard.JoiningCompany = 0;
+        walker.PendingTasks = [new WorkerTask(home)];
+        Hold();
+        walker.PendingTasks = null;
+        if (local)
+        {
+            guard.Rations = 0;
+            Hold();
+            guard.Rations = rules.Meal * 2;
+        }
+        var replay = Load(rules, sim.Save());
+        foreach (var copy in new[] { sim, replay })
+        {
+            var actors = crew.Select(p => copy.State.Citizens[p.Id]).ToArray();
+            copy.OpenServiceLane(copy.State.Nations[0], [copy.State.Buildings[yard.Id]], actors);
+            var moving = actors[1];
+            var destination = moving.Destination;
+            if (moving.Position != start || moving.Order != Order.Move || moving.Path.Count != 1 ||
+                start.DistanceTo(destination) is < 1.49f or > 2.76f || destination.DistanceTo(walker.Position) < 1.4f ||
+                !copy.Navigation.Clear(start, destination, copy.TravelBarrier(0)) ||
+                actors[0].Destination != home || actors[0].RestedDay != sim.Day - CampaignDate.DaysPerYear)
+                throw new InvalidOperationException("Guards should walk a short clear route and leave the original trip intact.");
+        }
+        if (sim.Save() != replay.Save()) throw new InvalidOperationException("The guard yielded differently on reload.");
+    }
+
     private static void VerifyLateInstructor(Balance rules, bool local)
     {
         var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
@@ -37,6 +103,7 @@ public sealed partial class Simulation
         foreach (bool local in new[] { false, true })
         {
             VerifyLateInstructor(rules, local);
+            VerifyGuardYield(rules, local);
             var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
             var nation = sim.State.Nations[0];
             var yard = sim.AddBuilding(0, BuildingKind.Barracks, nation.Capital + new Point(10, 0), 1);
@@ -102,6 +169,6 @@ public sealed partial class Simulation
             }
             if (replay.Save() != sim.Save()) throw new InvalidOperationException("Garrison planning diverged on reload.");
         }
-        Console.WriteLine("Independent garrison posts, protected orders, ration checks, small crews and reload passed.");
+        Console.WriteLine("Independent posts, safe guard movement, return trips, protected orders, ration checks, small crews and reload passed.");
     }
 }

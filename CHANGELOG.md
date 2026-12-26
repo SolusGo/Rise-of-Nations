@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.171 · Give homebound workers a way past guards
+
+- An independent AI guard blocking a worker’s return can walk a short distance to a clear spot. A guard who needs rations, belongs to a company or has player orders stays on duty. This also protects hungry defenders under the older rule for changing posts.
+- All five longest-delayed workers at year 1,045 rested within four days. Previously none reached home in the following year. The local Windows build now includes `Explore Year 1046.cmd`.
+
 ## 0.11.170 · Trade before an iron ultimatum
 
 - A country able to mobilise can first ask a trusted supplier for iron. It checks expected domestic supply, dated reports, existing trade rights, sanctions and cost. A shipment from a third country can now resolve an iron demand.
