@@ -15,7 +15,7 @@ internal sealed partial class HousingOverlay : Node2D
     private (long Tick, int Count, int Roads, int Borders, int Nation, int Edit, bool Compact) _revision;
     private readonly List<(HousingZone Bounds, bool Selected)> _saved = [];
     private readonly Vector2[] _corners = new Vector2[5];
-    private List<Point> _plots = [];
+    private HousingSurvey _survey = new([], [], "", 0);
     private bool _blocked;
     private Transform3D _transform;
     private Vector2 _viewport;
@@ -24,7 +24,7 @@ internal sealed partial class HousingOverlay : Node2D
         Invalid = new("#ff8976"), Ivory = new("#fffae5");
     public string Message { get; private set; } = "";
     internal HousingZone? Draft => _draft;
-    internal int Plots => _plots.Count;
+    internal int Plots => _survey.Plots.Count;
     internal bool CanSave => !_blocked && _draft is HousingZone zone && _sim.ValidHousingBounds(zone);
 
     internal void Bind(StrategyCamera camera, Landscape land, Simulation sim)
@@ -66,7 +66,8 @@ internal sealed partial class HousingOverlay : Node2D
             _sim.Borders.Revision, _sim.ObservationNation, selected, compact);
         if (draft is HousingZone area && (changed || revision != _revision))
         {
-            (_plots, Message) = _sim.PreviewHousing(nation, area, compact);
+            _survey = _sim.PreviewHousing(nation, area, compact, districts.GetValueOrDefault(selected));
+            Message = _survey.Message;
             if (blocked) Message = "Move the pointer back onto the map.";
             _revision = revision;
             changed = true;
@@ -74,7 +75,7 @@ internal sealed partial class HousingOverlay : Node2D
         else if (!draft.HasValue && _draft.HasValue)
         {
             Message = "";
-            _plots.Clear();
+            _survey = new([], [], "", 0);
         }
         _draft = draft;
         _blocked = blocked;
@@ -131,14 +132,22 @@ internal sealed partial class HousingOverlay : Node2D
             Caption("Housing area saved", ValidColor);
         }
         if (_draft is not HousingZone active) return;
-        Color edge = !CanSave ? Invalid : _plots.Count == 0 ? Warning : ValidColor;
+        Color edge = !CanSave ? Invalid : _survey.Ready == 0 ? Warning : ValidColor;
         if (CanSave)
         {
             float r = _sim.Rules.Buildings[BuildingKind.House].Radius;
             var half = new Point(r, r);
-            foreach (var plot in _plots)
+            foreach (var plot in _survey.Plots)
             {
                 ProjectBounds(new HousingZone(plot - half, plot + half));
+                if (_survey.Blocked.ContainsKey(plot))
+                {
+                    Tint(new Color(Warning, .25f));
+                    DrawPolyline(_corners, Warning, 1.5f, true);
+                    DrawLine(_corners[0], _corners[2], Warning, 2, true);
+                    DrawLine(_corners[1], _corners[3], Warning, 2, true);
+                    continue;
+                }
                 Tint(new Color(ValidColor, .26f));
                 DrawPolyline(_corners, new Color(Ivory, .82f), 1.4f, true);
                 if (_corners[0].DistanceTo(_corners[1]) < 23) continue;
@@ -152,7 +161,7 @@ internal sealed partial class HousingOverlay : Node2D
         ProjectBounds(active);
         Boundary(edge);
         string hint = _blocked ? "Back to map" : !CanSave ? "Min 8 × 8 m" :
-            _plots.Count == 0 ? "No plots found" : $"~{_plots.Count * _sim.Rules.Buildings[BuildingKind.House].Housing} beds";
+            Plots == 0 ? "No plots found" : $"~{_survey.Beds} beds   ·   {_survey.Ready}/{Plots} ready";
         Caption($"{active.Max.X - active.Min.X:0.#} × {active.Max.Y - active.Min.Y:0.#} m   ·   {hint}", edge);
     }
 

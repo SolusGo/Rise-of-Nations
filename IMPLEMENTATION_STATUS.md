@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.233 · Choose a house plot
+
+**Q1 and M2.** Housing drafts and the clickable survey use the same bounded sample, checking each displayed plot separately against the eligible crew and spendable materials. The bed estimate describes physical capacity within the limit. Ready locations are alternatives for a single order. The automatic planner continues to search the entire grid across planning turns.
+
+**Verified.** Administration, foundations and Living World passed with a clean release build. Checked the last option, invalid ground, workers put on hold after preview, the limit, exact one-time payments and completion after reload in both inventory modes. Godot placed an actual site through the numbered survey and reopened the updated plan at 1280×720. The interactive housing test passed with local and pooled goods at 85%, 100% and 110%. Next address a blocked role preventing other replacements.
+
 ## 0.11.232 · Company supply through threatened territory
 
 **Q3, Q4 and M4.** Automatic relief uses known firing positions, rechecks loaded trips and preserves actual stock through a detour. The preview uses the selected depot and an outbound walk at road-adjusted speed. It is a snapshot. Hidden enemies cannot influence the warning. Manual deliveries retain their orders.

@@ -320,6 +320,8 @@ With **Local stores**, computer nations can reuse an idle cargo ship when an isl
 
 **Company supply → Review supply route.** Check stock after the civilian reserve, the lowest pack and the estimated walk. **Trace plan** draws a snapshot of the trip until you change selection. Carriers on automatic orders try to avoid visible enemy fire. If all paths are exposed, consider sending an escort or choosing a different depot.
 
+**Housing → Survey plots.** The numbered plan shows a sample of possible locations in the zone. Select a number to inspect it, locate it on the map or request one house with **Build here**. The estimate includes the zone's house limit. Each green option checks the crew and supplies for one order. Amber options explain what is missing. Refresh after moving workers or supplies.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

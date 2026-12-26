@@ -2420,6 +2420,17 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--island-view")) StageIslandVoyage();
             if (OS.GetCmdlineUserArgs().Contains("--siege-view")) StageSiege();
             if (OS.GetCmdlineUserArgs().Contains("--surrender-view")) StageSurrender();
+            if (args.Contains("--plot-check"))
+            {
+                var capital = Sim.State.Nations[0].Capital;
+                Sim.DesignateHousing(0, capital + new Point(-21, -14), capital + new Point(15, 10));
+                ShowHousing();
+                Press(_overlay!, "Survey plots");
+                Press(_overlay!, "Build here");
+                if (Sim.State.Buildings.Values.All(b => b.HousingDistrict == 0)) throw new InvalidOperationException("Survey build failed.");
+                ShowHousing();
+                Press(_overlay!, "Survey plots");
+            }
             if (args.Contains("--supply-view") || args.Contains("--supply-route-check") || args.Contains("--supply-map-check")) StageFieldSupply();
             if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
             if (args.Contains("--workforce-check")) StageWorkforceCheck();

@@ -388,6 +388,33 @@ internal static class AdministrationChecks
             var occupied = Simulation.Load(rules, beforePreview);
             foreach (var person in occupied.IdleWorkers(0).ToArray()) person.WorkOrder = WorkerOrder.Hold;
             Check(occupied.PreviewHousing(0, zone.Bounds).Message.Contains("No free builders"), "Occupied crew preview");
+            var choice = Simulation.Load(rules, beforePreview);
+            var chosen = choice.State.Nations[0].HousingDistricts[zone.Id];
+            chosen.CapacityLimit = 1;
+            var options = choice.PreviewHousing(0, chosen.Bounds, chosen.Compact, chosen);
+            var house = rules.Buildings[BuildingKind.House];
+            Check(options.Ready > 1 && options.Beds == house.Housing, "Limit caps beds without hiding alternatives");
+            var lastPlot = options.Plots.Last(plot => !options.Blocked.ContainsKey(plot));
+            Check(!occupied.BuildDistrictPlot(0, zone.Id, lastPlot, out var why) && why.Contains("No free builders"), "Recheck crew after preview");
+            var oldStock = choice.State.Nations[0].Amount(Resource.Wood);
+            Check(!choice.BuildDistrictPlot(0, zone.Id, seat, out _), "Reject off-grid selection");
+            Check(choice.BuildDistrictPlot(0, zone.Id, lastPlot, out _), "Queue a specific plot in manual mode");
+            var atPlot = choice.State.Buildings.Values.Single(b => b.HousingDistrict == zone.Id);
+            Check(atPlot.Position == lastPlot && !choice.State.Nations[0].ConstructionAutomation &&
+                choice.State.Citizens.Values.Count(c => c.Workplace == atPlot.Id) == house.Builders,
+                "Survey starts the selected plot with one crew, preserving manual control");
+            var full = choice.PreviewHousing(0, chosen.Bounds, chosen.Compact, chosen);
+            string afterPayment = choice.Save();
+            Check(full.Ready == 0 && full.Beds == 0 &&
+                !choice.BuildDistrictPlot(0, zone.Id, options.Plots[0], out _) &&
+                !choice.BuildDistrictPlot(0, zone.Id, lastPlot, out _) && choice.Save() == afterPayment,
+                "Rechecking the limit must not charge twice");
+            var continued = Simulation.Load(rules, afterPayment);
+            RunTicks(choice, 450);
+            RunTicks(continued, 450);
+            Check(choice.Save() == continued.Save() && atPlot.Complete &&
+                Math.Abs(oldStock - choice.State.Nations[0].Amount(Resource.Wood) - house.Cost[Resource.Wood]) < .001f,
+                "Survey charges once and finishes the chosen plot, including after reload");
             var old = Simulation.Load(rules, world.Save());
             old.State.Version = 23;
             old.State.Nations[0].HousingDistricts.Clear();

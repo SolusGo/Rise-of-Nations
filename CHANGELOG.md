@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.233 · Choose a house plot
+
+- Housing drafts mark each sampled house with a ready symbol or an amber cross. Readiness checks materials and a worker route for each option. Bed estimates respect the zone limit.
+- Open **Housing → Survey plots**, pick a numbered location and select **Build here** to order one house there. The order rechecks the ground, limit, stock and available crew. Your Auto housing setting stays unchanged.
+- A free worker with a route can take the job even if the first workers in the list cannot reach it.
+
 ## 0.11.232 · Company supply through threatened territory
 
 - In company supply, use **Review supply route** to see the food available after reservations, the soldier most in need and the estimated walk. **Trace plan** marks the route on the map until you change selection.

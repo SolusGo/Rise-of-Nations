@@ -5,6 +5,91 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private void ShowPlotSurvey(HousingDistrict district)
+    {
+        if (Spectating || !Sim.State.Nations[0].HousingDistricts.ContainsKey(district.Id)) return;
+        var survey = Sim.PreviewHousing(0, district.Bounds, district.Compact, district);
+        var body = CampaignPanel("Survey plots", 350, 285);
+        var links = Ui.Row(body, 5);
+        MenuButton(links, "Housing", ShowHousing);
+        MenuButton(links, "Refresh", () => ShowPlotSurvey(district));
+        MenuButton(links, "Crews", ShowAutomation);
+        if (Sim.HasLocalInventories) MenuButton(links, "Freight", ShowFreight);
+        var rows = AdministrationRows(body);
+        NationText.Paragraph(rows, $"{district.Name}   ·   ~{survey.Beds} additional beds   ·   {survey.Ready}/{survey.Plots.Count} options ready", 16, Ui.Gold);
+        var rule = Sim.Rules.Buildings[BuildingKind.House];
+        string price = string.Join(" · ", rule.Cost.Select(p => $"{p.Value:0.##} {p.Key.ToString().ToLowerInvariant()}"));
+        NationText.Paragraph(rows, $"One house   ·   {rule.Housing} beds   ·   {price}", 15);
+        if (survey.Plots.Count == 0)
+        {
+            NationText.Paragraph(rows, survey.Message, 15, Ui.Red);
+            MenuButton(rows, "Edit boundaries", () => DrawHousingDistrict(district.Id));
+            return;
+        }
+        NationText.Paragraph(rows, "Choose a plot to inspect it. Green plots can each take the next house. Amber plots are blocked. Blank space includes unsampled ground.", 14, Ui.Muted);
+        var diagram = new ColorRect { Color = new Color("#101a1f"), CustomMinimumSize = new Vector2(0, 252) };
+        var choices = new List<Button>();
+        rows.AddChild(diagram);
+        var info = Ui.Text(body, "", 15);
+        info.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        int current = Math.Max(0, survey.Plots.FindIndex(p => !survey.Blocked.ContainsKey(p)));
+        var actions = Ui.Row(body, 6);
+        MenuButton(actions, "Locate", () =>
+        {
+            Camera.Focus(survey.Plots[current]);
+            _showHousingZones = true;
+            CloseOverlay();
+        });
+        var build = MenuButton(actions, "Build here", () =>
+        {
+            if (!Sim.BuildDistrictPlot(0, district.Id, survey.Plots[current], out string message))
+            {
+                info.Text = $"{message} Refresh to update the survey.";
+                info.Modulate = Ui.Red;
+                return;
+            }
+            CloseOverlay();
+            Camera.Focus(survey.Plots[current]);
+            _hud?.Log(message);
+        }, true);
+        void Inspect(int index)
+        {
+            current = index;
+            for (int i = 0; i < choices.Count; ++i)
+            {
+                bool blocked = survey.Blocked.ContainsKey(survey.Plots[i]);
+                Color tint = blocked ? Ui.Gold : Ui.Green;
+                choices[i].AddThemeColorOverride("font_color", i == current ? new Color("#14222b") : tint);
+                choices[i].AddThemeStyleboxOverride("normal", Ui.Style(i == current ? tint : new Color("#223239"), tint, 1, 4, 2));
+            }
+            var plot = survey.Plots[index];
+            build.Disabled = survey.Blocked.TryGetValue(plot, out var blocker);
+            info.Text = $"Plot {index + 1}   ·   {blocker ?? "Crew and materials in reach."}";
+            info.Modulate = build.Disabled ? Ui.Gold : Ui.Green;
+        }
+        var extent = district.Bounds.Max - district.Bounds.Min;
+        for (int i = 0; i < survey.Plots.Count; i++)
+        {
+            int index = i;
+            var plot = survey.Plots[index];
+            var button = MenuButton(diagram, (i + 1).ToString(), () => Inspect(index));
+            button.TooltipText = survey.Blocked.GetValueOrDefault(plot) ?? "Crew and materials in reach";
+            choices.Add(button);
+            button.CustomMinimumSize = Vector2.Zero;
+            button.AddThemeFontSizeOverride("font_size", 14);
+            void PositionPlot()
+            {
+                var p = plot - district.Bounds.Min;
+                button.Size = new Vector2(31, 24);
+                button.Position = new Vector2((diagram.Size.X - button.Size.X) * p.X / extent.X,
+                    (diagram.Size.Y - button.Size.Y) * p.Y / extent.Y);
+            }
+            diagram.Resized += PositionPlot;
+            PositionPlot();
+        }
+        Inspect(current);
+    }
+
     private void OfferHousingAutomation()
     {
         var panel = CampaignPanel("Housing zone saved", 260, 115);
@@ -125,6 +210,7 @@ public sealed partial class Game
             });
             if (!Spectating)
             {
+                MenuButton(actions, "Survey plots", () => ShowPlotSurvey(selected));
                 MenuButton(actions, "Edit boundaries", () => DrawHousingDistrict(selected.Id));
                 MenuButton(actions, "Build now", () =>
                 {

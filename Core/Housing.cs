@@ -22,6 +22,11 @@ public sealed class HousingDistrict
     public string? LastBlocker { get; set; }
 }
 
+public sealed record HousingSurvey(List<Point> Plots, Dictionary<Point, string> Blocked, string Message, int Beds)
+{
+    public int Ready => Plots.Count - Blocked.Count;
+}
+
 public readonly record struct HousingDemand(int Beds, int Residents, int QueuedBeds, int Builders, int Target)
 {
     public int Reserved { get; init; }
@@ -35,18 +40,18 @@ public sealed partial class Simulation
     public bool ValidHousingBounds(HousingZone zone) => OnMap(zone.Min) && OnMap(zone.Max) &&
         zone.Max.X - zone.Min.X >= 8 && zone.Max.Y - zone.Min.Y >= 8;
 
-    // Include the same edge cells as the planner. Limit the live logistics probe
-    // to a single sample so dragging a large zone cannot start dozens of routes.
-    public (List<Point> Plots, string Message) PreviewHousing(int nation, HousingZone zone, bool compact = false)
+    // Survey a bounded sample of the planner grid, including the edges. Each plot
+    // is an alternative for the next house. Recheck it when the player commits.
+    public HousingSurvey PreviewHousing(int nation, HousingZone zone, bool compact = false, HousingDistrict? district = null)
     {
         float width = zone.Max.X - zone.Min.X, depth = zone.Max.Y - zone.Min.Y;
         if (!ValidHousingBounds(zone))
-            return ([], "Minimum 8 × 8 m inside the map");
+            return new([], [], "Minimum 8 × 8 m inside the map", 0);
         var rule = Rules.Buildings[BuildingKind.House];
         float edge = rule.Radius + (compact ? 0 : .5f);
         width -= edge * 2;
         depth -= edge * 2;
-        if (width < 0 || depth < 0) return ([], "Enlarge to fit a house footprint");
+        if (width < 0 || depth < 0) return new([], [], "Enlarge to fit a house footprint", 0);
         int columns = (int)MathF.Ceiling(width / 2), rows = (int)MathF.Ceiling(depth / 2);
         float spacing = rule.Radius * 2 + .55f;
         int nx = Math.Min(8, columns), ny = Math.Min(8, rows);
@@ -62,15 +67,42 @@ public sealed partial class Simulation
             if (PlacementProblem(nation, BuildingKind.House, point, checkFunds: false) is string problem) blocked = problem;
             else plots.Add(point);
         }
-        if (plots.Count == 0) return (plots, $"No sampled plot · {blocked}");
-        var town = HousingTown(nation, zone.Center);
-        string? issue = HousingAccessProblem(nation, new HousingDistrict { Settlement = town?.Id ?? 0 });
-        if (issue is null)
+        if (plots.Count == 0) return new(plots, [], $"No sampled plot · {blocked}", 0);
+        int town = district?.Bounds == zone ? district.Settlement : HousingTown(nation, zone.Center)?.Id ?? 0;
+        string? issue = HousingAccessProblem(nation, new HousingDistrict { Settlement = town });
+        int capacity = plots.Count;
+        if (district is { CapacityLimit: > 0 })
         {
-            var crew = AvailableHousingBuilders(nation, town!.Id).Take(rule.Builders).Select(person => person.Id).ToArray();
-            issue = crew.Length == 0 ? "No free builders" : PlotAccessProblem(nation, plots[0], crew);
+            capacity = Math.Clamp(district.CapacityLimit - HousesInside(nation, zone), 0, plots.Count);
+            if (capacity == 0) issue ??= "Zone has reached its house limit.";
         }
-        return (plots, $"~{plots.Count * rule.Housing} beds · first plot · {issue ?? "crew and materials in reach"}");
+        int[] crew = issue == null ? AvailableHousingBuilders(nation, town).Select(person => person.Id).ToArray() : [];
+        if (crew.Length == 0) issue ??= "No free builders in reach of the zone.";
+        Dictionary<Point, string> problems = [];
+        foreach (var point in plots)
+            if ((issue ?? PlotAccessProblem(nation, point, crew)) is string reason) problems[point] = reason;
+        int ready = plots.Count - problems.Count;
+        string hint = problems.Values.FirstOrDefault() ?? "crew and materials in reach";
+        return new(plots, problems, $"{ready}/{plots.Count} options ready · {hint}", capacity * rule.Housing);
+    }
+
+    private int HousesInside(int nation, HousingZone bounds) =>
+        _sites.Around(bounds.Center, bounds.Min.DistanceTo(bounds.Max) / 2)
+            .Count(site => site.Nation == nation && site.Kind == BuildingKind.House && site.Health > 0 && bounds.Contains(site.Position));
+
+    public bool BuildDistrictPlot(int nation, int id, Point point, out string reason)
+    {
+        reason = "Zone changed. Review the remaining plots.";
+        if (!State.Nations[nation].HousingDistricts.TryGetValue(id, out var district)) return false;
+        var survey = PreviewHousing(nation, district.Bounds, district.Compact, district);
+        if (!survey.Plots.Contains(point)) return false;
+        if (survey.Blocked.TryGetValue(point, out var blocker))
+        {
+            reason = blocker;
+            return false;
+        }
+        int[] crew = AvailableHousingBuilders(nation, district.Settlement).Select(person => person.Id).ToArray();
+        return QueueDistrictHouse(nation, district, point, crew, true, out reason);
     }
 
     private string? PlotAccessProblem(int nation, Point point, int[] crew)
@@ -283,15 +315,13 @@ public sealed partial class Simulation
             reason = "Enlarge the zone to fit a house footprint.";
             return false;
         }
-        if (district.CapacityLimit > 0 && _sites.Around(bounds.Center, bounds.Min.DistanceTo(bounds.Max) / 2)
-            .Count(site => site.Nation == nation && site.Kind == BuildingKind.House && site.Health > 0 && bounds.Contains(site.Position))
-            >= district.CapacityLimit)
+        if (district.CapacityLimit > 0 && HousesInside(nation, bounds) >= district.CapacityLimit)
         {
             reason = "Zone has reached its house limit.";
             district.SearchCursor = 0;
             return false;
         }
-        var crew = AvailableHousingBuilders(nation, district.Settlement).Take(rule.Builders).Select(person => person.Id).ToArray();
+        var crew = AvailableHousingBuilders(nation, district.Settlement).Select(person => person.Id).ToArray();
         if (crew.Length == 0)
         {
             reason = "No free builders in reach of the zone.";
@@ -318,21 +348,24 @@ public sealed partial class Simulation
                 reason = shortage;
                 continue;
             }
-            int siteId = State.NextId;
-            if (!Place(nation, BuildingKind.House, point, out reason, autonomous: !manual)) continue;
-            var site = State.Buildings[siteId];
-            site.HousingDistrict = district.Id;
-            district.SearchedZone = false;
-            site.Settlement = district.Settlement;
-            if (manual && OrderConstruction(nation, crew, siteId) == 0)
-            {
-                reason = "House queued. Assign a crew with access to the entrance.";
-                return true;
-            }
-            reason = "House queued for construction.";
-            return true;
+            if (QueueDistrictHouse(nation, district, point, crew, manual, out reason)) return true;
         }
         return false;
+    }
+
+    private bool QueueDistrictHouse(int nation, HousingDistrict district, Point point, int[] crew, bool manual, out string reason)
+    {
+        int siteId = State.NextId;
+        if (!Place(nation, BuildingKind.House, point, out reason, autonomous: !manual)) return false;
+        var site = State.Buildings[siteId];
+        site.HousingDistrict = district.Id;
+        district.SearchedZone = false;
+        district.LastBlocker = null;
+        site.Settlement = district.Settlement;
+        if (manual && OrderConstruction(nation, crew, siteId) == 0)
+            reason = "House queued. Assign a crew with access to the entrance.";
+        else reason = "House queued for construction.";
+        return true;
     }
 
     private void UpdatePopulation(Nation nation, Citizen[] people, float foodCoverage, IEnumerable<Building>? sites = null)
