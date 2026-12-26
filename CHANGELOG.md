@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.188 · Reopen idle quarries and lumber camps
+
+- A computer government facing a year of overcrowding can send one spare worker to an empty quarry or lumber camp if it lacks the material for another house. The worker still has to reach the resource, harvest it and deliver it.
+- All five towns that had been overcrowded for more than 280 days housed everyone within 48 more days. Their unchanged counterparts still had no stone.
+- Updated [Tess Moor’s campaign](Docs/Campaign/README.md), including its logs and six screenshots. Crimson March declined peace on day 117 and signed four days later. Aurelia won at 261.7 points.
+
 ## 0.11.187 · Food for offshore homes and year 1,056
 
 - Computer nations with local inventories can send food back to an established island in a crewed cargo ship. They protect home reserves, arrange a haul to the departure pier if needed, avoid sighted patrols and bring surplus cargo back. Ships under player control still sail on the player's orders.

@@ -1,5 +1,27 @@
 # SOVEREIGN implementation status
 
+## 0.11.188 · Housing materials and long-term economic recovery
+
+Q1 / A1 / M2. Once a day, after a year of overcrowding, a computer nation may fill a vacant quarry or lumber camp if it lacks the next house's stone or wood. Food, wage pressure and staffing limits take precedence. Check the actual resource and delivery routes, leave manual and queued orders alone and keep the leader, builders and cargo carriers at their jobs. No free materials or changes to save data.
+
+**Matched recoveries.** Each run resumed the same day-366 .187 Archipelago checkpoint with all optional rules in the .186 matrix. The control ran for another 48 days on .187. The experimental run used the new staffing rule, including a daily reload comparison on seed 19. The affected nation is the third on each map except seed 58 where it is the second.
+
+| Seed | Control people / beds | New people / beds | New stone | Control crowded days | New crowded days |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2 | 35 / 34 | 54 / 58 | 242.58 | 328 | 0 |
+| 19 | 29 / 26 | 46 / 50 | 229.53 | 346 | 0 |
+| 42 | 29 / 26 | 48 / 50 | 189.84 | 352 | 0 |
+| 58 | 39 / 34 | 56 / 58 | 331.80 | 340 | 0 |
+| 2412 | 37 / 34 | 56 / 58 | 304.81 | 334 | 0 |
+
+The five controls ended with zero stone. The changed runs had two to five quarry workers per affected country. Another nation on seed 58 served 97.82% of meals on day 409 and recovered on day 410. The same control stayed at full meals. The only deaths in both sets were from old age.
+
+**Fresh 365-day campaigns.** Final populations in seed order were 196/186/157, 162/169/150, 194/178/142, 188/160/189 and 187/174/153. No country ended overcrowded. There were 24 island deliveries, no deaths and no wars. Minimum daily meals fell from 96.68% to 96.28% on 19 and improved from 90.86% to 93.16% on 42. The other three maps served full meals. Local evidence is in `.tools/prior*.json`, `.tools/recover*.json` and `.tools/p188-arch*.json`.
+
+**Verification.** All 12 Release suites passed. The new tests cover both materials with each inventory model, manual and queued orders, carried goods, the leader, a food crisis, staffing limits and repeat reviews. The earlier day-160 log comparison detected a change. With a stronger Crimson March the war lasted 18 days, the enemy declined the first peace offer and Aurelia won with 261.7 points. Two replays matched orders, daily figures, history and final save bytes in addition to the 38 daily comparisons. Updated the [illustrated campaign](Docs/Campaign/README.md) and retained a link to the earlier edition.
+
+**Next.** The two .187 archives and commands below remain current. On ten-day probes worker 2350 cleared the load and rested, 4573 was still carrying the same 12 textiles and 108477 still had not rested. Investigate repeated detours before the next continuation.
+
 ## 0.11.187 · Domestic sea relief, delivery routing and year 1,056
 
 M7 / F3 / P3. A daily review checks how much food residents can reach on a separate shore. Under five days of food requests up to fourteen days of provision from a home port. The planner protects four days of food for the whole population on the departure shore, in addition to checking available dock stock, reservations, hold space, incoming storage and hostile vessels. An uncrewed ship or a closed port can still delay relief. Player ships remain manual.

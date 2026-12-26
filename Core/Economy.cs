@@ -37,6 +37,12 @@ public sealed partial class Simulation
         }
     }
 
+    private Point GatheringPoint(Citizen worker, GatherSource source)
+    {
+        var point = source.Position + Point.Polar(worker.Id * 2.399963f, source.Radius * .65f);
+        return Terrain.Walkable(point) ? point : source.Position;
+    }
+
     private void Civilian(Citizen c, float dt)
     {
         if (c.StrikeUntilDay > Day)
@@ -143,8 +149,7 @@ public sealed partial class Simulation
         }
         if (job.Complete && SourceForBuilding(job) is GatherSource source)
         {
-            var point = source.Position + Point.Polar(c.Id * 2.399963f, source.Radius * 0.65f);
-            Harvest(c, source, Terrain.Walkable(point) ? point : source.Position, dt);
+            Harvest(c, source, GatheringPoint(c, source), dt);
             return;
         }
 

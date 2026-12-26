@@ -272,6 +272,7 @@ internal static class AdministrationChecks
         DailyReport(rules);
         LossReports(rules);
         Workforce(rules);
+        Simulation.VerifyHousingMaterials(rules);
         foreach (bool local in new[] { false, true })
         {
             var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = local });

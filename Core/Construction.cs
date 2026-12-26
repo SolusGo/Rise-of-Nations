@@ -312,6 +312,8 @@ public sealed partial class Simulation
             bool wagePressure = nation.Computer && citizens.Count >= 12 &&
                 nation.Amount(Resource.Gold) < citizens.Count * Rules.DailyWage * 3 &&
                 nation.Production[(int)Resource.Gold] < citizens.Count * Rules.DailyWage;
+            if (Day > State.LastDay && !foodPressure && !wagePressure)
+                RecoverHousingMaterials(nation, sites, citizens);
             bool urgentFood = foodPressure || !nation.Computer && policy.EmergencyFood && nation.MealCoverage < .99f;
             List<Building> RankJobs(IEnumerable<Building> openings) => openings
                 .OrderByDescending(b => urgentFood && FoodWork(b))
