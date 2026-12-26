@@ -28,6 +28,11 @@ internal static class CheckpointFile
     internal static bool Matches<T>(string path, T snapshot)
     {
         using var input = Simulation.OpenCheckpointStream(path);
+        return Matches(input, snapshot);
+    }
+
+    internal static bool Matches<T>(Stream input, T snapshot)
+    {
         using var verifier = new CheckpointSink(input, compare: true);
         JsonSerializer.Serialize(verifier, snapshot, Balance.Json);
         return verifier.Equal && input.ReadByte() == -1;

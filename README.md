@@ -71,6 +71,8 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 
 Save files live in **%APPDATA%\Godot\app_userdata\SOVEREIGN\campaigns**. The title screen continues the latest saved campaign or opens the library. Each campaign has a quicksave and five automatic slots by default. Autosaves rotate after every ten elapsed days. The library can rename and delete slots and recover a valid previous copy. The original **sovereign-campaign.json** remains loadable as **Original campaign**. The public calendar uses 24 simulation days per year.
 
+**Long campaigns.** Starting in 0.11.118 the game automatically compresses a new slot when it contains at least 1,000 citizens, 4,096 history events or 4,194,304 characters of compact world data. These format-2 files keep their `.save` extension and require 0.11.118 or later. This build also reads format-1 saves and backups. Opening an old slot leaves it untouched. Use **Save as** to retain an older copy if you also play on an earlier build.
+
 The map and HUD fill the available space on standard, widescreen, and ultrawide displays. Windowed mode lists presets that fit the current monitor, and you can drag the window edges for a custom size. Maximized and borderless fullscreen modes use the current monitor. Click **Apply** to remember your display settings between launches.
 
 Workers and soldiers compare predicted travel time on normal ground and completed pavement. They route around solid buildings and closed gates. Workers use perimeter work slots and approach a depot from its service side. A snapped connection adds a paved approach to a building's entrance.

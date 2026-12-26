@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.118 · Saving long campaigns
+
+- Fixed a failure when saving a very large world. The year-1,015 campaign now quicksaves in 40.1 MB and reopens with the entire history intact.
+- Large manual, quick and automatic saves use [compressed slots](README.md). They require version 0.11.118 or later. Existing saves and backups remain readable. The library can verify a compressed slot and display its thumbnail without unpacking the world.
+- Daily replay checks now compare the same full JSON in chunks. The largest sampled managed memory fell from 10,799 to 3,604 MiB in a six-day continuation.
+
 ## 0.11.117 · Town hall unloading and tight corners
 
 - Idle AI guards can make room across the full frontage of a town hall or warehouse, including the outer unloading positions. Company, garrison, combat and player orders stay protected.

@@ -1,5 +1,26 @@
 # Administration update measurements
 
+## 0.11.118 · Large campaign saves
+
+The game could import year 1,015 but failed to save it. Nesting the entire world as one 266,793,434-character value exceeded the JSON writer's limit. Format 2 keeps slot metadata separate and serialises the world through gzip. The new library verifies both parts before displaying a slot. The content schema is unchanged. To reproduce the player slot check on a current canonical checkpoint, run the following command from this checkout.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --archive-slot-check .tools/supply/Year-1015.json.gz
+```
+
+The disposable quicksave took 40,148,102 bytes. Two trials measured 395–428 ms to capture, 2,270–2,424 ms to write, 52–54 ms for a cold listing and 2,798–2,827 ms to load. Both matched the imported checkpoint exactly. These are simulation-library measurements without Godot rendering. Capture can still cause a noticeable pause. Autosave encoding runs in the background.
+
+### Daily reload verifier
+
+Separate Release trials used the same six days on each branch, including a second simulation, daily reload, all ticks profiled, journey traces and one compressed audit. The new runner keeps two reusable UTF-8 buffers and checks the replica against the daily bytes. The local branch began on day 661 and the national branch on day 24,361. The compressed outputs matched both the original verifier and independent uninterrupted simulations. Memory samples are from the harness, including the second world. These are single comparisons.
+
+| Stores and comparison | Wall s | Highest sampled managed MiB | Final process MiB | Allocated MiB |
+| --- | ---: | ---: | ---: | ---: |
+| National, strings | 58.86 | 10,799 | 7,754 | 25,553 |
+| National, streamed comparison | 55.60 | 3,604 | 3,133 | 10,711 |
+| Local, strings | 17.52 | 548 | 704 | 3,938 |
+| Local, streamed comparison | 17.28 | 246 | 315 | 3,022 |
+
 ## 0.11.115 · Fog of war in a mature world
 
 The 0.11.114 local save started at day 649 with 20 nations and 5,421 residents. Both Windows Release runs profiled every tick for 12 days with no warm-up or concurrent benchmark. Both traced citizens 779, 1479 and 1912 and wrote one compressed checkpoint. Simulation times exclude the checkpoint and audit. The visibility stage includes rebuilding the people index.

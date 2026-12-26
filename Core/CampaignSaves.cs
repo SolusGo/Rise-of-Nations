@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -16,7 +18,10 @@ public sealed record SaveSlotEntry(SaveSlot? Slot, Guid Id, string? Problem, boo
 public sealed partial class CampaignSaves(string directory, string? legacy = null)
 {
     private static readonly Guid LegacyCampaign = Guid.Parse("03c1fdff-a284-4a24-b776-8d98d75eb47e");
-    private sealed record Snapshot(SaveSlot Slot, string World);
+    private sealed record Snapshot(SaveSlot Slot, string World)
+    {
+        [System.Text.Json.Serialization.JsonIgnore] public byte[]? Packed { get; init; }
+    }
     internal sealed record CapturedSave(SaveSlot Slot, GameState World, long Tick);
     private sealed record Envelope(int Format, string Integrity, string Data);
     // Keep the format-1 envelope and integrity check. The inner world is only
@@ -53,7 +58,7 @@ public sealed partial class CampaignSaves(string directory, string? legacy = nul
                         entries.Add(new SaveSlotEntry(cached.Slot, id, null, false));
                         continue;
                     }
-                    var (snapshot, recovered) = Read(id);
+                    var (snapshot, recovered) = Read(id, metadataOnly: true);
                     if (!recovered && file.Exists) _metadata[id] = (file.Length, file.LastWriteTimeUtc, snapshot.Slot);
                     entries.Add(new SaveSlotEntry(snapshot.Slot, id, null, recovered));
                 }
@@ -96,7 +101,14 @@ public sealed partial class CampaignSaves(string directory, string? legacy = nul
     internal SaveResult WriteMeasured(CapturedSave capture)
     {
         long start = Stopwatch.GetTimestamp();
-        return WriteSnapshot(new Snapshot(capture.Slot, JsonSerializer.Serialize(capture.World, Compact)), start);
+        // Avoid building a nested JSON string for large worlds. The .NET
+        // string-token limit is below the size of a millennium campaign.
+        if (capture.World.History.Count >= 4096 || capture.World.Citizens.Count >= 1000)
+            return Publish(capture.Slot, Pack(capture.Slot, capture.World), start);
+        string json = JsonSerializer.Serialize(capture.World, Compact);
+        return json.Length >= 4 * 1024 * 1024
+            ? Publish(capture.Slot, Pack(capture.Slot, capture.World), start)
+            : WriteSnapshot(new Snapshot(capture.Slot, json), start);
     }
 
     public (SaveSlot Slot, Simulation World, bool Recovered) Load(Balance rules, Guid id)
@@ -109,6 +121,12 @@ public sealed partial class CampaignSaves(string directory, string? legacy = nul
                 File.GetLastWriteTimeUtc(legacy), null), world, false);
         }
         var (snapshot, recovered) = Read(id);
+        if (snapshot.Packed is { } packed)
+        {
+            using var input = new MemoryStream(packed, writable: false);
+            using var zip = new GZipStream(input, CompressionMode.Decompress);
+            return (snapshot.Slot, Simulation.LoadStream(rules, zip), recovered);
+        }
         return (snapshot.Slot, Simulation.Load(rules, snapshot.World), recovered);
     }
 
@@ -196,27 +214,89 @@ public sealed partial class CampaignSaves(string directory, string? legacy = nul
         DateTimeOffset date, byte[]? thumbnail) => new(id, campaign, name, kind, game.State.Seed, game.Day,
         game.Population(0), game.State.Nations[0].Name, game.State.World.Size.ToString(), game.State.Version, date, thumbnail);
 
-    private (Snapshot Snapshot, bool Recovered) Read(Guid id)
+    private (Snapshot Snapshot, bool Recovered) Read(Guid id, bool metadataOnly = false)
     {
         string path = PathFor(id);
         try
         {
-            return (ReadFile(path, id), false);
+            return (ReadFile(path, id, metadataOnly), false);
         }
         catch (Exception primary) when (IsSaveError(primary))
         {
             if (File.Exists(path + ".bak"))
             {
-                try { return (ReadFile(path + ".bak", id), true); }
+                try { return (ReadFile(path + ".bak", id, metadataOnly), true); }
                 catch (Exception backup) when (IsSaveError(backup)) { }
             }
             throw new InvalidDataException($"Save could not be read. {primary.Message}", primary);
         }
     }
 
-    private static Snapshot ReadFile(string path, Guid id)
+    // Format 2 stores the digest, length-prefixed slot metadata and a gzip
+    // stream of the ordinary world JSON. Hash the length and both payloads
+    // together. The library can verify a slot without expanding the world.
+    private static ReadOnlySpan<byte> PackedHeader => "SOVSAVE\x02"u8;
+    private const int MetadataLimit = 16 * 1024 * 1024;
+
+    private static byte[] Pack(SaveSlot slot, GameState? world, byte[]? existing = null)
     {
-        var envelope = JsonSerializer.Deserialize<Envelope>(File.ReadAllText(path), Balance.Json);
+        byte[] metadata = JsonSerializer.SerializeToUtf8Bytes(slot, Compact);
+        if (metadata.Length > MetadataLimit) throw new InvalidDataException("The save thumbnail is too large.");
+        using var output = new MemoryStream();
+        output.Write(PackedHeader);
+        output.Position += SHA256.HashSizeInBytes;
+        Span<byte> length = stackalloc byte[sizeof(int)];
+        BinaryPrimitives.WriteInt32LittleEndian(length, metadata.Length);
+        output.Write(length);
+        output.Write(metadata);
+        if (existing is not null) output.Write(existing);
+        else
+        {
+            using var zip = new GZipStream(output, CompressionLevel.Fastest, leaveOpen: true);
+            JsonSerializer.Serialize(zip, world, Compact);
+        }
+        var bytes = output.ToArray();
+        int start = PackedHeader.Length + SHA256.HashSizeInBytes;
+        SHA256.HashData(bytes.AsSpan(start), bytes.AsSpan(PackedHeader.Length, SHA256.HashSizeInBytes));
+        return bytes;
+    }
+
+    private static Snapshot ReadPacked(Stream input, Guid id, bool metadataOnly)
+    {
+        Span<byte> expected = stackalloc byte[SHA256.HashSizeInBytes];
+        input.ReadExactly(expected);
+        long start = input.Position;
+        if (!expected.SequenceEqual(SHA256.HashData(input)))
+            throw new InvalidDataException("The save failed its integrity check.");
+        input.Position = start;
+        Span<byte> length = stackalloc byte[sizeof(int)];
+        input.ReadExactly(length);
+        int size = BinaryPrimitives.ReadInt32LittleEndian(length);
+        if (size is <= 0 or > MetadataLimit || size >= input.Length - input.Position)
+            throw new InvalidDataException("The slot metadata length is invalid.");
+        byte[] metadata = new byte[size];
+        input.ReadExactly(metadata);
+        var slot = JsonSerializer.Deserialize<SaveSlot>(metadata, Compact);
+        if (slot is null || slot.Id != id || slot.Campaign == Guid.Empty)
+            throw new InvalidDataException("The slot identity or campaign data is missing.");
+        if (metadataOnly) return new Snapshot(slot, "");
+        long remaining = input.Length - input.Position;
+        if (remaining > Array.MaxLength) throw new InvalidDataException("The compressed save exceeds the supported size.");
+        byte[] packed = new byte[(int)remaining];
+        input.ReadExactly(packed);
+        return new Snapshot(slot, "") { Packed = packed };
+    }
+
+    private static Snapshot ReadFile(string path, Guid id, bool metadataOnly)
+    {
+        using var input = File.OpenRead(path);
+        Span<byte> header = stackalloc byte[PackedHeader.Length];
+        input.ReadExactly(header);
+        if (header.SequenceEqual(PackedHeader)) return ReadPacked(input, id, metadataOnly);
+        if (header.StartsWith("SOVSAVE"u8)) throw new InvalidDataException("Unsupported campaign container version.");
+        input.Position = 0;
+        using var reader = new StreamReader(input);
+        var envelope = JsonSerializer.Deserialize<Envelope>(reader.ReadToEnd(), Balance.Json);
         if (envelope is not { Format: 1, Data: not null })
             throw new InvalidDataException("The save container has an unsupported format.");
         if (Digest(envelope.Data) != envelope.Integrity)
@@ -235,10 +315,17 @@ public sealed partial class CampaignSaves(string directory, string? legacy = nul
 
     private SaveResult WriteSnapshot(Snapshot snapshot, long start)
     {
-        Directory.CreateDirectory(directory);
-        string path = PathFor(snapshot.Slot.Id);
+        if (snapshot.Packed is not null)
+            return Publish(snapshot.Slot, Pack(snapshot.Slot, null, snapshot.Packed), start);
         string data = JsonSerializer.Serialize(snapshot, Compact);
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new Envelope(1, Digest(data), data), Compact);
+        return Publish(snapshot.Slot, bytes, start);
+    }
+
+    private SaveResult Publish(SaveSlot slot, byte[] bytes, long start)
+    {
+        Directory.CreateDirectory(directory);
+        string path = PathFor(slot.Id);
         byte[] fingerprint = SHA256.HashData(bytes);
         long encoded = Stopwatch.GetTimestamp();
         string temporary = path + ".tmp";
@@ -269,12 +356,12 @@ public sealed partial class CampaignSaves(string directory, string? legacy = nul
             {
                 // An unchanged file from this writer already passed encoding. A file
                 // changed outside the game still needs the complete reader check.
-                if (_written.TryGetValue(snapshot.Slot.Id, out var expected))
+                if (_written.TryGetValue(slot.Id, out var expected))
                 {
                     using var current = File.OpenRead(path);
                     valid = SHA256.HashData(current).AsSpan().SequenceEqual(expected);
                 }
-                if (!valid) { ReadFile(path, snapshot.Slot.Id); valid = true; }
+                if (!valid) { ReadFile(path, slot.Id, metadataOnly: true); valid = true; }
             }
             catch (Exception error) when (IsSaveError(error)) { valid = false; }
         }
@@ -283,9 +370,9 @@ public sealed partial class CampaignSaves(string directory, string? legacy = nul
         if (replace) File.Replace(temporary, path, valid ? path + ".bak" : null);
         else File.Move(temporary, path);
         WritingComplete(true);
-        _written[snapshot.Slot.Id] = fingerprint;
-        _metadata[snapshot.Slot.Id] = (bytes.Length, File.GetLastWriteTimeUtc(path), snapshot.Slot);
-        return new(snapshot.Slot, Stopwatch.GetElapsedTime(start, encoded).TotalMilliseconds,
+        _written[slot.Id] = fingerprint;
+        _metadata[slot.Id] = (bytes.Length, File.GetLastWriteTimeUtc(path), slot);
+        return new(slot, Stopwatch.GetElapsedTime(start, encoded).TotalMilliseconds,
             Stopwatch.GetElapsedTime(flushed, verified).TotalMilliseconds,
             Stopwatch.GetElapsedTime(encoded, flushed).TotalMilliseconds + Stopwatch.GetElapsedTime(verified).TotalMilliseconds);
     }

@@ -2157,6 +2157,32 @@ internal static class FoundationChecks
             library.Delete(manual.Id);
             Check(library.List(rules).All(e => e.Id != manual.Id), "Deleted slots do not return through their backups");
             Check(File.ReadAllBytes(legacy).SequenceEqual(originalFile), "The original file is preserved byte for byte");
+            // Replace a format-1 quicksave in place. The previous file must
+            // still be recoverable by a fresh reader after a format change.
+            var expanded = Simulation.Load(rules, world.Save());
+            for (int i = 0; i < 4096; i++)
+                expanded.State.History.Add(new(expanded.Tick, expanded.Day, HistoricalEventKind.Employment,
+                    0, 1, "Élodie", default, $"Office {i}"));
+            var packed = library.Write(expanded, campaign, "Expanded", SaveSlotKind.Quick, thumbnail: [1, 2, 3]);
+            var cold = new CampaignSaves(directory);
+            byte[] bytes = File.ReadAllBytes(quickPath);
+            Check(packed.Id == quick.Id && bytes.AsSpan().StartsWith("SOVSAVE\x02"u8) &&
+                cold.List(rules).Single(e => e.Id == packed.Id).Slot?.Thumbnail is [1, 2, 3] &&
+                cold.Load(rules, packed.Id).World.Save() == expanded.Save(), "Compressed discovery, thumbnail and load");
+            bytes[^20] ^= 1;
+            File.WriteAllBytes(quickPath, bytes);
+            var backup = new CampaignSaves(directory).Load(rules, packed.Id);
+            Check(backup.Recovered && backup.World.Save() == world.Save(), "Corrupt compressed save falls back to format 1");
+            library.Write(expanded, campaign, "Restored", SaveSlotKind.Quick);
+            library.Rename(packed.Id, "New archive name");
+            var renamed = new CampaignSaves(directory).Load(rules, packed.Id);
+            Check(!renamed.Recovered && renamed.Slot.Name == "New archive name" &&
+                renamed.World.Save() == expanded.Save(), "Rename preserves compressed world bytes");
+            using (var partial = File.OpenWrite(quickPath)) partial.SetLength(12);
+            var recoveredPacked = new CampaignSaves(directory).Load(rules, packed.Id);
+            Check(recoveredPacked.Recovered && recoveredPacked.Slot.Name == "Restored" &&
+                recoveredPacked.World.Save() == expanded.Save(), "Truncated header falls back to a compressed backup");
+            Console.WriteLine("Mixed-format and compressed backups, checksum failure, cold discovery and rename passed.");
         }
         finally
         {

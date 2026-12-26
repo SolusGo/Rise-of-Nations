@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.118 · Compressed campaign library and daily replay memory
+
+P5 and M9. Reproduced the year-1,015 save failure before implementing the second slot format. Both archive checks loaded exactly the same world through a fresh library. [Measurements and commands](PERFORMANCE.md) cover capture time, save sizes and memory. Format 1 stays readable. Large new slots need 0.11.118 or later. The world schema has not changed. Foundations passed compressed rename, metadata, backup across formats, corruption, header truncation and legacy loading. The interruption suite passed partial, flushed, published and simulated full-disk failures in both formats.
+
+The revised daily comparison matched both six-day trials byte for byte. Continue the 0.11.117 branches in fresh directories. Inspect the remaining 400 ms capture cost on very old worlds. Keep the manual save path, automatic rotation, backups, thumbnails and shutdown handling covered.
+
 ## 0.11.117 · Service access and repeated routes
 
 M1, P3. Day 24,361 exposed a floating point collision. The whole route cleared a marketplace but the first 44 cm grazed its corner. Worker 105851 rested on day 24,362 after last resting on day 24,250. The national trial ended on day 24,367 with 6,806 residents, 175 overdue journeys in both versions and 23,776 route requests versus 24,430. The local trial ended on day 667 with 5,512 residents. Workers 779 and 1912 had rested by days 665 and 663 respectively. Overdue journeys fell from 97 to 93 and nearby loads from four to three. Worker 1479 still needs attention near the farmhouse.

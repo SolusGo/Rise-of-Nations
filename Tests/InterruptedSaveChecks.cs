@@ -56,12 +56,16 @@ internal static class InterruptedSaveChecks
             throw new InvalidOperationException("The child unexpectedly completed an interrupted write.");
         }
 
+        foreach (bool packed in new[] { false, true })
         foreach (string step in new[] { "partial", "flushed", "published", "full-disk" })
         {
             var id = Guid.NewGuid();
             string path = TemporaryFolder(id);
             var game = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: true,
                 Reconnaissance: true, Diplomacy: true), allComputer: true);
+            if (packed)
+                for (int i = 0; i < 4096; i++)
+                    game.State.History.Add(new(0, 1, HistoricalEventKind.Employment, 0, 1, "Guard", default, $"Shift {i}"));
             var original = new CampaignSaves(path);
             var saved = original.Write(game, id, "Day one", SaveSlotKind.Automatic);
             Advance(game);
@@ -112,7 +116,7 @@ internal static class InterruptedSaveChecks
                 $"Backup did not preserve the previous published tick at {step}.");
             restarted.Delete(saved.Id);
             Directory.Delete(path);
-            Console.WriteLine($"Verified {step} interruption, fresh slot discovery, retry and continuation.");
+            Console.WriteLine($"Verified {step} interruption, fresh slot discovery, retry and continuation. Packed {packed}.");
         }
     }
 }

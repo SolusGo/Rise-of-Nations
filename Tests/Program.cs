@@ -1,5 +1,43 @@
 using Sovereign.Core;
 
+if (args is ["--archive-slot-check", string archive])
+{
+    var archiveRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    var original = Simulation.LoadCheckpoint(archiveRules, archive);
+    var campaign = Guid.NewGuid();
+    string root = Path.Combine(Path.GetTempPath(), "Sovereign-archive-" + campaign.ToString("N"));
+    var library = new CampaignSaves(root);
+    try
+    {
+        long allocated = GC.GetTotalAllocatedBytes(true);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        var capture = library.Capture(original, campaign, "Archive check", SaveSlotKind.Quick, 0, [4, 9, 2]);
+        long captureMs = timer.ElapsedMilliseconds;
+        var written = library.WriteMeasured(capture);
+        long savedMs = timer.ElapsedMilliseconds;
+        long bytes = new FileInfo(Path.Combine(root, $"{written.Slot.Id:N}.save")).Length;
+        var restart = new CampaignSaves(root);
+        var listed = restart.List(archiveRules).Single().Slot;
+        long listedMs = timer.ElapsedMilliseconds;
+        var restored = restart.Load(archiveRules, written.Slot.Id);
+        long loadedMs = timer.ElapsedMilliseconds;
+        Console.WriteLine($"Day {original.Day}, {bytes} bytes. Capture {captureMs} ms, write {savedMs - captureMs} ms, " +
+            $"cold list {listedMs - savedMs} ms, load {loadedMs - listedMs} ms, " +
+            $"allocated {(GC.GetTotalAllocatedBytes(true) - allocated) / 1048576} MiB.");
+        if (listed?.Name != "Archive check" || listed.Campaign != campaign || restored.Recovered ||
+            listed.Thumbnail is not [4, 9, 2] || restored.World.Tick != original.Tick ||
+            !CheckpointFile.Matches(archive, restored.World.State))
+            throw new InvalidDataException("Campaign library changed an archived world or its slot.");
+        Console.WriteLine("Fresh library discovered and loaded the exact archived state.");
+    }
+    finally
+    {
+        if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+    }
+    return;
+}
+
 if (args is ["--compare-checkpoints", string reference, string candidate])
 {
     var comparisonRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

@@ -107,8 +107,13 @@ internal static class CampaignRunner
         int minPopulation = startPopulation, maxPopulation = startPopulation;
         double totalTickMs = 0;
         bool sampleAllTicks = options.ContainsKey("all-ticks");
-        string? firstSnapshot = options.ContainsKey("compare") ? game.Save() : null;
-        var replica = firstSnapshot is not null ? Simulation.Load(rules, firstSnapshot) : null;
+        // A millennium of history is nearly half a gigabyte in UTF-8.
+        // Keep the starting point for divergence analysis and reuse one
+        // daily buffer. Stream the replica directly against its bytes.
+        using var firstSnapshot = options.ContainsKey("compare") ? new MemoryStream() : null;
+        if (firstSnapshot is not null) JsonSerializer.Serialize(firstSnapshot, game.State, Balance.Json);
+        var replica = firstSnapshot is not null ? Reload(rules, firstSnapshot) : null;
+        using var dailySnapshot = firstSnapshot is null ? null : new MemoryStream(firstSnapshot.Capacity);
         var audit = slots > 0 || options.ContainsKey("audit-checkpoints") ? new CampaignAudit(game) : null;
         int sequence = 0;
         long saveBytes = 0, uncompressedBytes = 0;
@@ -164,13 +169,13 @@ internal static class CampaignRunner
 
             if (replica is not null)
             {
-                string now = game.Save();
-                if (now != replica.Save())
+                CaptureDay(game, dailySnapshot!);
+                if (!CheckpointFile.Matches(dailySnapshot!, replica.State))
                 {
                     long divergent = FindDivergence(rules, firstSnapshot!, day, game.Tick, checkpoint);
                     throw new InvalidOperationException($"Seed {game.State.Seed} diverged at tick {divergent} while resuming Day {day}.");
                 }
-                replica = Simulation.Load(rules, now);
+                replica = Reload(rules, dailySnapshot!);
             }
             peakMemory = Math.Max(peakMemory, GC.GetTotalMemory(false));
             foreach (var nation in game.State.Nations)
@@ -326,26 +331,41 @@ internal static class CampaignRunner
         return save;
     }
 
-    private static long FindDivergence(Balance rules, string initial, int lastMatchingDay, long until, string? checkpoint)
+    private static void CaptureDay(Simulation game, MemoryStream snapshot)
     {
-        var continuous = Simulation.Load(rules, initial);
-        var interrupted = Simulation.Load(rules, initial);
+        snapshot.SetLength(0);
+        JsonSerializer.Serialize(snapshot, game.State, Balance.Json);
+        snapshot.Position = 0;
+    }
+
+    private static Simulation Reload(Balance rules, MemoryStream snapshot)
+    {
+        snapshot.Position = 0;
+        return Simulation.LoadStream(rules, snapshot);
+    }
+
+    private static long FindDivergence(Balance rules, MemoryStream initial, int lastMatchingDay, long until, string? checkpoint)
+    {
+        var continuous = Reload(rules, initial);
+        var interrupted = Reload(rules, initial);
+        // Once both copies exist the original buffer can be reused.
         while (continuous.Tick < until)
         {
             int day = continuous.Day;
             continuous.Advance();
             interrupted.Advance();
-            if (day >= lastMatchingDay && continuous.Save() != interrupted.Save())
+            if (day >= lastMatchingDay || continuous.Day != day) CaptureDay(continuous, initial);
+            if (day >= lastMatchingDay && !CheckpointFile.Matches(initial, interrupted.State))
             {
                 if (checkpoint is not null)
                 {
-                    File.WriteAllText(Path.Combine(checkpoint, $"continuous-{continuous.Tick}.json"), continuous.Save());
-                    File.WriteAllText(Path.Combine(checkpoint, $"reloaded-{continuous.Tick}.json"), interrupted.Save());
+                    CheckpointFile.Write(Path.Combine(checkpoint, $"continuous-{continuous.Tick}.json"), continuous.State, false);
+                    CheckpointFile.Write(Path.Combine(checkpoint, $"reloaded-{continuous.Tick}.json"), interrupted.State, false);
                 }
                 return continuous.Tick;
             }
             if (continuous.Day != day)
-                interrupted = Simulation.Load(rules, continuous.Save());
+                interrupted = Reload(rules, initial);
         }
         return until;
     }
