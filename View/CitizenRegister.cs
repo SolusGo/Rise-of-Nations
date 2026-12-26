@@ -188,6 +188,16 @@ public sealed partial class Game
                 string duration = days.HasValue ? $"{Amount(days.Value, "day")} served   ·   " : "";
                 Ui.Text(details, $"{duration}{Amount(battles, "engagement")}   ·   {Amount(honours, "honour")}", 16, Ui.Gold);
             }
+            if (tab == 0 && person is not null)
+            {
+                if (person.Migration is { } move)
+                {
+                    string destination = move.Destination > 0 ? $"Heading to home #{move.Destination}" : "Looking for another route or bed";
+                    NationText.Paragraph(details, $"{move.Reason}   ·   {destination}   ·   Left {new CampaignDate(move.BeganDay)}", 15, Ui.Gold);
+                }
+                else if (person.SeekingHomeSince > 0)
+                    NationText.Paragraph(details, $"Looking for housing since {new CampaignDate(person.SeekingHomeSince)}. Provide a reachable vacant bed.", 15, Ui.Gold);
+            }
             var events = transitions.Reverse().Where(e => tab == 0 || ServiceEvent(e.Kind)).ToArray();
             foreach (var e in events)
             {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.165 · Find a home after overcrowding
+
+- In both inventory modes, people can keep working while they wait for a bed. A housing shortage no longer removes someone from the campaign. See the request or journey in their biography.
+- Residents compare actual routes, nearby family, jobs, stocked grain shops and local conditions. Commuters respect booked beds. Recruits finish relocating before they can join a training queue.
+- Households seeking refuge can try another home when the first is unreachable. A cancelled border agreement now sends them back during travel.
+- [Year 1,040](Docs/Endurance/README.md) reached 6,850 residents. The independent local game reached day 1,072 with 6,302.
+
 ## 0.11.164 · Faster food distribution
 
 - Homes can reuse the result of a trip to a nearby food store. New buildings, floodwater and gate permissions still affect access. The game checks prices, reservations and stock for each purchase.

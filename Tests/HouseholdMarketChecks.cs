@@ -5,6 +5,7 @@ public sealed partial class Simulation
     internal static void VerifyHouseholdMarkets(Balance rules)
     {
         VerifyHouseholdBooks(rules);
+        VerifyHousingSearch(rules);
         var sim = New(rules, 42, world: new WorldSettings(LocalStores: true, MonetaryEconomy: true));
         var nation = sim.State.Nations[0];
         var citizens = sim.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
@@ -70,6 +71,59 @@ public sealed partial class Simulation
             Math.Abs(report.Clothes - far.Retail!.Revenue) > .0001f ||
             Math.Abs(report.Purchases - (nation.Treasury - gold)) > .001)
             throw new InvalidOperationException("Pooled receipts must match actual grain and clothing sales exactly once.");
+    }
+
+    private static void VerifyHousingSearch(Balance rules)
+    {
+        foreach (bool local in new[] { false, true })
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: local));
+            var nation = game.State.Nations[0];
+            var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+            var applicant = people.First(c => c.Id != nation.Leader?.Citizen);
+            var hall = game.State.Buildings[applicant.Home];
+            hall.HousingCapacity = 2;
+            foreach (var person in people)
+            {
+                person.Happiness = 20;
+                person.WorkOrder = WorkerOrder.Hold;
+            }
+            applicant.WorkOrder = WorkerOrder.Automatic;
+            applicant.Age = 27;
+            applicant.Wealth = 4;
+            applicant.Workplace = hall.Id;
+            applicant.Cargo = 1;
+            game.RefreshAssignments();
+            game.ReviewHousingRequests(nation, people, true, true);
+            if (people.Any(c => c.SeekingHomeSince != 0 || c.Migration is not null))
+                throw new InvalidOperationException("A manual order or a load must protect a worker.");
+            applicant.Cargo = 0;
+            game.ReviewHousingRequests(nation, people, true, true);
+            if (applicant.SeekingHomeSince != game.Day || applicant.Wealth != 4 || applicant.Workplace != hall.Id ||
+                applicant.Home != hall.Id || game.State.CitizenArchive.ContainsKey(applicant.Id))
+                throw new InvalidOperationException("An unsuccessful housing search must preserve work, identity and savings.");
+            var home = game.AddBuilding(0, BuildingKind.House, hall.Position + new Point(-20, -10), 1);
+            home.HousingCapacity = 1;
+            game.RefreshAssignments();
+            var restored = Load(rules, game.Save());
+            foreach (var sim in new[] { game, restored })
+            {
+                var candidate = sim.State.Citizens[applicant.Id];
+                if (candidate.SeekingHomeSince == 0) throw new InvalidOperationException("Lost search on restore.");
+                sim.ReviewHousingRequests(sim.State.Nations[0], [candidate], false, false);
+                if (candidate.Migration?.Destination != home.Id || candidate.SeekingHomeSince != 0 ||
+                    candidate.Home != 0 || candidate.Wealth != 4 || !candidate.Moving ||
+                    sim.ReservedBedsByHome().GetValueOrDefault(home.Id) != 1 ||
+                    sim.FindResidence(candidate, candidate.Position, hall.Id) is not null)
+                    throw new InvalidOperationException("A vacancy should be reserved once for the waiting resident.");
+            }
+            if (game.Save() != restored.Save()) throw new InvalidOperationException("Housing decisions diverged after reload.");
+            var traveling = Load(rules, game.Save());
+            for (int i = 0; i < rules.TickRate * 22; i++) { game.Advance(); traveling.Advance(); }
+            if (applicant.Home != home.Id || applicant.Migration is not null || game.Save() != traveling.Save())
+                throw new InvalidOperationException("The applicant failed to reach the booked bed after a mid-trip reload.");
+        }
+        Console.WriteLine("Housing searches preserve workers, savings, reservations and arrival in both inventory modes.");
     }
 
     private static void VerifyHouseholdBooks(Balance rules)

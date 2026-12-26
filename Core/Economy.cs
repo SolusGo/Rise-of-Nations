@@ -49,6 +49,19 @@ public sealed partial class Simulation
         if (c.Moving && c.WorkOrder == WorkerOrder.Freight && c.Freight is { TreatyId: > 0 } shipment &&
             !CommercialRouteOpen(c, shipment, out _, out _, out _))
             UnassignFreight(c, "The export route closed in transit");
+        // Withdraw a household as soon as its legal passage ends. Waiting
+        // for arrival first could strand people at a newly closed border.
+        if (c.Migration is { AdmittedNation: int host } && !ShelterOpen(c.Nation, host))
+        {
+            c.Path.Clear();
+            c.Waypoint = 0;
+            c.RouteDeferredAt = 0;
+            c.RetryRouteAt = 0;
+            c.RouteFailures = 0;
+            c.TrafficWait = 0;
+            ContinueRelocation(c);
+            return;
+        }
         if (c.Moving || Time < c.NextAction)
             return;
         if (c.Migration is not null)

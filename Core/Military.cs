@@ -72,7 +72,7 @@ public sealed partial class Simulation
         int protectedHeir = volunteer == 0 ? PresumptiveHeir(nation)?.Id ?? 0 : 0;
         var candidate = State.Citizens.Values.Where(c => c.Nation == nation && c.Adult && c.Age < Rules.RetirementAge &&
             c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site && c.StrikeUntilDay <= Day && c.ReenlistAfter <= Day &&
-            c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 &&
+            c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 && c.Migration is null &&
             (volunteer != 0 ? c.Id == volunteer : c.Id != faction.Leader?.Citizen && c.Id != protectedHeir &&
                 !ReturningForRest(faction, c)) &&
             SameShore(c.Position, barracks.Position) &&

@@ -835,6 +835,21 @@ internal static class LivingWorldChecks
         var migrants = world.State.Citizens.Values.Where(person => person.Migration?.AdmittedNation == 1).Select(person => person.Id).ToArray();
         Check(migrants.Length > 0 && migrants.All(id => world.State.Citizens[id].Home == 0 &&
             world.State.Citizens[id].Rations == world.RationCapacity), "Travellers hold the food removed from origin depots");
+        var closed = Simulation.Load(rules, world.Save());
+        Advance(closed, rules.TickRate);
+        foreach (var pass in closed.State.Treaties.Values.Where(t => t.Kind == TreatyKind.MilitaryAccess))
+            pass.Ended = closed.Day;
+        var returning = Simulation.Load(rules, closed.Save());
+        Advance(closed, 4);
+        Advance(returning, 4);
+        Check(closed.Save() == returning.Save() && migrants.All(id =>
+            closed.State.Citizens[id] is { Nation: 0, BirthNation: 0 } citizen &&
+            citizen.Migration?.AdmittedNation is null && (citizen.Home != 0 ||
+            citizen.Migration is { Reason: "Returning after passage closed" })),
+            "A passage closure should interrupt the trip before foreign arrival without removing travellers");
+        Advance(closed, (int)(rules.TickRate * rules.SecondsPerDay * 3));
+        Check(migrants.All(id => closed.State.Citizens[id] is { Nation: 0, Home: > 0, Migration: null }),
+            "Returning households should reach domestic beds and release the foreign reservations");
         var resumed = Simulation.Load(rules, world.Save());
         Advance(world, (int)(rules.TickRate * rules.SecondsPerDay * 4));
         Advance(resumed, (int)(rules.TickRate * rules.SecondsPerDay * 4));

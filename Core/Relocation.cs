@@ -18,22 +18,96 @@ public sealed partial class Simulation
     private Dictionary<int, int> ReservedBedsByHome()
     {
         var beds = new Dictionary<int, int>();
-        if (HasLocalInventories || State.World.Seasons)
-            foreach (var migrant in State.Citizens.Values)
-                if (migrant.Health > 0 && migrant.Migration is { } move)
-                    beds[move.Destination] = beds.GetValueOrDefault(move.Destination) + 1;
+        foreach (var migrant in State.Citizens.Values)
+            if (migrant.Health > 0) CountReservation(migrant, beds);
         return beds;
+    }
+
+    private static void CountReservation(Citizen person, Dictionary<int, int> beds)
+    {
+        if (person.Migration is { Destination: > 0 } move)
+            beds[move.Destination] = beds.GetValueOrDefault(move.Destination) + 1;
+    }
+
+    private bool FreeToRelocate(Citizen person) =>
+        person.Health > 0 && person.Unit is null && !person.Reserved && person.Embarked == 0 &&
+        person.Migration is null && person.Court is null && person.IslandCamp == 0 && person.AgentMission == 0 &&
+        person.Cargo == 0 && person.WorkOrder == WorkerOrder.Automatic && person.PendingTasks is not { Count: > 0 } &&
+        person.Supply is null && person.Resupply is null && person.Freight is null && person.StrikeUntilDay <= Day &&
+        person.Id != State.Nations[person.Nation].Leader?.Citizen &&
+        !State.Settlements.Values.Any(town => town.Governor?.Citizen == person.Id && town.AbandonedDay is null);
+
+    // Keep the person working until both a bed and a route are available.
+    // Rotate the first search so a disconnected shore cannot stall a nation.
+    private void ReviewHousingRequests(Nation nation, Citizen[] residents, bool severe, bool pressure)
+    {
+        List<Citizen>? applicants = null;
+        foreach (var person in residents)
+        {
+            if (!pressure && person.SeekingHomeSince == 0) continue;
+            bool unhoused = !State.Buildings.TryGetValue(person.Home, out var home) || home.Nation != nation.Id ||
+                !home.Complete || home.Health <= 0;
+            if ((!unhoused && Residents(home!.Id) <= Capacity(home)) || person.Migration is not null || person.Unit is not null)
+            {
+                person.SeekingHomeSince = 0;
+                continue;
+            }
+            if (!person.Adult || !FreeToRelocate(person) ||
+                person.SeekingHomeSince == 0 && (person.Happiness >= (severe ? 43 : 54) || unhoused && !severe)) continue;
+            (applicants ??= []).Add(person);
+        }
+        if (applicants is null) return;
+        var applicant = applicants[Day % applicants.Count];
+        if (BeginRelocation(applicant, "Overcrowding")) return;
+        if (applicant.SeekingHomeSince == 0)
+        {
+            applicant.SeekingHomeSince = Day;
+            if (!applicants.Any(p => p != applicant && p.SeekingHomeSince > 0))
+                Tell(nation.Id, $"{applicant.PersonalName} needs a reachable home. Build housing or restore access.");
+        }
     }
 
     private Building? FindResidence(Citizen resident, Point prefer, int skip)
     {
         var reserved = ReservedBedsByHome();
-        foreach (var home in State.Buildings.Values.Where(b => b.Id != skip && b.Nation == resident.Nation && b.Complete &&
-                b.Health > 0 && Capacity(b) > Residents(b.Id) + reserved.GetValueOrDefault(b.Id))
-            .OrderBy(b => b.Position.DistanceTo(prefer) - (SettlementOf(b)?.Loyalty ?? 65) * .06f).ThenBy(b => b.Id))
-            if (TravelRoute(resident.Position, HomePosition(home, resident.Id), resident.Nation).Count > 0)
-                return home;
-        return null;
+        var options = State.Buildings.Values.Where(b => b.Id != skip && b.Nation == resident.Nation && b.Complete &&
+                b.Health > 0 && Capacity(b) > Residents(b.Id) + reserved.GetValueOrDefault(b.Id) &&
+                SameShore(resident.Position, b.Position) && SettlementOf(b)?.OccupyingNation is null)
+            .OrderBy(b => b.Position.DistanceTo(prefer)).ThenBy(b => b.Id).ToArray();
+        if (options.Length == 0) return null;
+        var relatives = State.Citizens.Values.Where(c => c.Nation == resident.Nation && c.Health > 0 &&
+            c.Id != resident.Id && c.Home > 0 && ImmediateFamily(c, resident)).Select(c => c.Home).ToHashSet();
+        Building? best = null;
+        float bestCost = float.PositiveInfinity;
+        var nation = State.Nations[resident.Nation];
+        foreach (var home in options)
+        {
+            var door = HomePosition(home, resident.Id);
+            // The largest discounts are 12 for kin, 6 for work and 6 for
+            // loyalty. Even a perfectly straight paved route cannot do better.
+            if (resident.Position.DistanceTo(door) / Paving.Speed - 24 > bestCost) continue;
+            var path = TravelRoute(resident.Position, door, resident.Nation);
+            if (path.Count == 0) continue;
+            var town = SettlementOf(home);
+            float cost = TravelCost(resident.Position, path) - Math.Clamp(town?.Loyalty ?? 65, 0, 100) * .06f;
+            if (town is { CapitalAccess: false }) cost += 12;
+            bool work = false, kin = false;
+            float shopping = HasLocalInventories && HasMonetaryEconomy ? 6 : 0;
+            foreach (var nearby in _sites.Around(home.Position, 24))
+            {
+                if (nearby.Nation != nation.Id || !nearby.Complete || nearby.Health <= 0 ||
+                    nearby.Position.DistanceTo(home.Position) > 24) continue;
+                kin |= relatives.Contains(nearby.Id);
+                work |= nearby.Id == resident.Workplace || Workers(nearby.Id) < StaffingLimit(nearby) && AutomaticJob(nation, nearby);
+                if (shopping == 0 || nearby.Kind != BuildingKind.Marketplace || nearby.LastStaffedDay <= 0 ||
+                    nearby.LastStaffedDay < Day - 1) continue;
+                float food = FactoryStock(nearby, Resource.Food);
+                if (food > .001f) shopping = Math.Min(shopping, GrainAsk(nation, food));
+            }
+            cost += shopping - (kin ? 12 : 0) - (work ? 6 : 0);
+            if (best is null || cost < bestCost || cost == bestCost && home.Id < best.Id) (best, bestCost) = (home, cost);
+        }
+        return best;
     }
 
     private bool BeginRelocation(Citizen person, string reason, Building? destination = null)
@@ -50,6 +124,7 @@ public sealed partial class Simulation
         Release(person);
         person.WorkOrder = WorkerOrder.Automatic;
         person.GatherTarget = null;
+        person.SeekingHomeSince = 0;
         person.Home = 0;
         person.Migration = new ResidenceMove { FormerHome = former, Destination = home.Id, BeganDay = Day, Reason = reason };
         _residents[former] = Math.Max(0, Residents(former) - 1);
@@ -58,18 +133,21 @@ public sealed partial class Simulation
         return true;
     }
 
+    private bool ShelterOpen(int origin, int host) => !MayFight(origin, host) &&
+        LiveTreaties(origin, host, TreatyKind.MilitaryAccess).Any(t => t.Proposer == origin);
+
     private void ContinueRelocation(Citizen person)
     {
         var moving = person.Migration!;
         int origin = person.Nation;
-        if (moving.AdmittedNation is int receiving && (MayFight(origin, receiving) ||
-            !LiveTreaties(origin, receiving, TreatyKind.MilitaryAccess).Any(treaty => treaty.Proposer == origin)))
+        if (moving.AdmittedNation is int receiving && !ShelterOpen(origin, receiving))
         {
+            moving.Reason = "Returning after passage closed";
             moving.AdmittedNation = null;
             moving.Destination = moving.FormerHome;
         }
         if (!State.Buildings.TryGetValue(moving.Destination, out var home) || home.Nation != (moving.AdmittedNation ?? origin) ||
-            home.Health <= 0 || Capacity(home) <= Residents(home.Id) || person.RouteFailures >= 3)
+            !home.Complete || home.Health <= 0 || Capacity(home) <= Residents(home.Id) || person.RouteFailures >= 3)
         {
             moving.AdmittedNation = null;
             var replacement = FindResidence(person, person.Position, moving.Destination);

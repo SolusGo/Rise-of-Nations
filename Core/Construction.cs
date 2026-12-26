@@ -253,8 +253,12 @@ public sealed partial class Simulation
 
     private void AssignJobsAndHomes()
     {
-        var reserved = ReservedBedsByHome();
-        var workersByNation = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
+        var reserved = new Dictionary<int, int>();
+        var workersByNation = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c =>
+        {
+            CountReservation(c, reserved);
+            return c.Nation;
+        });
         var buildingsByNation = State.Buildings.Values.Where(b => b.Health > 0).ToLookup(b => b.Nation);
         foreach (var nation in State.Nations)
         {
@@ -292,7 +296,7 @@ public sealed partial class Simulation
                         continue;
                     c.IslandCamp = 0;
                 }
-                if (c.Home == 0 || !State.Buildings.ContainsKey(c.Home))
+                if (c.SeekingHomeSince == 0 && (c.Home == 0 || !State.Buildings.ContainsKey(c.Home)))
                 {
                     Building? home = null;
                     float nearest = float.PositiveInfinity;

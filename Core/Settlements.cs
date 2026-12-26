@@ -194,9 +194,10 @@ public sealed partial class Simulation
 
     private void RehouseCommuters()
     {
+        var reserved = ReservedBedsByHome();
         foreach (var person in State.Citizens.Values)
         {
-            if (person.Unit is not null || person.Reserved || person.Health <= 0 ||
+            if (person.Unit is not null || person.Reserved || person.Health <= 0 || person.SeekingHomeSince > 0 ||
                 !State.Buildings.TryGetValue(person.Home, out var home))
                 continue;
 
@@ -208,7 +209,8 @@ public sealed partial class Simulation
             else continue;
             if (home.Position.DistanceTo(work) < 29) continue;
             var closer = _sites.Around(work, Rules.Settlements.NeighborhoodRadius)
-                .Where(site => site.Nation == person.Nation && site.Complete && site.Health > 0 && Capacity(site) > Residents(site.Id) &&
+                .Where(site => site.Nation == person.Nation && site.Complete && site.Health > 0 &&
+                    Capacity(site) > Residents(site.Id) + reserved.GetValueOrDefault(site.Id) &&
                     site.Position.DistanceTo(work) < Rules.Settlements.NeighborhoodRadius)
                 .OrderBy(site => site.Position.DistanceTo(work)).ThenBy(site => site.Id)
                 .FirstOrDefault(site => Navigation.Route(work, BuildingEntrance(site), TravelBarrier(person.Nation)).Count > 0);

@@ -129,19 +129,33 @@ public sealed partial class Simulation
         if (FoodDays(destination, Population(destination)) < 4)
             return "The receiving nation does not have food reserves for more residents";
         var household = State.Citizens.Values.Where(person => person.Nation == origin && person.Health > 0 && person.Household != 0)
-            .GroupBy(person => person.Household).Where(group => group.Any(person => person.Adult) && group.All(person =>
-                person.Unit is null && person.Embarked == 0 && person.Migration is null && person.Cargo <= .001f &&
-                person.StrikeUntilDay <= Day && !person.Reserved && person.Id != State.Nations[origin].Leader?.Citizen))
+            .GroupBy(person => person.Household).Where(group => group.Any(person => person.Adult) && group.All(FreeToRelocate))
             .OrderByDescending(group => group.Average(person => person.Hunger)).ThenBy(group => group.Key).FirstOrDefault();
         if (household is null) return "No household can travel together";
         var family = household.ToArray();
         var reserved = ReservedBedsByHome();
-        var home = State.Buildings.Values.Where(site => site.Nation == destination && site.Complete && site.Health > 0 &&
+        var homes = State.Buildings.Values.Where(site => site.Nation == destination && site.Complete && site.Health > 0 &&
+                SettlementOf(site)?.OccupyingNation is null &&
                 Capacity(site) - Residents(site.Id) - reserved.GetValueOrDefault(site.Id) >= family.Length)
-            .OrderBy(site => site.Position.DistanceTo(family[0].Position)).ThenBy(site => site.Id).FirstOrDefault();
-        if (home is null) return "No receiving home has room for the complete household";
-        var paths = family.Select(person => TravelRoute(person.Position, HomePosition(home, person.Id), origin)).ToArray();
-        if (paths.Any(path => path.Count == 0)) return "The household cannot travel to the receiving home";
+            .OrderBy(site => site.Position.DistanceTo(family[0].Position)).ThenBy(site => site.Id).ToArray();
+        if (homes.Length == 0) return "No receiving home has room for the complete household";
+        var paths = new List<Point>[family.Length];
+        Building? home = null;
+        foreach (var candidate in homes)
+        {
+            int i = 0;
+            for (; i < family.Length; i++)
+            {
+                var person = family[i];
+                if (!SameShore(person.Position, candidate.Position)) break;
+                paths[i] = TravelRoute(person.Position, HomePosition(candidate, person.Id), origin);
+                if (paths[i].Count == 0) break;
+            }
+            if (i != family.Length) continue;
+            home = candidate;
+            break;
+        }
+        if (home is null) return "The household cannot travel to any receiving home";
         float provisions = family.Length * RationCapacity;
         Point source = family[0].Position;
         if (!CanPayNearby(origin, new Dictionary<Resource, float> { [Resource.Food] = provisions }, source))
@@ -155,6 +169,7 @@ public sealed partial class Simulation
             Release(person);
             person.WorkOrder = WorkerOrder.Automatic;
             person.Home = 0;
+            person.SeekingHomeSince = 0;
             person.Migration = new ResidenceMove { FormerHome = former, Destination = home.Id, BeganDay = Day,
                 Reason = "Cross-border shelter", AdmittedNation = destination, UsesProvisions = true };
             person.Rations = RationCapacity;

@@ -43,6 +43,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,037 | 24,889 | 2,787,456 | 6,849 | 101,946 | 827,349 | 2,489 |
 | 1,038 | 24,913 | 2,790,144 | 6,848 | 101,976 | 828,074 | 2,492 |
 | 1,039 | 24,937 | 2,792,832 | 6,851 | 102,000 | 828,870 | 2,494 |
+| 1,040 | 24,961 | 2,795,520 | 6,850 | 102,026 | 829,561 | 2,497 |
+
+Year 1,040 ran on 0.11.165. The 24 daily reloads matched. The 20 nations served full meals with 25 births and 26 deaths. There were 700 soldiers, 40 recruits and 164 overdue journeys. No stationary or nearby loads remained. A fresh campaign library loaded the archive exactly. Use `.tools/supply/Explore Year 1040.cmd`. Compressed SHA-256 `D84FFF32CC957D6C997D323B293E65880F32F4A062556D710E4DDB73D2573B00`.
 
 Year 1,039 used 0.11.164. All 24 daily comparisons matched, bringing the uninterrupted series since year 1,019 to 480 days. All 20 nations remained sovereign with full meals. There were 27 births and 24 deaths. The year ended with 653 soldiers, 40 recruits, 169 roads, 146 overdue journeys and no stationary or nearby loads. Use `.tools/supply/Explore Year 1039.cmd`. Fresh load verified. Compressed SHA-256 `B0BF6A901C4A82519434657C15E72501F506F5C702A7C81B4E129E3A7DBFE887`.
 

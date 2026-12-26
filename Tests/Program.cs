@@ -579,7 +579,9 @@ town.HousingCapacity = 2;
 foreach (var citizen in settlement.State.Citizens.Values.Where(c => c.Nation == 0))
     citizen.Happiness = 25;
 Run(settlement, 70);
-Require(settlement.Population(0) < 5, "Severe unhappy overcrowding drives residents away");
+Require(settlement.Population(0) == 5 && settlement.State.Citizens.Values.Any(c => c.Nation == 0 && c.SeekingHomeSince > 0) &&
+    !settlement.State.History.Any(e => e.Nation == 0 && e.Kind == HistoricalEventKind.Departure),
+    "Severe overcrowding without a vacancy keeps residents in the campaign and looking for housing");
 
 var works = Simulation.New(smallRules, 42);
 Point center = works.State.Nations[0].Capital;

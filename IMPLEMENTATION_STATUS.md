@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.165 · Housing searches and year 1,040
+
+M4.3 / D3. Removed the national-stock path that archived and erased a dissatisfied resident. An unsuccessful voluntary search leaves the person's current job, orders, money and identity intact. A new optional day on the citizen records the request. Entrants reserve actual beds in both inventory modes. Tested failed searches, saved requests, arrivals and mid-route saves with both rulesets. Tested an interrupted treaty and a successful crossing with local inventories. No rewrite of past emigration records.
+
+**Checks.** All 12 Release suites, the day-160 campaign and both recorded logs, 38 crisis comparisons, Debug and both exported Windows smoke runs passed. All 24 national and 12 local daily comparisons matched. Both branches served full meals and finished without pending replans or repeated loads. National overdue journeys rose to 164 and local to 58. Local carrier 1436 rested on day 1,068 and had a different load. Recruits 6600 and 7778 still wait at barracks 611. Both archives loaded exactly. Local compressed SHA-256 `F976497439DDAA6EA75A8FDE12A16EE1060D381B53E5B911845D723A1E939CA3`.
+
+**Continue here.** Investigate very large household groups in both campaigns. At local day 1,072 only 77 household accounts serve 6,302 residents. Review the training queue at 611 and the remaining tasks in the scope table.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1040/run-4f4d90941e024fe48daabffdefc19483 --days 24 --compare --profile --all-ticks --trace-citizens 105801,108074,104997,106024,105212,106702 --checkpoint .tools/through1041 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1041.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1060/run-818e11d69f0b4a0db24cd92df02e727a --days 12 --compare --profile --all-ticks --trace-citizens 4204,1100,456,2191,944,1436,6600,7778 --checkpoint .tools/after1072 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1072.json
+```
+
 ## 0.11.164 · Store access and year 1,039
 
 P3–P5. The traffic census stores each original position alongside the movement grid and reuses its citizen references for simultaneous construction. Gate checks create a closure once per nation. The bounded store cache holds local walking access only while the road revision is unchanged and no rampart or flood is present. See [matched replays](PERFORMANCE.md). Added coverage for flood, gate, new footprint, reload, population drop and original bucket order.
@@ -885,7 +898,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,039 years with 20 AI nations. | Sustained field logistics, household formation, local pricing, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,040 years with 20 AI nations. | Sustained field logistics, household formation, local pricing, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 
@@ -1441,7 +1454,7 @@ The completed Huge run is `.tools/living-world-release-f69df5c853f84006a2469b559
 | M3.3 Military AI | M3.1, M3.2 | Partial. Dynamic recruitment budgeting and seven doctrines. Observed-target planning runs with the recon mode. | Verify doctrine scenarios and large forces, add defence, siege and withdrawal, and retire classic recurring raids. |
 | M4.1 Local stock | M1.1, M2.1 | Experimental inventories, physical builder supply and worker freight. Prepaid work and freight conservation tests pass. | Add carts, multiple stops, interception, salvage and automatic balancing. |
 | M4.2 Markets | M4.1 | Partial. Households have separate budgets and buy physical textiles at staffed local markets. The price follows recent demand and stock. | Grain and cloth pricing and a dedicated economy panel are in place. Extend domestic cross-town commerce and household demand. |
-| M4.3 Migration | M2.1, M4.2 | Local-inventory mode uses retained travellers and housing reservations. Mid-journey reload passes. | Households now travel together across treaty borders with provisions and a reserved home. Test longer-term integration after displacement. |
+| M4.3 Migration | M2.1, M4.2 | Both stock systems keep residents alive during housing searches, reserve beds and support mid-trip reload. | Provisions, cross-border bookings and return on passage closure are tested. Continue family integration and interrupted trips on multiple islands. |
 | M4.4 Supply | M3.2, M4.1 | Partial. Personal rations, depot collection, worker resupply, hunger and supply-dependent morale. A convoy fixture passed mid-trip reload and returned unused rations on demobilisation. | Automatic company deliveries and replacement are covered. Add ammunition, wagon transport and planned supply areas. |
 | M5.1 Relations | M3.1, M4 | Known factions, directed diplomatic memory, aid, raids, occupation, combat deaths, alliances and fading grievances. | Study border incidents, broader trade dependence and default rollout. |
 | M5.2 Treaties | M5.1 | Non-aggression, access with grace, defence, tribute, white peace, research partnerships, ratified charters and commercial road, rail and sea deliveries. | Review partner selection, counteroffers, guarantees and coalition behaviour. |
