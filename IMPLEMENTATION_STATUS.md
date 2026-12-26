@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.147 · Warehouse reception and day 904
+
+M3 / Living World D. The generic navigation check could reject a warehouse with 20.0745 free stone capacity and a usable paved approach. Use the actual travel planner for automatic local deliveries and check that a harvest has a receiving route. If the ordinary slots fail after eight days without rest, try up to three compatible depots with real, unobstructed service positions. The saved destination must match the slot on arrival. Freight, claimed loads and manual orders remain separate.
+
+The control ended with 30.7411 stone carried by the same five people after another twelve days. In the new branch all five rested and the entire quantity was accounted for between stock and the waiting platform. Day 904 had 6,148 people, 55 overdue journeys versus 52 on the control, zero repeated cargo positions versus five. All twelve daily reloads matched, and the independent second run matched the final archive. Release administration, Living World and foundation checks passed, as did the unchanged player campaign, chronicle and final save. To diagnose other stuck cargo, use `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --inspect-load .tools/after880/run-a80b0c4131fd470d8998a69ffd315762/slot-1.json.gz 888`. The final three columns count waypoints to the personal spot and public door using basic navigation, then to the personal spot using the travel planner.
+
+The verified day-904 archive is .tools/after892/run-a828ba17eebe4d21bcabdbdf37d4e130. Both versions have short field rations in Halcyon on days 895–904. Three recruits stopped within the movement arrival radius but around a corner at farmhouse 165. Two demobilised on day 900. Return to day 892 and compare a local correction at the door before extending this branch.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1029/run-ed9ff33e03e94ec3b20321e3646ebb74 --days 24 --compare --profile --all-ticks --trace-citizens 108379,106656,105596,105794 --checkpoint .tools/through1030 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1030.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after880/run-a80b0c4131fd470d8998a69ffd315762 --days 12 --compare --profile --all-ticks --trace-citizens 3859,3915,6575,767,888,1263,1813,2692 --checkpoint .tools/recover904 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/recover904.json
+```
+
 ## 0.11.146 · Border rendering and day 892
 
 P4 / P6. Reused interpolation coordinates across influence fields and restricted triangle scans to each nation's possible visible area. Omniscient views ignore fog-only changes. National views refresh with scouting changes. Reused border, window and marker meshes and released temporary builders. See [all six live Windows runs](PERFORMANCE.md). The handle error did not recur in the four revised live trials. Durable 4× and consistently smooth frames remain open.

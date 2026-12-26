@@ -1,5 +1,13 @@
 using Sovereign.Core;
 
+if (args is ["--inspect-load", string sourceFile, string personId])
+{
+    var data = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    Simulation.LoadCheckpoint(data, sourceFile).ReportDelivery(int.Parse(personId));
+    return;
+}
+
 if (args is ["--archive-slot-check", string archive])
 {
     var archiveRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

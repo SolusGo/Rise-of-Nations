@@ -252,6 +252,27 @@ public sealed partial class Simulation
         }
     }
 
+    // An enclosed personal slot need not seal an entire warehouse. Look at
+    // the public door and the seven front-row service positions only after
+    // normal reception fails. The chosen point is the saved route endpoint.
+    private bool TryHarvestSlot(Citizen carrier, Building store, out Point slot, bool arrival)
+    {
+        var barrier = TravelBarrier(carrier.Nation);
+        var door = BuildingEntrance(store);
+        for (int column = -1; column < 7; column++)
+        {
+            var point = column < 0 ? door : Entrance(store, (carrier.Id % 7 + column) % 7);
+            if (arrival && (carrier.Destination != point || carrier.Position.DistanceTo(point) > .7f ||
+                !Navigation.Clear(carrier.Position, point, barrier))) continue;
+            if (!Terrain.Walkable(point) || barrier.Blocks(point) || !Navigation.Clear(point, door, barrier)) continue;
+            if (!arrival && TravelRoute(carrier.Position, point, carrier.Nation).Count == 0) continue;
+            slot = point;
+            return true;
+        }
+        slot = default;
+        return false;
+    }
+
     private void Deliver(Citizen c)
     {
         if (c.CargoKind == Resource.Gold)
@@ -263,6 +284,9 @@ public sealed partial class Simulation
         if (c.RouteRoadRevision == State.RoadRevision && Tick < c.RetryRouteAt)
             return;
         bool automatic = c.WorkOrder == WorkerOrder.Automatic && !c.CargoAlreadyCounted;
+        bool alternate = automatic && HasLocalInventories && c.Supply is null && c.Freight is null &&
+            c.Resupply is null && c.PendingTasks is not { Count: > 0 } && !c.Reserved && Day - c.RestedDay >= 8;
+        Point? overrideSlot = null;
         bool saturated = automatic && !HasLocalInventories && NationalStoreFull(c.Nation, c.CargoKind);
         if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Nation != c.Nation ||
             saturated && !PlatformRoom(store, c) ||
@@ -270,12 +294,15 @@ public sealed partial class Simulation
             HasLocalInventories && LocalStock(store, c.CargoKind) >= DepotCapacity(store, c.CargoKind))
         {
             var barrier = TravelBarrier(c.Nation);
+            bool Reachable(Building depot) => automatic && HasLocalInventories
+                ? TravelRoute(c.Position, Entrance(depot, c.Id), c.Nation).Count > 0
+                : Navigation.Route(c.Position, Entrance(depot, c.Id), barrier).Count > 0;
             store = State.Buildings.Values.Where(b => b.Nation == c.Nation && b.Complete && b.Health > 0 &&
                 (!saturated || PlatformRoom(b, c)) &&
                 (HasLocalInventories ? DepotCapacity(b, c.CargoKind) > LocalStock(b, c.CargoKind) :
                     Rules.Buildings[b.Kind].Storage > 0 || Rules.Buildings[b.Kind].DropOff == c.CargoKind))
                 .OrderBy(b => b.Position.DistanceTo(c.Position) - (Rules.Buildings[b.Kind].DropOff == c.CargoKind ? 9 : 0))
-                .FirstOrDefault(b => Navigation.Route(c.Position, Entrance(b, c.Id), barrier).Count > 0);
+                .FirstOrDefault(Reachable);
             // A local harvest that left the field before the last free
             // space was taken can wait on a compatible receiving platform.
             // Prefer any reachable open store, even if it is further away.
@@ -283,7 +310,21 @@ public sealed partial class Simulation
                 store = State.Buildings.Values.Where(b => b.Nation == c.Nation && PlatformRoom(b, c) &&
                         DepotCapacity(b, c.CargoKind) > 0)
                     .OrderBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id)
-                    .FirstOrDefault(b => Navigation.Route(c.Position, Entrance(b, c.Id), barrier).Count > 0);
+                    .FirstOrDefault(Reachable);
+            if (store is null && alternate)
+            {
+                var options = State.Buildings.Values.Where(b => b.Nation == c.Nation &&
+                        DepotCapacity(b, c.CargoKind) > 0 && (PlatformRoom(b, c) ||
+                            DepotCapacity(b, c.CargoKind) > LocalStock(b, c.CargoKind)))
+                    .OrderBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id).Take(3);
+                foreach (var candidate in options)
+                {
+                    if (!TryHarvestSlot(c, candidate, out var slot, false)) continue;
+                    store = candidate;
+                    overrideSlot = slot;
+                    break;
+                }
+            }
             c.Storehouse = store?.Id ?? 0;
         }
         if (store is null)
@@ -291,8 +332,10 @@ public sealed partial class Simulation
             c.NextAction = Time + 2;
             return;
         }
-        Point door = Entrance(store, c.Id);
-        if (c.Position.DistanceTo(door) > .7f && !AtAdjacentReturnSlot(c))
+        Point door = overrideSlot ?? Entrance(store, c.Id);
+        if (c.Position.DistanceTo(door) > .7f && !AtAdjacentReturnSlot(c) &&
+            !(alternate && c.Activity == Activity.Hauling && c.Position.DistanceTo(c.Destination) <= .7f &&
+                TryHarvestSlot(c, store, out _, true)))
         {
             c.Activity = Activity.Hauling;
             if (!Travel(c, door))

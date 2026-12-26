@@ -208,7 +208,8 @@ public sealed partial class Simulation
             if (depot.Nation != worker.Nation) continue;
             float room = DepotCapacity(depot, resource) - LocalStock(depot, resource)
                 - (depot.WaitingHarvest?.GetValueOrDefault(resource) ?? 0);
-            if (room >= load && SameShore(worker.Position, depot.Position)) return true;
+            if (room >= load && SameShore(worker.Position, depot.Position) &&
+                TravelRoute(worker.Position, Entrance(depot, worker.Id), worker.Nation).Count > 0) return true;
         }
         return false;
     }

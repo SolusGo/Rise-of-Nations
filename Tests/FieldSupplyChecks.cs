@@ -22,6 +22,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyReservoirSupply(rules);
         Simulation.VerifyRecruitMeals(rules);
         Simulation.VerifyRecruitProvisioning(rules);
+        Simulation.VerifyHarvestSlots(rules);
         Simulation.VerifyPersonalSupply(rules);
         var sim = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
         foreach (var country in sim.State.Nations)

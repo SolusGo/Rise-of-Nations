@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.147 · Delivery routes into crowded warehouses
+
+- Automatic local harvests check for a real route before extraction. Haulers can use the same roads, corners and gates as other travellers. If an assigned unloading position is cut off for days, they can walk to an accessible spot at the same entrance.
+- Five workers at one quarry delivered their stone and returned home in the day-892 replay. The warehouse received 20.0745 stone and held the remaining 10.6666 on its platform. Player orders and commercial freight keep their own rules.
+
 ## 0.11.146 · Faster spectator borders
 
 - World observation skips map rebuilds caused by individual nations' scouting. Political borders, selection markers and lit windows reuse their meshes. Map updates took 0.76–1.21 ms per frame in four live Windows trials, down from 7.88–8.47 ms. [Frame rates and remaining stalls](PERFORMANCE.md) are recorded separately.
