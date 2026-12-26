@@ -5,6 +5,25 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    internal void ConfirmEarlyDeployment(int site, int trainee)
+    {
+        if (!_playing || Spectating || !Sim.State.Citizens.TryGetValue(trainee, out var citizen) ||
+            citizen.Nation != 0) return;
+        var body = CampaignPanel("Deploy before resupply?", 334, 124);
+        Ui.Text(body, $"{citizen.PersonalName} will leave training at their current position and may miss the next meal. No extra food will be issued unless a stocked depot is within reach.", 16, Ui.Red)
+            .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        body.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+        var row = Ui.Row(body);
+        MenuButton(row, "Wait for rations", CloseOverlay, true);
+        Ui.Space(row);
+        MenuButton(row, "Deploy now", () =>
+        {
+            bool early = Sim.SkipProvisioning(0, site, trainee);
+            CloseOverlay();
+            _hud?.Log(early ? "The recruit will deploy at the next training review." : "The training order has changed.");
+        });
+    }
+
     private void ShowOfficerService(string? message = null)
     {
         if (!_playing || Spectating || Sim.State.Nations[0].Leader is not Office office) return;

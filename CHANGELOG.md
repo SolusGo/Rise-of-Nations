@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.145 · First field rations
+
+- New soldiers in local inventory games can collect food on the way out of training. The barracks shows the destination. You can deploy early after a warning. Auto supply, civilian reserves, assigned shipments and actual walking distance all apply.
+- Recruits can walk around a blocked approach. If a nearby store supplies only part of a meal, a second entrance in reach can make up the difference.
+- Both archers reached supplies in the 12-day replay from day 868. All 20 nations had full meals each day. The [player campaign](Docs/Campaign/README.md) now shows the changed roster and the later peace agreement.
+- The [national campaign](Docs/Endurance/README.md) completed year 1,029 with 6,837 residents and 24 matching daily reloads.
+
 ## 0.11.144 · Household market choices
 
 - Adults in a household can pool their savings to buy food. Shoppers compare prices and walkable access to staffed markets. They can fill a grain order from multiple stores without taking reserved stock.

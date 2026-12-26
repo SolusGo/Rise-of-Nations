@@ -140,6 +140,9 @@ public sealed partial class Simulation
         if (State.Nations[nation].Computer) return;
         foreach (var person in State.Citizens.Values)
             if (person.Nation == nation && person.Unit is not null) FinishRationWalk(person);
+        foreach (var site in State.Buildings.Values)
+            if (site.Nation == nation && site.Queue.FirstOrDefault() is { ProvisionDepot: > 0 } course)
+                SkipProvisioning(nation, site.Id, course.Citizen);
     }
 
     public void SetSupplyPermission(int nation, bool enabled)

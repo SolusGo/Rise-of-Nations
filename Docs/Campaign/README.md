@@ -1,10 +1,10 @@
 # Tess Moor and the founding of Mossfield
 
-Aurelia won on day 160 with 259.7 points, ahead of Verdant League at 241.1 and Crimson March at 139.5. The country had 86 residents in two settlements, 472 food and 1,378 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
+Aurelia won on day 160 with 261.4 points, ahead of Verdant League at 241.9 and Crimson March at 128.6. The country had 87 residents in two settlements, 479 food and 1,405 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
 
 ## Replay the campaign
 
-In 0.11.143 the two computer rivals signed their first non-aggression pact following a day-37 offer. Both finished with six points from diplomacy. The scripted choices stayed the same. The treaty and peace offer now have different identifiers, and the first change to food appears on day 143. Two independent runs matched daily measurements, commands, chronicle and final save byte for byte.
+In 0.11.145 recruits can collect rations before deployment. The first change in daily food came on day 77. Two different recruits joined the company and the war lasted 13 days longer. The rivals each finished with nine points from diplomacy. Two independent runs matched daily measurements, commands, chronicle and final save byte for byte.
 
 Run this from the repository root with .NET 8. Use an empty output directory. Rerunning writes the same filenames.
 
@@ -24,9 +24,9 @@ The [order log](orders.tsv) gives days, ticks, building coordinates, staffing ru
 | 26–55 | Tess Moor was born on day 26 and first recorded as a builder on day 42. Verdant League signed freight access on day 39 and a grain agreement on day 55. |
 | 59–72 | The first grain came by land. An export worker carried food to the dock on day 69. A cargo ship carrying six food sailed on day 70 and delivered on day 72. The full agreement moved 90 food, including 11 sea deliveries, at five gold per lot of six. |
 | 75–99 | Tess joined the infantry on day 75. Occupied homes and local employment established Mossfield on day 79. All eight recruits formed Orchard Watch on day 99, with Tess in command and company supply enabled. |
-| 103–112 | Aurelia declared war on Crimson March and marched in column. Tess earned an honour on day 105. Seven soldiers had short rations on day 106. The player withdrew the company on day 107 and accepted peace on day 112. All eight soldiers returned within 20 metres of the capital by day 123. Engagement 3 recorded eight civilian deaths. |
-| 114–128 | The player suspended farm staffing. Meal coverage fell to 48% on days 119–124. Reopening farms with four workers allowed per field on day 124 restored full meals on day 125. Five soldiers went short on day 127, then coverage returned to 100% the next day. No Aurelian starved to death. |
-| 131–160 | Tess was promoted to officer on day 131. All eight members of Orchard Watch were still serving at the victory date. |
+| 103–109 | Aurelia declared war on Crimson March and marched in column. Tess fought on days 104 and 105 and reached Veteran on day 106. The player withdrew the company on day 107. Engagement 3 recorded seven civilian deaths. Meal coverage fell to 87% on day 108. |
+| 114–126 | The player suspended farm staffing and offered white peace on day 116. Meal coverage fell to 49% on days 121–124. The player reopened farms with four workers allowed per field on day 124 and accepted peace on day 125. Full meals returned on day 126. No Aurelian starved to death. |
+| 127–160 | Full meal coverage held through victory. All eight members of Orchard Watch were still serving. |
 
 ![Verdant League’s embassy showing land and sea deliveries](embassy.png)
 
@@ -36,7 +36,7 @@ The [order log](orders.tsv) gives days, ticks, building coordinates, staffing ru
 
 ## Follow Tess
 
-Open the citizen register, find **Tess Moor #77**, and select **Life on map**. Select her enlistment, appointment or either day-104 engagement. The gold diamond marks the selected event’s recorded location. The map uses the nearest recorded borders, so a day-104 event appears on the day-101 snapshot. No daily borders are inferred. **Biography** returns to her life record and **Follow citizen** follows her on the live map.
+Open the citizen register, find **Tess Moor #77**, and select **Life on map**. Select her enlistment, appointment or day-104 engagement. The gold diamond marks the selected event’s recorded location. The map uses the nearest recorded borders, so a day-104 event appears on the day-101 snapshot. No daily borders are inferred. **Biography** returns to her life record and **Follow citizen** follows her on the live map.
 
 ![Tess Moor’s service on the historical atlas](atlas.png)
 

@@ -176,12 +176,18 @@ public sealed partial class Simulation
         int companyId = soldier.JoiningCompany != 0 ? soldier.JoiningCompany : soldier.Company;
         float reserve = State.Companies.TryGetValue(companyId, out var joining) && joining.AutoResupply
             ? joining.CivilianFoodReserve : 0;
-        var depot = _sites.Around(soldier.Position, 11).Where(site => site.Nation == soldier.Nation &&
+        var depots = _sites.Around(soldier.Position, 11).Where(site => site.Nation == soldier.Nation &&
                 DepotCapacity(site, Resource.Food) > 0 && RationStock(site, reserve) > .01f)
             .Select(site => (Site: site, Door: BuildingEntrance(site)))
             .Where(site => site.Door.DistanceTo(soldier.Position) <= RationReach && Navigation.Clear(soldier.Position, site.Door, TravelBarrier(soldier.Nation)))
-            .OrderBy(site => site.Door.DistanceTo(soldier.Position)).ThenBy(site => site.Site.Id).FirstOrDefault();
-        if (depot.Site is not null) soldier.Rations += CollectRations(depot.Site, RationCapacity - soldier.Rations, reserve);
+            .OrderBy(site => site.Door.DistanceTo(soldier.Position)).ThenBy(site => site.Site.Id);
+        // A nearly empty store shouldn't prevent an adjacent depot from
+        // supplying this meal. Leave further top-ups to the regular review.
+        foreach (var depot in depots)
+        {
+            soldier.Rations += CollectRations(depot.Site, RationCapacity - soldier.Rations, reserve);
+            if (soldier.Rations >= Rules.Meal) break;
+        }
     }
 
     private void SendRecruitToFood(Citizen soldier)

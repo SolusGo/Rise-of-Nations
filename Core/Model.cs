@@ -302,6 +302,8 @@ public sealed class Training
     public UnitKind Kind { get; set; }
     public float Progress { get; set; }
     public int Company { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ProvisionDepot { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long ProvisionUntil { get; set; }
 }
 
 public sealed class Citizen

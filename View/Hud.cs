@@ -14,6 +14,7 @@ internal sealed class Hud
     private readonly Dictionary<BuildingKind, Button> _build = [];
     private readonly Dictionary<BuildTab, (Button Tab, GridContainer Buildings)> _buildTabs = [];
     private readonly Dictionary<UnitKind, Button> _recruit = [];
+    private Button? _skipProvisions;
     private readonly Dictionary<int, Button> _speeds = [];
     private readonly Queue<string> _messages = [];
     private readonly PanelContainer _inspector, _queue;
@@ -579,6 +580,7 @@ internal sealed class Hud
                 child.QueueFree();
             }
             _recruit.Clear();
+            _skipProvisions = null;
             _upgrade = _repair = null;
             _summary = Ui.Text(_details, "", 14);
             _summary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -598,6 +600,11 @@ internal sealed class Hud
             }
             if (!_game.Spectating && site is { Nation: 0, Kind: BuildingKind.Barracks, Complete: true })
             {
+                _skipProvisions = Ui.Button(_details, "Deploy without waiting for food", () =>
+                {
+                    if (site.Queue.FirstOrDefault() is { ProvisionDepot: > 0 } order)
+                        _game.ConfirmEarlyDeployment(site.Id, order.Citizen);
+                }, "May miss the next meal if no depot is in reach.");
                 foreach (var kind in Enum.GetValues<UnitKind>())
                 {
                     UnitKind unit = kind;
@@ -749,7 +756,11 @@ internal sealed class Hud
                 (rule.Housing > 0 ? $"\nResidents {sim.Residents(site.Id)} / {sim.Capacity(site)}" : "") +
                 (rule.FoodStorage > 0 ? $"\nFood storage +{rule.FoodStorage}" : "") +
                 (rule.Storage > 0 ? $"\nStorage +{rule.Storage} per material" : "") +
-                (site.Queue.Count > 0 ? $"\nTraining {Simulation.UnitName(site.Queue[0].Kind)} · {site.Queue[0].Progress:P0}\n{site.Queue.Count} / 6 in queue" : "");
+                (site.Queue.FirstOrDefault() is { } trainee ?
+                    $"\n{Simulation.UnitName(trainee.Kind)} · " + (trainee.ProvisionDepot > 0 ?
+                        $"Awaiting rations at depot #{trainee.ProvisionDepot}" : $"Training {trainee.Progress:P0}") +
+                    $"\n{site.Queue.Count} / 6 in queue" : "");
+            if (_skipProvisions is not null) _skipProvisions.Visible = site.Queue.FirstOrDefault() is { ProvisionDepot: > 0 };
             foreach (var (unit, button) in _recruit)
                 button.Disabled = site.Queue.Count >= 6 || sim.Workers(site.Id) == 0 ||
                     !sim.State.Nations[0].CanAfford(sim.Rules.Units[unit].Cost);

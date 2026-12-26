@@ -173,7 +173,9 @@ With local storage, automatic harvesters check that there is room for a load bef
 
 **Prefer sea** — In Nations, open a trading partner’s Embassy and select **Prefer sea** under a grain or iron supply agreement. Both countries need local inventories, freight passage and reachable harbours. The seller needs a crewed cargo ship with stock at its home port. Computer sellers can fund a ship for a long contract. A player seller controls their own shipbuilding and dock deliveries. The count advances on unloading. The agreement can still use trains and land carriers.
 
-**Feeding new recruits** — In local inventory games the Administration supply switch lets unassigned recruits walk to a depot and wait there for orders. Give a direct order, set a barracks rally before training or enrol the recruit in a company to take control of deployment. Enable that company's automatic supply for campaigns away from home.
+**Feeding new recruits** — With local inventories and Administration supply enabled, recruits can make a short stop for food when training finishes. They walk to a safe, stocked entrance within 12 metres and draw rations on arrival. The barracks shows the depot number while they travel. Choose **Deploy without waiting for food** to release the recruit early. The queue waits at most one day. Pausing administration or turning supply off cancels the walk. Reinforcements follow their company's supply setting and protect its civilian reserve.
+
+Unassigned soldiers can still seek a depot and wait there for orders after graduation. Give a direct order, set a barracks rally before training or enrol the recruit in a company to control deployment.
 
 In local inventory games a blocked automatic worker may go around a queue. Households check routes between buildings before giving up on nearby stores. A factory can wait up to a day for a loaded train at its local platform. Keep station staff on duty to avoid delays.
 

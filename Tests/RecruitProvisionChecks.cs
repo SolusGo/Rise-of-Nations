@@ -1,0 +1,97 @@
+namespace Sovereign.Core;
+
+public sealed partial class Simulation
+{
+    internal static void VerifyRecruitProvisioning(Balance rules)
+    {
+        var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
+        var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
+        var barracks = game.AddBuilding(0, BuildingKind.Barracks, hall.Position + new Point(10, 0), 1);
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var trainer = people[0];
+        trainer.Workplace = barracks.Id;
+        trainer.Position = barracks.Position + new Point(0, 3);
+        trainer.Activity = Activity.Working;
+        var recruit = people[1];
+        recruit.Position = game.Entrance(barracks, recruit.Id);
+        recruit.Reserved = true;
+        recruit.Activity = Activity.Training;
+        var start = recruit.Position;
+        var course = new Training { Citizen = recruit.Id, Progress = 1, Kind = UnitKind.Archer };
+        barracks.Queue.Add(course);
+        game.RefreshPeople();
+        game.RefreshAssignments();
+        float food = game.LocalStock(hall, Resource.Food);
+        var admin = game.State.Nations[0].Administration;
+        admin.Paused = true;
+        if (game.BeginProvisioning(course, recruit)) throw new InvalidOperationException("Paused resupply dispatched a recruit.");
+        admin.Paused = false;
+        admin.Supply = false;
+        if (game.BeginProvisioning(course, recruit)) throw new InvalidOperationException("Disabled resupply dispatched a recruit.");
+        admin.Supply = true;
+        var company = new Company { Id = 5, Nation = 0, CivilianFoodReserve = food };
+        game.State.Companies.Add(company.Id, company);
+        course.Company = company.Id;
+        if (game.BeginProvisioning(course, recruit)) throw new InvalidOperationException("Company opted out of resupply.");
+        company.AutoResupply = true;
+        if (game.BeginProvisioning(course, recruit)) throw new InvalidOperationException("Civilian reserve was offered to a recruit.");
+        game.State.Companies.Remove(company.Id);
+        course.Company = 0;
+        people[2].Supply = new SupplyAssignment { Site = barracks.Id, Source = hall.Id, Material = Resource.Food, Quantity = food };
+        if (game.BeginProvisioning(course, recruit)) throw new InvalidOperationException("An assigned load was offered to a recruit.");
+        people[2].Supply = null;
+        game.AdvanceTraining();
+        if (course.ProvisionDepot != hall.Id || !recruit.Moving || recruit.Position != start ||
+            recruit.Unit is not null || recruit.Rations != 0 || game.LocalStock(hall, Resource.Food) != food)
+            throw new InvalidOperationException("The trained recruit needs a real walk to the stocked entrance.");
+        string mid = game.Save();
+        foreach (string stop in new[] { "manual", "disabled", "empty", "timeout", "destroyed" })
+        {
+            var branch = Load(rules, mid);
+            var person = branch.State.Citizens[recruit.Id];
+            var source = branch.State.Buildings[hall.Id];
+            if (stop == "manual" && (branch.SkipProvisioning(1, barracks.Id, recruit.Id) ||
+                branch.SkipProvisioning(0, barracks.Id, trainer.Id) ||
+                !branch.SkipProvisioning(0, barracks.Id, recruit.Id)))
+                throw new InvalidOperationException("A supply override targeted the wrong training order.");
+            if (stop == "disabled") branch.SetSupplyPermission(0, false);
+            if (stop is "disabled" or "manual" && person.Moving)
+                throw new InvalidOperationException("Provision walk continued after cancellation.");
+            if (stop == "empty") source.Inventory![(int)Resource.Food] = 0;
+            if (stop == "timeout") branch.State.Tick = course.ProvisionUntil;
+            if (stop == "destroyed") branch.State.Buildings[barracks.Id].Health = 0;
+            branch.AdvanceTraining();
+            if (person.Reserved || person.Rations > 0 || person.Position != start ||
+                (stop == "destroyed" ? person.Unit is not null : person.Unit != UnitKind.Archer || person.Moving))
+                throw new InvalidOperationException($"Training interruption failed · {stop}.");
+        }
+        var loaded = Load(rules, mid);
+        for (int i = 0; i < rules.SecondsPerDay * rules.TickRate && recruit.Reserved; i++)
+        {
+            game.Advance();
+            loaded.Advance();
+        }
+        if (recruit.Unit != UnitKind.Archer || recruit.Position == start || recruit.Rations < rules.Meal ||
+            recruit.Position.DistanceTo(game.BuildingEntrance(hall)) > RationReach || game.Save() != loaded.Save() ||
+            Math.Abs(food - game.LocalStock(hall, Resource.Food) - recruit.Rations) > .001f)
+            throw new InvalidOperationException("Initial field supplies must be collected exactly once after a real trip.");
+
+        // Two entrances in reach. The nearer one can only provide a fraction
+        // of a meal after protecting the company's civilian stock.
+        var door = game.BuildingEntrance(hall);
+        var farm = game.AddBuilding(0, BuildingKind.Farmhouse, door + new Point(-7, -game.EntranceDepth(BuildingKind.Farmhouse)), 1);
+        recruit.Position = door + new Point(-3, .1f);
+        game.State.Companies.Add(company.Id, company);
+        recruit.JoiningCompany = company.Id;
+        recruit.Rations = 0;
+        company.CivilianFoodReserve = 1;
+        int grain = (int)Resource.Food;
+        hall.Inventory![grain] = 1 + .25f * rules.Meal;
+        farm.Inventory = new float[Nation.ResourceCount];
+        farm.Inventory[grain] = 1 + rules.Meal;
+        game.RefillNearbyRations(recruit);
+        if (Math.Abs(recruit.Rations - 1.25f * rules.Meal) > .001f ||
+            Math.Abs(hall.Inventory[grain] - 1) > .001f || Math.Abs(farm.Inventory[grain] - 1) > .001f)
+            throw new InvalidOperationException("A partial meal blocked a second pickup or depleted the civilian reserve.");
+    }
+}

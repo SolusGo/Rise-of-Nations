@@ -32,6 +32,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,026 | 24,625 | 2,757,888 | 6,830 | 101,265 | 820,564 | 2,463 |
 | 1,027 | 24,649 | 2,760,576 | 6,833 | 101,385 | 821,349 | 2,465 |
 | 1,028 | 24,673 | 2,763,264 | 6,834 | 101,483 | 822,047 | 2,468 |
+| 1,029 | 24,697 | 2,765,952 | 6,837 | 101,578 | 822,710 | 2,470 |
+
+Year 1,029 used the national simulation from 0.11.145. All 24 daily reloads matched, making 240 consecutive matches from year 1,019. All 20 countries had full meals. There were 98 births and 95 deaths. The final day had 167 completed road segments, 119 overdue trips and zero waiting replans. Thirteen non-aggression pacts and three defensive alliances were active. No new war began. The local launcher is `.tools/supply/Explore Year 1029.cmd`. The compressed archive SHA-256 is `86740C8EC0581E429ECBFF18431C7CC201D56A1A5DB728E03C387385F4A07B38`.
 
 Year 1,028 ran on 0.11.143. All 24 daily comparisons matched. Twenty countries had full meals throughout. There were 99 births, 98 deaths, 167 completed road segments, 128 overdue trips and no waiting replans at the end. The AI secured twelve non-aggression pacts and two defensive alliances through the new partner review. One more defence offer awaited an answer. No new wars began. The local launcher is `.tools/supply/Explore Year 1028.cmd`. The compressed archive SHA-256 is `5E3274ADC6A99E5F3D30912A884B16DEBDD0421BEC5426B1F35DAC3CC321AD9C`.
 

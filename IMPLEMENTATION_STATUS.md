@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.145 · Recruit logistics and year 1,029
+
+Q3 / M6. A new local training order can end with a safe, nearby walk to a stocked entrance. The recruit remains a resident until graduation. The one-day limit, depot and traveller survive a reload. Stock moves once within 4.5 m with clear access. Company supply, civilian reserves, real cargo claims and administration switches apply. Cancelling supply or confirming early release stops the walk immediately. Regression checks cover interruptions, the civilian reserve at two adjacent depots and a saved mid-walk order. Both new fields default to zero on old orders. Save version stays at 24.
+
+Local day 868–880 matched all twelve reloads with 6,115 residents. Edric Voss 6982 and Sera Vale 7556 reached supplies in 16 ticks each. No short meals across 240 nation-days. There were 67 overdue trips versus 64 in .144, 2,387 recently clothed residents versus 2,462, and one nearby load (7068, textiles). No load was stationary at both endpoints. Watch 729, 1460 and 7068. The attack and deliberate food crisis in the 160-day player scenario still cause shortages. Two independent runs matched all tables and final save, including 38 crisis reloads. Refreshed all five images and both published tables.
+
+Year 1,029 reached day 24,697, tick 2,765,952 with 6,837 citizens, 98 births and 95 deaths. All 20 nations had full meals. The 24 daily comparisons matched. There were 119 overdue travellers, no waiting replans, thirteen active non-aggression pacts, three defensive alliances and no new war. See the [archive checksum](Docs/Endurance/README.md). Both endpoints loaded exactly from fresh libraries. All twelve Release suites passed after correcting the adjacent-store test fixture. Debug, staged and installed Windows smoke and the 1280×720 embassy and election screens passed.
+
+Next investigate the map rendering cost and intermittent Godot handle errors on the moving day-880 benchmark. For the next simulation runs use the two independent sources below. Track 108379 near the national home route and the local textile load. See [remaining work](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1029/run-ed9ff33e03e94ec3b20321e3646ebb74 --days 24 --compare --profile --all-ticks --trace-citizens 108379,106656,105596,105794 --checkpoint .tools/through1030 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1030.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/enlist145/run-2525c5a18a664d2a8ce3021ce82f72a4 --days 12 --compare --profile --all-ticks --trace-citizens 7068,729,1460,7556,6982 --checkpoint .tools/after880 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after880.json
+```
+
 ## 0.11.144 · Domestic retail and local day 880
 
 M4 / Living World D. Purchases now rank unit price, distance and site ID and require a valid route. Grain buyers pay in wealth and citizen order. Construction reservations remain protected. Households sharing a building remain distinct, including legacy records without household IDs. The twelve Release suites passed. The 160-day player scenario matched the .143 day and order logs, chronicle and final save with 38 crisis comparisons. Both game and runner compiled.
@@ -596,7 +611,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history and 1,028 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, recruit supply and 1,029 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

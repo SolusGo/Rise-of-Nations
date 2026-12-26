@@ -124,18 +124,24 @@ public sealed partial class Simulation
                 barracks.Queue.RemoveAt(0);
                 continue;
             }
-            if (recruit.Moving || !OnDuty(barracks))
-                continue;
-            Point service = Entrance(barracks, recruit.Id);
-            if (recruit.Position.DistanceTo(service) > .82f)
-            {
-                Travel(recruit, service);
-                continue;
-            }
             var rule = Rules.Units[recruitment.Kind];
-            recruitment.Progress += Policy(recruit.Nation).Factor(NationEffect.Training) * ResearchFactor(recruit.Nation, NationEffect.Training) / rule.Seconds;
-            if (recruitment.Progress < 1 - 0.0001f)
-                continue;
+            if (recruitment.ProvisionDepot != 0)
+            {
+                if (ContinueProvisioning(recruitment, recruit)) continue;
+            }
+            else
+            {
+                if (recruit.Moving || !OnDuty(barracks)) continue;
+                Point service = Entrance(barracks, recruit.Id);
+                if (recruit.Position.DistanceTo(service) > .82f)
+                {
+                    Travel(recruit, service);
+                    continue;
+                }
+                recruitment.Progress += Policy(recruit.Nation).Factor(NationEffect.Training) * ResearchFactor(recruit.Nation, NationEffect.Training) / rule.Seconds;
+                if (recruitment.Progress < 1 - 0.0001f) continue;
+                if (BeginProvisioning(recruitment, recruit)) continue;
+            }
             recruit.Reserved = false;
             recruit.Unit = recruitment.Kind;
             recruit.Health = rule.Health;
