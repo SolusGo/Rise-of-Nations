@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.161 · Historical save capture
+
+P1 / P5 / M9.3. Detached captures share immutable historical records after recursively checking the field types. Mutable indexes, lists, map bytes, flags and frame arrays are copied. Heirs and town observers retain the array representation on disk. The rendered preview scales the private readback before cropping. No new campaign fields or save version.
+
+Three before and three after trials each for the version 23 day-1,146 input and version 24 year-1,036 archive. The first harness compared the earlier save against the unmigrated input. Separate checks verified that the difference began at the expected version upgrade. The final harness compares with the post-migration state after advancing the live game. All 12 trials passed. The current archive also loaded byte-for-byte through a new library, 41,019,532 bytes on disk. All 12 Release suites, Debug, staged and installed Windows smoke passed, including replacing historical entries, changing map buffers during capture and rotating the save queue. At 1280×720 the viewport check decoded 288×180 JPEGs at all three UI scales in both inventory modes. See [matched timings](PERFORMANCE.md).
+
+Continue both independent branches with the commands in 0.11.160. No elapsed years added for timing repeats. Prioritise the remaining day change costs. The M4.2 account view needs household take-home pay, spending, savings and unmet demand. The scope table tracks the requested agreements in M5.2 and naval outcomes in M7.2. The earlier suggestion of a prisoner exchange is optional.
+
 ## 0.11.160 · Barracks access and year 1,036
 
 Q2–Q3 / P4 / B. AI recruits with a recorded rest at least eight days ago may detour around a crowd after repeated waits. Confirm the paid order at the destination barracks before trying the existing bounded detour. Exclude other tasks, supplies, cargo, crews, transfers and player orders. Keep the assigned entrance, training progress and price. Save version stays at 24.
@@ -802,7 +810,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs and 1,036 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs and 1,036 years with 20 AI nations. | Sustained field logistics, household budgets and price formation, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

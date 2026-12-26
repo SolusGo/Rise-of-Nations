@@ -12,6 +12,31 @@ internal static class AdministrationChecks
         for (int i = 0; i < count; i++) sim.Advance();
     }
 
+    private static void ArchiveCapture(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42, world: WorldSettings.Standard with { Reconnaissance = true });
+        var source = sim.State;
+        int id = source.NextId++;
+        var entry = new ArchivedCitizen(id, 0, "Alex", "West", 0, 1, 70, 1, "Miller", "Age", 3, 0, [2, 3], 5);
+        source.CitizenArchive[id] = entry;
+        var frame = source.Atlas.Single();
+        var expected = sim.Save();
+        var copy = CampaignSnapshot.Capture(source);
+        var date = copy.Atlas.Single();
+        Check(ReferenceEquals(copy.CitizenArchive[id], entry) && ReferenceEquals(frame.Nations[0], date.Nations[0]) &&
+            ReferenceEquals(frame.Settlements[0], date.Settlements[0]) && ReferenceEquals(frame.Statistics[0], date.Statistics[0]),
+            "Immutable biographies and dated records can be shared");
+        source.CitizenArchive[id] = entry with { Heirs = [4] };
+        frame.Borders[0] ^= 1;
+        frame.KnownBorders[0][0] ^= 1;
+        frame.Settlements[0] = frame.Settlements[0] with { KnownBy = [99] };
+        frame.Nations[0] = frame.Nations[0] with { Name = "Later" };
+        frame.Statistics[0] = frame.Statistics[0] with { Population = 999 };
+        Check(System.Text.Json.JsonSerializer.Serialize(copy, Balance.Json) == expected &&
+            Simulation.Load(rules, expected).Save() == expected && copy.CitizenArchive[id].Heirs.SequenceEqual([2, 3]),
+            "Live replacements, border bytes and viewer maps must stay separate from a save in progress");
+    }
+
     private static void DailyReport(Balance rules)
     {
         var sim = Simulation.New(rules, 42);
@@ -229,6 +254,7 @@ internal static class AdministrationChecks
         CapitalTerrain();
         CrossingTraffic();
         IndependentRations(rules);
+        ArchiveCapture(rules);
         DailyReport(rules);
         LossReports(rules);
         Workforce(rules);

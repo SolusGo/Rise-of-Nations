@@ -1,7 +1,9 @@
+using System.Collections.Immutable;
+
 namespace Sovereign.Core;
 
 public sealed record NationAtDate(int Id, string Name, string Color, string Accent, FlagStyle Style, string? ImportedFlag);
-public sealed record TownAtDate(int Id, int Nation, string Name, Point Position, SettlementTier Tier, int Residents, int[] KnownBy);
+public sealed record TownAtDate(int Id, int Nation, string Name, Point Position, SettlementTier Tier, int Residents, ImmutableArray<int> KnownBy);
 public sealed record NationStatistics(int Nation, int Population, float Territory, int Workforce, float Wealth, float FoodCoverage,
     int Military, int DeathsInInterval, float Manufactured, int Technologies, Government Government)
 {
@@ -123,7 +125,7 @@ public sealed partial class Simulation
         }).ToArray();
         frame.Settlements = State.Settlements.Values.Where(s => s.AbandonedDay is null)
             .Select(s => new TownAtDate(s.Id, s.Nation, s.Name, s.Center, s.Tier, s.Residents,
-                State.Nations.Where(n => n.Id == s.Nation || VisibilityAt(n.Id, s.Center) == Sight.Visible).Select(n => n.Id).ToArray()))
+                State.Nations.Where(n => n.Id == s.Nation || VisibilityAt(n.Id, s.Center) == Sight.Visible).Select(n => n.Id).ToImmutableArray()))
             .ToArray();
         long previousTick = State.Atlas.LastOrDefault()?.Tick ?? -1;
         var deaths = new int[State.Nations.Count];

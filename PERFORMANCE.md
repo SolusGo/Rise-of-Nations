@@ -1,5 +1,34 @@
 # Administration update measurements
 
+## 0.11.161 · Separating the cost of a saved tick from its thumbnail
+
+The 0.11.160 simulation and the new copier ran from the same Release test harness on .NET 8. Each trial loaded a fresh copy, warmed the copier three times, then recorded 11 captures of the same completed tick with normal garbage collection. Three trials per save per build in order A B B A A B. Each last snapshot matched the serialised live state after advancing the original. Day 1,146 upgrades version 23 to 24 on load, so comparison uses the migrated state. The newer archive also passed a separate exact on-disk check.
+
+| Input | Build | Capture median ms | Run medians ms | Slowest ms | Allocated per copy MiB | Gen 2 collections per trial |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| Day 1,146 · 3,526 biographies | .160 | 15.68 | 14.80 / 15.68 / 16.68 | 44.75 | 6.90 | 1 |
+| Day 1,146 | .161 | 11.93 | 11.48 / 11.93 / 13.19 | 26.64 | 5.59 | 1 |
+| Year 1,036 · 101,919 biographies | .160 | 147.86 | 153.57 / 147.86 / 143.44 | 279.90 | 72.33 | 3 |
+| Year 1,036 | .161 | 52.07 | 50.13 / 54.61 / 52.07 | 112.25 | 32.66 | 1 |
+
+Medians of trial statistics. Allocated bytes cover the calling thread. Capture fell 65% at year 1,036. Copying the historical indexes and map bytes still takes longer than a 60 FPS frame. The test excludes screenshots, encoding and disk writes.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --profile-capture .tools/supply/Year-1036.json.gz
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --profile-capture .tools/living-world-route-revisions-cf1bfec49ede4440af76789c379ba4e7/reload/day-001146.json.gz
+```
+
+### Windows retest
+
+Repeated the .160 command below three times at the same 1920×1080 resolution, native scale, Ultra preset and 4× request on the same day-1,146 save. Six autosaves per run. Population 5,074–5,107, peak route backlog five, oldest six ticks and no pending simulation ticks at shutdown. Medians across three fresh processes per build.
+
+| Build | FPS | Speed | Frame p50 / p95 / p99 ms | Slowest frame across runs ms | Tick p50 ms | Capture p50 ms | Max capture across runs ms | Allocated / working set MiB |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- |
+| .160 | 62.15 | 3.959× | 14.41 / 29.47 / 57.08 | 430.50 | 2.91 | 41.58 | 105.11 | 338 / 564 |
+| .161 | 50.45 | 3.937× | 17.06 / 34.99 / 80.02 | 493.53 | 3.47 | 29.45 | 108.80 | 328 / 564 |
+
+On .161 the day-change tick took 105.91 ms at the median and 302.85 ms at worst. The thumbnail took 10.82 ms median, with 18.99 ms for the snapshot and slot metadata. Independently calculated medians need not add up. Median capture improved but the worst capture and frame times worsened. Runs were sequential by build. The session did not isolate why non-save ticks and frames were also slower. The sustained frame-rate target remains open. Local reports are `.tools/p160native{1,2,3}.json` and `.tools/p161native{1,2,3}.json`.
+
 ## 0.11.160 · Fullscreen retest with about 5,100 residents
 
 Three fresh Windows Release processes, Godot 4.4.1 Compatibility on the RX 5700 XT. Exclusive 1920×1080, Ultra, scale 1.0. The mature day-1,146 input from the .97 trials ran with a moving camera, three selected units, continuous simulation and daily autosaves. Each process measured 20 seconds after warm-up. Population ranged from 5,074 to 5,107. All three exited cleanly with no pending ticks.

@@ -15,7 +15,7 @@ public sealed partial class Game
     private AutosaveOptions _autosaves = new(true, 10, 5);
     private readonly Dictionary<Guid, CampaignSaves.CapturedSave> _pendingAutosaves = [];
     private Task<CampaignSaves.SaveResult>? _autosaveWrite;
-    private SampleWindow? _captures, _encodings, _verifications, _diskWrites;
+    private SampleWindow? _captures, _thumbnailTimes, _snapshotTimes, _encodings, _verifications, _diskWrites;
     private double _lastSaveWriteMs;
     private double _lastSaveCaptureMs;
     private string _autosaveStatus = "Idle";
@@ -49,10 +49,14 @@ public sealed partial class Game
         if (_overlay is not null) return _pausedThumbnail;
         using var image = GetViewport().GetTexture().GetImage();
         if (image.IsEmpty()) return null;
-        Vector2I size = image.GetSize();
-        Vector2I crop = new(Math.Min(size.X, Math.Max(1, size.Y * 8 / 5)), Math.Min(size.Y, Math.Max(1, size.X * 5 / 8)));
-        using var thumbnail = image.GetRegion(new Rect2I((size - crop) / 2, crop));
-        thumbnail.Resize(288, 180, Image.Interpolation.Bilinear);
+        // GetImage returns a private readback. Scale that down first to avoid
+        // allocating and copying a second full-resolution image for the crop.
+        Vector2I size = image.GetSize(), target = new(288, 180);
+        double scale = Math.Max((double)target.X / size.X, (double)target.Y / size.Y);
+        int width = (int)Math.Round(size.X * scale), height = (int)Math.Round(size.Y * scale);
+        image.Resize(width, height, Image.Interpolation.Bilinear);
+        if (image.GetSize() == target) return image.SaveJpgToBuffer(.73f);
+        using var thumbnail = image.GetRegion(new Rect2I((image.GetSize() - target) / 2, target));
         return thumbnail.SaveJpgToBuffer(.73f);
     }
 
@@ -79,8 +83,13 @@ public sealed partial class Game
         try
         {
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
-            var capture = _campaignSaves.Capture(Sim, _campaignId, CampaignName, SaveSlotKind.Automatic, index, SaveThumbnail());
-            _lastSaveCaptureMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            var thumbnail = SaveThumbnail();
+            long copied = _thumbnailTimes is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+            var capture = _campaignSaves.Capture(Sim, _campaignId, CampaignName, SaveSlotKind.Automatic, index, thumbnail);
+            long end = System.Diagnostics.Stopwatch.GetTimestamp();
+            _lastSaveCaptureMs = System.Diagnostics.Stopwatch.GetElapsedTime(start, end).TotalMilliseconds;
+            _thumbnailTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start, copied).TotalMilliseconds);
+            _snapshotTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(copied, end).TotalMilliseconds);
             _captures?.Add(_lastSaveCaptureMs);
             QueueAutosave(capture);
             PumpAutosaves();

@@ -9,7 +9,7 @@ namespace Sovereign.View;
 public sealed partial class Game
 {
     private long _firstInput;
-    private SampleWindow? _inputDelay, _hudRefresh;
+    private SampleWindow? _inputDelay, _hudRefresh, _dayTicks;
 
     private async void FrameBenchmark()
     {
@@ -96,10 +96,13 @@ public sealed partial class Game
             _hud!.ProfileMap(minimap.Add);
             long uploadBytes = 0;
             _benchmarkTicks = new SampleWindow();
+            _dayTicks = new SampleWindow();
             _benchmarkPresentation = new SampleWindow();
             _inputDelay = new SampleWindow();
             _hudRefresh = new SampleWindow();
             _captures = new SampleWindow();
+            _thumbnailTimes = new SampleWindow();
+            _snapshotTimes = new SampleWindow();
             _encodings = new SampleWindow();
             _verifications = new SampleWindow();
             _diskWrites = new SampleWindow();
@@ -207,6 +210,8 @@ public sealed partial class Game
                 poses = poses.Summary(), uploads = uploads.Summary(), uploadBytes, lastAutosaveCaptureMs = _lastSaveCaptureMs,
                 peakReplans, peakVisible, oldestReplanTicks, peakDrawCalls, lastAutosaveWriteMs = _lastSaveWriteMs,
                 autosaveCapture = _captures.Summary(), autosaveEncoding = _encodings.Summary(),
+                dayBoundaryTicks = _dayTicks.Summary(), autosaveThumbnail = _thumbnailTimes.Summary(),
+                autosaveSnapshot = _snapshotTimes.Summary(),
                 autosaveVerification = _verifications.Summary(), autosaveDisk = _diskWrites.Summary(),
                 allocations = allocationDelta, collections = collectionDelta,
                 workingSetBytes = workingSet, gpuTiming = "Unmeasured",

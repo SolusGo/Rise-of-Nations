@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Sovereign.Core;
 
 public sealed class BattleSide
@@ -28,7 +30,7 @@ public sealed class Engagement
 }
 
 public sealed record ArchivedCitizen(int Id, int Nation, string Name, string Family, int Parent, int Household, float Age,
-    int LastDay, string Occupation, string Cause, int ServiceDays, int Battle, int[] Heirs, float Estate)
+    int LastDay, string Occupation, string Cause, int ServiceDays, int Battle, ImmutableArray<int> Heirs, float Estate)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Emigrated { get; init; }
@@ -141,6 +143,6 @@ public sealed partial class Simulation
         }
         State.CitizenArchive[deceased.Id] = new ArchivedCitizen(deceased.Id, deceased.Nation, deceased.PersonalName, deceased.Family,
             deceased.Parent, deceased.Household, deceased.Age, Day, Occupation(deceased), deceased.DeathCause ?? "Unrecorded cause",
-            deceased.ServiceDays, deceased.FinalBattle, heirs.Select(h => h.Id).ToArray(), deceased.Wealth);
+            deceased.ServiceDays, deceased.FinalBattle, heirs.Select(h => h.Id).ToImmutableArray(), deceased.Wealth);
     }
 }

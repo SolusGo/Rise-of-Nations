@@ -20,12 +20,14 @@ internal static class CampaignSnapshot
         return Expression.Lambda(body, source);
     }
 
-    // A chronicle entry has init-only fields and owns immutable witness
-    // IDs. Recheck every field when building the copier so adding a mutable
-    // property in future cannot silently share it with the writer.
+    // Completed historical records can be shared, but never their mutable
+    // containers. Recheck every field so adding a mutable property in future
+    // cannot silently share it with the writer.
     private static bool Immutable(Type type) => type == typeof(string) || type.IsPrimitive || type.IsEnum ||
         type == typeof(System.Collections.Immutable.ImmutableArray<int>) ||
-        (type.IsValueType || type == typeof(HistoricalEvent)) &&
+        (type.IsValueType || type == typeof(HistoricalEvent) || type == typeof(ArchivedCitizen) ||
+         type == typeof(NationAtDate) || type == typeof(TownAtDate) || type == typeof(NationStatistics) ||
+         type == typeof(LivingStatistics)) &&
         type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
             .All(field => (type.IsValueType || field.IsInitOnly) && Immutable(field.FieldType));
 
@@ -49,6 +51,8 @@ internal static class CampaignSnapshot
                 copy = Expression.New(type.GetConstructor([typeof(IEnumerable<>).MakeGenericType(args[0])])!, source);
             else if (definition == typeof(SortedSet<>) && Immutable(args[0]))
                 copy = Expression.Call(typeof(CampaignSnapshot), nameof(CopySet), args, source);
+            else if (definition == typeof(SortedDictionary<,>) && Immutable(args[0]) && Immutable(args[1]))
+                copy = Expression.Call(typeof(CampaignSnapshot), nameof(CopyIndex), args, source);
             else
             {
                 string method = definition == typeof(List<>) ? nameof(CopyList) :
@@ -93,6 +97,9 @@ internal static class CampaignSnapshot
     }
 
     private static SortedSet<T> CopySet<T>(SortedSet<T> source) => new(source, source.Comparer);
+
+    private static SortedDictionary<K, V> CopyIndex<K, V>(SortedDictionary<K, V> source) where K : notnull =>
+        new(source, source.Comparer);
 
     private static SortedDictionary<K, V> CopySorted<K, V>(SortedDictionary<K, V> source, Func<V, V> copy) where K : notnull
     {

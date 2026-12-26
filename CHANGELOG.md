@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.161 · Saving long histories
+
+- Saves can reuse completed biographies and historical statistics. New world events and map changes stay separate from the copy being written. Existing checkpoint files and campaign slots remain compatible.
+- Copying year 1,036 in memory took 52 ms, down from 148 ms. In a different Windows test with about 5,100 people, median autosave capture including the thumbnail fell from 41.6 to 29.5 ms. Frame rate in those trials also fell from 62.2 to 50.4 FPS. [See the measurements](PERFORMANCE.md) for day changes, long frames and remaining work.
+
 ## 0.11.160 · Getting recruits through crowded towns
 
 - AI recruits blocked on the way to their barracks can walk around crowds while keeping their paid place in line. They still need to reach the entrance and complete training. Player orders, sailors and provision runs keep their existing routes.

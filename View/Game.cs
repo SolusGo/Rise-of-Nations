@@ -224,6 +224,7 @@ public sealed partial class Game : Node
                 {
                     _lastTickMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(tickStart).TotalMilliseconds;
                     _benchmarkTicks?.Add(_lastTickMilliseconds);
+                    if (Sim.Day != day) _dayTicks?.Add(_lastTickMilliseconds);
                 }
                 ticks++;
                 if (Sim.Day != day) Autosave();

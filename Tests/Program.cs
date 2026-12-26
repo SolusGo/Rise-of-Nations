@@ -8,6 +8,46 @@ if (args is ["--inspect-load", string sourceFile, string personId])
     return;
 }
 
+if (args is ["--profile-capture", string source])
+{
+    var data = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    var sim = Simulation.LoadCheckpoint(data, source);
+    CampaignSnapshot.Prepare();
+    var times = new double[11];
+    var allocated = new long[times.Length];
+    GameState Copy(int i)
+    {
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        var copy = CampaignSnapshot.Capture(sim.State);
+        times[i] = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        allocated[i] = GC.GetAllocatedBytesForCurrentThread() - before;
+        return copy;
+    }
+    // Warm up generated methods. Let normal collections occur during the measured passes.
+    for (int i = 0; i < 3; i++) GC.KeepAlive(Copy(0));
+    var counts = Enumerable.Range(0, 3).Select(GC.CollectionCount).ToArray();
+    for (int i = 0; i < times.Length - 1; i++) GC.KeepAlive(Copy(i));
+    var detached = Copy(times.Length - 1);
+    var report = System.Text.Json.JsonSerializer.Serialize(new {
+        sim.Day, sim.Tick, times, allocated, collections = counts.Select((c, i) => GC.CollectionCount(i) - c),
+        citizens = sim.State.Citizens.Count, biographies = sim.State.CitizenArchive.Count, atlas = sim.State.Atlas.Count
+    });
+    // Legacy input can change during migration. Compare the captured tick to
+    // the live post-load state, even after taking another simulation step.
+    using var expected = new MemoryStream();
+    using (var zip = new System.IO.Compression.GZipStream(expected, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))
+        System.Text.Json.JsonSerializer.Serialize(zip, sim.State, Balance.Json);
+    expected.Position = 0;
+    sim.Advance();
+    using var originalBytes = new System.IO.Compression.GZipStream(expected, System.IO.Compression.CompressionMode.Decompress);
+    if (!CheckpointFile.Matches(originalBytes, detached))
+        throw new InvalidDataException("The saved tick changed after advancing.");
+    Console.WriteLine(report);
+    return;
+}
+
 if (args is ["--archive-slot-check", string archive])
 {
     var archiveRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
