@@ -132,7 +132,9 @@ public sealed partial class Simulation
             }
             else
             {
-                if (recruit.Moving || !OnDuty(barracks)) continue;
+                if (recruit.Moving) continue;
+                recruitment.BlockedAtDoorDay = 0;
+                if (!OnDuty(barracks)) continue;
                 Point service = Entrance(barracks, recruit.Id);
                 if (recruit.Position.DistanceTo(service) > .82f)
                 {

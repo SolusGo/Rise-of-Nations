@@ -1,5 +1,50 @@
 # SOVEREIGN implementation status
 
+## 0.11.163 · Barracks access, year 1,038 and local day 1,048
+
+Q2 / P3 / M9.3. An AI barracks can redirect one unassigned guard when the first paid recruit is stuck at its entrance. Check the destination, queue, assignment, actual blockage and local threats first. After a short sidestep, a saved day of first obstruction allows another review after two days. The ordinary training distance, duration and payment rules still apply. No change to manual orders. The new field defaults to zero in version 24.
+
+**Controls and replays.** On .162 the first four days left 107472 and 106365 at zero progress in yard 893. On the new build the scout and archer enlisted on day 24,891. A first attempt requiring 32 consecutive blocked steps did not help 109539 at yard 388. Tracking the day of obstruction let 109539 finish on day 24,894, followed by 108205 on day 24,895. All four were on guard with no hunger at year end. The local day-1,040 control and trial had byte-identical saves and 7107 had already taken a new load in both. Discarded the experimental change to marketplace access.
+
+**Checkpoint verification.** Seed 2412 continued from year 1,031 and independently from local day 964. All 168 national and 84 local daily reload comparisons matched. In the [national run](Docs/Endurance/README.md) all 20 nations remained sovereign at day 24,913 with 6,848 residents. In the local run all 20 remained fed at day 1,048 with 6,287 residents. Both endpoints had no pending replans and no repeat or nearby loads without rest. Overdue journeys rose to 153 and 58 respectively. Both latest archives loaded exactly via fresh campaign libraries. Local day 1,048 compressed SHA-256 `41F40A45D7DBAFE0A3BF78AB41003BDA5EEC77AFEC8E5ECE0F76BACEF98696C2`. All earlier launchers and the original year 1,031 save remain local.
+
+**Other checks.** The 12 Release checks passed, including interrupted writes, both inventory modes, both 20-nation administration soaks, access, island and all six frontier branches. All four day-160 files matched .162 exactly, including the final save after 38 daily crisis comparisons. Debug, staged and installed Windows smoke passed. The 1280×720 controls check verified both inventories, drawing, companies, borders, display presets and observer changes. The household view passed search, return and paging at 1152×648 on a separate 88-account fixture. The 1440×900 budget used the ordinary day-160 campaign. See [timings](PERFORMANCE.md) for the 1080p trial.
+
+**Continue here.** Examine the oldest five national and local journeys in the commands below. For the national run, check fresh queues at 893 and 388. Local recruits 7136 and 7086 now serve, 7107 rested on day 1,047 and 6600 and 7778 are at yard 611. Audit the effects of more trained troops on supply, routes and wages in peacetime. The last war in the national campaign still ended on day 94. Compare incentives across natural starts. Continue day-boundary profiling and the [remaining checks](#current-scope-and-next-checks). Keep these independent timelines separate.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1038/run-a790af73ed934493bffab9b5c63c84ba --days 24 --compare --profile --all-ticks --trace-citizens 106357,105841,105792,105603,105909,107353,107061,109592,110070 --checkpoint .tools/through1039 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1039.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1036/run-38fde2e34c07451c826110c61656395f --days 12 --compare --profile --all-ticks --trace-citizens 923,5373,14,2662,2997,6600,7778 --checkpoint .tools/after1048 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1048.json
+```
+
+### Reproduce the final checks
+
+Run from the project root with the .NET 8 SDK. The directories below are local to this checkout. Use a fresh output folder each time.
+
+```powershell
+$out = ".tools/verify-$([guid]::NewGuid().ToString('N'))"
+dotnet build Tests/SimulationChecks.csproj -c Release -o "$out/checks"
+$checks = "$out/checks/SimulationChecks.dll"
+foreach ($suite in @('--administration','--foundations','--late-campaign','--living-world','--save-interruption','--administration-soak','--access-replay','--island-replay','--route-study')) {
+    dotnet $checks $suite
+    if ($LASTEXITCODE) { throw "$suite failed" }
+}
+dotnet $checks --administration-soak --transfer
+dotnet $checks --frontier-replay "$out/frontier"
+dotnet $checks
+dotnet $checks --campaign-story "$out/story"
+dotnet $checks --archive-slot-check .tools/supply/Year-1038.json.gz
+dotnet $checks --archive-slot-check .tools/after1036/run-38fde2e34c07451c826110c61656395f/slot-1.json.gz
+$godot = '.tools/Godot_v4.4.1-stable_mono_win64/Godot_v4.4.1-stable_mono_win64_console.exe'
+dotnet build Sovereign.csproj -c Debug
+& $godot --headless --path . -- --smoke
+& ./Tests/Publish-Windows.ps1 -Godot $godot
+$game = '.tools/supply/SOVEREIGN.console.exe'
+& $game --headless -- --smoke
+& $game --audio-driver Dummy --resolution 1280x720 -- --housing-check
+& $game --audio-driver Dummy --resolution 1440x900 -- --render-check "--campaign-save=$PWD/$out/story/day-160.json" --person=2 --household-check --household-detail "--output=$PWD/$out/budget.png"
+```
+
 ## 0.11.162 · Household accounts and year 1,037
 
 M4.2 / F1. Each day's review records actual wages paid, tax, missed wages, short meals and individual payments for grain, clothes and furnishings. The household inspector groups current residents by the retail account key. It displays common gold, including on currency maps. Inherited wealth and free meal draws are excluded from the pay calculation. The private records stay hidden across transfers and observer changes. Nonempty daily records and a review date are additive to version 24. Old saves have no fabricated receipts. No economic decisions or payments were added.
@@ -827,7 +872,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,037 years with 20 AI nations. | Sustained field logistics, household formation, local pricing, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,038 years with 20 AI nations. | Sustained field logistics, household formation, local pricing, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

@@ -8,6 +8,7 @@ public sealed partial class Simulation
         VerifyFieldSharing(rules);
         VerifyHarvestRation(rules);
         VerifyRecruitDetour(rules);
+        VerifyTrainingEntrance(rules);
         var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
         var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
         var probe = game.State.Citizens.Values.First(c => c.Nation == 0);
@@ -109,6 +110,65 @@ public sealed partial class Simulation
         if (Math.Abs(recruit.Rations - 1.25f * rules.Meal) > .001f ||
             Math.Abs(hall.Inventory[grain] - 1) > .001f || Math.Abs(farm.Inventory[grain] - 1) > .001f)
             throw new InvalidOperationException("A partial meal blocked a second pickup or depleted the civilian reserve.");
+    }
+
+    private static void VerifyTrainingEntrance(Balance rules)
+    {
+        var sim = New(rules, 42, allComputer: true);
+        var nation = sim.State.Nations[0];
+        var yard = sim.AddBuilding(0, BuildingKind.Barracks, nation.Capital + new Point(10, 0), 1);
+        var people = sim.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+        var trainee = people[0];
+        trainee.Reserved = true;
+        trainee.Activity = Activity.Training;
+        trainee.RestedDay = 0;
+        Point door = sim.Entrance(yard, trainee.Id);
+        trainee.Position = door + new Point(0, 1);
+        sim.FollowRoute(trainee, door, [door]);
+        var course = new Training { Citizen = trainee.Id, Kind = UnitKind.Scout, Progress = .25f };
+        yard.Queue.Add(new Training { Citizen = people[3].Id, Kind = UnitKind.Infantry });
+        yard.Queue.Add(course);
+        foreach (var guard in people.Skip(1).Take(2))
+        {
+            guard.Position = trainee.Position + new Point(guard == people[1] ? .5f : -.5f, 0);
+            guard.Unit = UnitKind.Infantry;
+            guard.Activity = Activity.Guarding;
+        }
+        void Review() => sim.OpenServiceLane(nation, [yard], people);
+        trainee.TrafficWait = 60;
+        Review();
+        yard.Queue.RemoveAt(0);
+        trainee.TrafficWait = 31;
+        Review();
+        trainee.TrafficWait++;
+        course.ProvisionDepot = trainee.Home;
+        Review();
+        course.ProvisionDepot = 0;
+        people[1].ManualMilitaryOrder = true;
+        people[2].Company = 1;
+        Review();
+        if (people[1].Moving || people[2].Moving)
+            throw new InvalidOperationException("A second recruit, short wait or protected post displaced a guard.");
+        people[2].Company = 0;
+        if (course.BlockedAtDoorDay != sim.Day || sim.WaitingForTraining(trainee))
+            throw new InvalidOperationException("A blocked entrance and an overdue walking route require separate evidence.");
+        var continuous = Load(rules, sim.Save());
+        continuous.OpenServiceLane(continuous.State.Nations[0], [continuous.State.Buildings[yard.Id]],
+            continuous.State.Citizens.Values.Where(p => p.Nation == 0).ToArray());
+        if (!continuous.State.Citizens[people[2].Id].Moving)
+            throw new InvalidOperationException("After 32 blocked steps an idle guard should yield.");
+        trainee.TrafficWait = 0;
+        Review();
+        if (people[2].Moving) throw new InvalidOperationException("A brief wait was treated as a prolonged delay.");
+        sim.State.Tick = rules.TickRate * 16L * 2;
+        var replay = Load(rules, sim.Save());
+        Review();
+        replay.OpenServiceLane(replay.State.Nations[0], [replay.State.Buildings[yard.Id]],
+            replay.State.Citizens.Values.Where(p => p.Nation == 0).ToArray());
+        if (people[1].Moving || !people[2].Moving || trainee.Destination != door || !trainee.Reserved ||
+            yard.Queue.Single() != course || course.Progress != .25f || replay.Save() != sim.Save())
+            throw new InvalidOperationException("A trapped trainee should receive a path past one free defender on both branches.");
+        Console.WriteLine("A paid recruit can request one idle defender to move while keeping the course and entrance.");
     }
 
     private static void VerifyRecruitDetour(Balance rules)

@@ -304,6 +304,7 @@ public sealed class Training
     public int Company { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ProvisionDepot { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long ProvisionUntil { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int BlockedAtDoorDay { get; set; }
 }
 
 public sealed class Citizen

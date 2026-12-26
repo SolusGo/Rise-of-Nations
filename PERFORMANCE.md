@@ -1,5 +1,39 @@
 # Administration update measurements
 
+## 0.11.163 · One minute in each of two mature campaigns
+
+Windows Release, Godot 4.4.1 Compatibility on RX 5700 XT, Ultra, 1920×1080 exclusive fullscreen, native scale. Requested 4×, combined simulation and presentation, moving camera, selection, no housing pause. Each campaign ran in a fresh process after all simulation tests completed. Three seconds of warm-up followed by 60 seconds of measurement. Different population, towns and enabled systems make this a capacity check. Use the earlier matched pairs for comparisons between builds. GPU duration unavailable.
+
+| Measurement | Day 1,146 | Local day 1,048 |
+| --- | ---: | ---: |
+| Population | 5,074–5,190 | 6,287–6,299 |
+| Frames / FPS | 4,587 / 76.44 | 3,731 / 62.15 |
+| Ticks / achieved rate | 1,917 / 3.993× | 1,916 / 3.990× |
+| Frame p50 / p95 / p99 ms | 12.05 / 23.58 / 41.98 | 13.71 / 31.28 / 59.95 |
+| Slowest frame ms | 409.66 | 378.36 |
+| Tick p50 / p95 / p99 ms | 2.90 / 11.75 / 31.72 | 3.84 / 16.55 / 50.24 |
+| Day tick p50 / worst ms | 41.40 / 241.07 | 102.88 / 285.08 |
+| Autosaves / capture p50 / worst ms | 17 / 16.11 / 103.96 | 17 / 18.94 / 49.48 |
+| Thumbnail / snapshot p50 ms | 5.90 / 10.60 | 5.66 / 13.24 |
+| Allocated / final working set MiB | 1,950 / 560 | 3,719 / 595 |
+| Peak visible residents / draw calls | 2,379 / 2,425 | 2,682 / 2,289 |
+| Peak route backlog / age in ticks | 30 / 7 | 0 / 0 |
+| Pending simulation ticks | 0 | 0 |
+
+In the local trial 87 units were selected. The longest daily economy pass took 71.8 ms. Strategy peaked at 54.9 ms. The most expensive settlement and treaty reviews in the other campaign took 48.1 and 44.7 ms. The day-1,146 test reached the requested average frame rate, but the 95th percentile exceeded the 16.67 ms frame budget. Selection was enabled, with one unit selected on the day-1,146 path. Longer camera phases change the work presented per frame. The one-minute result cannot be compared directly with the earlier 20-second trials.
+
+The separate correctness runs recorded every tick in the continuation from year 1,037 and local day 1,036. National p50 / p95 / p99 were 3.83 / 15.87 / 50.17 ms over 2,688 ticks. Local p50 / p95 / p99 were 4.74 / 21.63 / 84.64 ms over 1,344 ticks. These included daily comparison against reloaded simulations and shared the machine with other tests. They verify continuity. They are unsuitable as isolated throughput measurements.
+
+```powershell
+$game = '.tools/supply/SOVEREIGN.console.exe'
+$sources = @('.tools/living-world-route-revisions-cf1bfec49ede4440af76789c379ba4e7/reload/day-001146.json.gz','.tools/after1036/run-38fde2e34c07451c826110c61656395f/slot-1.json.gz')
+foreach ($source in $sources) {
+    $report = "$PWD/.tools/frames-$([guid]::NewGuid().ToString('N')).json"
+    & $game --audio-driver Dummy --resolution 1920x1080 -- --frame-benchmark --benchmark-exclusive "--benchmark-save=$PWD/$source" --benchmark-camera-path --benchmark-selection --benchmark-continuous --benchmark-mode=combined --speed=4 --seconds=60 "--output=$report"
+    if ($LASTEXITCODE -or !(Test-Path -LiteralPath $report)) { throw 'Missing frame results' }
+}
+```
+
 ## 0.11.162 · Windows retest with household receipts
 
 Three further fresh processes with the 0.11.160 command below. Exclusive 1920×1080 Ultra, RX 5700 XT, native scale, 20 seconds per run. The day-1,146 save had 5,074–5,107 residents and six daily autosaves per trial.

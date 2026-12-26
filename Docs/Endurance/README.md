@@ -41,6 +41,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,035 | 24,841 | 2,782,080 | 6,846 | 101,888 | 826,068 | 2,485 |
 | 1,036 | 24,865 | 2,784,768 | 6,847 | 101,919 | 826,686 | 2,487 |
 | 1,037 | 24,889 | 2,787,456 | 6,849 | 101,946 | 827,349 | 2,489 |
+| 1,038 | 24,913 | 2,790,144 | 6,848 | 101,976 | 828,074 | 2,492 |
+
+Year 1,038 ran on 0.11.163. All 24 daily comparisons matched, extending the sequence since year 1,019 to 456 days. All 20 nations remained sovereign and received full meals. There were 29 births, 30 deaths, 101 enlistments and 576 soldiers at the end of the year. There were 169 roads, 40 recruits, 153 overdue journeys, no pending replans and no stationary or nearby loads. The last war ended on day 94. The archive holds 507,214,194 uncompressed bytes. A fresh library loaded day 24,913 exactly. Use `.tools/supply/Explore Year 1038.cmd`. Compressed SHA-256 `B11047C64F95CF23BA1A6873AA7F9B4118B38CA26182797701E506F5F3ABE84A`.
 
 Year 1,037 ran on 0.11.162. All 24 daily reloads matched, bringing the consecutive total since year 1,019 to 432. Twenty nations received full meals. There were 29 births, 27 deaths and 55 enlistments, with 476 soldiers and 40 recruits at the end. There were 169 roads, 149 overdue journeys and no pending replans, stationary loads or nearby loads without rest. The latest war still ended on day 94. A fresh library loaded day 24,889 exactly. Use `.tools/supply/Explore Year 1037.cmd`. Compressed SHA-256 `EABE91F96F5F324E77616D3F8FC99BB849A8993CA8FBE86AC7F279B9E20FBD82`.
 

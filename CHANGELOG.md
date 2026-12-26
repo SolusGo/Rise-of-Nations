@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.163 · Open the barracks entrance
+
+- An idle AI defender can make room for the first recruit blocked at a barracks. A few steps around the crowd no longer erase the entire wait. Recruits still need to walk to the door and finish training.
+- [Year 1,038](Docs/Endurance/README.md) reached 6,848 people across 20 sovereign nations. All four recruits followed at the two crowded barracks were on guard with no hunger. The separate local campaign reached day 1,048.
+- Two [one-minute Windows checks](PERFORMANCE.md) at native 1080p Ultra averaged 76.4 and 62.2 FPS near 4×. Day changes still caused stutters. The slowest frames took 410 and 378 ms.
+
 ## 0.11.162 · Follow household spending
 
 - Open **Menu → Households**, or **Economy → Households** with Currency enabled. Search for a resident or use the new **Household** button in their biography.

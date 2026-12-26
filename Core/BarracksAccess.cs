@@ -5,18 +5,21 @@ public sealed partial class Simulation
     // A paid recruit is reserved and therefore excluded from civilian detours.
     // Check the real queue and destination so ship crews, resupply and completed
     // courses cannot acquire a replacement order here.
-    private bool WaitingForTraining(Citizen trainee)
+    private bool WaitingForTraining(Citizen trainee) =>
+        trainee.Activity == Activity.Training && trainee.RestedDay > 0 &&
+        Day - trainee.RestedDay >= 8 && TrainingYard(trainee) is not null;
+
+    private Building? TrainingYard(Citizen trainee)
     {
         if (!trainee.Reserved || trainee.Activity != Activity.Training || trainee.Unit is not null ||
-            trainee.Cargo > 0 || trainee.Embarked != 0 || !trainee.Moving || trainee.RestedDay <= 0 ||
-            Day - trainee.RestedDay < 8 || !State.Nations[trainee.Nation].Computer ||
+            trainee.Cargo > 0 || trainee.Embarked != 0 || !trainee.Moving || !State.Nations[trainee.Nation].Computer ||
             trainee.PendingTasks is { Count: > 0 } || trainee.Supply is not null || trainee.Migration is not null ||
-            trainee.WorkOrder != WorkerOrder.Automatic) return false;
+            trainee.WorkOrder != WorkerOrder.Automatic) return null;
         foreach (var yard in _sites.Around(trainee.Destination, 10))
             if (yard.Kind == BuildingKind.Barracks && yard.Nation == trainee.Nation && yard.Complete && yard.Health > 0 &&
                 State.Buildings.ContainsKey(yard.Id) && Entrance(yard, trainee.Id).DistanceTo(trainee.Destination) <= .1f &&
-                yard.Queue.Any(q => q.Citizen == trainee.Id && q.ProvisionDepot == 0)) return true;
-        return false;
+                yard.Queue.Any(q => q.Citizen == trainee.Id && q.ProvisionDepot == 0)) return yard;
+        return null;
     }
 
     // An instructor who just gave up a post can be first in line for
@@ -124,6 +127,23 @@ public sealed partial class Simulation
         // commute for years, especially along a barracks or housing row.
         foreach (var walker in people)
         {
+            // A paid recruit can be surrounded on every side. Require
+            // a sustained wait right by the assigned training entrance.
+            // A missing rest date by itself is never evidence of delay.
+            if (walker.Activity == Activity.Training && TrainingYard(walker) is { } barracks &&
+                barracks.Queue[0].Citizen == walker.Id)
+            {
+                var course = barracks.Queue[0];
+                if (walker.Position.DistanceTo(walker.Destination) > 3) course.BlockedAtDoorDay = 0;
+                else
+                {
+                    // A short sidestep resets TrafficWait even if the same
+                    // crowd still blocks the entrance days later.
+                    if (walker.TrafficWait > 0 && course.BlockedAtDoorDay == 0) course.BlockedAtDoorDay = Day;
+                    if ((walker.TrafficWait >= 32 || course.BlockedAtDoorDay > 0 && Day - course.BlockedAtDoorDay >= 2)
+                        && ClearPost(walker, barracks, 1.1f)) return;
+                }
+            }
             if (walker.TrafficWait < 3 || !walker.Moving || walker.Cargo > 0 ||
                 walker.Activity is not (Activity.GoingHome or Activity.GoingToWork) ||
                 !LatePedestrian(walker) || Day - walker.RestedDay < CampaignDate.DaysPerYear) continue;

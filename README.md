@@ -157,13 +157,15 @@ For a naval campaign choose **Island realms**. In **Fleet and coastal yards**, b
 
 Regional leagues can grow when a delegate has recent intelligence about a nearby treaty partner. Check your invitations after a successful vote. A defensive alliance proposed through a league still needs a separate treaty signature.
 
-**After the millennium.** The [recorded campaign](Docs/Endurance/README.md#beyond-the-first-millennium) now covers 1,011 complete years. The latest desktop test build includes a local **Explore Year 1011** launcher beside the game. The opening date is year 1,012, day 1. The archive and executable stay on the test machine.
+**After the millennium.** The [endurance log](Docs/Endurance/README.md#beyond-the-first-millennium) records the latest verified year. On the test computer, open the corresponding **Explore Year** launcher beside the Windows game. The date is the first morning after the specified number of complete years. The executable and campaign archives stay local.
 
 **Crowded streets.** Automatic workers delayed for eight days can take another route around a queue. A worker with cargo still takes it to the designated store. An empty-handed commuter can return home to rest before the next shift. Manual orders, company commands and migrations keep their own destinations.
 
 **Market income.** Merchants earn outside income while the treasury builds a reserve equal to one year of base wages for the last census, with a minimum of 600 gold. They earn the full rate through 75%, half at 87.5%, and zero at 100%. Hover over gold to check the rate. Sales to households, exports, taxes and loans can take your treasury above the reserve. Spending lets the merchants earn outside income again.
 
 In local inventory campaigns, an AI town may move an idle defender away from a store entrance when a long-overdue worker cannot get past. The cart or worker still has to travel the route and deliver the goods.
+
+In either inventory mode, an AI town can also move an idle guard aside for the first recruit waiting at a barracks. The recruit keeps the paid slot and still needs to reach the assigned entrance. The town leaves company members, manual orders and active defence alone.
 
 **Civic development.** Once a kiln, foundry, toolworks and textile mill have all produced goods, a government with four or fewer spare beds can invest in the capital. The usual construction costs, local prerequisites, builders and upkeep apply. You retain control of your own upgrades.
 
