@@ -7,6 +7,20 @@ public sealed partial class Simulation
     private void OpenServiceLane(Nation nation, Building[] sites, Citizen[] people)
     {
         if (!nation.Computer || nation.Operation is not null || Tick / (Rules.TickRate * 4) % 4 != nation.Id % 4) return;
+        // An independent soldier may have found a stocked door but be
+        // unable to reach it past earlier arrivals. Only a missed meal
+        // warrants displacing an idle guard ahead of civilian deliveries.
+        if (HasLocalInventories)
+            foreach (var soldier in people)
+            {
+                if (!soldier.ReturningToSafety || soldier.ShortMeals == 0 || !soldier.Moving ||
+                    soldier.Activity != Activity.Marching || soldier.ManualMilitaryOrder ||
+                    !NeedsPersonalSupply(nation.Id, soldier)) continue;
+                var depot = sites.FirstOrDefault(s => s.Position.DistanceTo(soldier.Position) <= 10 &&
+                    DepotCapacity(s, Resource.Food) > 0 && BuildingEntrance(s).DistanceTo(soldier.OrderPoint) <= RationReach &&
+                    RationStock(s) >= Rules.Meal);
+                if (depot is not null && ClearPost(soldier, depot, 2)) return;
+            }
         foreach (var carrier in people)
         {
             if (carrier.Cargo <= 0 || carrier.Embarked != 0 || carrier.TrafficWait == 0) continue;
@@ -60,8 +74,9 @@ public sealed partial class Simulation
                     (c.Order == Order.Hold || yard.Kind != BuildingKind.Barracks && c.Order == Order.Move) &&
                     c.Activity == Activity.Guarding && !c.Moving && c.Company == 0 && c.Embarked == 0 &&
                     !c.ManualMilitaryOrder && !c.AwaitingDeployment && c.JoiningCompany == 0 && c.DeploymentRally is null &&
-                    !c.ReturningToSafety && c.GuardDestination == 0 && c.Orders.Count == 0 &&
+                    !c.ReturningToSafety && !c.Reserved && c.GuardDestination == 0 && c.Orders.Count == 0 &&
                     c.Position.DistanceTo(carrier.Position) <= reach &&
+                    (carrier.Unit is null || FieldDays(c) >= 1) &&
                     (c.Position.DistanceTo(yard.Position) < 6 || AtFrontage(yard, c.Position)))
                 .OrderBy(c => c.Position.DistanceTo(carrier.Position)).ThenBy(c => c.Id).FirstOrDefault();
             if (guard is null) return false;

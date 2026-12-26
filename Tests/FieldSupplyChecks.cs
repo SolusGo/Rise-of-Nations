@@ -770,6 +770,34 @@ namespace Sovereign.Core
             Open();
             if (!guardAtEdge.Moving || carrier.Cargo != 2.7f || carrier.Storehouse != hall.Id)
                 throw new InvalidOperationException("The end of the receiving platform must stay accessible.");
+
+            guardAtEdge.Path.Clear();
+            guardAtEdge.Activity = Activity.Guarding;
+            carrier.Unit = UnitKind.Scout;
+            carrier.Activity = Activity.Marching;
+            carrier.Cargo = 0;
+            carrier.ReturningToSafety = true;
+            carrier.Path = [door];
+            carrier.OrderPoint = carrier.Destination = door;
+            guardAtEdge.Rations = sim.RationCapacity;
+            Open();
+            if (guardAtEdge.Moving) throw new InvalidOperationException("Moved a sentry before a meal was missed.");
+            carrier.ShortMeals = 1;
+            guardAtEdge.Reserved = true;
+            Open();
+            guardAtEdge.Reserved = false;
+            guardAtEdge.Rations = 0;
+            Open();
+            guardAtEdge.Rations = sim.RationCapacity;
+            float food = sim.LocalStock(hall, Resource.Food);
+            hall.Inventory![(int)Resource.Food] = 0;
+            Open();
+            if (guardAtEdge.Moving) throw new InvalidOperationException("Ignored reservations, hunger or an empty store.");
+            hall.Inventory[(int)Resource.Food] = food;
+            Open();
+            if (!guardAtEdge.Moving || people.Skip(1).Take(3).Any(c => c.Moving) ||
+                carrier.Rations != 0 || carrier.OrderPoint != door || sim.LocalStock(hall, Resource.Food) != food)
+                throw new InvalidOperationException("A blocked ration pickup should move just one available defender.");
         }
 
         internal static void VerifyMealDistribution(Balance rules)

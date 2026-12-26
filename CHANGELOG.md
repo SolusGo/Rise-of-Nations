@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.123 · Room for returning troops
+
+- If a returning soldier misses a meal near a stocked depot, an idle AI sentry can move to another defensive post. Guards with orders, assignments or too little food keep their positions.
+- In the day-691 replay, Sera Birch got through the crowd at the farmhouse and remained in service with a full pack. Overdue journeys fell from 121 to 102. Three food loads still ended close to where they started, up from two.
+
 ## 0.11.122 · Returning idle builders to work
 
 - AI nations can recover former town hall helpers left on hold before they reached an old project. Human orders, reserved duties and active work sites stay protected.

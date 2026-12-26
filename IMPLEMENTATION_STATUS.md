@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.123 · Farmhouse access during shortages
+
+Q3 and M4. A returning independent soldier can take priority in the AI service lane review after a short meal. The normal safety, route and duty checks still apply. The administration suite covered reserved and hungry guards, no shortage, no available food and a successful movement order without an immediate stock debit.
+
+The two revised runs produced byte-identical day-703 saves, including all twelve daily reloads. The lowest daily coverage improved from 99.29% to 99.63%. Soldier 1985 carried 2.6 food and remained in service. The trial ended with 102 overdue journeys versus 121, three nearby loads versus two, one fewer completed building and no pending routes. Continue from `.tools/guardReload703/run-8dcfd6ca1fae4be59259075d377620b9`. Inspect 5448 collecting stone for site 6240 and food deliveries 6641, 1275 and 2669. For the national simulation use year 1,018 below.
+
 ## 0.11.122 · Year 1,018 and municipal crews
 
 M1, Q4 and P6. All 87 old holds persisted in the six-day control. The revised simulation released 82 by day 24,415. All 82 rested by day 24,433. Worker 103491 rested on day 24,418 for the first time in 137 days. Five former helpers are still associated with active town hall 85 in nation 14. The upgrade has zero progress with five assigned builders still walking. Inspect the work positions, especially 105091 already at the hall and 105080 en route. Preserve the crew limit and avoid spending the cost again.
