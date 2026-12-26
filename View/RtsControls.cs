@@ -18,9 +18,27 @@ public sealed partial class Game
     {
         [WorldAction.Housing] = Key.F2, [WorldAction.Overview] = Key.F3, [WorldAction.Orders] = Key.F4
     };
-    internal string HousingShortcut => OS.GetKeycodeString(_panelBindings[WorldAction.Housing]);
-    internal string OverviewShortcut => OS.GetKeycodeString(_panelBindings[WorldAction.Overview]);
-    internal string OrdersShortcut => OS.GetKeycodeString(_panelBindings[WorldAction.Orders]);
+    // The saved IDs and input polling use physical keys. Only the label
+    // changes with the keyboard. Special keys keep their platform names.
+    internal static string KeyName(Key physical)
+    {
+        var label = DisplayServer.GetName() == "headless" || (long)physical > 126
+            ? physical : DisplayServer.KeyboardGetLabelFromPhysical(physical);
+        return PrintedKey(physical, label);
+    }
+
+    private static string PrintedKey(Key physical, Key label)
+    {
+        long value = (long)label;
+        if (value is > 32 and <= 0x10ffff && System.Text.Rune.TryCreate((int)value, out var rune) &&
+            !System.Text.Rune.IsControl(rune) && !System.Text.Rune.IsWhiteSpace(rune))
+            return rune.ToString();
+        return OS.GetKeycodeString(physical);
+    }
+
+    internal string HousingShortcut => KeyName(_panelBindings[WorldAction.Housing]);
+    internal string OverviewShortcut => KeyName(_panelBindings[WorldAction.Overview]);
+    internal string OrdersShortcut => KeyName(_panelBindings[WorldAction.Orders]);
 
     private void ApplyPanelBindings(SpeedSettings keys)
     {
@@ -59,11 +77,11 @@ public sealed partial class Game
         .Concat(PanelChoices).Concat([Key.C, Key.F1, Key.F11, Key.F12, Key.Up, Key.Down, Key.Left, Key.Right])
         .Distinct().OrderBy(key => key).ToArray();
     private readonly Dictionary<WorldAction, Key> _commands = new(Defaults);
-    internal string Shortcut(WorldAction action) => OS.GetKeycodeString(_commands[action]);
+    internal string Shortcut(WorldAction action) => KeyName(_commands[action]);
     private readonly HashSet<Key> _suppressedCameraKeys = [];
     private bool EditingText => GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit;
     private bool WorldInputBlocked => !_playing || _overlay is not null || EditingText;
-    internal string RailwaysShortcut => OS.GetKeycodeString(_railwaysKey);
+    internal string RailwaysShortcut => KeyName(_railwaysKey);
 
     private WorldAction? BoundAction(Key key)
     {
@@ -236,7 +254,7 @@ public sealed partial class Game
         var card = Ui.Card(_overlay, .5f, .5f, .5f, .5f, -228, -250, 228, 250);
         var panel = Ui.Column(card, 8);
         Ui.Text(panel, "Keyboard shortcuts", 23, Ui.Gold, true);
-        Ui.Text(panel, "Escape closes menus. Number keys use the layout below.", 14, Ui.Muted);
+        Ui.Text(panel, "Keys keep their positions. Labels follow your keyboard.", 14, Ui.Muted);
         var body = AdministrationRows(panel);
         var layout = new OptionButton();
         layout.AddItem("Control groups on number keys");
@@ -278,7 +296,7 @@ public sealed partial class Game
                 var duplicate = commands.Select(pair => (Key)pair.Value.GetSelectedId())
                     .Concat([slow, fast, keys.Railways, keys.Housing, keys.Overview, keys.Orders])
                     .GroupBy(key => key).FirstOrDefault(group => group.Count() > 1);
-                status.Text = duplicate is null ? "Invalid key." : $"{OS.GetKeycodeString(duplicate.Key)} is assigned more than once.";
+                status.Text = duplicate is null ? "Invalid key." : $"{KeyName(duplicate.Key)} is assigned more than once.";
                 return;
             }
             try
@@ -319,7 +337,7 @@ public sealed partial class Game
         row.AddChild(options);
         foreach (var key in available)
         {
-            options.AddItem(OS.GetKeycodeString(key), (int)key);
+            options.AddItem(KeyName(key), (int)key);
             if (key == selected) options.Select(options.ItemCount - 1);
         }
         return options;

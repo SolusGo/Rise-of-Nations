@@ -202,8 +202,7 @@ internal sealed class Hud
         for (int i = 0; i < _groups.Length; i++)
         {
             int number = i + 1;
-            _groups[i] = Ui.Button(shortcuts, number.ToString(), () => game.RecallGroup(number),
-                $"Recall group {number}. Ctrl+{number} replaces it, Shift+{number} adds the selection. Recall twice to centre.");
+            _groups[i] = Ui.Button(shortcuts, number.ToString(), () => game.RecallGroup(number));
             _groups[i].CustomMinimumSize = new Vector2(30, 27);
         }
 
@@ -358,8 +357,17 @@ internal sealed class Hud
                 $"{count[(int)PopulationPresence.Passenger]} sailing · {count[(int)PopulationPresence.DockedPassenger]} docked";
     }
 
+    private int _keyboardLayout = -1;
+    private static int KeyboardLayout => DisplayServer.GetName() == "headless" ? 0 : DisplayServer.KeyboardGetCurrentLayout();
+
     public void RefreshShortcuts()
     {
+        _keyboardLayout = KeyboardLayout;
+        for (int i = 0; i < _groups.Length; i++)
+        {
+            string key = Game.KeyName((Key)((long)Key.Key1 + i));
+            _groups[i].TooltipText = $"Recall group {i + 1} with {key}. Ctrl+{key} replaces it, Shift+{key} adds the selection. Recall twice to centre.";
+        }
         _attack.Text = $"Attack-move [{_game.Shortcut(WorldAction.Attack)}]";
         _hold.Text = $"Hold [{_game.Shortcut(WorldAction.Hold)}]";
         _company.Text = $"Companies [{_game.Shortcut(WorldAction.Companies)}]";
@@ -372,6 +380,7 @@ internal sealed class Hud
     public void Refresh(bool selection = false)
     {
         var sim = _game.Sim;
+        if (_keyboardLayout != KeyboardLayout) RefreshShortcuts();
         RefreshMinimapLegend(sim);
         var nation = sim.State.Nations[Math.Max(0, sim.ObservationNation)];
         _watchRate.Visible = _game.Spectating || _game.PerformanceReadout;

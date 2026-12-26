@@ -110,7 +110,7 @@ In **Automation**, override staffing for a town or leave it on the national sett
 
 Enable barracks recruitment in **Automation**, then choose **Staffing** for the barracks. Set the role and number of additional recruits. The automatic queue limit applies to both this request and company replacements. A limit of zero prevents new automatic reservations. Manual training still uses the six ordinary slots. **Overview** also reports field harvests including food being carried, plus missed pay by job. Choose **View names** to review the affected people.
 
-In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and speed controls. Swap keys by changing both before applying. Escape and the number groups keep their special roles. **Performance** adjusts distance detail, ground cover, window lights, shadows, effects, frame cap, HUD scale and readout. Requested simulation speed can exceed the rate the machine can sustain. See [measurements and limitations](PERFORMANCE.md).
+In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and speed controls. Swap keys by changing both before applying. Bindings stay at their physical positions when the keyboard layout changes. The shortcut menu and HUD use the characters printed on those keys when the operating system supplies them. For example, the key shown as W on a US board is Z on a French AZERTY board. Escape and the top-row number groups keep their special roles. **Performance** adjusts distance detail, ground cover, window lights, shadows, effects, frame cap, HUD scale and readout. Requested simulation speed can exceed the rate the machine can sustain. See [measurements and limitations](PERFORMANCE.md).
 
 ## Custom nations
 

@@ -1782,6 +1782,10 @@ public sealed partial class Game : Node
 
     private async Task VerifyRailInput()
     {
+        if (PrintedKey(Key.Q, Key.A) != "A" || PrintedKey(Key.Y, Key.Z) != "Z" ||
+            PrintedKey(Key.Key2, (Key)'é') != "é" || PrintedKey(Key.C, (Key)0) != "C" ||
+            PrintedKey(Key.F2, Key.F2) != OS.GetKeycodeString(Key.F2))
+            throw new InvalidOperationException("Physical shortcut label conversion failed.");
         foreach (bool localStores in new[] { false, true })
         {
             Mount(Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with { LocalStores = localStores }), true);
@@ -1810,10 +1814,13 @@ public sealed partial class Game : Node
                     _Process(.01);
                 }
             }
-            _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.E, Pressed = true });
+            // Different logical letters must neither open a panel nor break
+            // the physical camera and rail bindings on another layout.
+            _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.Q, Keycode = Key.A, KeyLabel = Key.A, Pressed = true });
+            _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.E, Keycode = Key.C, KeyLabel = Key.C, Pressed = true });
             if (_overlay is not null || BoundAction(Key.E) != WorldAction.TurnRight)
                 throw new InvalidOperationException("Holding E for camera rotation opened a panel.");
-            _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.C, Pressed = true });
+            _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.C, Keycode = Key.E, KeyLabel = Key.E, Pressed = true });
             if ((_overlay is not null) != localStores)
                 throw new InvalidOperationException("The rail shortcut did not follow the local inventories setting.");
             if (!localStores) continue;
@@ -2196,6 +2203,7 @@ public sealed partial class Game : Node
                 ShowStatistics();
             }
             if (OS.GetCmdlineUserArgs().Contains("--rail")) StageRailway();
+            if (OS.GetCmdlineUserArgs().Contains("--shortcut-check")) ShowSpeedKeys();
             if (OS.GetCmdlineUserArgs().Contains("--harbour")) StageHarbour();
             if (OS.GetCmdlineUserArgs().Contains("--battle-history")) StageBattleHistory();
             if (OS.GetCmdlineUserArgs().Contains("--biography")) StageBiography();

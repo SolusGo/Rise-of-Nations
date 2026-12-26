@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.184 · Residential traffic, shortcut labels and year 1,054
+
+Q6 / P6 / M1. The lane check applies to a homebound AI worker after a year without rest. Only an idle adult ahead of them within 1.1 metres of the walker and within 0.65 metres of the route can yield outside their own dwelling. A ten-day comparison from day 25,273 had worker 108103 moving 51.8 m with 0.6 m net displacement and no rest on .183. They rested on days 25,274 and 25,282 on .184. The full replay reached another rest on 25,290.
+
+**Checks.** All 12 Release suites, both campaign logs and 38 crisis comparisons passed. Verified the lane in both inventory modes, including the same order after a reload. Debug, staged, installed and graphical Windows smoke passed. Tested physical and logical key disagreements, symbol and letter labels and fallback with synthetic events. Inspected **Keyboard shortcuts** at 1024×600 and 1280×720. Testing actual non-US keyboard hardware remains open. See [the three current Windows trials](PERFORMANCE.md).
+
+**Endurance.** All 48 daily reload checks matched, with full meals, zero pending replans and three fresh library imports. National day 25,297 had 6,831 residents, 1,039 soldiers, 103 births, 109 deaths from old age, 175 overdue travellers and no repeated cargo alerts. All five monitored people rested. The local campaign reached day 1,240 and then 1,252 with 6,352 people, a total of three births and two deaths from old age. Carriers 923, 1767 and 3776 were near the same spot on day 1,240. All cleared their loads before day 1,241 and rested by day 1,242. Day 1,252 had 65 overdue travellers and wood carrier 1080 near the previous position with 10.13 wood. Local day 1,240 SHA-256 `EB5480E6DFFE3DD1E22F600BC7835D0FF9204BC8B7AC6B937D9A6A36FA766C65`. Local day 1,252 SHA-256 `C3249997955A0C7B761B8542DB16A4BBD3873916864AF3DA23005E196DF24D56`.
+
+**Continue here.** Check treasury sources and outgoings in both economies, follow 1080 and the oldest travellers, then continue [open checks](#current-scope-and-next-checks). Keep both archives separate.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1054/run-d88a23d8f09f46498107f84e41f774b0 --days 24 --compare --profile --all-ticks --trace-citizens 106953,110187,110279,106647,108838 --checkpoint .tools/through1055 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1055.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1240/run-f74ff0623ea24337bd2126c4b56c3b6a --days 12 --compare --profile --all-ticks --trace-citizens 2228,1080,1133,7462,1593 --checkpoint .tools/after1252 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1252.json
+```
+
 ## 0.11.183 · Daily site lists
 
 P4. Rebuild ownership groups before each daily pass. Read live stocks and budgets. Rebuild the same list storage on demand for civilian deliveries. The tests include a townhouse transferring to a nation with no treasury and a newly completed marketplace with and without local stores.
@@ -1149,7 +1164,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,053 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,054 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

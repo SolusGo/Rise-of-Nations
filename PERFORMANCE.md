@@ -1,5 +1,17 @@
 # Administration update measurements
 
+## 0.11.184 · Mature Windows campaign
+
+Ran `Tests/Measure-Scale.ps1` with the day-1,146 checkpoint listed below, `-Maximum 5000 -Repeats 3 -Seconds 20`. Windows Release, RX 5700 XT, exclusive fullscreen 1920×1080, 100% viewport, Ultra preset, combined moving camera, selection, continuous simulation, daily autosaves and 4× requested. Each trial recorded 639 ticks, 5,074 to 5,106 residents and up to 2,354 visible.
+
+| Trial | FPS | Rate | p95 frame ms | Worst frame ms | p95 tick ms | Worst tick ms | End working set MiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 89.42 | 3.9923× | 20.21 | 188.86 | 9.47 | 124.18 | 562.3 |
+| 2 | 89.34 | 3.9933× | 19.95 | 186.96 | 8.89 | 112.38 | 546.8 |
+| 3 | 88.67 | 3.9923× | 20.10 | 186.94 | 9.15 | 114.43 | 550.5 |
+
+No engine warnings or pending ticks. The median 89.34 FPS and 3.992× cover a short run. The p95 frame time exceeds 16.67 ms. Extended stability and frame spikes remain open. Different durations preclude a direct speedup comparison with .174.
+
 ## 0.11.183 · Building ownership during the daily economy
 
 Huge seed 2412 with 20 AI nations. National start at year 1,053 with 6,837 people. Independent local start at day 1,228 with 6,351. Each Release process used `--campaign --resume <run> --warmup-days 2 --days 6 --profile --all-ticks` (672 measured ticks). Use the inputs listed under .181 in the tracker. The initial baseline preceded implementation. A host interruption separated the initial checkpoint pair, so timings below are from three fresh uninterrupted pairs, run serially in order .183/.182, .182/.183, .183/.182. No simultaneous test workloads, save comparison or checkpoint writing during timing.

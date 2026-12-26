@@ -235,11 +235,57 @@ public sealed partial class Simulation
         Console.WriteLine($"Crowded home, idle neighbour, order protections and guard arrival passed. Local stores {local}.");
     }
 
+    private static void VerifyPassingResident(Balance rules, bool local)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
+        var nation = sim.State.Nations[0];
+        var people = sim.State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Id != nation.Leader?.Citizen).ToArray();
+        var walker = people[0];
+        var neighbour = people[1];
+        var hall = sim.State.Buildings[neighbour.Home];
+        var door = sim.BuildingEntrance(hall);
+        var house = sim.AddBuilding(0, BuildingKind.House, door + new Point(-10, 0), 1);
+        sim.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay * 30);
+        sim.State.LastDay = sim.Day;
+        walker.Home = house.Id;
+        walker.Activity = Activity.GoingHome;
+        walker.Position = door + new Point(2.35f, .3f);
+        var destination = sim.HomePosition(house, walker.Id);
+        sim.FollowRoute(walker, destination, [door, destination]);
+        walker.TrafficWait = 12;
+        walker.RestedDay = sim.Day - CampaignDate.DaysPerYear + 1;
+        neighbour.Position = walker.Position + new Point(-.55f, 0);
+        neighbour.Workplace = 0;
+        neighbour.Activity = Activity.Idle;
+        sim.RefreshAssignments();
+        bool Yield() => sim.OpenHomewardLane(nation, [hall, house], [walker, neighbour]);
+        if (Yield()) throw new InvalidOperationException("Moved a resident for an ordinary commute.");
+        walker.RestedDay--;
+        neighbour.Position = walker.Position + new Point(.55f, 0);
+        if (Yield()) throw new InvalidOperationException("Moved someone behind the walker.");
+        neighbour.Position = walker.Position + new Point(-.55f, 0);
+        neighbour.Workplace = hall.Id;
+        if (Yield()) throw new InvalidOperationException("Interrupted a job along the route.");
+        neighbour.Workplace = 0;
+        neighbour.WorkOrder = WorkerOrder.Hold;
+        if (Yield()) throw new InvalidOperationException("Interrupted a manual hold along the route.");
+        neighbour.WorkOrder = WorkerOrder.Automatic;
+        var before = neighbour.Position;
+        var copy = Load(rules, sim.Save());
+        if (!Yield() || !copy.OpenHomewardLane(copy.State.Nations[0], [copy.State.Buildings[hall.Id], copy.State.Buildings[house.Id]],
+            [copy.State.Citizens[walker.Id], copy.State.Citizens[neighbour.Id]]) || sim.Save() != copy.Save() ||
+            !neighbour.Moving || neighbour.Position != before || neighbour.Destination.DistanceTo(before) > 1.51f ||
+            walker.Destination != destination || walker.RestedDay == sim.Day)
+            throw new InvalidOperationException("A passing commuter failed to get an ordinary step of clearance.");
+        Console.WriteLine($"Verified passage past a different household, saved orders and reload. Local stores {local}.");
+    }
+
     internal static void VerifyGarrisonPosts(Balance rules)
     {
         foreach (bool local in new[] { false, true })
         {
             VerifyFinalApproach(rules, local);
+            VerifyPassingResident(rules, local);
             VerifyLateInstructor(rules, local);
             VerifyGuardYield(rules, local);
             VerifyOccupiedPosts(rules, local);

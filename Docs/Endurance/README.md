@@ -57,6 +57,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,051 | 25,225 | 2,825,088 | 6,833 | 102,886 | 840,325 | 2,523 |
 | 1,052 | 25,249 | 2,827,776 | 6,836 | 102,987 | 841,409 | 2,525 |
 | 1,053 | 25,273 | 2,830,464 | 6,837 | 103,096 | 842,521 | 2,528 |
+| 1,054 | 25,297 | 2,833,152 | 6,831 | 103,205 | 843,414 | 2,530 |
+
+Year 1,054 ran on 0.11.184. All 24 daily reload checks matched. All five monitored workers rested, with 175 overdue journeys overall. The fresh library restored the archived state. Compressed SHA-256 `ECEEB1255274F8855208C420A6B3B1411A73CF44BD9E7FC78975B4AAECFE6DE2`.
 
 Year 1,053 ran on 0.11.181. All 24 daily reloads matched, with 110 births, 109 deaths from old age and full meal coverage. There were 188 overdue travellers at the end. The fresh save library verified the archived state. Compressed SHA-256 `831DFEFDA3B148D0AC1B7BBB0C2F7184F3088AC58600FBFFE81A68B71275B67B`.
 

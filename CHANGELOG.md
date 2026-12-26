@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.184 · Clearer walks home and keyboard labels
+
+- Idle residents of AI towns can make room for an exhausted worker passing another house. They keep their own manual orders, queued tasks, work and cargo.
+- **Keyboard shortcuts**, HUD labels, control group tips and key conflicts now show the active keyboard’s printed characters where supported. Saved bindings keep their positions.
+- Reached year 1,054 and local day 1,252. Three 1080p Ultra trials on the separate mature save averaged 89.34 FPS in the median run at 3.992×. The worst frame still took 189 ms.
+
 ## 0.11.183 · Daily market and housing checks
 
 - Maintenance, trade, meals and housing now share one list of each nation's buildings during the daily review. Ownership, orders and inventory are rechecked each day.

@@ -80,10 +80,23 @@ public sealed partial class Simulation
         c.AgentMission == 0 && c.Supply is null && c.Freight is null && c.Resupply is null &&
         c.StrikeUntilDay <= Day && c.Id != nation.Leader?.Citizen;
 
+    // When the blockage is partway home, ask only a resident of the
+    // house beside this leg, standing in the walker's immediate path.
+    private static bool InWalkingLane(Citizen walker, Citizen resident)
+    {
+        Point offset = resident.Position - walker.Position;
+        if (offset.LengthSquared > 1.1f * 1.1f) return false;
+        Point leg = walker.Path[walker.Waypoint] - walker.Position;
+        float along = Dot(leg, offset);
+        if (along <= 0 || along > leg.LengthSquared) return false;
+        return (offset - leg * (along / leg.LengthSquared)).LengthSquared < .65f * .65f;
+    }
+
     // Let one free neighbour step out of the way at a time. The returning
     // worker still has to physically reach the house before resting.
     private bool OpenHomewardLane(Nation nation, Building[] sites, Citizen[] people)
     {
+        if (!nation.Computer) return false;
         var waiting = people.Where(c => c.Activity == Activity.GoingHome && c.Moving && c.Cargo == 0 &&
                 c.TrafficWait >= 8 && Day - c.RestedDay >= CampaignDate.DaysPerYear && LatePedestrian(c))
             .OrderBy(c => c.RestedDay).ThenBy(c => c.Id).Take(3);
@@ -91,6 +104,20 @@ public sealed partial class Simulation
         {
             var yard = sites.FirstOrDefault(b => b.Id == walker.Home && b.Complete && b.Health > 0 &&
                 b.Nation == nation.Id && b.Position.DistanceTo(walker.Position) < 6);
+            bool passing = false;
+            if (yard is null)
+            {
+                foreach (var resident in people)
+                {
+                    if (resident.Health <= 0 || !InWalkingLane(walker, resident) || !IdleNeighbour(resident, nation) ||
+                        !State.Buildings.TryGetValue(resident.Home, out var dwelling) ||
+                        dwelling.Kind is not (BuildingKind.House or BuildingKind.TownHall) || !dwelling.Complete || dwelling.Health <= 0 ||
+                        dwelling.Nation != nation.Id || dwelling.Position.DistanceTo(walker.Position) >= 6) continue;
+                    yard = dwelling;
+                    passing = true;
+                    break;
+                }
+            }
             if (yard is null && walker.TrafficWait >= 24)
                 yard = sites.FirstOrDefault(b => b.Complete && b.Health > 0 && b.Nation == nation.Id &&
                     (b.Kind == BuildingKind.Barracks || Rules.Buildings[b.Kind].Jobs > 0) && b.Position.DistanceTo(walker.Position) < 6);
@@ -98,7 +125,8 @@ public sealed partial class Simulation
             var nearby = people.Where(c => c.Health > 0 && c.Embarked == 0 &&
                 (c.Position.DistanceTo(walker.Position) < 8 || c.Moving && c.Destination.DistanceTo(walker.Position) < 8)).ToArray();
             var neighbours = nearby.Where(c => c.Position.DistanceTo(walker.Position) <= 3 &&
-                    (c.Order is Order.Hold or Order.Move && FreeDefender(c, nation) && (!UsesFieldRations(c) || FieldDays(c) >= 1) ||
+                    (passing ? c.Home == yard.Id && InWalkingLane(walker, c) && IdleNeighbour(c, nation) :
+                     c.Order is Order.Hold or Order.Move && FreeDefender(c, nation) && (!UsesFieldRations(c) || FieldDays(c) >= 1) ||
                      yard.Id == walker.Home && IdleNeighbour(c, nation)))
                 .OrderBy(c => (c.Position - walker.Position).LengthSquared).ThenBy(c => c.Id).ToArray();
             if (neighbours.Length == 0 || neighbours[0].Position.DistanceTo(walker.Position) > 1.1f) continue;

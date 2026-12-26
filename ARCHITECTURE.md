@@ -12,6 +12,10 @@ The simulation groups building references by owner at the beginning of each dail
 
 ## Administration and command
 
+Saved controls and input events use physical key IDs. The shortcut picker, conflicts, tooltips and HUD use the active keyboard label if one is available. Layout changes refresh command labels on the next HUD refresh. Tests inject different physical and logical key pairs without changing the operating system layout.
+
+When an AI walker has missed a year of rest, an idle adult outside another home can yield if standing within 1.1 metres and across the next step. A sideways move uses ordinary movement, respects clearance, and requires an unoccupied endpoint away from other doors. Hold orders, cargo, active jobs and queued tasks still prevent yielding.
+
 `OpenServiceLane` checks one staggered planning review in four. A delayed nearby carrier can trigger at most two route attempts to move one idle guard to an unoccupied post on home ground. It avoids roads, entrances, manual assignments, active operations, raids and company troops. A loaded freight order delayed eight days may also ask a defender who finished an automatic move to step away from the barracks.
 
 `ReservedBedsByHome` counts living migrants of every nationality at the start of a housing decision. Weather evacuation reserves each successful move before choosing the next bed. The count expires with that decision, including on failed or cancelled moves.
