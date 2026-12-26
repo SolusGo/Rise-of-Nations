@@ -380,7 +380,9 @@ Open **Details** to see gross wages, tax, take-home pay, grain, clothing and fur
 
 [Day 160 in the campaign scenario](Docs/household-accounts.png) · [A household budget at 1152×648](Docs/household-budget.png)
 
-In campaigns with living communities, open Towns, then Details. Choose a meeting house programme. A staffed forum offers three points of support at the next daily review. Classes help residents learn the local language, and visiting speakers let adults reconsider their affiliation. Shared meals can feed four neighbours from existing supplies.
+In campaigns with living communities, open **Towns → Details → Community life**. The report shows nearby residents, mentors, learning progress and stalled cases. A fluent adult in the same home and household adds two percentage points of practice each day. A staffed market adds 1.2 points if the settlement received or sent goods on the previous day. In-transit cargo does not count. A learner needs at least 53% happiness and hunger of 32 or less. Forecasts use current conditions and can change as people move or services close.
+
+In Town details, choose a meeting house programme. A staffed forum offers three points of support at the next daily review. Classes help residents learn the local language, and visiting speakers let adults reconsider their affiliation. Shared meals can feed four neighbours from existing supplies.
 
 In The frontier mine, choose whether Gullhaven offers to pay a premium for iron. Both choices start with the same foundry, mine and iron. Town workers can now step back to clear a jam without losing their route or cargo.
 

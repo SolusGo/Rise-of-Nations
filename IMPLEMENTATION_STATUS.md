@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.215 · Household and market language learning
+
+**Living World D and F, M2.** Town details now link to a community report with per-person forecasts, barriers to learning, mentors, classes and meeting house staffing. Speakers are determined at the start of the daily review. A fluent adult in the same household and dwelling adds two percentage points a day. A market with staff and completed imports or exports yesterday adds 1.2 points. These paths can start learning without a workplace. The hunger and wellbeing requirements still apply. The report and simulation use the same calculation. Identity changes now appear in biographies and Life on map.
+
+**Verification.** Release `--living-world` passed, including mixed households, a same-surname neighbour, a mentor at sea, last day's trade, inactive markets, hunger, citizenship, visibility and cold replay. The staged 1280×720 `--community-check` verified the read-only preview and the change in the forecast after scheduling classes. No changes to save fields. The mechanics require Living communities. Longer-run political and economic effects remain open.
+
 ## 0.11.214 · Workforce management
 
 **Current focus.** Administration Q1–Q6, Living World and the original milestones take priority. Dedicated optimisation and endurance runs are paused. Retain the two verified 0.11.213 continuation sources below.

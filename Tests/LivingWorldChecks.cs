@@ -128,6 +128,7 @@ internal static class LivingWorldChecks
         Independence(balance, nations);
         HarvestRecovery(balance, nations);
         CommunityMeetings(balance, nations);
+        CommunityLearning(balance, nations);
         CapitalStrike(balance, nations);
         Weather(balance, nations);
         Intelligence(balance, nations);
@@ -1147,6 +1148,69 @@ internal static class LivingWorldChecks
         estimates.State.Tick += (long)((Simulation.ReportLifetime + 1) * rules.TickRate * rules.SecondsPerDay);
         Check(estimates.CurrentMilitaryReport(0, 1) is null, "Stale observations cannot guide military decisions");
     }
+    private static void CommunityLearning(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var game = Simulation.New(rules, 42, world: new WorldSettings(LivingPopulation: true, LocalStores: true));
+        var town = game.State.Settlements.Values.Single(t => t.Nation == 0);
+        var market = Place(game, 0, BuildingKind.Marketplace);
+        market.Settlement = town.Id;
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var mentor = people[0];
+        var pupil = people[1];
+        var neighbour = people[2];
+        foreach (var person in people)
+        {
+            person.Position = game.BuildingEntrance(market);
+            person.Home = town.AnchorBuilding;
+            person.Culture = Culture.Vale;
+            person.Happiness = 76;
+            person.Hunger = 0;
+        }
+        pupil.Culture = neighbour.Culture = Culture.Heath;
+        pupil.Household = mentor.Household;
+        neighbour.Family = pupil.Family;
+        var before = game.Save();
+        var report = game.InspectCommunity(0, town.Id)!;
+        Check(game.InspectCommunity(1, town.Id) is null && game.InspectCommunity(-1, town.Id) is not null &&
+            game.Save() == before && report.Students.Single(p => p.Citizen == pupil.Id).Mentor == mentor.Id &&
+            report.Students.Single(p => p.Citizen == neighbour.Id).DailyGain == 0,
+            "Community preview must respect the viewer, household IDs and shared homes.");
+        game.ReviewCommunities();
+        Check(pupil.Integration > 0 && neighbour.Integration == 0, "A shared surname or town hall is insufficient.");
+        mentor.Embarked = 999;
+        Check(game.InspectCommunity(0, town.Id)!.Students.All(p => p.DailyGain == 0),
+            "An absent mentor cannot teach.");
+        mentor.Embarked = 0;
+        town.Accounts = new TownAccounts { Incoming = new() { [Resource.Food] = 5 } };
+        var trader = people[3];
+        trader.Workplace = market.Id;
+        trader.Activity = Activity.Working;
+        var active = Simulation.Load(rules, game.Save());
+        Check(!active.InspectCommunity(0, town.Id)!.MarketExchange, "Wait for a closed day of actual trade.");
+        active.State.Settlements[town.Id].Accounts!.CloseDay();
+        var trade = active.InspectCommunity(0, town.Id)!;
+        Check(trade.MarketExchange && trade.Students.All(p => p.DailyGain > 0) &&
+            trade.Students.Single(p => p.Citizen == pupil.Id).DailyGain > report.Students.Single(p => p.Citizen == pupil.Id).DailyGain,
+            "Trade requires a staffed market and a completed shipment.");
+        active.State.Citizens[trader.Id].Activity = Activity.Idle;
+        Check(!active.InspectCommunity(0, town.Id)!.MarketExchange, "An empty market cannot host an exchange.");
+        active.State.Citizens[trader.Id].Activity = Activity.Working;
+        active.State.Citizens[neighbour.Id].Hunger = 42;
+        var learner = active.State.Citizens[pupil.Id];
+        learner.Integration = .96f;
+        var copy = Simulation.Load(rules, active.Save());
+        active.ReviewCommunities();
+        copy.ReviewCommunities();
+        Check(active.Save() == copy.Save() && learner.CommunityCulture == Culture.Vale &&
+            learner.Culture == Culture.Heath && active.State.Citizens[neighbour.Id].Integration == 0,
+            "Real trade, hunger, bilingual identity and reload.");
+        Check(active.KnownHistory(0).Count(e => e.Kind == HistoricalEventKind.Community && e.Subject == learner.Id) == 1 &&
+            !active.KnownHistory(1).Any(e => e.Kind == HistoricalEventKind.Community && e.Subject == learner.Id),
+            "Learning should appear once and only in known history.");
+        Console.WriteLine("Community learning verified household, market, hunger, privacy and daily reload.");
+    }
+
     private static void CommunityMeetings(string balance, string nations)
     {
         var rules = Balance.Read(balance, nations);

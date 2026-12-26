@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.215 · Community life
+
+- Open **Towns → Details → Community life** to see who is learning the local language, how long it may take and who needs help. Schedule classes or check meeting house staffing from the report.
+- Residents can learn from a fluent adult in their household. Staffed markets also offer practice after a day of trade. Residents keep their original cultural identity.
+- Community events now lead to individual biographies and appear in their personal timelines.
+
 ## 0.11.214 · Workforce roster
 
 - Open **Workforce** from Overview or Automation, or choose **View people** beside an occupation. The Staffing panel lists the crew at a specific site.

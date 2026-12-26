@@ -181,6 +181,7 @@ public sealed partial class Game
             MenuButton(body, "Back", ShowSettlements, true);
             return;
         }
+        if (Sim.State.World.LivingPopulation) MenuButton(details, "Community life", () => ShowCommunityLearning(town));
         var report = Sim.InspectTown(town);
         NationText.Paragraph(details, $"{town.Tier} · {town.Residents} residents · {report.Households} households · {town.ResidentsEmployed} working", 16);
         string scope = Sim.HasLocalInventories ? "Local food" : "National food";
