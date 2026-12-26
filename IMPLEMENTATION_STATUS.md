@@ -1,5 +1,39 @@
 # SOVEREIGN implementation status
 
+## 0.11.203 · Access to shared food stores
+
+**Local economy.** Eight residents at Ravenford house 4111 could reach two empty stores on days 1,343 and 1,348. No direct exchange could supply them. The new search follows chains of public draws and only switches claims up to the quantity actually replaced at the last reachable store. Full, partial and unavailable stock cases passed with disconnected food, a construction reservation and save/reload. No new persisted fields.
+
+**Replay and continuation.** Replaying 12 days from day 1,336 in `.tools/meals203.json` restored full meals on all days. Continue from the original day 1,348 world, preserving its history. Over 24 more days, the 0.11.202 control in `.tools/base203l.json` recorded 11 days of short meals and a minimum of 92.09%. The revised build had three short days and a minimum of 97.79%. All 36 reload comparisons passed. Day 1,372 ended with 6,381 residents, 17 births, two old-age deaths, 20 sovereign nations, 73 overdue journeys and no queued replans, continuous marches or repeated loads. The checkpoint matched a fresh library save. SHA-256 `08F11CB60D5D4C5AC75FCCAAFF5314F0FFA9A1825A6A35883039C9BF33F97C35`.
+
+**Verification.** All 13 Release suites passed. The player campaign matched the published day-160 run. Godot Debug, staged and installed smoke tests passed. National inventories do not use this local allocation code. The national checkpoint remains at year 1,061.
+
+**Continue here.** Check whether an idle worker can deliver surplus to a reachable store for homes 5184 and 5557. On day 1,370 no further exchanges could help. Preserve manual workers, reservations and existing supply contracts.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1061/run-8b730be40cc742e9b2172d42bf160f7f --days 24 --compare --profile --all-ticks --trace-citizens 108951,107214,109257,109350,109518,110366,107483,107743,111147,111530 --checkpoint .tools/through1062 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1062.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1348/run-2c6635ee65364309b8d8dc85ed20ca25 --days 12 --compare --profile --all-ticks --trace-citizens 6574,6803,3502,6815,3253,5140,5416,4228,5227,5393 --checkpoint .tools/after1372 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1372.json
+```
+
+### Early coalitions
+
+Six fresh Huge maps ran for 160 days from five citizens per nation with 20 AI nations, national stocks, diplomacy and peaceful starts. All 20 nations in every world remained sovereign and every day had full meals. The table counts defensive alliance signatures and wars with more than one defender. These are observations from three paired seeds, with no performance claims.
+
+| Seed | Fog | End population | Wars | Last declaration day | Defensive signatures | Wars with allies | Combat deaths |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 42 | Off | 1,634 | 3 | 72 | 5 | 0 | 0 |
+| 42 | On | 1,569 | 9 | 78 | 3 | 2 | 71 |
+| 2412 | Off | 1,647 | 3 | 75 | 14 | 2 | 20 |
+| 2412 | On | 1,532 | 11 | 76 | 14 | 1 | 112 |
+| 7193 | Off | 1,595 | 2 | 67 | 15 | 1 | 7 |
+| 7193 | On | 1,464 | 11 | 73 | 7 | 1 | 169 |
+
+Fog runs recorded more wars on all three seeds. Every war had ended by day 161. Late-game diplomacy and the visibility of defence commitments still need investigation. Local files use `.tools/d203s<seed>open.json` or `.tools/d203s<seed>fog.json`. Repeat the following for each seed with a fresh output path, adding `--reconnaissance` for fog.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --seed 42 --size Huge --nations 20 --all-ai --days 160 --diplomacy --checkpoint .tools/repeat42open --checkpoint-every 160 --checkpoint-slots 2 --audit-checkpoints --output .tools/repeat42open.json
+```
+
 ## 0.11.202 · Commuter housing
 
 **Housing access and autonomous planning.** On a staggered six-day review, AI settlement and trade plans can now improve full homes near jobs. At least two workers must have missed eight days of rest with homes 29 or more metres from their job entrances. Existing reachable vacancies take precedence. The normal crew, construction cost and local route rules apply. Only upgrades without maintenance qualify, with two days of local meals, eight days of national food, payroll and building reserves protected.

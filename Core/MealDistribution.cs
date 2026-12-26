@@ -120,6 +120,54 @@ public sealed partial class Simulation
             draws[i] = draw with { Quantity = draw.Quantity - replacement };
             supplied += replacement;
         }
+        // A direct swap may be impossible even when a second household
+        // could give up its claim in turn. Try the shortest chains first.
+        if (draws.Count < 2) return supplied;
+        while (missing - supplied > .001f)
+        {
+            float extra = ExchangeMealChain(nation, home, missing - supplied, stores, draws);
+            supplied += extra;
+            if (extra <= .001f) break;
+        }
         return supplied;
+    }
+
+    private readonly record struct MealLink(Point Home, int Parent, int Draw, float Limit);
+
+    // A link reassigns a public allocation at an already debited store.
+    // Only the last household takes additional food. Never move stock
+    // between depots, undo a sale or take from a field or building order.
+    private float ExchangeMealChain(int nation, Point home, float missing, MealStores stores, List<MealDraw> draws)
+    {
+        var queue = new List<MealLink> { new(home, -1, -1, missing) };
+        var seen = new HashSet<Point> { home };
+        for (int head = 0; head < queue.Count; head++)
+        {
+            var current = queue[head];
+            for (int i = 0; i < draws.Count; i++)
+            {
+                var draw = draws[i];
+                if (draw.Quantity <= .001f || seen.Contains(draw.Home) ||
+                    !StoreReachable(nation, current.Home, BuildingEntrance(draw.Store), LocalReach)) continue;
+                seen.Add(draw.Home);
+                float limit = Math.Min(draw.Quantity, current.Limit);
+                // The direct pass already tried every first neighbour.
+                float taken = head == 0 ? 0 : SpendNear(nation, Resource.Food, limit, draw.Home, stores);
+                if (taken <= 0)
+                {
+                    queue.Add(new(draw.Home, head, i, limit));
+                    continue;
+                }
+                draws[i] = draw with { Quantity = draw.Quantity - taken };
+                for (int link = head; link > 0; link = queue[link].Parent)
+                {
+                    int index = queue[link].Draw;
+                    var previous = draws[index];
+                    draws[index] = previous with { Quantity = previous.Quantity - taken };
+                }
+                return taken;
+            }
+        }
+        return 0;
     }
 }

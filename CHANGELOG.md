@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.203 · Shared food stores
+
+- Several households can now switch public meal allocations in sequence when one home cannot reach a stocked store. Each family still needs a real route, purchases remain final and construction reservations stay protected.
+- Replaying days 1,337–1,348 restored full meals in Ravenford. Continuing the original save through day 1,372 reduced short-meal days from 11 to three. The remaining shortages need real deliveries.
+- [Six new hands-off campaigns](IMPLEMENTATION_STATUS.md#early-coalitions) recorded how often AI nations went to war and called allies with and without fog of war.
+
 ## 0.11.202 · Homes near work
 
 - AI towns pursuing settlement or trade can now improve full homes near jobs where several workers have repeatedly missed rest. They check for reachable vacancies, builders and materials first. They protect payroll, food, planned arrivals and existing work.

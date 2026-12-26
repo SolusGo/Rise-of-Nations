@@ -4,7 +4,7 @@
 
 - Continuous seeded terrain and procedural low-poly art
 - Free placement, construction priority, citizen-led housing and demographic change
-- Physical hauling, local and national stocks, household accounts, taxes, wages and a treasury
+- Physical hauling, local and national stocks, shared meal allocations, household accounts, taxes, wages and a treasury
 - Influence-driven territory and a political map
 - Military companies, formations, field supply, naval transport and rival nations
 - Negotiated tariffs, protectorates, vassalage, independence and overseas refuge

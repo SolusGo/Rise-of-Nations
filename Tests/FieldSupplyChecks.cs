@@ -1247,7 +1247,56 @@ namespace Sovereign.Core
                 throw new InvalidOperationException("Redistribute leftovers without feeding across an inaccessible route.");
             Console.WriteLine("Shared shortage, reserved stock and disconnected households passed.");
             VerifySharedDepot(rules);
+            VerifyMealChain(rules);
             VerifyCourtyardMeals(rules);
+        }
+
+        private static void VerifyMealChain(Balance rules)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
+            var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
+            var edge = game.AddBuilding(0, BuildingKind.House, hall.Position + new Point(-20, 0), 1);
+            var middle = game.AddBuilding(0, BuildingKind.Warehouse, hall.Position + new Point(28, 0), 1);
+            var east = game.AddBuilding(0, BuildingKind.House, hall.Position + new Point(41, 0), 1);
+            var far = game.AddBuilding(0, BuildingKind.Warehouse, hall.Position + new Point(62, 0), 1);
+            // A remote store keeps the national share at 100%, even when
+            // only a fraction is physically available on this route.
+            var remote = game.AddBuilding(0, BuildingKind.Farmhouse, game.State.Nations[1].Capital, 1);
+            var people = game.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+            // The hall uses its own stock, east uses the middle warehouse,
+            // then the western household can only reach the empty hall.
+            people[2].Home = people[3].Home = east.Id;
+            people[4].Home = edge.Id;
+            const int food = (int)Resource.Food;
+            middle.Inventory = new float[Nation.ResourceCount];
+            far.Inventory = new float[Nation.ResourceCount];
+            remote.Inventory = new float[Nation.ResourceCount];
+            remote.Inventory[food] = 10;
+            people[0].Supply = new SupplyAssignment { Source = far.Id, Material = Resource.Food, Quantity = 1 };
+            game.RefreshAssignments();
+            foreach (float portion in new[] { 0f, .5f, 1f })
+            {
+                hall.Inventory![food] = middle.Inventory[food] = rules.Meal * 2;
+                far.Inventory[food] = 1 + portion * rules.Meal;
+                game.State.Nations[0].Stock[food] = rules.Meal * 4 + far.Inventory[food] + remote.Inventory[food];
+                var a = game;
+                var b = Load(rules, game.Save());
+                foreach (var sim in new[] { a, b })
+                {
+                    var residents = people.Select(p => sim.State.Citizens[p.Id]).ToArray();
+                    var nation = sim.State.Nations[0];
+                    var shares = sim.ServeLocalMeals(nation, residents, rules.Meal);
+                    if (Math.Abs(shares[edge.Id] - portion) > .001f ||
+                        Math.Abs(shares[hall.Id] - 1) > .001f || Math.Abs(shares[east.Id] - 1) > .001f ||
+                        Math.Abs(nation.Amount(Resource.Food) - 11) > .001f ||
+                        Math.Abs(sim.State.Buildings[far.Id].Inventory![food] - 1) > .001f ||
+                        sim.State.Buildings[remote.Id].Inventory![food] != 10)
+                        throw new InvalidOperationException($"Chain supplied {shares[edge.Id]} of {portion}, " +
+                            $"others {shares[hall.Id]} and {shares[east.Id]}, stock {nation.Amount(Resource.Food)}.");
+                }
+                if (a.Save() != b.Save()) throw new InvalidOperationException("Shared meal chain diverged on reload.");
+            }
+            Console.WriteLine("Three meal catchments shared reachable stock and protected reservations across reload.");
         }
 
         private static void VerifySharedDepot(Balance rules)

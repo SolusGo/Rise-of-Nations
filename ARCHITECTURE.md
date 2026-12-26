@@ -14,6 +14,8 @@ Before mustering, `RaidRoute` tests the normal berth and up to four navigable al
 
 The simulation groups building references by owner at the beginning of each daily economy pass. Maintenance, market sales, local meals, births and currency reporting read the same sites in building ID order. All see live stocks, prices, staffing and damage. The civilian delivery pass reuses the list storage and rebuilds the groups on first use. Ownership can change between passes even when the building count stays fixed.
 
+If a fully funded public meal allocation leaves a household short, the simulation first tries a direct replacement. A breadth-first search can then follow several existing draws in order. A household joins the search only once per attempt. Each link requires a reachable store and limits the quantity to the draw it can release. The final household pays the stock cost once through the ordinary local spending rules. Earlier draws shrink only after that succeeds. The temporary exchange records expire at the end of the nation's meal pass. They exclude paid purchases, carried rations and construction reservations.
+
 ## Administration and command
 
 Saved controls and input events use physical key IDs. The shortcut picker, conflicts, tooltips and HUD use the active keyboard label if one is available. Layout changes refresh command labels on the next HUD refresh. Tests inject different physical and logical key pairs without changing the operating system layout.
