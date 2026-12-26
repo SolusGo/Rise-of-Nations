@@ -163,6 +163,8 @@ public sealed partial class Simulation
         costs.Fill(float.PositiveInfinity);
         costs[0] = 0;
         var roads = Paving;
+        Span<float> remaining = stackalloc float[count];
+        for (int i = 0; i < count; i++) remaining[i] = spots[i].DistanceTo(to) / roads.Speed;
         while (true)
         {
             int next = -1;
@@ -170,7 +172,7 @@ public sealed partial class Simulation
             for (int i = 0; i < count; i++)
             {
                 if (costs[i] < 0 || costs[i] >= minimum) continue;
-                float lowerBound = costs[i] + spots[i].DistanceTo(to) / roads.Speed;
+                float lowerBound = costs[i] + remaining[i];
                 if (lowerBound < minimum && lowerBound <= LocalReach) (next, minimum) = (i, lowerBound);
             }
             if (next < 0) return false;
@@ -179,7 +181,12 @@ public sealed partial class Simulation
             costs[next] = -1;
             for (int i = 1; i < count; i++)
             {
-                if (costs[i] <= spent || !Navigation.Clear(spots[next], spots[i], obstacle)) continue;
+                if (costs[i] <= spent) continue;
+                // Even a fully paved edge must improve the price and
+                // leave enough range for this corner to be considered.
+                float best = spent + roads.MinimumSegmentCost(spots[next], spots[i]);
+                if (best >= costs[i] || best + remaining[i] > LocalReach ||
+                    !Navigation.Clear(spots[next], spots[i], obstacle)) continue;
                 float price = spent + roads.SegmentCost(spots[next], spots[i]);
                 if (price < costs[i] && price <= LocalReach) costs[i] = price;
             }

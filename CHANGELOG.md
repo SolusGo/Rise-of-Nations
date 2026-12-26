@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.208 · Faster food access checks
+
+- Food relief can reuse a route checked during meal service when one depot still has enough unreserved food. Courtyard searches skip routes that could never reach the store in range, even at the fastest road speed.
+- [Four paired trials](PERFORMANCE.md) cut the median worst day transition from 142 to 108 ms. All eight saves matched. Total runtime and p99 tick medians rose slightly.
+
 ## 0.11.207 · Freight queues
 
 - Delayed AI relief and shop deliveries can walk around a long queue and unload at another service position in their assigned column at the receiving building. The carrier still needs a clear path and normal unloading range. Player commands, exports and treaty shipments retain their original rules.

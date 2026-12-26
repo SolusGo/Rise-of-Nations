@@ -622,6 +622,7 @@ public sealed partial class Simulation
             ReviewIslandRelief(nation, sites, population);
             if (localMeals is not null)
                 ReviewLocalRelief(nation, sites, population, localMeals);
+            if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Relief", daily);
             UpdatePopulation(nation, population, availableFood, sites);
             nation.Money.LastUpkeep = servicePaid;
             if (HasMonetaryEconomy) ReviewMoney(nation, population, availableFood, sites);

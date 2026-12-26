@@ -34,6 +34,11 @@ public sealed partial class Simulation
         if (depots.Count < 2 || supply.Count == 0) return;
 
         var needs = new List<(Point Door, float Daily, bool Short)>();
+        // Meals already checked a nearby source for most homes. One
+        // reachable depot with enough unreserved food proves this home
+        // has cover. Keep the usual summation order for shared supplies.
+        bool knownRoutes = ReuseRoutes && _localAccessRevision == State.RoadRevision &&
+            !TravelBarrier(id).HasRamparts;
         foreach (var (home, fraction) in portions)
         {
             if (!State.Buildings.TryGetValue(home, out var house) || house.Nation != id ||
@@ -41,6 +46,13 @@ public sealed partial class Simulation
             Point door = BuildingEntrance(house);
             float demand = Residents(home) * Rules.Meal;
             float nearby = door.DistanceTo(nation.Capital) <= LocalReach ? nation.LegacyReserve[(int)food] : 0;
+            if (knownRoutes && nearby < demand)
+                foreach (var store in supply)
+                    if (store.Free >= demand && _localAccess.GetValueOrDefault((id, door, store.Door)))
+                    {
+                        nearby = demand;
+                        break;
+                    }
             foreach (var store in supply)
             {
                 if (nearby >= demand) break;

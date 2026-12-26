@@ -11,6 +11,9 @@ internal sealed class RoadNetwork
     private readonly List<float> _speeds = [];
     private readonly List<List<int>> _links = [];
     private readonly float _worldBound;
+    // Repeat the same additions as SegmentCost so the lower bound
+    // stays conservative even at a household's exact travel limit.
+    private readonly float[] _fastest = new float[129];
     public float Speed { get; }
     public int Count => _points.Count;
 
@@ -23,6 +26,7 @@ internal sealed class RoadNetwork
         var roads = world.State.Buildings.Values.Where(site => site is { Kind: BuildingKind.Road, Complete: true, Health: > 0 })
             .ToDictionary(site => site.Id, site => Add(site.Position, 1 + world.RoadBonus(site)));
         Speed = _speeds.DefaultIfEmpty(1).Max();
+        for (int n = 1; n < _fastest.Length; n++) _fastest[n] = _fastest[n - 1] + 1 / Speed;
         foreach (var (id, node) in roads)
         {
             LinkSurface(_points[node], _points[node], _speeds[node]);
@@ -72,10 +76,19 @@ internal sealed class RoadNetwork
         return best;
     }
 
+    private static int Samples(float distance) => Math.Max(1, (int)MathF.Ceiling(distance / 0.75f));
+
+    public float MinimumSegmentCost(Point a, Point b)
+    {
+        float distance = a.DistanceTo(b);
+        int samples = Samples(distance);
+        return samples < _fastest.Length ? distance / samples * _fastest[samples] : 0;
+    }
+
     public float SegmentCost(Point a, Point b)
     {
         float distance = a.DistanceTo(b);
-        int samples = Math.Max(1, (int)MathF.Ceiling(distance / 0.75f));
+        int samples = Samples(distance);
         float sum = 0;
         for (int i = 0; i < samples; i++)
             sum += 1 / SpeedAt(Point.Lerp(a, b, (i + 0.5f) / samples));

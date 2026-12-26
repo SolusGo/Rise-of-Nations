@@ -35,7 +35,31 @@ public sealed partial class Simulation
         Review();
         country.Administration.Paused = false;
         depot.Inventory[food] = rules.Meal * people.Length;
+        game.ProfileTicks = new SimulationProfile();
         Review();
+        long hits = game.ProfileTicks.StoreAccessHits;
+        Review();
+        if (game.ProfileTicks.StoreAccessHits != hits || game._localAccess.Count == 0 || carrier.Freight != null)
+            throw new InvalidOperationException("An already covered household repeated the depot search.");
+
+        // A warm access result must never stand in for today's available
+        // food. Reserve the whole depot after warming the route.
+        var branch = Load(rules, game.Save());
+        var crew = people.Select(p => branch.State.Citizens[p.Id]).ToArray();
+        var shops = sites.Select(s => branch.State.Buildings[s.Id]).ToList();
+        branch.ReviewLocalRelief(branch.State.Nations[0], shops, crew, new() { [home.Id] = 1 });
+        branch.State.Citizens[builder.Id].Supply = new SupplyAssignment {
+            Source = depot.Id, Material = Resource.Food, Quantity = depot.Inventory[food] };
+        var cold = Load(rules, branch.Save());
+        cold.ReuseRoutes = false;
+        foreach (var run in new[] { branch, cold })
+        {
+            run.ReviewLocalRelief(run.State.Nations[0], sites.Select(s => run.State.Buildings[s.Id]).ToList(),
+                people.Select(p => run.State.Citizens[p.Id]).ToArray(), new() { [home.Id] = 1 });
+            if (run.State.Citizens[carrier.Id].Freight is not { ReliefSupply: true } job || job.Destination != depot.Id)
+                throw new InvalidOperationException("The depot's reserved meals no longer cover the home.");
+        }
+        if (cold.Save() != branch.Save()) throw new InvalidOperationException("A warm relief review changed dispatch.");
         depot.Inventory[food] = 0;
         builder.Supply.Quantity = stock - 5;
         Review();

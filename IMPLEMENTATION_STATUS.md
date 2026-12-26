@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.208 · Daily food access
+
+**Performance.** Two baseline trials preceded the optimisation. A separate profile found 565 courtyard searches in eight measured days. The relief review now uses an already confirmed reachable source only when that source alone can cover the home from current unreserved food. Combined stores retain their summation order. A lower bound using the actual road sampling arithmetic skips unaffordable courtyard edges. Alternate pricing before the visibility check made no consistent improvement and was discarded.
+
+**Evidence.** The [paired trials](PERFORMANCE.md) used the local day 1,420 checkpoint. The median worst day transition fell 24%, allocated bytes fell by 41.12 MB and 679 fresh store searches were avoided. The p99 tick median rose 4.06 ms. All eight day 1,430 archives and daily nation reports matched. These trials are disposable comparisons. Continue the official saves from [year 1,064 and day 1,420](#011207--freight-queues). All 13 Release suites and the Debug, staged and installed Windows smoke checks passed. The player campaign was byte-identical through its day 160 victory. The next checks include a sustained test with repeated saves, late diplomacy under fog and remaining [scope](#current-scope-and-next-checks).
+
 ## 0.11.207 · Freight queues
 
 **Delivery replay.** Both runs began at the verified day 1,408 save and traced all 1,344 ticks. Worker 6064 took 18 food from farmhouse 2645 to warehouse 625. Worker 7539 carried eight textiles from mill 2408 to shop 761. Moving a guard earlier delayed the food until day 1,417 and left the textile arrival unchanged. That experiment was discarded.

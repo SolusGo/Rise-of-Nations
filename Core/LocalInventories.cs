@@ -195,8 +195,11 @@ public sealed partial class Simulation
         // A longer grid route is still fine for workers crossing town.
         if (range != LocalReach) return false;
         var barrier = TravelBarrier(nation);
-        return Terrain.Walkable(entry) && !barrier.Blocks(entry) &&
-            barrier.CrossesBuilding(from, entry) && CourtyardAccess(from, entry, barrier);
+        if (!Terrain.Walkable(entry) || barrier.Blocks(entry) || !barrier.CrossesBuilding(from, entry)) return false;
+        long begin = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+        bool reachable = CourtyardAccess(from, entry, barrier);
+        if (ProfileTicks is not null) ProfileTicks.Detail("Access.Courtyard", begin);
+        return reachable;
     }
 
     public IEnumerable<(Building Depot, float Available)> ProjectSources(Building site, Resource material)

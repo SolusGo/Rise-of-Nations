@@ -34,6 +34,22 @@ public sealed partial class Simulation
         if (sim.ProfileTicks.RouteHits != 1) throw new InvalidOperationException("Gate queries must remain dynamic.");
         var clean = Load(rules, sim.Save());
         if (clean._recentRoutes.Count != 0) throw new InvalidOperationException("The save retained disposable routes.");
+        var paving = New(rules, 42);
+        for (int i = 0; i < 10; i++)
+            paving.AddBuilding(0, BuildingKind.Road, start + new Point(i * RoadSpacing, 0), 1);
+        foreach (var roads in new[] { paving.Paving, sim.Paving })
+            for (int step = 0; step <= 140; step++)
+                foreach (float offset in new[] { -.001f, 0, .001f })
+                {
+                    // Include sample boundaries and lengths beyond the
+                    // precomputed range, on and off the road.
+                    foreach (var direction in new[] { new Point(1, 0), new Point(.6f, .8f) })
+                    {
+                        Point to = start + direction * (step * .75f + offset);
+                        if (roads.MinimumSegmentCost(start, to) > roads.SegmentCost(start, to))
+                            throw new InvalidOperationException("A lower bound could reject an affordable trip.");
+                    }
+                }
         var bounded = New(rules, 42);
         for (int i = 0; i < RouteCapacity + 3; i++)
             bounded.TravelRoute(new Point(i, 0), new Point(9999, 9999));

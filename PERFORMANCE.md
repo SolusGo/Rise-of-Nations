@@ -1,5 +1,32 @@
 # Administration update measurements
 
+## 0.11.208 · Daily food access
+
+Four pairs of serial Windows .NET 8 Release runs used the day 1,420 local campaign, seed 2412 on Huge with 20 AI nations. Each process ran two warm-up days and eight measured days (896 ticks), growing from 6,396 to 6,399 people over the measured period. Order was AB, BA, BA, AB, with A at 0.11.207 and B at 0.11.208. No other builds, games or simulations ran concurrently. These headless measurements cover simulation time. The table gives medians and ranges of four trials each.
+
+| Metric | 0.11.207 | 0.11.208 |
+| --- | ---: | ---: |
+| Worst day transition, ms | 141.97 (135.72–148.02) | 108.04 (89.15–130.35) |
+| Daily economy total, ms | 296.16 (275.74–303.82) | 225.41 (192.82–236.32) |
+| Relief, population and money total, ms | 148.89 (137.90–152.30) | 62.77 (54.76–64.96) |
+| Fresh store route queries | 2,304 | 1,625 |
+| Median tick, ms | 4.34 (4.00–4.46) | 4.58 (3.65–4.93) |
+| p95 tick, ms | 16.29 (14.45–16.99) | 16.15 (13.07–17.17) |
+| p99 tick, ms | 49.52 (42.61–61.07) | 53.58 (44.12–59.15) |
+| Total simulation, s | 6.43 (5.86–6.49) | 6.56 (5.44–7.10) |
+| Achieved speed | 15.74× (15.46–17.03) | 15.35× (14.25–18.26) |
+| Allocated MB | 698.22 (698.22–698.23) | 657.10 (657.10–657.10) |
+| Peak sampled managed MB | 67.33 (66.70–67.87) | 63.85 (62.81–64.00) |
+| Maximum pending routes / oldest wait | 1 / 6 ticks | 1 / 6 ticks |
+
+Every new run had a shorter worst day transition than every baseline run. Overall throughput and p99 varied substantially, with worse medians. This does not establish a general speedup or a frame rate. `Daily.Relief` now separates the relief review from `Daily.Population and money`. Add both to compare with the earlier total. `Access.Courtyard` is nested within the calling stage. A separate instrumented baseline recorded 565 courtyard searches. All four updated runs recorded 266.
+
+All daily per-nation reports and eight compressed day 1,430 archives matched exactly. SHA-256 `C9E8BCB8CE197F7D52EABF31C6D89E1F3BECAE8F2167063BB83ECF0A4CC8CBA5`. Use a new output directory and report name per trial.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1408/run-bd90e9b22b7e4c13ad848b931593f6d5 --warmup-days 2 --days 8 --profile --all-ticks --checkpoint .tools/repeat208 --checkpoint-every 8 --compress-checkpoints --output .tools/repeat208.json
+```
+
 ## 0.11.201 · Household purchases and first contact
 
 Four pairs of Windows .NET 8 Release campaign runs compared 0.11.200 (A) with 0.11.201 (B), in AB, BA, BA, AB order. The baseline preceded the code changes and the paired trials used the preserved baseline binary. All started from the same local day 1,336 checkpoint for seed 2412, Huge, with 20 AI nations, 6,365 people, local inventories, currency and fog. Two warm-up days preceded eight measured days (896 ticks). Each run used its own process, with no concurrent builds, game tests or rendering benchmark. These are medians across four runs per build.
