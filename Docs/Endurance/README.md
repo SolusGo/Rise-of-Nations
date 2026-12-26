@@ -25,6 +25,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,019 | 24,457 | 2,739,072 | 6,823 | 100,251 | 813,965 | 2,446 |
 | 1,020 | 24,481 | 2,741,760 | 6,823 | 100,429 | 815,117 | 2,449 |
 | 1,021 | 24,505 | 2,744,448 | 6,826 | 100,590 | 816,194 | 2,451 |
+| 1,022 | 24,529 | 2,747,136 | 6,831 | 100,728 | 817,106 | 2,453 |
+
+Year 1,022 ran on 0.11.131. All 24 daily reloads matched. The world recorded 143 births and 138 deaths. All nations served full meals. The year ended with 152 completed road segments, 143 overdue journeys and zero pending replans. Open the local archive with `.tools/supply/Explore Year 1022.cmd`.
 
 Year 1,021 ran on 0.11.129. Daily comparisons matched all 24 days with 164 births, 161 deaths, 146 completed road segments and full meals throughout. The campaign ended with 120 overdue journeys and an empty replan queue. The local launcher is `.tools/supply/Explore Year 1021.cmd`.
 

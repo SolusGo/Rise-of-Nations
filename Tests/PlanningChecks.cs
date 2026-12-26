@@ -6,6 +6,7 @@ public sealed partial class Simulation
     {
         VerifyLateArchive(rules);
         VerifyLocalChanges(rules);
+        VerifyCivicInitiatives(rules);
         VerifyLeagueAgenda(rules);
         int trials = 0;
         foreach (bool local in new[] { false, true })
@@ -50,6 +51,100 @@ public sealed partial class Simulation
             }
         }
         Console.WriteLine($"Verified {trials} planning and preview comparisons, both inventories, civic investment and changing research staff.");
+    }
+
+    private static void VerifyCivicInitiatives(Balance rules)
+    {
+        var profiles = rules.Nations.CampaignProfiles(3, 42);
+        profiles[0] = profiles[0] with { Government = Government.Commonwealth, Traits = [] };
+        var game = New(rules, 42, profiles);
+        var owner = game.State.Nations[0];
+        var citizens = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
+        foreach (var c in citizens) { c.Happiness = 90; c.Wealth = 0; }
+        owner.Strategy = new(StrategicGoal.CivicDevelopment, 1, 10, 1, null, "Housing", "More beds", 8, 35);
+        owner.CrowdedDays = 5;
+        owner.SetTreasury(500);
+        owner.Stock[(int)Resource.Food] = citizens.Length * rules.Meal * 30;
+        var house = game.AddBuilding(0, BuildingKind.House, hall.Position + new Point(12, 0), .2f);
+        citizens[0].Workplace = house.Id;
+        game.RefreshAssignments();
+        void Review() => game.ReviewCivicInitiatives(owner, citizens.Length);
+        Review();
+        owner.Computer = true;
+        owner.MealCoverage = .8f;
+        Review();
+        owner.MealCoverage = 1;
+        owner.SetTreasury(35 + rules.CivicPolicies[CivicPolicy.PublicWorks].Cost);
+        Review();
+        owner.SetTreasury(500);
+        owner.MissedPay = [new(citizens[0].Id, "Builder", "Builder", 1, false)];
+        Review();
+        owner.MissedPay = null;
+        house.Progress = 0;
+        Review();
+        if (game.State.Motions.Count != 0)
+            throw new InvalidOperationException("Player control, hunger, payroll or a site waiting for materials must prevent spending.");
+        house.Progress = .2f;
+        Review();
+        Review();
+        var initiative = game.State.Motions.Values.Single();
+        if (initiative.Policy != CivicPolicy.PublicWorks || initiative.Initiative is null ||
+            initiative.Opening is not { Yes: > 0 } || owner.Treasury != 500)
+            throw new InvalidOperationException("The AI must sponsor one affordable motion without prepayment.");
+        var funded = Load(rules, game.Save());
+        var shortfall = Load(rules, game.Save());
+        shortfall.State.Nations[0].SetTreasury(40);
+        foreach (var world in new[] { game, funded, shortfall })
+        {
+            world.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay * (initiative.DecisionDay - 1));
+            world.ReviewCouncil();
+        }
+        if (game.Save() != funded.Save() || initiative.Status != MotionStatus.Enacted ||
+            owner.Treasury != 500 - rules.CivicPolicies[CivicPolicy.PublicWorks].Cost ||
+            shortfall.State.Motions[initiative.Id].Status != MotionStatus.Unfunded ||
+            shortfall.State.Nations[0].Treasury != 40)
+            throw new InvalidOperationException("Recheck payroll protection on decision day and charge exactly once across reload.");
+
+        // A region can secure a debate before housing. A council with
+        // insufficient backing must not burn motion IDs until a vote passes.
+        game = New(rules, 42, profiles);
+        owner = game.State.Nations[0];
+        owner.Strategy = new(StrategicGoal.Research, 1, 10, 1, null, "School", "Train", 5, 24);
+        owner.Computer = true;
+        owner.SetTreasury(500);
+        owner.Stock[(int)Resource.Food] = citizens.Length * rules.Meal * 30;
+        citizens = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var town = new Settlement { Id = game.State.NextSettlementId++, Nation = 0, Residents = 20,
+            Name = "Westport", Loyalty = 42 };
+        game.State.Settlements.Add(town.Id, town);
+        int next = game.State.NextMotionId;
+        foreach (var c in citizens) { c.Happiness = 0; c.Wealth = 40; }
+        Review();
+        if (game.State.NextMotionId != next) throw new InvalidOperationException("A minority could force a discretionary debate.");
+        foreach (var c in citizens) { c.Happiness = 95; c.Wealth = 1; }
+        Review();
+        var assembly = game.State.Motions.Values.Single();
+        if (assembly.Policy != CivicPolicy.LocalRepresentation || assembly.Initiative?.Contains(town.Name) != true)
+            throw new InvalidOperationException("Respond to an unoccupied region with low loyalty.");
+        game.State.Motions.Clear();
+        town.Loyalty = 85;
+        var school = game.AddBuilding(0, BuildingKind.School, owner.Capital + new Point(10, 0), 1);
+        citizens[0].Workplace = school.Id;
+        citizens[0].Activity = Activity.Working;
+        owner.Research.Completed.Add("civil-register");
+        owner.Research.Queue.Add("civic-training");
+        Review();
+        owner.Research.Funded.Add("civic-training");
+        owner.Research.Progress["civic-training"] = rules.Technologies["civic-training"].Work - 1;
+        Review();
+        if (game.State.Motions.Count > 0)
+            throw new InvalidOperationException("A short or unfunded project should not justify a two-day education vote.");
+        owner.Research.Progress.Clear();
+        Review();
+        if (game.State.Motions.Values.Single().Policy != CivicPolicy.Education)
+            throw new InvalidOperationException("Fund a long, staffed research project with majority support.");
+        Console.WriteLine("AI housing, representation, research, franchise, reserve protection, changed funding and reload passed.");
     }
 
     private static void VerifyLocalChanges(Balance rules)

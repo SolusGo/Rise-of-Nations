@@ -21,6 +21,8 @@ public sealed class CouncilMotion
     public CouncilPoll? Opening { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public CouncilPoll? Decision { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Initiative { get; set; }
 }
 
 public sealed partial class Simulation
@@ -107,7 +109,9 @@ public sealed partial class Simulation
             var faction = State.Nations[motion.Nation];
             var rule = Rules.CivicPolicies[motion.Policy];
             if (motion.Yes <= motion.No) motion.Status = MotionStatus.Rejected;
-            else if (faction.Amount(Resource.Gold) < rule.Cost) motion.Status = MotionStatus.Unfunded;
+            else if (faction.Amount(Resource.Gold) < rule.Cost ||
+                motion.Initiative is not null && !CanFundInitiative(faction, rule.Cost))
+                motion.Status = MotionStatus.Unfunded;
             else
             {
                 faction.Spend(Resource.Gold, rule.Cost);
@@ -116,6 +120,8 @@ public sealed partial class Simulation
                 faction.PolicyExpiry[motion.Policy] = motion.EndDay;
             }
             string cause = $"{motion.Status} by {motion.Yes} to {motion.No}";
+            if (motion.Initiative is { } reason)
+                cause += motion.Status == MotionStatus.Unfunded ? $". Reserves protected. {reason}" : $". {reason}";
             Record(HistoricalEventKind.CivicPolicy, motion.Nation, motion.Id, rule.Name, faction.Capital, cause, motion.Sponsor);
             Tell(motion.Nation, $"{rule.Name}. {cause}.");
         }
@@ -134,6 +140,7 @@ public sealed partial class Simulation
                 nation.Amount(Resource.Gold) >= cleanAir.Cost && !State.Motions.Values.Any(motion => motion.Nation == nation.Id &&
                     motion.Policy == CivicPolicy.CleanAir && motion.Status == MotionStatus.Rejected && motion.DecisionDay >= Day - 6))
                 ProposePolicy(nation.Id, CivicPolicy.CleanAir);
+            ReviewCivicInitiatives(nation, population);
         }
     }
 }

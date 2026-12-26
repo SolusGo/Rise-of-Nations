@@ -444,8 +444,7 @@ public sealed partial class Simulation
                     else
                     {
                         c.UnpaidServiceDays++;
-                        if (!nation.Computer)
-                            (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, UnitName(unit), upkeep, true));
+                        (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, UnitName(unit), upkeep, true));
                         target -= 16;
                         c.Health -= 3;
                         if (c.Health <= 0) c.DeathCause = "Unpaid military upkeep";
@@ -455,7 +454,7 @@ public sealed partial class Simulation
                 {
                     float wage = WageDue(nation, c);
                     float gross = Math.Min(nation.Amount(Resource.Gold), wage);
-                    if (!nation.Computer && gross + .0001f < wage)
+                    if (gross + .0001f < wage)
                         (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, Occupation(c), wage - gross, false));
                     float tax = gross * nation.Tax;
                     RecordTownWages(c, wage, gross, tax);

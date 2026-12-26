@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.131 · Autonomous proposals and year 1,022
+
+A, B and M6. Discretionary bills require a majority forecast, working crews, regional concerns or sustained funded research, and sufficient food and payroll reserves. Emergency rationing and air measures retain priority. An eight-day interval limits repeat motions. The tests cover player authority, minority opinions, a shortage at decision time, active research, a remote region, house crews and saved votes. Administration, foundations, Living World and the story passed.
+
+Paired national run `.tools/through1022/run-a35e61f18a7342d0a729829b90a3fad3` matched all 24 days through 24,529 with 143 overdue trips and no backlog. SHA-256 `72352E52AFE70A232ADBF7237E57E1ED75FDD676B47F0AF0F86FC0E057A7BFF5`. Worker 107743 has repeated a 32-tick loop since the previous checkpoint. Check the path cursor after an unsuccessful bypass.
+
+Paired local run `.tools/after769/run-90008faf39514fd79378ef5a21476cac` matched all 12 days to 781 with 5,859 people, 63 overdue trips, lowest coverage 99.62% and one nearby load, wood carrier 3218. Worker 7249 had unloaded and rested. Neither paired run saw a new discretionary initiative. A separate uninterrupted day-757 to 781 trial using this version, `.tools/councilTrial.json`, saw nation 3 enact public works on day 761 by 83 votes to zero after 649 crowded days. This trial is separate from the day-781 continuation.
+
 ## 0.11.130 · Recruits and workshop deliveries
 
 Q1, Q2, P3 and M4. Nation 3 had 647 consecutive crowded days and 1,669 wood. Soldier 981 still held an uncollected reservation for 3.1620064 wood at hall 19. The control kept house 1432 at zero progress with 20.837994 wood and all five stone through day 769. Successful recruitment now releases the claim. Existing saves are repaired during play. The day-757 source was preserved. House 1432 completed on day 759 and house 7377 on day 764.
@@ -449,7 +457,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, an integrated player victory, council voting groups and 1,021 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, party coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, an integrated player victory, council voting groups and 1,022 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, party coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

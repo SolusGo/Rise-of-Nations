@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.131 · AI governments bring bills to the council
+
+- Governments can now propose local representation for a discontented region, public works for active housing crews or education for a long research project. They check the likely majority and protect wages, troop upkeep and reserves before proposing and again before spending.
+- A separate replay of the crowded town produced a public works debate and an 83–0 vote on day 761. Government payroll records now reflect missed wages for AI citizens as well.
+- All 24 daily comparisons passed through [year 1,022](Docs/Endurance/README.md#beyond-the-first-millennium). The year ended with 6,831 residents and full meals.
+
 ## 0.11.130 · Homes held up by enlistment
 
 - Recruits now release wood and stone they have yet to collect. The first labour review in an older game clears obsolete military reservations. Builders keep their own supplies and recruiting a scout still requires the normal payment and walk to the barracks.
