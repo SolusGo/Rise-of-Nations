@@ -71,7 +71,7 @@ internal static class FoundationChecks
             "The archived occupation survives reload and the citizen retires only once");
         SaveLibrary(rules, world);
         TestWorkspace(rules, world);
-        RollingCampaign();
+        RollingCampaign(Balance.Read(balanceText, nationText));
         CargoContinuity(Balance.Read(balanceText, nationText));
         var marketRules = Balance.Read(balanceText, nationText);
         WorldSizes(marketRules);
@@ -2094,11 +2094,43 @@ internal static class FoundationChecks
         finally { Directory.Delete(root, recursive: true); }
     }
 
-    private static void RollingCampaign()
+    private static void BudgetContinuity(Balance rules, string directory)
+    {
+        var game = Simulation.New(rules, 42);
+        var a = game.State.Nations[0];
+        var b = game.State.Nations[1];
+        a.Spend(Resource.Gold, 2);
+        // Starts partway through a day. Its open spending belongs to
+        // the first complete statement even though it predates the audit.
+        var audit = new CampaignAudit(game);
+        a.Spend(Resource.Gold, 4);
+        b.Store(Resource.Gold, 4, float.PositiveInfinity);
+        while (game.Day == 1) game.Advance();
+        // Simulate two offsetting accounting mistakes in the fixture.
+        a.SetTreasury(a.Treasury - 3);
+        b.SetTreasury(b.Treasury + 3);
+        audit.Observe(game, true);
+        string path = Path.Combine(directory, "books.json");
+        File.WriteAllText(path, game.Save());
+        audit.Checkpoint(game, path);
+        using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.ChangeExtension(path, ".audit.json")));
+        var report = file.RootElement;
+        var first = report.GetProperty("nations")[0].GetProperty("budgetDays");
+        var second = report.GetProperty("nations")[1].GetProperty("budgetDays");
+        Check(Math.Abs(report.GetProperty("goldDifference").GetDouble()) < .01 &&
+            Math.Abs(first.GetProperty("Difference").GetDouble() + 3) < .01 &&
+            Math.Abs(second.GetProperty("Difference").GetDouble() - 3) < .01 &&
+            first.GetProperty("Spent").GetDouble() >= 6 && second.GetProperty("Received").GetDouble() >= 4,
+            "A balanced global total must not conceal two incorrect treasuries.");
+        Console.WriteLine("Verified opening spending, transfers and offsetting treasury differences.");
+    }
+
+    private static void RollingCampaign(Balance rules)
     {
         string directory = Directory.CreateTempSubdirectory("sovereign-rolling-").FullName;
         try
         {
+            BudgetContinuity(rules, directory);
             string[] start = ["--all-ai", "--seed", "42", "--diplomacy", "--reconnaissance", "--local-stores"];
             CampaignRunner.Run([.. start, "--days", "3", "--checkpoint", directory,
                 "--checkpoint-every", "1", "--checkpoint-slots", "2", "--plain-checkpoints"]);
@@ -2108,6 +2140,13 @@ internal static class FoundationChecks
             foreach (string audit in Directory.GetFiles(run, "*.audit.json"))
             {
                 using var report = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(audit));
+                foreach (var nation in report.RootElement.GetProperty("nations").EnumerateArray())
+                {
+                    var budget = nation.GetProperty("budgetDays");
+                    Check(budget.GetProperty("Days").GetInt32() == 1 &&
+                        Math.Abs(budget.GetProperty("Difference").GetDouble()) < .01,
+                        "Treasury observations must reset and reconcile after each close.");
+                }
                 var market = report.RootElement.GetProperty("nations")[0].GetProperty("marketDays");
                 Check(market.GetProperty("Occupied").GetInt32() == 1 &&
                     market.GetProperty("Baskets").GetInt32() == 0 &&

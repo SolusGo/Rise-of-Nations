@@ -1,5 +1,21 @@
 # SOVEREIGN implementation status
 
+## 0.11.186 · Budget continuity and island stress tests
+
+E1 / F3. Added `nations[].budgetDays` to the optional checkpoint audit. Tested open spending, per-nation receipts, paired discrepancies and rollover into a second interval. No campaign schema change. All 12 Release suites passed. The campaign story matched both published logs and all 38 reload states.
+
+Five unmodified Standard Archipelago maps ran for 365 days each, with three AI nations, fog, local stores, diplomacy, currency, seasons and communities. The three countries on each map began with five workers each. The table shows the lowest daily national meal coverage, summed days with missed pay across nations and the largest absolute per-nation treasury discrepancy over the entire run. Small rounding differences remain in the float flow counters.
+
+| Seed | Final populations | Minimum meals | Nation-days in arrears | Largest gap in gold |
+| --- | --- | ---: | ---: | ---: |
+| 2 | 197, 184, 37 | 99.04% | 3 | 0.0221 |
+| 19 | 37, 110, 29 | 95.17% | 3 | 0.0149 |
+| 42 | 185, 177, 29 | 90.86% | 2 | 0.0239 |
+| 58 | 184, 39, 191 | 100% | 1 | 0.0500 |
+| 2412 | 188, 128, 37 | 95.00% | 3 | 0.0253 |
+
+All 15 survived. None went to war. Every seed had at least one country below 40 people. On seed 19 the eight residents of house 209 had an empty dock 204 within reach. Over 6,000 food was held nationally, including 414 at dock 61. Transport 146 had been back since day 171. A further 24 days with daily comparisons reached 95.18% minimum coverage and zero voyages. Investigate post-settlement shipping next. Continue both main saves from the .185 commands below.
+
 ## 0.11.185 · Treasury statements and year 1,055
 
 E1 / M4.2. Display the exact treasury including its fractional remainder. Both inventory models support the common gold statement independent of the currency setting. The new optional marker distinguishes missing payroll history from zero pay in standard campaigns. Existing pre-currency saves keep the last day's totals. Currency controls are unchanged. No migration of flag data, profiles or governments.

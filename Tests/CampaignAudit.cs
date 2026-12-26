@@ -53,6 +53,47 @@ internal sealed class CampaignAudit
         c.Court is null && c.IslandCamp == 0 && c.Moving &&
         c.Activity is Activity.GoingToWork or Activity.GoingHome or Activity.Hauling;
 
+    // A world total can hide offsetting errors after an international
+    // transfer. Compare each treasury with its own recorded flows too.
+    // A new nation has no known opening balance until the next interval.
+    private sealed class BudgetDays(double? opening)
+    {
+        public double? Opening { get; } = opening;
+        public int Days { get; private set; }
+        public double Received { get; private set; }
+        public double Spent { get; private set; }
+        public double GrossPay { get; private set; }
+        public double WageTax { get; private set; }
+        public double MilitaryUpkeep { get; private set; }
+        public double OutsideSales { get; private set; }
+        public int DaysWithArrears { get; private set; }
+        public double? Closing { get; private set; }
+        public double? Difference => Closing - Opening - (Received - Spent);
+
+        public void Observe(Nation nation, TreasuryStatement account)
+        {
+            Closing = account.Balance - account.OpenReceipts + account.OpenSpending;
+            if (!account.Closed) return;
+            Days++;
+            Received += account.Received;
+            Spent += account.Spent;
+            GrossPay += account.Payroll;
+            WageTax += account.WageTax;
+            MilitaryUpkeep += account.Upkeep;
+            OutsideSales += account.OutsideSales;
+            if (nation.MissedPay is { Count: > 0 }) DaysWithArrears++;
+        }
+    }
+
+    private readonly Dictionary<int, BudgetDays> _budgetDays = [];
+
+    private void OpenBudgets(Simulation game)
+    {
+        _budgetDays.Clear();
+        foreach (var nation in game.State.Nations)
+            _budgetDays[nation.Id] = new BudgetDays(nation.Treasury - nation.ProducedToday[Gold] + nation.UsedToday[Gold]);
+    }
+
     private readonly Dictionary<int, MarketDays> _marketDays = [];
     private const int Gold = (int)Resource.Gold;
     private double _openingTreasury, _reportedGoldFlow;
@@ -81,6 +122,9 @@ internal sealed class CampaignAudit
         _reportedGoldFlow += game.State.Nations.Sum(n => (double)n.Production[Gold] - n.Consumption[Gold]);
         foreach (var nation in game.State.Nations)
         {
+            if (!_budgetDays.TryGetValue(nation.Id, out var account))
+                _budgetDays[nation.Id] = account = new BudgetDays(null);
+            account.Observe(nation, game.InspectTreasury(-1, nation.Id)!.Value);
             if (nation.Viability is not { Population: > 0 } || nation.AbsorbedBy is not null) continue;
             if (!_lowestMeal.HasValue || nation.MealCoverage < _lowestMeal.Value.Fraction)
                 _lowestMeal = (nation.MealCoverage, nation.Id, game.Day);
@@ -161,7 +205,7 @@ internal sealed class CampaignAudit
                 n.Money.UnitsPerGold, n.Money.BasketIndex, n.Money.PriceChange,
                 marketReserve = game.MarketReserve(n), marketRate = game.MarketRate(n),
                 strategy = n.Strategy?.Goal, since = n.Strategy?.StartedDay,
-                marketDays = _marketDays.GetValueOrDefault(n.Id),
+                marketDays = _marketDays.GetValueOrDefault(n.Id), budgetDays = _budgetDays.GetValueOrDefault(n.Id),
                 leadershipTerm = n.Leader?.Sequence, settlements = s.Settlements.Values.Count(t => t.Nation == n.Id)
             };
         }).ToArray();
@@ -194,6 +238,7 @@ internal sealed class CampaignAudit
         _reportedGoldFlow = 0;
         _daysObserved = 0;
         _marketDays.Clear();
+        OpenBudgets(game);
         _lowestMeal = null;
         _previousDay = game.Day;
         _previousEvents = s.History.Count;
@@ -202,6 +247,7 @@ internal sealed class CampaignAudit
 
     public CampaignAudit(Simulation game)
     {
+        OpenBudgets(game);
         _openingTreasury = ClosedTreasury(game);
         foreach (var person in game.State.Citizens.Values)
             if (person.Cargo > .001f) _previous.Add(person.Id, Sample(person));

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.186 · National accounts for long campaigns
+
+- Each checkpoint now shows how each treasury changed, how much went to wages and military upkeep, how much came from tax and outside sales, and how often payday fell short.
+- A regression test moves equal amounts in opposite directions without booking them. The world total balances while the two individual audits flag both discrepancies.
+
 ## 0.11.185 · A treasury statement in every campaign
 
 - Open [**Pause → Treasury**](Docs/treasury.png) to check how much gold came in, how much went out and what changed since the last daily review. See wages, tax, military upkeep and outside customers side by side.
