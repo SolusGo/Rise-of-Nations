@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.117 · Town hall unloading and tight corners
+
+- Idle AI guards can make room across the full frontage of a town hall or warehouse, including the outer unloading positions. Company, garrison, combat and player orders stay protected.
+- Walkers can sidestep a corner when rounding a short stride would clip a wall even though the planned leg is clear. Both parts of the detour must pass normal collision checks.
+- The iron carrier at town hall 31 unloaded, a blocked commuter at hall 73 reached home and a worker stuck at a marketplace for 111 days escaped the repeated route search.
+
 ## 0.11.116 · Accessible monument entrances
 
 - The Terraced Reservoir and other monuments now put their public entrance on the walkable side of the front wall. Roads, shopping, resupply and workers use the same entrance. A shoreline entrance can use its construction apron.

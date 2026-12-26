@@ -527,6 +527,7 @@ namespace Sovereign.Core
                 !shipment.Loaded || carrier.Cargo != 4 || owner.Treasury != treasury)
                 throw new InvalidOperationException("AI freight may only change its approach to the contracted depot.");
             VerifyServiceLane(rules);
+            VerifyCornerStride(rules);
             VerifyLateCommute(rules);
             Console.WriteLine("Opposing traffic, crowded doors, protected manual orders and loaded freight detours passed.");
         }
@@ -590,6 +591,30 @@ namespace Sovereign.Core
             Console.WriteLine("Blocked commuters, protected cargo and walking home across both storage modes passed.");
         }
 
+        private static void VerifyCornerStride(Balance rules)
+        {
+            // The day-24,361 marketplace corner cleared the whole leg,
+            // but not its first 44 cm after rounding at world coordinates.
+            var game = New(rules, 2412, world: new WorldSettings(MapSize.Huge, 20, Diplomacy: true));
+            var walker = game.State.Citizens.Values.First(p => p.Nation == 12);
+            var market = game.AddBuilding(12, BuildingKind.Marketplace, new Point(-286.8785f, -52.089954f), 1);
+            Point start = new(-284.82443f, -50.77416f), bend = new(-280.69305f, -52.128723f);
+            walker.Position = start;
+            game.FollowRoute(walker, bend, [bend]);
+            var obstacles = game.TravelBarrier(12);
+            if (!game.Navigation.Clear(start, bend, obstacles) || game.BuildingFootprint(market.Kind, market.Position) is not Footprint area)
+                throw new InvalidOperationException("Missing the market corner in the stride fixture.");
+            for (int i = 0; i < 24 && walker.Moving; i++)
+            {
+                Point from = walker.Position;
+                game.Move(walker, .1f);
+                if (area.Intersects(from, walker.Position) || from.DistanceTo(walker.Position) > rules.WalkingSpeed * .1f + .001f)
+                    throw new InvalidOperationException("A stride crossed a facade or exceeded its movement budget.");
+            }
+            if (walker.Moving || walker.Position.DistanceTo(bend) > .001f)
+                throw new InvalidOperationException("The same corner caused a repeated replan.");
+        }
+
         private static void VerifyServiceLane(Balance rules)
         {
             // In the dense day-529 campaign an uncounted stone load was
@@ -634,6 +659,14 @@ namespace Sovereign.Core
             if (!people[4].Moving || people.Take(4).Any(c => c.Moving) || people[4].Position.DistanceTo(door) > 3 ||
                 people[4].Destination.DistanceTo(door) < 4 || carrier.Cargo != 2.7f || carrier.Storehouse != hall.Id)
                 throw new InvalidOperationException("Only one free AI guard should leave a congested depot by its own route.");
+            var guardAtEdge = people[4];
+            guardAtEdge.Path.Clear();
+            guardAtEdge.Activity = Activity.Guarding;
+            carrier.Position = door + new Point(-2.53f, 1.63f);
+            guardAtEdge.Position = carrier.Position + new Point(.04f, .47f);
+            Open();
+            if (!guardAtEdge.Moving || carrier.Cargo != 2.7f || carrier.Storehouse != hall.Id)
+                throw new InvalidOperationException("The end of the receiving platform must stay accessible.");
         }
 
         internal static void VerifyMealDistribution(Balance rules)

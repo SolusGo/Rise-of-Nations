@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.117 · Service access and repeated routes
+
+M1, P3. Day 24,361 exposed a floating point collision. The whole route cleared a marketplace but the first 44 cm grazed its corner. Worker 105851 rested on day 24,362 after last resting on day 24,250. The national trial ended on day 24,367 with 6,806 residents, 175 overdue journeys in both versions and 23,776 route requests versus 24,430. The local trial ended on day 667 with 5,512 residents. Workers 779 and 1912 had rested by days 665 and 663 respectively. Overdue journeys fell from 97 to 93 and nearby loads from four to three. Worker 1479 still needs attention near the farmhouse.
+
+Release administration passed the exact corner replay, walking budget, guard clearance and cargo checks. Both six-day daily reload runs matched their separate uninterrupted checkpoints byte for byte. Resume `.tools/cornerReloadNational/run-ada6355a80f94040bfb5e328c23bb19a` for 18 days through year 1,016 and `.tools/cornerReloadLocal/run-71e343bfe20b4689ac7227d8b7191786` for 12 days. Use separate new output paths and keep all previous saves. The large daily reload test itself uses multiple full JSON strings, so profile memory separately from normal gameplay.
+
 ## 0.11.116 · Physical access to monument stores
 
 Q3 and M4. The fallback door was at the centre of a solid footprint. Every building with a footprint now passes the entrance check. The reservoir test checks access, stock and the carried pack. The original day-649 run lost 15 soldiers to desertion at the reservoir. The revised run had none. Scouts and standards 3908 and 5134 each held 2.6 food at day 661. Every daily reload matched the uninterrupted trial's checkpoint. The lowest meal coverage across all nations was 99.62% versus 95.41%. There were 88 overdue journeys versus 86, with two nearby loads in both. The revised population was 5,482 versus 5,483.

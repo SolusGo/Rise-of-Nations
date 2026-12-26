@@ -208,10 +208,11 @@ public sealed partial class Simulation
             if (!Navigation.Clear(c.Position, next, obstacle) &&
                 !(obstacle.Blocks(c.Position) && Navigation.Clear(c.Position, waypoint, obstacle)))
             {
-                // A smoothed segment can graze a small patch of steep ground
-                // between terrain samples. A new search may give the identical
-                // segment. Try a legal step around it within this tick's budget.
-                if (!Terrain.Walkable(next) && traveled > .12f && TryShoulder(c, direction, traveled, obstacle))
+                // A long leg may clear a corner while its rounded first
+                // stride clips it. Replanning gives the same leg forever.
+                // Check both parts of a sidestep within this tick's budget.
+                if (traveled > .12f && (!Terrain.Walkable(next) || Navigation.Clear(c.Position, waypoint, obstacle)) &&
+                    TryShoulder(c, direction, traveled, obstacle))
                 {
                     c.TrafficWait = 0;
                     return;

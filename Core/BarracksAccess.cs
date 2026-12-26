@@ -26,7 +26,7 @@ public sealed partial class Simulation
                 carrier.WorkOrder == WorkerOrder.Automatic && Day - carrier.RestedDay >= 8)
                 yard = sites.FirstOrDefault(s => s.Complete && s.Health > 0 &&
                     s.Kind is BuildingKind.Warehouse or BuildingKind.TownHall &&
-                    BuildingEntrance(s).DistanceTo(carrier.Position) <= 3);
+                    (BuildingEntrance(s).DistanceTo(carrier.Position) <= 3 || AtFrontage(s, carrier.Position)));
             if (yard is not null && ClearPost(carrier, yard, 3)) return;
         }
 
@@ -37,9 +37,21 @@ public sealed partial class Simulation
             if (walker.TrafficWait < 3 || !walker.Moving || walker.Cargo > 0 ||
                 walker.Activity is not (Activity.GoingHome or Activity.GoingToWork) ||
                 !LatePedestrian(walker) || Day - walker.RestedDay < CampaignDate.DaysPerYear) continue;
-            var yard = sites.FirstOrDefault(s => s.Complete && s.Kind is BuildingKind.Barracks or BuildingKind.House &&
-                s.Position.DistanceTo(walker.Position) <= 5);
+            var yard = sites.FirstOrDefault(s => s.Complete && s.Health > 0 &&
+                (s.Kind is BuildingKind.Barracks or BuildingKind.House && s.Position.DistanceTo(walker.Position) <= 5 ||
+                    AtFrontage(s, walker.Position)));
             if (yard is not null && ClearPost(walker, yard, 1.1f)) return;
+        }
+
+        // Wide halls have seven service columns in three rows. A circle
+        // around the door misses workers and guards in the outer rows.
+        bool AtFrontage(Building site, Point position)
+        {
+            if (site.Kind is not (BuildingKind.TownHall or BuildingKind.Warehouse) ||
+                BuildingFootprint(site.Kind, site.Position) is not Footprint area) return false;
+            Point offset = position - site.Position;
+            return Math.Abs(offset.X) <= area.HalfExtents.X + ArrivalRadius && offset.Y >= area.HalfExtents.Y &&
+                offset.Y <= EntranceDepth(site.Kind) + .4f + 2 * .56f + ArrivalRadius;
         }
 
         bool ClearPost(Citizen carrier, Building yard, float reach)
@@ -49,7 +61,8 @@ public sealed partial class Simulation
                     c.Activity == Activity.Guarding && !c.Moving && c.Company == 0 && c.Embarked == 0 &&
                     !c.ManualMilitaryOrder && !c.AwaitingDeployment && c.JoiningCompany == 0 && c.DeploymentRally is null &&
                     !c.ReturningToSafety && c.GuardDestination == 0 && c.Orders.Count == 0 &&
-                    c.Position.DistanceTo(carrier.Position) <= reach && c.Position.DistanceTo(yard.Position) < 6)
+                    c.Position.DistanceTo(carrier.Position) <= reach &&
+                    (c.Position.DistanceTo(yard.Position) < 6 || AtFrontage(yard, c.Position)))
                 .OrderBy(c => c.Position.DistanceTo(carrier.Position)).ThenBy(c => c.Id).FirstOrDefault();
             if (guard is null) return false;
             if (FindEnemy(nation.Id, yard.Position, 30, true) is not null) return true;
