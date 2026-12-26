@@ -321,6 +321,9 @@ public sealed partial class Game
         foreach (var building in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && Sim.DepotCapacity(b, Resource.Food) > 0))
             depots.AddItem($"{Sim.Rules.Buildings[building.Kind].Name} #{building.Id} · {Sim.LocalStock(building, Resource.Food):0.#} food", building.Id);
         if (depots.ItemCount > 0) depots.Select(0);
+        MenuButton(body, "Review supply route", () => ShowCompanyRoute(company, depots.GetSelectedId())).Disabled =
+            depots.ItemCount == 0 || !company.Members.Any(id => Sim.State.Citizens.TryGetValue(id, out var p) &&
+                p.Health > 0 && p.Unit != null && p.Embarked == 0);
         var supply = Sim.FieldSupply(company);
         var carriers = Sim.State.Citizens.Values.Where(c => c.Nation == 0 && c.Resupply?.Company == company.Id && c.Health > 0).ToArray();
         float eta = carriers.Where(c => c.Moving && c.Cargo > 0 && c.CargoKind == Resource.Food).Select(c =>
@@ -406,6 +409,10 @@ public sealed partial class Game
                 .OrderByDescending(g => g.Key).Select(g => $"{g.Key} {g.Count()}"));
             NationText.Paragraph(body, $"{stages}. Missed meals reduce morale, recovery, speed and damage. Full meals restore readiness.", 14, Ui.Gold);
         }
+        if (company.LastRouteAlertDay > 0)
+            NationText.Paragraph(body, $"Last route report · day {company.LastRouteAlertDay} · " +
+                (company.LastRouteExposed ? "No safe detour. Select an escort below." : "The carrier took a safer route around visible enemies."),
+                14, company.LastRouteExposed ? Ui.Red : Ui.Gold);
         if (company.FoodLostInTransit > 0)
             NationText.Paragraph(body, $"{company.FoodLostInTransit:0.##} food lost with supply carriers. See the Chronicle for names and locations.", 14, Ui.Gold);
         if (company.FoodSeized > 0)

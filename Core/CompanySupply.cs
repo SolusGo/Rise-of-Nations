@@ -101,6 +101,7 @@ public sealed partial class Simulation
         if (!HasLocalInventories) return;
         foreach (var soldier in State.Citizens.Values)
         {
+            if (soldier.Health > 0 && soldier.Resupply is { Automatic: true }) RecheckCarrier(soldier);
             if (soldier.Health <= 0 || !UsesFieldRations(soldier)) continue;
             RefitAtDepot(soldier);
             var owner = State.Nations[soldier.Nation];
@@ -178,7 +179,7 @@ public sealed partial class Simulation
         soldier.NextAction = Time + 4;
         var choices = State.Buildings.Values.Where(site => site.Nation == soldier.Nation &&
                 DepotCapacity(site, Resource.Food) > 0 && LocalStock(site, Resource.Food) >= Rules.Meal)
-            .OrderBy(site => site.Position.DistanceTo(soldier.Position)).ThenBy(site => site.Id).Take(8);
+            .OrderBy(site => site.Position.DistanceTo(soldier.Position)).ThenBy(site => site.Id);
         foreach (var depot in choices)
         {
             if (RationStock(depot) < Rules.Meal || FindEnemy(soldier.Nation, depot.Position, 9, true) is not null) continue;
@@ -343,7 +344,8 @@ public sealed partial class Simulation
         float reserve = State.Companies.TryGetValue(soldier.JoiningCompany, out var joining) && joining.AutoResupply
             ? joining.CivilianFoodReserve : 0;
         var depots = State.Buildings.Values.Where(depot => depot.Nation == soldier.Nation && DepotCapacity(depot, Resource.Food) > 0 &&
-                RationStock(depot, reserve) >= Rules.Meal).OrderBy(depot => depot.Position.DistanceTo(soldier.Position)).Take(6);
+                RationStock(depot, reserve) >= Rules.Meal && FindEnemy(soldier.Nation, depot.Position, 10, true) == null)
+            .OrderBy(depot => depot.Position.DistanceTo(soldier.Position)).ThenBy(depot => depot.Id);
         foreach (var depot in depots)
             if (Command(soldier.Nation, [soldier.Id], Order.Move, BuildingEntrance(depot), Formation.Column, preserveQueue: true) > 0)
                 return;
@@ -457,7 +459,7 @@ public sealed partial class Simulation
             .OrderBy(FieldDays).ThenBy(c => c.Position.DistanceTo(worker.Position)).FirstOrDefault();
         if (front is null) { worker.NextAction = Time + 1; return; }
         worker.Activity = Activity.Hauling;
-        if (!Travel(worker, AccessiblePoint(worker.Nation, front.Position, 2.5f, worker.Position)) && worker.RouteFailures >= 3)
+        if (!CarrierTravel(worker, AccessiblePoint(worker.Nation, front.Position, 2.5f, worker.Position)) && worker.RouteFailures >= 3)
             ReportFailedDelivery(worker, company, "The supply carrier cannot reach the company");
     }
 
@@ -510,7 +512,9 @@ public sealed partial class Simulation
                     RationStock(depot, company.CivilianFoodReserve) >= Rules.Meal && FindEnemy(company.Nation, depot.Position, 10, true) is null)
                 .OrderByDescending(depot => depot.Id == company.PreferredFoodDepot)
                 .ThenByDescending(depot => depot.Id == company.BackupFoodDepot)
-                .ThenBy(depot => depot.Position.DistanceTo(front.Position)).Take(6);
+                .ThenBy(depot => depot.Position.DistanceTo(front.Position)).ThenBy(depot => depot.Id);
+            var threats = SupplyThreats(company.Nation);
+            bool bestExposed = false;
             Building? best = null;
             float travel = float.PositiveInfinity, bestScore = float.PositiveInfinity;
             float payload = CanHireCart(company.Nation, company.HireCarts, company.ReserveTreasury)
@@ -518,8 +522,9 @@ public sealed partial class Simulation
             foreach (var depot in depots)
             {
                 Point door = BuildingEntrance(depot);
-                var route = TravelRoute(door, front.Position, company.Nation);
-                if (route.Count == 0) continue;
+                var route = CarrierPath(company.Nation, door, front.Position, threats, out bool exposed, out _);
+                exposed |= threats.Any(t => t.Contains(door));
+                if (route.Count == 0 || best != null && !bestExposed && exposed) continue;
                 float cost = TravelCost(door, route);
                 int competing = State.Companies.Values.Count(other => other.Id != company.Id && other.Nation == company.Nation &&
                     other.AutoResupply && !other.Archived && other.SupplyDepot == depot.Id && other.Members.Length > 0);
@@ -527,10 +532,11 @@ public sealed partial class Simulation
                 float score = cost * (1 + (competing + 1) / (1 + availableLoads));
                 if (arrows && AvailableKit(depot, Resource.Wood) == 0) score += 25;
                 if (repair && AvailableKit(depot, Resource.Tools) == 0 && AvailableKit(depot, Resource.Iron) == 0) score += 15;
-                if (score >= bestScore) continue;
+                if (best != null && exposed == bestExposed && score >= bestScore) continue;
                 bestScore = score;
+                bestExposed = exposed;
                 (best, travel) = (depot, cost);
-                if (depot.Id == company.PreferredFoodDepot || depot.Id == company.BackupFoodDepot) break;
+                if (!exposed && (depot.Id == company.PreferredFoodDepot || depot.Id == company.BackupFoodDepot)) break;
             }
             company.SupplyDepot = best?.Id ?? 0;
             if (best is not null && RationStock(best, company.CivilianFoodReserve) < payload)
@@ -555,7 +561,8 @@ public sealed partial class Simulation
             if (best is not null && risk > 0 && company.DeliveredPerDay < dailyDemand && carriers.Length >= estimated &&
                 !carriers.Any(c => c.Cargo > 0)) estimated++;
             company.EstimatedCarriers = Math.Max(estimated, company.EstimatedCarriers - 1);
-            company.SupplyBlocker = best is null ? "No reachable depot with food above the civilian reserve." : null;
+            company.SupplyBlocker = best is null ? "No reachable depot with food above the civilian reserve." :
+                bestExposed ? "No clear supply route around visible threats. Assign an escort." : null;
             int manual = carriers.Count(worker => worker.Resupply is { Automatic: false });
             int target = best is null ? manual : Math.Min(manual + company.CarrierLimit, Math.Max(manual, company.EstimatedCarriers));
             if (carriers.Length <= target) company.SurplusCarrierSince = 0;
@@ -570,7 +577,7 @@ public sealed partial class Simulation
                 var staffing = State.Nations[company.Nation].Administration;
                 int reserve = staffing.FreeWorkers + staffing.DedicatedBuilders;
                 var available = AvailableHousingBuilders(company.Nation, 0)
-                    .OrderBy(worker => worker.Position.DistanceTo(best.Position)).Take(reserve + 4).ToArray();
+                    .OrderBy(worker => worker.Position.DistanceTo(best.Position)).ThenBy(worker => worker.Id).ToArray();
                 if (available.Length <= reserve)
                 {
                     company.SupplyBlocker = "No free carriers above the labour reserve.";

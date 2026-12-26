@@ -163,7 +163,7 @@ public sealed partial class Simulation
             {
                 var stores = State.Buildings.Values.Where(site => AvailableRations(company, site) >= Rules.Meal &&
                         FindEnemy(company.Nation, site.Position, 12, true) is null)
-                    .OrderBy(site => site.Position.DistanceTo(soldier.Position)).Take(4);
+                    .OrderBy(site => site.Position.DistanceTo(soldier.Position)).ThenBy(site => site.Id);
                 bool routed = false;
                 foreach (var depot in stores)
                 {

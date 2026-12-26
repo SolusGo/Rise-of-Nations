@@ -493,6 +493,7 @@ internal sealed class WorldView
     }
 
     public int[] TracedCitizens { get; set; } = [];
+    public SupplyRouteReport? TracedSupply { get; set; }
 
     private void RenderMarkers(HashSet<int> selected, HashSet<int> workers, int person, int site, Point? preview,
         BuildingKind? kind, bool valid, GatherSource? hover, IReadOnlyList<Point>? line, Point? anchor, Point? gap)
@@ -505,6 +506,18 @@ internal sealed class WorldView
         _markers.Visible = true;
         using var mesh = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
+        if (TracedSupply is { Path.Length: > 1 } plan && selected.Contains(plan.Recipient))
+        {
+            for (int i = 1; i < plan.Path.Length; i++)
+            {
+                var a = plan.Path[i - 1];
+                var b = plan.Path[i];
+                int segments = Math.Max(1, (int)Math.Ceiling(a.DistanceTo(b) / 2));
+                for (int j = 0; j < segments; j++)
+                    Land.Ribbon(mesh, Point.Lerp(a, b, j / (float)segments), Point.Lerp(a, b, (j + .80f) / segments),
+                        .26f, .48f, plan.Exposed ? Ui.Red : Ui.Gold);
+            }
+        }
         foreach (int id in TracedCitizens)
         {
             if (!_sim.State.Citizens.TryGetValue(id, out var traveler) || traveler.Nation != 0 ||

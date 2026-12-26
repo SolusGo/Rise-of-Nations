@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.232 · Company supply through threatened territory
+
+- In company supply, use **Review supply route** to see the food available after reservations, the soldier most in need and the estimated walk. **Trace plan** marks the route on the map until you change selection.
+- Automatic carriers can take a detour around visible enemy soldiers or towers, including enemies spotted during a delivery. If the only road through is exposed, a warning suggests an escort. Your manual orders stay in force.
+- Supply searches now check beyond nearby inaccessible depots. This also helps recruits find their first meal and returning troops reach food.
+
 ## 0.11.231 · Rebuilding a displaced government
 
 - **Overview → Restore seat** and **Campaign results** now show the cost, site and staffing of a replacement government. A staffed settlement can rebuild from houses and specialist depots after losing the last general store. Your construction settings still control staffing.

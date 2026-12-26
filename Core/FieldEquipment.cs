@@ -154,7 +154,7 @@ public sealed partial class Simulation
             worker.NextAction = Time + .2f;
             return;
         }
-        if (!Travel(worker, AccessiblePoint(worker.Nation, front.Position, 2.5f, worker.Position)) && worker.RouteFailures >= 3)
+        if (!CarrierTravel(worker, AccessiblePoint(worker.Nation, front.Position, 2.5f, worker.Position)) && worker.RouteFailures >= 3)
             ReportFailedDelivery(worker, force, "Equipment could not reach the company");
     }
 }

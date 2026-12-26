@@ -806,6 +806,7 @@ public sealed partial class Game : Node
     private void ClearSelection()
     {
         _view.TracedCitizens = [];
+        _view.TracedSupply = null;
         Soldiers.Clear();
         Workers.Clear();
         Person = Site = 0;
@@ -2419,7 +2420,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--island-view")) StageIslandVoyage();
             if (OS.GetCmdlineUserArgs().Contains("--siege-view")) StageSiege();
             if (OS.GetCmdlineUserArgs().Contains("--surrender-view")) StageSurrender();
-            if (OS.GetCmdlineUserArgs().Contains("--supply-view")) StageFieldSupply();
+            if (args.Contains("--supply-view") || args.Contains("--supply-route-check") || args.Contains("--supply-map-check")) StageFieldSupply();
             if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
             if (args.Contains("--workforce-check")) StageWorkforceCheck();
             if (args.Contains("--town-life-check")) StageTownLifeCheck();
@@ -2631,6 +2632,18 @@ public sealed partial class Game : Node
         if (!company.AutoResupply || company.PreferredFoodDepot == 0 ||
             !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(label => label.Text.Contains("Critical")))
             throw new InvalidOperationException("The supply panel lost the readiness warning or depot assignment.");
+        if (OS.GetCmdlineUserArgs().Any(a => a is "--supply-route-check" or "--supply-map-check"))
+        {
+            var before = Sim.Save();
+            Press(_overlay!, "Review supply route");
+            Press(_overlay!, "Trace plan");
+            if (_view.TracedSupply?.Path.Length is not > 1 || before != Sim.Save())
+                throw new InvalidOperationException("The planned route must be visible without issuing an order.");
+            GD.Print("Verified depot, route preview and map without changing the simulation.");
+            if (OS.GetCmdlineUserArgs().Contains("--supply-route-check"))
+                ShowCompanyRoute(company, company.PreferredFoodDepot);
+            return;
+        }
         Press(_overlay!, "Escort carrier");
         if (guards[0].Order != Order.Escort || guards[0].Objective?.Id != runner.Id)
             throw new InvalidOperationException("The selected guard did not follow the company carrier.");

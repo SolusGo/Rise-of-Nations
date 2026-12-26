@@ -41,6 +41,10 @@ public sealed class Company
     public int EstimatedCarriers { get; set; }
     public string? SupplyBlocker { get; set; }
     public int LastSupplyWarningDay { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int LastRouteAlertDay { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LastRouteExposed { get; set; }
     public long LastRationDelivery { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public float FoodSeized { get; set; }

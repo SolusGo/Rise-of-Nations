@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.232 · Company supply through threatened territory
+
+**Q3, Q4 and M4.** Automatic relief uses known firing positions, rechecks loaded trips and preserves actual stock through a detour. The preview uses the selected depot and an outbound walk at road-adjusted speed. It is a snapshot. Hidden enemies cannot influence the warning. Manual deliveries retain their orders.
+
+**Verified.** Release build with zero warnings and errors. Company routes, Administration, Living World, foundations, late campaign and freight passed. Cases include a reachable seventh depot, en-route ambush, a forced exposed delivery, warning suppression, save replay and manual orders. Godot opened the panel and traced the plan at 1280×720. Continue with settlement-level access checks and reinforcement gaps.
+
 ## 0.11.231 · Rebuilding a displaced government
 
 **Q4–Q5, Living World B4 and M5.3/M9.1.** `Core/CapitalRecovery.cs` checks the actual settlement, staff, route, siege, funds, doors and local materials. It creates a normal building project. A nation with a healthy seat does not use the emergency exception. Existing capital selection, office succession, exile and return still run in the daily review. Recovery labour uses spare workers and protects existing minima and manual orders.

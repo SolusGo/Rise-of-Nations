@@ -430,7 +430,8 @@ public sealed partial class Simulation
     {
         if (carrier.Position.DistanceTo(work) <= SupplyReach) return true;
         carrier.Activity = Activity.Hauling;
-        if (!Travel(carrier, work)) carrier.NextAction = Time + 2;
+        if (!(carrier.Resupply is { Automatic: true } ? CarrierTravel(carrier, work) : Travel(carrier, work)))
+            carrier.NextAction = Time + 2;
         return false;
     }
 }
