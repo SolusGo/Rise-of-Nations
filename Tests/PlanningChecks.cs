@@ -5,6 +5,7 @@ public sealed partial class Simulation
     internal static void VerifyPlanner(Balance rules)
     {
         VerifyLateArchive(rules);
+        VerifyLocalChanges(rules);
         VerifyLeagueAgenda(rules);
         int trials = 0;
         foreach (bool local in new[] { false, true })
@@ -49,6 +50,52 @@ public sealed partial class Simulation
             }
         }
         Console.WriteLine($"Verified {trials} planning and preview comparisons, both inventories, civic investment and changing research staff.");
+    }
+
+    private static void VerifyLocalChanges(Balance rules)
+    {
+        var game = New(rules, 42);
+        var center = game.State.Nations[0].Capital + new Point(12, 0);
+        var house = game.AddBuilding(0, BuildingKind.House, center, 0);
+        var group = game.State.Citizens.Values.Take(5).ToArray();
+        for (int i = 0; i < ReplansPerTick * rules.TickRate; i++)
+        {
+            var walker = game.AddCitizen(0, center + new Point(30, i * .5f), 25);
+            walker.Path = [center + new Point(32, i * .5f)];
+        }
+        void Assign()
+        {
+            foreach (var c in group)
+            {
+                c.Position = center + new Point(42, 0);
+                game.FollowRoute(c, center + new Point(46, 0), [center + new Point(46, 0)]);
+            }
+            group[1].Path.Insert(0, center - new Point(4, 0));
+            group[2].Path.Insert(0, center);
+            group[2].Waypoint = 1; // Already walked past the obstruction.
+            group[3].RouteDeferredAt = 12;
+            group[4].RouteRoadRevision--;
+        }
+        void Verify()
+        {
+            if (!group.Select(c => c.RouteRoadRevision == game.State.RoadRevision)
+                    .SequenceEqual(new[] { true, false, true, false, false }) ||
+                group[3].RouteDeferredAt != 12 || group[1].Path.Count != 2)
+                throw new InvalidOperationException("Local change lost a bend, resumed a stale walk or reset a waiting order.");
+        }
+        Assign();
+        house.Progress = 1;
+        game.CompleteTravelSite(house);
+        Verify();
+        Assign();
+        game.ReviseLocalRoutes(center, 5);
+        Verify();
+        var wall = game.AddBuilding(0, BuildingKind.Wall, center + new Point(6, 0), 0);
+        wall.Progress = 1;
+        game.CompleteTravelSite(wall);
+        if (group.Any(c => c.RouteRoadRevision == game.State.RoadRevision))
+            throw new InvalidOperationException("A new rampart must trigger a full access check.");
+        Console.WriteLine("Local route invalidation, remaining legs, queued orders and rampart access passed.");
     }
 
     private static void VerifyStreets(Balance rules, bool local)

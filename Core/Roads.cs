@@ -12,18 +12,63 @@ public sealed partial class Simulation
     private readonly Dictionary<(Point From, Point To, int Nation), Point[]> _recentRoutes = [];
     private int _recentRouteRevision = -1;
 
-    // New paving changes travel time without blocking an existing walk.
-    // A diversion via the new surface must beat the remaining walk even
-    // at the fastest configured speed. Include door links and their width.
-    private void OpenPaving(Building road)
+    private float PavingReach => Rules.Buildings.Values.Max(b => b.Radius) +
+        Rules.Buildings[BuildingKind.Road].Radius + EntranceApproach + RoadNetwork.Width;
+
+    private void OpenPaving(Building road) => ReviseLocalRoutes(road.Position, PavingReach, road);
+
+    // For light traffic preserve the ordinary route refresh, including
+    // straightening a detour after a crowded corner. Restrict new local
+    // invalidations when one full eligibility cycle cannot handle them.
+    private bool ExceedsReplanBudget()
+    {
+        int budget = ReplansPerTick * Rules.TickRate;
+        if (State.Citizens.Count <= budget) return false;
+        foreach (var c in State.Citizens.Values)
+            if (c.Moving && c.Health > 0 && c.Embarked == 0 && --budget < 0) return true;
+        return false;
+    }
+
+    private void CompleteTravelSite(Building site)
+    {
+        if (site.Kind == BuildingKind.Road) OpenPaving(site);
+        // Linked defences change access and the sampling interval for movement.
+        else if (CanJoinWall(site.Kind)) State.RoadRevision++;
+        else if (AffectsPaving(site)) ReviseLocalRoutes(site.Position, PavingReach);
+        else if (BuildingFootprint(site.Kind, site.Position) is Footprint area)
+        {
+            // A new solid footprint with no road link can only close paths.
+            // Check every remaining leg, including a bend back into town.
+            int old = State.RoadRevision++;
+            if (!ExceedsReplanBudget()) return;
+            foreach (var person in State.Citizens.Values)
+            {
+                if (!person.Moving || person.RouteRoadRevision != old || person.RouteDeferredAt != 0) continue;
+                Point from = person.Position;
+                int i = person.Waypoint;
+                for (; i < person.Path.Count; i++)
+                {
+                    Point to = person.Path[i];
+                    if (area.Intersects(from, to)) break;
+                    from = to;
+                }
+                if (i == person.Path.Count && !area.Contains(person.Destination))
+                    person.RouteRoadRevision = State.RoadRevision;
+            }
+        }
+    }
+
+    // A path through the changed area must be able to beat the remaining
+    // walk even at the fastest configured speed. This also retains every
+    // route that could cross a new obstruction for the usual checks.
+    private void ReviseLocalRoutes(Point center, float reach, Building? road = null)
     {
         int old = State.RoadRevision++;
+        if (road is null && !ExceedsReplanBudget()) return;
         float fastest = 1 + Math.Max(Rules.Buildings[BuildingKind.Road].SpeedBonus,
             Rules.BuildingLevels.GetValueOrDefault(BuildingKind.Road)?.Max(level => level.RoadBonus) ?? 0);
-        float reach = Rules.Buildings.Values.Max(b => b.Radius) + Rules.Buildings[BuildingKind.Road].Radius +
-            EntranceApproach + RoadNetwork.Width;
         bool Remote(Point from, Point to, float cost) =>
-            from.DistanceTo(road.Position) + to.DistanceTo(road.Position) > fastest * cost + 2 * reach;
+            from.DistanceTo(center) + to.DistanceTo(center) > fastest * cost + 2 * reach;
 
         foreach (var person in State.Citizens.Values)
         {
@@ -41,7 +86,7 @@ public sealed partial class Simulation
 
         // A change in the network-wide search heuristic can affect tie
         // breaking anywhere. Keep the full invalidation in that case.
-        if (_catchmentRevision != old || _cachedRoadRevision != old || _roadNetwork is null ||
+        if (road is null || _catchmentRevision != old || _cachedRoadRevision != old || _roadNetwork is null ||
             _roadNetwork.Speed < 1 + RoadBonus(road)) return;
         foreach (var (key, cost) in _catchmentCosts)
             if (!Remote(key.From, key.To, cost)) _catchmentCosts.Remove(key);

@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.126 · Regional route checks
+
+P3. Resumed the national year-1,019 and local day-733 checkpoints in separate output folders. Measured both with 0.11.125 before changing routing. See [matched trials](PERFORMANCE.md). Current single-pass outputs are .tools/quay126.json and .tools/house126.json. Keep using the original day-733 and day-24,457 archives below until the next paired run.
+
+The first version changed small towns' routine corrections after detours. It disrupted the campaign withdrawal and the industrial train scenario. The revised optimisation applies when traffic exceeds the twelve-per-tick budget over one eligibility cycle. Administration, foundations, late campaign and Living World passed. Both published story logs matched, including 38 daily comparisons. Tests cover remaining bends, past segments, stale and queued paths, changes near a road and linked defences. Next check the blocked long leg on the national branch and farm traffic on the local branch.
+
 ## 0.11.125 · Windows build and current continuation
 
 M1 and P3. A worker on automatic duty can now return previously counted cargo at a neighbouring slot of the same AI depot after eight days without rest. The test checks a free worker, loaded construction assignment, player orders, real distance and independent local, national and production totals. Carrier 6641 unloaded six food at farmhouse 6521 on day 703 and rested by day 713. The earlier replay still had the load at day 727.

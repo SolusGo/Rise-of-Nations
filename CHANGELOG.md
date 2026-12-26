@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.126 · Local changes and long journeys
+
+- When traffic would overflow one round of route planning, completing an ordinary building now sends only affected journeys back through the queue. New road links and floods allow for possible shortcuts. Fortifications still trigger a full access check.
+- In a 12-day replay with over 5,700 residents the peak queue fell from 1,800 to zero. The [timings](PERFORMANCE.md) show slower overall runs on this machine. This change addresses waiting for routes.
+
 ## 0.11.125 · Returning cargo at a busy depot
 
 - A delayed AI worker returning goods can unload at the next position along the same platform. The worker still needs to reach the depot with a clear path. Active contracts, military supplies and building materials keep their assigned destinations.

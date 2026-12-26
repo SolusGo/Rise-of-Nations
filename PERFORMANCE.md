@@ -1,5 +1,18 @@
 # Administration update measurements
 
+## 0.11.126 · Regional route checks
+
+Release builds ran seed 2412 from the same two source checkpoints before and after, with profiling, all tick samples, the same citizen traces and one audited checkpoint per run. Single runs include startup effects. Times in the table are measured simulation time. The national run had no backlog to remove.
+
+| Trial | Ticks | Replan searches | Peak waiting | Oldest wait in ticks | p99 ms | Worst day ms | Total s | Allocated GB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Local day 733, before | 1,344 | 2,583 | 1,800 | 63 | 102.36 | 609.84 | 13.40 | 2.904 |
+| Local day 733, after | 1,344 | 9 | 0 | 0 | 97.41 | 717.16 | 15.18 | 2.856 |
+| National day 24,457, before | 672 | 8 | 0 | 0 | 79.00 | 153.84 | 5.76 | 1.700 |
+| National day 24,457, after | 672 | 8 | 0 | 0 | 85.10 | 187.17 | 6.97 | 1.700 |
+
+The local queue ended at 299 before and zero after. Total route searches fell from 72,084 to 69,421, with 94 overdue journeys in each run. The new run had one additional birth. Both national runs ended with 6,821 residents and 127 overdue travellers. Elapsed times increased on both workloads. Repeated timings and investigation of the worst day boundary remain necessary before claiming a throughput improvement.
+
 ## 0.11.119 · Chronicle capture and meal processing
 
 Six fresh Release processes ran the year-1,016 archive check in the order old, new, new, old, old, new. The old version copied every event and its witness array. The revised version shares only immutable entries, copying the list and keeping all mutable game data detached. All six files matched the source after loading. Each capture includes initialising the copier, which the interactive game prepares before play.

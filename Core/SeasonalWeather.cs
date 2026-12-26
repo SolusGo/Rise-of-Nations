@@ -54,13 +54,13 @@ public sealed partial class Simulation
             {
                 State.Weather.Remove(hazard.Id);
                 RecordWeather(hazard, $"{hazard.Kind} ended. Inspect damaged buildings and supply routes.");
-                if (hazard.Kind == WeatherHazard.Flood) State.RoadRevision++;
+                if (hazard.Kind == WeatherHazard.Flood) ReviseLocalRoutes(hazard.Center, 5);
             }
             if (hazard.Starts == Day)
             {
                 RecordWeather(hazard, hazard.Kind == WeatherHazard.Flood ? "Floodwater is blocking routes near the affected site." :
                     $"{hazard.Kind} reached the settlement.");
-                if (hazard.Kind == WeatherHazard.Flood) State.RoadRevision++;
+                if (hazard.Kind == WeatherHazard.Flood) ReviseLocalRoutes(hazard.Center, 5);
             }
             if (Day >= hazard.Starts && Day < hazard.Ends && hazard.Kind != WeatherHazard.Drought &&
                 State.Buildings.TryGetValue(hazard.Site, out var exposed) && exposed.Health > 1)
