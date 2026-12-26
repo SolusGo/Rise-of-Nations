@@ -264,6 +264,7 @@ public sealed partial class Game : Node
         if (active && Speed < 0 && _renderWindow < .13f) return;
         float renderDt = _renderWindow;
         _renderWindow = 0;
+        if (!_playing || active && Speed != 0) ClothFlags.Advance(renderDt);
 
         PruneMilitarySelection();
         Workers.RemoveWhere(id => !Sim.State.Citizens.TryGetValue(id, out var worker) || !Sim.CanOrder(worker, 0));
@@ -1094,6 +1095,16 @@ public sealed partial class Game : Node
                 LocalStores = world.LocalStores || OS.GetCmdlineUserArgs().Contains("--local-stores"),
                 Diplomacy = world.Diplomacy || OS.GetCmdlineUserArgs().Contains("--diplomacy"),
                 HostileStart = OS.GetCmdlineUserArgs().Contains("--hostile-start") }), true);
+        FrameNewCampaign();
+    }
+
+    private void FrameNewCampaign()
+    {
+        if (!Spectating)
+        {
+            Camera.Zoom(3);
+            Camera.Animate(1, Vector2.Zero, 0);
+        }
     }
 
     internal void ShowNations()
@@ -1971,6 +1982,7 @@ public sealed partial class Game : Node
 
     private async void RenderCheck()
     {
+        Citizen[] actors = [];
         bool menu = OS.GetCmdlineUserArgs().Contains("--menu");
         bool huge = OS.GetCmdlineUserArgs().Contains("--huge");
         var args = OS.GetCmdlineUserArgs();
@@ -2160,19 +2172,23 @@ public sealed partial class Game : Node
                 if (OS.GetCmdlineUserArgs().Contains("--tariff-demo"))
                     ((SpinBox)_overlay!.FindChild("ImportTariff", true, false)).Value = 15;
             }
-            if (OS.GetCmdlineUserArgs().Contains("--unit-detail")) StageUnitDetail();
-            if (OS.GetCmdlineUserArgs().Contains("--combat-detail"))
+            if (args.Contains("--opening")) FrameNewCampaign();
+            if (args.Contains("--unit-detail")) StageUnitDetail();
+            if (args.Contains("--combat-detail"))
             {
-                StageCombat();
-                for (int i = 0; i < 8; i++) CombatFrame(1 / 30f);
+                actors = StageCombat();
+                if (!args.Contains("--motion"))
+                    for (int i = 0; i < 8; i++) CombatFrame(1 / 30f);
             }
+            if (args.Contains("--march")) actors = StageMarch();
             if (OS.GetCmdlineUserArgs().Contains("--work-detail"))
             {
                 StageWorkers();
                 for (int i = 0; i < 24; i++) _view.Units.Render(1 / 30f, 1, Camera, 3, false, false);
             }
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
-            if (OS.GetCmdlineUserArgs().Contains("--settlement")) StageSettlement();
+            if (args.Contains("--settlement")) StageSettlement();
+            if (args.Contains("--pasture")) StagePasture();
             if (OS.GetCmdlineUserArgs().Contains("--town-report"))
             {
                 StageSettlement();
@@ -2312,13 +2328,31 @@ public sealed partial class Game : Node
                 else ShowEmbassy(1);
             }
         }
+        if (args.Contains("--showcase") && _hud is not null)
+        {
+            _hud.Root.Hide();
+            _view.ShowSettlementSigns = false;
+            Soldiers.Clear();
+            Workers.Clear();
+            if (args.Contains("--settlement"))
+            {
+                Camera.Zoom(1.21f);
+                Camera.Focus(Sim.State.Nations[0].Capital + new Point(-1, 1.6f), true);
+                Camera.Animate(1, Vector2.Zero, .16f);
+            }
+        }
         for (int i = 0; i < 24; i++)
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-        var image = GetViewport().GetTexture().GetImage();
+        using var image = GetViewport().GetTexture().GetImage();
         string output = OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith("--output="))?[9..]
             ?? ProjectSettings.GlobalizePath("user://sovereign-render.png");
         var status = image.SavePng(output);
         GD.Print($"Render capture: {status} {output}");
+        if (status == Error.Ok && args.Contains("--motion"))
+        {
+            try { await CaptureMotion(args, actors, System.IO.Path.ChangeExtension(output, ".webp")); }
+            catch (Exception ex) { GD.PushError(ex.ToString()); status = Error.Failed; }
+        }
         await DrainTestAudio();
         GetTree().Quit(status == Error.Ok ? 0 : 1);
     }
@@ -2793,6 +2827,26 @@ public sealed partial class Game : Node
         for (int i = 0; i < 40; i++) units.Render(1 / 30f, 0, Camera, 3, false, false);
         if (contacts.Count != 0 || steps != 0 || units.At(crew[4]) != held)
             throw new InvalidOperationException("A paused worker moved or made a sound.");
+        // Emulate a single movement tick sampled at four render frames.
+        // The feet and torso must travel evenly, and a pause must hold the
+        // in-between pose instead of jumping to the simulation destination.
+        units.Render(Sim.Step, 1, Camera, 3, false, false);
+        Point start = crew[4].Position;
+        var walk = new Point(.34f, .17f);
+        crew[4].Position += walk;
+        string saved = Sim.Save();
+        for (int frame = 1; frame <= 4; frame++)
+        {
+            units.Render(Sim.Step / 4, 1, Camera, 3, false, false);
+            Point expected = start + walk * (frame * .25f);
+            if (units.At(crew[4]).DistanceTo(expected) > .0001f)
+                throw new InvalidOperationException("Uneven worker interpolation between ticks.");
+            units.Render(.08f, 0, Camera, 3, false, false);
+            if (units.At(crew[4]).DistanceTo(expected) > .0001f)
+                throw new InvalidOperationException("Paused movement advanced between ticks.");
+        }
+        if (Sim.Save() != saved) throw new InvalidOperationException("Animation changed campaign data.");
+        GD.Print("Worker interpolation verified four frame samples, mid-step pause and unchanged campaign data.");
         foreach (var reply in Enum.GetValues<Reply>())
             foreach (var speaker in new[] { 1, 3 })
                 for (int i = 0; i < 3; i++)
@@ -2800,7 +2854,7 @@ public sealed partial class Game : Node
         GD.Print("Worker animation smoke verified contacts, footsteps, pause and both citizen voice sets.");
     }
 
-    private void StageCombat()
+    private Citizen[] StageCombat()
     {
         var crew = StageWorkers();
         Point center = Camera.FocusPoint;
@@ -2818,7 +2872,13 @@ public sealed partial class Game : Node
             soldier.CombatAim = center + offsets[i == 2 ? 1 : 2];
         }
         for (int i = 0; i < 12; i++) CombatFrame(1 / 30f);
-        foreach (int i in new[] { 0, 2, 3 })
+        StageStrikes(crew, [0, 2, 3]);
+        return crew;
+    }
+
+    private void StageStrikes(Citizen[] crew, int[] attackers)
+    {
+        foreach (int i in attackers)
         {
             var attacker = crew[i];
             var defender = crew[i == 2 ? 1 : 2];

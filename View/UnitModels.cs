@@ -2,7 +2,7 @@ using Godot;
 
 namespace Sovereign.View;
 
-internal static class UnitModels
+internal static partial class UnitModels
 {
     private static readonly Color Iron = new("#a4adb2"), Steel = new("#647179"), Leather = new("#77533e");
     private static readonly Color Wood = new("#97704a"), Brass = new("#d6b581"), Canvas = new("#c2b793");
@@ -21,7 +21,11 @@ internal static class UnitModels
     {
         Loft(mesh, [(-0.22f, 0.09f, 0.115f), (-0.14f, 0.142f, 0.133f), (0.02f, 0.17f, 0.15f),
             (0.14f, 0.15f, 0.13f), (0.21f, 0.10f, 0.10f)], Colors.White);
-        Box(mesh, new(0.059f, 0.073f, 0.083f), new(0, -0.015f, 0.144f), Colors.White.Lightened(0.03f));
+        Vector3 bridge = new(0,.049f,.148f), tip = new(0,-.031f,.19f);
+        Vector3 right = new(.031f,-.039f,.139f), left = new(-.031f,-.039f,.139f);
+        TwoSided(mesh, bridge, tip, right, Colors.White);
+        TwoSided(mesh, bridge, left, tip, Colors.White);
+        TwoSided(mesh, tip, left, right, Colors.White.Darkened(.2f));
         foreach (int side in new[] { -1, 1 })
         {
             Box(mesh, new(0.042f, 0.055f, 0.052f), new(side * 0.164f, -0.009f, 0), Colors.White.Darkened(0.10f));
@@ -50,7 +54,9 @@ internal static class UnitModels
     {
         Loft(mesh, [(-.09f, .198f, .19f), (-.045f, .207f, .20f), (.045f, .199f, .19f),
             (.15f, .165f, .16f), (.235f, .081f, .083f), (.258f, .037f, .042f)], Steel);
-        Loft(mesh, [(-.073f, .212f, .202f), (-.034f, .211f, .207f)], Iron);
+        Loft(mesh, [(-.21f,.215f,.201f),(-.149f,.208f,.196f),(-.043f,.21f,.199f)], Steel.Darkened(.25f), true);
+        Loft(mesh, [(-.073f, .223f, .214f), (-.031f, .213f, .209f)], Iron);
+        Loft(mesh, [(-.035f,.216f,.211f),(-.012f,.214f,.208f)], Brass);
         Box(mesh, new(.057f, .22f, .045f), new(0, -.094f, .202f), Iron);
         foreach (int side in new[] { -1, 1 })
             Box(mesh, new(.065f, .16f, .104f), new(side * .168f, -.10f, .036f), Steel);
@@ -60,9 +66,9 @@ internal static class UnitModels
 
     public static Mesh Hood() => Mesh(mesh =>
     {
-        Loft(mesh, [(-.22f, .22f, .17f), (-.13f, .201f, .18f), (.045f, .20f, .18f),
-            (.17f, .161f, .14f), (.236f, .083f, .071f)], Colors.White, true);
-        Box(mesh, new(.35f, .07f, .105f), new(0, .051f, .175f), Colors.White.Darkened(.18f));
+        Loft(mesh, [(-.26f, .241f, .21f), (-.13f, .218f, .206f), (.03f, .211f, .204f)], Colors.White, true);
+        Loft(mesh, [(.021f,.221f,.219f), (.066f,.211f,.213f), (.154f,.165f,.173f), (.205f,.094f,.083f)], Colors.White);
+        Loft(mesh, [(.006f,.223f,.222f),(.042f,.225f,.23f)], Colors.White.Darkened(.20f));
     });
 
     public static Mesh Vest() => Mesh(mesh =>
@@ -92,21 +98,6 @@ internal static class UnitModels
         Box(mesh, new(.28f, .045f, .055f), new(0, -.19f, .211f), Canvas.Darkened(.25f));
     });
 
-    public static Mesh Cloak() => Mesh(mesh =>
-    {
-        var a = new Vector3(-.22f, .28f, -.16f);
-        var b = new Vector3(.22f, .28f, -.16f);
-        var c = new Vector3(-.34f, -.66f, -.29f);
-        var d = new Vector3(.31f, -.59f, -.32f);
-        var e = new Vector3(0, -.60f, -.37f);
-        TwoSided(mesh, a, c, e, Colors.White.Darkened(.13f));
-        TwoSided(mesh, a, e, b, Colors.White);
-        TwoSided(mesh, b, e, d, Colors.White.Darkened(.22f));
-        Box(mesh, new(.37f, .065f, .14f), new(0, .27f, -.19f), Colors.White.Darkened(.3f));
-        Bar(mesh, c, e, .035f, Brass);
-        Bar(mesh, e, d, .035f, Brass);
-    });
-
     public static Mesh Shield() => Mesh(mesh =>
     {
         Vector2[] edge = [new(-.33f, .33f), new(0, .43f), new(.33f, .33f), new(.29f, -.15f), new(.14f, -.35f),
@@ -121,7 +112,19 @@ internal static class UnitModels
         }
         Box(mesh, new(.047f, .65f, .029f), new(0, -.01f, .081f), Brass);
         Box(mesh, new(.52f, .047f, .029f), new(0, .14f, .081f), Brass);
-        Box(mesh, new(.14f, .14f, .079f), new(0, .06f, .112f), Iron);
+        for (int i = 0; i < 10; i++)
+        {
+            float a = i * Mathf.Tau / 10, b = (i+1) * Mathf.Tau / 10;
+            Vector3 p = new(.101f * MathF.Sin(a), .06f + .101f * MathF.Cos(a), .095f);
+            Vector3 q = new(.101f * MathF.Sin(b), .06f + .101f * MathF.Cos(b), .095f);
+            Art.Triangle(mesh, p, q, new(0,.06f,.177f), i%2 == 0 ? Iron : Steel.Lightened(.22f));
+        }
+        for (int i = 0; i < edge.Length; i++)
+        {
+            var a = edge[i];
+            var b = edge[(i+1)%edge.Length];
+            Bar(mesh, new(a.X, a.Y, .036f), new(b.X, b.Y, .036f), .036f, Brass);
+        }
     });
 
     public static Mesh Blade(bool shortBlade) => Mesh(mesh =>
@@ -145,11 +148,13 @@ internal static class UnitModels
     public static Mesh Quiver() => Mesh(mesh =>
     {
         Loft(mesh, [(-.34f, .095f, .095f), (.29f, .131f, .119f), (.34f, .128f, .117f)], Leather, false, 7);
-        for (int i = -1; i <= 1; i++)
+        Loft(mesh, [(.264f,.134f,.123f),(.306f,.136f,.123f)], Brass, false, 7);
+        for (int i = -2; i <= 2; i++)
         {
-            float x = i * .060f;
-            Box(mesh, new(.024f, .45f, .024f), new(x, .33f, .023f), Wood);
-            Box(mesh, new(.048f, .11f, .038f), new(x, .51f, .023f), Canvas);
+            Vector3 top = new(i * .057f, .58f + MathF.Sin(i * 4) * .041f, i%2 * .054f);
+            Bar(mesh, new(i*.032f,.21f,0), top, .018f, Wood);
+            foreach (int s in new[] { -1, 1 })
+                TwoSided(mesh, top, top + new Vector3(s * .039f, -.046f, .021f), top - Vector3.Up*.119f, Canvas);
         }
     });
 
@@ -226,9 +231,10 @@ internal static class UnitModels
 
     private static Mesh Mesh(Action<SurfaceTool> geometry)
     {
-        var mesh = new SurfaceTool();
+        using var mesh = new SurfaceTool();
         mesh.Begin(Godot.Mesh.PrimitiveType.Triangles);
         geometry(mesh);
+        mesh.Index();
         return mesh.Commit();
     }
 
@@ -267,7 +273,7 @@ internal static class UnitModels
     private static void Bar(SurfaceTool mesh, Vector3 from, Vector3 to, float thickness, Color color)
     {
         var along = (to - from).Normalized();
-        var side = along.Cross(Vector3.Forward).Normalized();
+        var side = along.Cross(Math.Abs(along.Z) > .92f ? Vector3.Right : Vector3.Forward).Normalized();
         Box(mesh, new Vector3(thickness, from.DistanceTo(to) + .015f, thickness),
             from.Lerp(to, .5f), color, new Basis(side, along, side.Cross(along)));
     }

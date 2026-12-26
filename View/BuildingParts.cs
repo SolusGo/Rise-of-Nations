@@ -9,13 +9,18 @@ internal readonly record struct StructureKey(BuildingKind Kind, int Level, Color
 // construction stages retain separate transforms and their original materials.
 internal sealed partial class BuildingParts : Node3D
 {
-    private readonly List<(Mesh Shape, Transform3D Pose, Color Tint)> _parts = [];
+    private readonly List<(Mesh Shape, Transform3D Pose, Color Tint, int Finish)> _parts = [];
     private bool _sealed;
 
     public bool Collect(Mesh shape, Vector3 at, Color color, float turn)
+        => Collect(shape, new Transform3D(new Basis(Vector3.Up, turn), at), color);
+
+    public bool Collect(Mesh shape, Transform3D pose, Color color, int finish = 0)
     {
         if (_sealed || shape is not (BoxMesh or CylinderMesh or ArrayMesh)) return false;
-        _parts.Add((shape, new Transform3D(new Basis(Vector3.Up, turn), at), color));
+        if (finish == 0 && shape is BoxMesh box && Math.Max(box.Size.X, box.Size.Z) > 1 && box.Size.Y > .2f)
+            finish = color.R > color.B * 1.38f && color.G < .55f ? 1 : 3;
+        _parts.Add((shape, pose, color, finish));
         return true;
     }
 
@@ -27,7 +32,7 @@ internal sealed partial class BuildingParts : Node3D
         {
             using var surface = new SurfaceTool();
             surface.Begin(Mesh.PrimitiveType.Triangles);
-            foreach (var (shape, pose, color) in _parts)
+            foreach (var (shape, pose, color, finish) in _parts)
             {
                 using var arrays = shape.SurfaceGetArrays(0);
                 var vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
@@ -35,6 +40,7 @@ internal sealed partial class BuildingParts : Node3D
                 var indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
                 var shades = shape is ArrayMesh ? arrays[(int)Mesh.ArrayType.Color].AsColorArray() : null;
                 var tint = color.SrgbToLinear();
+                surface.SetUV(new Vector2(finish, 0));
                 surface.SetColor(tint);
                 for (int i = 0; i < (indices.Length == 0 ? vertices.Length : indices.Length); i++)
                 {
@@ -48,6 +54,6 @@ internal sealed partial class BuildingParts : Node3D
             cache.Add(key, mesh = surface.Commit());
         }
         _parts.Clear();
-        AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = Art.Paint(Colors.White, true) });
+        AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = key.Crops ? Art.Harvest : Art.BuildingFinish });
     }
 }

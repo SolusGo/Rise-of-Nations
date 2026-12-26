@@ -9,7 +9,7 @@ internal static partial class Art
 
     internal static (Color Wall, Color Roof) ThemeColours(ArchitectureTheme theme, Color banner) => theme switch
     {
-        ArchitectureTheme.Imperial => (new Color("#dcd6bf"), new Color("#b59b5e").Lerp(banner, .12f)),
+        ArchitectureTheme.Imperial => (new Color("#dcd6bf"), new Color("#af6040").Lerp(banner, .12f)),
         ArchitectureTheme.Nordic => (new Color("#a28361"), new Color("#4e4a40").Lerp(banner, .16f)),
         ArchitectureTheme.EastAsian => (new Color("#d4c09a"), new Color("#434957").Lerp(banner, .20f)),
         ArchitectureTheme.Gothic => (new Color("#767980"), new Color("#424453").Lerp(banner, .17f)),
@@ -55,7 +55,7 @@ internal static partial class Art
         switch (theme)
         {
             case ArchitectureTheme.Imperial:
-                Box(model, new(width + .34f, .24f, depth + .32f), new(0, eaves, 0), trim);
+                Box(model, new(width + .34f, .15f, depth + .32f), new(0, eaves - .096f, 0), trim.Darkened(.18f));
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float x = side * width * .39f, height = eaves - floor;

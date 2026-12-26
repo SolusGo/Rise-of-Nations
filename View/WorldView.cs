@@ -16,6 +16,7 @@ internal sealed class WorldView
     private readonly UnitView.Batch _walls, _roofs;
     private readonly ChimneySmoke _smoke;
     private bool _wide;
+    private readonly List<SiteModel> _activeSites = [];
     private int _selectedSite;
     internal bool ShowSettlementSigns { get; set; } = true;
     internal int BatchedBuildings { get; private set; }
@@ -26,7 +27,7 @@ internal sealed class WorldView
     private readonly RailView _rail;
     private readonly MeshInstance3D _markers = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     private readonly ArrayMesh _markerMesh = new(), _windowMesh = new();
-    private readonly MeshInstance3D _windows = new() { Visible = false, MaterialOverride = Art.VertexPaint(false, true),
+    private readonly MeshInstance3D _windows = new() { Visible = false, MaterialOverride = Art.Lanterns(),
         CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     internal CombatView Combat { get; }
     private long _seenTick = -1;
@@ -45,6 +46,8 @@ internal sealed class WorldView
     private sealed record SiteModel(Node3D Root, Node3D Structure, BuildingKind Kind, int Level, int Nation)
     {
         public SiteWorks? Works { get; set; }
+        public float Phase, Velocity, Target;
+        public Node3D[]? Animals;
         public Node3D? Animated { get; } = Kind switch
         {
             BuildingKind.Farm => Structure.GetNodeOrNull<Node3D>("Crops"),
@@ -122,9 +125,14 @@ internal sealed class WorldView
             RenderSites();
         }
         clock = Mark("Buildings", clock);
+        var viewport = _camera.GetViewport();
+        var samples = buildingDetail >= 2 ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled;
+        if (viewport.Msaa3D != samples) viewport.Msaa3D = samples;
+        Land.SetTreeScale(metresPerPixel);
         Land.SetShadows(shadows, shadowQuality);
         clock = Mark("ShadowSettings", clock);
         Land.Animate(speed > 0 ? dt : 0, reducedEffects);
+        AnimateSites(speed > 0 ? dt : 0, speed);
         clock = Mark("Terrain", clock);
         Land.UpdateLight(constantDaylight);
         RenderWindows();
@@ -138,7 +146,7 @@ internal sealed class WorldView
         clock = Mark("Map", clock);
         _recon.Update();
         clock = Mark("Reconnaissance", clock);
-        _fleet.Update();
+        _fleet.Update(dt, speed, !reducedEffects);
         _rail.Update();
         clock = Mark("Transport", clock);
         _ghost.Show(kind, preview, valid);
@@ -150,6 +158,37 @@ internal sealed class WorldView
     public Vector3 PersonPoint(Citizen citizen) => Land.Ground(_units.At(citizen), 1.16f);
     public string HousingPreview => _overlays.PreviewMessage;
 
+    // The simulation chooses what is active once per tick. Moving parts
+    // interpolate on render frames, without feeding a pose back to the game.
+    internal void AnimateSites(float dt, int speed)
+    {
+        bool still = ClothFlags.ReducedMotion;
+        float advance = dt * Math.Min(2, 1 + .32f * (speed - 1));
+        foreach (var view in _activeSites)
+        {
+            var part = view.Animated!;
+            switch (view.Kind)
+            {
+                case BuildingKind.Gate:
+                    view.Phase = still ? view.Target : Mathf.MoveToward(view.Phase, view.Target, advance * 1.75f);
+                    part.Position = Vector3.Up * (2.25f * Mathf.SmoothStep(0, 1, view.Phase));
+                    break;
+                case BuildingKind.Windmill:
+                    if (still) break;
+                    view.Velocity = Mathf.Lerp(view.Velocity, view.Target, 1 - MathF.Exp(-advance * 2.4f));
+                    view.Phase = (view.Phase + advance * view.Velocity * .82f) % Mathf.Tau;
+                    part.Rotation = new Vector3(0, 0, -view.Phase);
+                    break;
+                case BuildingKind.Pasture:
+                    if (!still) view.Phase += advance;
+                    if (_wide || view.Animals is null) break;
+                    for (int i = 0; i < view.Animals.Length; i++)
+                        if (view.Animals[i].Visible) Art.Graze(view.Animals[i], i, view.Phase, view.Root.Position, Land);
+                    break;
+            }
+        }
+    }
+
     private void RenderSites()
     {
         _roads.Update();
@@ -157,6 +196,7 @@ internal sealed class WorldView
         _walls.Begin();
         _roofs.Begin();
         _smoke.Clear();
+        _activeSites.Clear();
         Land.BeginPlots();
         BatchedBuildings = 0;
         foreach (var site in _sim.State.Buildings.Values)
@@ -223,28 +263,27 @@ internal sealed class WorldView
             view.Structure.Visible = site.Complete || site.Progress >= (staged ? .76f : .43f);
             if (site.Kind == BuildingKind.Farm && view.Animated is Node3D crops)
                 crops.Scale = new Vector3(1, Math.Max(.08f, site.CropStock / _sim.Rules.Buildings[site.Kind].Crops), 1);
-            if (site.Kind == BuildingKind.Windmill && view.Animated is Node3D sails)
-                sails.Rotation = new Vector3(0, 0, _sim.Workers(site.Id) > 0 && !ClothFlags.ReducedMotion ? -_sim.Time * .75f : 0);
-            if (site.Kind == BuildingKind.Pasture && view.Animated is Node3D herd)
-            {
-                float animation = ClothFlags.ReducedMotion ? 0 : _sim.Time;
-                int visible = Math.Clamp((int)MathF.Ceiling(site.CropStock / 14), 1, 5);
-                for (int i = 0; i < herd.GetChildCount(); i++)
-                {
-                    var animal = (Node3D)herd.GetChild(i);
-                    float phase = animation * (.11f + i * .03f) + i * 2.39996f + site.Id;
-                    animal.Visible = site.Complete && i < visible;
-                    animal.Position = new Vector3(MathF.Sin(phase) * (2.5f - i * .21f), .08f, MathF.Cos(phase) * 1.8f);
-                    animal.Rotation = new Vector3(0, -phase + i * .19f, 0);
-                }
-            }
+            if (view.Animated is null || site.Kind == BuildingKind.Farm) continue;
             if (site.Kind == BuildingKind.Gate)
             {
                 view.Root.Rotation = _sim.DefenseAxis(site.Nation, site.Position) is Point facing
                     ? new Vector3(0, Mathf.Atan2(-facing.Y, facing.X), 0) : Vector3.Zero;
-                if (view.Animated is Node3D gate)
-                    gate.Position = gate.Position.Lerp(new Vector3(0, _sim.GateOpens(site) ? 2.25f : 0, 0), .25f);
+                view.Target = _sim.GateOpens(site) ? 1 : 0;
             }
+            else if (site.Kind == BuildingKind.Windmill)
+                view.Target = _sim.Workers(site.Id) > 0 ? 1 : 0;
+            else if (site.Kind == BuildingKind.Pasture)
+            {
+                if (view.Animals is null)
+                {
+                    view.Phase = site.Id % 431;
+                    view.Animals = view.Animated.GetChildren().OfType<Node3D>().ToArray();
+                }
+                int count = Math.Clamp((int)MathF.Ceiling(site.CropStock / 14), 1, 5);
+                for (int i = 0; i < view.Animals.Length; i++)
+                    view.Animals[i].Visible = site.Complete && i < count;
+            }
+            if (site.Complete) _activeSites.Add(view);
         }
         _walls.End();
         _roofs.End();
@@ -416,14 +455,14 @@ internal sealed class WorldView
             Vector3 ground = Land.Ground(at);
             Vector3 deck = ground;
             deck.Y = Math.Max(.44f, deck.Y + .19f);
-            Art.Box(structure, new(1.7f, .14f, .51f), deck - origin, Art.Wood.Lightened((int)(distance * 2) % 2 == 0 ? .18f : .10f), yaw);
+            Art.Box(structure, new(1.7f, .14f, .51f), deck - origin, Art.Wood.Lightened((int)(distance * 2) % 2 == 0 ? .18f : .10f).SrgbToLinear(), yaw);
             if ((int)(distance * 2) % 4 != 0) continue;
             float height = deck.Y - ground.Y + .38f;
             for (int edge = -1; edge <= 1; edge += 2)
             {
                 Point post = at + side * (.68f * edge);
                 var centre = new Vector3(post.X, deck.Y - height / 2 + .30f, post.Y);
-                Art.Box(structure, new(.15f, height, .16f), centre - origin, Art.Wood.Darkened(.19f));
+                Art.Box(structure, new(.15f, height, .16f), centre - origin, Art.Wood.Darkened(.19f).SrgbToLinear());
             }
         }
     }
@@ -534,23 +573,39 @@ internal sealed class WorldView
         foreach (var site in _sim.State.Buildings.Values)
         {
             if (!site.Complete || site.Health <= 0 || !_sim.CanSeeBuilding(_sim.ObservationNation, site) ||
-                (_sim.Residents(site.Id) == 0 && _sim.Workers(site.Id) == 0) ||
+                site.Kind is BuildingKind.Gate or BuildingKind.Wall or BuildingKind.Road ||
+                site.Kind != BuildingKind.TownHall && _sim.Residents(site.Id) == 0 && _sim.Workers(site.Id) == 0 ||
                 _sim.BuildingFootprint(site.Kind, site.Position) is not Footprint plan) continue;
-            float width = plan.HalfExtents.X;
-            float depth = site.Kind == BuildingKind.TownHall ? 2.66f : plan.HalfExtents.Y - .13f;
-            float height = site.Kind is BuildingKind.TownHall or BuildingKind.Watchtower ? 2.84f : 1.31f;
-            if (site.Kind == BuildingKind.Watchtower) height = 5.55f;
+            var origin = Land.Ground(site.Position, .07f);
+            var (x, y, z) = site.Kind switch
+            {
+                BuildingKind.TownHall => (2.42f, 2.47f, 2.71f),
+                BuildingKind.Watchtower => (.78f, 5.66f, 1.35f),
+                BuildingKind.House => (.88f, 1.13f, 1.568f),
+                _ => (plan.HalfExtents.X * .52f, 1.31f, plan.HalfExtents.Y - .13f)
+            };
             foreach (int side in new[] { -1, 1 })
             {
-                var at = new Vector3(site.Position.X + side * width * .52f, Land.Terrain.Height(site.Position) + height, site.Position.Y + depth);
-                var a = at - new Vector3(.19f, .23f, 0);
-                var b = at + new Vector3(.19f, -.23f, 0);
-                var c = at + new Vector3(.19f, .23f, 0);
-                var d = at + new Vector3(-.19f, .23f, 0);
-                var glow = new Color("#ffd696");
-                Art.Triangle(windows, a, b, c, glow);
-                Art.Triangle(windows, a, c, d, glow);
+                if (side == 1 && site.Kind == BuildingKind.House) continue;
+                var at = origin + new Vector3(side * x, y, z);
+                float size = site.Kind == BuildingKind.TownHall ? 1.51f : 1;
+                Quad(at, Vector3.Right * .235f * size, Vector3.Up * .294f * size, 0);
+                Quad(at + Vector3.Back * .09f, Vector3.Right * size, Vector3.Up * size, 1);
             }
+            var front = _sim.BuildingEntrance(site);
+            float radius = site.Kind == BuildingKind.TownHall ? 4.6f : 2.36f;
+            Quad(Land.Ground(front, .20f), Vector3.Right * radius, Vector3.Back * radius, 2);
+        }
+        void Quad(Vector3 at, Vector3 x, Vector3 y, int mode)
+        {
+            void Corner(int u, int v)
+            {
+                windows.SetUV(new Vector2(u, v));
+                windows.SetUV2(new Vector2(mode, 0));
+                windows.AddVertex(at + x * u + y * v);
+            }
+            Corner(-1,-1); Corner(1,-1); Corner(1,1);
+            Corner(-1,-1); Corner(1,1); Corner(-1,1);
         }
         _windowMesh.ClearSurfaces();
         windows.Commit(_windowMesh);

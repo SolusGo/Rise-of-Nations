@@ -9,7 +9,7 @@ internal sealed class SettlementOverlays
     private readonly Landscape _land;
     private readonly MeshInstance3D _zone = new() { MaterialOverride = Art.VertexPaint(true, true),
         CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-    private readonly MeshInstance3D _walls = new() { MaterialOverride = Art.VertexPaint() };
+    private readonly MeshInstance3D _walls = new() { MaterialOverride = Art.BuildingFinish };
     private readonly Label3D _label = new() { Text = "HOUSING AREA", FontSize = 28, PixelSize = 0.03f,
         Modulate = new Color("#ccefc9"), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled };
     private HousingZone? _shown;
@@ -119,9 +119,27 @@ internal sealed class SettlementOverlays
             var r = _land.Ground(right - across);
             var s = _land.Ground(right + across);
             Vector3 up = Vector3.Up * 2.22f;
-            WallFace(mesh, p, s, s + up, p + up, Art.Stone);
-            WallFace(mesh, r, q, q + up, r + up, Art.Stone.Darkened(.1f));
+            mesh.SetUV(new(3, 0));
+            WallFace(mesh, s, p, p + up, s + up, Art.Stone);
+            WallFace(mesh, q, r, r + up, q + up, Art.Stone.Darkened(.1f));
             WallFace(mesh, p + up, q + up, r + up, s + up, Art.Stone.Lightened(.14f));
+            mesh.SetUV(Vector2.Zero);
+            int count = (int)(left.DistanceTo(right) / .56f);
+            Vector3 rise = Vector3.Up * .46f;
+            for (int i = 1; i < count - 1; i++)
+            {
+                var center = (p + q).Lerp(r + s, (i + .5f) / count) * .5f + up;
+                var half = new Vector3(along.X,0,along.Y) * .153f;
+                var side = new Vector3(across.X,0,across.Y) * .42f;
+                var x = center - half + side; var y = center + half + side;
+                var z = center + half - side; var w = center - half - side;
+                var shade = Art.Stone.Darkened(.07f);
+                WallFace(mesh,y,x,x+rise,y+rise,shade);
+                WallFace(mesh,x,w,w+rise,x+rise,shade);
+                WallFace(mesh,w,z,z+rise,w+rise,shade);
+                WallFace(mesh,z,y,y+rise,z+rise,shade);
+                WallFace(mesh,x+rise,w+rise,z+rise,y+rise,Art.Stone.Lightened(.12f));
+            }
         }
         _walls.Mesh = mesh.Commit();
     }

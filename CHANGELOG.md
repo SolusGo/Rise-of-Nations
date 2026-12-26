@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.194 · Towns, countryside and character animation
+
+- Walk through a [before and after gallery](Docs/Graphics/README.md) with short clips captured in SOVEREIGN. New player campaigns open three zoom steps closer to the capital. Existing saves and spectator starts keep their camera setup.
+- Roof tiles, masonry, wood grain, stairways, doors, belfries and leaded windows give towns more depth. Lamplight spills out at night. Connecting walls have stone courses and battlements.
+- Woodland has layered boughs and clustered crowns. Ground cover moves in the wind, paths wear through the grass around entrances, wheat bends above the furrows and sheep graze. Visible farms and pastures clear the trees inside their plots.
+- Waves break along the shore. Ships have shaped hulls, rigging, billowing canvas and a wake that follows the stern under way.
+- Walkers take even steps between simulation updates, plant their boots, lean into turns and slow into a stop. Workers swing tools at different times and kick up small puffs of dust. Troops wear shaped armour, bracers and folding cloaks. Archers reach for an arrow, infantry alternate cuts and the blade trail follows the actual swing up close.
+- High and Ultra building detail enable 2× edge smoothing. Woodland is drawn in sections and uses simpler shapes when zoomed well out. Reduced motion and lower effects settings remain available. [Performance measurements](PERFORMANCE.md) include the cost of the extra detail.
+
 ## 0.11.193 · The last few metres to a guard post and year 1,059
 
 - Independent guards on short, obstructed approaches can now look for a clear way around the crowd across the full posting area. They still walk to the assigned post. Seven of the eleven soldiers under observation got there, including the flag bearer outside barracks 687.

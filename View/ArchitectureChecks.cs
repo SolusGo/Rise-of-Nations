@@ -7,6 +7,30 @@ namespace Sovereign.View;
 // flag materials as live buildings and a level surface for grade comparisons.
 public sealed partial class Game
 {
+    private void StagePasture()
+    {
+        SetSpeed(0);
+        _hud!.Root.Hide();
+        _view.ShowSettlementSigns = false;
+        Point field = Sim.State.Nations[0].Capital + new Point(-14, 1);
+        foreach (var (kind, offset) in new[]
+        {
+            (BuildingKind.Pasture, new Point(-3, 1)), (BuildingKind.Windmill, new Point(3, -3)),
+            (BuildingKind.Farm, new Point(-4, -6)), (BuildingKind.Farmhouse, new Point(6, 4))
+        })
+        {
+            int id = Sim.State.NextId++;
+            Sim.State.Buildings[id] = new Building
+            {
+                Id = id, Nation = 0, Kind = kind, Progress = 1, Position = field + offset,
+                Health = _rules.Buildings[kind].Health, CropStock = _rules.Buildings[kind].Crops
+            };
+        }
+        Camera.Focus(field + new Point(0, -2), true);
+        Camera.Zoom(11.6f);
+        Camera.Animate(1, Vector2.Zero, 0);
+    }
+
     // Compare two foundries, or a station and a nearby factory.
     private void StageChimneys(bool grid = false)
     {

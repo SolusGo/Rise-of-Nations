@@ -445,7 +445,7 @@ internal sealed class SettlementMarkers(Node3D root, Landscape land, Simulation 
                 simulation.State.Settlements.TryGetValue(link.Hub, out var hub) && hub.Nation == town.Nation ? hub.Name : null;
             sign.Visible = district is not null || town.AbandonedDay is null &&
                 (internalView || simulation.VisibilityAt(_observer, town.Center) == Sight.Visible);
-            sign.Position = land.Ground(town.Center, town.Capital ? 10.5f : 4.2f + (int)town.Tier * .7f);
+            sign.Position = land.Ground(town.Center, town.Capital ? 14.6f : 4.2f + (int)town.Tier * .7f);
             sign.Modulate = visuals.Color(town.Nation);
             sign.PixelSize = scale;
             sign.Text = district is not null ? $"{town.Name}  →  {district}" :

@@ -212,27 +212,71 @@ public sealed partial class Game
 
 internal sealed class FleetView(Node3D root, Simulation game, NationVisuals nations)
 {
-    private readonly Dictionary<int, (Node3D Hull, int Nation)> _models = [];
-
-    public void Update()
+    private sealed class Boat(Node3D hull, Node3D sail, MeshInstance3D wake, int nation)
     {
+        public readonly Node3D Hull = hull, Sail = sail;
+        public readonly MeshInstance3D Wake = wake;
+        public readonly int Nation = nation;
+        public bool Placed;
+        public float Yaw;
+    }
+
+    private readonly Dictionary<int, Boat> _models = [];
+    private readonly Dictionary<(VesselKind, Color), (ArrayMesh Hull, ArrayMesh Sail)> _geometry = [];
+    private readonly ShaderMaterial _wash = ShipArt.Wake();
+    private readonly StandardMaterial3D _paint = Art.VertexPaint();
+    private float _clock;
+
+    public void Update(float dt, int speed, bool effects)
+    {
+        bool animate = !ClothFlags.ReducedMotion;
+        float elapsed = speed > 0 ? dt : 0;
+        if (animate && elapsed > 0)
+        {
+            _clock += elapsed;
+            if (game.State.Vessels.Count != 0) _wash.SetShaderParameter("seconds", _clock);
+        }
         foreach (var ship in game.State.Vessels.Values)
         {
-            if (!_models.TryGetValue(ship.Id, out var cached) || cached.Nation != ship.Nation)
+            if (!_models.TryGetValue(ship.Id, out var boat) || boat.Nation != ship.Nation)
             {
-                cached.Hull?.QueueFree();
-                cached = (Build(ship), ship.Nation);
-                root.AddChild(cached.Hull);
-                _models[ship.Id] = cached;
+                boat?.Hull.QueueFree();
+                boat = Build(ship);
+                root.AddChild(boat.Hull);
+                _models[ship.Id] = boat;
             }
-            var model = cached.Hull;
+            var model = boat.Hull;
             model.Visible = ship.Nation == game.ObservationNation || game.VisibilityAt(game.ObservationNation, ship.Position) == Sight.Visible;
-            if (!model.Visible) continue;
-            var next = new Vector3(ship.Position.X, .16f + Mathf.Sin(game.Time * 2.2f + ship.Id) * .045f, ship.Position.Y);
-            var delta = next - model.Position;
-            model.Position = next;
-            if (ship.Moving && delta.X * delta.X + delta.Z * delta.Z > .001f)
-                model.Rotation = new Vector3(0, Mathf.Atan2(delta.X, delta.Z), 0);
+            if (!model.Visible)
+            {
+                boat.Placed = false;
+                continue;
+            }
+            bool snap = !boat.Placed || speed > 4;
+            float phase = _clock * 1.85f + ship.Id;
+            var next = new Vector3(ship.Position.X, .16f + (animate ? Mathf.Sin(phase) * .062f : 0), ship.Position.Y);
+            float blend = snap ? 1 : 1 - Mathf.Exp(-elapsed * (11 + speed));
+            model.Position = model.Position.Lerp(next, blend);
+            if (ship.Moving)
+            {
+                var ahead = ship.Path[ship.Waypoint] - ship.Position;
+                if (ahead.LengthSquared > .0001f)
+                {
+                    float goal = Mathf.Atan2(ahead.X, ahead.Y);
+                    boat.Yaw = snap ? goal : Mathf.LerpAngle(boat.Yaw, goal, 1 - Mathf.Exp(-elapsed * 6));
+                }
+            }
+            model.Rotation = new Vector3(animate ? .034f * Mathf.Sin(phase * .83f) : 0, boat.Yaw,
+                animate ? .052f * Mathf.Cos(phase) : 0);
+            boat.Sail.Scale = new Vector3(1, 1, animate ? 1 + .16f * Mathf.Sin(phase * 1.49f) : 1);
+            boat.Wake.Visible = animate && effects && ship.Moving;
+            if (boat.Wake.Visible)
+            {
+                var horizontal = new Basis(Vector3.Up, boat.Yaw);
+                boat.Wake.GlobalTransform = new Transform3D(horizontal, new Vector3(model.Position.X, .115f, model.Position.Z)
+                    + horizontal * Vector3.Forward * (.35f * ShipArt.Length(ship.Kind)));
+            }
+            boat.Placed = true;
         }
         foreach (int id in _models.Keys.Where(id => !game.State.Vessels.ContainsKey(id)).ToArray())
         {
@@ -241,22 +285,23 @@ internal sealed class FleetView(Node3D root, Simulation game, NationVisuals nati
         }
     }
 
-    private Node3D Build(Vessel ship)
+    private Boat Build(Vessel ship)
     {
-        var model = new Node3D();
-        float length = ship.Kind == VesselKind.CoastalScout ? 3.65f : ship.Kind == VesselKind.Warship ? 7.2f : 5.8f;
-        float width = length * .28f;
-        Art.Box(model, new Vector3(width, .55f, length * .76f), new Vector3(0, .36f, 0), Art.Wood.Darkened(.25f));
-        Art.Box(model, new Vector3(width * .78f, .12f, length * .71f), new Vector3(0, .69f, 0), Art.Wood.Lightened(.36f));
-        for (int sign = -1; sign <= 1; sign += 2)
+        var color = nations.Color(ship.Nation);
+        var key = (ship.Kind, color);
+        if (!_geometry.TryGetValue(key, out var meshes))
+            _geometry[key] = meshes = (ShipArt.Hull(ship.Kind, color), ShipArt.Canvas(ship.Kind, color));
+        var model = new MeshInstance3D { Mesh = meshes.Hull, MaterialOverride = _paint };
+        float length = ShipArt.Length(ship.Kind), mast = length * .65f;
+        var sail = new MeshInstance3D { Mesh = meshes.Sail, MaterialOverride = _paint, Position = new(0, mast + .36f, .16f) };
+        var wake = new MeshInstance3D
         {
-            Art.Box(model, new Vector3(width * .49f, .42f, length * .25f), new Vector3(0, .43f, sign * length * .42f), Art.Wood);
-            Art.Box(model, new Vector3(.14f, .23f, length * .75f), new Vector3(sign * width * .48f, .78f, 0), nations.Color(ship.Nation).Darkened(.19f));
-        }
-        float mast = length * .65f;
-        Art.Box(model, new Vector3(.13f, mast, .13f), new Vector3(0, .72f + mast * .5f, 0), Art.Wood);
-        Art.Box(model, new Vector3(width * 1.30f, mast * .58f, .12f), new Vector3(0, .79f + mast * .60f, .22f), Art.Linen.Lightened(.21f));
-        Art.Flag(model, nations.Flag(ship.Nation), new Vector3(0, mast - .04f, 0));
-        return model;
+            Mesh = new PlaneMesh { Size = new Vector2(length * 1.04f, length * 1.47f) },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, MaterialOverride = _wash
+        };
+        model.AddChild(sail);
+        model.AddChild(wake);
+        Art.Flag(model, nations.Flag(ship.Nation), new Vector3(0, mast - .45f, 0));
+        return new Boat(model, sail, wake, ship.Nation);
     }
 }

@@ -1,5 +1,19 @@
 # SOVEREIGN implementation status
 
+## 0.11.194 · Graphics and animation
+
+The player requested a visual pass before continuing the year 1,059 investigation. This is a presentation change. No simulation rules, saved fields, nations, government definitions, custom presets or campaign data changed. The zoom adjustment runs on new player starts only. The [gallery](Docs/Graphics/README.md) contains reproducible camera and motion checks.
+
+**Rendering.** SurfaceDetail shares one mipmapped texture across terrain, buildings and foliage. A second texture marks shade and worn ground from currently visible plots. Clearing uses whole tree IDs, including offset crowns. Vegetation batches are split into 82-metre cells and swap silhouettes at map scale. BuildingParts stores material categories per face, reuses opaque meshes and keeps cloth, crops, livestock, gates and sails independent. Visible vessels have a smoothed pose and a separate wake. Reduced motion suppresses wind, roll and secondary movement.
+
+**Motion.** UnitView interpolates the last simulation interval with no prediction. Feet plant in world space for the stance phase. Close-up poses add fitted footwear, cuffs, armour, fabric folds, contact shadows, dust and weapon trails. The simulation still resolves all movements and strikes. The frame captures use the same poses with a fixed presentation clock in disposable scenes.
+
+**Verification.** All 12 Release suites passed. Debug, staged and installed Windows smoke tests passed, including four fractional positions with pauses between them and comparison of campaign data. The installed build rendered 12 still scenes and four 864 × 540 motion clips without warnings. Each clip decoded to 60 distinct frames covering 2.5 seconds. SHA-256 checks for both year 1,048 and 1,059 matched the original archives. The current Windows build is in `.tools/supply`.
+
+**Performance.** The [Ultra comparison](PERFORMANCE.md) averaged 103.2 FPS in the battle and 81.2 in the mature city. The later .193 controls averaged 114.9 and 87.9. The city still has frame-time spikes, with a 309 ms worst frame in the final trials. All samples finished with no pending ticks or saves. Profile the camera transitions and save frames separately before any further rendering optimisation.
+
+**Continue here.** The latest gameplay checkpoints remain national year 1,059 and local day 1,324. Resume the independent traveller investigations and use the two continuation commands under 0.11.193 when gameplay work resumes.
+
 ## 0.11.193 · Guard approaches across the posting area
 
 Q2 / Q3 / P3. The garrison planner places guards as far as 10.5 metres from the barracks. Use the same distance for recovering a tangled route. A guard less than five metres from its assigned post with a bend left can test a short walk around a neighbour, checking free space along the exit. Straight approaches keep their route. Longer approaches still require seven remaining waypoints. No change to player orders, formations or arrival radius.

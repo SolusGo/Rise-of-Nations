@@ -2,6 +2,8 @@
 
 SOVEREIGN is an original real-time nation-building strategy game for Windows. Govern Aurelia or design your own nation on a continuous, seeded island. Citizens walk to work, haul materials, build homes, raise families, and enter military service. Construction and military presence change territorial control as the campaign runs.
 
+[See the updated towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
+
 ## Build and run on Windows
 
 In File Explorer, double-click **Play SOVEREIGN.cmd** in this project folder. The launcher uses the portable Godot build in this checkout when available. If it cannot find Godot, it opens a file picker for your Godot .NET executable. A first launch builds the project if needed.

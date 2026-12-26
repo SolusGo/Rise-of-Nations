@@ -3,7 +3,7 @@ using Sovereign.Core;
 
 namespace Sovereign.View;
 
-internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visuals)
+internal sealed partial class Landscape(Node3D root, Simulation game, NationVisuals visuals)
 {
     public Terrain Terrain => game.Terrain;
     private readonly MeshInstance3D _outlines = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
@@ -15,7 +15,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     private readonly List<float[]> _margins = [];
     private readonly ArrayMesh _borderMesh = new(), _fillMesh = new();
     private readonly List<GroundCover> _groundCover = [];
-    private sealed record TreeLayer(MultiMesh Mesh, List<Transform3D> Poses, List<int> TreeIds);
+    private sealed record TreeLayer(Groves Mesh, List<Transform3D> Poses, List<int> TreeIds);
     private HashSet<int> _hiddenTrees = [];
     private readonly SpatialIndex<int> _trees = new(6);
     private readonly List<Point> _treeRoots = [];
@@ -31,7 +31,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         if (_coverPercent == percent) return;
         _coverPercent = percent;
         foreach (var batch in _groundCover)
-            batch.Mesh.VisibleInstanceCount = batch.Poses.Count * percent / 100;
+            if (!batch.Permanent) batch.Mesh.Density(percent);
     }
     private DirectionalLight3D _sun = null!;
     private Godot.Environment _sky = null!;
@@ -43,11 +43,12 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     {
         if (dt <= 0 || reduced || ClothFlags.ReducedMotion) return;
         _windTime += dt;
+        Art.WindInFields(_windTime);
         foreach (var material in _weather) material.SetShaderParameter("season_time", _windTime);
     }
     public bool Night { get; private set; }
 
-    private sealed record GroundCover(MultiMesh Mesh, List<Transform3D> Poses, SpatialIndex<int> ByPosition)
+    private sealed record GroundCover(Groves Mesh, List<Transform3D> Poses, SpatialIndex<int> ByPosition, bool Permanent)
     {
         public HashSet<int> Hidden { get; set; } = [];
     }
@@ -82,16 +83,47 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     private void ClearGroundCover()
     {
         const float radius = 1.05f;
+        var piers = new List<Point>();
+        foreach (int id in _visiblePlots)
+        {
+            if (!game.State.Buildings.TryGetValue(id, out var site) || !Simulation.IsPort(site.Kind) ||
+                game.Berth(site.Position) is not Point end) continue;
+            int samples = (int)Math.Ceiling(site.Position.DistanceTo(end));
+            for (int step = 0; step < samples; step++)
+                piers.Add(Point.Lerp(site.Position, end, step / (float)samples));
+        }
         foreach (var batch in _groundCover)
         {
             var hidden = new HashSet<int>();
-            foreach (var center in _roadClearance.Concat(_railClearance))
-                foreach (int index in batch.ByPosition.Around(center, radius))
+            foreach (var center in piers)
+                foreach (int index in batch.ByPosition.Around(center, 2))
                 {
                     var p = batch.Poses[index].Origin;
-                    if (new Point(p.X, p.Z).DistanceTo(center) <= radius)
-                        hidden.Add(index);
+                    if (new Point(p.X, p.Z).DistanceTo(center) < 1.84f) hidden.Add(index);
                 }
+            if (!batch.Permanent)
+            {
+                foreach (var center in _roadClearance.Concat(_railClearance))
+                    foreach (int index in batch.ByPosition.Around(center, radius))
+                    {
+                        var p = batch.Poses[index].Origin;
+                        if (new Point(p.X, p.Z).DistanceTo(center) <= radius)
+                            hidden.Add(index);
+                    }
+            }
+            foreach (int id in _visiblePlots)
+            {
+                // Road updates may precede removal of a demolished plot.
+                if (!game.State.Buildings.TryGetValue(id, out var site) || PlotArea(site) is not Footprint plot) continue;
+                if (batch.Permanent)
+                    plot = plot with { HalfExtents = plot.HalfExtents + new Point(.56f,.56f) };
+                float reach = Math.Max(plot.HalfExtents.X, plot.HalfExtents.Y) + .45f;
+                foreach (int index in batch.ByPosition.Around(plot.Center, reach))
+                {
+                    var pos = batch.Poses[index].Origin;
+                    if (plot.Contains(new Point(pos.X, pos.Z))) hidden.Add(index);
+                }
+            }
             foreach (int index in batch.Hidden.Except(hidden))
                 batch.Mesh.SetInstanceTransform(index, batch.Poses[index]);
             foreach (int index in hidden.Except(batch.Hidden))
@@ -155,12 +187,12 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         float day = Mathf.SmoothStep(-.20f, .28f, height);
         Night = day < .46f;
         _sun.RotationDegrees = new Vector3(-20 - Math.Max(0, height) * 30, -147 + time * 215, 0);
-        _sun.LightEnergy = Mathf.Lerp(.27f, .95f, day);
+        _sun.LightEnergy = Mathf.Lerp(.37f, .89f, day);
         float sunset = day * (1 - Mathf.SmoothStep(.06f, .56f, height));
         _sun.LightColor = new Color("#b6cceb").Lerp(new Color("#fff3dc"), day).Lerp(new Color("#ffa267"), sunset);
         _sky.FogLightColor = new Color("#41517c").Lerp(new Color("#a4c2cb"), day).Lerp(new Color("#efb48d"), sunset);
-        _sky.AmbientLightColor = new Color("#a3b5df").Lerp(new Color("#bfd9ed"), day);
-        _sky.AmbientLightEnergy = Mathf.Lerp(.49f, .65f, day);
+        _sky.AmbientLightColor = new Color("#99baf1").Lerp(new Color("#bfd9ee"), day);
+        _sky.AmbientLightEnergy = Mathf.Lerp(.63f, .69f, day);
         _sky.BackgroundColor = new Color("#122632").Lerp(new Color("#183e50"), day);
     }
 
@@ -174,66 +206,90 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         {
             Point p = new(x * step - Terrain.Half, y * step - Terrain.Half);
             Point jitter = new(Terrain.Noise(p + new Point(8, 21), 2) - 0.5f, Terrain.Noise(p - new Point(9, 6), 2) - 0.5f);
-            vertices[x, y] = Ground(p + jitter * 1.32f);
+            vertices[x, y] = Ground(p + jitter * .52f);
         }
         var mesh = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
+        // A shared normal and tint at each junction keep the original
+        // terrain silhouette without the flat triangular colour breaks.
+        int stride = cells + 1;
+        for (int y = 0; y <= cells; y++)
+        for (int x = 0; x <= cells; x++)
+        {
+            var v = vertices[x, y];
+            var across = vertices[Math.Min(x + 1, cells), y] - vertices[Math.Max(0, x - 1), y];
+            var down = vertices[x, Math.Min(y + 1, cells)] - vertices[x, Math.Max(0, y - 1)];
+            var normal = down.Cross(across).Normalized();
+            mesh.SetNormal(normal);
+            mesh.SetColor(LandColor(new Point(v.X, v.Z), Math.Max(2.31f, v.Y), normal.Y).SrgbToLinear());
+            mesh.AddVertex(v);
+        }
         for (int y = 0; y < cells; y++)
         for (int x = 0; x < cells; x++)
         {
-            var a = vertices[x, y]; var b = vertices[x + 1, y];
-            var c = vertices[x + 1, y + 1]; var d = vertices[x, y + 1];
+            int a = x + y * stride, b = a + 1, c = b + stride, d = a + stride;
             if ((x + y) % 2 == 0)
             {
-                LandFace(mesh, a, b, c);
-                LandFace(mesh, a, c, d);
+                mesh.AddIndex(a); mesh.AddIndex(b); mesh.AddIndex(c);
+                mesh.AddIndex(a); mesh.AddIndex(c); mesh.AddIndex(d);
             }
             else
             {
-                LandFace(mesh, a, b, d);
-                LandFace(mesh, b, c, d);
+                mesh.AddIndex(a); mesh.AddIndex(b); mesh.AddIndex(d);
+                mesh.AddIndex(b); mesh.AddIndex(c); mesh.AddIndex(d);
             }
         }
         var surface = new Shader
         {
             Code = """
                 shader_type spatial;
-                render_mode cull_disabled;
-                varying vec3 terrain_world;
+                uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
+                uniform sampler2D plots : repeat_disable, filter_linear;
+                uniform float span;
                 uniform float season_time;
-                float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-                float noise(vec2 p) {
-                    vec2 i = floor(p), f = fract(p);
-                    f = f * f * (3.0 - 2.0 * f);
-                    return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+                varying vec3 ground;
+                varying float slope;
+                void vertex() {
+                    ground = VERTEX;
+                    slope = NORMAL.y;
                 }
-                void vertex() { terrain_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
                 void fragment() {
-                    vec2 p = terrain_world.xz;
-                    float loam = noise(p * .27);
-                    float blades = noise(p * vec2(10.,5.) + loam);
-                    float grain = noise(p * 3.4) * .5 + blades * .5;
-                    float patches = smoothstep(.21,.78, noise(p * .09) * .55 + loam * .28 + grain * .17);
-                    vec3 shade = mix(vec3(.62,.81,.82),vec3(1.19,1.12,.91),patches);
-                    float sun = smoothstep(.22,.73, noise(p * .047 + season_time * vec2(.027,.014)));
-                    float beach = 1. - smoothstep(1.35, 3.0, terrain_world.y + .58 * loam + grain * .46);
-                    vec3 sand = mix(vec3(.42,.31,.19),vec3(.79,.61,.35),smoothstep(.12,1.2,terrain_world.y));
-                    ALBEDO = mix(COLOR.rgb * shade, sand, beach) * (.89 + grain * .22) * (.83 + .17 * sun);
-                    ROUGHNESS = .95;
+                    vec2 p = ground.xz;
+                    vec4 hill = texture(strokes, p * .0052);
+                    vec4 patch = texture(strokes, p * .027 + .16);
+                    vec4 leaf = texture(strokes, p * .079 + .031 * hill.rg);
+                    vec4 grain = texture(strokes, p * vec2(.183,.161));
+                    vec2 wear = texture(plots, p/span + .5).rg;
+                    float straw = smoothstep(.24,.77, hill.r * .53 + patch.r * .30 + leaf.g * .17);
+                    float blade = leaf.b + grain.b * .54 - .63;
+                    float dry = patch.g * .57 + leaf.r * .43;
+                    vec3 grass = COLOR.rgb * mix(vec3(.54,.81,.76), vec3(1.29,1.075,.85), straw);
+                    grass += vec3(.035,.034,.002) * smoothstep(.52,.81,dry);
+                    grass *= .845 + .27 * leaf.g + .17 * (patch.g-.5) + blade * .38;
+                    float grit = .75 + .30 * grain.g + .14 * leaf.g + .13 * (grain.a-.5);
+                    vec3 soil = mix(vec3(.235,.144,.072),vec3(.55,.382,.202), dry) * grit;
+                    float path = smoothstep(.23,.91,wear.r + .40*(leaf.g-.5) + .37*(patch.g-.5) + .16*blade);
+                    float rock = smoothstep(.72,.9,1.52-slope + (leaf.r-.5)*.23);
+                    vec3 land = mix(grass, soil, path);
+                    land = mix(land, vec3(.33,.316,.28)*grit, rock * .72);
+                    float beach = 1.-smoothstep(1.55,3.55,ground.y + .61 * patch.g + leaf.r * .64);
+                    vec3 sand = mix(vec3(.25,.21,.144),vec3(.76,.567,.34), smoothstep(.02,1.27,ground.y + grain.r*.2));
+                    land = mix(land,sand * grit,beach);
+                    float light = texture(strokes, p * .0037 + season_time * vec2(.003,.0016)).r;
+                    ALBEDO = land * mix(.78,1.09,smoothstep(.24,.7,light)) * (1. - .67 * wear.g);
+                    ROUGHNESS = .96;
+                    SPECULAR = .14;
                 }
                 """
         };
+        using var mask = Image.CreateFromData(MaskSize, MaskSize, false, Image.Format.Rg8, _wear);
+        _plots = ImageTexture.CreateFromImage(mask);
         var turf = new ShaderMaterial { Shader = surface };
+        turf.SetShaderParameter("strokes", SurfaceDetail.Tile);
+        turf.SetShaderParameter("plots", _plots);
+        turf.SetShaderParameter("span", Terrain.Half * 2);
         _weather.Add(turf);
         root.AddChild(new MeshInstance3D { Mesh = mesh.Commit(), MaterialOverride = turf });
-    }
-
-    private void LandFace(SurfaceTool mesh, Vector3 a, Vector3 b, Vector3 c)
-    {
-        var middle = (a + b + c) / 3;
-        var p = new Point(middle.X, middle.Z);
-        var normal = (c - a).Cross(b - a).Normalized();
-        Art.Triangle(mesh, a, b, c, LandColor(p, Math.Max(2.31f, middle.Y), normal.Y));
     }
 
     public Color LandColor(Point p, float height, float up)
@@ -264,6 +320,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
                 render_mode cull_disabled, specular_schlick_ggx;
                 uniform float season_time;
                 uniform sampler2D depth_field : filter_linear, repeat_disable;
+                uniform sampler2D strokes : filter_linear_mipmap, repeat_enable;
                 uniform float span;
                 varying vec2 water_position;
                 void vertex() {
@@ -277,17 +334,25 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
                         sin(p.x * .57 + p.y * .08 - t * .46) * .29;
                     float ripple = sin(p.x * 1.8 + p.y * .44 + t * 1.43) *
                         sin(p.y * 1.1 - p.x * .71 - t * .88);
-                    float facets = sin(p.y * 8.2 + t * 1.8 + ripple * 3.) * sin(p.x * 3.5 - t + wave);
-                    float glint = smoothstep(1.53, 2.18, wave + ripple * .65) * (.073 + .12 * facets);
+                    vec4 swell = texture(strokes, p * vec2(.012,.034) + vec2(.0017,-.0042)*t);
+                    vec4 wind = texture(strokes, p * vec2(.029,.092) + vec2(.0031,.025)*t + .016*swell.g);
+                    vec4 froth = texture(strokes, p * .10 + vec2(-.011,.017)*t + .018*swell.r);
                     float depth = texture(depth_field, p / span + .5).r * 12. - 2.;
-                    float shallows = 1.0 - smoothstep(.05, 7., depth + .17 * wave);
-                    float breaker = .5 + .5 * cos(depth * 8. + ripple + t * 2.3 + wave + .5 * facets);
-                    float foam = (1. - smoothstep(.15,1.6,depth)) * smoothstep(.57,1.,breaker) * (.2 + .15*ripple + .06*facets);
-                    ALBEDO = mix(vec3(.026,.123,.20), vec3(.11,.43,.42), shallows) +
-                        vec3(.012,.024,.029) * wave + glint + foam;
-                    ROUGHNESS = .26 + ripple * .10;
-                    SPECULAR = .78;
-                    NORMAL_MAP = vec3(.50 + .12 * sin(p.x*.62 + p.y*.43 + t), .50 + .11 * ripple, 1.0);
+                    float shallows = 1.0 - smoothstep(.3, 6.6, depth + .17 * wave);
+                    float bar = 1. - smoothstep(.0,1.75,depth + .43*swell.g);
+                    float breaker = .5 + .5 * cos(depth*7.7 + ripple + t * 2.3 + wave + 4.*froth.r);
+                    float foam = (1. - smoothstep(.08,1.9,depth)) *
+                        smoothstep(.58,1.,breaker + .51*(froth.g-.36)) * (.18 + .41*wind.g);
+                    foam += (1.-smoothstep(-.03,.23,depth))*smoothstep(.08,.56,froth.g)*.45;
+                    float sparkle = smoothstep(.77, .91, wind.g*.58 + swell.g*.28 + .15*froth.g + .094*wave);
+                    vec3 sea = mix(vec3(.019,.088,.174),vec3(.052,.321,.345),shallows);
+                    sea = mix(sea,vec3(.29,.54,.414),bar);
+                    sea *= .68 + .28 * swell.r + .24 * wind.r + .17 * wind.g;
+                    ALBEDO = sea + vec3(.011,.021,.029)*wave + vec3(.74,.94,1.)*(foam + sparkle*.47);
+                    ROUGHNESS = .265 + .112*swell.r;
+                    SPECULAR = .68;
+                    NORMAL_MAP = vec3(.50 + .11 * sin(p.x*.62 + p.y*.43 + t) + .085 * (wind.g-.5),
+                        .50 + .10 * ripple + .16 * (swell.g-.5),1.);
                 }
                 """
         };
@@ -304,6 +369,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         var water = new ShaderMaterial { Shader = shader };
         water.SetShaderParameter("depth_field", ImageTexture.CreateFromImage(Image.CreateFromData(resolution, resolution, false, Image.Format.R8, depth)));
         water.SetShaderParameter("span", span);
+        water.SetShaderParameter("strokes", SurfaceDetail.Tile);
         _weather.Add(water);
         root.AddChild(new MeshInstance3D
         {
@@ -330,7 +396,7 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         foreach (int id in _visiblePlots)
         {
             var site = game.State.Buildings[id];
-            if (game.BuildingFootprint(site.Kind, site.Position) is not Footprint plot) continue;
+            if (PlotArea(site) is not Footprint plot) continue;
             var edge = new Point(1.1f, 1.1f);
             var area = plot with { HalfExtents = plot.HalfExtents + edge };
             foreach (int tree in _trees.Around(plot.Center, Math.Max(area.HalfExtents.X, area.HalfExtents.Y)))
@@ -350,6 +416,8 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
             }
         }
         _hiddenTrees = cleared;
+        UpdateGround();
+        ClearGroundCover();
     }
 
     private void BuildVegetation()
@@ -409,61 +477,40 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
                 }
             }
         }
-        for (int i = 0; i < 14500; i++)
+        float spread = Terrain.Half * .94f;
+        for (int i = 0; i < 24700; i++)
         {
-            var p = new Point((float)random.NextDouble() * 328 - 164, (float)random.NextDouble() * 328 - 164);
+            var p = new Point((2 * random.NextSingle() - 1) * spread, (2 * random.NextSingle() - 1) * spread);
             float height = Terrain.Height(p);
             if (height < 2 || height > 26 || Terrain.Slope(p) > 0.54f || Terrain.Capitals.Any(c => c.DistanceTo(p) < 6.2f) ||
-                Terrain.Noise(p, 9) < 0.34f)
+                Terrain.Noise(p, 9) < 0.38f)
                 continue;
-            float s = 0.48f + (float)random.NextDouble() * 1.26f;
+            float s = 0.57f + random.NextSingle() * .8f;
             var group = i % 5 == 0 ? dryGrass : grass;
             group.Add(Pose(Ground(p, 0.07f), i * 2.399963f, new Vector3(s, s, s)));
         }
         for (int i = 0; i < 1250; i++)
         {
-            var p = new Point(random.Next(-170, 171), random.Next(-170, 171));
+            var p = new Point((2 * random.NextSingle() - 1) * spread, (2 * random.NextSingle() - 1) * spread);
             if (Terrain.Height(p) < 1.6f || Terrain.Slope(p) > 0.6f || Terrain.Capitals.Any(c => c.DistanceTo(p) < 10))
                 continue;
             float s = 0.31f + (float)random.NextDouble() * 0.42f;
             scrub.Add(Pose(Ground(p, 0.21f), i * 0.47f, new Vector3(s, s * 0.69f, s)));
         }
         Scatter(trunks, Art.Shape("cone", new Vector3(0.23f, 0.12f, 1.8f)), new Color("#67523c"), trees: trunkIds);
-        Scatter(pines, Evergreen(1.22f, 2.5f), new Color("#36705e"), wind: .06f, trees: pineIds);
-        Scatter(spruces, Evergreen(1.03f, 2.78f), new Color("#578552"), wind: .08f, trees: spruceIds);
-        var foliage = new SphereMesh { Radius = 1, Height = 1.54f, RadialSegments = 9, Rings = 5 };
-        Scatter(broadleaf, foliage, new Color("#729544"), wind: .10f, trees: broadleafIds);
-        Scatter(stone, Art.Shape("stone", Vector3.One), new Color("#a0a8a1"));
-        Scatter(ore, Art.Shape("stone", Vector3.One), new Color("#9b6854"));
-        Scatter(scrub, foliage, new Color("#658243"), clearForRoad: true, wind: .045f);
-        Scatter(berries, BerryClusters(), new Color("#df4a34"), wind: .045f);
-        var tuft = Tuft();
-        Scatter(grass, tuft, new Color("#92ac57"), false, true, .13f);
-        Scatter(dryGrass, tuft, new Color("#c8ab60"), false, true, .13f);
-    }
-
-    private static Mesh Evergreen(float radius, float height)
-    {
-        var mesh = new SurfaceTool();
-        mesh.Begin(Mesh.PrimitiveType.Triangles);
-        for (int tier = 0; tier < 3; tier++)
-        {
-            float y = height * (-.5f + tier * .23f);
-            var peak = new Vector3(0, y + height * .54f, 0);
-            Vector3 Edge(int i)
-            {
-                float angle = (i % 12) * Mathf.Tau / 12 + tier * .89f;
-                float r = radius * (1 - .24f * tier) * (i % 2 == 0 ? 1 : .73f);
-                return new Vector3(r * Mathf.Cos(angle), y + (i % 2) * .13f, r * Mathf.Sin(angle));
-            }
-            for (int i = 0; i < 12; i++)
-            {
-                var shade = Colors.White.Darkened(.08f * (2 - tier) + .06f * (i % 3));
-                Art.Triangle(mesh, Edge(i), Edge(i + 1), peak, shade);
-                Art.Triangle(mesh, Edge(i + 1), Edge(i), new Vector3(0, y, 0), shade.Darkened(.38f));
-            }
-        }
-        return mesh.Commit();
+        Scatter(pines, Conifer(1.36f, 2.75f), new Color("#58866d"), wind: .07f, trees: pineIds,
+            distant: Art.Shape("cone", new Vector3(1.23f, .07f, 2.84f)));
+        Scatter(spruces, Conifer(1.27f, 3.16f), new Color("#80a16a"), wind: .09f, trees: spruceIds,
+            distant: Art.Shape("cone", new Vector3(1.12f, .05f, 3.36f)));
+        Scatter(broadleaf, Crown(false), new Color("#818f46"), wind: .11f, trees: broadleafIds,
+            distant: Art.Shape("stone", Vector3.One));
+        Scatter(stone, Outcrop(false), Colors.White, permanent: true);
+        Scatter(ore, Outcrop(true), Colors.White, permanent: true);
+        Scatter(scrub, Crown(true), new Color("#7d9349"), clearForRoad: true, wind: .045f,
+            distant: Art.Shape("stone", Vector3.One));
+        Scatter(berries, BerryClusters(), new Color("#bd4330"), wind: .045f, permanent: true);
+        Scatter(grass, Tuft(false), new Color("#a8b861"), false, true, .13f);
+        Scatter(dryGrass, Tuft(true), new Color("#d3bc63"), false, true, .13f);
     }
 
     private static Mesh BerryClusters()
@@ -494,19 +541,27 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
             render_mode cull_disabled, world_vertex_coords;
             uniform vec4 tint : source_color;
             uniform float sway;
+            uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
+            varying vec3 tree_position;
+            varying float warmth;
             uniform float season_time;
             varying float light;
             void vertex() {
                 vec3 base = MODEL_MATRIX[3].xyz;
                 float phase = dot(base.xz, vec2(.45,.23));
+                tree_position = VERTEX;
+                warmth = .5 + .5 * sin(phase * 3.27);
                 float height = VERTEX.y - base.y;
                 float weight = clamp(sway > .12 ? height * 2. : .50 + height * .43, 0., 1.);
                 float gust = sin(phase - season_time * 1.72) + .38 * sin(phase * 2.3 + season_time * 3.38);
                 VERTEX.xz += vec2(1.,.43) * weight * sway * gust;
-                light = .63 + weight * .54 + .12 * sin(phase * 3.27);
+                light = .72 + weight * .50 + .06 * sin(phase * 3.27);
             }
             void fragment() {
-                ALBEDO = tint.rgb * COLOR.rgb * light;
+                vec2 p = tree_position.xz + tree_position.y * vec2(.32,.68);
+                vec4 fleck = texture(strokes, p * .15);
+                vec3 variation = mix(vec3(.72,.93,1.11), vec3(1.23,1.03,.74), warmth);
+                ALBEDO = tint.rgb * COLOR.rgb * light * variation * (.76 + .51 * fleck.g + .32 * (fleck.b-.45));
                 ROUGHNESS = .94;
                 SPECULAR = .16;
             }
@@ -514,39 +569,107 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         var material = new ShaderMaterial { Shader = _foliage };
         material.SetShaderParameter("tint", color.SrgbToLinear());
         material.SetShaderParameter("sway", wind);
+        material.SetShaderParameter("strokes", SurfaceDetail.Tile);
         _weather.Add(material);
         return material;
     }
 
-    private static Mesh Tuft()
+    private static Mesh Tuft(bool flowers)
     {
-        var mesh = new SurfaceTool();
+        using var mesh = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
-        for (int i = 0; i < 7; i++)
+        var rng = new Random(45);
+        for (int i = 0; i < 20; i++)
         {
             float angle = i * 2.399963f;
-            var right = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
-            var basePoint = right * (0.03f + i * 0.022f);
-            var tip = basePoint + right * (0.15f + i * 0.023f) + Vector3.Up * (0.27f + i % 3 * 0.09f);
-            Art.Triangle(mesh, basePoint - right * 0.04f, basePoint + right * 0.04f, tip, Colors.White);
-            Art.Triangle(mesh, basePoint + right * 0.04f, basePoint - right * 0.04f, tip, Colors.White);
+            var along = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+            var right = along.Cross(Vector3.Up) * (.014f + .02f * rng.NextSingle());
+            var foot = along * (.08f + .027f * i) - Vector3.Up * .09f;
+            var tip = foot + along * (.07f + .12f * rng.NextSingle()) +
+                Vector3.Up * (.21f + .22f * rng.NextSingle());
+            var shade = Colors.White.Darkened(.28f * rng.NextSingle());
+            Art.Triangle(mesh, foot - right, foot + right, tip, shade);
+            if (!flowers || i % 3 != 0) continue;
+            var cross = along * .033f;
+            Art.Triangle(mesh, tip - right, tip - cross, tip + right, Colors.White);
+            Art.Triangle(mesh, tip + right, tip + cross, tip - right, Colors.White);
         }
         return mesh.Commit();
     }
 
     private static Transform3D Pose(Vector3 p, float y, Vector3 scale) => new(new Basis(Vector3.Up, y).Scaled(scale), p);
 
-    private void Scatter(List<Transform3D> instances, Mesh mesh, Color color, bool shadows = true, bool clearForRoad = false,
-        float wind = 0, List<int>? trees = null)
+    // Keep global indices for tree clearing and road clearance. The renderer
+    // can now reject whole sections of woodland outside the camera frustum.
+    private sealed class Groves
     {
-        var batch = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = instances.Count };
-        for (int i = 0; i < instances.Count; i++)
-            batch.SetInstanceTransform(i, instances[i]);
+        private readonly List<MultiMesh> _tiles = [];
+        private readonly (MultiMesh Tile, int Slot)[] _index;
+        public Groves(Node3D parent, List<Transform3D> poses, Mesh shape, Material material, bool shadow)
+        {
+            _index = new (MultiMesh, int)[poses.Count];
+            const float span = 82;
+            var groups = Enumerable.Range(0, poses.Count).GroupBy(i =>
+                (MathF.Floor(poses[i].Origin.X / span), MathF.Floor(poses[i].Origin.Z / span)));
+            foreach (var group in groups)
+            {
+                var tile = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                    Mesh = shape, InstanceCount = group.Count() };
+                _tiles.Add(tile);
+                int slot = 0;
+                foreach (int id in group)
+                {
+                    _index[id] = (tile,slot);
+                    tile.SetInstanceTransform(slot++,poses[id]);
+                }
+                parent.AddChild(new MultiMeshInstance3D
+                {
+                    Multimesh = tile, MaterialOverride = material,
+                    CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
+                });
+            }
+        }
+
+        public void SetShape(Mesh shape)
+        {
+            foreach (var tile in _tiles) tile.Mesh = shape;
+        }
+
+        public void Density(int percent)
+        {
+            foreach (var tile in _tiles) tile.VisibleInstanceCount = tile.InstanceCount * percent / 100;
+        }
+
+        public void SetInstanceTransform(int index, Transform3D pose)
+        {
+            var (tile,slot) = _index[index];
+            tile.SetInstanceTransform(slot, pose);
+        }
+    }
+
+    private readonly List<(Groves Group, Mesh Full, Mesh Far)> _foliageLod = [];
+    private bool _farTrees;
+
+    public void SetTreeScale(float metresPerPixel)
+    {
+        // Keep the same instance positions, clearings and colors at map scale.
+        bool far = metresPerPixel > (_farTrees ? .125f : .142f);
+        if (far == _farTrees) return;
+        _farTrees = far;
+        foreach (var (group, full, distant) in _foliageLod) group.SetShape(far ? distant : full);
+    }
+
+    private void Scatter(List<Transform3D> instances, Mesh mesh, Color color, bool shadows = true, bool clearForRoad = false,
+        float wind = 0, List<int>? trees = null, bool permanent = false, Mesh? distant = null)
+    {
+        Material material = wind > 0 ? Leaves(color, wind) : mesh is ArrayMesh ? Art.VertexPaint() : Art.Paint(color);
+        var batch = new Groves(root, instances, mesh, material, shadows);
+        if (distant is not null) _foliageLod.Add((batch, mesh, distant));
         if (trees is not null)
         {
             _canopies.Add(new TreeLayer(batch, instances, trees));
         }
-        if (clearForRoad)
+        if (clearForRoad || permanent)
         {
             var near = new SpatialIndex<int>(5);
             for (int i = 0; i < instances.Count; i++)
@@ -554,13 +677,8 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
                 var position = instances[i].Origin;
                 near.Add(new Point(position.X, position.Z), i);
             }
-            _groundCover.Add(new GroundCover(batch, instances, near));
+            _groundCover.Add(new GroundCover(batch, instances, near, permanent));
         }
-        root.AddChild(new MultiMeshInstance3D
-        {
-            Multimesh = batch, MaterialOverride = wind > 0 ? Leaves(color, wind) : Art.Paint(color),
-            CastShadow = shadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
-        });
     }
 
     internal (Vector3[] Edges, Vector3[] Fill) CaptureBorders()

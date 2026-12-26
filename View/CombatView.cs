@@ -11,7 +11,8 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
     private readonly List<Blow> _active = [];
     private static readonly Color Steel = new("#cbe7ee"), Gold = new("#ffd171"), Dust = new("#bfa57e");
     private readonly record struct Blow(CombatStrike Event, int Viewer, Vector3 From, Vector3 To,
-        BattleCue Contact, float Due, float Age, bool Launched, bool Landed);
+        BattleCue Contact, float Due, float Age, bool Launched, bool Landed,
+        Vector3? Tip = null, Vector3? Tail = null);
     public event Action<BattleCue, Vector3, int>? Sound;
     internal int Count => _active.Count;
 
@@ -68,14 +69,34 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
                 }
                 blow = blow with { Landed = true };
             }
-            _active[i] = blow with { Age = age };
             if (source && target && !reduced)
             {
                 if (strike.Ranged && age >= Release && age < blow.Due)
                     Arrow(blow.From, blow.To, (age - Release) / (blow.Due - Release));
-                else if (!strike.Ranged && age >= .085f && age < blow.Due + .08f)
-                    Sweep(blow.From, blow.To, (age - .085f) / (blow.Due - .085f), blow.Contact == BattleCue.Knife);
+                else if (!strike.Ranged && age < blow.Due + .08f)
+                {
+                    if (units.BladeTip(strike.Attacker) is Vector3 tip)
+                    {
+                        // In close views take the trail from the articulated
+                        // weapon. Preserve the same line while paused.
+                        var tail = blow.Tail ?? tip;
+                        if (dt > 0)
+                        {
+                            tail = tail.Lerp(blow.Tip ?? tip, 1 - MathF.Exp(-dt * 28));
+                            blow = blow with { Tip = tip, Tail = tail };
+                        }
+                        if (age >= .085f && tip.DistanceSquaredTo(tail) < 2.56f)
+                        {
+                            var mid = tail.Lerp(tip, .65f);
+                            Stroke(tail, mid, .013f, Steel);
+                            Stroke(mid, tip, .029f, Colors.White);
+                        }
+                    }
+                    else if (age >= .085f)
+                        Sweep(blow.From, blow.To, (age - .085f) / (blow.Due - .085f), blow.Contact == BattleCue.Knife);
+                }
             }
+            _active[i] = blow with { Age = age };
             if (target && age >= blow.Due)
                 Impact(blow, age - blow.Due, reduced || camera.Size > 108);
         }
@@ -91,8 +112,17 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
         float width = Mathf.Clamp(camera.Size * .0017f, .036f, .16f);
         Stroke(tail, tip, width, new Color("#ca9c65"));
         Stroke(tip - tangent * .14f, tip, width * 1.7f, Steel);
-        Stroke(tail - tangent * .18f, tail, width * 1.85f, Colors.White);
-        Stroke(tail - tangent * .57f, tail, width * .48f, Gold);
+        if (camera.Size <= 48)
+        {
+            Vector3 wing = tangent.Cross(Vector3.Up).Normalized() * .057f;
+            Stroke(tail - wing, tail + tangent*.14f, width*.72f, Colors.White);
+            Stroke(tail + wing, tail + tangent*.14f, width*.72f, Colors.White);
+        }
+        else
+        {
+            Stroke(tail - tangent * .18f, tail, width * 1.85f, Colors.White);
+            Stroke(tail - tangent * .57f, tail, width * .48f, Gold);
+        }
     }
 
     private void Sweep(Vector3 from, Vector3 to, float t, bool thrust)
@@ -127,6 +157,12 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
                 Stroke(blow.To - b * size, blow.To + b * size, .08f * size, Gold);
             }
             return;
+        }
+        if (t < .081f)
+        {
+            float glint = size * .23f * (1 - t / .081f);
+            Stroke(blow.To - Vector3.Up * glint, blow.To + Vector3.Up * glint, .043f * size, Colors.White);
+            Stroke(blow.To - Vector3.Right * glint, blow.To + Vector3.Right * glint, .042f * size, Gold);
         }
         for (int i = 0; i < (wood ? 6 : 9); i++)
         {

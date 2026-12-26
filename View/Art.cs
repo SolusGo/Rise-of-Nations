@@ -39,9 +39,21 @@ internal static partial class Art
     public static void Roof(Node3D parent, float width, float depth, float height, Vector3 at, Color color, float turn = 0)
     {
         var mesh = Shape("roof", new Vector3(width, height, depth));
-        if (parent is BuildingParts batch && batch.Collect(mesh, at, color, turn)) return;
-        parent.AddChild(new MeshInstance3D { Mesh = mesh,
-            Position = at, Rotation = new Vector3(0, turn, 0), MaterialOverride = Paint(color, true) });
+        var pose = new Transform3D(new Basis(Vector3.Up, turn), at);
+        if (parent is not BuildingParts batch || !batch.Collect(mesh, pose, color, 2))
+            parent.AddChild(new MeshInstance3D { Mesh = mesh, Transform = pose, MaterialOverride = Paint(color, true) });
+        Color oak = Wood.Darkened(.31f);
+        Box(parent, new(.17f, .15f, depth + .18f), at + Vector3.Up * height, color.Lightened(.17f), turn);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Box(parent, new(.105f, .135f, depth + .09f), pose * new Vector3(side * width * .5f, -.015f, 0), oak, turn);
+            for (int end = -1; end <= 1; end += 2)
+            {
+                float edge = end * (depth * .5f + .026f);
+                Beam(parent, pose * new Vector3(side * width * .507f, -.02f, edge),
+                    pose * new Vector3(0, height, edge), .12f, oak);
+            }
+        }
     }
 
     public static void Part(Node3D parent, Mesh mesh, Vector3 p, Color color, float turn = 0)
@@ -58,14 +70,15 @@ internal static partial class Art
         {
             "box" => new BoxMesh { Size = size },
             "cone" => new CylinderMesh { BottomRadius = size.X, TopRadius = size.Y, Height = size.Z, RadialSegments = 7, Rings = 0 },
+            "wheat" => Wheat(),
             "stone" => new SphereMesh { Radius = 1, Height = 1.45f, RadialSegments = 5, Rings = 2, IsHemisphere = false },
-            _ => Gable(size, shape != "plain")
+            _ => Gable(size)
         };
         Shapes.Add((shape, size), mesh);
         return mesh;
     }
 
-    private static Mesh Gable(Vector3 s, bool tiles)
+    private static Mesh Gable(Vector3 s)
     {
         var a = new Vector3(-s.X / 2, 0, -s.Z / 2);
         var b = new Vector3(s.X / 2, 0, -s.Z / 2);
@@ -77,31 +90,12 @@ internal static partial class Art
         mesh.Begin(Mesh.PrimitiveType.Triangles);
         Triangle(mesh, a, b, c, Colors.White);
         Triangle(mesh, e, d, f, Colors.White);
-        Triangle(mesh, d, a, c, Colors.White.Darkened(0.31f));
-        Triangle(mesh, d, c, f, Colors.White.Darkened(0.31f));
-        Triangle(mesh, b, e, f, Colors.White.Darkened(0.31f));
-        Triangle(mesh, b, f, c, Colors.White.Darkened(0.31f));
-        if (!tiles) return mesh.Commit();
-        int rows = Math.Max(2, (int)(s.X * 1.04f)), columns = Math.Max(2, (int)(s.Z * 2.5f));
-        for (int side = 0; side < 2; side++)
-        for (int row = 0; row < rows; row++)
-        for (int column = 0; column < columns; column++)
-        {
-            Vector3 start = side == 0 ? a : e, end = side == 0 ? d : b;
-            Vector3 highStart = side == 0 ? c : f, highEnd = side == 0 ? f : c;
-            float shift = (row % 2 == 0 ? 0 : 0.37f) / columns;
-            float u = Math.Max(0, (column - 0.5f) / columns + shift);
-            float v = column == columns - 1 ? 1 : (column + 0.48f) / columns + shift;
-            float lower = row / (float)rows, upper = (row + 0.95f) / rows;
-            var lowA = start.Lerp(end, u).Lerp(highStart.Lerp(highEnd, u), lower) + Vector3.Up * 0.031f;
-            var lowB = start.Lerp(end, v).Lerp(highStart.Lerp(highEnd, v), lower) + Vector3.Up * 0.031f;
-            var highA = start.Lerp(end, u).Lerp(highStart.Lerp(highEnd, u), upper) + Vector3.Up * 0.025f;
-            var highB = start.Lerp(end, v).Lerp(highStart.Lerp(highEnd, v), upper) + Vector3.Up * 0.025f;
-            float shade = (row * 27 + column * 37 + side * 9) % 13 / 86f;
-            Color tile = Colors.White.Darkened(shade);
-            Triangle(mesh, lowB, lowA, highA, tile);
-            Triangle(mesh, lowB, highA, highB, tile);
-        }
+        Triangle(mesh, d, a, c, Colors.White.Darkened(0.11f));
+        Triangle(mesh, d, c, f, Colors.White.Darkened(0.11f));
+        Triangle(mesh, b, e, f, Colors.White.Darkened(0.11f));
+        Triangle(mesh, b, f, c, Colors.White.Darkened(0.11f));
+        // Tile courses are shaded on the shared roof surface. Keep a
+        // continuous silhouette at a distance instead of subpixel gaps.
         return mesh.Commit();
     }
 
@@ -118,8 +112,16 @@ internal static partial class Art
     public static Node3D BuildingModel(BuildingKind kind, Color banner, Texture2D flag, int level = 1,
         ArchitectureTheme theme = ArchitectureTheme.Mediterranean, Dictionary<StructureKey, ArrayMesh>? cache = null)
     {
-        Node3D model = cache is null ? new Node3D() : new BuildingParts();
+        cache ??= [];
+        var model = new BuildingParts();
         var key = new StructureKey(kind, level, banner, theme, false);
+        // Houses have no moving parts or separate flags. Avoid rebuilding
+        // their trim lists on the first zoom into a large settlement.
+        if (kind == BuildingKind.House && cache.TryGetValue(key, out var house))
+        {
+            model.AddChild(new MeshInstance3D { Mesh = house, MaterialOverride = BuildingFinish });
+            return model;
+        }
         var (pale, roof) = ThemeColours(theme, banner);
         switch (kind)
         {
@@ -128,14 +130,13 @@ internal static partial class Art
                 Box(model, new(7.5f, 3.5f, 5), new(0, 2, 0), level == 1 ? pale.Darkened(.22f) : pale);
                 if (theme is not (ArchitectureTheme.EastAsian or ArchitectureTheme.Nordic))
                     Roof(model, 8.3f, 5.8f, 2, new(0, 3.75f, 0), roof);
-                Box(model, new(2.4f, 5.25f, 2.5f), new(0, 2.7f, 0.85f), new("#c8af85"));
-                Cone(model, 2, 0, 2.3f, new(0, 6.4f, 0.85f), roof);
+                HallDetails(model, banner, pale, roof, theme);
                 Box(model, new(1.12f, 1.75f, 0.15f), new(0, 1.25f, 2.57f), Dark);
                 for (int sign = -1; sign <= 1; sign += 2)
                 {
                     Box(model, new(0.62f, 0.95f, 0.12f), new(sign * 2.4f, 2.55f, 2.55f), Dark);
                     Box(model, new(0.32f, 2.8f, 0.32f), new(sign * 1.5f, 1.65f, 3), Wood);
-                    Box(model, new(0.75f, 1.55f, 0.12f), new(sign * 1.46f, 2.95f, 3.1f), banner);
+                    Box(model, new(0.75f, 1.55f, 0.12f), new(sign * 1.46f, 2.69f, 3.29f), banner);
                 }
                 for (int i = -2; i <= 2; i++)
                 {
@@ -144,25 +145,23 @@ internal static partial class Art
                 }
                 Box(model, new(7.6f, 0.15f, 0.12f), new(0, 3.63f, -2.53f), Wood.Darkened(0.26f));
                 Box(model, new(1.65f, 0.14f, 0.55f), new(0, 0.3f, 3.55f), Stone.Lightened(0.12f));
-                Flag(model, flag, new(0, 7.5f, 0.85f));
+                Flag(model, flag, new(0, theme == ArchitectureTheme.Nordic ? 10f : 8.66f, .52f));
                 if (level >= 2) CivicLevels(model, level, banner, hall: true);
                 break;
             case BuildingKind.House:
                 HouseModel(model, level, pale, roof, banner, theme);
                 break;
             case BuildingKind.Farm:
-                Node3D crops = cache is null ? new Node3D() : new BuildingParts();
+                var crops = new BuildingParts();
                 crops.Name = "Crops";
                 crops.Position = new Vector3(0, 0.22f, 0);
                 model.AddChild(crops);
                 Box(model, new(6.2f, 0.17f, 4.8f), new(0, 0.055f, 0), new("#80613b"));
                 for (int i = 0; i < 7; i++)
                 {
-                    Box(model, new(0.47f, 0.15f, 4.4f), new(i * 0.83f - 2.49f, 0.17f, 0), new("#b69148"));
-                    for (int j = 0; j < 5; j++)
-                        Cone(crops, 0.24f, 0.07f, 0.48f + j % 2 * 0.11f,
-                            new(i * 0.83f - 2.49f, 0.24f, j * 0.88f - 1.75f), i % 2 == 0 ? new("#d0b955") : new("#a8af49"));
+                    Box(model, new(0.47f, 0.15f, 4.4f), new(i * 0.83f - 2.49f, 0.17f, 0), new("#67462d"));
                 }
+                Part(crops, Shape("wheat", Vector3.One), default, Colors.White);
                 for (int sign = -1; sign <= 1; sign += 2)
                 {
                     Box(model, new(.11f, .57f, 4.45f), new(sign * 3.08f, .31f, 0), Wood.Darkened(.25f));
@@ -258,12 +257,17 @@ internal static partial class Art
                 if (level >= 2) CivicLevels(model, level, banner, hall: false);
                 break;
             case BuildingKind.Pasture:
-                Box(model, new(6.05f, .07f, 4.7f), new(0, .08f, 0), new Color("#718754"));
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Box(model, new(.12f, .43f, 4.55f), new(side * 3.01f, .24f, 0), Wood);
+                    for (int row = 0; row < 2; row++)
+                    {
+                        float y = .24f + .27f * row;
+                        Box(model, new(.11f, .11f, 4.6f), new(side * 3.01f, y, 0), Wood);
+                        Box(model, new(2.24f, .11f, .11f), new(side * 1.94f, y, 2.27f), Wood);
+                    }
                     for (int post = -2; post <= 2; post++)
-                        Box(model, new(.19f, .72f, .18f), new(side * 3.01f, .33f, post * 1.02f), Wood.Darkened(.22f));
+                        Box(model, new(.15f, 1.21f, .15f), new(side * 3.01f, .105f, post * 1.13f), Wood.Darkened(.22f));
+                    Box(model, new(.16f, 1.21f, .16f), new(side * .82f, .105f, 2.27f), Wood.Darkened(.22f));
                 }
                 Box(model, new(5.84f, .37f, .15f), new(0, .25f, -2.28f), Wood);
                 var herd = new Node3D { Name = "Herd" };
@@ -272,11 +276,7 @@ internal static partial class Art
                 {
                     var sheep = new Node3D();
                     herd.AddChild(sheep);
-                    Box(sheep, new(.45f, .44f, .71f), new(0, .36f, 0), new Color("#e6d9bd"));
-                    Box(sheep, new(.26f, .24f, .28f), new(0, .35f, -.40f), Wood.Darkened(.12f));
-                    for (int x = -1; x <= 1; x += 2)
-                    for (int y = -1; y <= 1; y += 2)
-                        Box(sheep, new(.10f, .30f, .10f), new(x * .14f, .17f, y * .22f), new Color("#514038"));
+                    GrazingSheep(sheep);
                 }
                 break;
             case BuildingKind.Windmill:
@@ -290,7 +290,10 @@ internal static partial class Art
                     var blade = new Node3D { Rotation = new Vector3(0, 0, i * Mathf.Pi / 2) };
                     sails.AddChild(blade);
                     Box(blade, new(.10f, 2.22f, .11f), new(0, 1.04f, 0), Wood);
-                    Box(blade, new(.38f, 1.14f, .075f), new(.17f, 1.50f, 0), Linen.Lightened(.21f));
+                    Box(blade, new(.41f, 1.22f, .034f), new(.2f, 1.48f, 0), Linen.Darkened(.08f));
+                    Box(blade, new(.037f, 1.26f, .055f), new(.412f, 1.48f, 0), Wood);
+                    for (int rib = 0; rib < 5; rib++)
+                        Box(blade, new(.49f, .035f, .06f), new(.2f, .88f + .3f * rib, .015f), Wood.Lightened(.07f));
                 }
                 Box(sails, new(.36f, .36f, .34f), new(0, 0, .08f), Wood);
                 break;
@@ -449,12 +452,10 @@ internal static partial class Art
                 break;
         }
         ArchitectureDetails(model, kind, level, theme, banner, pale, roof);
-        if (cache is not null && model is BuildingParts batch)
-        {
-            batch.Finish(cache, key);
-            if (kind == BuildingKind.Farm && model.GetNodeOrNull<Node3D>("Crops") is BuildingParts field)
-                field.Finish(cache, key with { Crops = true });
-        }
+        model.Finish(cache, key);
+        if (kind == BuildingKind.Farm && model.GetNodeOrNull<Node3D>("Crops") is BuildingParts field)
+            // The wheat has identical vertices on every plot, across themes and nations.
+            field.Finish(cache, new StructureKey(kind, 1, Colors.White, default, true));
         return model;
     }
 
@@ -487,7 +488,9 @@ internal static partial class Art
         Color siding = level switch { 1 => Wood.Lightened(.15f), 2 => walls, 3 => Stone.Lightened(.27f), _ => walls.Lightened(.24f) };
         Shed(model, 3.35f, 2.8f, height, siding, level == 5 ? roof.Lightened(.24f) : roof, theme);
         Box(model, new(.52f, 2.35f, .52f), new(.94f, height, -.5f), Stone);
-        Box(model, new(.48f, .58f, .1f), new(-.89f, 1.28f, 1.44f), Dark);
+        Window(model, new(-.88f, 1.13f, 1.45f), .51f, .62f, Linen);
+        Box(model, new(.63f,.16f,.62f), new(.94f,height+1.13f,-.5f), Stone.Darkened(.21f));
+        Box(model, new(.41f,.06f,.41f), new(.94f,height+1.23f,-.5f), Dark);
         if (level >= 2)
             for (int side = -1; side <= 1; side += 2)
                 Box(model, new(.14f, height, .12f), new(side * 1.50f, height * .54f, 1.43f), Wood.Darkened(.18f));
@@ -561,6 +564,7 @@ internal static partial class Art
             Box(model, new(0.122f, 0.36f, 0.41f), new(side * (width / 2 + 0.045f), height * 0.63f, 0), new Color("#4b6266"));
         }
         Box(model, new(width + 0.13f, 0.13f, 0.11f), new(0, height * 0.82f, depth / 2 + 0.03f), Wood);
+        TimberFrame(model, width, depth, height);
     }
 
     internal static void Flag(Node3D model, Texture2D texture, Vector3 p)

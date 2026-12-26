@@ -1,5 +1,44 @@
 # Administration update measurements
 
+## 0.11.194 · Countryside, buildings and unit motion
+
+Windows, .NET 8, Godot 4.4.1 Compatibility, i7-12700KF and Radeon RX 5700 XT. Each sample was a separate 12-second combined run at 1440 × 900 windowed, Ultra, 100% scale and dummy audio. Each process used an isolated application data directory. The battle starts with 5,000 citizens and 20 staged companies at 1×. The city starts from the same 5,074-resident day 1,146 save at 4× with the eight camera phases, selection and autosaves. No build or simulation suite ran during the final trials.
+
+Two runs per scene were recorded before editing. Results varied enough over the session to warrant a second comparison. The control used the 0.11.193 game assembly rebuilt from `9d0dab5` in a separate copy of the same Godot runtime. The order of the later pairs was control, new, control, new. Values below are the two individual runs. P95 is frame duration in milliseconds.
+
+| Scene and build | FPS | P95 ms | Actual speed |
+| --- | --- | --- | --- |
+| Battle, initial .193 | 128.70 / 127.82 | 11.21 / 11.34 | 0.99× / 0.99× |
+| Battle, .193 retest | 107.52 / 122.25 | 12.53 / 12.21 | 0.99× / 0.99× |
+| Battle, .194 | 105.82 / 100.63 | 12.50 / 12.63 | 0.99× / 0.99× |
+| City, initial .193 | 96.22 / 96.37 | 18.45 / 18.13 | 3.99× / 3.99× |
+| City, .193 retest | 87.27 / 88.60 | 19.55 / 20.16 | 4.00× / 3.96× |
+| City, .194 | 71.29 / 91.17 | 27.46 / 23.59 | 3.96× / 3.99× |
+
+The new build averaged 103.2 FPS in the battle and 81.2 in the city. The retested control averaged 114.9 and 87.9. This puts the observed rendering cost at about 10% and 8% respectively against the later controls, with substantial run-to-run variation. Against the original baseline the differences were about 20% and 16%. No sample ended with a queued simulation tick or unfinished save. The slowest city frame on .194 took 309 ms. Zoom transitions, large camera jumps and save frames still merit profiling.
+
+In development, giving the renderer smaller batches of vegetation to cull improved a Debug battle trial from 35.6 to 60.6 FPS. The final build also shares wheat geometry, reuses house meshes, swaps distant tree silhouettes and reserves the extra limb meshes for close views. High and Ultra building detail now include 2× MSAA. These trials compare the same preset across versions with the visual changes in place.
+
+To repeat after publishing, use a fresh process for each command and repeat the pair. Substitute your path to the same city save if needed.
+
+```powershell
+$game = '.\.tools\supply\SOVEREIGN.console.exe'
+$city = (Resolve-Path '.tools\living-world-route-revisions-cf1bfec49ede4440af76789c379ba4e7\reload\day-001146.json.gz').Path
+$dir = (New-Item -ItemType Directory -Path (Join-Path .tools ([guid]::NewGuid().ToString('N')))).FullName
+$oldRoaming = $env:APPDATA
+$oldLocal = $env:LOCALAPPDATA
+try {
+    $env:APPDATA = $dir
+    $env:LOCALAPPDATA = $dir
+    $common = @('--audio-driver','Dummy','--resolution','1440x900','--','--frame-benchmark','--benchmark-mode=combined','--seconds=12','--benchmark-preset=3','--benchmark-input')
+    & $game @common --benchmark-battle --citizens=5000 --speed=1 "--output=$dir\battle.json"
+    & $game @common --benchmark-camera-path --benchmark-continuous --benchmark-selection --speed=4 "--benchmark-save=$city" "--output=$dir\city.json"
+} finally {
+    $env:APPDATA = $oldRoaming
+    $env:LOCALAPPDATA = $oldLocal
+}
+```
+
 ## 0.11.190 · Moving-camera trials through 50,000 residents
 
 Three serial Windows Release trials at each size. .NET 8, Godot 4.4.1 Compatibility, i7-12700KF and Radeon RX 5700 XT. Each fresh process warmed up for three seconds and measured 20 seconds of combined simulation and rendering, with exclusive fullscreen and a verified 1920×1080 viewport at 100%. The script checks all eight camera phases. There were no concurrent builds or campaign simulations. The initial pointer probe produced engine handle errors. That trial was discarded. The replay uses engine-owned mouse events and retains the strict log checks.
