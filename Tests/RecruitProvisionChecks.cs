@@ -7,6 +7,7 @@ public sealed partial class Simulation
         VerifyApronPickup(rules);
         VerifyFieldSharing(rules);
         VerifyHarvestRation(rules);
+        VerifyRecruitDetour(rules);
         var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
         var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
         var probe = game.State.Citizens.Values.First(c => c.Nation == 0);
@@ -108,6 +109,59 @@ public sealed partial class Simulation
         if (Math.Abs(recruit.Rations - 1.25f * rules.Meal) > .001f ||
             Math.Abs(hall.Inventory[grain] - 1) > .001f || Math.Abs(farm.Inventory[grain] - 1) > .001f)
             throw new InvalidOperationException("A partial meal blocked a second pickup or depleted the civilian reserve.");
+    }
+
+    private static void VerifyRecruitDetour(Balance rules)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: true), allComputer: true);
+        var nation = sim.State.Nations[0];
+        var yard = sim.AddBuilding(0, BuildingKind.Barracks, nation.Capital + new Point(10, 0), 1);
+        var trainee = sim.State.Citizens.Values.First(p => p.Nation == 0 && p.Id != nation.Leader?.Citizen);
+        var destination = sim.Entrance(yard, trainee.Id);
+        var start = destination + new Point(0, 5);
+        trainee.Position = start;
+        trainee.Activity = Activity.Training;
+        trainee.Reserved = true;
+        sim.FollowRoute(trainee, destination, [destination]);
+        sim.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay * 16) + (32 - trainee.Id % 32) % 32;
+        trainee.RestedDay = sim.Day - 8;
+        trainee.TrafficWait = 8;
+        var course = new Training { Kind = UnitKind.FlagBearer, Citizen = trainee.Id, Progress = .34f };
+        if (sim.WaitingForTraining(trainee)) throw new InvalidOperationException("Ship crew mistaken for a recruit.");
+        yard.Queue.Add(course);
+        nation.Computer = false;
+        if (sim.WaitingForTraining(trainee)) throw new InvalidOperationException("Manual recruitment should retain its route.");
+        nation.Computer = true;
+        course.ProvisionDepot = trainee.Home;
+        if (sim.WaitingForTraining(trainee)) throw new InvalidOperationException("A provisioning trip cannot be diverted to the yard.");
+        course.ProvisionDepot = 0;
+        trainee.RestedDay++;
+        if (sim.WaitingForTraining(trainee)) throw new InvalidOperationException("A recent recruit took a long detour.");
+        trainee.RestedDay--;
+        double treasury = nation.Treasury;
+        var branch = Load(rules, sim.Save());
+        foreach (var run in new[] { sim, branch })
+        {
+            var person = run.State.Citizens[trainee.Id];
+            run._steps.Clear();
+            run._steps.Add(new Citizen { Nation = 0, Id = 10001, Health = 100, Position = start + new Point(0, -.46f) });
+            if (!run.WaitingForTraining(person)) throw new InvalidOperationException("Lost the barracks reservation.");
+            run.Move(person, .075f);
+            if (person.Position != start || person.Path.Count < 2 || person.Path[^1] != destination ||
+                person.Destination != destination || !person.Reserved || person.Unit is not null ||
+                run.State.Nations[0].Treasury != treasury ||
+                run.State.Buildings[yard.Id].Queue.Single() is not { Kind: UnitKind.FlagBearer, Progress: .34f })
+                throw new InvalidOperationException("A detour should change only the walking route to the reserved course.");
+            Point at = start;
+            foreach (var next in person.Path)
+            {
+                if (!run.Navigation.Clear(at, next, run.TravelBarrier(0)))
+                    throw new InvalidOperationException("The trainee shortcut crossed a building.");
+                at = next;
+            }
+        }
+        if (sim.Save() != branch.Save()) throw new InvalidOperationException("Trainee detour changed after a reload.");
+        Console.WriteLine("Blocked recruit kept the paid queue slot, training progress and destination across reload.");
     }
 
     private static void VerifyHarvestRation(Balance rules)

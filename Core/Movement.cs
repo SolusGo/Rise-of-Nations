@@ -296,6 +296,10 @@ public sealed partial class Simulation
                         }
                         // Long detours cannot open a lane if even the first step is boxed in.
                         // Stagger yielding and leave the rest of this tick to the oncoming queue.
+                        if ((Tick + c.Id) % 32 == 0 && WaitingForTraining(c) &&
+                            (WalkAroundCrowd(c, direction, obstacle, clearExit: true) ||
+                             RouteAround(c, obstacle, new Footprint(c.Position + direction * 1.35f,
+                                 new Point(.86f, .86f)), limitDetour: true, tryCorners: true))) return;
                         if ((Tick + c.Id) % 32 == 0 && (late || c.TrafficWait >= 32 ||
                             c.Home != 0 && (c.Cargo > 0 && Day - c.RestedDay >= 5 ||
                             c.TrafficWait >= 24 && HasLocalInventories && Day - c.RestedDay >= 8)) && LeaveQueue(c, direction, obstacle))

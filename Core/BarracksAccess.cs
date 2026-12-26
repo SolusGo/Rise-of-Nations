@@ -2,6 +2,23 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    // A paid recruit is reserved and therefore excluded from civilian detours.
+    // Check the real queue and destination so ship crews, resupply and completed
+    // courses cannot acquire a replacement order here.
+    private bool WaitingForTraining(Citizen trainee)
+    {
+        if (!trainee.Reserved || trainee.Activity != Activity.Training || trainee.Unit is not null ||
+            trainee.Cargo > 0 || trainee.Embarked != 0 || !trainee.Moving || trainee.RestedDay <= 0 ||
+            Day - trainee.RestedDay < 8 || !State.Nations[trainee.Nation].Computer ||
+            trainee.PendingTasks is { Count: > 0 } || trainee.Supply is not null || trainee.Migration is not null ||
+            trainee.WorkOrder != WorkerOrder.Automatic) return false;
+        foreach (var yard in _sites.Around(trainee.Destination, 10))
+            if (yard.Kind == BuildingKind.Barracks && yard.Nation == trainee.Nation && yard.Complete && yard.Health > 0 &&
+                State.Buildings.ContainsKey(yard.Id) && Entrance(yard, trainee.Id).DistanceTo(trainee.Destination) <= .1f &&
+                yard.Queue.Any(q => q.Citizen == trainee.Id && q.ProvisionDepot == 0)) return true;
+        return false;
+    }
+
     // An instructor who just gave up a post can be first in line for
     // the next automatic job or draft. Preserve overdue trips home.
     private bool ReturningForRest(Nation nation, Citizen person) =>

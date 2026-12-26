@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.160 · Getting recruits through crowded towns
+
+- AI recruits blocked on the way to their barracks can walk around crowds while keeping their paid place in line. They still need to reach the entrance and complete training. Player orders, sailors and provision runs keep their existing routes.
+- In the local campaign, an infantry recruit and a flag bearer finished training the day after the fix. Both were still waiting 12 days later in the earlier build.
+- [Year 1,036](Docs/Endurance/README.md) reached 6,847 residents. Thirty of the 40 recruits queued last year are now in uniform. The [fullscreen tests](PERFORMANCE.md) reached 62 FPS at 1080p with about 5,100 people. Larger towns and day changes still cause slow frames.
+
 ## 0.11.159 · Less hidden geometry in large towns
 
 - Completed buildings release their stakes, frames, scaffolding and rubble. Construction, upgrades and repairs bring the appropriate models back. The minimap reuses building pixels while updating units, ownership and visibility.

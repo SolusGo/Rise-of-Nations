@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.160 · Barracks access and year 1,036
+
+Q2–Q3 / P4 / B. AI recruits with a recorded rest at least eight days ago may detour around a crowd after repeated waits. Confirm the paid order at the destination barracks before trying the existing bounded detour. Exclude other tasks, supplies, cargo, crews, transfers and player orders. Keep the assigned entrance, training progress and price. Save version stays at 24.
+
+From local day 1,012 the .159 control still had 7785 and 7637 waiting with zero progress 12 days later. On .160 both enlisted on day 1,013 and guarded with 7291. Each had 1.3 food and zero hunger. Citizen 6600 rested on day 1,022. Two runs reached the same day 1,024 compressed save, SHA-256 `48683DD0E024B8B5AF9972C4A2549E4904A50756B69050B5D8116DD9F549C55E`. Population 6,259 with full meals in every nation. Overdue journeys fell from 79 in the control to 76. No stationary freight or pending replans.
+
+The [national checkpoint](Docs/Endurance/README.md) now holds 6,847 residents on day 24,865, with 139 overdue journeys, down from 146. No new war. From the year 1,031 and local day 964 sources all 120 national and 60 local daily reloads matched. Fresh libraries opened both latest saves. The local Windows launcher is `.tools/supply/Explore Year 1036.cmd`.
+
+All 12 Release suites passed, including the stocked training queue regression, both administration soaks, interruption, access, frontier and island replays. All four day-160 story files matched .157 with 38 crisis comparisons. Debug, staged and installed Windows smoke passed. Verified both storage modes, interrupted roads and walls, 30 companies with long names, border controls, five presets, three observer views and 30/120 FPS caps at 1280×720. [1080p test results](PERFORMANCE.md) show slower frames than the historic .97 sample.
+
+Continue from these independent archives. Inspect the trip home for 104954 since day 24,820, the approaches to nation 8's barracks for 107472 and 106365, and the missing rest record for 109539 before changing admission rules. Follow 5901 and 6867 at local yard 611. Profile slow day changes and save capture separately from rendering. See [open work](#current-scope-and-next-checks) for the remaining gameplay and validation tasks.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1036/run-5190b016e51148c382e47ad74569ed9d --days 24 --compare --profile --all-ticks --trace-citizens 104954,104662,105405,105608,104438,107472,106365,109539 --checkpoint .tools/through1037 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1037.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1012/run-89e902053ca946be9f23bc1aef1a1615 --days 12 --compare --profile --all-ticks --trace-citizens 5393,10,923,3549,230,5901,6867,7291 --checkpoint .tools/after1024 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1024.json
+```
+
 ## 0.11.159 · Windows performance and installation
 
 P1–P3. The current release keeps temporary construction geometry off finished structures, reuses the minimap's ordered building pixels, zeroes per-nation flag counts and releases the benchmark scene before engine shutdown. The collection and finalizer wait occur after the measured window and only in the benchmark. No campaign data changes in this patch.
@@ -785,7 +802,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs and 1,035 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs and 1,036 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

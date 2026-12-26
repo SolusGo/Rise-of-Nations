@@ -1,5 +1,23 @@
 # Administration update measurements
 
+## 0.11.160 · Fullscreen retest with about 5,100 residents
+
+Three fresh Windows Release processes, Godot 4.4.1 Compatibility on the RX 5700 XT. Exclusive 1920×1080, Ultra, scale 1.0. The mature day-1,146 input from the .97 trials ran with a moving camera, three selected units, continuous simulation and daily autosaves. Each process measured 20 seconds after warm-up. Population ranged from 5,074 to 5,107. All three exited cleanly with no pending ticks.
+
+| Trial | Ticks | FPS | Speed | Frame p50 ms | p95 ms | p99 ms | Worst ms | Tick p50 ms | Save capture p50 ms | Working set MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 634 | 62.15 | 3.963× | 14.27 | 29.90 | 65.84 | 315.97 | 3.00 | 42.28 | 566 |
+| B | 632 | 61.67 | 3.948× | 14.43 | 29.47 | 57.08 | 430.50 | 2.91 | 36.07 | 564 |
+| C | 634 | 62.75 | 3.959× | 14.41 | 28.83 | 57.01 | 345.14 | 2.89 | 41.58 | 559 |
+
+The median trial delivered 62.15 FPS at 3.959×. Frame p95 still exceeds 16.67 ms. Historical .97 reached 88.92 FPS and 20.06 ms p95 from this save. Many systems and the resulting population changed between versions. These sessions do not isolate a cause. The larger local-inventory workload below uses a different map state, input sequence and resolution.
+
+Local reproduction with the day-1,146 archive and an unused output filename
+
+```powershell
+& .tools/supply/SOVEREIGN.exe --resolution 1920x1080 -- --frame-benchmark --benchmark-exclusive "--benchmark-save=$PWD/.tools/living-world-route-revisions-cf1bfec49ede4440af76789c379ba4e7/reload/day-001146.json.gz" --benchmark-camera-path --benchmark-selection --benchmark-continuous --benchmark-mode=combined --speed=4 --seconds=20 "--output=$PWD/.tools/native-repeat.json"
+```
+
 ## 0.11.159 · Installed Windows build against .151
 
 Three fresh processes per version. Windows Release, Godot 4.4.1 Compatibility, RX 5700 XT, 1280×720 Ultra, same seed-2412 Huge local day 964 file with 6,210 people. Moving camera, observer, synthetic pointer every tenth frame, daily autosaves and the housing panel in the final phase. Three-second warmup then 15 measured seconds at requested 4×. The effective rate includes around 1.88 seconds paused in housing. Wall-clock sampling gives different tick counts. GPU timing was unavailable. Compare whole releases, including the simulation changes.
