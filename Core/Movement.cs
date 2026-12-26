@@ -172,6 +172,15 @@ public sealed partial class Simulation
     private void Move(Citizen c, float dt)
     {
         if (!c.Moving) return;
+        // Someone may already be at the public door while queuing for
+        // their individual spot on the far side of the house.
+        if (c.Activity == Activity.GoingHome && c.TrafficWait >= 3 && (Tick + c.Id) % 8 == 0 &&
+            State.Buildings.TryGetValue(c.Home, out var home) && AtSharedDoor(c, home))
+        {
+            c.Waypoint = c.Path.Count;
+            c.TrafficWait = 0;
+            return;
+        }
         var roads = Paving;
         var obstacle = TravelBarrier(c.Nation);
         float baseSpeed = c.Unit is UnitKind unit ? Rules.Units[unit].Speed : Rules.WalkingSpeed;
@@ -288,6 +297,16 @@ public sealed partial class Simulation
     }
 
     private bool RoomToStep(Citizen traveler, Point next) => _steps.RoomToStep(traveler, next);
+
+    private bool AtSharedDoor(Citizen c, Building home)
+    {
+        if (c.Cargo > 0 || !home.Complete || home.Health <= 0 || home.Nation != c.Nation ||
+            !LatePedestrian(c) || c.Position.DistanceTo(home.Position) > 6) return false;
+        var door = BuildingEntrance(home);
+        var barrier = TravelBarrier(c.Nation);
+        return c.Position.DistanceTo(door) <= 1.6f && !barrier.Blocks(c.Position) &&
+            !barrier.Blocks(door) && Navigation.Clear(c.Position, door, barrier);
+    }
 
     private bool LatePedestrian(Citizen person) => person.Unit is null && person.Home > 0 &&
         person.WorkOrder == WorkerOrder.Automatic && person.RestedDay > 0 && Day - person.RestedDay >= 8 &&

@@ -27,16 +27,32 @@ public sealed partial class Simulation
                 yard = sites.FirstOrDefault(s => s.Complete && s.Health > 0 &&
                     s.Kind is BuildingKind.Warehouse or BuildingKind.TownHall &&
                     BuildingEntrance(s).DistanceTo(carrier.Position) <= 3);
-            if (yard is null) continue;
+            if (yard is not null && ClearPost(carrier, yard, 3)) return;
+        }
+
+        // Let deliveries go first. A guard can also block a civilian's
+        // commute for years, especially along a barracks or housing row.
+        foreach (var walker in people)
+        {
+            if (walker.TrafficWait < 3 || !walker.Moving || walker.Cargo > 0 ||
+                walker.Activity is not (Activity.GoingHome or Activity.GoingToWork) ||
+                !LatePedestrian(walker) || Day - walker.RestedDay < CampaignDate.DaysPerYear) continue;
+            var yard = sites.FirstOrDefault(s => s.Complete && s.Kind is BuildingKind.Barracks or BuildingKind.House &&
+                s.Position.DistanceTo(walker.Position) <= 5);
+            if (yard is not null && ClearPost(walker, yard, 1.1f)) return;
+        }
+
+        bool ClearPost(Citizen carrier, Building yard, float reach)
+        {
             var guard = people.Where(c => c.Unit is not null &&
                     (c.Order == Order.Hold || yard.Kind != BuildingKind.Barracks && c.Order == Order.Move) &&
                     c.Activity == Activity.Guarding && !c.Moving && c.Company == 0 && c.Embarked == 0 &&
                     !c.ManualMilitaryOrder && !c.AwaitingDeployment && c.JoiningCompany == 0 && c.DeploymentRally is null &&
                     !c.ReturningToSafety && c.GuardDestination == 0 && c.Orders.Count == 0 &&
-                    c.Position.DistanceTo(carrier.Position) <= 3 && c.Position.DistanceTo(yard.Position) < 6)
+                    c.Position.DistanceTo(carrier.Position) <= reach && c.Position.DistanceTo(yard.Position) < 6)
                 .OrderBy(c => c.Position.DistanceTo(carrier.Position)).ThenBy(c => c.Id).FirstOrDefault();
-            if (guard is null) continue;
-            if (FindEnemy(nation.Id, yard.Position, 30, true) is not null) return;
+            if (guard is null) return false;
+            if (FindEnemy(nation.Id, yard.Position, 30, true) is not null) return true;
             int attempts = 0;
             for (int i = 0; i < 24; i++)
             {
@@ -48,9 +64,9 @@ public sealed partial class Simulation
                     sites.Any(site => site.Complete && BuildingEntrance(site).DistanceTo(post) < 2.2f) ||
                     people.Any(c => c.Embarked == 0 && (c.Position.DistanceTo(post) < 1.1f ||
                         c.Moving && c.Destination.DistanceTo(post) < 1.1f))) continue;
-                if (Command(nation.Id, [guard.Id], Order.Move, post, Formation.Line) == 1 || ++attempts >= 2) return;
+                if (Command(nation.Id, [guard.Id], Order.Move, post, Formation.Line) == 1 || ++attempts >= 2) return true;
             }
-            return;
+            return true;
         }
     }
 }

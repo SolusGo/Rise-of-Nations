@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.111 · Easier access to crowded homes
+
+- Residents delayed on the way home can rest at their own accessible front door when their usual spot is blocked. This preserves their position, cargo and manual orders.
+- Idle AI guards can move off a blocked approach near homes and barracks after urgent deliveries have been considered. Guards under direct orders, assigned to a company or facing an enemy stay on duty.
+- Six-day comparisons reduced overdue journeys from 113 to 96 with national stores and from 136 to 110 with local stores.
+
 ## 0.11.110 · Smaller test runs and year 1,013
 
 - Frame benchmarks and smoke tests clean up their own automatic saves, including backups. An interrupted test can be cleaned up on the next run.

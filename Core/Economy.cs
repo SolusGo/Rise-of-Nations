@@ -102,7 +102,7 @@ public sealed partial class Simulation
         if (hasHome && (dueHome || c.Activity == Activity.GoingHome))
         {
             Point door = HomePosition(home!, c.Id);
-            if (c.Position.DistanceTo(door) > 0.8f && Travel(c, door))
+            if (c.Position.DistanceTo(door) > 0.8f && !AtSharedDoor(c, home!) && Travel(c, door))
             {
                 c.Activity = Activity.GoingHome;
                 return;

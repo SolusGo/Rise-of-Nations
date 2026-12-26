@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.111 · Shared doors and guard clearance
+
+M1 and Living World B. Starting at 24,313, residents 104952, 103531, 102639 and 106414 all reached rest by day 24,314 after missing every night on the earlier build. Overdue journeys ended at 96 versus 113, with no nearby held loads versus two. On day 619 the local branch had 110 overdue versus 136 and 18 nearby held loads versus 19. Worker 3127 rested on day 616. Both six-day runs matched every daily reload, and their compressed files matched independent uninterrupted runs. Release administration passed guard, player, company, cargo and arrival checks. The published 160-day campaign matched both logs.
+
+Resume `.tools/porchAfterYear/run-492b8c4772df4f4482dd0e4aaa231d65` and `.tools/porchAfterLocal/run-8ac7844fe79d4ab08201751445ebf1d7`. Follow 104989 on the main branch and 2917 and 1479 with local stores. All 20 governments in the year-1,013 save had zero roads despite mature industry. Measure new investment against the same 12 days before changing AI spending.
+
 ## 0.11.110 · Benchmark cleanup and the year-1,013 archive
 
 P5, P6 and M9. Local cleanup removed 344 automatic benchmark files and 48 superseded exports. Each of 1,568 dated and rolling files was verified byte for byte through gzip before retiring its plain copy. The local inventory is in `.tools/verified-archives.jsonl`. Thirteen older scratch reports already lacked their compressed slots. Leave those as diagnostics. Personal campaigns and presets are outside test cleanup.

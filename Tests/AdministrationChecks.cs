@@ -396,6 +396,7 @@ internal static class AdministrationChecks
         Reinforcement(rules);
         TwoTowns(rules);
         YieldAtDepot(rules);
+        SharedEntrance(rules);
         foreach (var material in new[] { Resource.Food, Resource.Wood, Resource.Stone, Resource.Iron })
         foreach (bool local in new[] { false, true })
             BreakHaulingLoop(rules, material, local);
@@ -481,6 +482,42 @@ internal static class AdministrationChecks
         Console.WriteLine($"Overdue {material} rerouting, receiving space, protected orders and reload passed. Local stores {local}.");
     }
 
+    private static void SharedEntrance(Balance rules)
+    {
+        var world = Simulation.New(rules, 42);
+        var hall = world.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var resident = world.State.Citizens.Values.First(c => c.Nation == 0 && c.Id % 2 == 0);
+        resident.Home = hall.Id;
+        resident.Activity = Activity.GoingHome;
+        resident.WorkOrder = WorkerOrder.Automatic;
+        resident.RestedDay = 1;
+        resident.Position = world.BuildingEntrance(hall) + new Point(.8f, .6f);
+        resident.Destination = hall.Position + new Point(0, -8);
+        resident.Path = [resident.Position + new Point(7, 0), resident.Destination];
+        resident.RouteRoadRevision = world.State.RoadRevision;
+        resident.TrafficWait = 16;
+        world.State.Tick = 10 * (int)(rules.SecondsPerDay * rules.TickRate) + 8 - resident.Id % 8 - 1;
+        world.State.LastDay = world.Day;
+        string saved = world.Save();
+        var replay = Simulation.Load(rules, saved);
+        Point before = resident.Position;
+        world.Advance();
+        replay.Advance();
+        Check(resident.Position == before && resident.RestedDay == world.Day && !resident.Moving &&
+            world.Save() == replay.Save(), "A delayed resident at their front door can rest in place across reload");
+        foreach (string mode in new[] { "manual", "cargo", "distant", "recent" })
+        {
+            var branch = Simulation.Load(rules, saved);
+            var person = branch.State.Citizens[resident.Id];
+            if (mode == "manual") person.WorkOrder = WorkerOrder.Hold;
+            if (mode == "cargo") person.Cargo = 3;
+            if (mode == "distant") person.Position += new Point(0, 3);
+            if (mode == "recent") person.RestedDay = branch.Day - 2;
+            branch.Advance();
+            Check(person.Moving && person.RestedDay < branch.Day, $"Preserve a {mode} journey at a shared entrance");
+        }
+    }
+
     private static void BarracksLane(Balance rules)
     {
         var sim = Simulation.New(rules, 42);
@@ -530,7 +567,30 @@ internal static class AdministrationChecks
             branch.Advance();
             Check(!sentinel.Moving && sentinel.Order == Order.Hold, $"Do not redirect a guard in the {mode} case");
         }
-        Console.WriteLine("Barracks access, company duty, human control and reload passed.");
+        foreach (string mode in new[] { "commuter", "manual", "company", "recent", "hold" })
+        {
+            var branch = Simulation.Load(rules, saved);
+            var sentinel = branch.State.Citizens[officer.Id];
+            var walker = branch.State.Citizens[hauler.Id];
+            branch.State.Tick = rules.TickRate * 400 - 1;
+            branch.State.LastDay = branch.Day;
+            walker.Home = branch.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall).Id;
+            walker.Workplace = yard.Id;
+            walker.Cargo = 0;
+            walker.RestedDay = mode == "recent" ? branch.Day - 4 : 1;
+            walker.Activity = Activity.GoingToWork;
+            walker.Destination = yard.Position + new Point(0, 3);
+            walker.Path = [walker.Destination];
+            if (mode == "manual") sentinel.ManualMilitaryOrder = true;
+            if (mode == "company") branch.FormCompany(0, [sentinel.Id], "Watch");
+            if (mode == "hold") walker.WorkOrder = WorkerOrder.Hold;
+            var other = Simulation.Load(rules, branch.Save());
+            branch.Advance();
+            other.Advance();
+            Check(sentinel.Moving == (mode == "commuter") && branch.Save() == other.Save(),
+                $"Guard clearance ({mode}) moving {sentinel.Moving}, wait {walker.TrafficWait}, {walker.Activity} home {walker.Home}, rested {walker.RestedDay}, order {walker.WorkOrder}, reload {branch.Save() == other.Save()}");
+        }
+        Console.WriteLine("Barracks access, commuters, company duty, human control and reload passed.");
     }
 
     private static void FieldOrders(Balance rules)
