@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.211 · Construction in crowded capitals
+
+- When an entire site has stopped building, an idle AI worker already within reach can take a blocked crew member's place. Governments can do this once a day. A builder heading home keeps their route. The site still needs its usual supplies and construction time.
+- With the same crowded starts, AI nations finished 40 buildings at 25,000 residents and 55 at 50,000, up from zero in each case. Construction also caused [longer route queues](PERFORMANCE.md).
+- Local day 1,470 passed all 12 daily reload checks with 6,420 residents and full meals in every nation.
+
 ## 0.11.210 · Long campaign diagnostics
 
 - The campaign runner can stream a daily `--soak-log` to show delays, workloads, food, memory and checkpoint costs as the game runs.

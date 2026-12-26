@@ -152,6 +152,8 @@ If your domestic government loses its seat, a defensive ally, federation partner
 
 ### Settlements and supplies
 
+Once a day an AI nation can replace one builder who is stuck in traffic. This requires a fully assigned construction site with no one building and an idle worker already in reach of their work position. A builder walking home keeps that route. Player orders and material deliveries remain unchanged.
+
 Computer-controlled towns release their improvement crews when the project ends. In older campaigns, an idle former builder left waiting at a town hall work position can return to the workforce over the next six days. Player construction and hold orders keep their existing behaviour.
 
 To inspect a specific journey, use the campaign runner with **--trace-citizens 104320,102969** and **--output report.json**. Use citizen IDs from your starting save. The runner writes one row per tick while each citizen is present, in a separate **report.json.journeys.tsv** file. Choose a fresh filename for each test.

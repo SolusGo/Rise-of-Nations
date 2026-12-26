@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.211 · Construction in crowded capitals
+
+**Diagnosis.** On day 15 at the two largest stress sizes, each AI capital had eight workers assigned to construction. In the 25,000 case, 129 of 160 builders were still going to work and 31 were returning home. The staffing limits prevented any nearby idle worker from taking a place. A first pass that only relieved untouched sites started 53 of 60 projects but finished none.
+
+**Rule.** Once a day an AI government may transfer one automatic construction assignment if the site is full, nobody is building, and a member of the crew is delayed by traffic. A replacement must be idle, eligible and already within the usual 0.7 m working distance of their own accessible position. A worker on the way home keeps that route. Assigned labour, materials and construction time still apply. The player, manual builds, active builders, orders, supplies, reserved citizens, blocked sites and paused administration are protected.
+
+**Checks.** All 13 Release suites and the three Windows Godot smoke tests passed. Player campaign artifacts and the day 160 result matched. The [crowd tests](PERFORMANCE.md) went from no completed buildings to 40 and 55. A second 25,000-resident run passed all 12 daily reloads with the identical day 15 archive. SHA-256 `0617B44605C2B6B8EDE3660ACCEE753922D36FA1277348349C7CB744E71D2C6D`. The 50,000 start ended with 5,696 pending routes and zero measured food production. Inspect the processing budget after building completion and retain physical routes and deliveries in any follow-up.
+
+**Local continuation.** Day 1,470 passed all 12 daily comparisons and a fresh library round trip. All 20 nations retained sovereignty and full meal coverage. Four births and zero deaths brought the total to 6,420 residents. The day ended with 83 overdue journeys but no queued replans, continuous marches or persistent loads. Compressed SHA-256 `DD813C2FB4E133A1C900DB74AC1981756870D029CEECEF6BDB718BAA9D5B18E5`.
+
+**Continue here.** Use these official national and local saves to reach year 1,066 and day 1,482. Start from a fresh report name on retries. See the [remaining scope](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1065/run-8d48b1ff4c6d414d9adc901728f61a41 --days 24 --compare --profile --all-ticks --trace-citizens 109420,109143,108125,108946,109656,109714,111298,111440,107807,109912 --checkpoint .tools/through1066 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1066.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1458/run-6e2868c1d7784f39a0e60376991e7a99 --days 12 --compare --profile --all-ticks --trace-citizens 7363,5026,3155,6547,6555,3638,7178,3715,8167,3494 --checkpoint .tools/after1470 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1470.json
+```
+
 ## 0.11.210 · Sustained headless tests
 
 **Verification.** The campaign runner streams daily measurements with `--soak-log`. All four daily state checks from the local day 1,432 archive passed with logging on and off, and both rotating slots matched byte for byte between 0.11.209 and 0.11.210. Day counters, carried goods, short meals, timing, stale write fields, overwrite protection and unchanged simulation state have a regression check. The Release build, administration suite, both long administration scenarios and interrupted saves passed. This update changes tests and documentation only. The installed game is the verified 0.11.209 export.

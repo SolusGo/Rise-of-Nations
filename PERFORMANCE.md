@@ -1,5 +1,18 @@
 # Administration update measurements
 
+## 0.11.211 · What the builders accomplished
+
+Repeating the two largest [stress starts](#011210--crowd-and-supply-measurements) from scratch with the same world, warm-up, 12 measured days, two checkpoint slots and three writes produced the following results. These are separate single headless runs. The new staffing decisions intentionally change the city layouts, movements and population, so timing is diagnostic. Each test still had exactly the same starting crowd, building rates and collision rules.
+
+| Starting people | Version | Final population | Buildings completed | Nations completing work | Peak / final pending replans | Oldest wait in ticks | p99 tick, ms | Headless rate |
+| --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| 25,000 | 0.11.210 | 25,083 | 0 | 0 | 0 / 0 | 0 | 62.91 | 5.00× |
+| 25,000 | 0.11.211 | 25,112 | 40 | 17 | 663 / 87 | 55 | 47.92 | 5.44× |
+| 50,000 | 0.11.210 | 50,083 | 0 | 0 | 0 / 0 | 0 | 100.78 | 2.46× |
+| 50,000 | 0.11.211 | 50,122 | 55 | 20 | 6,667 / 5,696 | 358 | 113.38 | 2.56× |
+
+The largest group completed 20 houses, 19 farms and 16 farmhouses. All daily meal samples were full, but the large starts recorded no food production. Their reserve is still doing the work. Completing sites introduces real obstructions. The surge in route requests and tail latency warrants follow-up.
+
 ## 0.11.210 · Crowd and supply measurements
 
 These five serial Windows .NET 8 Release trials were headless. They measured 12 consecutive days per synthetic start and 24 days in an established local economy after two warm-up days each. One trial per workload provides a capacity check. The paired timing comparison is [below](#011208--daily-food-access). Each run used two rotating compressed checkpoints, writing and verifying every fourth day. All 18 writes passed. No other builds or simulations ran concurrently.

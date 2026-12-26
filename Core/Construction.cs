@@ -394,6 +394,7 @@ public sealed partial class Simulation
                 }
             }
 
+            if (Day > State.LastDay) RelieveBlockedConstruction(nation, sites, citizens);
             var urgent = jobs.FirstOrDefault(b => !b.Complete && (b.Priority > 0 || b.Kind == BuildingKind.House));
             if (Day > State.LastDay && urgent is null && provision is null)
                 RelieveTrainers(nation, sites, citizens);
@@ -407,6 +408,51 @@ public sealed partial class Simulation
             {
                 Release(helper);
                 Assign(helper, urgent);
+            }
+        }
+    }
+
+    // A crew can be fully assigned without ever reaching the foundation.
+    // Once per day exchange one blocked automatic assignment for an idle
+    // resident already within building reach. BuildAt still handles the job.
+    private void RelieveBlockedConstruction(Nation nation, IEnumerable<Building> sites, List<Citizen> people)
+    {
+        if (!nation.Computer || nation.Administration.Paused || !nation.ConstructionAutomation) return;
+        bool Eligible(Citizen c) => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic &&
+            c.Cargo == 0 && c.Supply is null && c.Resupply is null && c.Freight is null &&
+            c.PendingTasks is not { Count: > 0 } && c.Migration is null && c.Court is null &&
+            c.IslandCamp == 0 && c.AgentMission == 0 && c.RescuedFrom == 0 && c.StrikeUntilDay <= Day;
+        foreach (var site in sites)
+        {
+            if (site.Complete || site.Health <= 0 || !site.AutoStaffConstruction || !CanAutoStaff(site) ||
+                Workers(site.Id) == 0 || Workers(site.Id) != StaffingLimit(site)) continue;
+            Citizen? delayed = null;
+            foreach (var c in people)
+            {
+                if (c.Workplace != site.Id) continue;
+                if (c.Activity == Activity.Building)
+                {
+                    delayed = null;
+                    break;
+                }
+                if (c.Activity is Activity.GoingToWork or Activity.GoingHome && c.Moving &&
+                    c.TrafficWait >= 8 && Eligible(c) && (delayed is null || c.TrafficWait > delayed.TrafficWait))
+                    delayed = c;
+            }
+            if (delayed is null) continue;
+
+            var barrier = TravelBarrier(nation.Id);
+            foreach (var spare in people)
+            {
+                if (spare.Workplace != 0 || spare.Activity != Activity.Idle || spare.Id == nation.Leader?.Citizen ||
+                    !Eligible(spare) || spare.Position.DistanceTo(site.Position) > Rules.Buildings[site.Kind].Radius + 3)
+                    continue;
+                Point post = WorkPosition(site, spare);
+                if (spare.Position.DistanceTo(post) > .7f || !Navigation.Clear(spare.Position, post, barrier)) continue;
+                if (delayed.Activity == Activity.GoingHome) LeaveWorkplace(delayed);
+                else Release(delayed);
+                Assign(spare, site);
+                return;
             }
         }
     }
