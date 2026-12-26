@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.116 · Physical access to monument stores
+
+Q3 and M4. The fallback door was at the centre of a solid footprint. Every building with a footprint now passes the entrance check. The reservoir test checks access, stock and the carried pack. The original day-649 run lost 15 soldiers to desertion at the reservoir. The revised run had none. Scouts and standards 3908 and 5134 each held 2.6 food at day 661. Every daily reload matched the uninterrupted trial's checkpoint. The lowest meal coverage across all nations was 99.62% versus 95.41%. There were 88 overdue journeys versus 86, with two nearby loads in both. The revised population was 5,482 versus 5,483.
+
+Release administration, foundations, Living World, late campaign and the day-160 story passed with both published logs unchanged. Resume `.tools/harvest661/run-aac87dfec610431ea32b530563804693`. Follow 779 and 1912 at town halls 31 and 73. Check guards at the edges of both frontages, preserving manual, company and combat assignments. Use the national run under 0.11.115 to investigate worker 105851 at the marketplace corner.
+
 ## 0.11.115 · Survey performance and checkpoint verification
 
 P3–P6. Verified the year-1,014 launcher against its exact day-24,337 source and resumed from the six-day continuation on day 24,343. The local run resumed from day 649. See [matched measurements](PERFORMANCE.md). The baseline, optimised run and 12 daily reload comparisons reached day 661 with identical saves. Release foundations, Living World, access, island and frontier checks passed. The 5,000-observer test covers cache rollover, separation between nations, exploration and scout changes.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.116 · Accessible monument entrances
+
+- The Terraced Reservoir and other monuments now put their public entrance on the walkable side of the front wall. Roads, shopping, resupply and workers use the same entrance. A shoreline entrance can use its construction apron.
+- In the day-649 replay, soldiers picked up real provisions from the reservoir. All 15 hunger desertions were prevented without changing food production, ration sizes or desertion rules. The lowest daily meal coverage across 20 nations rose from 95.41% to 99.62%.
+
 ## 0.11.115 · Faster fog of war
 
 - Scouts, ships, citizens and buildings reuse terrain sight checks across surveys. Each nation still has its own visibility, forest detection and memory.

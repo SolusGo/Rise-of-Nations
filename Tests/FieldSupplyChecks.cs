@@ -15,6 +15,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyFurnishings(rules);
         Simulation.VerifyProjectCarriers(rules);
         Simulation.VerifyRationApproach(rules);
+        Simulation.VerifyReservoirSupply(rules);
         Simulation.VerifyRecruitMeals(rules);
         var sim = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
         foreach (var country in sim.State.Nations)
@@ -301,6 +302,38 @@ namespace Sovereign.Core
                 Math.Abs(stock - game.LocalStock(hall, Resource.Food) - recruit.Rations) > .001f)
                 throw new InvalidOperationException("Recruit pickup must preserve stock, stance and replay after loading.");
             Console.WriteLine("Idle recruit collected rations with pause, hold, disabled supply, rally and reload checks.");
+        }
+
+        internal static void VerifyReservoirSupply(Balance rules)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
+            var hall = game.State.Buildings.Values.First();
+            var reservoir = game.AddBuilding(0, BuildingKind.TerracedReservoir, hall.Position + new Point(0, 18), 1);
+            foreach (var kind in rules.Buildings.Keys)
+            {
+                if (game.BuildingFootprint(kind, reservoir.Position) is not Footprint footprint) continue;
+                var site = new Building { Kind = kind, Position = reservoir.Position };
+                if (footprint.Contains(game.BuildingEntrance(site)))
+                    throw new InvalidOperationException($"{kind} places the public entrance inside its walls.");
+            }
+            int food = (int)Resource.Food;
+            reservoir.Inventory = new float[Nation.ResourceCount];
+            reservoir.Inventory[food] = game.RationCapacity + 1;
+            hall.Inventory![food] = 0;
+            game.State.Nations[0].Stock[food] = reservoir.Inventory[food];
+            var unit = game.State.Citizens.Values.First(p => p.Nation == 0);
+            unit.Unit = UnitKind.Scout;
+            unit.Position = reservoir.Position + new Point(0, -4);
+            game.RefillNearbyRations(unit);
+            if (unit.Rations != 0) throw new InvalidOperationException("Rations passed through the back of a reservoir.");
+            // Day 649, Ochre Hills. Units reached the front but could not
+            // draw from the store because its door was at its centre.
+            unit.Position = game.Entrance(reservoir, unit.Id);
+            game.RefillNearbyRations(unit);
+            if (unit.Rations != game.RationCapacity || Math.Abs(reservoir.Inventory[food] - 1) > .001f ||
+                Math.Abs(game.State.Nations[0].Amount(Resource.Food) - 1) > .001f)
+                throw new InvalidOperationException("Reservoir frontage must issue exactly one real pack.");
+            Console.WriteLine("All public entrances clear their footprints. Reservoir pickup and stock reconciliation passed.");
         }
 
         internal static void VerifyRationApproach(Balance rules)

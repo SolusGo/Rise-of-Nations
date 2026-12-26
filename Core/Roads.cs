@@ -64,10 +64,15 @@ public sealed partial class Simulation
     public Point BuildingEntrance(Building building)
     {
         var doorway = building.Position + new Point(0, EntranceDepth(building.Kind));
-        return Terrain.Walkable(doorway) ? doorway : building.Position;
+        if (Terrain.Walkable(doorway)) return doorway;
+        if (BuildingFootprint(building.Kind, building.Position) is not Footprint area) return building.Position;
+        // Placement checks a clear apron in front. Keep a shoreline door on
+        // that side of the facade even if the first terrain sample is water.
+        var apron = building.Position + new Point(0, Math.Max(area.HalfExtents.Y, EntranceDepth(building.Kind)) + .45f);
+        return Terrain.Walkable(apron) ? apron : doorway;
     }
 
-    private static float EntranceDepth(BuildingKind kind) => kind switch
+    private float EntranceDepth(BuildingKind kind) => kind switch
         {
             BuildingKind.TownHall => 3.65f, BuildingKind.House => 1.76f,
             BuildingKind.Farm => 2.9f, BuildingKind.LumberCamp => 1.56f,
@@ -82,7 +87,9 @@ public sealed partial class Simulation
             BuildingKind.CharcoalKiln => 2.00f, BuildingKind.Foundry or BuildingKind.PowerStation => 2.33f,
             BuildingKind.Toolworks or BuildingKind.TextileMill => 2.16f,
             BuildingKind.ResearchInstitute => 3.05f, BuildingKind.FreightStation => 2.31f,
-            _ => 0
+        // Monuments and future sites without a custom doorway must still
+        // be served from outside their padded collision footprint.
+        _ => BuildingFootprint(kind, default) is Footprint area ? area.HalfExtents.Y + .15f : 0
         };
 
     public Point? RoadSnap(int nation, Point point)
