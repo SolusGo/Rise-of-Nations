@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.157 · Return unsold cargo, local day 1,012
+
+Q3 / M4–5. The trapped shipment was still pursuing a grain contract that had expired on day 978. Civilian now checks the agreement before its moving wait. UnassignFreight preserves already-counted loads for ordinary delivery. Keep domestic export staging separate. Freight waiting eight days can try a walkable gap. Idle barracks guards that finished an automatic move can clear the lane unless assigned, under threat or under direct orders.
+
+- From the .155 day 1,000 source all 12 reloads matched. An independent run produced the same compressed SHA-256 `40508F732482B0B058E7C0C00474981DD91E0B1753B52AC20CE0D7FE8D23F047`. A clean library loaded the endpoint exactly. There were 6,248 people, 66 overdue travellers, zero pending replans and no repeated or nearby freight. 7081 emptied the cart and rested on day 1,010, with zero paid grain recorded on 1011. 315 also rested on 1,010. 3774 and 6294 rested on 1,009. Meal coverage dipped below 100% in Halcyon on 1,005 and 1,009 and Briar Watch on 1,008. Check 6600, archer 7291 and Barracks 611.
+- Administration, Living World, foundations and late campaign passed. New checks cover a moving iron shipment expiring before arrival, domestic restocking once after reload and the barracks guard exclusions. Two .157 story runs matched including day 160 and 38 daily reloads. Versus .156 the orders, daily report, chronicle, 90 grain and nine sea deliveries match. The final JSON differs in worker positions, inventories and consumption following the trade change.
+- The national run through year 1,035 started under `.tools/through1035`. Check for a verified slot before running the first command below. The second is the independent local continuation. Next check negotiated trade tariffs, [performance and remaining scope](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1034/run-e9133af694d84a55bb41c7d28c684fe3 --days 24 --compare --profile --all-ticks --trace-citizens 106088,106331,106812,106556,105152 --checkpoint .tools/through1035 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1035.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1000/run-92082e4810ef461d95df915e16339d4f --days 12 --compare --profile --all-ticks --trace-citizens 6600,1385,944,7291,7785,7637 --checkpoint .tools/after1012 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1012.json
+```
+
 ## 0.11.156 · Faster shelter searches
 
 P3–P4 / D. ReservedBedsByHome builds one decision-local count for housing, relocation, cross-border shelter and weather. Evacuation immediately reserves successful moves. No retained cache. The new regression covers a foreign reservation, consecutive warnings, loss of a traveller and reuse of a single free bed. Administration, foundations, Living World, late campaign and story comparison passed.

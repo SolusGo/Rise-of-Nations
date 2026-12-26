@@ -44,6 +44,11 @@ public sealed partial class Simulation
             c.Activity = Activity.Resting;
             return;
         }
+        // A queue can outlast a trade agreement. Recheck the right to travel
+        // before waiting for the next arrival, including on an older save.
+        if (c.Moving && c.WorkOrder == WorkerOrder.Freight && c.Freight is { TreatyId: > 0 } shipment &&
+            !CommercialRouteOpen(c, shipment, out _, out _, out _))
+            UnassignFreight(c, "The export route closed in transit");
         if (c.Moving || Time < c.NextAction)
             return;
         if (c.Migration is not null)

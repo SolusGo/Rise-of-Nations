@@ -384,7 +384,8 @@ public sealed partial class Simulation
             person.Supply is { Collected: false } && !collecting || person.Migration is not null || person.Reserved) return false;
         if (person.Position.DistanceTo(person.Destination) < 3)
             return stranded && TrySharedEntrance(person, obstacle);
-        if (collecting && WalkAroundCrowd(person, heading, obstacle, clearExit: true)) return true;
+        if ((collecting || shipment && person.Freight is { LoadedDay: > 0 } trip && Day - trip.LoadedDay >= 8) &&
+            WalkAroundCrowd(person, heading, obstacle, clearExit: true)) return true;
         // Someone who never finishes the morning walk cannot reach the
         // normal evening decision. Let an empty-handed commuter go home
         // after repeated missed nights. Leave their job and real load alone.

@@ -51,13 +51,21 @@ public sealed partial class Simulation
         worker.Freight = new FreightOrder { Origin = source.Id, Destination = destination.Id, Material = material, Target = quantity, TreatyId = treaty.Id };
     }
 
+    private bool CommercialRouteOpen(Citizen worker, FreightOrder order, out Treaty treaty,
+        out Building source, out Building destination)
+    {
+        treaty = State.Treaties.GetValueOrDefault(order.TreatyId)!;
+        source = State.Buildings.GetValueOrDefault(order.Origin)!;
+        destination = State.Buildings.GetValueOrDefault(order.Destination)!;
+        return treaty is not null && IsSupplyTreaty(treaty.Kind) && Day < treaty.Expires && treaty.Ended is null &&
+            worker.Nation == treaty.Receiver && CommercialPassage(treaty.Receiver, treaty.Proposer) && !EmbargoApplies(treaty) &&
+            destination is { Complete: true, Health: > 0 } && CommercialDestination(treaty, destination) &&
+            source is { Health: > 0 } && source.Nation == treaty.Receiver;
+    }
+
     private void CarryCommercialCargo(Citizen worker, FreightOrder order)
     {
-        if (!State.Treaties.TryGetValue(order.TreatyId, out var treaty) || !IsSupplyTreaty(treaty.Kind) ||
-            Day >= treaty.Expires || treaty.Ended is not null || worker.Nation != treaty.Receiver ||
-            !CommercialPassage(treaty.Receiver, treaty.Proposer) || EmbargoApplies(treaty) ||
-            !State.Buildings.TryGetValue(order.Destination, out var destination) || !CommercialDestination(treaty, destination) ||
-            !State.Buildings.TryGetValue(order.Origin, out var source) || source.Nation != treaty.Receiver)
+        if (!CommercialRouteOpen(worker, order, out var treaty, out var source, out var destination))
         {
             UnassignFreight(worker, "Commercial passage or the treaty depot is unavailable");
             return;

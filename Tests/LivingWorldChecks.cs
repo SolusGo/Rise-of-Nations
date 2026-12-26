@@ -394,6 +394,27 @@ internal static class LivingWorldChecks
         var restored = Simulation.Load(rules, saved);
         var revoked = Simulation.Load(rules, saved);
         Check(revoked.RevokeTreaty(0, access.Id), "The recipient can withdraw passage while freight is loaded");
+        var expired = Simulation.Load(rules, saved);
+        var cart = expired.State.Citizens.Values.Single(c => c.Freight?.TreatyId == trade.Id);
+        for (int i = 0; i < dailyTicks && (!cart.Moving || cart.Position.DistanceTo(source.Position) < 10); i++)
+            expired.Advance();
+        Check(cart.Moving && cart.Cargo == 3 && cart.Position.DistanceTo(receiving.Position) > 20,
+            "The old contract must still be moving far from delivery.");
+        expired.State.Treaties[trade.Id].Expires = expired.Day;
+        var returning = Simulation.Load(rules, expired.Save());
+        foreach (var run in new[] { expired, returning })
+        {
+            Advance(run, 4);
+            var carrier = run.State.Citizens[cart.Id];
+            Check(carrier.Freight is null && carrier.WorkOrder == WorkerOrder.Automatic && carrier.Cargo == 3 &&
+                carrier.CargoAlreadyCounted && run.State.Treaties[trade.Id].IronDelivered == 0 &&
+                run.State.Nations[0].Amount(Resource.Gold) == buyerGold && run.State.Nations[1].Amount(Resource.Gold) == sellerGold,
+                "A moving cart cannot follow an expired contract, lose its load or charge the buyer.");
+            Advance(run, dailyTicks * 2);
+            Check(carrier.Cargo == 0 && run.State.Nations[1].Amount(Resource.Iron) == 18 &&
+                run.State.Nations[0].Amount(Resource.Iron) == 0, "Unsold iron should re-enter domestic storage exactly once.");
+        }
+        Check(expired.Save() == returning.Save(), "An expired moving order changed across reload.");
         for (int i = 0; i < dailyTicks * 12 && trade.IronDelivered == 0; i++)
         {
             game.Advance();

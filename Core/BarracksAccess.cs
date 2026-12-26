@@ -130,9 +130,15 @@ public sealed partial class Simulation
 
         bool ClearPost(Citizen carrier, Building yard, float reach)
         {
+            // After a long wait a loaded carrier may need to pass defenders
+            // who have already finished an automatic move beside the barracks.
+            bool delayedLoad = HasLocalInventories && carrier.WorkOrder == WorkerOrder.Freight &&
+                carrier.Freight is { Loaded: true, LoadedDay: > 0 } load && Day - load.LoadedDay >= 8 &&
+                carrier.CargoKind == load.Material && carrier.Cargo > 0;
             var guard = people.Where(c => c.Unit is not null &&
-                    (c.Order == Order.Hold || yard.Kind != BuildingKind.Barracks && c.Order == Order.Move) &&
+                    (c.Order == Order.Hold || c.Order == Order.Move && (yard.Kind != BuildingKind.Barracks || delayedLoad)) &&
                     c.Activity == Activity.Guarding && !c.Moving && c.Company == 0 && c.Embarked == 0 &&
+                    c.Objective is null && nation.Raid?.Troops.Contains(c.Id) != true &&
                     !c.ManualMilitaryOrder && !c.AwaitingDeployment && c.JoiningCompany == 0 && c.DeploymentRally is null &&
                     !c.ReturningToSafety && !c.Reserved && c.GuardDestination == 0 && c.Orders.Count == 0 &&
                     c.Position.DistanceTo(carrier.Position) <= reach &&

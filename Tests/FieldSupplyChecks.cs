@@ -719,6 +719,7 @@ namespace Sovereign.Core
             VerifyServiceLane(rules);
             VerifyServiceLane(rules, true);
             VerifyFactoryLane(rules);
+            VerifyBarracksFreight(rules);
             VerifyObstructedTrip(rules);
             VerifyLongDetour(rules);
             VerifyCornerStride(rules);
@@ -937,6 +938,45 @@ namespace Sovereign.Core
             game.BringSupplies(worker, site);
             if (!worker.Supply.Collected || worker.Cargo != 5 || game.LocalStock(hall, Resource.Stone) != stock - 5)
                 throw new InvalidOperationException("Collect reserved stone once at the source.");
+        }
+
+        private static void VerifyBarracksFreight(Balance rules)
+        {
+            var sim = New(rules, 42, world: new WorldSettings(LocalStores: true), allComputer: true);
+            var nation = sim.State.Nations[0];
+            var yard = sim.AddBuilding(0, BuildingKind.Barracks, nation.Capital + new Point(10, 0), 1);
+            var people = sim.State.Citizens.Values.Where(c => c.Nation == 0).Take(2).ToArray();
+            var carrier = people[0];
+            var guard = people[1];
+            sim.State.Tick = rules.TickRate * 16L * 12;
+            guard.Unit = UnitKind.Infantry;
+            guard.Order = Order.Move;
+            guard.Activity = Activity.Guarding;
+            guard.OrderPoint = guard.Position = sim.BuildingEntrance(yard) + new Point(0, 1);
+            carrier.Position = guard.Position + new Point(.5f, 0);
+            carrier.WorkOrder = WorkerOrder.Freight;
+            carrier.Cargo = 2;
+            carrier.CargoKind = Resource.Textiles;
+            carrier.Activity = Activity.Hauling;
+            carrier.TrafficWait = 12;
+            var load = carrier.Freight = new FreightOrder { Material = carrier.CargoKind, Loaded = true,
+                LoadedDay = sim.Day - 7, RetailDelivery = true };
+            void Review() => sim.OpenServiceLane(nation, [yard], people);
+            Review();
+            load.LoadedDay--;
+            guard.ManualMilitaryOrder = true;
+            Review();
+            guard.ManualMilitaryOrder = false;
+            guard.Company = 1;
+            Review();
+            guard.Company = 0;
+            nation.Raid = new CoastalRaid { Troops = [guard.Id] };
+            Review();
+            nation.Raid = null;
+            if (guard.Moving) throw new InvalidOperationException("A fresh load or an assigned guard must keep the post.");
+            Review();
+            if (!guard.Moving || carrier.Cargo != 2 || carrier.Freight != load || load.Delivered != 0)
+                throw new InvalidOperationException("An overdue shipment can ask one unassigned AI guard to step aside.");
         }
 
         private static void VerifyFactoryLane(Balance rules)

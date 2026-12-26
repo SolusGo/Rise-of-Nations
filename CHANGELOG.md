@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.157 · Recall unsold freight
+
+- A commercial cart checks trade permission while travelling. If the agreement expires, passage closes or the receiving depot is lost, the worker turns back with the unsold goods. Only an actual delivery can charge the buyer.
+- For a load delayed eight days, the AI can seek a clear route out of the crowd and ask one idle barracks defender to step aside. Player commands, companies, raids and active objectives keep priority.
+- In the 20-nation local campaign, carrier 7081 went home with no sale on the expired agreement. The day 1,012 check found no stationary loads.
+
 ## 0.11.156 · Faster wildfire and flood evacuations
 
 - Shelter searches now count incoming residents once and reserve a bed as each traveller sets out. Families from across the border still have their beds when another warning arrives.
