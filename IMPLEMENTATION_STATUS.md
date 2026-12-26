@@ -1,5 +1,24 @@
 # SOVEREIGN implementation status
 
+## 0.11.202 · Commuter housing
+
+**Housing access and autonomous planning.** On a staggered six-day review, AI settlement and trade plans can now improve full homes near jobs. At least two workers must have missed eight days of rest with homes 29 or more metres from their job entrances. Existing reachable vacancies take precedence. The normal crew, construction cost and local route rules apply. Only upgrades without maintenance qualify, with two days of local meals, eight days of national food, payroll and building reserves protected.
+
+**Room allocation.** The first experiment left new rooms for the next daily housing review. Unhoused residents had already taken all the local openings before that review. Now the longest waiting eligible workers can change address at completion, freeing their old beds. Arrival reservations are rechecked and nobody moves physically through this decision. No saved fields changed.
+
+**Checks.** Both inventory modes passed new held-worker, disabled automation, food, pay, vacancy, priority, builder release and mid-upgrade reload cases. All 13 Release runs, Debug and the staged and installed Windows builds passed. The day-160 campaign matched the published daily results, orders, chronicle and saved states.
+
+**Endurance.** Both checkpoints passed fresh campaign-library round trips and every daily reload matched. Year 1,061 ended with 6,889 residents, 97 births, 51 old-age deaths, 28 house upgrades, 20 sovereign nations and full meals. In a matched 24-day control there were no upgrades. Measured between home and job centres, civilian assignments at least 29 metres apart fell from 1,402 in the control to 1,266. Overdue trips fell from 169 to 147. The [archive](Docs/Endurance/README.md) has a local `.tools/supply/Explore Year 1061.cmd` launcher.
+
+**Local comparison.** Day 1,348 had 6,366 residents, two births, one old-age death, 20 sovereign nations and six house upgrades. Long assignments fell from 769 to 763. Overdue travellers increased from 68 to 72. Neither run ended with a replan queue, persistent cargo or continuous marches. Ravenford had 99.28% and 97.94% meal coverage on days 1,343 and 1,348 respectively, identical to the control. SHA-256 `081F301DBF0B78208715B497A7F4C7A4EAE0BA2D3B02753EAE4AF71B9C0ED9BC`.
+
+**Continue here.** Inspect the meal draws for house 4111 and the two empty stores 474 and 2318. Repeat the previous local segment before extending the current campaign. Watch travellers 6574 and 1681 between home and work. See the [remaining scope](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1061/run-8b730be40cc742e9b2172d42bf160f7f --days 24 --compare --profile --all-ticks --trace-citizens 108951,107214,109257,109350,109518,110366,107483,107743,111147,111530 --checkpoint .tools/through1062 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1062.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1336/run-1b1b94e6e0d940d9a6ee643a0f1806e3 --days 12 --compare --profile --all-ticks --trace-citizens 6574,1681,2350,2312,1836,2533,3422,1741,3460,7125 --checkpoint .tools/after1348 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1348.json
+```
+
 ## 0.11.201 · Daily household costs
 
 **P3 and P4.** Buyers are rebuilt per transaction in reusable storage. A single-account home bypasses a redundant grouping. Contact checks are now grouped by nation, with world visibility still redrawn for each viewer. Tests compare shared addresses and separate purchases, including equal balances and a payer at the cutoff. No persisted fields changed.
@@ -1387,7 +1406,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,060 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,061 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 
@@ -1404,8 +1423,8 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 ### Next checks
 
 1. Recheck the strategic plateau once the new construction programme ends. Inspect historic diplomacy and known expansion opportunities. All wars in this seed were over by day 94. Compare several seeds with the same configuration and no imposed war quotas.
-2. [Resume from day 607](#resume-after-011109) to inspect workers 2336 and 3127 around the affected depots. Check oldestTravellers separately. Extend price and meal observations beyond the opening decades.
-3. Repeat the large world trial in [PERFORMANCE.md](PERFORMANCE.md). Profile visibility, civilian work and the remaining long day transitions using `--profile --all-ticks`. The latest Windows export is in `.tools/supply` and the Release runner is in `.tools/avenueFinal/checked`.
+2. Track overdue civilian journeys and local access to meals in the two active campaigns from the latest checkpoint commands above. Compare matched segments with and without changes.
+3. Profile sustained large-population play and remaining long day transitions with `--profile --all-ticks`. See [measurements](PERFORMANCE.md) for the matched 6,365-person sample. The latest Windows build is in `.tools/supply`.
 4. Continue the remaining scope in the table above, especially coastal intelligence, long-term integration and recovery. Rerun `--campaign-story .tools/replay-next` after balance or AI changes and refresh the published account if its numbers change.
 
 ## 0.11.61 · Governments in exile

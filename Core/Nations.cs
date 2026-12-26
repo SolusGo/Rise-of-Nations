@@ -235,14 +235,17 @@ public sealed partial class Simulation
     private void MaintainLocalWorks(Nation nation, Building[] buildings, Citizen[] people, StrategicPlan strategy)
     {
         // The four-second planning interval does not divide a 14-second day.
-        if (Day % 6 == nation.Id % 6 && Tick % (long)(Rules.TickRate * Rules.SecondsPerDay) < 4 * Rules.TickRate)
-            RecoverCivicCrew(nation, buildings, people);
+        bool review = Day % 6 == nation.Id % 6 && Tick % (long)(Rules.TickRate * Rules.SecondsPerDay) < 4 * Rules.TickRate;
+        if (review) RecoverCivicCrew(nation, buildings, people);
         if (nation.Amount(Resource.Food) < people.Length * 3 || people.Length < 8)
             return;
-        var crew = people.Where(p => CanOrder(p, nation.Id) && p.WorkOrder == WorkerOrder.Automatic &&
-                p.Cargo == 0 && p.Workplace == 0 && !p.Moving && p.Migration is null && p.Supply is null &&
-                p.StrikeUntilDay <= Day && p.PendingTasks is not { Count: > 0 })
-            .Select(p => p.Id).Take(4).ToArray();
+        bool IdleBuilder(Citizen p) => CanOrder(p, nation.Id) && p.WorkOrder == WorkerOrder.Automatic &&
+            p.Cargo == 0 && p.Workplace == 0 && !p.Moving && p.Migration is null && p.Supply is null &&
+            p.StrikeUntilDay <= Day && p.PendingTasks is not { Count: > 0 };
+        bool FreeForHousing(Citizen p) => IdleBuilder(p) && p.Court is null && p.IslandCamp == 0 &&
+            p.AgentMission == 0 && p.Freight is null && p.Resupply is null &&
+            nation.Expedition?.Settlers.Contains(p.Id) != true;
+        var crew = people.Where(IdleBuilder).Select(p => p.Id).Take(4).ToArray();
         if (crew.Length == 0) return;
         void AssignImprovementCrew(Building site)
         {
@@ -257,7 +260,13 @@ public sealed partial class Simulation
         var active = buildings.FirstOrDefault(b => b.Improvement is not null);
         if (active is not null)
         {
-            if (Builders(active) < Rules.Buildings[active.Kind].Builders) AssignImprovementCrew(active);
+            if (Builders(active) < Rules.Buildings[active.Kind].Builders)
+            {
+                if (active.Kind == BuildingKind.House)
+                    crew = people.Where(FreeForHousing).OrderBy(p => p.Position.DistanceTo(active.Position))
+                        .Take(4).Select(p => p.Id).ToArray();
+                if (crew.Length > 0) AssignImprovementCrew(active);
+            }
             return;
         }
         var repair = buildings.FirstOrDefault(site => site.Complete && site.Health < MaxStructureHealth(site) * .64f &&
@@ -268,7 +277,19 @@ public sealed partial class Simulation
             AssignImprovementCrew(repair);
             return;
         }
-        if (strategy.Goal != StrategicGoal.CivicDevelopment || buildings.Any(b => !b.Complete) ||
+        if (buildings.Any(b => !b.Complete)) return;
+        if (review && strategy.Goal is StrategicGoal.FrontierSettlement or StrategicGoal.Trade &&
+            CommuterProject(nation, buildings, people) is { } home)
+        {
+            crew = people.Where(FreeForHousing)
+                .OrderBy(p => p.Position.DistanceTo(home.Position)).ThenBy(p => p.Id)
+                .Where(p => TravelRoute(p.Position, WorkPosition(home, p), nation.Id).Count != 0)
+                .Take(Rules.Buildings[home.Kind].Builders).Select(p => p.Id).ToArray();
+            if (crew.Length > 0 && StartImprovement(nation.Id, home.Id, ImprovementKind.Upgrade) is null)
+                AssignImprovementCrew(home);
+            return;
+        }
+        if (strategy.Goal != StrategicGoal.CivicDevelopment ||
             buildings.FirstOrDefault(b => b.Kind == BuildingKind.TownHall) is not { } hall ||
             !CivicInvestment(nation, hall, people.Length)) return;
         // Check the same work position the normal builder order will use

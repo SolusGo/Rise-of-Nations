@@ -64,6 +64,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,058 | 25,393 | 2,843,904 | 6,844 | 103,544 | 846,394 | 2,540 |
 | 1,059 | 25,417 | 2,846,592 | 6,838 | 103,622 | 847,185 | 2,542 |
 | 1,060 | 25,441 | 2,849,280 | 6,843 | 103,685 | 848,068 | 2,545 |
+| 1,061 | 25,465 | 2,851,968 | 6,889 | 103,736 | 849,117 | 2,547 |
+
+Year 1,061 ran on 0.11.202. All 24 daily reloads matched and all 20 nations remained sovereign with full meals. Builders completed 28 housing upgrades. The 60,889,250-byte archive matched a fresh 42,156,409-byte library save. Open the local copy with `.tools/supply/Explore Year 1061.cmd`. Compressed SHA-256 `315926A845DD769FC8527EA56D724E9B7868E331B830BDA49982B3BAEC2DEEEB`.
 
 Year 1,060 ran on 0.11.200. All 24 daily comparisons passed. All 20 nations remained sovereign and served full meals. The three soldiers stuck on the previous year's marches reached their posts within three days. The 60,816,216-byte archive matched a fresh 42,101,530-byte library save. Compressed SHA-256 `B38AA09DB387E4828A034558E8D87593EBE3AA16E478EA803AAD338307DCE8F1`.
 

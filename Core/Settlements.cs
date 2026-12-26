@@ -194,6 +194,18 @@ public sealed partial class Simulation
         return name;
     }
 
+    private const float LongCommute = 29;
+
+    private bool CanCommute(int nation, Point work, Building home) =>
+        Navigation.Route(work, BuildingEntrance(home), TravelBarrier(nation)).Count > 0;
+
+    private void ChangeResidence(Citizen person, Building closer)
+    {
+        _residents[person.Home] = Math.Max(0, Residents(person.Home) - 1);
+        person.Home = closer.Id;
+        _residents[closer.Id] = Residents(closer.Id) + 1;
+    }
+
     private void RehouseCommuters()
     {
         var reserved = ReservedBedsByHome();
@@ -219,7 +231,7 @@ public sealed partial class Simulation
             else if (person.WorkOrder == WorkerOrder.Gather && person.GatherTarget is not null)
                 work = person.WorkPoint;
             else continue;
-            if (home.Position.DistanceTo(work) < 29) continue;
+            if (home.Position.DistanceTo(work) < LongCommute) continue;
             candidates.Clear();
             foreach (var site in available)
             {
@@ -232,15 +244,13 @@ public sealed partial class Simulation
             Building? closer = null;
             foreach (var (_, site) in candidates)
             {
-                if (Navigation.Route(work, BuildingEntrance(site), TravelBarrier(person.Nation)).Count == 0) continue;
+                if (!CanCommute(person.Nation, work, site)) continue;
                 closer = site;
                 break;
             }
             if (closer is null || closer.Id == home.Id) continue;
             bool previouslyOpen = Open(home);
-            _residents[home.Id] = Math.Max(0, Residents(home.Id) - 1);
-            person.Home = closer.Id;
-            _residents[closer.Id] = Residents(closer.Id) + 1;
+            ChangeResidence(person, closer);
             if (!Open(closer)) available.Remove(closer);
             if (!previouslyOpen && Open(home)) (vacancies[home.Nation] ??= []).Add(home);
         }

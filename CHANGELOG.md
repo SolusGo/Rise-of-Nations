@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.202 · Homes near work
+
+- AI towns pursuing settlement or trade can now improve full homes near jobs where several workers have repeatedly missed rest. They check for reachable vacancies, builders and materials first. They protect payroll, food, planned arrivals and existing work.
+- When an upgrade finishes, eligible commuters who have waited longest get first choice of the extra beds. They keep their jobs and walk from their actual positions. Their previous beds open up for others.
+- Player housing controls and manual orders are unchanged. Both inventory modes passed construction, reservation and mid-project save tests.
+- The [year 1,061 replay](Docs/Endurance/README.md) completed 28 housing upgrades. National overdue journeys fell from 169 to 147 against the control. The local campaign saw four more overdue journeys and the same two short meals in Ravenford.
+
 ## 0.11.201 · Market purchases and first contact
 
 - Citizens reuse a buyer list during a market visit. Shared homes still pay separately for each household, with the same spending order, stock reservations and receipts.

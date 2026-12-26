@@ -97,6 +97,8 @@ public sealed partial class Simulation
             site.Level++;
             if (site.Kind == BuildingKind.Road) OpenPaving(site);
             else RefreshAssignments();
+            if (site.Kind == BuildingKind.House)
+                OfferNewRooms(site, (LevelOf(site)?.Beds ?? 0) - (LevelOf(site, -1)?.Beds ?? 0));
         }
         site.Improvement = null;
         _improvementCrews.Remove(site.Id);

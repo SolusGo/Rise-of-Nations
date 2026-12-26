@@ -9,6 +9,7 @@ public sealed partial class Simulation
         VerifyTreasuryStatement(rules);
         VerifyHousingSearch(rules);
         VerifyCommuterVacancies(rules);
+        VerifyCommuterProjects(rules);
         var sim = New(rules, 42, world: new WorldSettings(LocalStores: true, MonetaryEconomy: true));
         var nation = sim.State.Nations[0];
         var citizens = sim.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
@@ -98,6 +99,94 @@ public sealed partial class Simulation
             Math.Abs(report.Clothes - far.Retail!.Revenue) > .0001f ||
             Math.Abs(report.Purchases - (nation.Treasury - gold)) > .001)
             throw new InvalidOperationException("Pooled receipts must match actual grain and clothing sales exactly once.");
+    }
+
+    private static void VerifyCommuterProjects(Balance rules)
+    {
+        foreach (bool local in new[] { false, true })
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
+            var nation = game.State.Nations[0];
+            var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
+            var job = game.AddBuilding(0, BuildingKind.Marketplace, hall.Position + new Point(-36, -10), 1);
+            var home = game.AddBuilding(0, BuildingKind.House, hall.Position + new Point(-28, -2), 1);
+            home.Settlement = hall.Settlement;
+            home.HousingCapacity = 1;
+            for (int i = game.Population(0); i < 10; i++)
+                game.AddCitizen(0, hall.Position + new Point(i, 7), 29);
+            var people = game.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+            var sites = new[] { hall, job, home };
+            foreach (var p in people) { p.Home = hall.Id; p.Age = 25; p.WorkOrder = WorkerOrder.Hold; }
+            people[9].Home = home.Id;
+            foreach (var p in people.Take(2))
+            {
+                p.WorkOrder = WorkerOrder.Automatic;
+                p.Workplace = job.Id;
+                p.RestedDay = 2;
+            }
+            people[1].RestedDay = 1;
+            game.State.Tick = 11 * (long)(rules.TickRate * rules.SecondsPerDay);
+            game.RefreshAssignments();
+            var plan = new StrategicPlan(StrategicGoal.FrontierSettlement, 1, 30, 1, null, "Commutes", "Housing", 8, 35);
+            void Review() => game.MaintainLocalWorks(nation, sites, people, plan);
+            float wood = nation.Amount(Resource.Wood), stone = nation.Amount(Resource.Stone);
+            Review(); // No idle builder.
+            people[2].WorkOrder = WorkerOrder.Automatic;
+            nation.ConstructionAutomation = false;
+            Review();
+            nation.ConstructionAutomation = true;
+            nation.Computer = false;
+            Review();
+            nation.Computer = true;
+            nation.MealCoverage = .80f;
+            Review();
+            nation.MealCoverage = 1;
+            nation.Stock[(int)Resource.Gold] = 10;
+            Review();
+            nation.Stock[(int)Resource.Gold] = 100;
+            if (local)
+            {
+                float food = hall.Inventory![(int)Resource.Food];
+                hall.Inventory[(int)Resource.Food] = 0;
+                Review();
+                hall.Inventory[(int)Resource.Food] = food;
+            }
+            people[0].RestedDay = game.Day - 1;
+            Review();
+            people[0].RestedDay = 2;
+            home.HousingCapacity = 2;
+            game.RefreshAssignments();
+            Review();
+            if (home.Improvement is not null || nation.Amount(Resource.Wood) != wood)
+                throw new InvalidOperationException("Housing ignored a vacancy, reserve, manual order or labour shortage.");
+            home.HousingCapacity = 1;
+            game.RefreshAssignments();
+            Review();
+            var cost = game.LevelOf(home, 1)!;
+            if (home.Improvement is null || people[2].Workplace != home.Id || !people[2].AutomaticRepair ||
+                nation.Amount(Resource.Wood) != wood - cost.Wood || nation.Amount(Resource.Stone) != stone - cost.Stone)
+                throw new InvalidOperationException($"Housing project did not use one paid crew. Local {local}, " +
+                    $"{game.ImprovementProblem(0, home, ImprovementKind.Upgrade)}, {game.Day}, {home.Settlement}");
+            // An arrival books one of the two future beds while construction is underway.
+            game.State.Citizens.Values.First(c => c.Nation != 0).Migration = new()
+                { Destination = home.Id, BeganDay = game.Day, AdmittedNation = 0 };
+            var copy = Load(rules, game.Save());
+            foreach (var sim in new[] { game, copy })
+            {
+                var site = sim.State.Buildings[home.Id];
+                var builder = sim.State.Citizens[people[2].Id];
+                var first = sim.State.Citizens[people[1].Id];
+                Point position = first.Position;
+                sim.WorkOnImprovement(builder, site, site.Improvement!, cost.Seconds);
+                if (site.Level != 2 || first.Home != site.Id || first.Position != position || first.Workplace != job.Id ||
+                    sim.State.Citizens[people[0].Id].Home != hall.Id || sim.Residents(site.Id) != 2 ||
+                    sim.Residents(hall.Id) != 8 || sim.ReservedBedsByHome()[site.Id] != 1 ||
+                    builder.WorkOrder != WorkerOrder.Automatic || builder.Workplace != 0)
+                    throw new InvalidOperationException("The oldest commuter, reserved room or released builder was lost.");
+            }
+            if (copy.Save() != game.Save()) throw new InvalidOperationException("Commuter project diverged on reload.");
+        }
+        Console.WriteLine("AI commuter upgrades, manual orders, real costs, reserved rooms and reload passed.");
     }
 
     private static void VerifyCommuterVacancies(Balance rules)
