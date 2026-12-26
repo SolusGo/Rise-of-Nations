@@ -335,11 +335,11 @@ public sealed partial class Simulation
         person.Migration is null && !person.Reserved && person.PendingTasks is not { Count: > 0 };
 
     // At the last bend a neighbour can occupy the resident's personal
-    // spot indefinitely. Walk to the same shared entrance used on arrival.
+    // spot indefinitely. LeaveQueue already requires 8 days without rest
+    // and 8 blocked attempts. Do not wait another 16 days at this last bend.
     private bool TrySharedEntrance(Citizen person, RouteObstacles obstacle)
     {
         if (person.Activity != Activity.GoingHome || person.Cargo > 0 ||
-            Day - person.RestedDay < CampaignDate.DaysPerYear ||
             person.RouteDeferredAt != 0 || person.RouteRoadRevision != State.RoadRevision ||
             !State.Buildings.TryGetValue(person.Home, out var home) || home.Nation != person.Nation ||
             !home.Complete || home.Health <= 0 || person.Destination != HomePosition(home, person.Id)) return false;

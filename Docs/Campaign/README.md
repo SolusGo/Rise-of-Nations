@@ -4,6 +4,8 @@ Aurelia won on day 160 with 259.7 points, ahead of Verdant League at 235.1 and C
 
 ## Replay the campaign
 
+The 0.11.138 replay changes two food readings. Earlier access to a shared entrance altered the order of deliveries. On day 159 the stores hold about 5.12 more food. At day 160 they differ by less than 0.0001. The orders, other daily measurements, victory and score are unchanged.
+
 Run this from the repository root with .NET 8. Use an empty output directory. Rerunning writes the same filenames.
 
 ```powershell

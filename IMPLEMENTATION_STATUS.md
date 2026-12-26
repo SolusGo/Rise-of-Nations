@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.138 · Year 1,027 and local day 856
+
+P3. Remove a second year-long gate after the ordinary late-walker checks. The fallback requires eight days since rest, eight blocked attempts, a nearby assigned spot and a clear walk to the same completed building. Release administration checks covered the exact thresholds, routes and reload in both inventory modes.
+
+Citizen 105596 rested on days 24,625, 24,633 and 24,641. All four tracked citizens rested on both branches. The national run ended at day 24,649 with 6,833 residents, 138 overdue, full meals throughout and no pending reroutes. Local day 856 had 6,080 residents, 53 overdue and a minimum meal coverage of 99.60% over the twelve days. Neither endpoint showed repeated or nearby unreturned cargo. Fresh libraries reloaded both archives exactly. The 24 and 12 new matched daily reloads bring cumulative counts from year 1,019 and day 733 to 192 and 123. No new wars in the national year.
+
+The unchanged 160-day order script passed 38 daily comparisons and retained the 259.7 outcome. Compared with .137, only day 159 and 160 food changed in the daily log. The day-159 increase matches citizen 101's 5.1222 load, delivered by the new run while the old run still had it in transit at the close. The final food difference was 0.00006. The published log records the revised run.
+
+Continue the two campaigns independently. Trace 104794 near home 2410. Investigate the small local food shortfall, wider traffic and strategic diplomacy. See [current scope](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1027/run-11cf11ad8e1540379dbe14fce55dfed6 --days 24 --compare --profile --all-ticks --trace-citizens 104794,105596,105134,105794 --checkpoint .tools/through1028 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1028.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after844/run-94a730e41f2549b7a2dc4db7a4aa13d1 --days 12 --compare --profile --all-ticks --trace-citizens 1460,3445,1436,1767 --checkpoint .tools/after856 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after856.json
+```
+
 ## 0.11.137 · Recorded national elections and legislative continuity
 
 M6.1. Six ballot franchises and confidence elections retain the two latest slates, actual electorate totals and support for the winner in each constituency. Current needs and occupations influence voters and candidates. A coalition gives a five-point council preference to members of endorsing groups on the sponsored pledge. Enactment records the date and adds a two-point preference for continuity among those groups at the next ballot. Term, holder, start date, sponsor and submission date prevent stale credit. Summaries remain in office history. This is issue-based voting. Longer-term party behaviour remains to be measured.

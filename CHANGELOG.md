@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.138 · A shorter wait at the last turn home
+
+- Residents blocked close to their own front door can use the shared entrance after eight days without rest. They still walk the route. Manual orders, solid obstacles and cargo take priority.
+- The [year 1,027 replay](Docs/Endurance/README.md) recorded three rests for the resident previously stuck at Town Hall 79. The wider network still has queues.
+- Updated two food readings in the [160-day campaign](Docs/Campaign/README.md). A delivery arrived sooner. All orders and the final victory score stayed the same.
+
 ## 0.11.137 · Elections and campaign pledges
 
 - Open **Council → [Leadership](Docs/council-election.png)** to compare the two most recent ballots, inspect biographies, see group turnout and check when the next term starts. Appointed leaders show how they came to office.

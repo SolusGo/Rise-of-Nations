@@ -30,6 +30,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,024 | 24,577 | 2,752,512 | 6,831 | 100,993 | 818,863 | 2,458 |
 | 1,025 | 24,601 | 2,755,200 | 6,827 | 101,143 | 819,747 | 2,461 |
 | 1,026 | 24,625 | 2,757,888 | 6,830 | 101,265 | 820,564 | 2,463 |
+| 1,027 | 24,649 | 2,760,576 | 6,833 | 101,385 | 821,349 | 2,465 |
+
+Year 1,027 ran on 0.11.138 with all 24 daily comparisons matching. All 20 nations had full meals throughout, with 123 births, 120 deaths, 167 completed road segments, 138 overdue trips and no pending route checks at the end. The local launcher is `.tools/supply/Explore Year 1027.cmd`. The archive SHA-256 is `1566AAF25B9D7FCA2F64588EDACA4A4DE2F5CD0F78323BA8217BEE077F219D69`.
 
 Year 1,026 finished on 0.11.135. The first three days and the remaining 21 days matched their daily reloads. In the final 21 days there were 112 births and 109 deaths. All 20 nations finished with full meals, 165 completed road segments and no pending route checks. There were 127 overdue trips. Open `.tools/supply/Explore Year 1026.cmd` on the test machine. The compressed source and launch copy both have SHA-256 `5C8E7FD4CB15904F905D968D9B23E7AC5ECD86DFA9E3E16DA14FA27D527DABEF`.
 
