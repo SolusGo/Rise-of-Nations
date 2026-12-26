@@ -16,6 +16,12 @@ public sealed class Administration
     public SortedDictionary<int, TownStaffing> Towns { get; set; } = [];
     public SortedDictionary<TreatyKind, DiplomaticMandate> Mandates { get; set; } = [];
     public bool Paused { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool EvacuateFamilies { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ReturnFamilies { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<int, TownShelterOrders>? ShelterOrders { get; set; }
     public bool AllocateJobs { get; set; } = true;
     public bool Gather { get; set; }
     public bool ProduceFood { get; set; }

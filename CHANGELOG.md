@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.225 · Domestic evacuation controls
+
+- Search for “shelter” in Overview → Automation. Enable evacuation and return independently, then let each town follow the national setting, allow a task or block it. Both default off for players.
+- Delegated travel stays within your borders. It respects manual orders, crew locks, staffing minimums, the last farmer or trainer and the global pause. Individual movements abroad still require a direct order.
+- Read the last decision in the town's automation controls. A paused administration keeps your settings and lets journeys already underway finish.
+
 ## 0.11.224 · Returning after a siege
 
 - Sheltered households remember the town they fled. Open Overview → Return home to review family members, savings, travel food and the receiving town's offer. Foreign street addresses stay private.

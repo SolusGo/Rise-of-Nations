@@ -25,6 +25,12 @@ public sealed partial class Simulation
         Require(abroad is { Host: 1, DomesticHome: 0, Problem: null } && abroad.People.SequenceEqual([adult.Id, child.Id]) &&
             sim.PreviewEvacuation(1, town.Id) is null && sim.Save() == before,
             $"No local room should select legal foreign shelter without exposing a house. {abroad}");
+        var bounded = Load(rules, before);
+        bounded.State.Nations[0].Administration.EvacuateFamilies = true;
+        bounded.ReviewEvacuations();
+        Require(!bounded.State.Citizens.Values.Any(p => p.Migration is not null) &&
+            bounded.State.Settlements[town.Id].ShelterReview is { Nation: 0 },
+            "A grant of passage never authorises automatic emigration");
         var interrupted = Load(rules, before);
         Require(interrupted.Evacuate(0, abroad) is null, "International evacuation under treaty");
         int target = interrupted.State.Citizens[adult.Id].Migration!.Destination;
@@ -71,6 +77,35 @@ public sealed partial class Simulation
         child.WorkOrder = WorkerOrder.Hold;
         Require(sim.Evacuate(0, local) is not null && adult.Migration is null, "Do not override a family's manual order");
         child.WorkOrder = WorkerOrder.Automatic;
+
+        var player = Load(rules, sim.Save());
+        var orders = player.State.Nations[0].Administration;
+        player.ReviewEvacuations();
+        Require(!player.State.Citizens.Values.Any(p => p.Migration is not null), "Emergency transport defaults off");
+        orders.EvacuateFamilies = true;
+        Require(!player.SetShelterOrders(1, town.Id, new(ShelterSetting.Allow, ShelterSetting.Allow)) &&
+            player.SetShelterOrders(0, town.Id, new(ShelterSetting.Block, ShelterSetting.Allow)), "Owner controls shelter overrides");
+        player.ReviewEvacuations();
+        Require(!player.State.Citizens.Values.Any(p => p.Migration is not null) && player.PermitHouseholdTravel(0, town.Id, true),
+            "Local policy takes priority independently");
+        player.SetShelterOrders(0, town.Id, new(ShelterSetting.National, ShelterSetting.National));
+        Require(orders.ShelterOrders is null, "Restore both defaults");
+        var protectedCrew = Load(rules, player.Save());
+        var farm = protectedCrew.AddBuilding(0, BuildingKind.Farm, centre + new Point(-12, 4), 1);
+        protectedCrew.State.Citizens[adult.Id].Workplace = farm.Id;
+        protectedCrew.RefreshAssignments();
+        protectedCrew.ReviewEvacuations();
+        Require(protectedCrew.State.Citizens[adult.Id].Workplace == farm.Id &&
+            protectedCrew.State.Citizens[child.Id].Migration is null, "Keep last farmer and child together");
+        player.SetAdministrationPause(0, true);
+        player.ReviewEvacuations();
+        Require(!player.State.Citizens.Values.Any(p => p.Migration is not null), "Pausing blocks departures");
+        player.SetAdministrationPause(0, false);
+        player.ReviewEvacuations();
+        var restore = Load(rules, player.Save());
+        Require(restore.State.Citizens[child.Id].Migration?.Destination == house.Id &&
+            restore.State.Settlements[town.Id].ShelterReview is { Nation: 0 } &&
+            restore.State.Nations[0].Administration.EvacuateFamilies, "Player domestic shelter, preferences and review survive reload");
 
         var autonomous = Load(rules, sim.Save());
         autonomous.State.Nations[0].Computer = true;

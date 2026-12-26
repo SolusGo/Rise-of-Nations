@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.225 · Domestic evacuation controls
+
+**Q4–Q5, Living World D3 and M4.3.** Added separate national permissions and per-town overrides for departure and return. Local settings survive save/load and do not change unrelated staffing preferences. Reviews report blocked journeys or departures. The player's delegated route search is domestic from the outset. AI-to-AI passage remains separate. Returns wait three days and require 95% meal coverage. Old saves have both controls off.
+
+**Verification.** Release `--living-world`, `--administration`, `--foundations`, `--late-campaign` and `--freight-routes` passed. Added ownership, opt-in, override, last farmer, cross-border refusal, pause, saved decisions and return tests. Debug `--shelter-controls-check` at 1280×720 toggled national and local policy, paused, resumed and filtered the actual panel.
+
+**Next.** Preserve campaign results at the deciding tick, provide a history of decisive events and check what a restricted viewer can see after continuing. Keep optimisation and endurance campaigns paused.
+
 ## 0.11.224 · Returning after a siege
 
 **Q5, Living World D3 and M4.3.** `Core/Homecoming.cs` gives newly sheltered evacuees an optional record of their home town. After arrival abroad the current host can arrange repatriation. AI-to-AI and domestic AI returns use the same booking and meal rules. Returning citizens retain savings, relations and citizenship until the entire household reaches its home. The game checks a real land route and visible threats at planning and rechecks passage, housing and renewed siege en route. Historical refugees who had already completed a journey before the game recorded their origin are not guessed.

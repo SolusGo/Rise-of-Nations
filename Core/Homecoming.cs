@@ -91,6 +91,9 @@ public sealed partial class Simulation
     private void ReviewHomecomings()
     {
         if (!State.World.LivingPopulation || !HasDiplomacy) return;
+        foreach (var player in State.Nations.Where(n => !n.Computer && !n.Administration.Paused &&
+            (n.Administration.ReturnFamilies || n.Administration.ShelterOrders?.Values.Any(o => o.Return == ShelterSetting.Allow) == true)))
+            ReviewPlayerHomecomings(player);
         foreach (var host in State.Nations.Where(n => n.Computer && !n.Administration.Paused && n.MealCoverage >= .95f))
         {
             foreach (int household in ShelteredHouseholds(host.Id))

@@ -44,6 +44,11 @@ public sealed partial class Simulation
         second.WorkOrder = WorkerOrder.Automatic;
         var agency = Load(sim.Rules, sim.Save());
         agency.State.Tick += (long)(3 * sim.Rules.TickRate * sim.Rules.SecondsPerDay);
+        var player = Load(sim.Rules, agency.Save());
+        player.State.Nations[host].Administration.ReturnFamilies = true;
+        player.ReviewHomecomings();
+        Check((player.State.Citizens[first.Id].Migration is { Returning: true }) == (host == 0),
+            "Delegated homecomings only operate within national borders");
         agency.State.Nations[host].Computer = true;
         agency.State.Nations[host].Administration.Paused = true;
         agency.State.Nations[0].Computer = true;

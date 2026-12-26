@@ -33,6 +33,8 @@ public sealed class Settlement
     public LabourDispute Labour { get; set; } = new();
     public int? OccupyingNation { get; set; }
     public int OccupationDays { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ShelterDecision? ShelterReview { get; set; }
     public int Id { get; set; }
     public int Nation { get; set; }
     public string Name { get; set; } = "";

@@ -2428,6 +2428,7 @@ public sealed partial class Game : Node
             if (args.Contains("--evacuation-check")) StageEvacuationCheck();
             if (args.Contains("--denial-check")) StageSupplyDenialCheck();
             if (args.Contains("--homecoming-check")) StageHomecomingCheck();
+            if (args.Contains("--shelter-controls-check")) StageShelterControlsCheck();
             if (args.Contains("--community-check")) StageCommunityCheck();
             if (args.Contains("--departure-check") || args.Contains("--shelter-check"))
                 StageDepartureCheck(args.Contains("--shelter-check"));

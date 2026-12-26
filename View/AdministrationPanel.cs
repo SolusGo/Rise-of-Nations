@@ -269,18 +269,28 @@ public sealed partial class Game
         var rows = AdministrationRows(body);
         var filters = new List<(Control Row, string Key, int Town, bool Project)>();
         int currentTown = 0;
-        void Option(string title, bool state, Action<bool> apply)
+        var refreshShelter = new List<Action>();
+        void Option(string title, bool state, Action<bool> apply, bool shelter = false)
         {
             var option = new CheckButton { Text = title, ButtonPressed = state };
             option.Toggled += enabled =>
             {
                 apply(enabled);
-                if (!enabled) Sim.ReconcileWorkforce(0);
+                if (shelter) refreshShelter.ForEach(refresh => refresh());
+                else if (!enabled) Sim.ReconcileWorkforce(0);
             };
             rows.AddChild(option);
             filters.Add((option, title, currentTown, false));
         }
         Option("Auto housing", nation.ConstructionAutomation, enabled => Sim.SetConstructionAutomation(0, enabled));
+        if (Sim.State.World.LivingPopulation && Sim.HasDiplomacy)
+        {
+            Option("Evacuate besieged households to domestic shelter", admin.EvacuateFamilies, enabled => admin.EvacuateFamilies = enabled, shelter: true);
+            Option("Return sheltered households to recovered towns", admin.ReturnFamilies, enabled => admin.ReturnFamilies = enabled, shelter: true);
+            var hint = Ui.Text(rows, "Domestic journeys only. Returns begin after three days. Cross-border moves require your order. Essential crews keep their staff.", 14, Ui.Muted);
+            hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            filters.Add((hint, "evacuate shelter return households", 0, false));
+        }
         Option("Auto staff my construction", nation.StaffManualConstruction, enabled => Sim.SetManualConstructionStaffing(0, enabled));
         Option("Repair damaged buildings", admin.Repair, enabled => admin.Repair = enabled);
         Option("Fill open service jobs", admin.AllocateJobs, enabled => admin.AllocateJobs = enabled);
@@ -329,6 +339,12 @@ public sealed partial class Game
         {
             currentTown = town.Id;
             district.AddItem(town.Name, town.Id);
+            if (Sim.State.World.LivingPopulation && Sim.HasDiplomacy)
+            {
+                var orders = TownShelterControls(rows, town, out var refreshTown);
+                refreshShelter.Add(refreshTown);
+                filters.Add((orders, town.Name + " evacuate shelter return households", town.Id, false));
+            }
             var local = admin.Towns.GetValueOrDefault(town.Id);
             var row = Ui.Row(rows, 6);
             filters.Add((row, town.Name + " staffing override", town.Id, false));

@@ -48,7 +48,7 @@ public sealed partial class Simulation
         return PlanEscape(town, index).Report;
     }
 
-    private (Evacuation Report, ShelterJourney? Journey) PlanEscape(Settlement town, int index, Evacuation? approved = null)
+    private (Evacuation Report, ShelterJourney? Journey) PlanEscape(Settlement town, int index, Evacuation? approved = null, bool domesticOnly = false)
     {
         int origin = town.Nation;
         bool AtRisk(Citizen c) => AtHomeIn(c, town) && c.Migration is null;
@@ -70,17 +70,17 @@ public sealed partial class Simulation
         if (food > 0 && !CanPayNearby(origin, new() { [Resource.Food] = food }, family[0].Position))
             return (report with { Problem = "Bring four days of food per person within reach of this household." }, null);
 
-        return ChooseRefuge(origin, town, family, report, false);
+        return ChooseRefuge(origin, town, family, report, false, domesticOnly);
     }
 
     private (Evacuation Report, ShelterJourney? Journey) ChooseRefuge(int origin, Settlement town,
-        Citizen[] family, Evacuation report, bool returning)
+        Citizen[] family, Evacuation report, bool returning, bool domesticOnly = false)
     {
         var reserved = ReservedBedsByHome();
         var threats = VisibleFronts(origin);
         var relatives = State.Citizens.Values.Where(c => c.Health > 0 && c.Home != 0 &&
             c.Household != report.Household && family.Any(member => ImmediateFamily(member, c))).Select(c => c.Home).ToHashSet();
-        var hosts = State.Nations.Where(n => n.Id == origin || !returning && HasLocalInventories && KnowsNation(origin, n.Id) &&
+        var hosts = State.Nations.Where(n => n.Id == origin || !domesticOnly && !returning && HasLocalInventories && KnowsNation(origin, n.Id) &&
             ShelterOpen(origin, n.Id) && FoodDays(n.Id, Population(n.Id)) >= 4).Select(n => n.Id).ToHashSet();
         ShelterJourney? best = null;
         float bestCost = float.PositiveInfinity;
@@ -130,7 +130,9 @@ public sealed partial class Simulation
                 (jobs ? " · Local vacancies" : "") : "The host has granted passage and can house the family.";
             report = report with { Host = host.Id, DomesticHome = local ? home.Id : 0, Advice = advice };
         }
-        return best is null ? (report with { Problem = "No safe home with enough beds and food. Clear the road, restock a depot or secure passage." }, null)
+        return best is null ? (report with { Problem = domesticOnly
+            ? "No safe domestic shelter. Check roads, beds and food or review foreign shelter manually."
+            : "No safe home with enough beds and food. Clear the road, restock a depot or secure passage." }, null)
             : (report, best);
     }
 
@@ -194,7 +196,12 @@ public sealed partial class Simulation
         foreach (var town in State.Settlements.Values.Where(UnderSiege))
         {
             var state = State.Nations[town.Nation];
-            if (!state.Computer || state.Administration.Paused) continue;
+            if (state.Administration.Paused) continue;
+            if (!state.Computer)
+            {
+                ReviewPlayerEvacuation(town);
+                continue;
+            }
             var (report, journey) = PlanEscape(town, 0);
             if (journey is null && report.Choices > 1)
                 (report, journey) = PlanEscape(town, 1 + Day % (report.Choices - 1));
