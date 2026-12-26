@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.201 · Daily household costs
+
+**P3 and P4.** Buyers are rebuilt per transaction in reusable storage. A single-account home bypasses a redundant grouping. Contact checks are now grouped by nation, with world visibility still redrawn for each viewer. Tests compare shared addresses and separate purchases, including equal balances and a payer at the cutoff. No persisted fields changed.
+
+The [matched benchmark](PERFORMANCE.md) compared four runs of each version. All daily nation reports and final compressed states agreed. The median p95 fell from 15.39 to 14.53 ms. The median p99 increased from 48.67 to 49.72 ms. Investigate that tail separately from the faster visibility pass.
+
+All 13 Release suites and all three Godot smoke runs passed. The preserved Release runner is in `.tools/g201tests`. Continue from the 0.11.200 commands below. The unmodified 24-day and 12-day controls in `.tools/base202n.json` and `.tools/base202l.json` ended with 169 and 68 overdue travellers. Of 784 houses in the national starting world, 781 are exactly full and none have received an upgrade.
+
 ## 0.11.200 · Guard traffic and endurance
 
 **Q2, Q3 and P3.** A rotating retry lets a stalled guard find a clear approach even if previous sidesteps repeatedly reset the wait before its turn. A workshop or house can now request the same relief as a barracks. When movement is blocked on every side, one nearby free defender can yield after the existing worker and resupply checks. The affected guard retains the post. Movement, gates and collision still apply.

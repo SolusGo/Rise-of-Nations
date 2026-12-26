@@ -35,6 +35,30 @@ public sealed partial class Simulation
         near.Inventory![food] = 1;
         far.Inventory![food] = 5;
         nation.Stock[food] += 6;
+        // Compare the single-account shortcut and the shared-home fallback
+        // to separate purchases in first-seen order, including a wealth tie.
+        foreach (bool shared in new[] { false, true })
+        {
+            var actual = Load(rules, sim.Save());
+            var reference = Load(rules, sim.Save());
+            float Buy(Simulation game, bool shortcut)
+            {
+                var sellers = new MealStores();
+                foreach (var (site, door) in sources.Markets) sellers.Markets.Add((game.State.Buildings[site.Id], door));
+                var family = citizens.Take(4).Reverse().Select(p => game.State.Citizens[p.Id]).ToArray();
+                family[0].Household = family[2].Household = shared ? 12 : 9;
+                family[1].Household = 9;
+                family[0].Wealth = .10f;
+                family[1].Wealth = 1.2f;
+                var home = family.GroupBy(p => p.Home).Single();
+                var buyer = game.State.Nations[0];
+                return shortcut ? game.PurchaseForHome(buyer, home, origin, 1, sellers) :
+                    home.GroupBy(HouseholdAccount).Sum(group =>
+                        game.PurchaseGrain(buyer, group, origin, group.Count() * 1f * .30f, sellers));
+            }
+            if (Buy(actual, true) != Buy(reference, false) || actual.Save() != reference.Save())
+                throw new InvalidOperationException("A shared address changed household payments or mixed account balances.");
+        }
         double gold = nation.Treasury;
         float stock = nation.Amount(Resource.Food);
         float bought = sim.PurchaseGrain(nation, adults, origin, 1, sources);

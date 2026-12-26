@@ -130,7 +130,22 @@ public sealed partial class Simulation
     public float TextileAsk(Nation nation, RetailMarket market) =>
         market.TextilePrice * (HasMonetaryEconomy ? nation.Money.PricePressure : 1);
 
-    private static float CollectPayment(Citizen[] buyers, float price, Resource material)
+    // Reuse the buyer list within one shopping pass. Wealth may change
+    // on every sale, so rebuild the order for each household and product.
+    private static void PayingAdults(IEnumerable<Citizen> household, float threshold, List<Citizen> buyers)
+    {
+        buyers.Clear();
+        foreach (var member in household)
+            if (member.Adult && member.Wealth > threshold) buyers.Add(member);
+        if (buyers.Count > 1)
+            buyers.Sort(static (a, b) =>
+            {
+                int wealth = b.Wealth.CompareTo(a.Wealth);
+                return wealth != 0 ? wealth : a.Id.CompareTo(b.Id);
+            });
+    }
+
+    private static float CollectPayment(List<Citizen> buyers, float price, Resource material)
     {
         float remaining = price;
         foreach (var adult in buyers)
@@ -161,17 +176,21 @@ public sealed partial class Simulation
         }
         if (!shops.Any(m => m.LastStaffedDay > 0 && m.LastStaffedDay >= Day - 1)) return;
         var offers = new List<(Building Site, float Price, float Distance)>(shops.Length);
+        var buyers = new List<Citizen>();
+        var due = new List<Citizen>();
         foreach (var household in population.Where(c => c.Embarked == 0).GroupBy(HouseholdAccount))
         {
             // A parent can buy a child's clothing even if the parent was
             // clothed yesterday. Only the people due receive the goods.
-            var due = household.Where(c => c.LastClothedDay == 0 || Day - c.LastClothedDay > 4).ToArray();
-            if (due.Length == 0) continue;
-            var buyers = household.Where(c => c.Adult && c.Wealth > .30f).OrderByDescending(c => c.Wealth).ThenBy(c => c.Id).ToArray();
-            if (buyers.Length == 0) continue;
+            due.Clear();
+            foreach (var member in household)
+                if (member.LastClothedDay == 0 || Day - member.LastClothedDay > 4) due.Add(member);
+            if (due.Count == 0) continue;
+            PayingAdults(household, .30f, buyers);
+            if (buyers.Count == 0) continue;
             var buyer = buyers[0];
             Point home = State.Buildings.TryGetValue(buyer.Home, out var house) ? BuildingEntrance(house) : buyer.Position;
-            float amount = due.Length * .20f;
+            float amount = due.Count * .20f;
             float budget = buyers.Sum(c => c.Wealth);
             Building? unfilled = null;
             offers.Clear();

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.201 · Market purchases and first contact
+
+- Citizens reuse a buyer list during a market visit. Shared homes still pay separately for each household, with the same spending order, stock reservations and receipts.
+- Fog of war now skips redundant first-contact checks after two nations meet. Individual scouts, soldiers and ships still need line of sight to detect a unit.
+- In [four matched pairs](PERFORMANCE.md), visibility took 11% less time and simulation allocations fell by 11.6 MB over eight days. The slowest 1% of ticks remain an open performance issue.
+
 ## 0.11.200 · Clearing crowded guard posts
 
 - Independent AI guards caught between homes or workshops can take a clear route around the crowd. A free sentry can step aside when its neighbour has no way out. Carriers, recruits and workers retain priority.

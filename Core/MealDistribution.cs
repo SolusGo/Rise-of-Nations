@@ -12,6 +12,7 @@ public sealed partial class Simulation
         public readonly List<(Building Site, Point Door)> Markets = [];
         public readonly List<(Building Site, Point Door, float Distance)> Nearby = [];
         public readonly List<(Building Site, Point Door, float Price, float Distance)> Grain = [];
+        public readonly List<Citizen> Buyers = [];
     }
 
     private IEnumerable<Building> MealStoresNear(int nation, Point home, MealStores stores)
@@ -67,8 +68,8 @@ public sealed partial class Simulation
             Point source = State.Buildings.TryGetValue(home.Key, out var residence) ? BuildingEntrance(residence) :
                 AccessiblePoint(nation.Id, nation.Capital, 6, nation.Capital + new Point(0, 5));
             float need = home.Count() * size;
-            float purchased = HasMonetaryEconomy ? home.GroupBy(HouseholdAccount).Sum(household =>
-                PurchaseGrain(nation, household, source, household.Count() * size * .30f, stores)) : 0;
+            float purchased = HasMonetaryEconomy && stores.Markets.Count > 0
+                ? PurchaseForHome(nation, home, source, size, stores) : 0;
             float remaining = need * share - purchased;
             float given = purchased + (remaining > 0 ? SpendNear(nation.Id, Resource.Food, remaining, source, stores, draws) : 0);
             portions[home.Key] = given / need;
@@ -85,6 +86,18 @@ public sealed partial class Simulation
                 portions[home.Home] = (home.Given + extra) / home.Need;
             }
         return portions;
+    }
+
+    // Most homes have one account. Preserve the order of first appearance
+    // and the original per-account rounding in shared homes and town halls.
+    private float PurchaseForHome(Nation nation, IGrouping<int, Citizen> residents, Point door, float size, MealStores stores)
+    {
+        var account = HouseholdAccount(residents.First());
+        foreach (var person in residents)
+            if (HouseholdAccount(person) != account)
+                return residents.GroupBy(HouseholdAccount).Sum(family =>
+                    PurchaseGrain(nation, family, door, family.Count() * size * .30f, stores));
+        return PurchaseGrain(nation, residents, door, residents.Count() * size * .30f, stores);
     }
 
     // An outlying household may share its only reachable depot with a

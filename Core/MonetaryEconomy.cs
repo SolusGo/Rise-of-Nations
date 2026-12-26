@@ -229,9 +229,9 @@ public sealed partial class Simulation
     private float PurchaseGrain(Nation faction, IEnumerable<Citizen> household, Point home, float amount, MealStores stores)
     {
         if (amount <= 0) return 0;
-        var buyers = household.Where(person => person.Adult && person.Wealth > .10f)
-            .OrderByDescending(person => person.Wealth).ThenBy(person => person.Id).ToArray();
-        if (buyers.Length == 0) return 0;
+        var buyers = stores.Buyers;
+        PayingAdults(household, .10f, buyers);
+        if (buyers.Count == 0) return 0;
         var offers = stores.Grain;
         offers.Clear();
         foreach (var (site, door) in stores.Markets)

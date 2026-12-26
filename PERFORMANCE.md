@@ -1,5 +1,31 @@
 # Administration update measurements
 
+## 0.11.201 · Household purchases and first contact
+
+Four pairs of Windows .NET 8 Release campaign runs compared 0.11.200 (A) with 0.11.201 (B), in AB, BA, BA, AB order. The baseline preceded the code changes and the paired trials used the preserved baseline binary. All started from the same local day 1,336 checkpoint for seed 2412, Huge, with 20 AI nations, 6,365 people, local inventories, currency and fog. Two warm-up days preceded eight measured days (896 ticks). Each run used its own process, with no concurrent builds, game tests or rendering benchmark. These are medians across four runs per build.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Simulation time over eight days | 6.174 s | 5.983 s |
+| Median tick | 4.30 ms | 4.19 ms |
+| p95 tick | 15.39 ms | 14.53 ms |
+| p99 tick | 48.67 ms | 49.72 ms |
+| Worst day boundary | 135.40 ms | 131.91 ms |
+| Visibility including the spatial index | 810.22 ms | 721.42 ms |
+| Meal processing | 46.56 ms | 45.55 ms |
+| Retail processing | 45.28 ms | 41.58 ms |
+| Allocations | 597.52 MB | 585.92 MB |
+| Peak sampled managed memory | 62.94 MB | 63.22 MB |
+| Maximum replan backlog | 0 | 0 |
+
+Meals, retail and visibility are cumulative stage times. The visibility pass improved in all four pairs. Total runtime varied from 5.93 to 6.45 seconds before and 5.75 to 6.23 after. The p99 and peak managed memory medians increased slightly. These results do not establish a frame rate or eliminate day-boundary spikes. An earlier three-pair trial of just the shopping changes saved about 11.54 MB of allocations, with no reliable total time gain.
+
+Daily population and every per-nation report matched across the eight final runs. All day 1,346 archives had SHA-256 `BA51DCAF84AF8A1B9956B35BB6309F2208907AD7ADB1C08E52FD0A4001073BEA`. To repeat with the archived day 1,336 folder and a fresh output folder per process, run the following in each checkout.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1324/run-8c259d6fb413455d85077f85b524aa33 --warmup-days 2 --days 8 --profile --all-ticks --checkpoint .tools/repeat201 --checkpoint-every 8 --compress-checkpoints --output .tools/repeat201.json
+```
+
 ## 0.11.197 · Housing, scenery and audio
 
 Before editing, the installed 0.11.194 game ran the two fixtures below. The initial 0.11.197 run used its replacement in the same folder. Both were Windows releases on the i7-12700KF and Radeon RX 5700 XT with Godot 4.4.1 Compatibility, 1440 × 900, Ultra, 100% scale. The combined test includes simulated pointer input. Each process used a fresh profile, a dummy audio driver and 12 seconds of measurement. No builds or other game tests ran alongside these measurements.

@@ -30,7 +30,7 @@ public sealed class Intelligence
 public sealed partial class Simulation
 {
     private ReconGrid? _recon;
-    private readonly List<(int Nation, int Cell)> _contactCells = [];
+    private readonly List<List<int>> _contactCells = [];
     private readonly List<(Building Site, int Cell)> _surveySites = [];
     private readonly List<HashSet<SightObserver>> _observers = [];
     public bool HasReconnaissance => State.World.Reconnaissance;
@@ -127,15 +127,17 @@ public sealed partial class Simulation
         _recon.BeginSurvey();
         while (_observers.Count < State.Nations.Count) _observers.Add([]);
         foreach (var group in _observers) group.Clear();
-        // Every viewer sees the same positions through a different detection
-        // mask. Convert world positions to cells once, retaining census order.
-        _contactCells.Clear();
-        foreach (var person in State.Citizens.Values)
+        // A first contact only adds a nation to a set. Group sightings by
+        // owner so a viewer can skip known nations and stop after one hit.
+        // Detection of individual units still uses the full survey masks.
+        while (_contactCells.Count < State.Nations.Count) _contactCells.Add([]);
+        foreach (var cells in _contactCells) cells.Clear();
+        foreach (var person in MovementRoster())
         {
             if (person.Health <= 0 || person.Embarked != 0 || person.AgentMission != 0) continue;
             int cell = _recon.Cell(person.Position);
             if (cell < 0) continue;
-            _contactCells.Add((person.Nation, cell));
+            _contactCells[person.Nation].Add(cell);
             bool scout = person.Unit == UnitKind.Scout;
             float range = scout ? Rules.Vision.ScoutRadius + SurveyBonus(person.Nation)
                 : person.Unit is null ? Rules.Vision.WorkerRadius : Rules.Vision.SoldierRadius;
@@ -147,7 +149,7 @@ public sealed partial class Simulation
             if (ship.Health <= 0) continue;
             int cell = _recon.Cell(ship.Position);
             if (cell < 0) continue;
-            _contactCells.Add((ship.Nation, cell));
+            _contactCells[ship.Nation].Add(cell);
             bool scout = ship.Kind == VesselKind.CoastalScout;
             AddObserver(ship.Nation, cell, scout ? Rules.Vision.ScoutRadius : Rules.Vision.SoldierRadius, ReconGrid.VesselEye, scout);
         }
@@ -193,9 +195,16 @@ public sealed partial class Simulation
                 intel.Structures[site.Id] = Remember(site);
                 intel.Nations.Add(site.Nation);
             }
-            foreach (var contact in _contactCells)
-                if (contact.Nation != viewer.Id && _recon.CanDetect(viewer.Id, contact.Cell))
-                    intel.Nations.Add(contact.Nation);
+            for (int owner = 0; owner < State.Nations.Count; owner++)
+            {
+                if (owner == viewer.Id || intel.Nations.Contains(owner)) continue;
+                foreach (int cell in _contactCells[owner])
+                {
+                    if (!_recon.CanDetect(viewer.Id, cell)) continue;
+                    intel.Nations.Add(owner);
+                    break;
+                }
+            }
         }
         SightRevision++;
     }
