@@ -1,5 +1,20 @@
 # Administration update measurements
 
+## 0.11.187 · Avoiding walking searches across the sea
+
+Headless .NET 8.0.15 Release, Windows 10.0.26300, i7-12700KF, 20 logical cores. Three serial pairs in BA, AB, BA order. Both binaries included domestic relief. Only B rejected disconnected delivery sites before routing. Each process resumed the same .186 day-366 seed 19 Standard Archipelago checkpoint with three computer nations, fog, diplomacy, local stores, currency, communities and seasons. Each measured all 2,688 ticks of 24 days, from 176 to 197 residents, with no warm-up and no parallel reload. Each final uncompressed archive had SHA-256 beginning `b0b9365706043cca`. A separate comparison with daily reloads on the final build reached the same state.
+
+| Metric, median of three runs (range) | A | B |
+| --- | ---: | ---: |
+| Failed walking searches in Deliver | 708 | 0 |
+| Delivery route computation, ms | 6,661 (6,584–6,706) | 40 (38–44) |
+| Simulation seconds | 8.08 (7.96–8.09) | 1.95 (1.95–1.96) |
+| p95 tick, ms | 27.43 (27.31–27.43) | 1.39 (1.34–1.42) |
+| Allocated MB | 1,206.7 (1,206.7–1,206.7) | 94.59 (94.59–94.59) |
+| Worst day transition, ms | 174 (169–176) | 201 (200–206) |
+
+This specific overloaded route improved. The worst day transition regressed in these cold-start trials. Recheck day transitions with warm-up. Local reports are `.tools/p187road1*.json`. Reproduce with `--campaign --resume .tools/p186-arch19/run-89433349a83b4f84a4e2474b1d668734 --days 24 --profile --all-ticks --audit-checkpoints` and a new checkpoint and output directory per run.
+
 ## 0.11.184 · Mature Windows campaign
 
 Ran `Tests/Measure-Scale.ps1` with the day-1,146 checkpoint listed below, `-Maximum 5000 -Repeats 3 -Seconds 20`. Windows Release, RX 5700 XT, exclusive fullscreen 1920×1080, 100% viewport, Ultra preset, combined moving camera, selection, continuous simulation, daily autosaves and 4× requested. Each trial recorded 639 ticks, 5,074 to 5,106 residents and up to 2,354 visible.

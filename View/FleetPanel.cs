@@ -115,6 +115,7 @@ public sealed partial class Game
             if (ship.Patrolling) Ui.Text(identity, "Patrolling both ways", 13, Ui.Gold);
             if (ship.Commerce is CommercialVoyage commercial)
                 Ui.Text(identity, commercial.Prize ? (ship.Moving ? "Captured ship returning" : "Captured ship awaiting berth") :
+                    commercial.Relief ? (commercial.Returning ? "Island relief returning" : $"Food for port #{commercial.Destination}") :
                     commercial.Returning ? "Commercial voyage returning to port" : "Carrying a treaty shipment", 13, Ui.Gold);
             if (ship.Escort is { } duty && Sim.State.Vessels.TryGetValue(duty.Ship, out var escorted))
                 Ui.Text(identity, $"Guarding #{duty.Ship}  ·  {ship.Position.DistanceTo(escorted.Position):0.#} m away", 13, Ui.Gold);

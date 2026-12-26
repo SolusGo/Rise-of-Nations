@@ -16,6 +16,7 @@ public sealed class FreightOrder
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RetailDelivery { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExportContract { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int YardDeliveryUntil { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ReliefSupply { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IslandSupply { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TreatyId { get; set; }
 }
@@ -60,7 +61,8 @@ public sealed partial class Simulation
             worker.WorkOrder = WorkerOrder.Automatic;
             return;
         }
-        if (order.IslandSupply && !order.Loaded && State.Nations[worker.Nation].Expedition is null)
+        if (!order.Loaded && (order.IslandSupply && State.Nations[worker.Nation].Expedition is null ||
+            order.ReliefSupply && (order.Delivered > 0 || !State.Nations[worker.Nation].Computer)))
         {
             Release(worker);
             worker.WorkOrder = WorkerOrder.Automatic;
@@ -130,7 +132,7 @@ public sealed partial class Simulation
         float shipment = Math.Min(10 + ShippingBonus(worker.Nation), Math.Min(available, missing));
         if (shipment <= .05f)
         {
-            if (order.ExportContract != 0 || order.RetailDelivery || order.YardDeliveryUntil > 0)
+            if (order.ExportContract != 0 || order.RetailDelivery || order.ReliefSupply || order.YardDeliveryUntil > 0)
             {
                 Release(worker);
                 worker.WorkOrder = WorkerOrder.Automatic;

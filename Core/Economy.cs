@@ -338,9 +338,16 @@ public sealed partial class Simulation
             HasLocalInventories && LocalStock(store, c.CargoKind) >= DepotCapacity(store, c.CargoKind))
         {
             var barrier = TravelBarrier(c.Nation);
-            bool Reachable(Building depot) => automatic && HasLocalInventories
-                ? TravelRoute(c.Position, Entrance(depot, c.Id), c.Nation).Count > 0
-                : Navigation.Route(c.Position, Entrance(depot, c.Id), barrier).Count > 0;
+            bool Reachable(Building depot)
+            {
+                var door = Entrance(depot, c.Id);
+                // Use the same island test as RoomForHarvest before trying
+                // every road on the map for a depot across open water.
+                if (!SameShore(c.Position, door)) return false;
+                return automatic && HasLocalInventories
+                    ? TravelRoute(c.Position, door, c.Nation).Count > 0
+                    : Navigation.Route(c.Position, door, barrier).Count > 0;
+            }
             store = DeliverySites(c.Nation).Where(b => b.Complete && b.Health > 0 &&
                 (!saturated || PlatformRoom(b, c)) &&
                 (HasLocalInventories ? DepotCapacity(b, c.CargoKind) > LocalStock(b, c.CargoKind) :
@@ -363,7 +370,8 @@ public sealed partial class Simulation
                     .OrderBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id).Take(3);
                 foreach (var candidate in options)
                 {
-                    if (!TryHarvestSlot(c, candidate, out var slot, false)) continue;
+                    if (!SameShore(c.Position, BuildingEntrance(candidate)) ||
+                        !TryHarvestSlot(c, candidate, out var slot, false)) continue;
                     store = candidate;
                     overrideSlot = slot;
                     break;
@@ -608,6 +616,7 @@ public sealed partial class Simulation
                 Record(HistoricalEventKind.FoodSupply, nation.Id, nation.Id, nation.Name, firstShort ?? nation.Capital,
                     cause, value: availableFood);
             }
+            ReviewIslandRelief(nation, sites, population);
             UpdatePopulation(nation, population, availableFood, sites);
             nation.Money.LastUpkeep = servicePaid;
             if (HasMonetaryEconomy) ReviewMoney(nation, population, availableFood, sites);

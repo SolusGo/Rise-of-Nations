@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.187 · Food for offshore homes and year 1,056
+
+- Computer nations with local inventories can send food back to an established island in a crewed cargo ship. They protect home reserves, arrange a haul to the departure pier if needed, avoid sighted patrols and bring surplus cargo back. Ships under player control still sail on the player's orders.
+- Haulers skip unreachable depots across water. In one congested 24-day replay, the change eliminated 708 failed delivery route searches while preserving the entire final save.
+- Replayed five 365-day island campaigns. Fourteen deliveries reached homes on two maps. A previously stranded group of eight saw its nation go from 17 days of short meals in a 24-day continuation to two.
+
 ## 0.11.186 · National accounts for long campaigns
 
 - Each checkpoint now shows how each treasury changed, how much went to wages and military upkeep, how much came from tax and outside sales, and how often payday fell short.

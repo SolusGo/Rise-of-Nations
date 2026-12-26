@@ -49,6 +49,7 @@ internal static class IslandReplay
                 }
                 returned = true;
                 Resume("homecoming");
+                Simulation.VerifyIslandRelief(rules, game.Save(), transport, port);
                 continue;
             }
             if (!freight && game.State.Citizens.Values.Any(c => c.Nation == 1 && c.Freight is { IslandSupply: true }))

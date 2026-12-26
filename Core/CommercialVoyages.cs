@@ -2,7 +2,9 @@ namespace Sovereign.Core;
 
 public sealed record CommercialVoyage(int TreatyId, int Origin, int Destination, bool Returning = false)
 {
-    [System.Text.Json.Serialization.JsonIgnore] public bool Prize => Returning && TreatyId == 0;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Relief { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore] public bool Prize => Returning && TreatyId == 0 && !Relief;
 }
 
 public sealed partial class Simulation
@@ -135,6 +137,11 @@ public sealed partial class Simulation
             return;
         }
 
+        if (voyage.Relief)
+        {
+            DeliverIslandRelief(ship, voyage);
+            return;
+        }
         if (!State.Treaties.TryGetValue(voyage.TreatyId, out var treaty) || !IsSupplyTreaty(treaty.Kind) ||
             treaty.Ended is not null || Day >= treaty.Expires || treaty.Receiver != ship.Nation ||
             !CommercialPassage(ship.Nation, treaty.Proposer) || EmbargoApplies(treaty) ||

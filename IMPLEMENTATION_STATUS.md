@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.187 · Domestic sea relief, delivery routing and year 1,056
+
+M7 / F3 / P3. A daily review checks how much food residents can reach on a separate shore. Under five days of food requests up to fourteen days of provision from a home port. The planner protects four days of food for the whole population on the departure shore, in addition to checking available dock stock, reservations, hold space, incoming storage and hostile vessels. An uncrewed ship or a closed port can still delay relief. Player ships remain manual.
+
+**Verification.** All 12 Release suites, the two day-160 logs, 38 crisis reloads and Debug, staged and installed smoke passed. Exported 1280×720 Fleet checks covered raid, pickup, patrol avoidance, guard duty and stand down. The autonomous expedition replay also checks a loaded relief ship across reload, full and partially filled ports, reservation and home stock protection, loss of a port and manual diversion. [Matched timings](PERFORMANCE.md) isolate the delivery route change.
+
+**Island observations.** From the unchanged day-366 .186 seed 19 save, ship 146 unloaded 72.47 at dock 204 on day 368 and 71.46 at dock 149 on day 374. Over 24 compared days the Verdant League had two short-meal days, down from 17. Starting over on all five .186 maps, seed 19 received ten deliveries, finished with populations 36, 162 and 29, and reached minimum meal coverage of 96.68%. Seed 2412 received four deliveries and finished with 190, 177 and 37, minimum 99.07%. The other three seeds retained their previous final populations and minimum meals. There were no wars or deaths in the five new runs. One country per map still had zero stone, an empty quarry and 280–304 consecutive days of overcrowding. Another 48 days from each endpoint left all five quarries idle and all five countries overcrowded. Test staffing recovery against these inputs next.
+
+**Endurance.** All 36 daily comparisons and both fresh library imports passed. National day 25,345 had 6,838 people, 1,042 soldiers, 93 births, 89 old-age deaths, full meals and 158 overdue travellers. Four tracked people rested. Worker 108477 walked 109.9 m going home with 0.1 m net movement and last rested on day 25,301. Local day 1,276 had 6,354 people, two births, one old-age death and 67 overdue travellers. Halcyon served 99.97% on day 1,267 and 99.25% on day 1,273. All five tracked people rested. Investigate 2350 with food and 4573 carrying textiles since day 1,255. Both kept the same cargo near their starting position. Neither world had outstanding replans. Maximum individual treasury discrepancies were 0.026 and 0.017 gold. Local SHA-256 `D77CF19CD13DF5866DC6B88A4EC8A674F3D6B9873C80C201E7E85C122F318ED3`.
+
+**Continue here.** The trace includes both local haulers. Recheck housing, recovery, meal access and long frames alongside the [remaining tests](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1056/run-e50cb851b26f4610a91666e9ac6b38c7 --days 24 --compare --profile --all-ticks --trace-citizens 108477,106504,109055,106260,111506 --checkpoint .tools/through1057 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1057.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1264/run-fc1a32e58c8548e0b9e4684b4acb5b9d --days 12 --compare --profile --all-ticks --trace-citizens 4400,888,2350,1133,2533,4573 --checkpoint .tools/after1276 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1276.json
+```
+
 ## 0.11.186 · Budget continuity and island stress tests
 
 E1 / F3. Added `nations[].budgetDays` to the optional checkpoint audit. Tested open spending, per-nation receipts, paired discrepancies and rollover into a second interval. No campaign schema change. All 12 Release suites passed. The campaign story matched both published logs and all 38 reload states.
@@ -1197,7 +1214,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,055 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,056 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 
