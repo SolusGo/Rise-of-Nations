@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.213 · Farm deliveries in crowded towns
+
+**Finding.** A 50,000-resident test starts with 42,000 food per capital and only 900 base storage. Automatic harvesting waits for space by design. A [separate test](PERFORMANCE.md) with more storage revealed a second obstruction. Workers could reach a valid service position and still queue to reach their own. An overdue AI food carrier can now use an adjacent clear position in the same row within the ordinary unloading distance. The change keeps receipts and travel separate. Neither starting resources nor storage changed in the game.
+
+**Trials.** I tested replacing delayed farm workers with idle people already at the field. In the 25,000-person run, production fell from 19.36 to 15.08. Passing crops between workers made it worse. Neither experiment shipped. Opening alternate slots immediately changed the campaign story, with Crimson March declaring war over the iron mine on day 84. An eight-day delay preserved the player replay but lifting the row restriction disrupted a coastal expedition. Keeping the adjacent position in the same row restored the day 244 evacuation under fog. The player replay matched through day 160, including all 38 daily comparisons after the crisis. Tests cover physical obstruction, storage in both inventory modes, saved state, paused administration, returned stock, players and manual orders.
+
+**Verification.** All 13 Release suites and the Debug, staged and installed Windows headless smoke tests passed. A fresh library reopened the year 1,066 archive on this build. All eight local year launchers and archive hashes from 1,059 through 1,066 match the endurance report. The expanded 50,000-resident test still had six loaded farmers and zero food receipts. The 25,000-person version delivered 19.36 food. Neither demonstrated economic self-sufficiency.
+
+**Checkpoints.** [Year 1,066](Docs/Endurance/README.md) on 0.11.212 remains the national checkpoint. Local day 1,494 on 0.11.213 passed twelve daily reloads and a fresh library import. Five births and five deaths from old age left 6,429 residents. All 20 nations retained sovereignty and served full meals. No routes were waiting for recalculation. There were 101 overdue journeys and three carriers with the same load still nearby. Compressed SHA-256 `29B23EFCB8A6759B3D292757D5CEA36C83627BC5E8CC4D9E999F35264C72C6B5`.
+
+**Continue here.** These runs reach year 1,067 and local day 1,506. Follow the wood shipment on 3527 and textile loads on 8157 and 8180. Use `.tools/through1494` as the local source. The similarly dated `.tools/after1482` and `.tools/verified1494` runs used experimental versions of the unloading rule. For stress testing, compare the first-rest count and completed deliveries with ordinary housing and with the expanded synthetic granaries. See [remaining work](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1066/run-1f3ee6f5602941e0b58aee3502226886 --days 24 --compare --profile --all-ticks --trace-citizens 111060,111440,110993,108495,110039,110611,112173,108526,108867,109057 --checkpoint .tools/through1067 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1067.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1494/run-0c3fa2f457b94c219c3464b475a744d3 --days 12 --compare --profile --all-ticks --trace-citizens 8197,6002,5140,4989,5469,7229,3527,3542,6142,6622,8157,8180 --checkpoint .tools/after1494 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1494.json
+```
+
 ## 0.11.212 · Route recovery after construction
 
 **Routing.** The 0.11.211 stress tests revealed a surge of invalidated paths as buildings finished. The [admission budget](ARCHITECTURE.md) now uses the number of eligible requests in the current tick. It grows from 12 to at most 48, retaining the same priority key. The regression case checks both thresholds, loads a pending queue with 1,537 walkers and verifies the exact admission set, older civilian priority, ID ties and resulting save. The [50,000-person trial](PERFORMANCE.md) reduced peak and final pending routes, with a slower median tick and higher worst day transition.

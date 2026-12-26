@@ -15,7 +15,7 @@ internal static class CampaignRunner
             string key = args[i].TrimStart('-');
             if (key is "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
                 or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated"
-                or "crossing" or "route-cache" or "no-route-cache" or "no-corridors" or "soak-log" or "audit-checkpoints" or "compress-checkpoints" or "plain-checkpoints")
+                or "crossing" or "stress-granaries" or "route-cache" or "no-route-cache" or "no-corridors" or "soak-log" or "audit-checkpoints" or "compress-checkpoints" or "plain-checkpoints")
                 options.Add(key, "true");
             else if (parameters.Contains(key) && i + 1 < args.Length) options.Add(key, args[++i]);
             else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
@@ -46,13 +46,20 @@ internal static class CampaignRunner
         var rules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
         int synthetic = Number("stress-citizens", 0);
+        bool granaries = options.ContainsKey("stress-granaries");
+        if (granaries && synthetic <= 0)
+            throw new ArgumentException("Use --stress-granaries with a new --stress-citizens campaign.");
         if (synthetic > 0)
         {
             if (nations < 1 || synthetic < nations || synthetic % nations != 0 || options.ContainsKey("resume"))
                 throw new ArgumentException("Synthetic stress populations must divide evenly among the starting nations and require a new campaign.");
             rules.StartingCitizens = synthetic / nations;
             rules.StartingStock[Resource.Food] = 84 * rules.StartingCitizens / 5f;
-            rules.Buildings[BuildingKind.TownHall].Housing = rules.StartingCitizens + 4;
+            var hall = rules.Buildings[BuildingKind.TownHall];
+            hall.Housing = rules.StartingCitizens + 4;
+            // The original load test intentionally retains normal storage.
+            // A separate run with headroom can exercise gathering and delivery.
+            if (granaries) hall.FoodStorage = checked(20 * rules.StartingCitizens);
         }
         var game = options.ContainsKey("frontier-scenario") ? Simulation.FrontierScenario(rules, allAi,
             options.ContainsKey("negotiated"), options.ContainsKey("crossing")) :
@@ -274,7 +281,7 @@ internal static class CampaignRunner
         var report = new
         {
             game.State.Seed, game.State.GenerationSeed, game.State.World, startDay, endDay = game.Day,
-            synthetic = synthetic > 0, warmupDays = warmup,
+            synthetic = synthetic > 0, stressGranaries = granaries, warmupDays = warmup,
             startPopulation, endPopulation = game.State.Citizens.Count, minPopulation, maxPopulation,
             ticks = game.Tick - startTick, wallSeconds = clock.Elapsed.TotalSeconds,
             machine = new { os = Environment.OSVersion.ToString(), logicalCores = Environment.ProcessorCount,

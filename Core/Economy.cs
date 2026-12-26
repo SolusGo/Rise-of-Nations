@@ -251,12 +251,18 @@ public sealed partial class Simulation
         Sound?.Invoke(GameCue.Construction, site.Position, worker.Nation);
     }
 
-    // A cancelled shipment can leave its load with a free worker. After
-    // repeated delays allow the next real service position in the same
-    // row, keeping both the receiving store and the normal unload radius.
-    private bool AtAdjacentReturnSlot(Citizen c)
+    // A cancelled shipment and a new harvest use different accounting.
+    // Both can reach the next slot on the same depot's unloading row.
+    private bool AtAdjacentReturnSlot(Citizen c) =>
+        HasLocalInventories && c.CargoAlreadyCounted && AtAdjacentServiceSlot(c);
+
+    private bool AtHarvestEntrance(Citizen c) =>
+        !c.CargoAlreadyCounted && c.CargoKind == Resource.Food && !State.Nations[c.Nation].Administration.Paused &&
+        AtAdjacentServiceSlot(c);
+
+    private bool AtAdjacentServiceSlot(Citizen c)
     {
-        if (!HasLocalInventories || !c.CargoAlreadyCounted || c.WorkOrder != WorkerOrder.Automatic ||
+        if (c.WorkOrder != WorkerOrder.Automatic ||
             c.Activity != Activity.Hauling || c.Cargo <= 0 || c.Supply is not null || c.Resupply is not null ||
             c.Freight is not null || c.Reserved || c.PendingTasks is { Count: > 0 } || Day - c.RestedDay < 8 ||
             !State.Nations[c.Nation].Computer || !State.Buildings.TryGetValue(c.Storehouse, out var store) ||
@@ -264,6 +270,7 @@ public sealed partial class Simulation
             BuildingFootprint(store.Kind, store.Position) is null || c.Destination != Entrance(store, c.Id) ||
             c.Position.DistanceTo(c.Destination) > 1.6f) return false;
         var barrier = TravelBarrier(c.Nation);
+        if (!c.CargoAlreadyCounted && (barrier.Blocks(c.Position) || DepotCapacity(store, Resource.Food) <= 0)) return false;
         if (!Navigation.Clear(c.Position, BuildingEntrance(store), barrier)) return false;
         int column = c.Id % 7;
         return column > 0 && Reached(c.Id - 1) || column < 6 && Reached(c.Id + 1);
@@ -271,7 +278,8 @@ public sealed partial class Simulation
         bool Reached(int index)
         {
             var slot = Entrance(store, index);
-            return c.Position.DistanceTo(slot) <= .7f && Navigation.Clear(c.Position, slot, barrier);
+            return c.Position.DistanceTo(slot) <= .7f && Navigation.Clear(c.Position, slot, barrier) &&
+                (c.CargoAlreadyCounted || Navigation.Clear(slot, BuildingEntrance(store), barrier));
         }
     }
 
@@ -388,7 +396,7 @@ public sealed partial class Simulation
             return;
         }
         Point door = overrideSlot ?? Entrance(store, c.Id);
-        if (c.Position.DistanceTo(door) > .7f && !AtAdjacentReturnSlot(c) &&
+        if (c.Position.DistanceTo(door) > .7f && !AtAdjacentReturnSlot(c) && !AtHarvestEntrance(c) &&
             !(alternate && c.Activity == Activity.Hauling && c.Position.DistanceTo(c.Destination) <= .7f &&
                 TryHarvestSlot(c, store, out _, true)))
         {

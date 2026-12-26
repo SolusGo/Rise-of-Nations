@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.213 · Unloading crops at busy depots
+
+- After eight days without rest, an AI farmer blocked at a depot can unload at the adjacent spot in the same row if the way is clear. They keep their cargo until they reach the same depot. Player orders are unchanged.
+- Added an optional [crowd test with extra food storage](PERFORMANCE.md). The daily log now distinguishes full stores, field workers, loads still on the road and adults who have yet to rest.
+- The local inventory campaign reached day 1,494. All 20 nations served full meals throughout the 12-day segment. All daily comparisons and the fresh library import matched.
+
 ## 0.11.212 · Routing after a construction surge
 
 - When hundreds of routes need updating at once, the game can process up to 48 per tick. Ordinary queues keep the 12-route limit. Manual orders and deliveries retain priority, and older requests still get their turn.

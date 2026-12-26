@@ -46,6 +46,18 @@ internal static class AdministrationChecks
         group[1].Cargo = 2;
         group[2].Unit = UnitKind.Infantry;
         group[2].ShortMeals = 1;
+        var farms = Simulation.New(rules, 42);
+        var owner = farms.State.Nations[0];
+        var plot = owner.Capital + new Point(12, 1);
+        Check(farms.Place(0, BuildingKind.Farm, plot, out string reason), reason);
+        var field = farms.At(plot)!;
+        field.Progress = 1;
+        var workers = farms.State.Citizens.Values.Where(c => c.Nation == 0).Take(2).ToArray();
+        foreach (var worker in workers) worker.Workplace = field.Id;
+        workers[0].Activity = Activity.Gathering;
+        workers[1].CargoKind = Resource.Food;
+        workers[1].Cargo = 3;
+        owner.Stock[(int)Resource.Food] = farms.Storage(0, Resource.Food);
         string path = Path.Combine(Path.GetTempPath(), $"Sovereign-{Guid.NewGuid():N}.soak.tsv");
         string before = game.Save();
         try
@@ -59,7 +71,7 @@ internal static class AdministrationChecks
                 group[1].Cargo = 0;
                 group[2].ShortMeals = 0;
                 log.Observe(game, .25);
-                log.WriteDay(game, .25, 0, 0);
+                log.WriteDay(farms, .25, 0, 0);
             }
             var rows = File.ReadAllLines(path);
             Check(rows.Length == 3, "Expected one soak log entry per day.");
@@ -73,6 +85,11 @@ internal static class AdministrationChecks
             Check(second["SimulationMs"] == "0.250" && second["WorstTickMs"] == "0.250" &&
                 second["CheckpointBytes"] == "0" && second["ShortSoldiers"] == "0" &&
                 second["LoadedFreight"] == "0", "Stale counters crossed a day boundary.");
+            Check(int.Parse(first["AdultsAwaitingFirstRest"]) == group.Length - 1 &&
+                first["FullNationalFoodStores"] == "0" && second["FullNationalFoodStores"] == "1" &&
+                first["FieldWorkers"] == "0" && second["FieldWorkers"] == "2" &&
+                second["GatheringFood"] == "1" && second["FieldLoads"] == "1",
+                "Missing saturation, harvest or physical load at a completed field.");
             bool refused = false;
             try { using var duplicate = new SoakLog(path); }
             catch (IOException) { refused = true; }
@@ -301,6 +318,7 @@ internal static class AdministrationChecks
         paths.Navigation.VerifyIsolatedTargets(paths.State.Nations[0].Capital, new RoadNetwork(paths));
         Simulation.VerifyCatchmentReuse(rules);
         Simulation.VerifyConstructionRelief(rules);
+        Simulation.VerifyHarvestEntrance(rules);
         SiegeChecks.Run(rules);
         FieldSupplyChecks.Run(rules);
         Simulation.VerifyConvoySecurity(rules);

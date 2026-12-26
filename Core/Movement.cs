@@ -296,7 +296,8 @@ public sealed partial class Simulation
                 if (c.TrafficWait >= 8 && c.Activity == Activity.Hauling && c.Cargo > 0 &&
                     c.WorkOrder == WorkerOrder.Automatic && c.Storehouse > 0 &&
                     (c.CargoAlreadyCounted ? AtAdjacentReturnSlot(c) :
-                        c.Position.DistanceTo(c.Destination) <= .7f && Navigation.Clear(c.Position, c.Destination, obstacle)))
+                        c.Position.DistanceTo(c.Destination) <= .7f && Navigation.Clear(c.Position, c.Destination, obstacle) ||
+                        AtHarvestEntrance(c)))
                 {
                     c.Waypoint = c.Path.Count;
                     break;

@@ -1,5 +1,28 @@
 # Administration update measurements
 
+## 0.11.213 · Measuring harvest delivery under heavy traffic
+
+The original crowd workload scales town hall beds and food stock with population. Each capital at 50,000 residents starts with 42,000 food against just 900 base storage. The national harvesting rule suspends automatic extraction while there is no space. Zero production alone cannot distinguish full stores from workers unable to reach a field.
+
+The optional `--stress-granaries` flag adds 20 units of dedicated food storage per starting resident to each synthetic town hall. It requires a new `--stress-citizens` run. It leaves the stock, general storage, population, positions, travel rules, collision tests and real campaign settings alone. Use the [crowd test loop](#011210--crowd-and-supply-measurements) with 25,000 and 50,000, separate output names and two passes, one with the flag and one without. Use `--compare` for a daily reload check. Recreate these synthetic starts from the command line because the altered rules are specific to the test runner.
+
+**Day 15 observations.** These tests used seed 2412, 20 AI nations, two warm-up days, 12 measured days and three checkpoint writes. Builds and checks ran concurrently, so the results below concern simulation state only. The full-store count was constant in each run. The field and rest columns report the last daily sample. Production sums all 12 days.
+
+| Initial population | Food storage | Full national stores | Field workers | Still carrying food | Food produced | Housed adult civilians yet to rest |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 25,000 | Standard | 20 | 70 | 0 | 0 | 23,995 |
+| 25,000 | Expanded | 0 | 70 | 10 | 19.36 | 24,019 |
+| 50,000 | Standard | 20 | 95 | 0 | 0 | 48,922 |
+| 50,000 | Expanded | 0 | 95 | 6 | 0 | 49,010 |
+
+The final expanded 25,000-person test passed 12 daily reload comparisons and reproduced both compressed saves byte for byte. Its day 15 SHA-256 was `ab85f456c25c792df65a3e8fc9963e474922f48c8e209201d9441f85de7347fb`.
+
+The expanded 50,000-person run matched both rotating saves and every daily nation summary from the 12-day reload trial made before narrowing unloading to the same row. The day 15 compressed SHA-256 was `9cd3d18ef9b674e09ff5a2342e7230e04117d0cdb01b191a9f9e8cb12ef25dd5`. The standard-storage reports came from that earlier build. All four rows match their final archive counts for field staffing, cargo and adults waiting for rest.
+
+At 50,000, carriers picked up food but no loads reached storage during the sample. This remains a congestion problem. Each capital has a single hall with 2,500 residents. The established local campaign has distributed housing and active production. The two workloads answer different questions.
+
+`--soak-log` counts people assigned to live, completed farms and pastures. Gathering and cargo counts are snapshots of that group. `FullNationalFoodStores` is zero in local inventory mode, where individual depots govern intake. `AdultsAwaitingFirstRest` counts living, housed adult civilians with no recorded rest. It complements the overdue journey audit, which requires a previous rest date.
+
 ## 0.11.212 · Route requests after construction
 
 The largest [crowd workload](#011210--crowd-and-supply-measurements) ran again with the same 50,000 starting residents, seed, 20 countries, two warm-up days, 12 measured days and three rotating checkpoint writes. Both runs were separate serial Windows Release trials. The change intentionally affects when each route is refreshed. Neither run used a second simulation during timing.
