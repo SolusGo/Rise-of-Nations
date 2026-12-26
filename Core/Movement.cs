@@ -531,6 +531,9 @@ public sealed partial class Simulation
 
     private void BypassTraffic(Citizen traveler, Point direction, RouteObstacles obstacle)
     {
+        // Check the remaining length before trimming the walked prefix.
+        // A rejected detour must retain both the route and its cursor.
+        if (traveler.Path.Count - traveler.Waypoint >= 10) return;
         var side = new Point(-direction.Y, direction.X);
         for (int sign = 1; sign >= -1; sign -= 2)
         for (float span = .85f; span <= 2.6f; span += .55f)
@@ -542,7 +545,6 @@ public sealed partial class Simulation
                 !Navigation.Clear(clear, traveler.Path[traveler.Waypoint], obstacle))
                 continue;
             if (traveler.Waypoint > 0) traveler.Path.RemoveRange(0, traveler.Waypoint);
-            if (traveler.Path.Count >= 10) return;
             traveler.Path.InsertRange(0, [turn, clear]);
             traveler.Waypoint = 0;
             return;

@@ -716,6 +716,7 @@ namespace Sovereign.Core
             VerifyServiceLane(rules, true);
             VerifyFactoryLane(rules);
             VerifyObstructedTrip(rules);
+            VerifyLongDetour(rules);
             VerifyCornerStride(rules);
             VerifyLateCommute(rules);
             Console.WriteLine("Opposing traffic, crowded doors, protected manual orders and loaded freight detours passed.");
@@ -802,6 +803,30 @@ namespace Sovereign.Core
             }
             if (walker.Moving || walker.Position.DistanceTo(bend) > .001f)
                 throw new InvalidOperationException("The same corner caused a repeated replan.");
+        }
+
+        private static void VerifyLongDetour(Balance rules)
+        {
+            var game = New(rules, 42);
+            var person = game.State.Citizens.Values.First();
+            var start = game.State.Nations[0].Capital + new Point(0, 12);
+            var direction = new Point(1, 0);
+            var barrier = game.TravelBarrier(0);
+            person.Position = start;
+            foreach (int remaining in new[] { 9, 10, 15 })
+            {
+                var path = Enumerable.Range(-1, remaining + 2).Select(i => start + direction * i).ToArray();
+                game.FollowRoute(person, path[^1], [..path]);
+                person.Waypoint = 2;
+                game.BypassTraffic(person, direction, barrier);
+                if (remaining == 9)
+                {
+                    if (person.Waypoint != 0 || person.Path.Count != 11 || !person.Path.Skip(2).SequenceEqual(path.Skip(2)))
+                        throw new InvalidOperationException("A short detour must retain all remaining bends.");
+                }
+                else if (person.Waypoint != 2 || !person.Path.SequenceEqual(path))
+                    throw new InvalidOperationException("Declining a detour silently skipped bends on a long route.");
+            }
         }
 
         private static void VerifyObstructedTrip(Balance rules)

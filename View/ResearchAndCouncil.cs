@@ -229,7 +229,7 @@ public sealed partial class Game
             Ui.Text(detail, value, size, colour).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Ui.Text(detail, rule.Name, 23, Ui.Gold, true);
         Line(rule.Description);
-        if ((pending || decided) && motion?.Initiative is { } reason) Line(reason, Ui.Gold, 14);
+        if ((pending || decided) && motion?.Initiative is { } purpose) Line(purpose, Ui.Gold, 14);
         var poll = decided ? motion?.Decision : pending ? Sim.PollCouncil(motion!) : Sim.PreviewCouncil(0, policy);
         var opening = pending || decided ? motion?.Opening : null;
         int yes = poll?.Yes ?? motion!.Yes, no = poll?.No ?? motion!.No;

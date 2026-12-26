@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.132 · Reliable turns on long routes
+
+- Declining a detour now keeps the whole remaining route. Previously a citizen could skip turns without moving, leaving a building directly in the way.
+- AI guards can give an overdue harvest worker space to deliver to a workshop. The workshop must be the worker's actual destination.
+- Fixed a build error in the council's proposal description. The full game builds again. All 12 simulation suites and the 160-day campaign passed.
+
 ## 0.11.131 · AI governments bring bills to the council
 
 - Governments can now propose local representation for a discontented region, public works for active housing crews or education for a long research project. They check the likely majority and protect wages, troop upkeep and reserves before proposing and again before spending.

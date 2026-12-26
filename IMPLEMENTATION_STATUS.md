@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.132 · Long routes and pending council vote
+
+P3 and M6. The blocked worker 107743 was taking the same first 32 ticks over and over. BypassTraffic trimmed the old prefix before rejecting a long detour and left the waypoint index unchanged. Rejecting now leaves the route intact. Tests exercise 9, 10 and 15 remaining legs. Worker 107743 reached home on day 24,530. A council variable name collided with an existing loop in the Godot build of 0.11.131. Renamed it and verified the debug build.
+
+The local day-793 checkpoint `.tools/after781/run-91c58c5f938f4036aa1935b1612aed2b` matched 12 daily reloads. All four tracked workers delivered and rested, including 3218 at kiln 3727. The audit found 5,888 residents, 54 overdue journeys, no repeated or nearby loads, 99.13% minimum meal coverage and no obsolete military material assignments. Peak replan demand reached 1,410, oldest 56 ticks. No requests were pending at the end. This remains an open performance issue.
+
+All twelve Release suites passed. The 160-day story matched both published logs and 38 crisis reloads. A fresh campaign library restored the exact day-793 checkpoint, including the pending public works vote due on day 794, and the original year-1,019 archive. Check the scheduled decision in the next local replay. Finish verification of the year-1,023 branch and the staged and installed Windows builds.
+
 ## 0.11.131 · Autonomous proposals and year 1,022
 
 A, B and M6. Discretionary bills require a majority forecast, working crews, regional concerns or sustained funded research, and sufficient food and payroll reserves. Emergency rationing and air measures retain priority. An eight-day interval limits repeat motions. The tests cover player authority, minority opinions, a shortage at decision time, active research, a remote region, house crews and saved votes. Administration, foundations, Living World and the story passed.

@@ -39,7 +39,8 @@ public sealed partial class Simulation
             if (yard is null && HasLocalInventories && (carrier.TrafficWait >= 24 || overdue) &&
                 carrier.WorkOrder == WorkerOrder.Automatic && Day - carrier.RestedDay >= 8)
                 yard = sites.FirstOrDefault(s => s.Complete && s.Health > 0 &&
-                    s.Kind is BuildingKind.Warehouse or BuildingKind.TownHall or BuildingKind.Farmhouse &&
+                    (s.Kind is BuildingKind.Warehouse or BuildingKind.TownHall or BuildingKind.Farmhouse ||
+                        s.Id == carrier.Storehouse && Rules.Buildings[s.Kind].Recipe is not null) &&
                     (BuildingEntrance(s).DistanceTo(carrier.Position) <= 3 || AtFrontage(s, carrier.Position)));
             // A new freight worker may have no home or recorded rest yet.
             // Only the receiving workshop can ask for a guard to make way.
