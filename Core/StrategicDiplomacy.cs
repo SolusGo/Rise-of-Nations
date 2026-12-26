@@ -1,7 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace Sovereign.Core;
 
 public sealed class ConflictRules
 {
+    public int FrontierPatrol { get; set; } = 3;
+    public float FrontierRadius { get; set; } = 20;
+    public float FrontierPostRange { get; set; } = 60;
     public float MineRange { get; set; } = 165;
     public float IronReserve { get; set; } = 12;
     public float PartnerTrust { get; set; } = 15;
@@ -17,9 +22,12 @@ public sealed class ConflictRules
     public float BlockadeDailyCost { get; set; } = 1.5f;
 }
 
-public enum DemandPurpose { IronAccess, RestorePassage }
+public enum DemandPurpose { IronAccess, RestorePassage, WithdrawPatrol }
 public sealed record BorderDemand(int Target, int Mine, int Started, int Deadline, string Reason,
-    DemandPurpose Purpose = DemandPurpose.IronAccess);
+    DemandPurpose Purpose = DemandPurpose.IronAccess)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int PressuredTown { get; init; }
+}
 public sealed record ConflictAssessment(int? Target, int? Mine, float OwnStrength, float Opposition,
     float FoodDays, float Treasury, string Decision, string Alternatives = "");
 
@@ -83,8 +91,8 @@ public sealed partial class Simulation
     private void ReviewStrategicWars()
     {
         var rules = Rules.Conflict;
-        var troops = State.Citizens.Values.Where(person => person.Health > 0 && person.Embarked == 0 &&
-            person.Unit is not (null or UnitKind.FlagBearer)).ToLookup(person => person.Nation);
+        var troops = State.Citizens.Values.Where(ArmedPatrol).ToLookup(person => person.Nation);
+        Territory? frontier = null;
         foreach (var nation in State.Nations)
         {
             var demand = nation.Demand;
@@ -104,7 +112,23 @@ public sealed partial class Simulation
             var purpose = demand?.Purpose ?? DemandPurpose.IronAccess;
             KnownStructure? mine;
             string alternatives = "";
-            if (demand is null)
+            var pressure = (demand is null && troops[id].Count() >= 4 || purpose == DemandPurpose.WithdrawPatrol)
+                ? FrontierDispute(id, troops, demand, ref frontier) : null;
+            if (pressure is not null)
+            {
+                purpose = DemandPurpose.WithdrawPatrol;
+                mine = pressure.Post;
+                alternatives = $"{pressure.Count} armed troops observed near {pressure.Town.Name}. " +
+                    $"Post #{mine.Id} seen {Day - mine.SeenDay} days ago. Withdrawal or lawful passage avoids combat.";
+            }
+            else if (purpose == DemandPurpose.WithdrawPatrol)
+            {
+                mine = null;
+                CloseDemand("Withdrawal demand lifted. There is no longer evidence of an unauthorised patrol.");
+                Assess("The patrol, frontier post or diplomatic grounds are no longer confirmed");
+                continue;
+            }
+            else if (demand is null)
             {
                 mine = null;
                 if (nation.Amount(Resource.Iron) < rules.IronReserve)
@@ -166,9 +190,9 @@ public sealed partial class Simulation
                 continue;
             }
             int target = mine.Nation;
-            if (MayFight(id, target) || !KnowsNation(id, target) || demand is not null && demand.Target != target)
+            if (MayFight(id, target) || ShareWarSide(id, target) || !KnowsNation(id, target) || demand is not null && demand.Target != target)
             {
-                if (demand is not null) CloseDemand("Mine demand withdrawn after a change in relations.");
+                if (demand is not null) CloseDemand("Demand withdrawn after a change in relations.");
                 Assess("No neutral party eligible for a demand");
                 continue;
             }
@@ -188,7 +212,7 @@ public sealed partial class Simulation
             if (ActiveAgreements(id, target).Any(treaty =>
                 IsProtection(treaty.Kind) || treaty.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation or TreatyKind.DefensiveAlliance))
             {
-                if (demand is not null) CloseDemand("Mine demand withdrawn under an active treaty.");
+                if (demand is not null) CloseDemand("Demand withdrawn under an active treaty.");
                 Assess("Protected by an existing pact or ceasefire");
                 continue;
             }
@@ -206,7 +230,7 @@ public sealed partial class Simulation
             if (food < rules.FoodReserveDays || gold < rules.GoldReserve + projectedWages || nation.MealCoverage < .98f ||
                 troops[id].Count() < 4 || own < Math.Max(4, opposition * rules.MarshalRatio))
             {
-                if (demand is not null) CloseDemand("Mine demand withdrawn. Reserves or the military balance no longer support it.");
+                if (demand is not null) CloseDemand("Demand withdrawn. Reserves or the military balance no longer support it.");
                 Assess("Reserves, force quality, or defensive allies rule out escalation");
                 continue;
             }
@@ -227,14 +251,24 @@ public sealed partial class Simulation
             }
             if (demand is null)
             {
-                string reason = expedition is not null ? "Negotiate iron deliveries or face a port blockade" :
+                string reason = pressure is not null ? $"Withdraw troops from the territory around {pressure.Town.Name}" :
+                    expedition is not null ? "Negotiate iron deliveries or face a port blockade" :
                     purpose == DemandPurpose.IronAccess ? $"Secure access to the iron mine held by {State.Nations[target].Name}" :
                     $"Restore passage to an isolated settlement after {State.Nations[target].Name} ended access";
-                nation.Demand = new BorderDemand(target, mine.Id, Day, Day + rules.DemandDays, reason, purpose);
+                nation.Demand = new BorderDemand(target, mine.Id, Day, Day + rules.DemandDays, reason, purpose)
+                    { PressuredTown = pressure?.Town.Id ?? 0 };
                 if (HasReconnaissance && State.Citizens.Values.FirstOrDefault(person => CanOrder(person, id) &&
                     person.Workplace == 0 && person.Cargo == 0) is Citizen agent &&
                     gold >= rules.GoldReserve + projectedWages + IntelligenceCost)
                     SendIntelligenceMission(id, target, agent.Id, ReportSubject.Forces);
+                if (pressure is not null)
+                {
+                    RecordDiplomacy(id, target, mine.Id, $"{reason}. Demand expires on day {nation.Demand.Deadline}.");
+                    Tell(target, $"{nation.Name} requests a withdrawal from {pressure.Town.Name} by day {nation.Demand.Deadline}.");
+                    if (!AnswerPatrolDemand(id, target)) SeekDefence(id, target);
+                    Assess("Requested withdrawal before any military action");
+                    continue;
+                }
                 if (purpose == DemandPurpose.RestorePassage)
                     ProposeTreaty(id, target, TreatyKind.MilitaryAccess, 20);
                 else if (!HasLocalInventories || CommercialPassage(target, id))
@@ -266,15 +300,22 @@ public sealed partial class Simulation
                 if (problem is null)
                 {
                     var war = State.Wars.Values.Last();
+                    war.PressuredTown = demand.PressuredTown;
                     if (expedition is null) war.ObjectiveSite = demand.Mine;
                     else LaunchBlockade(war, expedition);
                     nation.Demand = null;
                 }
-                else CloseDemand("Mine demand withdrawn. The declaration was rejected.");
+                else CloseDemand("Demand withdrawn. The declaration was rejected.");
                 Assess(problem ?? "War declared after the negotiated option failed");
             }
             else
             {
+                if (pressure is not null)
+                {
+                    AnswerPatrolDemand(id, target);
+                    Assess("Waiting for the foreign patrol to leave the settlement perimeter");
+                    continue;
+                }
                 if (HasLocalInventories && purpose == DemandPurpose.IronAccess && Day < demand.Deadline - 1 && CommercialPassage(target, id))
                     ProposeTreaty(id, target, TreatyKind.IronSupply, 16, 3);
                 Assess("Waiting for a response or a delivery before the deadline");

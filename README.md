@@ -316,6 +316,10 @@ Zoom in to read a town's prosperity from its dwellings, civic galleries and towe
 
 A windmill supplies the nearby harvest bonus only while staffed. If its last miller retires or takes another job, the next crop load reflects that change, including after a reload.
 
+If a neighbour warns you about a patrol, open their **Embassy**. **Select patrol** finds your armed troops near the named town. **Recall idle guards** sends available independent guards home. Move companies and troops under orders yourself. A retreat must actually clear the area before the deadline. You can also negotiate military access.
+
+A warning requires at least three visible armed troops on the neighbour's land within 20 metres of an inhabited town and a known barracks or watchtower of yours within 60 metres. The neighbour checks again each day. Passage and its four-day grace period protect travellers. If the dispute leads to a war, clearing the town can bring a peace offer.
+
 Before making a demand for iron, a computer nation checks how much its own mines can supply by the deadline. If the country can afford to mobilise, it may ask a trusted partner to sell iron first. In local campaigns it negotiates passage before a shipment. A third party can settle an active dispute by delivering iron. Use `--strategy-debug` to see the available suppliers and how the AI ranked them in the campaign standings.
 
 In the Embassy, choose a grain supply agreement to buy food. With national stores you can request one to seven lots of six food each, for up to 42 per delivery. For multiple lots offer at least four gold per lot. The seller must be feeding its own population and keep a week's supply. The buyer needs space for the whole shipment. Payment is due only when the food arrives. Local stores use single loads and require passage.

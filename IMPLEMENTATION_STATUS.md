@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.177 · Frontier disputes and year 1,050
+
+Living World B3 / M5. The default threshold is three armed troops on the claimant’s land within 20 metres of a populated town, supported by a known military post within 60 metres. The four-day deadline, intelligence age, strength, reserve, route, truce and coalition checks apply. Automatic withdrawal uses available guards and normal movement. A refusal can lead to a single validated declaration aimed at the named post. Relief permits a peace offer. Existing save fields keep their meanings.
+
+**Controlled checks.** Tested under both visibility and inventory settings, including stale reports under fog, lost contact with the post, empty towns, noncombatants, passage grace, a new passage agreement, truce, coalition, inadequate reserves, a manual order, queued orders and company membership. Guards walked home. An unresolved warning reloaded one tick before the deadline and led to one declaration. Moving the patrol away allowed a signed peace. Windows smoke exercised both Embassy buttons.
+
+**Ordinary starts.** Ran .176 and .177 for 100 days each on Standard, three AI countries with five workers each, diplomacy, reconnaissance, peaceful start. Seeds 7, 42, 73, 901 and 2412. Classic Island with local stores had one iron war on 901. Archipelago with national stores had two on 42 and 2412. No patrol disputes in these ten starts. Daily nation data, events, standings, diplomacy, voyages, deaths and wars matched the prior release. Natural frontier escalation remains unverified.
+
+**Endurance.** National year 1,050 had 118 births and 116 deaths from old age. Local day 1,192 had four births and two deaths from old age. All 36 daily comparisons matched, with full meals, no repeated cargo positions, no nearby unchanged loads and no outstanding replans. The local archive has SHA-256 `B36A539E0657580768C3F3149A950E2D78E5CBC5125D914ABE21500E0F8B0AC2`. Both saves reopened from fresh libraries. Passed 12 Release suites, both day-160 logs, 38 crisis reloads, Debug, staged and installed Windows smoke checks.
+
+**Next.** National overdue journeys rose from 137 to 149. Commuter 106455 walked 120 metres with 0.1 metre of net movement. Archer 107081 walked 279 metres with 2.4 metres net. Local overdue journeys fell from 79 to 56. Hauler 1344 rested on day 1,190. Worker 162 still did not get home. Compare blocked arrival approaches, then resume B4 costs and the [open checks](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1050/run-52d5dd4bc51f422d8ea221eb95713e1d --days 24 --compare --profile --all-ticks --trace-citizens 106455,108415,105860,106870,105818,107081 --checkpoint .tools/through1051 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1051.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1180/run-dae524c9aafb49be8cdbbf6734729124 --days 12 --compare --profile --all-ticks --trace-citizens 162,456,313,3652,191 --checkpoint .tools/after1192 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1192.json
+```
+
 ## 0.11.176 · Daily population counts
 
 P4 / Living World C. Count living residents, including embarked residents, once between regional changes and the end of victory review. Invalidate on any regional asset transfer and at tick cleanup. Debug checks counts against the live population. Added coverage for passenger and casualty counts, cession during ratification, end of review and reload.
@@ -1057,7 +1074,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,049 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,050 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

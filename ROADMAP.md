@@ -23,7 +23,7 @@ The milestone checklist, evidence and next implementation steps live in [IMPLEME
 
 ## Living World validation and follow-through
 
-[The complete player campaign](Docs/Campaign/README.md) reached an Endurance victory after a leadership transition, a settlement founding, a trade agreement with eleven sea deliveries, a war and a recovered food shortage. Recheck these orders when balance changes affect the opening. The separate [20-nation endurance run](Docs/Endurance/README.md) has completed 1,049 years. See [the live tracker](IMPLEMENTATION_STATUS.md) for the latest checkpoint and remaining work.
+[The complete player campaign](Docs/Campaign/README.md) reached an Endurance victory after a leadership transition, a settlement founding, a trade agreement with eleven sea deliveries, a war and a recovered food shortage. Recheck these orders when balance changes affect the opening. The separate [20-nation endurance run](Docs/Endurance/README.md) has completed 1,050 years. See [the live tracker](IMPLEMENTATION_STATUS.md) for the latest checkpoint and remaining work.
 
 The 0.11.36 replays covered all five seeds in Standard local-store and Archipelago campaigns with reconnaissance and diplomacy. All 30 nations survived 100 elapsed days. The island results include an autonomous iron dispute and ten combat deaths. Keep the national endurance campaign separate from the local-store campaign when resuming.
 

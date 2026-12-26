@@ -53,6 +53,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,047 | 25,129 | 2,814,336 | 6,842 | 102,461 | 836,636 | 2,513 |
 | 1,048 | 25,153 | 2,817,024 | 6,839 | 102,544 | 837,520 | 2,516 |
 | 1,049 | 25,177 | 2,819,712 | 6,837 | 102,654 | 838,400 | 2,518 |
+| 1,050 | 25,201 | 2,822,400 | 6,839 | 102,770 | 839,376 | 2,521 |
+
+Year 1,050 ran on 0.11.177. All 24 daily reload comparisons matched. The 20 nations had full meal coverage, 1,019 soldiers, 149 overdue travellers and no pending route requests. No additional wars arose. A fresh library loaded the exact archive. Compressed SHA-256 `F049AA06EFB2DD2F1136920CD6DE2B22BFB4FFDFF1F3AA510AECA93477F8C555`.
 
 Year 1,049 ran on 0.11.175. All 24 daily comparisons matched with full meals. All five workers delayed in the prior year reached home and rested by day 25,166. Use `.tools/supply/Explore Year 1049.cmd`. Compressed SHA-256 `149481A5DAD0AAE9638D9E9837DF21E686834094667E476C1BEB60910C04EF6B`.
 

@@ -83,6 +83,7 @@ public sealed class War
     public int? Ended { get; set; }
     public string Goal { get; set; } = "";
     public int ObjectiveSite { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int PressuredTown { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int BlockadeShip { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ObjectiveHeldDays { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int NextPeaceOfferDay { get; set; }
@@ -767,10 +768,11 @@ public sealed partial class Simulation
                     (KnownForeignStructure(nation, war.ObjectiveSite) is not { Complete: true } objective ||
                         objective.Nation != war.Defender || Day - objective.SeenDay > Rules.Conflict.IntelligenceDays);
                 if (state.Computer && (lostFleet || objectiveGone)) RecallBlockade(war);
-                bool seekExit = nation == war.Declarer && (lostFleet || objectiveGone || war.ObjectiveHeldDays >= DaysToHoldObjective);
+                bool seekExit = nation == war.Declarer && (lostFleet || objectiveGone ||
+                    war.ObjectiveHeldDays >= DaysToHoldObjective || FrontierRelieved(war));
                 // Only the occupier of a visible capital can seek imposed
                 // tribute here. The other government still has to sign.
-                if (state.Computer && exhaustion < 30 && Day >= war.NextPeaceOfferDay && Day >= war.Since + 4 &&
+                if (state.Computer && war.PressuredTown == 0 && exhaustion < 30 && Day >= war.NextPeaceOfferDay && Day >= war.Since + 4 &&
                     state.Strategy?.Goal == StrategicGoal.RegionalDominance &&
                     State.Settlements.Values.Any(t => t.Capital && t.Nation == partner &&
                         VisibilityAt(nation, t.Center) == Sight.Visible && Occupant(t) == nation) &&

@@ -58,7 +58,7 @@
     "Warship": {"Name": "Warship","Cost":{"Wood":76,"Iron":20,"Gold":26},"Crew":4,"Seats":3,"Cargo":24,"Work":30,"Speed":7.5,"Health":235,"Range":18,"Damage":12},
     "Escort": {"Name": "Escort","Cost":{"Wood":52,"Iron":12,"Gold":17},"Crew":3,"Seats":3,"Cargo":24,"Work":24,"Speed":9.3,"Health":140,"Range":14,"Damage":8}
   },
-  "Conflict": {"MineRange":165,"IronReserve":12,"PartnerTrust":15,"TransportWeight":0.08,"ReportAgeWeight":2,"PassageValue":8,"FoodReserveDays":7,"GoldReserve":25,"MarshalRatio":1.4,"DemandDays":4,"IntelligenceDays":8,"MaxSailingDays":6,"BlockadeDailyCost":1.5},
+  "Conflict": {"FrontierPatrol":3,"FrontierRadius":20,"FrontierPostRange":60,"MineRange":165,"IronReserve":12,"PartnerTrust":15,"TransportWeight":0.08,"ReportAgeWeight":2,"PassageValue":8,"FoodReserveDays":7,"GoldReserve":25,"MarshalRatio":1.4,"DemandDays":4,"IntelligenceDays":8,"MaxSailingDays":6,"BlockadeDailyCost":1.5},
   "Doctrines": {
     "Fortress": {"Recruitment": 0.24, "Mobility": 0.12, "EconomicTargets": 0.75, "Occupation": 0.85, "Risk": 0.20, "MinimumForce": 4, "CommitmentDays": 2, "HomeReserve": 0.52},
     "Blitzkrieg": {"Recruitment": 0.30, "Mobility": 0.37, "EconomicTargets": 0.85, "Occupation": 1.43, "Risk": 0.83, "MinimumForce": 3, "CommitmentDays": 3, "HomeReserve": 0.16},

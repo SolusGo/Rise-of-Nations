@@ -1729,7 +1729,30 @@ public sealed partial class Game : Node
         Press(_overlay!, "Withdraw petition");
         if (Sim.ProtectionOf(0)?.IndependenceDay != 0) throw new InvalidOperationException("Petition withdrawal failed.");
         CloseOverlay();
-        GD.Print("Embassy smoke verified counteroffers, import tariffs, freight access, emergency grain, settlement peace, vassalage and independence.");
+        Mount(Simulation.New(_rules, 42, world: WorldSettings.Standard with { Diplomacy = true }), true);
+        var frontier = Sim.State.Settlements.Values.Single(t => t.Capital && t.Nation == 1);
+        Sim.State.Nations[1].Demand = new BorderDemand(0, frontier.AnchorBuilding, Sim.Day, Sim.Day + 4,
+            $"Withdraw troops from {frontier.Name}", DemandPurpose.WithdrawPatrol) { PressuredTown = frontier.Id };
+        var patrol = Sim.State.Citizens.Values.Where(p => p.Nation == 0).Take(3).ToArray();
+        for (int i = 0; i < patrol.Length; i++)
+        {
+            var soldier = patrol[i];
+            soldier.Unit = UnitKind.Infantry;
+            soldier.Position = frontier.Center + Point.Polar(i * 2, 10);
+            soldier.Activity = Activity.Guarding;
+            soldier.Order = Order.Hold;
+        }
+        patrol[0].ManualMilitaryOrder = true;
+        ShowEmbassy(1);
+        Press(_overlay!, "Select patrol");
+        if (Soldiers.Count != 3 || patrol.Any(c => !Soldiers.Contains(c.Id)))
+            throw new InvalidOperationException("The Embassy failed to select the troops around the named town.");
+        ShowEmbassy(1);
+        Press(_overlay!, "Recall idle guards");
+        if (patrol[0].Moving || !patrol.Skip(1).All(c => c.Moving && c.Order == Order.Move))
+            throw new InvalidOperationException("Patrol withdrawal must preserve existing orders.");
+        CloseOverlay();
+        GD.Print("Embassy smoke verified patrol selection and recall, trade, emergency grain, settlement peace, vassalage and independence.");
     }
 
     private async Task VerifyMixer(string failure)

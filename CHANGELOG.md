@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.177 · Frontier warnings and year 1,050
+
+- A nation can now warn a neighbour about an armed patrol near a populated town. It needs evidence of a nearby military post and must keep the threat in sight. An agreement or a withdrawal can prevent a war.
+- Open the sender’s **Embassy** and choose **Select patrol** or **Recall idle guards**. Independent guards walk home. Companies and soldiers already under orders stay under your control.
+- Verified year 1,050 with 6,839 residents and local day 1,192 with 6,348. All 36 daily save comparisons matched.
+
 ## 0.11.176 · Faster daily decisions
 
 - Diplomats and councillors now share one count of living residents during the daily review. A settlement transfer immediately retires that count.

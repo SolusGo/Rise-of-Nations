@@ -499,11 +499,13 @@ public sealed partial class Game
         name.SelectAll();
     }
 
-    private void SelectCompany(Company force)
+    private void SelectCompany(Company force) => SelectSoldiers(force.Members);
+
+    private void SelectSoldiers(IEnumerable<int> members)
     {
         CloseOverlay();
         ClearSelection();
-        foreach (int id in force.Members)
+        foreach (int id in members)
             if (Sim.State.Citizens.TryGetValue(id, out var soldier) && soldier.Nation == 0 && soldier.Unit is not null && soldier.Health > 0)
                 Soldiers.Add(id);
         if (Soldiers.Count > 0)

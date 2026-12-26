@@ -22,7 +22,26 @@ public sealed partial class Game
         var records = Ui.Column(scroll, 8);
         records.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         if (other.Demand is BorderDemand { Target: 0 } demand)
+        {
             NationText.Paragraph(records, $"{demand.Reason}. Reply before {new CampaignDate(demand.Deadline)}.", 15, Ui.Gold);
+            if (demand.Purpose == DemandPurpose.WithdrawPatrol)
+            {
+                int count = Sim.FrontierPatrol(0, nation).Length;
+                NationText.Paragraph(records, $"{count} of your troops are within {Sim.Rules.Conflict.FrontierRadius:0} m on their land. " +
+                    "Recall sends idle independent guards home. Move companies and troops under orders yourself.", 14);
+                if (count > 0)
+                {
+                    var patrolActions = Ui.Row(records, 6);
+                    MenuButton(patrolActions, "Select patrol", () => SelectSoldiers(Sim.FrontierPatrol(0, nation)), true);
+                    MenuButton(patrolActions, "Recall idle guards", () =>
+                    {
+                        int sent = Sim.RecallFrontierGuards(0, nation);
+                        ShowEmbassy(nation, sent > 0 ? $"Ordered {sent} to return. The patrol must leave before the deadline." :
+                            "No free guards could be recalled. Select the patrol to give orders.");
+                    });
+                }
+            }
+        }
         if (Sim.ProtectionOf(0) is { } protection && protection.Proposer != nation)
             NationText.Paragraph(records, $"{Sim.State.Nations[protection.Proposer].Name} directs our external defence. Visit their embassy to seek independence.", 13, Ui.Gold);
         foreach (var war in Sim.State.Wars.Values.Where(war => war.Ended is null &&
