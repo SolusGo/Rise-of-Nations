@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.135 · Getting home through a crowded street
+
+- After a year without rest, a resident stuck near home can now walk to the shared entrance when the approach is clear. Cargo, military duties, queued orders and manual instructions keep priority.
+- In the year-1,025 campaign, Iona Birch finally rested after 46 days and returned to work. The national and physical-stores campaigns matched three more daily reloads each. All twelve simulation checks and the Windows export passed.
+
 ## 0.11.134 · Joint petitions and year 1,025
 
 - Open **V → a pending bill** to see a [joint relief petition](Docs/council-petition.png) when residents from two or more groups have low savings. Compare the extra cost and likely vote before accepting. The council reassesses eligibility on voting day. A failed or unfunded bill pays nothing.

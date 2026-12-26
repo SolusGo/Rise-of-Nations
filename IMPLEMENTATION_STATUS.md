@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.135 · Shared entrances and continuation from day 24,604
+
+P3. Citizen 105596 was still queued at the edge of Town Hall 79 on day 24,604 in the control. In the revised run she took a clear approach at tick 2,755,204, reached the shared entrance six ticks later and rested on day 24,601. She kept job 980 and hauled a load on day 24,603. The new fallback requires an automatic home trip, an unobstructed walk to the same building, at least a year since last rest, less than three metres to the usual spot and no cargo, outstanding reroute or conflicting job. Both inventories passed the focused tests. [Matched measurements](PERFORMANCE.md) cover the same two three-day workloads.
+
+The latest continuations now have **147 national and 99 local daily comparisons** from year 1,019 and local day 733. Both had full meals for the last three days and no pending requests at the end. The national branch reached day 24,604 with 6,827 residents, 127 overdue trips and nine nearby loads without rest. The physical-stores branch reached day 832 with 6,016 residents, 61 overdue and 19 nearby loads. The original and revised local outputs were byte-identical. Both revised archives matched independent reload runs, and fresh save libraries restored both exactly. The year-1,025 launcher opens the full-year archive three days earlier. Its checksum and the original year-1,019 checksum still match their source runs.
+
+All 12 Release suites passed. The 160-day campaign reproduced both published logs with 38 crisis reload comparisons. Windows debug, staged export and installed smoke passed. The installed game rendered the historical atlas from year 1,025 and accepted the 17-signature petition in a separate disposable campaign.
+
+Use these two independent sources. The national run needs 21 days to finish year 1,026. Check the home trips of 105134 and 105794 and follow up on 105596. In the local world check 3445 and 1436 near depot 165. Compare the traffic audit over the longer interval before treating short-interval nearby loads as persistent. Longer-term work remains in [Current scope and next checks](#current-scope-and-next-checks), particularly day-boundary stalls, large populations, political continuity, fiscal growth and late-game diplomacy.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/sharedCheck135National/run-47e3f807e81d420fa23b350c6d5a32a7 --days 21 --compare --profile --all-ticks --trace-citizens 105596,105134,105794,103908 --checkpoint .tools/through1026 --checkpoint-every 21 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1026.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/sharedCheck135Local/run-dc4075f9acd642bd8e1159cc0afcca81 --days 12 --compare --profile --all-ticks --trace-citizens 3445,1436,1767,4246 --checkpoint .tools/after832 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after832.json
+```
+
 ## 0.11.134 · Relief coalitions, year 1,025 and local day 829
 
 M6.1–2. People with savings below two base wages petition across political interests. An accepted pledge grants a single base wage per eligible adult on enactment. People without a ballot can sign and receive relief. Preview, acceptance, payment and failure retain the government franchise. One pending or active package per nation prevents overlapping grants. The council keeps the original forecast, signature counts by group, grant, final number eligible and actual vote. Older saves omit the optional field. Coalition support is specific to a bill. Permanent parties and wider negotiation remain open.

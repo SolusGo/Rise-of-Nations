@@ -334,6 +334,22 @@ public sealed partial class Simulation
         person.Supply is null && person.Court is null && person.IslandCamp == 0 && person.Embarked == 0 &&
         person.Migration is null && !person.Reserved && person.PendingTasks is not { Count: > 0 };
 
+    // At the last bend a neighbour can occupy the resident's personal
+    // spot indefinitely. Walk to the same shared entrance used on arrival.
+    private bool TrySharedEntrance(Citizen person, RouteObstacles obstacle)
+    {
+        if (person.Activity != Activity.GoingHome || person.Cargo > 0 ||
+            Day - person.RestedDay < CampaignDate.DaysPerYear ||
+            person.RouteDeferredAt != 0 || person.RouteRoadRevision != State.RoadRevision ||
+            !State.Buildings.TryGetValue(person.Home, out var home) || home.Nation != person.Nation ||
+            !home.Complete || home.Health <= 0 || person.Destination != HomePosition(home, person.Id)) return false;
+        var door = BuildingEntrance(home);
+        if (person.Destination == door || obstacle.Blocks(person.Position) || obstacle.Blocks(door) ||
+            !Navigation.Clear(person.Position, door, obstacle)) return false;
+        FollowRoute(person, door, [door]);
+        return true;
+    }
+
     // Two opposing queues can fill a passage that is wide enough for one
     // person. A side step toward the original bend immediately rejoins the
     // queue. Try a bounded route around the blockage, keeping the real goal.
@@ -356,8 +372,9 @@ public sealed partial class Simulation
             person.Destination.DistanceTo(Entrance(source, person.Id)) < .55f;
         if ((!HasLocalInventories && !stranded) || person.Unit is not null ||
             (person.WorkOrder != WorkerOrder.Automatic && !shipment) ||
-            person.Supply is { Collected: false } && !collecting || person.Migration is not null || person.Reserved ||
-            person.Position.DistanceTo(person.Destination) < 3) return false;
+            person.Supply is { Collected: false } && !collecting || person.Migration is not null || person.Reserved) return false;
+        if (person.Position.DistanceTo(person.Destination) < 3)
+            return stranded && TrySharedEntrance(person, obstacle);
         if (collecting && WalkAroundCrowd(person, heading, obstacle, clearExit: true)) return true;
         // Someone who never finishes the morning walk cannot reach the
         // normal evening decision. Let an empty-handed commuter go home

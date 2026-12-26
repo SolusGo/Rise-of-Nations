@@ -719,7 +719,54 @@ namespace Sovereign.Core
             VerifyLongDetour(rules);
             VerifyCornerStride(rules);
             VerifyLateCommute(rules);
+            VerifySharedEntrance(rules);
             Console.WriteLine("Opposing traffic, crowded doors, protected manual orders and loaded freight detours passed.");
+        }
+
+        private static void VerifySharedEntrance(Balance rules)
+        {
+            foreach (bool local in new[] { false, true })
+            {
+                var game = New(rules, 42, world: new WorldSettings(LocalStores: local));
+                var hall = game.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+                var entrance = game.BuildingEntrance(hall);
+                // Replay the angle and assigned home slot from the day-24,601 queue.
+                game.State.NextId = 105596;
+                var start = entrance + new Point(4.28f, .34f);
+                var walker = game.AddCitizen(0, start, 32);
+                walker.Home = hall.Id;
+                walker.Activity = Activity.GoingHome;
+                walker.RestedDay = 1;
+                game.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay * CampaignDate.DaysPerYear);
+                var slot = game.HomePosition(hall, walker.Id);
+                game.FollowRoute(walker, slot, [slot]);
+                walker.TrafficWait = 12;
+                var barrier = game.TravelBarrier(0);
+                Point heading = (slot - start) * (1 / slot.DistanceTo(start));
+                bool Redirect() => game.LeaveQueue(walker, heading, barrier);
+                walker.WorkOrder = WorkerOrder.Hold;
+                if (Redirect()) throw new InvalidOperationException("Do not redirect a held civilian.");
+                walker.WorkOrder = WorkerOrder.Automatic;
+                walker.Cargo = 3;
+                if (Redirect()) throw new InvalidOperationException("Finish the delivery before returning home.");
+                walker.Cargo = 0;
+                walker.RouteDeferredAt = 1;
+                if (Redirect()) throw new InvalidOperationException("A queued route must keep its place.");
+                walker.RouteDeferredAt = 0;
+                if (game.LeaveQueue(walker, heading, barrier with { CrossesBuilding = (_, _) => true }) ||
+                    walker.Destination != slot || !Redirect() || walker.Position != start ||
+                    walker.Destination != entrance || walker.RestedDay != 1 || walker.Home != hall.Id)
+                    throw new InvalidOperationException("A late walker must have a clear approach and walk the full distance.");
+                var restored = Load(rules, game.Save());
+                for (int i = 0; i < rules.TickRate * 6 && walker.RestedDay == 1; i++)
+                {
+                    game.Advance();
+                    restored.Advance();
+                }
+                if (walker.RestedDay == 1 || walker.Position.DistanceTo(entrance) > 1.6f || game.Save() != restored.Save())
+                    throw new InvalidOperationException("The resident failed to reach the shared entrance after reload.");
+            }
+            Console.WriteLine("Crowded home approach, protected orders, solid obstacles and arrival after reload passed.");
         }
 
         private static void VerifyLateCommute(Balance rules)

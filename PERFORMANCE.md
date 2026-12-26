@@ -1,5 +1,18 @@
 # Administration update measurements
 
+## 0.11.135 · Last approach to a crowded home
+
+Three days per Release process, 336 fixed ticks, seed 2412, identical traces and audited checkpoints from national day 24,601 and local day 829. Both new runs matched independent reload runs byte for byte. The local control also matched. The national change allowed a resident who had missed 46 days of rest to reach home and return to work.
+
+| World | Shared approach | Overdue trips | Peak queue | Tick p99 ms | Worst day ms | Simulation s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| National | Before | 128 | 15 | 77.38 | 159.99 | 3.78 |
+| National | After | 127 | 15 | 77.12 | 153.96 | 3.87 |
+| Local | Before | 61 | 0 | 112.35 | 396.71 | 4.74 |
+| Local | After | 61 | 0 | 115.92 | 373.32 | 4.80 |
+
+The short tests check travel behaviour. Both simulation totals increased slightly and each sample contains only three day transitions.
+
 ## 0.11.133 · Freestanding watchtowers
 
 Release runs used the same day-781 local source, seed 2412, 20 nations, full tick samples, profile and one audited save on day 793. Each covered 1,344 ticks. A separate daily reload run produced a byte-identical archive to the second row.
