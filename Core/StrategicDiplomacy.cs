@@ -4,6 +4,10 @@ public sealed class ConflictRules
 {
     public float MineRange { get; set; } = 165;
     public float IronReserve { get; set; } = 12;
+    public float PartnerTrust { get; set; } = 15;
+    public float TransportWeight { get; set; } = .08f;
+    public float ReportAgeWeight { get; set; } = 2;
+    public float PassageValue { get; set; } = 8;
     public float FoodReserveDays { get; set; } = 7;
     public float GoldReserve { get; set; } = 25;
     public float MarshalRatio { get; set; } = 1.4f;
@@ -17,7 +21,7 @@ public enum DemandPurpose { IronAccess, RestorePassage }
 public sealed record BorderDemand(int Target, int Mine, int Started, int Deadline, string Reason,
     DemandPurpose Purpose = DemandPurpose.IronAccess);
 public sealed record ConflictAssessment(int? Target, int? Mine, float OwnStrength, float Opposition,
-    float FoodDays, float Treasury, string Decision);
+    float FoodDays, float Treasury, string Decision, string Alternatives = "");
 
 public sealed partial class Simulation
 {
@@ -99,13 +103,42 @@ public sealed partial class Simulation
             float opposition = 0;
             var purpose = demand?.Purpose ?? DemandPurpose.IronAccess;
             KnownStructure? mine;
+            string alternatives = "";
             if (demand is null)
             {
-                mine = nation.Amount(Resource.Iron) >= rules.IronReserve ? null : KnownForeignStructures(id)
-                    .Where(site => site.Kind == BuildingKind.IronMine && site.Complete && KnowsNation(id, site.Nation) &&
-                        Day - site.SeenDay <= rules.IntelligenceDays && site.Position.DistanceTo(nation.Capital) <= rules.MineRange)
-                    .Where(site => !MayFight(id, site.Nation))
-                    .OrderBy(site => site.Position.DistanceTo(nation.Capital)).ThenBy(site => site.Id).FirstOrDefault();
+                mine = null;
+                if (nation.Amount(Resource.Iron) < rules.IronReserve)
+                {
+                    float surplus = nation.Production[(int)Resource.Iron] - nation.Consumption[(int)Resource.Iron];
+                    if (surplus > 0 && nation.Amount(Resource.Iron) + surplus * rules.DemandDays >= rules.IronReserve)
+                    {
+                        Assess("Domestic production can cover the iron reserve before an ultimatum expires");
+                        continue;
+                    }
+                    var options = IronSuppliers(nation);
+                    alternatives = string.Join("\n", options.Take(3).Select(o => o.Summary));
+                    var delivery = RecentIronSeller(id);
+                    if (delivery is not null)
+                    {
+                        mine = options.FirstOrDefault(o => o.Mine.Nation == delivery.Receiver)?.Mine;
+                        Assess("Purchased iron provides an alternative to war");
+                        continue;
+                    }
+                    // This is an alternative to a credible ultimatum. A country
+                    // still rebuilding its forces should preserve its payroll.
+                    if (troops[id].Count() >= 4 && own >= 4 && food >= rules.FoodReserveDays &&
+                        gold >= rules.GoldReserve + Rules.DailyWage * Math.Min(8, Population(id)) + 3 &&
+                        SeekIronOffer(nation, options, out string reason) is { } partner)
+                    {
+                        mine = partner.Mine;
+                        Assess(reason);
+                        continue;
+                    }
+                    // Rank military objectives separately from commercial partners.
+                    mine = options.Where(o => !o.Partner && !o.Blocked &&
+                            !ActiveAgreements(id, o.Mine.Nation).Any(t => t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace))
+                        .OrderBy(o => o.Distance).ThenBy(o => o.Mine.Id).FirstOrDefault()?.Mine;
+                }
                 if (mine is null && State.Settlements.Values.Any(town => town.Nation == id && !town.Capital &&
                         town.Residents > 0 && !town.CapitalAccess))
                 {
@@ -139,8 +172,7 @@ public sealed partial class Simulation
                 Assess("No neutral party eligible for a demand");
                 continue;
             }
-            if (LiveTreaties(id, target, TreatyKind.IronSupply).Any(treaty => treaty.Proposer == id &&
-                treaty.LastDeliveryDay > 0 && Day - treaty.LastDeliveryDay < 3) && purpose == DemandPurpose.IronAccess)
+            if (purpose == DemandPurpose.IronAccess && RecentIronSeller(id) is not null)
             {
                 if (demand is not null) CloseDemand("Mine dispute resolved by delivered iron.");
                 Assess("Purchased iron provides an alternative to war");
@@ -249,7 +281,7 @@ public sealed partial class Simulation
             }
 
             void Assess(string decision) => _conflictAssessments[id] =
-                new ConflictAssessment(mine?.Nation, mine?.Id, own, opposition, food, gold, decision);
+                new ConflictAssessment(mine?.Nation, mine?.Id, own, opposition, food, gold, decision, alternatives);
             void CloseDemand(string reason)
             {
                 RecordDiplomacy(id, demand!.Target, demand.Mine, reason);

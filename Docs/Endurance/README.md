@@ -48,6 +48,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,042 | 25,009 | 2,800,896 | 6,849 | 102,078 | 832,138 | 2,501 |
 | 1,043 | 25,033 | 2,803,584 | 6,845 | 102,121 | 832,874 | 2,504 |
 | 1,044 | 25,057 | 2,806,272 | 6,846 | 102,177 | 833,735 | 2,506 |
+| 1,045 | 25,081 | 2,808,960 | 6,840 | 102,270 | 834,739 | 2,509 |
+
+Year 1,045 ran on 0.11.170 with 24 matching daily comparisons. All 20 countries served full meals. Recorded 87 births, 93 deaths, 922 soldiers, 32 recruits and 164 overdue journeys. Use `.tools/supply/Explore Year 1045.cmd`. Compressed SHA-256 `22AF98C915AA81AC492C40CC630847A75B975EA907B12CEA6FBEC36016E3B92F`.
 
 Year 1,044 ran on 0.11.169 with 24 matching daily comparisons. All 20 countries served full meals. Recorded 57 births, 56 deaths, 863 soldiers, 36 recruits and 180 overdue journeys. Use `.tools/supply/Explore Year 1044.cmd`. Compressed SHA-256 `A7A177CA867210338B5FD4B8761924D95BEDE059CF3D0AC5D1ECC5A0AFE7E454`.
 

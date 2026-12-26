@@ -116,7 +116,8 @@ public sealed partial class Game
             if (seePrivate && OS.GetCmdlineUserArgs().Contains("--strategy-debug") && Sim.WarAssessment(nation.Id) is ConflictAssessment decision)
                 NationText.Paragraph(text, $"{decision.Decision}. Mine #{decision.Mine}, " +
                     $"strength {decision.OwnStrength:0.#} against {decision.Opposition:0.#}, " +
-                    $"food {decision.FoodDays:0.#} days and {decision.Treasury:0.#} gold.", 13);
+                    $"food {decision.FoodDays:0.#} days and {decision.Treasury:0.#} gold." +
+                    (decision.Alternatives.Length == 0 ? "" : $"\n{decision.Alternatives}"), 13);
             Ui.Text(text, progress.Status + (progress.RequiredDays > 0 ? $"\nSustained {progress.SustainedDays}/{progress.RequiredDays} days" : ""),
                 13, Ui.Paper).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         }

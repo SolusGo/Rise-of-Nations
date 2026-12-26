@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.170 · Alternative iron suppliers and year 1,045
+
+B3 / M5.1–5.2. Before a mine ultimatum the planner checks whether domestic net production covers the gap by the deadline. At mobilisation strength it can approach one trusted commercial partner, subject to contact, sanctions, observed mine age, access, pay and meal reserves. It uses the normal offer and delivery systems. A promise or a load still travelling does not settle an iron claim. Supply from a third party can resolve it on arrival. The standings show up to three ranked options with `--strategy-debug` for authorised viewers. No save changes.
+
+**Tests.** All 12 Release suites passed. Checked contact, stale intelligence, domestic alternatives, pending offers, passage, completed sales, protected targets and reload in all four fog and stock configurations. The first experiment asked too early and had 14 iron refusals across five island starts. An intermediate experiment failed the scripted food interruption. Limited this alternative to credible mobilisation with spending reserves. The final build passed the original crisis and 38 daily reload comparisons. Two independent runs matched daily reports, orders, chronicle and final save byte for byte. See [the updated report](Docs/Campaign/README.md) for the intentional difference starting day 156. Debug, staged and installed Windows smoke checks passed. Captured victory and atlas at 1440×900 and checked the supply panel on local day 1,120 at 1280×720.
+
+**Ordinary starts.** On both .169 and .170 ran seeds 42, 2412, 7, 73 and 901 for 100 days with `--size Standard --nations 3 --all-ai --diplomacy --reconnaissance` and either `--local-stores` or `--geography Archipelago`. All 30 nations per version survived from five citizens each. The five local results had identical event counts, diplomatic records, standings and wars. Seed 901 had one war. On the islands, both builds had one war on 42. Seed 2412 gained a war on days 70–76 ending in white peace after a two-day garrison. Total island refusals were five. These are outcomes from open play, separate from the staged diplomatic tests and both endurance worlds.
+
+**Endurance.** All 168 national and 84 local daily reload comparisons since year 1,038 and local day 1,048 matched. Both latest archives opened through fresh libraries. Both served full meals with no repeated loads. The national run had 164 overdue journeys, 14 at least one year overdue. No new war and 922 soldiers. Local day 1,132 reached 6,340 residents, 59 overdue journeys, none a year overdue, 103 markets and 31.851 gold of commissions matched by staff receipts. Local archive SHA-256 `766F44180A047FA3F427F6AA57FF852F7E39D3B680432DD8DF2DB98EDE064BF6`.
+
+**Continue here.** Inspect the five longest uninterrupted commutes, especially guards blocking the way home. Validate progress over entire years, the changing troop count and [open performance and campaign tests](#current-scope-and-next-checks). Keep these timelines independent.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1045/run-cf08e1e557c846d0a716053f3a443088 --days 24 --compare --profile --all-ticks --trace-citizens 107511,109223,105263,105229,105818 --checkpoint .tools/through1046 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1046.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1120/run-0f90a048c34a4932b24c98123001f635 --days 12 --compare --profile --all-ticks --trace-citizens 944,1401,1692,4928,3209 --checkpoint .tools/after1132 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1132.json
+```
+
 ## 0.11.169 · Barracks posts and year 1,044
 
 Q2–Q4 / P3. Independent defenders may walk to clear posts 6.5–10.5 metres from a barracks after emergency supply and cargo checks. Protect active operations, hostile contact, waiting deployments, manual orders, companies and ration runs. Stop dispersing below five eligible guards. An empty-handed automatic worker who has missed eight nights can also leave the last three metres of a blocked trip to work for a real trip home. No save changes.
@@ -958,7 +975,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,044 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,045 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.170 · Trade before an iron ultimatum
+
+- A country able to mobilise can first ask a trusted supplier for iron. It checks expected domestic supply, dated reports, existing trade rights, sanctions and cost. A shipment from a third country can now resolve an iron demand.
+- Local suppliers need commercial access. A worker, train or ship must deliver the cargo for the deal to count. In the [day-160 campaign](Docs/Campaign/README.md), Crimson March obtained passage and bought nine iron from Verdant League. The player's orders and victory score stayed the same.
+- Updated the campaign images and [resource supply guide](Docs/resource-supply.png). The separate national campaign reached year 1,045.
+
 ## 0.11.169 · Keep barracks entrances clear
 
 - Computer nations can spread an idle garrison around the barracks, leaving guards at the entrance. Only one soldier moves per review. Guards keep player orders, company duties, rally points and supply runs.
