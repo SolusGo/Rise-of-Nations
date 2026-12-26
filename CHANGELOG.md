@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.224 · Returning after a siege
+
+- Sheltered households remember the town they fled. Open Overview → Return home to review family members, savings, travel food and the receiving town's offer. Foreign street addresses stay private.
+- Families can return together once roads are safe and the town has beds and food. Trips abroad require permission in the return direction. A renewed siege or lost passage releases the booking and triggers a search for shelter.
+- Computer nations check for safe returns after three days. They respect paused administration, active orders and protected duties.
+
 ## 0.11.223 · Scorched earth and siege recovery
 
 - During a siege, the defending player can review an owned farm, workshop or depot in Town details → Scorched earth. A separate confirmation shows inventory, jobs, civilians and the diplomatic cost. Cancelling leaves the town unchanged.

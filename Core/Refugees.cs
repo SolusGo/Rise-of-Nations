@@ -160,6 +160,7 @@ public sealed partial class Simulation
         {
             var trip = traveller.Migration!;
             trip.Destination = 0;
+            trip.Returning = false;
             trip.AdmittedNation = null;
             trip.Reason = "Displaced · waiting for a safe home";
             traveller.Path.Clear();

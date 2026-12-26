@@ -302,6 +302,8 @@ With **Local stores**, computer nations can reuse an idle cargo ship when an isl
 
 **Town details → Scorched earth.** During a siege you can deny a besieger a productive site. Review the civilian impact first. Confirming destroys the building and local stock. It harms civilian happiness, loyalty and diplomatic trust. Rebuilding the ruins reduces the remaining loyalty penalty.
 
+**Overview → Return home.** When your nation shelters an evacuated household, you can review its return journey. The family needs beds together, travel supplies, a safe land route and permission to cross any international border. A former home is preferred if it still has room.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

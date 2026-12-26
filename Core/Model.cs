@@ -395,6 +395,8 @@ public sealed class Citizen
     public SupplyAssignment? Supply { get; set; }
     public FreightOrder? Freight { get; set; }
     public ResidenceMove? Migration { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RefugeStatus? Refuge { get; set; }
     public Resource CargoKind { get; set; }
     public int Storehouse { get; set; }
     public Order Order { get; set; } = Order.Hold;

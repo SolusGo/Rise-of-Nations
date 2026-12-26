@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.224 · Returning after a siege
+
+**Q5, Living World D3 and M4.3.** `Core/Homecoming.cs` gives newly sheltered evacuees an optional record of their home town. After arrival abroad the current host can arrange repatriation. AI-to-AI and domestic AI returns use the same booking and meal rules. Returning citizens retain savings, relations and citizenship until the entire household reaches its home. The game checks a real land route and visible threats at planning and rechecks passage, housing and renewed siege en route. Historical refugees who had already completed a journey before the game recorded their origin are not guessed.
+
+**Verification.** Release `--living-world`, `--foundations`, `--administration` and `--late-campaign` passed. The household tests cover domestic and international refuge, consent, reversed passage, a dependent, food, saved beds, AI, renewed siege, population and savings. Debug `--homecoming-check` at 1280×720 traversed Overview, Accounts, Back and Begin return.
+
+**Next.** Offer explicit domestic emergency transport settings for the player, including per-town controls and a reason when the order cannot run. Leave optimisation paused.
+
 ## 0.11.223 · Scorched earth and siege recovery
 
 **M4.4, Living World B4 and F1.** `Core/ScorchedEarth.cs` rechecks the defending nation, ongoing siege, tick, site, staff, civilians and inventory before an explicit order. Production and storage sites only. Pooled reserves are untouched. Standard destruction and rebuilding handle navigation and stock. Each ruin may reduce the loyalty target by up to 12, capped at 24 per town. Foreign observers other than the invader must know the owner and see the site. There is no automated destruction of player property.

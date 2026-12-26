@@ -254,7 +254,7 @@ public sealed partial class Simulation
         return null;
     }
 
-    private void StartJourney(int origin, ShelterJourney journey, float food, Settlement? siege = null)
+    private void StartJourney(int origin, ShelterJourney journey, float food, Settlement? siege = null, bool returning = false)
     {
         var (family, home, paths) = journey;
         int destination = home.Nation;
@@ -264,7 +264,8 @@ public sealed partial class Simulation
             float packed = SpendNear(origin, Resource.Food, food, family[0].Position);
             State.Nations[origin].UsedToday[(int)Resource.Food] -= packed;
         }
-        string reason = siege is null ? "Cross-border shelter" : $"Fleeing the siege of {siege.Name}";
+        string reason = returning ? "Returning home after a siege" :
+            siege is null ? "Cross-border shelter" : $"Fleeing the siege of {siege.Name}";
         for (int i = 0; i < family.Length; i++)
         {
             var person = family[i];
@@ -275,7 +276,7 @@ public sealed partial class Simulation
             person.SeekingHomeSince = 0;
             person.Migration = new ResidenceMove { FormerHome = former, Destination = home.Id, BeganDay = Day,
                 OriginTown = HomeTown(former), Reason = reason, AdmittedNation = origin == destination ? null : destination,
-                FleeingTown = siege?.Id ?? 0, UsesProvisions = food > 0 };
+                FleeingTown = siege?.Id ?? 0, Returning = returning, UsesProvisions = food > 0 };
             if (food > 0) person.Rations = RationCapacity;
             _residents[former] = Math.Max(0, Residents(former) - 1);
             FollowRoute(person, HomePosition(home, person.Id), paths[i]);
@@ -284,6 +285,7 @@ public sealed partial class Simulation
                 siege is null ? $"Set out for shelter in {receiving.Name}" : reason, home.Id,
                 witnesses: siege is null ? [origin, destination] : null);
         }
-        if (siege is not null) Tell(origin, $"A household is evacuating {siege.Name}.");
+        if (returning) Tell(origin, "A sheltered household has set out for home.");
+        else if (siege is not null) Tell(origin, $"A household is evacuating {siege.Name}.");
     }
 }

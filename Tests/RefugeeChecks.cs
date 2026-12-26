@@ -33,6 +33,11 @@ public sealed partial class Simulation
         first.Path.Clear();
         interrupted.ContinueRelocation(first);
         Require(first.Nation == 0 && first.Home == 0, "An early arrival waits for the child");
+        var admitted = Load(rules, interrupted.Save());
+        var dependent = admitted.State.Citizens[child.Id];
+        dependent.Position = admitted.HomePosition(admitted.State.Buildings[target], child.Id);
+        admitted.ContinueRelocation(dependent);
+        VerifyHomecoming(admitted, adult.Household, 1, town.Id);
         interrupted.State.Treaties.Values.Single().Ended = interrupted.Day;
         interrupted.ContinueRelocation(first);
         Require(abroad.People.All(id => interrupted.State.Citizens[id] is { Nation: 0, Migration.Destination: 0 }) &&
@@ -88,6 +93,7 @@ public sealed partial class Simulation
         Require(adult.Home == house.Id && child.Home == house.Id && child.Parent == adult.Id &&
             adult.Nation == 0 && child.Nation == 0 && sim.Save() == replay.Save(),
             $"Family arrives physically together after reload. Homes {adult.Home}, {child.Home}, expected {house.Id}");
+        VerifyHomecoming(sim, adult.Household, 0, town.Id);
         Console.WriteLine("Siege refugees passed domestic priority, host privacy, dependent arrival, blocked beds, recall, AI and reload.");
     }
 }

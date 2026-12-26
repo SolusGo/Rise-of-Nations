@@ -11,6 +11,8 @@ public sealed class ResidenceMove
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int FleeingTown { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Returning { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int OriginTown { get; set; }
 }
 
@@ -154,6 +156,7 @@ public sealed partial class Simulation
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Building? home) =>
         State.Buildings.TryGetValue(move.Destination, out home) && home.Nation == (move.AdmittedNation ?? person.Nation) &&
         home.Complete && home.Health > 0 && Capacity(home) > Residents(home.Id) &&
+        (!move.Returning || home.Settlement == move.FleeingTown && SettlementOf(home) is { AbandonedDay: null, OccupyingNation: null }) &&
         (move.FleeingTown == 0 || SettlementOf(home) is not { } target || !UnderSiege(target));
 
     private void ContinueRelocation(Citizen person)
@@ -235,7 +238,14 @@ public sealed partial class Simulation
             RecordDeparture(person, home.Nation);
             person.Nation = home.Nation;
         }
-        RecordTownMove(origin, moving.OriginTown > 0 ? moving.OriginTown : HomeTown(moving.FormerHome), home, moving.FleeingTown > 0);
+        if (moving.Returning || person.Refuge is { } originTown && home.Nation == originTown.Nation &&
+            home.Settlement == originTown.Town && SettlementOf(home) is { OccupyingNation: null })
+            person.Refuge = null;
+        else if (moving.FleeingTown > 0 && State.Settlements.TryGetValue(moving.FleeingTown, out var departed) &&
+            moving.FleeingTown != home.Settlement)
+            person.Refuge ??= new(origin, departed.Id, departed.Name, moving.FormerHome, Day);
+        RecordTownMove(origin, moving.OriginTown > 0 ? moving.OriginTown : HomeTown(moving.FormerHome), home,
+            moving.FleeingTown > 0 && !moving.Returning);
         person.Home = home.Id;
         person.Migration = null;
         person.Activity = Activity.Resting;
@@ -253,6 +263,7 @@ public sealed partial class Simulation
                 moving.Reason, home.Id, moving.FormerHome);
         else
             Record(HistoricalEventKind.Immigration, person.Nation, person.Id, person.PersonalName, person.Position,
+                moving.Returning ? $"Returned home after taking shelter in {State.Nations[origin].Name}" :
                 moving.FleeingTown > 0 ? $"Found refuge after fleeing the siege in {State.Nations[origin].Name}" :
                     $"Arrived from {State.Nations[origin].Name} under a shelter agreement", origin);
         if (moving.Reason == "Overcrowding")

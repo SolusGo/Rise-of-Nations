@@ -94,6 +94,9 @@ public sealed partial class Game
         next = MenuButton(footer, "Next", () => { page++; Refresh(false); });
         MenuButton(footer, "Return to campaign", CloseOverlay);
         var deaths = Sim.KnownHistory(0).Where(e => e.Nation == 0 && e.Kind == HistoricalEventKind.Death).ToArray();
+        int sheltered = Sim.ShelteredHouseholds(0).Length;
+        if (sheltered > 0)
+            entries.Add(($"Sheltered households  ·  {sheltered}   Review safe journeys home", 2, "Return home", () => ShowHomecomings()));
         if (Sim.State.World.LivingPopulation)
             foreach (var town in Sim.State.Settlements.Values.Where(t => t.Nation == 0 && Sim.UnderSiege(t)))
                 entries.Add(($"{town.Name} · Under siege · Review civilian evacuation", 3, "Evacuate", () => ShowEvacuation(town)));
