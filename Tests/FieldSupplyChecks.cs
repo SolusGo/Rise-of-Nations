@@ -423,6 +423,48 @@ namespace Sovereign.Core
             }
             if (carrier.Moving || carrier.Position.DistanceTo(destination) > .01f || carrier.Cargo != 4)
                 throw new InvalidOperationException("An overdue walker oscillated at the first occupied turn.");
+            // The front of a queue can be too tightly packed to sidestep.
+            // Divert incoming automatic walkers only when the queue is real.
+            sim._steps.Clear();
+            var ahead = start + heading * 5;
+            carrier.Position = start;
+            carrier.Activity = Activity.Hauling;
+            sim.FollowRoute(carrier, destination, [destination]);
+            var crowd = Enumerable.Range(0, 6).Select(i => new Citizen
+            {
+                Id = 1000 + i, Nation = carrier.Nation, RestedDay = 1, TrafficWait = 8,
+                Path = [destination], Position = ahead + new Point(i % 3 - 1, i / 3 - .5f)
+            }).ToArray();
+            foreach (var other in crowd.Take(5)) sim._steps.Add(other);
+            sim._steps.Add(new Citizen { Id = 1100, Nation = carrier.Nation, RestedDay = 1,
+                TrafficWait = 8, Path = [destination], Position = ahead + new Point(256, 0) });
+            if (sim._steps.Congested(carrier.Nation, ahead, sim.Day))
+                throw new InvalidOperationException("A distant queue in a wrapped cell affected a local route.");
+            sim._steps.Add(crowd[5]);
+            crowd[5].TrafficWait = 0;
+            sim.AvoidQueue(carrier);
+            if (carrier.Path.Count != 1) throw new InvalidOperationException("Moving neighbours were counted as a queue.");
+            crowd[5].TrafficWait = 8;
+            carrier.WorkOrder = WorkerOrder.Hold;
+            sim.AvoidQueue(carrier);
+            if (carrier.Path.Count != 1) throw new InvalidOperationException("A manual route was diverted.");
+            carrier.WorkOrder = WorkerOrder.Automatic;
+            sim.AvoidQueue(carrier);
+            if (carrier.Path.Count < 2 || carrier.Path[^1] != destination || carrier.Position != start ||
+                carrier.Cargo != 4 || carrier.Destination != destination)
+                throw new InvalidOperationException("A loaded walker failed to avoid a packed passage.");
+            at = start;
+            foreach (var bend in carrier.Path)
+            {
+                if (new Footprint(ahead, new Point(2, 2)).Intersects(at, bend) ||
+                    !sim.Navigation.Clear(at, bend, barrier))
+                    throw new InvalidOperationException("Advance diversion cut through the crowd or a building.");
+                at = bend;
+            }
+            sim._steps.Clear();
+            if (sim._steps.Congested(carrier.Nation, ahead, sim.Day))
+                throw new InvalidOperationException("Queue data survived a traffic rebuild.");
+            sim._steps.Add(waiting);
             sim.State.Tick = oldTick;
 
             carrier.Position = start;

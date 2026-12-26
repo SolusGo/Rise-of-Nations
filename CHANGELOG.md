@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.114 · Keeping crowded passages open
+
+- Automatic commuters and haulers now look ahead for queues where a resident has missed at least eight nights of rest. They can take a short detour before they enter the crowd. Manual orders, deliveries to a specific destination and collision checks remain in force.
+- In the six-day [traffic trial](PERFORMANCE.md), the miner delayed since day 321 reached home on day 645 and resumed hauling iron. Overdue journeys fell from 116 to 103 and nearby stalled loads fell from 11 to four.
+
 ## 0.11.113 · Sharing food between neighbourhoods
 
 - When an outlying home relies on one depot, a household closer to town can draw its meal from another reachable store. Both households need access to the shared depot. Reserved supplies, private purchases and field packs stay separate.

@@ -1,5 +1,20 @@
 # Administration update measurements
 
+## 0.11.114 · Diverting new arrivals at crowded passages
+
+All four Windows Release runs began at day 643 with 5,390 residents and the same local inventories. Each measured all 672 ticks through day 649 without a concurrent benchmark and wrote one compressed checkpoint. Each variant was run once. The simulation column excludes the checkpoint and report. Nearby loads count the carriers still holding the same load close to their starting point without rest.
+
+| Approach | Overdue travellers | Nearby loads | Minimum meals | Median ms | p95 ms | p99 ms | Simulation s | Allocated MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Existing response after blocking | 116 | 11 | 98.55% | 4.47 | 46.13 | 138.13 | 8.55 | 1,749 |
+| Look four metres ahead | 103 | 4 | 99.26% | 4.40 | 45.55 | 130.73 | 8.48 | 1,775 |
+| Look five metres ahead, wider detour | 95 | 3 | 98.15% | 4.70 | 46.92 | 137.96 | 8.87 | 1,783 |
+| Five metres, cost limit and coarse traffic counts | 103 | 4 | 98.59% | 4.54 | 43.24 | 131.61 | 8.53 | 1,774 |
+
+The shipped version caps the extra walking cost of each advance diversion at a quarter day. A small grid of counts skips detailed probes where fewer than six people could be blocked. The final median was slightly higher than the original and allocations rose about 25 MiB. The tail times fell in this sample. Total simulation time was similar. A longer run is needed to establish a speed change.
+
+Worker 1479 missed rest throughout the first two trials. The wider diversion let him rest on day 646 and the capped version on day 645. The wider route left fewer delayed travellers but had the lowest meal coverage and highest time cost. The final checkpoint matched a separate daily reload run byte for byte.
+
 ## 0.11.113 · Access to local food
 
 Two runs from day 619 compared the 0.11.112 street build and the revised meal distribution through day 631. On day 624 Juniper Vale had over 1,800 food, but the central households had exhausted the only stores some others could reach. Reassigning public meals where another store could supply the first household brought coverage there from 227 of 240 residents to 240 of 240. Across all 240 daily national observations the minimum rose from 94.58% to 99.52%, and the count below 99% fell from eight to zero.

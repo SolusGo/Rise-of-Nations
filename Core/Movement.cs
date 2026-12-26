@@ -140,6 +140,8 @@ public sealed partial class Simulation
                 OldestReplanTicks = Math.Max(OldestReplanTicks, Tick - person.ReplanWaitStart + 1);
             }
         }
+        if ((Tick + person.Id) % 4 == 0 && person.Moving && person.TrafficWait == 0)
+            AvoidQueue(person);
         Point from = person.Position;
         Move(person, Step);
         _steps.Moved(person, from);
@@ -356,6 +358,28 @@ public sealed partial class Simulation
             person.Position.DistanceTo(person.Path[person.Waypoint]) > 3 && WalkAroundCrowd(person, heading, obstacle))
             return true;
         var jam = new Footprint(person.Position + heading * 1.35f, new Point(.86f, .86f));
+        return RouteAround(person, obstacle, jam);
+    }
+
+    // A packed passage has no free shoulder for those already inside.
+    // Give incoming walkers a chance to turn off before they join it.
+    private void AvoidQueue(Citizen person)
+    {
+        if (person.Unit is not null || person.WorkOrder != WorkerOrder.Automatic ||
+            person.Activity is not (Activity.GoingToWork or Activity.GoingHome or Activity.Hauling) ||
+            person.Supply is not null || person.Reserved || person.Court is not null ||
+            person.Migration is not null || person.IslandCamp != 0 || person.PendingTasks is { Count: > 0 }) return;
+        Point leg = person.Path[person.Waypoint] - person.Position;
+        if (leg.LengthSquared < 9) return;
+        Point ahead = person.Position + leg * (5 / leg.Length);
+        if (!_steps.Congested(person.Nation, ahead, Day)) return;
+        var jam = new Footprint(ahead, new Point(2.75f, 2.75f));
+        if (!jam.Contains(person.Destination))
+            RouteAround(person, TravelBarrier(person.Nation), jam, limitDetour: true);
+    }
+
+    private bool RouteAround(Citizen person, RouteObstacles obstacle, Footprint jam, bool limitDetour = false)
+    {
         var around = new RouteObstacles(p => jam.Contains(p) || obstacle.Blocks(p),
             (a, b) => jam.Intersects(a, b) || obstacle.CrossesBuilding(a, b), obstacle.HasRamparts);
         // The temporary obstacle belongs to this search alone. Do not cache
@@ -364,6 +388,9 @@ public sealed partial class Simulation
         if (path.Count == 0) return false;
         Point first = path[0] - person.Position;
         if (first.Length < .001f || !RoomToStep(person, person.Position + first * Math.Min(1, .44f / first.Length))) return false;
+        if (limitDetour && TravelCost(person.Position, path) >
+            TravelCost(person.Position, person.Path.Skip(person.Waypoint)) + Rules.WalkingSpeed * Rules.SecondsPerDay / 4)
+            return false;
         FollowRoute(person, person.Destination, path);
         return true;
     }

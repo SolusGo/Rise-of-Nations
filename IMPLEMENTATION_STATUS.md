@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.114 · Preventing queues at busy passages
+
+M1, Q3 and P3–P6. Automatic workers look five metres ahead for stationary queues. See [the four trials](PERFORMANCE.md) for the trade-offs. Worker 1479 returned home on day 645 after last resting on day 321. At the end of day 648 he was hauling 5.03 iron to Town Hall 49. Worker 2917 rested on day 647. Across the six-day trial, overdue trips ended at 103 versus 116. Four nearby loads remained versus 11. The final save matched an uninterrupted run byte for byte.
+
+All 12 Release checks passed, including wrapped traffic cells, manual orders, cargo, movement and route safety. The day-160 story matched the published orders and daily results with all 38 crisis reload comparisons. Debug, staged export and installed Windows smoke passed. The national run reached day 24,343 with 6,809 residents, full meals, no nearby held loads and 156 overdue journeys. Both six-day continuations matched daily reloads. The year 1,014 launcher still opens the exact anniversary on day 24,337.
+
+### Resume after 0.11.114
+
+Keep the following two directories. Run the Release runner with separate fresh destinations. The next 18 national days finish year 1,015. Follow worker 105851, going to work after last resting on day 24,250. On the local branch, inspect 1912 near home and 779 holding 6.78 iron two metres from the destination at depot 31. Check the shortage in nation 18 on day 649 and the earlier field supplies in nation 14 using the day-643 and day-619 saves below. Keep physical access and delivery checks intact. The [remaining scope](#current-scope-and-next-checks) includes sustained performance and field supply, politics and overseas recovery.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/corridor1014/run-353ea546b4574194b3a4700243a7d2cd --days 18 --compare --trace-citizens 105851 --checkpoint .tools/through1015 --checkpoint-every 18 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1015.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/crossing649/run-0d1e33bac5ac486d86de2ca389380d64 --days 12 --compare --trace-citizens 1912,779,1479 --checkpoint .tools/after649 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after649.json
+```
+
 ## 0.11.113 · Local depot access and day 643
 
 Q3, M1 and Living World B. The revised household allocation served all of Juniper Vale on day 624. See [the comparison](PERFORMANCE.md) for food and travel outcomes. The day-631 checkpoint matched a separate uninterrupted run byte for byte. Both 12-day legs matched all daily reloads. Day 643 ended with 5,390 residents, 133 overdue travellers, six nearby loads, one repeated cargo position and no pending route checks. Minimum national meal coverage in the second leg was 99.36%. National stores remain at year 1,014.

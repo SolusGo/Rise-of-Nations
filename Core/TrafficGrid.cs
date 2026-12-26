@@ -7,6 +7,7 @@ internal sealed class TrafficGrid
     private const float Spacing = .45f;
     private const int Side = 256;
     private readonly int[] _heads = new int[Side * Side];
+    private readonly int[] _slow = new int[Side / 4 * (Side / 4)];
     private readonly List<int> _occupied = [];
     private readonly record struct Link(Citizen Person, int Next);
     private Link[] _links = new Link[256];
@@ -14,10 +15,12 @@ internal sealed class TrafficGrid
 
     private static int Cell(int x, int y) => (x & (Side - 1)) | ((y & (Side - 1)) * Side);
     private static int Cell(Point p) => Cell((int)MathF.Floor(p.X), (int)MathF.Floor(p.Y));
+    private static int District(int x, int y) => ((x & (Side - 1)) >> 2) | (((y & (Side - 1)) >> 2) * (Side / 4));
 
     internal void Clear()
     {
         foreach (int cell in _occupied) _heads[cell] = 0;
+        Array.Clear(_slow);
         _occupied.Clear();
         Array.Clear(_links, 1, _count);
         _count = 0;
@@ -26,6 +29,10 @@ internal sealed class TrafficGrid
     internal void Add(Citizen person)
     {
         int cell = Cell(person.Position);
+        // A walker can gain a tick of wait before the next query. Include
+        // them in this upper bound, then check live waits and distances.
+        if (person.TrafficWait >= 7)
+            _slow[District((int)MathF.Floor(person.Position.X), (int)MathF.Floor(person.Position.Y))]++;
         if (_heads[cell] == 0) _occupied.Add(cell);
         if (++_count == _links.Length) Array.Resize(ref _links, _links.Length * 2);
         _links[_count] = new(person, _heads[cell]);
@@ -38,6 +45,28 @@ internal sealed class TrafficGrid
     internal void Moved(Citizen person, Point from)
     {
         if (Cell(from) != Cell(person.Position)) Add(person);
+    }
+
+    // Look for a stationary queue, not a group walking together. A live
+    // position may have moved cells since the start of this tick.
+    internal bool Congested(int nation, Point ahead, int day)
+    {
+        int x0 = (int)MathF.Floor(ahead.X - 2), y0 = (int)MathF.Floor(ahead.Y - 2);
+        if (_slow[District(x0, y0)] + _slow[District(x0 + 4, y0)] +
+            _slow[District(x0, y0 + 4)] + _slow[District(x0 + 4, y0 + 4)] < 6) return false;
+        int waiting = 0;
+        bool overdue = false;
+        for (int y = y0; y <= y0 + 4; y++)
+        for (int x = x0; x <= x0 + 4; x++)
+        for (int i = _heads[Cell(x, y)]; i != 0; i = _links[i].Next)
+        {
+            var other = _links[i].Person;
+            if (other.Nation != nation || !other.Moving || other.TrafficWait < 8 ||
+                (other.Position - ahead).LengthSquared > 4 || Cell(other.Position) != Cell(x, y)) continue;
+            overdue |= other.RestedDay > 0 && day - other.RestedDay >= 8;
+            if (++waiting >= 6 && overdue) return true;
+        }
+        return false;
     }
 
     internal bool RoomToStep(Citizen traveler, Point next)
