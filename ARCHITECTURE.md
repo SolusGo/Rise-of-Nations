@@ -92,6 +92,8 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+The optional campaign journey log streams invariant-culture coordinates, current target and next waypoint after the tick timer stops. Its companion file uses CreateNew. It does not change game state. Omit tracing for timing and allocation benchmarks.
+
 ReviewRetail fulfils household clothing demand before furnishing houses within 30 metres over reachable routes. A commission consumes 2.5 unreserved textiles and leaves three at the shop. One adult pays the current cloth value plus 1.5 for finishing, scaled by price pressure. The payment goes to the treasury. TapestryRevenue stays separate from the clothing receipts used for basket statistics. TapestryDay persists on the house and the effect lasts one campaign year. Both fields default to zero in old saves.
 
 MovementRoster reuses citizen references in sorted ID order. Creation increments NextId and removal changes the count. Loads build a fresh roster. Diplomacy uses the full historical collection for public Agreements, lapsed access and historical clauses. During Advance, current treaty and recent offer candidates retain live references. Appending invalidates the list and Advance discards both in finally. Eligibility is rechecked on use.

@@ -15,10 +15,15 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,000 | 24,001 | 2,688,000 | 6,490 | 97,336 | 787,979 | 2,401 |
 | 1,010 | 24,241 | 2,714,880 | 6,810 | 98,220 | 800,095 | 2,425 |
 | 1,011 | 24,265 | 2,717,568 | 6,806 | 98,452 | 801,878 | 2,427 |
+| 1,012 | 24,289 | 2,720,256 | 6,807 | 98,689 | 803,529 | 2,429 |
 
-The continuation recorded 1,432 births and 1,116 old-age deaths. All 20 nations remained sovereign. No country started another war. Governments completed 66 building improvements in the first ten years but changed strategy only twice in the final year. These improvements do not establish sustainable diplomatic variety.
+The additional year on 0.11.107 matched all 24 daily reloads. All 20 nations remained sovereign and served full meals. There were 238 births, 237 deaths from old age, 38 discoveries and four strategy changes. The audit listed 173 overdue travellers. Four regional leagues expanded. No new wars began. The Windows atlas at day 24,281 shows 6,805 people and 54 settlements, eight days before the live census.
 
-The final 24 days began with 874 overdue travellers. Replaying that same interval with 0.11.100 left 902 overdue. The new version ended with 130, including 127 without cargo. The audit counts automatic journeys to work, home or a depot with at least eight days since the last recorded rest. It cannot tell a slow walk from a deadlock. Both replays ended with 6,806 residents and full meals. No continuously held load ended within four metres of its start without a recorded rest during the final 24 days. Shorter checks still detected temporary queues.
+![Historical atlas from the year 1,012 checkpoint](year-1012.png)
+
+Through year 1,011 the continuation recorded 1,432 births and 1,116 old-age deaths. All 20 nations remained sovereign. No country started another war. Governments completed 66 building improvements in the first ten years but changed strategy only twice in the final year. These improvements do not establish sustainable diplomatic variety.
+
+The 1,011th year began with 874 overdue travellers. Replaying that same interval with 0.11.100 left 902 overdue. The new version ended with 130, including 127 without cargo. The audit counts automatic journeys to work, home or a depot with at least eight days since the last recorded rest. It cannot tell a slow walk from a deadlock. Both replays ended with 6,806 residents and full meals. No continuously held load ended within four metres of its start without a recorded rest during the final 24 days. Shorter checks still detected temporary queues.
 
 The Windows atlas below shows day 24,261, the latest ten-day snapshot before the save. Its 6,807 residents include one more person than the live game four days later.
 

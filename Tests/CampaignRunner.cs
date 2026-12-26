@@ -9,7 +9,7 @@ internal static class CampaignRunner
     {
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
         string[] parameters = ["seed", "size", "nations", "days", "controllers", "output", "checkpoint", "checkpoint-every", "resume",
-            "stress-citizens", "victory", "endurance-day", "geography", "warmup-days", "until-day", "checkpoint-slots"];
+            "stress-citizens", "victory", "endurance-day", "geography", "warmup-days", "until-day", "checkpoint-slots", "trace-citizens"];
         for (int i = 0; i < args.Length; i++)
         {
             string key = args[i].TrimStart('-');
@@ -121,12 +121,28 @@ internal static class CampaignRunner
             Directory.CreateDirectory(checkpoint);
         }
 
+        // Stream selected journeys instead of retaining another history.
+        // The companion file is always new. Never overwrite an existing trace.
+        int[] traced = options.TryGetValue("trace-citizens", out var ids)
+            ? ids.Split(',').Select(s => int.Parse(s, CultureInfo.InvariantCulture)).Distinct().Order().ToArray() : [];
+        if (traced.Length > 0 && (!options.ContainsKey("output") || traced.Any(i => !game.State.Citizens.ContainsKey(i))))
+            throw new ArgumentException("Specify --output and existing citizen IDs for --trace-citizens.");
+        using var trace = traced.Length == 0 ? null :
+            new StreamWriter(File.Open(options["output"] + ".journeys.tsv", FileMode.CreateNew, FileAccess.Write, FileShare.Read));
+        trace?.WriteLine("Day\tTick\tCitizen\tActivity\tX\tY\tWait\tLastRest\tHome\tWork\tCargo\tLoad\tDepot\tGoalX\tGoalY\tNextX\tNextY\tSteps");
         while (game.Day < startDay + days)
         {
             int day = game.Day;
             long t0 = Stopwatch.GetTimestamp();
             game.Advance();
             double elapsed = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            if (trace is not null)
+                foreach (int id in traced)
+                {
+                    if (!game.State.Citizens.TryGetValue(id, out var c)) continue;
+                    Point next = c.Moving ? c.Path[c.Waypoint] : c.Position;
+                    trace.WriteLine(FormattableString.Invariant($"{game.Day}\t{game.Tick}\t{id}\t{c.Activity}\t{c.Position.X:R}\t{c.Position.Y:R}\t{c.TrafficWait}\t{c.RestedDay}\t{c.Home}\t{c.Workplace}\t{c.CargoKind}\t{c.Cargo:R}\t{c.Storehouse}\t{c.Destination.X:R}\t{c.Destination.Y:R}\t{next.X:R}\t{next.Y:R}\t{c.Path.Count - c.Waypoint}"));
+                }
             audit?.Observe(game, day != game.Day);
             totalTickMs += elapsed;
             dailyTickCosts.Add(elapsed);

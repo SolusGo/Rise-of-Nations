@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.108 · Year 1,012 and individual journey reports
+
+- Continued the original 20-nation campaign through day 24,289. All 24 daily reloads matched. See [the atlas and census](Docs/Endurance/README.md#beyond-the-first-millennium).
+- Added an optional campaign trace for comparing a citizen's orders, rest, position, cargo and next turn across ticks.
+
 ## 0.11.107 · Woven tapestries for furnished homes
 
 - Staffed local markets can use surplus cloth to furnish nearby homes. A tapestry adds two points to residents' target happiness for one year.

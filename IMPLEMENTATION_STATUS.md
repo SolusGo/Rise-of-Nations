@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.108 · Year 1,012 and individual journey reports
+
+P5, P6 and M9. [Year 1,012](Docs/Endurance/README.md#beyond-the-first-millennium) completed on 0.11.107 with all 24 daily save comparisons matching. Day 24,289 at tick 2,720,256 has 6,807 residents, 803,529 events, 98,689 biographies and 2,429 atlas frames. The Windows export loaded the compressed checkpoint and displayed the correct day-24,281 atlas snapshot. Launch locally with `.tools/supply/Explore Year 1012.cmd`. The original 1,011-year checkpoint is unchanged.
+
+The audit counted 173 overdue journeys. Worker 102896 rested on day 24,287. Worker 104320 last rested on day 23,866 and repeated a 64-tick cycle between two blocked routes. The new trace also confirmed workers 2336 and 3617 reached home on the local branch by day 603. Continue from `.tools/newage/checks/run-b284f8bbfa234f6097cdbc0213901d4d`. Always set a fresh checkpoint directory.
+
 ## 0.11.107 · Woven tapestries for furnished homes
 
 M4.2 and E1. Day 577 to 601 on the local-inventory, currency, reconnaissance, communities and weather campaign matched every daily reload. 5,167 people and 169 furnished homes in 16 nations at the end. The focused test exercised standard and monetary accounting, clothing priority, retained savings, stock, expiry and reload. All twelve Release checks passed and the day-160 story matched the published logs.
@@ -235,7 +241,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,011 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,012 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

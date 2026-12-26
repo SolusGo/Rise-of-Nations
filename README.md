@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+To inspect a specific journey, use the campaign runner with **--trace-citizens 104320,102969** and **--output report.json**. Use citizen IDs from your starting save. The runner writes one row per tick while each citizen is present, in a separate **report.json.journeys.tsv** file. Choose a fresh filename for each test.
+
 With **Local stores**, a staffed marketplace can finish one tapestry per day from 2.5 surplus textiles. A nearby home needs recently clothed, fed residents and an adult who can still afford four daily wages after paying. A tapestry lasts 24 days and adds two points to target happiness for residents at home in the country. The market and house inspection panels report the sale and remaining days.
 
 For late-campaign diagnostics the headless runner supports **--profile --all-ticks**. See [Performance](PERFORMANCE.md) for results from a 20-nation campaign after 1,011 years.
