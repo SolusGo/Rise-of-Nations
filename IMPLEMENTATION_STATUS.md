@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.181 · Landing parties and year 1,053
+
+A / M7.2. The AI can approach a second beach after seeing defenders. Reuse the existing saved attempt flag and record the manoeuvre. A player keeps direct control of the hull. Current visibility gates the risk calculation. No changes to presets or save schema.
+
+**Checks.** All 12 Release suites, both published logs and 38 daily comparisons, Debug, staged and installed Windows smoke passed. Exercised raid, recovery, escort and patrol controls at 1280×720. The seeded guarded landing reduced exposure from six lines of fire to four. Tests cover a full beach, spacing, unseen and remembered enemies, ration shortage, blockade, an unchanged fleet preview and replay during diversion. The autonomous raid came home on day 103. Local stores and fog reached evacuation by day 158.
+
+**Ordinary campaigns.** Ran .180 and .181 for 210 days each with `--geography IslandRealms --size Standard --nations 3 --all-ai --reconnaissance --local-stores` for seeds 2, 19, 42, 58 and 2412. Both versions managed assaults on 42 and 58. Landings fell from three to two. Seed 42 had two fewer combat deaths and seed 58 one more. No spontaneous flanking. Ten .181 missions failed to confirm a hostile port on arrival. Investigate the sight and range checks using these seeds.
+
+**Endurance.** Matched 36 daily reloads, full meals, no repeated cargo positions, no queued replans and both fresh libraries. National day 25,273 had 6,837 residents, 1,037 soldiers, 110 births and 109 deaths from old age. Overdue travellers rose from 150 to 188. Four of five monitored people rested. Worker 108103 walked 101.5 m toward home for 0.5 m net displacement. Local day 1,228 had 6,351 people, two births, one death from old age and 57 overdue journeys. All five rested. Local SHA-256 `19839DF9972450FC11CF2F14BE989D3602B1F25504AE7FF25E5E67C65CA3B1F6`.
+
+Investigate the failed approaches, measure daily economy work and trace 108103. Continue [open checks](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1053/run-49b0f75a80ae46f8a159dc3dc7bf127c --days 24 --compare --profile --all-ticks --trace-citizens 108103,107214,106714,107318,108154 --checkpoint .tools/through1054 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1054.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1216/run-02e12efad2624e79bd3628bbd5aa00af --days 12 --compare --profile --all-ticks --trace-citizens 1796,2350,394,191,3445 --checkpoint .tools/after1228 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1228.json
+```
+
 ## 0.11.180 · Combined workforce review
 
 P4 / Living World C. RefreshAssignments optionally prepares per-nation lists and a building ID set. The scheduled pass clears them on every review. Ordinary refreshes leave legacy migrations alone. Tests cover cross-border reservations, a newly completed building changing hands, service cleanup, original iteration order, a removed house, a casualty and reload in both stock modes.
@@ -1114,7 +1131,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,052 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,053 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

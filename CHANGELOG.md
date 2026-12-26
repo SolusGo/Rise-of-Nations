@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.181 · Room to land
+
+- Troops now disembark together on separate patches of accessible shoreline. If there is too little room, the party stays aboard.
+- Landing parties favour positions shielded from visible enemy guards and towers. **Fleet** shows nearby threats at a hostile port. A manual **Raid port** order keeps the ship in place. AI transports may sail once to a better approach.
+- Verified the original campaign through year 1,053 and the local supply campaign through day 1,228.
+
 ## 0.11.180 · Fewer workforce scans
 
 - Staffing and housing now reuse the same pass that counts residents, beds, work crews and available buildings. The review keeps citizen order and cross-border bed reservations.

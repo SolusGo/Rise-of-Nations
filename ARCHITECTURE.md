@@ -1,5 +1,9 @@
 # Architecture
 
+## Harbour assaults
+
+A stationary transport surveys the nearest hostile port or its mission target. Only current sightings count. Each visible hostile tower represents potential fire regardless of private staffing. The fleet report counts nearby threats without path searches. Landing checks the boat crossing, visibility, demilitarised ground and space for every passenger in the assault. It samples up to 187 positions per approach. A group stays within 4.5 metres of its first soldier and maintains at least 0.65 metres between positions. Each slot counts in-range hostile lines of fire. An AI ship may choose one of twelve alternative sea approaches if its first landing is impossible or exposure can be reduced. The existing `TriedAlternate` flag persists across reload. The mission checks the shore again on arrival. A manual landing never changes course.
+
 ## Administration and command
 
 `OpenServiceLane` checks one staggered planning review in four. A delayed nearby carrier can trigger at most two route attempts to move one idle guard to an unoccupied post on home ground. It avoids roads, entrances, manual assignments, active operations, raids and company troops. A loaded freight order delayed eight days may also ask a defender who finished an automatic move to step away from the barracks.

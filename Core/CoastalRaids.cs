@@ -44,8 +44,45 @@ public sealed partial class Simulation
         return true;
     }
 
-    private Point? LandingBeach(int nation, Point water, Building port)
+    private sealed class ShoreSurvey
     {
+        public readonly List<Point> Occupied = [];
+        public readonly List<(Point From, float Range, float Height)> Threats = [];
+    }
+
+    // Only current sightings. A visible tower is a potential battery even
+    // if we cannot see the garrison. Do not inspect foreign work assignments.
+    private ShoreSurvey SurveyHarbour(int nation, Point port)
+    {
+        var survey = new ShoreSurvey();
+        foreach (var person in State.Citizens.Values)
+        {
+            if (person.Health <= 0 || person.Embarked != 0) continue;
+            float distance = person.Position.DistanceTo(port);
+            if (distance >= 14 && (person.Unit is not UnitKind unit || distance > 13 + Rules.Units[unit].Range)) continue;
+            if (!CanSeeCitizen(nation, person)) continue;
+            if (distance < 14) survey.Occupied.Add(person.Position);
+            if (person.Unit is not UnitKind kind || kind == UnitKind.FlagBearer) continue;
+            float range = Rules.Units[kind].Range;
+            if (distance <= 13 + range && MayFight(nation, person.Nation))
+                survey.Threats.Add((person.Position, range, 1.5f));
+        }
+        float radius = Rules.Buildings[BuildingKind.Watchtower].Range;
+        foreach (var tower in State.Buildings.Values)
+            if (tower.Kind == BuildingKind.Watchtower && tower.Complete && tower.Health > 0 &&
+                tower.Position.DistanceTo(port) <= radius + 13 && CanSeeBuilding(nation, tower) && MayFight(nation, tower.Nation))
+                survey.Threats.Add((tower.Position, radius, 5));
+        return survey;
+    }
+
+    private sealed record LandingPlan(Point[] Positions, int Exposure);
+
+    // Sample the same arc as the landing boats. Rank the whole party by
+    // exposure. A single clear spot cannot admit a shipload of soldiers.
+    private LandingPlan? LandingBeach(int nation, Point water, Building port, int count, ShoreSurvey shore, int limit = int.MaxValue)
+    {
+        if (count <= 0 || limit <= 0) return null;
+        var candidates = new List<(Point At, int Risk)>();
         Point offset = port.Position - water;
         float bearing = MathF.Atan2(offset.Y, offset.X);
         for (int i = 0; i <= 16; i++)
@@ -55,41 +92,93 @@ public sealed partial class Simulation
             {
                 Point point = water + Point.Polar(angle, r);
                 if (point.DistanceTo(port.Position) > 13 || VisibilityAt(nation, point) != Sight.Visible ||
-                    !BeachAccess(nation, water, point) || HasDiplomacy && Demilitarised(nation, point)) continue;
-                Point approach = AccessiblePoint(nation, port.Position, 7, point);
-                if (approach.DistanceTo(port.Position) < 8 && TravelRoute(point, approach, nation).Count > 0)
-                    return point;
+                    !BeachAccess(nation, water, point) || HasDiplomacy && Demilitarised(nation, point) ||
+                    shore.Occupied.Any(p => p.DistanceTo(point) < .65f)) continue;
+                int risk = 0;
+                foreach (var threat in shore.Threats)
+                    if (threat.From.DistanceTo(point) <= threat.Range && ShotClear(threat.From, point, threat.Height)) risk++;
+                if (risk < limit) candidates.Add((point, risk));
             }
         }
-        return null;
+        if (candidates.Count < count) return null;
+        int minimum = candidates.Min(c => c.Risk);
+        if (minimum * count >= limit) return null;
+        var barrier = TravelBarrier(nation);
+        var spots = new Point[count];
+        LandingPlan? best = null;
+        foreach (var anchor in candidates.OrderBy(c => c.Risk))
+        {
+            // Even if all the other slots were at minimum risk, can we improve?
+            if (anchor.Risk + (count - 1) * minimum >= limit) break;
+            spots[0] = anchor.At;
+            int assigned = 1, exposure = anchor.Risk;
+            foreach (var next in candidates.Where(c => c.At.DistanceTo(anchor.At) <= 4.5f)
+                         .OrderBy(c => c.Risk).ThenBy(c => c.At.DistanceTo(anchor.At)))
+            {
+                if (assigned == count || exposure + next.Risk >= limit) break;
+                bool free = true;
+                for (int i = 0; i < assigned; i++)
+                    if (spots[i].DistanceTo(next.At) < .65f) { free = false; break; }
+                if (!free || !Navigation.Clear(anchor.At, next.At, barrier)) continue;
+                spots[assigned++] = next.At;
+                exposure += next.Risk;
+            }
+            if (assigned != count) continue;
+            Point approach = AccessiblePoint(nation, port.Position, 7, anchor.At);
+            if (approach.DistanceTo(port.Position) < 8 && TravelRoute(anchor.At, approach, nation).Count > 0)
+            {
+                best = new LandingPlan([.. spots], exposure);
+                limit = exposure;
+            }
+        }
+        return best;
     }
 
-    // Reposition once, using coast visible from the actual transport. The
-    // landing is validated again when the ship arrives at the new position.
-    private bool FlankHarbour(Vessel ship, int target)
+    // Reposition at most once, using only coast currently visible from the
+    // transport. The landing is checked again after the actual sea crossing.
+    private bool FlankHarbour(Vessel ship, Building port, int count, ShoreSurvey survey, int risk)
     {
-        if (!State.Buildings.TryGetValue(target, out var port) || !CanSeeBuilding(ship.Nation, port) ||
-            port.Position.DistanceTo(ship.Position) > 17 || !IsPort(port.Kind)) return false;
         Point offset = ship.Position - port.Position;
         float angle = MathF.Atan2(offset.Y, offset.X);
-        for (int i = 1; i <= 12; i++)
+        List<Point>? route = null;
+        for (int i = 1; i <= 12 && risk > 0; i++)
         {
             Point water = port.Position + Point.Polar(angle + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * .28f, 16);
             if (!Water.Open(water) || VisibilityAt(ship.Nation, water) != Sight.Visible ||
-                LandingBeach(ship.Nation, water, port) is null || !SetCourse(ship, water, true)) continue;
-            return true;
+                LandingBeach(ship.Nation, water, port, count, survey, risk) is not { } plan) continue;
+            var path = ConvoyRoute(ship.Nation, ship.Position, water);
+            if (path.Count == 0) continue;
+            risk = plan.Exposure;
+            route = path;
         }
-        return false;
+        if (route is null) return false;
+        ship.Path = route;
+        ship.Waypoint = 0;
+        return true;
     }
 
-    public string? LandRaid(int nation, int id, int target = 0)
+    private Building? RaidPort(Vessel ship, int target) =>
+        State.Buildings.Values.Where(b => (target == 0 || b.Id == target) && b.Complete && b.Health > 0 &&
+                IsPort(b.Kind) && b.Position.DistanceTo(ship.Position) <= 17 && CanSeeBuilding(ship.Nation, b) &&
+                MayFight(ship.Nation, b.Nation) && (!HasDiplomacy || !Demilitarised(ship.Nation, b.Position)))
+            .OrderBy(b => b.Position.DistanceTo(ship.Position)).ThenBy(b => b.Id).FirstOrDefault();
+
+    // Opening the fleet screen must not run path searches or issue orders.
+    public string? LandingReport(int nation, int id)
+    {
+        if (!ReadyTransport(nation, id, out var ship) || ship.Passengers.Length == 0 ||
+            RaidPort(ship, 0) is not { } port) return null;
+        var survey = SurveyHarbour(nation, port.Position);
+        return $"Port #{port.Id}  ·  Visible threats nearby {survey.Threats.Count}";
+    }
+
+    public string? LandRaid(int nation, int id, int target = 0) => TryLanding(nation, id, target, null);
+
+    private string? TryLanding(int nation, int id, int target, CoastalRaid? mission)
     {
         if (!ReadyTransport(nation, id, out var ship))
             return "Stop a crewed troop transport outside the blockade";
-        var port = State.Buildings.Values.Where(b => (target == 0 || b.Id == target) && b.Complete && b.Health > 0 &&
-                IsPort(b.Kind) && b.Position.DistanceTo(ship.Position) <= 17 && CanSeeBuilding(nation, b) &&
-                MayFight(nation, b.Nation) && (!HasDiplomacy || !Demilitarised(nation, b.Position)))
-            .OrderBy(b => b.Position.DistanceTo(ship.Position)).ThenBy(b => b.Id).FirstOrDefault();
+        var port = RaidPort(ship, target);
         if (port is null) return "Sail within 17 metres of a visible hostile port";
         var troops = ship.Passengers.Select(i => State.Citizens.GetValueOrDefault(i)).OfType<Citizen>()
             .Where(p => p.Nation == nation && p.Health > 0 && p.Unit is not null && p.Embarked == id &&
@@ -97,11 +186,23 @@ public sealed partial class Simulation
         if (troops.Length == 0) return "Board soldiers at a friendly port first";
         if (HasLocalInventories && troops.Any(p => FieldDays(p) < 1))
             return "Each soldier needs at least one day of field rations";
-        if (LandingBeach(nation, ship.Position, port) is not Point beach) return "No clear approach to the port from here";
-        foreach (var p in troops)
+        var survey = SurveyHarbour(nation, port.Position);
+        var landing = LandingBeach(nation, ship.Position, port, troops.Length, survey);
+        if (mission is { TriedAlternate: false } && (landing is null || landing.Exposure > 0) &&
+            FlankHarbour(ship, port, troops.Length, survey, landing?.Exposure ?? int.MaxValue))
         {
+            mission.TriedAlternate = true;
+            State.Nations[nation].PlanningNote = "Sailing to a clearer beach beside the harbour";
+            Record(HistoricalEventKind.Voyage, nation, id, "Coastal raid", ship.Position, State.Nations[nation].PlanningNote, port.Id);
+            return null;
+        }
+        if (landing is null) return "No clear beach for the full landing party. Try another approach.";
+        var beach = landing.Positions[0];
+        for (int i = 0; i < troops.Length; i++)
+        {
+            var p = troops[i];
             p.Embarked = 0;
-            p.Position = beach;
+            p.Position = p.Destination = landing.Positions[i];
             EndFieldOrder(p);
         }
         ship.Passengers = ship.Passengers.Except(troops.Select(p => p.Id)).ToArray();

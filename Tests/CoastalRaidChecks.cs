@@ -16,6 +16,23 @@ public sealed partial class Simulation
         if (!sim.KnowsNation(0, 1) || sim.VisibilityAt(0, contact.Position) != Sight.Visible)
             throw new InvalidOperationException("A visible hull failed to establish contact.");
 
+        var far = sim.State.Nations[1].Capital;
+        var archer = sim.AddCitizen(1, far, 27);
+        archer.Unit = UnitKind.Archer;
+        sim.AddBuilding(1, BuildingKind.Watchtower, far + new Point(5, 0), 1);
+        sim.Survey();
+        if (sim.SurveyHarbour(0, far).Threats.Count != 0)
+            throw new InvalidOperationException("Unseen defenders identified by a beach survey.");
+        var scout = sim.AddCitizen(0, far, 24);
+        scout.Unit = UnitKind.Scout;
+        sim.Survey();
+        if (sim.SurveyHarbour(0, far).Threats.Count != 2)
+            throw new InvalidOperationException("Visible archer and potential tower fire missing from the survey.");
+        scout.Position = sim.State.Nations[0].Capital;
+        sim.Survey();
+        if (sim.SurveyHarbour(0, far).Threats.Count != 0)
+            throw new InvalidOperationException("Old sightings revealed current harbour defences.");
+
         sim = New(rules, 42, world: settings, allComputer: true);
         Simulation? copy = null;
         int carrier = 0, yard = 0;
@@ -45,6 +62,49 @@ public sealed partial class Simulation
             }
         }
         throw new InvalidOperationException($"No completed fogged naval mission with local freight. Carrier {carrier}, yard {yard}.");
+    }
+
+    private void VerifyGuardedLanding(int owner)
+    {
+        var raid = State.Nations[owner].Raid!;
+        var boat = State.Vessels[raid.Ship];
+        var passengers = boat.Passengers.ToArray();
+        var port = State.Buildings[raid.Target];
+        var first = LandingBeach(owner, boat.Position, port, passengers.Length, SurveyHarbour(owner, port.Position))!;
+        var guard = AddCitizen(raid.Enemy, first.Positions[0], 25);
+        guard.Unit = UnitKind.Archer;
+        guard.Health = Rules.Units[UnitKind.Archer].Health;
+        RefreshPeople();
+        var seen = SurveyHarbour(owner, port.Position);
+        var direct = LandingBeach(owner, boat.Position, port, passengers.Length, seen)!;
+        if (direct.Positions.Any(point => point.DistanceTo(guard.Position) < .65f))
+            throw new InvalidOperationException("An occupied beach slot was assigned to a soldier.");
+        var full = new ShoreSurvey();
+        for (int x = -26; x <= 26; x++)
+            for (int y = -26; y <= 26; y++)
+                full.Occupied.Add(port.Position + new Point(x * .5f, y * .5f));
+        if (LandingBeach(owner, boat.Position, port, passengers.Length, full) is not null ||
+            FlankHarbour(boat, port, passengers.Length, seen, 0))
+            throw new InvalidOperationException("The party landed on a full shore or left a safe beach.");
+        // Stage an approach from the exposed side of this island.
+        var bearing = boat.Position - port.Position;
+        boat.Position = port.Position + Point.Polar(MathF.Atan2(bearing.Y, bearing.X) - .28f, 16);
+        if (!Water.Open(boat.Position)) throw new InvalidOperationException("Guarded approach fixture is on land.");
+        direct = LandingBeach(owner, boat.Position, port, passengers.Length, seen)!;
+        string before = Save();
+        if (LandingReport(owner, boat.Id) is null || LandingReport(raid.Enemy, boat.Id) is not null || before != Save())
+            throw new InvalidOperationException("Fleet report changed orders or disclosed a foreign ship.");
+        var result = TryLanding(owner, boat.Id, port.Id, raid);
+        if (result is not null || !raid.TriedAlternate || !boat.Moving || !passengers.SequenceEqual(boat.Passengers) ||
+            passengers.Any(i => State.Citizens[i].Embarked != boat.Id))
+            throw new InvalidOperationException($"No safer approach under fire. Direct exposure {direct.Exposure}. {result}");
+        var alternative = LandingBeach(owner, boat.Path[^1], port, passengers.Length, seen);
+        if (alternative is null || alternative.Exposure >= direct.Exposure)
+            throw new InvalidOperationException("Transport moved without reducing exposure.");
+        var replay = Load(Rules, Save());
+        for (int t = 0; t < Rules.TickRate * 6; t++) { Advance(); replay.Advance(); }
+        if (Save() != replay.Save()) throw new InvalidOperationException("Coastal approach diverged after reloading.");
+        Console.WriteLine($"Guarded landing verified. Exposure fell from {direct.Exposure} to {alternative.Exposure}.");
     }
 
     internal static void VerifyCoastalRaids(Balance rules)
@@ -107,6 +167,7 @@ public sealed partial class Simulation
             var vessel = sim.State.Vessels[transport];
             if (vessel.Moving) continue;
             // Test the same real manifest without changing the live replay.
+            Load(rules, sim.Save()).VerifyGuardedLanding(owner);
             var branch = Load(rules, sim.Save());
             var boat = branch.State.Vessels[transport];
             int count = boat.Passengers.Length;
@@ -128,8 +189,12 @@ public sealed partial class Simulation
             if (branch.LandRaid(owner, transport) is null || boat.Passengers.Length != count)
                 throw new InvalidOperationException("Unprovisioned troops went ashore.");
             foreach (int i in boat.Passengers) branch.State.Citizens[i].Rations = branch.RationCapacity;
-            if (branch.LandRaid(owner, transport) is not null || boat.Passengers.Length > 0 ||
-                branch.RecoverTroops(owner, transport, plan.Troops.Concat(plan.Troops)) != count ||
+            var soldiers = boat.Passengers.Select(i => branch.State.Citizens[i]).ToArray();
+            if (branch.LandRaid(owner, transport) is not null || boat.Moving || boat.Passengers.Length > 0 ||
+                soldiers.Any(p => p.Embarked != 0 || !branch.BeachAccess(owner, boat.Position, p.Position) ||
+                    soldiers.Any(q => q != p && p.Position.DistanceTo(q.Position) < .65f)))
+                throw new InvalidOperationException("Player landing did not put each soldier on separate reachable ground.");
+            if (branch.RecoverTroops(owner, transport, plan.Troops.Concat(plan.Troops)) != count ||
                 branch.RecoverTroops(owner, transport, plan.Troops) != 0)
                 throw new InvalidOperationException("Supplied landing or selective extraction failed.");
             tested = true;

@@ -123,6 +123,8 @@ public sealed partial class Game
             int rescued = Sim.SurvivorsAboard(ship);
             if (rescued > 0) Ui.Text(identity, $"Rescued aboard · {rescued} · stop at a safe home port", 13, Ui.Gold);
             if (Sim.NavalBlockade(0, ship.Position)) Ui.Text(identity, "Enemy blockade", 13, Ui.Red);
+            else if (ship.Kind == VesselKind.TroopTransport && Sim.LandingReport(0, ship.Id) is { } report)
+                Ui.Text(identity, report, 13, Ui.Gold);
             var commands = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2 };
             row.AddChild(commands);
             commands.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
@@ -163,7 +165,7 @@ public sealed partial class Game
             {
                 MenuButton(commands, "Raid port", () => ShowFleet(port.GetSelectedId(),
                     Sim.LandRaid(0, ship.Id) ?? "Troops landed. Select survivors on shore for pickup."))
-                    .TooltipText = "Stop within 17 metres of a visible enemy port. Each soldier needs a day of field rations with local stores.";
+                    .TooltipText = "Stop within 17 metres of a visible enemy port. The whole party needs room to land together.\nSoldiers favour ground sheltered from visible guards and towers. Local stores require a day of rations each.";
                 MenuButton(commands, "Pick up soldiers", () => ShowFleet(port.GetSelectedId(), ShipNote(
                     Sim.RecoverTroops(0, ship.Id, Soldiers), "selected soldiers recovered from the beach")))
                     .TooltipText = "Stop within 14 metres of selected soldiers on open ground. Enemy blockades prevent pickup.";

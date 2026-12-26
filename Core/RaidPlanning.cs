@@ -133,18 +133,13 @@ public sealed partial class Simulation
             return;
         }
         if (ship.Moving) return;
-        if (LandRaid(id, ship.Id, raid.Target) is string problem)
+        if (TryLanding(id, ship.Id, raid.Target, raid) is string problem)
         {
-            if (!raid.TriedAlternate && ReadyTransport(id, ship.Id, out _) && FlankHarbour(ship, raid.Target))
-            {
-                raid.TriedAlternate = true;
-                nation.PlanningNote = "Seeking a clear beach beside the harbour";
-                return;
-            }
             nation.FailedRaidSite = raid.Target;
             Return(problem);
             return;
         }
+        if (ship.Moving) return; // The party is still aboard on the alternate approach.
         Change(RaidStage.Assault, "Attacking the enemy harbour");
 
         void Change(RaidStage stage, string reason)
