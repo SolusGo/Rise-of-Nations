@@ -63,7 +63,7 @@ public sealed partial class Simulation
             // resources. An AI exporter can invest if several sailings remain.
             var hull = Rules.Vessels[VesselKind.CargoShip];
             var owner = State.Nations[seller];
-            if (Population(seller) < 24 || treaty.Expires - Day < 18 || treaty.Tribute * 4 < hull.Cost[Resource.Gold] ||
+            if (Population(seller) < 24 || treaty.Expires - Day < 18 || treaty.NetPrice * 4 < hull.Cost[Resource.Gold] ||
                 FoodDays(seller, Population(seller)) < 8 || hull.Cost.Any(p => owner.Amount(p.Key) < 2 * p.Value) ||
                 State.Buildings.Values.Any(b => b.Nation == seller && b.VesselWork?.Kind == VesselKind.CargoShip)) return false;
             foreach (var port in State.Buildings.Values.Where(b => b.Nation == seller && IsPort(b.Kind) &&
@@ -148,7 +148,7 @@ public sealed partial class Simulation
         var (material, quantity) = SupplyCargo(treaty);
         if (Berth(destination.Position) is not Point water || ship.Position.DistanceTo(water) > 3.8f ||
             DepotCapacity(destination, material) - LocalStock(destination, material) < quantity ||
-            State.Nations[treaty.Proposer].Amount(Resource.Gold) < treaty.Tribute || ship.Hold[(int)material] < quantity)
+            State.Nations[treaty.Proposer].Amount(Resource.Gold) < treaty.NetPrice || ship.Hold[(int)material] < quantity)
         {
             ReturnCommercialVessel(ship, voyage);
             return;
@@ -157,7 +157,7 @@ public sealed partial class Simulation
         ship.Hold[(int)material] -= quantity;
         if (++treaty.SeaDeliveries == 1 && treaty.LastDeliveryDay != 0)
             RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id,
-                $"First shipment received by sea freight. {quantity:0.#} {material.ToString().ToLowerInvariant()} for {treaty.Tribute:0.##} gold.");
+                $"First shipment received by sea freight. {quantity:0.#} {material.ToString().ToLowerInvariant()} for {treaty.NetPrice:0.####} gold.");
         CompleteCommercialDelivery(treaty, voyage.Origin, destination, material, quantity, "sea freight");
         ReturnCommercialVessel(ship, voyage);
     }

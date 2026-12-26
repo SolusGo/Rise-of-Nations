@@ -152,7 +152,7 @@ public sealed partial class Simulation
             if (treaty.Kind != TreatyKind.IronSupply || treaty.IronDelivered <= 0 ||
                 treaty.Proposer != nation && treaty.Receiver != nation) continue;
             iron += treaty.IronDelivered;
-            paid += treaty.IronDelivered / SupplyCargo(treaty).Quantity * treaty.Tribute;
+            paid += treaty.IronDelivered / SupplyCargo(treaty).Quantity * treaty.NetPrice;
         }
         return iron > 0 ? paid / iron : null;
     }

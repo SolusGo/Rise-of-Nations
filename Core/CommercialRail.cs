@@ -110,7 +110,7 @@ public sealed partial class Simulation
             treaty.Receiver == line.Nation && IsSupplyTreaty(treaty.Kind) && treaty.Ended is null && Day < treaty.Expires &&
             !EmbargoApplies(treaty) && CommercialPassage(line.Nation, treaty.Proposer) &&
             RailStation(treaty.Proposer, line.To) && CommercialDestination(treaty, State.Buildings[line.To]) &&
-            SupplyCargo(treaty) == (train.Material, train.Load) && State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.Tribute)
+            SupplyCargo(treaty) == (train.Material, train.Load) && State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.NetPrice)
         {
             var stop = State.Buildings[line.To];
             if (OnDuty(stop) && DepotCapacity(stop, train.Material) - LocalStock(stop, train.Material) >= train.Load)

@@ -15,31 +15,36 @@ public sealed partial class Simulation
         if (!State.Treaties.TryGetValue(id, out var treaty) || !CanRenew(nation, treaty) || days < 4)
             return (null, "Apply for an extension of at least four days when two to seven days remain");
         return SubmitTreaty(treaty.Proposer, treaty.Receiver, treaty.Kind, days, treaty.Tribute, null,
-            treaty.ExtraGrainLots + 1, null, treaty);
+            treaty.ExtraGrainLots + 1, null, treaty, tariffPercent: treaty.TariffPercent);
     }
 
     private bool CurrentRenewal(TreatyOffer offer, out Treaty treaty) =>
         State.Treaties.TryGetValue(offer.RenewalOf, out treaty!) && treaty.Ended is null && treaty.Expires > Day &&
         Renewable(treaty) && treaty.Kind == offer.Kind && treaty.Proposer == offer.Proposer && treaty.Receiver == offer.Receiver &&
-        treaty.Tribute == offer.Tribute && treaty.ExtraGrainLots == offer.ExtraGrainLots;
+        treaty.Tribute == offer.Tribute && treaty.ExtraGrainLots == offer.ExtraGrainLots &&
+        treaty.TariffPercent == offer.TariffPercent;
 
     public bool CanCounter(int nation, TreatyOffer offer) => offer.Awaiting == nation && offer.Status == OfferState.Pending &&
         offer.CounterOf == 0 && offer.UntilDay > Day && offer.SettlementTerms is not { Surrender: true } &&
         offer.Kind is not (TreatyKind.Reintegration or TreatyKind.GrainRelief) &&
         (offer.RenewalOf == 0 || CurrentRenewal(offer, out _));
 
-    public (TreatyOffer? Offer, string? Problem) CounterTreaty(int nation, int id, int days, float gold)
+    public (TreatyOffer? Offer, string? Problem) CounterTreaty(int nation, int id, int days, float gold, int? tariffPercent = null)
     {
         if (!State.DiplomaticOffers.TryGetValue(id, out var original) || !CanCounter(nation, original))
             return (null, "This offer cannot be revised");
-        if (days == original.Duration && gold == original.Tribute)
-            return (null, "Change the duration or payment before submitting a counteroffer");
+        int rate = tariffPercent ?? original.TariffPercent;
+        if (days == original.Duration && gold == original.Tribute && rate == original.TariffPercent)
+            return (null, "Change the duration, payment or tariff before submitting a counteroffer");
+        if (original.RenewalOf != 0 && rate != original.TariffPercent)
+            return (null, "A renewal preserves the original tariff.");
         if (gold != original.Tribute && (original.RenewalOf != 0 ||
             original.Kind is not (TreatyKind.WhitePeace or TreatyKind.Tribute or TreatyKind.Vassalage) && !IsSupplyTreaty(original.Kind)))
             return (null, "This offer only allows a change in duration");
         if (original.RenewalOf != 0 && days < 4) return (null, "An extension needs at least four days");
         return SubmitTreaty(original.Proposer, original.Receiver, original.Kind, days, gold, original.SettlementTerms,
-            original.ExtraGrainLots + 1, original, original.RenewalOf == 0 ? null : State.Treaties[original.RenewalOf]);
+            original.ExtraGrainLots + 1, original, original.RenewalOf == 0 ? null : State.Treaties[original.RenewalOf],
+            tariffPercent: rate);
     }
 
     // A single conditional response avoids an endless exchange of AI offers.
@@ -51,7 +56,14 @@ public sealed partial class Simulation
             TreatyWillingness(offer) < 30) return false;
         int step = supply ? 1 + offer.ExtraGrainLots : -1;
         var proposal = new TreatyOffer { Kind = offer.Kind, Proposer = offer.Proposer, Receiver = offer.Receiver,
-            Duration = offer.Duration, ExtraGrainLots = offer.ExtraGrainLots };
+            Duration = offer.Duration, ExtraGrainLots = offer.ExtraGrainLots, Tribute = offer.Tribute };
+        for (int rate = offer.TariffPercent - 1; rate >= 0; rate--)
+        {
+            proposal.TariffPercent = rate;
+            if (TreatyWillingness(proposal) >= 50)
+                return CounterTreaty(offer.Receiver, offer.Id, offer.Duration, offer.Tribute, rate).Offer is not null;
+        }
+        proposal.TariffPercent = offer.TariffPercent;
         for (int i = 1; i <= 3; i++)
         {
             proposal.Tribute = offer.Tribute + i * step;
@@ -73,7 +85,7 @@ public sealed partial class Simulation
         {
             bool shortage = offer.Kind == TreatyKind.IronSupply ? party.Amount(Resource.Iron) < 6 :
                 FoodDays(party.Id, Population(party.Id)) < 7;
-            return party.Amount(Resource.Gold) >= offer.Tribute && offer.Tribute <= original.Tribute +
+            return party.Amount(Resource.Gold) >= offer.NetPrice && offer.NetPrice <= original.NetPrice +
                 (shortage ? 2 : 1) * (1 + offer.ExtraGrainLots);
         }
         if (offer.Kind is TreatyKind.Tribute or TreatyKind.Vassalage) return offer.Tribute >= original.Tribute * .75f;

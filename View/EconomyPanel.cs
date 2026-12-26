@@ -56,6 +56,8 @@ public sealed partial class Game
             if (money.LastTrade is { } trade)
                 NationText.Paragraph(figures, $"At delivery · Imports {trade.DomesticCost:0.##} · Exports {trade.DomesticRevenue:0.##} · Balance {trade.Exports - trade.Imports:+0.##;-0.##;0} gold", 14);
             else Ui.Text(figures, "Trade accounts close at the next daily review.", 14, Ui.Muted);
+            if (money.LastTrade is { ImportDuties: > 0 } customs)
+                NationText.Paragraph(figures, $"Customs retained {customs.ImportDuties:0.####} gold. Import costs already exclude this amount.", 14);
             float owed = (money.Principal + money.UnpaidInterest) * rate;
             Ui.Text(figures, $"Debt {owed:0.##} · Interest paid last day {money.LastInterestPaid * rate:0.##}", 14);
             string change = money.PriceChange is float daily ? $"{daily:+0.0;-0.0;0.0}% daily" : "First recorded basket";

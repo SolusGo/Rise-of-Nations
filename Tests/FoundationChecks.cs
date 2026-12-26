@@ -511,6 +511,7 @@ internal static class FoundationChecks
         Supply(origin, Resource.Tools, 90);
         Supply(origin, Resource.Fuel, 60);
         InternationalRail(Simulation.Load(railRules, world.Save()), origin.Id, destination.Id);
+        InternationalRail(Simulation.Load(railRules, world.Save()), origin.Id, destination.Id, customs: true);
         Supply(destination, Resource.Fuel, 55);
         var plan = world.SurveyRail(0, origin.Id, destination.Id);
         Check(plan.Problem is null && world.BuildRail(0, origin.Id, destination.Id) is null, $"The freight corridor can be funded. {plan.Problem}");
@@ -817,7 +818,7 @@ internal static class FoundationChecks
         Console.WriteLine("Rail coach: staff, fuel, boarding, privacy, troop identity, migration, closure and reload passed.");
     }
 
-    private static void InternationalRail(Simulation world, int origin, int destination)
+    private static void InternationalRail(Simulation world, int origin, int destination, bool customs = false)
     {
         var rules = world.Rules;
         world.State.World = world.State.World with { Diplomacy = true };
@@ -845,7 +846,8 @@ internal static class FoundationChecks
         Check(world.SurveyRail(0, origin, destination).Problem is not null, "A foreign rail station requires permission");
         int Sign(TreatyKind kind, int amount)
         {
-            var proposal = world.ProposeTreaty(1, 0, kind, 24, amount);
+            bool duty = customs && kind == TreatyKind.IronSupply;
+            var proposal = world.ProposeTreaty(1, 0, kind, 24, duty ? 5 : amount, tariffPercent: duty ? 20 : 0);
             Check(proposal.Offer is not null && world.AnswerTreaty(0, proposal.Offer.Id, true) is null, $"Rail agreement {proposal.Problem}");
             return proposal.Offer!.Id;
         }
@@ -879,10 +881,12 @@ internal static class FoundationChecks
             recalled.Advance();
         }
         Check(world.Save() == restored.Save() && train.Load == 0 && train.Delivered == 3 && train.TreatyId == 0 &&
+            world.State.Treaties[contract].DutiesRetained == (customs ? 1 : 0) &&
             world.State.Treaties[contract].IronDelivered == 3 && world.LocalStock(receiver, Resource.Iron) == 3 &&
             world.State.Nations[1].Amount(Resource.Gold) == before - 4 && world.State.Nations[0].Amount(Resource.Gold) == seller + 4,
             $"One payment on arrival after a reload. {train.Status}, delivered {train.Delivered}, balance {before} → {world.State.Nations[1].Amount(Resource.Gold)}");
         Check(recalled.State.Treaties[contract].IronDelivered == 0 && recalled.State.Trains[train.Id] is { Load: 0, Delivered: 0, TreatyId: 0 } &&
+            recalled.State.Treaties[contract].DutiesRetained == 0 &&
             recalled.LocalStock(recalled.State.Buildings[origin], Resource.Iron) == 18 &&
             recalled.State.Nations[1].Amount(Resource.Gold) == before && recalled.State.Nations[0].Amount(Resource.Gold) == seller,
             "A revoked shipment returns to its staffed origin without charging either party");

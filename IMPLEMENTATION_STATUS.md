@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.158 · Negotiated import duties and year 1,035
+
+M5.2 / C. Signed grain and iron contracts can carry an integer import tariff. Chosen design limit 25%. The buyer retains the duty from the gross quote. Only the net amount must be available and moves across the border. Counters, acceptance, net minimum bulk price, extension, dispatch, ship investment, receipts, historical delivery and iron-price statistics use the same terms. Relief, tribute and reparations are exempt. All new state defaults to zero in earlier saves.
+
+The four main suites, Debug and Godot smoke passed. Scoped tests cover tariff-only replies through the UI, AI requests for a smaller deduction, wrong signatures, repeated settlement, failed arrivals, renewal, currencies, conservation and all four delivery modes including replays with and without customs. Checked [1152×648](Docs/import-tariff.png). All four day-160 files matched .157.
+
+The national run on .157 reached day 24,841 and 6,846 residents. All 96 national and 48 local reloads from .151 through the latest checkpoints matched. Both endpoints reopened from fresh libraries. There were 146 overdue national journeys, up from 133. No new war. Keep the local 1,035 launcher and prior archives. Resume each timeline independently with the commands below.
+
+Next compare the Windows export with the installed .151 baseline. Baseline run 2 wrote its timings then hit an access violation inside GodotObject.Finalize on shutdown. Verify this separately from the timed section. Continue with [open work](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1035/run-6bbb4322d3464c9c9d435fc8c308a43a --days 24 --compare --profile --all-ticks --trace-citizens 104954,104261,106278,104357,104510 --checkpoint .tools/through1036 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1036.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1000/run-92082e4810ef461d95df915e16339d4f --days 12 --compare --profile --all-ticks --trace-citizens 6600,1385,944,7291,7785,7637 --checkpoint .tools/after1012 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1012.json
+```
+
 ## 0.11.157 · Return unsold cargo, local day 1,012
 
 Q3 / M4–5. The trapped shipment was still pursuing a grain contract that had expired on day 978. Civilian now checks the agreement before its moving wait. UnassignFreight preserves already-counted loads for ordinary delivery. Keep domestic export staging separate. Freight waiting eight days can try a walkable gap. Idle barracks guards that finished an automatic move can clear the lane unless assigned, under threat or under direct orders.
@@ -762,7 +777,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile and 1,034 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs and 1,035 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

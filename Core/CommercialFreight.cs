@@ -12,7 +12,7 @@ public sealed partial class Simulation
         var (material, quantity) = SupplyCargo(treaty);
         if (State.Nations[seller].Computer && Day % 3 == seller % 3 && CommercialPassage(seller, buyer))
             PlanExportRail(treaty, material, quantity);
-        if (!CommercialPassage(seller, buyer) || State.Nations[buyer].Amount(Resource.Gold) < treaty.Tribute ||
+        if (!CommercialPassage(seller, buyer) || State.Nations[buyer].Amount(Resource.Gold) < treaty.NetPrice ||
             !CommercialSurplus(seller, material, quantity) || State.Citizens.Values.Any(person =>
                 person.Health > 0 && person.Freight?.TreatyId == treaty.Id) ||
             State.Vessels.Values.Any(vessel => vessel.Health > 0 && vessel.Commerce?.TreatyId == treaty.Id) ||
@@ -73,7 +73,7 @@ public sealed partial class Simulation
         var (material, quantity) = SupplyCargo(treaty);
         var buyer = State.Nations[treaty.Proposer];
         var seller = State.Nations[treaty.Receiver];
-        if (buyer.Amount(Resource.Gold) < treaty.Tribute || DepotCapacity(destination, material) - LocalStock(destination, material) < quantity)
+        if (buyer.Amount(Resource.Gold) < treaty.NetPrice || DepotCapacity(destination, material) - LocalStock(destination, material) < quantity)
         {
             UnassignFreight(worker, "The buyer lacks payment or storage for this shipment");
             return;
@@ -157,7 +157,7 @@ public sealed partial class Simulation
             ChangeRelation(treaty.Proposer, treaty.Receiver, 2, -1, $"First {material.ToString().ToLowerInvariant()} shipment arrived");
             ChangeRelation(treaty.Receiver, treaty.Proposer, 1, 0, "First delivery paid");
             RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id,
-                $"First shipment received{route}. {quantity:0.#} {material.ToString().ToLowerInvariant()} for {treaty.Tribute:0.##} gold ({treaty.Tribute / quantity:0.00} per unit).");
+                $"First shipment received{route}. {quantity:0.#} {material.ToString().ToLowerInvariant()} for {treaty.NetPrice:0.####} gold ({treaty.NetPrice / quantity:0.00} per unit).");
         }
         treaty.LastDeliveryDay = Day;
         if (material == Resource.Iron) treaty.IronDelivered += quantity;

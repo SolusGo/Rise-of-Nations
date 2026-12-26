@@ -6,6 +6,8 @@ public sealed class TradeReceipts
     public float Exports { get; set; }
     public float DomesticCost { get; set; }
     public float DomesticRevenue { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float ImportDuties { get; set; }
 }
 
 public sealed class MonetaryAccount
@@ -114,8 +116,12 @@ public sealed partial class Simulation
             foreach (var treaty in State.Treaties.Values)
             {
                 if (!IsSupplyTreaty(treaty.Kind) || treaty.LastDeliveryDay != day) continue;
-                if (treaty.Proposer == nation.Id) book.Imports += treaty.Tribute;
-                if (treaty.Receiver == nation.Id) book.Exports += treaty.Tribute;
+                if (treaty.Proposer == nation.Id)
+                {
+                    book.Imports += treaty.NetPrice;
+                    book.ImportDuties += treaty.Tribute - treaty.NetPrice;
+                }
+                if (treaty.Receiver == nation.Id) book.Exports += treaty.NetPrice;
             }
         book.DomesticCost = book.Imports * account.UnitsPerGold;
         book.DomesticRevenue = book.Exports * account.UnitsPerGold;
@@ -126,14 +132,17 @@ public sealed partial class Simulation
     {
         var buyer = State.Nations[treaty.Proposer];
         var seller = State.Nations[treaty.Receiver];
-        float gold = treaty.Tribute;
+        float gold = treaty.NetPrice;
         if (gold <= 0) return;
+        float duty = treaty.Tribute - gold;
+        treaty.DutiesRetained += duty;
         buyer.Spend(Resource.Gold, gold);
         seller.Store(Resource.Gold, gold, float.PositiveInfinity);
         if (!HasMonetaryEconomy) return;
         var imports = ReadReceipts(buyer, Day);
         var exports = ReadReceipts(seller, Day);
         imports.Imports += gold;
+        imports.ImportDuties += duty;
         imports.DomesticCost += gold * buyer.Money.UnitsPerGold;
         exports.Exports += gold;
         exports.DomesticRevenue += gold * seller.Money.UnitsPerGold;

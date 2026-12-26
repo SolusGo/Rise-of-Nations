@@ -6,6 +6,7 @@ internal static class LivingWorldChecks
     {
         Simulation.VerifyDefenceReports(Balance.Read(balance, nations));
         Simulation.VerifyProtection(Balance.Read(balance, nations));
+        Simulation.VerifyTariffs(Balance.Read(balance, nations));
         Simulation.VerifyOverseasCourt(Balance.Read(balance, nations));
         ExileAndReturn(Balance.Read(balance, nations));
         ServicePay(Balance.Read(balance, nations));
@@ -135,6 +136,7 @@ internal static class LivingWorldChecks
         IndustrialRecovery(balance, nations);
         LocalTrade(balance, nations);
         MaritimeTrade(balance, nations);
+        MaritimeTrade(balance, nations, customs: true);
         DisasterRelief(balance, nations);
         FrontierArmistice(balance, nations);
         DefunctWarParty(balance, nations);
@@ -443,7 +445,7 @@ internal static class LivingWorldChecks
             "Revoking passage stops the sale and preserves the unsold cargo without debiting the buyer");
     }
 
-    private static void MaritimeTrade(string balance, string nations)
+    private static void MaritimeTrade(string balance, string nations, bool customs = false)
     {
         var rules = Balance.Read(balance, nations);
         var stage = Simulation.New(rules, 42, world: WorldSettings.Standard with
@@ -470,7 +472,7 @@ internal static class LivingWorldChecks
         stage.State.Vessels.Add(cargo.Id, cargo);
         var game = Simulation.Load(rules, stage.Save());
         Sign(game, 1, 0, TreatyKind.FreightAccess, 24);
-        Sign(game, 1, 0, TreatyKind.IronSupply, 24, 4);
+        Sign(game, 1, 0, TreatyKind.IronSupply, 24, customs ? 5 : 4, customs ? 20 : 0);
         var agreement = game.State.Treaties.Values.Single(treaty => treaty.Kind == TreatyKind.IronSupply);
         var permission = game.State.Treaties.Values.Single(treaty => treaty.Kind == TreatyKind.FreightAccess);
         var ship = game.State.Vessels[cargo.Id];
@@ -613,6 +615,7 @@ internal static class LivingWorldChecks
         }
         bool equivalent = game.Save() == restored.Save();
         Check(equivalent && agreement.PreferSea && agreement.SeaDeliveries == 1 &&
+            agreement.DutiesRetained == (customs ? 1 : 0) && revoked.State.Treaties[agreement.Id].DutiesRetained == 0 &&
             agreement.IronDelivered == 3 && ship.Hold[(int)Resource.Iron] == 0 &&
             game.LocalStock(game.State.Buildings[target.Id], Resource.Iron) == 3 &&
             Math.Abs(game.State.Nations[1].Amount(Resource.Gold) - (treasuryBeforeArrival - 4)) < .001f &&
@@ -1857,9 +1860,10 @@ internal static class LivingWorldChecks
         throw new InvalidOperationException($"No legal {kind} site for the fixture.");
     }
 
-    private static void Sign(Simulation game, int buyer, int other, TreatyKind kind, int duration = 16, float tribute = 0)
+    private static void Sign(Simulation game, int buyer, int other, TreatyKind kind, int duration = 16, float tribute = 0,
+        int tariffPercent = 0)
     {
-        var offer = game.ProposeTreaty(buyer, other, kind, duration, tribute).Offer;
+        var offer = game.ProposeTreaty(buyer, other, kind, duration, tribute, tariffPercent: tariffPercent).Offer;
         Check(offer is not null && game.AnswerTreaty(other, offer.Id, true) is null, $"Sign {kind}");
     }
 

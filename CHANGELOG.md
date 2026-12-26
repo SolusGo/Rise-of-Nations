@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.158 · Customs at the border
+
+- In **Nations → Embassy → Offer agreement**, choose iron or grain and set an import tariff from 0 to 25%. The [preview](Docs/import-tariff.png) shows the final price. With a four-gold quote and a 15% tariff, the buyer keeps 0.6 and transfers 3.4 to the seller.
+- Either side can negotiate the rate. An AI seller considers the net payment and can ask for a smaller deduction. Extensions keep the signed rate. Existing deals stay at zero.
+- National stock deliveries, carts, trains and ships settle customs only when the goods arrive. Check the agreement for cumulative duties, the monetary report for yesterday's deductions and the atlas for actual iron prices. Emergency aid remains free.
+- [Year 1,035](Docs/Endurance/README.md) passed 24 more daily reload checks.
+
 ## 0.11.157 · Recall unsold freight
 
 - A commercial cart checks trade permission while travelling. If the agreement expires, passage closes or the receiving depot is lost, the worker turns back with the unsold goods. Only an actual delivery can charge the buyer.

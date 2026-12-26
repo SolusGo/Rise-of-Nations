@@ -1662,6 +1662,12 @@ public sealed partial class Game : Node
         var freight = Sim.State.DiplomaticOffers.Values.Single(offer => offer.Kind == TreatyKind.FreightAccess);
         if (Sim.AnswerTreaty(1, freight.Id, true) is not null || !Sim.CommercialPassage(1, 0) || Sim.MayUseGate(1, 0))
             throw new InvalidOperationException("The Embassy did not establish commercial passage independently of military access.");
+        ShowOfferTerms(1, TreatyKind.IronSupply);
+        ((SpinBox)_overlay!.FindChild("ImportTariff", true, false)).Value = 20;
+        Press(_overlay!, "Send offer");
+        var invoice = Sim.State.DiplomaticOffers.Values.Single(offer => offer.Kind == TreatyKind.IronSupply);
+        if (invoice.TariffPercent != 20 || invoice.NetPrice != 3.2f || !Sim.WithdrawOffer(0, invoice.Id))
+            throw new InvalidOperationException("The Embassy did not preserve customs terms.");
         var reciprocal = Sim.ProposeTreaty(1, 0, TreatyKind.FreightAccess).Offer;
         if (reciprocal is null) throw new InvalidOperationException("Missing reciprocal freight proposal.");
         ShowEmbassy(1);
@@ -1672,6 +1678,14 @@ public sealed partial class Game : Node
         if (counter.Duration != 12 || counter.Awaiting != 1 || Sim.AnswerTreaty(1, counter.Id, true) is not null ||
             !Sim.CommercialPassage(0, 1) || Sim.MayUseGate(0, 1))
             throw new InvalidOperationException("The counteroffer must preserve the direction of commercial passage.");
+        var grain = Sim.ProposeTreaty(1, 0, TreatyKind.GrainSupply, 14, 5, tariffPercent: 25).Offer!;
+        ShowEmbassy(1);
+        Press(_overlay!, "Counter");
+        ((SpinBox)_overlay!.FindChild("ImportTariff", true, false)).Value = 20;
+        Press(_overlay!, "Send counteroffer");
+        var revised = Sim.State.DiplomaticOffers.Values.Single(o => o.CounterOf == grain.Id);
+        if (revised.TariffPercent != 20 || revised.NetPrice != 4 || revised.Awaiting != 1 || !Sim.WithdrawOffer(0, revised.Id))
+            throw new InvalidOperationException("An import tariff counteroffer changed the direction of payment.");
         ShowEmbassy(1);
         Press(_overlay!, "Send emergency grain to ", exact: false);
         if (!Sim.State.Treaties.Values.Any(treaty => treaty.Kind == TreatyKind.GrainRelief && treaty.ReliefSettlement.HasValue))
@@ -1696,7 +1710,7 @@ public sealed partial class Game : Node
         Press(_overlay!, "Withdraw petition");
         if (Sim.ProtectionOf(0)?.IndependenceDay != 0) throw new InvalidOperationException("Petition withdrawal failed.");
         CloseOverlay();
-        GD.Print("Embassy smoke verified counteroffers, freight access, emergency grain, settlement peace, vassalage and independence.");
+        GD.Print("Embassy smoke verified counteroffers, import tariffs, freight access, emergency grain, settlement peace, vassalage and independence.");
     }
 
     private async Task VerifyMixer(string failure)
@@ -1996,6 +2010,8 @@ public sealed partial class Game : Node
             {
                 SetSpeed(0);
                 ShowOfferTerms(1, TreatyKind.GrainSupply);
+                if (OS.GetCmdlineUserArgs().Contains("--tariff-demo"))
+                    ((SpinBox)_overlay!.FindChild("ImportTariff", true, false)).Value = 15;
             }
             if (OS.GetCmdlineUserArgs().Contains("--unit-detail")) StageUnitDetail();
             if (OS.GetCmdlineUserArgs().Contains("--combat-detail"))

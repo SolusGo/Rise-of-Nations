@@ -35,6 +35,8 @@ public sealed class TreatyOffer
     public TreatyKind Kind { get; set; }
     public int Duration { get; set; }
     public float Tribute { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TariffPercent { get; set; }
+    [JsonIgnore] public float NetPrice => Simulation.ShipmentPrice(Tribute, TariffPercent);
     public int UntilDay { get; set; }
     public OfferState Status { get; set; }
     public SettlementPeaceTerms? SettlementTerms { get; set; }
@@ -53,6 +55,9 @@ public sealed class Treaty
     public int Expires { get; set; }
     public int? Ended { get; set; }
     public float Tribute { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TariffPercent { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public float DutiesRetained { get; set; }
+    [JsonIgnore] public float NetPrice => Simulation.ShipmentPrice(Tribute, TariffPercent);
     public float Arrears { get; set; }
     public int LastPaidDay { get; set; }
     public int ProposerYes { get; set; }
@@ -109,6 +114,15 @@ public sealed partial class Simulation
     };
 
     public static bool IsSupplyTreaty(TreatyKind kind) => kind is TreatyKind.IronSupply or TreatyKind.GrainSupply or TreatyKind.GrainRelief;
+
+    // A state buyer withholds customs at settlement. Only the remainder
+    // crosses the border. A zero rate preserves the original float exactly.
+    public const int MaxTariff = 25;
+    public static float ShipmentPrice(float quote, int tariffPercent) =>
+        quote - quote * (Math.Clamp(tariffPercent, 0, MaxTariff) / 100f);
+
+    private static bool ValidTariff(TreatyKind kind, int rate) =>
+        rate == 0 || rate is > 0 and <= MaxTariff && kind is TreatyKind.IronSupply or TreatyKind.GrainSupply;
 
     public Relation Attitude(int viewer, int other) => State.Relations.GetValueOrDefault($"{viewer}/{other}") ?? new Relation();
 
@@ -231,18 +245,19 @@ public sealed partial class Simulation
     }
 
     public (TreatyOffer? Offer, string? Problem) ProposeTreaty(int proposer, int receiver, TreatyKind kind, int duration = 16,
-        float tribute = 0, SettlementPeaceTerms? settlementTerms = null, int grainLots = 1) =>
-        SubmitTreaty(proposer, receiver, kind, duration, tribute, settlementTerms, grainLots, null, null);
+        float tribute = 0, SettlementPeaceTerms? settlementTerms = null, int grainLots = 1, int tariffPercent = 0) =>
+        SubmitTreaty(proposer, receiver, kind, duration, tribute, settlementTerms, grainLots, null, null, tariffPercent: tariffPercent);
 
     private (TreatyOffer? Offer, string? Problem) SubmitTreaty(int proposer, int receiver, TreatyKind kind, int duration,
         float tribute, SettlementPeaceTerms? settlementTerms, int grainLots, TreatyOffer? previous, Treaty? renewal,
-        bool requestedProtection = false)
+        bool requestedProtection = false, int tariffPercent = 0)
     {
+        if (!ValidTariff(kind, tariffPercent)) return (null, $"Only commercial grain and iron accept import tariffs of 0–{MaxTariff}%.");
         requestedProtection = previous?.RequestedProtection ?? requestedProtection;
         if (requestedProtection && !IsProtection(kind)) return (null, "Choose a form of protection.");
         if (grainLots is < 1 or > 7 || grainLots > 1 &&
-            (HasLocalInventories || kind != TreatyKind.GrainSupply || tribute < 4 * grainLots))
-            return (null, "Bulk grain requires national stores and at least four gold per six food");
+            (HasLocalInventories || kind != TreatyKind.GrainSupply || ShipmentPrice(tribute, tariffPercent) < 4 * grainLots))
+            return (null, "Bulk grain requires national stores and at least four gold after customs per six food");
         if (!HasDiplomacy || !ValidParties(proposer, receiver) ||
             !(requestedProtection ? KnowsNation(receiver, proposer) : KnowsNation(proposer, receiver)) ||
             !Enum.IsDefined(kind) || kind == TreatyKind.GrainRelief || duration is < 1 or > 120 || !float.IsFinite(tribute) || tribute is < 0 or > 30 ||
@@ -267,7 +282,7 @@ public sealed partial class Simulation
                 (kind is not (TreatyKind.MilitaryAccess or TreatyKind.FreightAccess) || t.Proposer == proposer)))
             return (null, "The agreement already exists or awaits a reply");
         var offer = new TreatyOffer { Id = State.NextDiplomaticId++, Proposer = proposer, Receiver = receiver, Kind = kind,
-            Duration = duration, SettlesWar = settlementWar, RequestedProtection = requestedProtection,
+            Duration = duration, SettlesWar = settlementWar, RequestedProtection = requestedProtection, TariffPercent = tariffPercent,
             Tribute = kind is TreatyKind.Tribute or TreatyKind.Vassalage or TreatyKind.WhitePeace || IsSupplyTreaty(kind) ? tribute : 0,
             UntilDay = Math.Min(Day + 4, renewal?.Expires ?? int.MaxValue), SettlementTerms = settlementTerms,
             ExtraGrainLots = grainLots - 1, RenewalOf = renewal?.Id ?? 0, CounterOf = previous?.Id ?? 0, Aim = previous?.Aim };
@@ -307,6 +322,7 @@ public sealed partial class Simulation
         // The signature above is from the responder. Execute the original
         // contract direction, including votes and one-time peace payments.
         nation = offer.Receiver;
+        if (!ValidTariff(offer.Kind, offer.TariffPercent)) return "Invalid customs terms.";
         if (!CurrentProtectionOffer(offer)) return "The diplomatic obligations or war have changed. Review the terms.";
         if (MayFight(offer.Proposer, nation) != (offer.Kind == TreatyKind.WhitePeace || offer.SettlesWar != 0))
             return "The terms are incompatible with current relations";
@@ -360,6 +376,7 @@ public sealed partial class Simulation
         {
             Id = offer.Id, Proposer = offer.Proposer, Receiver = offer.Receiver, Kind = offer.Kind, Since = Day,
             Expires = Day + offer.Duration, Tribute = offer.Tribute, ExtraGrainLots = offer.ExtraGrainLots,
+            TariffPercent = offer.TariffPercent,
             ProposerYes = first.Yes, ProposerNo = first.No, ReceiverYes = second.Yes, ReceiverNo = second.No,
             SettlementTerms = offer.SettlementTerms
         };
@@ -393,6 +410,8 @@ public sealed partial class Simulation
         ChangeRelation(offer.Proposer, nation, 8, -2, signed);
         ChangeRelation(nation, offer.Proposer, 6, -2, signed);
         string payment = offer.Kind == TreatyKind.WhitePeace && offer.Tribute > 0 ? $" with {offer.Tribute:0.#} gold in reparations" : "";
+        if (offer.TariffPercent > 0)
+            payment = $" · {offer.TariffPercent}% import tariff · seller receives {offer.NetPrice:0.####} gold per delivery";
         if (agreement.SettlementTerms is not { Surrender: true })
             RecordDiplomacy(offer.Proposer, nation, id, $"{TreatyName(agreement.Kind)} signed{payment}");
         return null;
@@ -449,10 +468,10 @@ public sealed partial class Simulation
             bool saleable = offer.Kind == TreatyKind.IronSupply ? State.Nations[offer.Receiver].Amount(Resource.Iron) >= 6 :
                 FoodDays(offer.Receiver, Population(offer.Receiver)) >= 7;
             if ((HasLocalInventories && !CommercialPassage(offer.Receiver, offer.Proposer)) || !saleable ||
-                State.Nations[offer.Proposer].Amount(Resource.Gold) < offer.Tribute) return 0;
+                State.Nations[offer.Proposer].Amount(Resource.Gold) < offer.NetPrice) return 0;
             if (offer.ExtraGrainLots > 0 && (HasLocalInventories || !CanExportGrain(offer.Receiver, 6 * (1 + offer.ExtraGrainLots))))
                 return 0;
-            float price = offer.Tribute / (1 + offer.ExtraGrainLots);
+            float price = offer.NetPrice / (1 + offer.ExtraGrainLots);
             return Math.Clamp(54 + relation.Trust * .4f - relation.Grievance * .5f + (price - 3) * 3, 0, 100);
         }
         float support = 59 + relation.Trust * .56f - relation.Grievance * .38f + relation.Fear * .08f;
@@ -700,7 +719,7 @@ public sealed partial class Simulation
         var seller = State.Nations[treaty.Receiver];
         float capacity = Storage(buyer.Id, material);
         if (treaty.ExtraGrainLots > 0 && !CanExportGrain(seller.Id, shipment)) return;
-        if (buyer.Amount(Resource.Gold) < treaty.Tribute || seller.Amount(material) < 2 * shipment ||
+        if (buyer.Amount(Resource.Gold) < treaty.NetPrice || seller.Amount(material) < 2 * shipment ||
             capacity - buyer.Amount(material) < shipment ||
             material == Resource.Food && FoodDays(seller.Id, Population(seller.Id)) < 5) return;
         seller.Spend(material, shipment);
