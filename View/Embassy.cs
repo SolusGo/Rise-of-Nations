@@ -60,6 +60,7 @@ public sealed partial class Game
         {
             NationText.Paragraph(records, $"{war.Goal}. War weariness on your side " +
                 $"{(war.Attackers.Contains(0) ? war.AttackerExhaustion : war.DefenderExhaustion):0}/100.", 15, Ui.Gold);
+            DescribeCoalition(records, war);
             if (war.Accounts?.GetValueOrDefault(0) is { Days: > 0 } costs)
             {
                 int nations = war.Attackers.Contains(0) ? war.Attackers.Count : war.Defenders.Count;
@@ -77,7 +78,8 @@ public sealed partial class Game
         foreach (var offer in Sim.State.DiplomaticOffers.Values.Where(o => o.Status == OfferState.Pending &&
                      (o.Proposer == 0 && o.Receiver == nation || o.Receiver == 0 && o.Proposer == nation)))
         {
-            string title = offer.SettlementTerms is { Surrender: true } ? "Surrender demand" : Simulation.TreatyName(offer.Kind);
+            string title = offer.WithdrawalWar > 0 ? $"Separate truce · War #{offer.WithdrawalWar}" :
+                offer.SettlementTerms is { Surrender: true } ? "Surrender demand" : Simulation.TreatyName(offer.Kind);
             string type = (offer.RenewalOf != 0, offer.CounterOf != 0) switch
             {
                 (true, true) => "revised extension",
@@ -119,6 +121,8 @@ public sealed partial class Game
                 NationText.Paragraph(records, $"{Sim.State.Nations[offer.Receiver].Name} opens its gates to {Sim.State.Nations[offer.Proposer].Name}.", 13);
             if (offer.Kind == TreatyKind.Reintegration)
                 NationText.Paragraph(records, "Each state must approve by 60%. The returning state transfers its residents, holdings and obligations.", 13);
+            if (offer.WithdrawalWar != 0 && Sim.State.Wars.TryGetValue(offer.WithdrawalWar, out var front))
+                NationText.Paragraph(records, WithdrawalTerms(front, nation), 14, Ui.Gold);
             if (offer.Kind == TreatyKind.WhitePeace && offer.Tribute > 0)
                 NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} pays {offer.Tribute:0.##} gold when the agreement is signed.", 13);
             if (offer.SettlementTerms is SettlementPeaceTerms conditions)
@@ -169,7 +173,7 @@ public sealed partial class Game
             if (agreement.SettlementTerms is SettlementPeaceTerms terms)
                 NationText.Paragraph(records, DescribeSettlementTerms(terms), 13);
         }
-        foreach (var occurrence in Sim.State.History.Where(e => e.Kind == HistoricalEventKind.Diplomacy &&
+        foreach (var occurrence in Sim.KnownHistory(0).Where(e => e.Kind == HistoricalEventKind.Diplomacy &&
                      (e.Nation == nation && e.Related == 0 || e.Nation == 0 && e.Related == nation)).Reverse().Take(16))
             Ui.Text(records, $"{new CampaignDate(occurrence.Day)}  ·  {occurrence.Cause}", 13, Ui.Muted)
                 .AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -177,8 +181,18 @@ public sealed partial class Game
         var actions = Ui.Row(body, 6);
         if (Sim.MayFight(0, nation))
         {
-            MenuButton(actions, "Offer peace", () => ShowOfferTerms(nation, TreatyKind.WhitePeace), true);
-            MenuButton(actions, "Vassal peace", () => ShowOfferTerms(nation, TreatyKind.Vassalage));
+            if (Sim.Intervention(0, nation) is { } intervention)
+            {
+                int ally = intervention.Declarer == 0 ? nation : 0;
+                if (Sim.CanWithdrawFrom(intervention, ally))
+                    MenuButton(actions, "Separate truce", () => ShowWithdrawal(nation, intervention), true);
+                else NationText.Paragraph(records, "An active protection commitment or disputed occupation prevents a separate truce.", 14, Ui.Gold);
+            }
+            else
+            {
+                MenuButton(actions, "Offer peace", () => ShowOfferTerms(nation, TreatyKind.WhitePeace), true);
+                MenuButton(actions, "Vassal peace", () => ShowOfferTerms(nation, TreatyKind.Vassalage));
+            }
         }
         else
         {
@@ -270,7 +284,8 @@ public sealed partial class Game
     {
         bool commercial = offer.Kind is TreatyKind.IronSupply or TreatyKind.GrainSupply;
         var body = CampaignPanel("Counteroffer", 362, commercial ? 240 : 190);
-        string title = Simulation.TreatyName(offer.Kind) + (offer.RenewalOf != 0 ? " extension" : "");
+        string title = offer.WithdrawalWar > 0 ? $"Separate truce · War #{offer.WithdrawalWar}" :
+            Simulation.TreatyName(offer.Kind) + (offer.RenewalOf != 0 ? " extension" : "");
         NationText.Paragraph(body, $"{title} · {Sim.State.Nations[nation].Name} proposed {offer.Duration} days.", 16, Ui.Gold);
         var days = OptionNumber(body, "Days", 120, offer.Duration);
         days.MinValue = offer.Kind == TreatyKind.Federation ? 24 : offer.RenewalOf != 0 ? 4 : 1;

@@ -23,6 +23,7 @@ public sealed class TreatyOffer
     // who must sign, never who grants passage, pays or delivers goods.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int CounterOf { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RenewalOf { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int WithdrawalWar { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SettlesWar { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RequestedProtection { get; set; }
     [JsonIgnore] public int Awaiting => (CounterOf == 0) != RequestedProtection ? Receiver : Proposer;
@@ -92,6 +93,7 @@ public sealed class War
     public float DefenderExhaustion { get; set; }
     public SortedSet<int> Attackers { get; set; } = [];
     public SortedSet<int> Defenders { get; set; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<int, int>? Withdrawals { get; set; }
 }
 
 public sealed partial class Simulation
@@ -200,7 +202,7 @@ public sealed partial class Simulation
         Population(ally) > 0;
 
     public TreatyKind[] WarPacts(int nation, int target) => ActiveAgreements(nation, target)
-        .Where(t => t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation)
+        .Where(t => t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation or TreatyKind.DefensiveAlliance)
         .Select(t => t.Kind).Distinct().Order().ToArray();
 
     // A forecast can only name a signatory the attacker has met. The
@@ -230,7 +232,7 @@ public sealed partial class Simulation
         if (contest && (!acceptPactBreach || guarantee!.IndependenceDay <= Day))
             return "You cannot attack a protected country. Release it or respond to an independence petition.";
         var pact = WarPacts(nation, target);
-        if (pact.Length > 0 && !acceptPactBreach) return "Declaring war would break a non-aggression pact";
+        if (pact.Length > 0 && !acceptPactBreach) return $"Declaring war would break {string.Join(" and ", pact.Select(TreatyName))} terms";
         var war = new War
         {
             Id = State.NextDiplomaticId++, Declarer = nation, Defender = target, Since = Day,
@@ -260,6 +262,7 @@ public sealed partial class Simulation
             breach ? "Broke a pact and declared war" : "Declared war", fear: 8, breach: breach);
         foreach (int ally in war.Defenders)
             if (ally != target) ChangeRelation(target, ally, 12, -4, "Answered a defensive call");
+        NotifyDefenders(war);
         RecordDiplomacy(nation, target, war.Id, breach ? $"Pact broken. {war.Goal}" : $"War declared. {war.Goal}");
         return null;
     }
@@ -270,7 +273,7 @@ public sealed partial class Simulation
 
     private (TreatyOffer? Offer, string? Problem) SubmitTreaty(int proposer, int receiver, TreatyKind kind, int duration,
         float tribute, SettlementPeaceTerms? settlementTerms, int grainLots, TreatyOffer? previous, Treaty? renewal,
-        bool requestedProtection = false, int tariffPercent = 0)
+        bool requestedProtection = false, int tariffPercent = 0, int withdrawalWar = 0)
     {
         if (!ValidTariff(kind, tariffPercent)) return (null, $"Only commercial grain and iron accept import tariffs of 0–{MaxTariff}%.");
         requestedProtection = previous?.RequestedProtection ?? requestedProtection;
@@ -283,6 +286,13 @@ public sealed partial class Simulation
             !Enum.IsDefined(kind) || kind == TreatyKind.GrainRelief || duration is < 1 or > 120 || !float.IsFinite(tribute) || tribute is < 0 or > 30 ||
             (kind is TreatyKind.Tribute or TreatyKind.Vassalage || IsSupplyTreaty(kind)) && tribute <= 0)
             return (null, "The parties or terms are invalid");
+        withdrawalWar = previous?.WithdrawalWar ?? withdrawalWar;
+        if (withdrawalWar != 0 && (kind != TreatyKind.WhitePeace || settlementTerms != null ||
+            !WithdrawalOpen(proposer, receiver, withdrawalWar)))
+            return (null, "This ally cannot leave separately. Check protection, occupation and overlapping wars.");
+        if (kind == TreatyKind.WhitePeace && withdrawalWar == 0 && State.Wars.Values.Any(w => w.Ended == null &&
+            OnOppositeSides(w, proposer, receiver) && !SameParties(proposer, receiver, w.Declarer, w.Defender)))
+            return (null, "Only the original parties can settle the war. An ally can negotiate its own withdrawal.");
         if (Population(proposer) == 0 || Population(receiver) == 0) return (null, "Both parties need a living population");
         if (IsSupplyTreaty(kind) && HasLocalInventories && !CommercialPassage(receiver, proposer))
             return (null, "The seller needs an active access agreement into the buyer's territory");
@@ -302,7 +312,7 @@ public sealed partial class Simulation
                 (kind is not (TreatyKind.MilitaryAccess or TreatyKind.FreightAccess) || t.Proposer == proposer)))
             return (null, "The agreement already exists or awaits a reply");
         var offer = new TreatyOffer { Id = State.NextDiplomaticId++, Proposer = proposer, Receiver = receiver, Kind = kind,
-            Duration = duration, SettlesWar = settlementWar, RequestedProtection = requestedProtection, TariffPercent = tariffPercent,
+            Duration = duration, SettlesWar = settlementWar, WithdrawalWar = withdrawalWar, RequestedProtection = requestedProtection, TariffPercent = tariffPercent,
             Tribute = kind is TreatyKind.Tribute or TreatyKind.Vassalage or TreatyKind.WhitePeace || IsSupplyTreaty(kind) ? tribute : 0,
             UntilDay = Math.Min(Day + 4, renewal?.Expires ?? int.MaxValue), SettlementTerms = settlementTerms,
             ExtraGrainLots = grainLots - 1, RenewalOf = renewal?.Id ?? 0, CounterOf = previous?.Id ?? 0, Aim = previous?.Aim };
@@ -312,6 +322,8 @@ public sealed partial class Simulation
             previous.Status = OfferState.Countered;
             RecordDiplomacy(offer.SentBy, offer.Awaiting, offer.Id, $"{TreatyName(kind)} counteroffer for {duration} days");
         }
+        else if (withdrawalWar != 0)
+            Tell(receiver, $"{State.Nations[proposer].Name} proposed a separate withdrawal from war #{withdrawalWar}.");
         else if (requestedProtection)
             Tell(proposer, $"{State.Nations[receiver].Name} has requested {TreatyName(kind).ToLowerInvariant()}.");
         else if (renewal is not null)
@@ -343,7 +355,7 @@ public sealed partial class Simulation
         // contract direction, including votes and one-time peace payments.
         nation = offer.Receiver;
         if (!ValidTariff(offer.Kind, offer.TariffPercent)) return "Invalid customs terms.";
-        if (!CurrentProtectionOffer(offer)) return "The diplomatic obligations or war have changed. Review the terms.";
+        if (!CurrentProtectionOffer(offer) || !ValidWithdrawal(offer)) return "The diplomatic obligations or war have changed. Review the terms.";
         if (MayFight(offer.Proposer, nation) != (offer.Kind == TreatyKind.WhitePeace || offer.SettlesWar != 0))
             return "The terms are incompatible with current relations";
         if (IsSupplyTreaty(offer.Kind) && HasLocalInventories && !CommercialPassage(offer.Receiver, offer.Proposer))
@@ -377,7 +389,7 @@ public sealed partial class Simulation
         if (offer.Kind == TreatyKind.WhitePeace)
         {
             var wars = State.Wars.Values.Where(w => w.Ended is null && OnOppositeSides(w, offer.Proposer, nation)).ToArray();
-            if (wars.Any(war => !SameParties(offer.Proposer, nation, war.Declarer, war.Defender)))
+            if (offer.WithdrawalWar == 0 && wars.Any(war => !SameParties(offer.Proposer, nation, war.Declarer, war.Defender)))
                 return "Only the original parties can conclude this war";
             if (State.Nations[offer.Proposer].Amount(Resource.Gold) < offer.Tribute)
                 return "The proposing treasury cannot cover the peace payment";
@@ -388,7 +400,12 @@ public sealed partial class Simulation
                 State.Nations[offer.Proposer].Spend(Resource.Gold, offer.Tribute);
                 State.Nations[nation].Store(Resource.Gold, offer.Tribute, float.PositiveInfinity);
             }
-            foreach (var war in wars) ConcludeWar(war);
+            if (offer.WithdrawalWar != 0)
+            {
+                var conflict = State.Wars[offer.WithdrawalWar];
+                ReleaseIntervention(conflict, conflict.Declarer == offer.Proposer ? nation : offer.Proposer);
+            }
+            else foreach (var war in wars) ConcludeWar(war);
         }
         if (offer.SettlesWar != 0) ConcludeWar(State.Wars[offer.SettlesWar]);
         offer.Status = OfferState.Accepted;
@@ -426,14 +443,15 @@ public sealed partial class Simulation
                 $"{town.Name} surrendered under negotiated terms" : $"Settlement terms signed for {town.Name}");
         }
         if (agreement.Kind == TreatyKind.MilitaryAccess) State.RoadRevision++;
-        string signed = $"{TreatyName(agreement.Kind)} signed";
+        string signed = offer.WithdrawalWar != 0 ? $"Separate truce signed for war #{offer.WithdrawalWar}" :
+            $"{TreatyName(agreement.Kind)} signed";
         ChangeRelation(offer.Proposer, nation, 8, -2, signed);
         ChangeRelation(nation, offer.Proposer, 6, -2, signed);
         string payment = offer.Kind == TreatyKind.WhitePeace && offer.Tribute > 0 ? $" with {offer.Tribute:0.#} gold in reparations" : "";
         if (offer.TariffPercent > 0)
             payment = $" · {offer.TariffPercent}% import tariff · seller receives {offer.NetPrice:0.####} gold per delivery";
         if (agreement.SettlementTerms is not { Surrender: true })
-            RecordDiplomacy(offer.Proposer, nation, id, $"{TreatyName(agreement.Kind)} signed{payment}");
+            RecordDiplomacy(offer.Proposer, nation, id, signed + payment);
         return null;
     }
 
@@ -506,7 +524,17 @@ public sealed partial class Simulation
         if (offer.Kind == TreatyKind.WhitePeace && State.Nations[offer.Receiver].MealCoverage < 1) support += 28;
         if (offer.Kind == TreatyKind.WhitePeace)
         {
-            if (State.Nations[offer.Proposer].Amount(Resource.Gold) < offer.Tribute) return 0;
+            if (!ValidWithdrawal(offer) || State.Nations[offer.Proposer].Amount(Resource.Gold) < offer.Tribute) return 0;
+            if (offer.WithdrawalWar != 0)
+            {
+                var front = State.Wars[offer.WithdrawalWar];
+                if (offer.Receiver == front.Declarer) support += 12;
+                else
+                {
+                    var ally = State.Nations[offer.Receiver];
+                    support += ally.MealCoverage < .8f ? 20 : -Math.Clamp(Attitude(ally.Id, front.Defender).Trust * .5f, 5, 25);
+                }
+            }
             float exhaustion = State.Wars.Values.Where(war => war.Ended is null && OnOppositeSides(war, offer.Proposer, offer.Receiver))
                 .Select(war => war.Attackers.Contains(offer.Receiver) ? war.AttackerExhaustion : war.DefenderExhaustion)
                 .DefaultIfEmpty().Max();
@@ -553,7 +581,7 @@ public sealed partial class Simulation
         foreach (var offer in RecentOffers.Where(o => o.Status == OfferState.Pending).ToArray())
         {
             if (Day >= offer.UntilDay || !populated.Contains(offer.Proposer) || !populated.Contains(offer.Receiver) ||
-                offer.RenewalOf != 0 && !CurrentRenewal(offer, out _) || !CurrentProtectionOffer(offer) ||
+                offer.RenewalOf != 0 && !CurrentRenewal(offer, out _) || !CurrentProtectionOffer(offer) || !ValidWithdrawal(offer) ||
                 offer.Kind == TreatyKind.WhitePeace && !MayFight(offer.Proposer, offer.Receiver) ||
                 offer.SettlementTerms is { Surrender: true } demand && !ValidSettlementTerms(offer.Proposer, offer.Receiver, demand))
                 offer.Status = OfferState.Expired;
@@ -776,6 +804,7 @@ public sealed partial class Simulation
             war.AttackerExhaustion = Accumulate(war, war.AttackerExhaustion, war.Attackers);
             war.DefenderExhaustion = Accumulate(war, war.DefenderExhaustion, war.Defenders);
             ReviewWarObjective(war);
+            ReviewInterventions(war);
             AssessPeace(war.Declarer, war.Defender, war.AttackerExhaustion);
             AssessPeace(war.Defender, war.Declarer, war.DefenderExhaustion);
 

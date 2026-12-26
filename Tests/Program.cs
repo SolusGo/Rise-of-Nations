@@ -140,6 +140,20 @@ if (args.Contains("--administration-soak"))
     return;
 }
 
+if (args.Contains("--observe-coalitions"))
+{
+    Simulation.ObserveCoalitions(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
+if (args.Contains("--coalition-wars"))
+{
+    Simulation.VerifyCoalitionWars(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args.Contains("--family-crossings"))
 {
     Simulation.VerifyFamilyCrossings(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

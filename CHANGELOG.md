@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.230 · Defensive calls and separate truces
+
+- War declarations establish diplomatic contact for participants under fog. Allies receive a private call and an **Overview → War details** link. Attacking a defensive ally requires a breach decision.
+- **Embassy → Separate truce** lets an intervening ally and the attacker negotiate withdrawal, duration and a one-time payment. The original parties keep fighting. Withdrawing ends the defensive alliance and hurts trust.
+- Protectors cannot leave a protected country this way. Occupation and overlapping conflicts can block withdrawal. AI allies facing food shortages or prolonged war and low funds may ask for a way out.
+
 ## 0.11.229 · Households in transit
 
 - **Overview → Journeys** groups travellers by household, shows their destination, reserved beds and the lowest food supply, and puts trips needing help first. Locate people on foot, by train or aboard a ship.

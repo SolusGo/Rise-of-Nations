@@ -91,11 +91,14 @@ public sealed partial class Game
                         MenuButton(row, "Embassy", () => ShowEmbassy(partner));
                 }
                 if (entry.Kind == HistoricalEventKind.Weather) MenuButton(row, "Forecast", () => ShowWeather());
-                MenuButton(row, "Locate", () =>
-                {
-                    CloseOverlay();
-                    Camera.Focus(entry.Position);
-                });
+                if (entry.Kind != HistoricalEventKind.Diplomacy || !Sim.HasReconnaissance ||
+                    Sim.ObservationNation < 0 || entry.Nation == Sim.ObservationNation ||
+                    Sim.VisibilityAt(Sim.ObservationNation, entry.Position) != Sight.Unexplored)
+                    MenuButton(row, "Locate", () =>
+                    {
+                        CloseOverlay();
+                        Camera.Focus(entry.Position);
+                    });
             }
             if (data.Length == 0) Ui.Text(rows, "No matching events are known.", 15, Ui.Muted);
             scroll.ScrollVertical = 0;

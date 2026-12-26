@@ -1,5 +1,15 @@
 # SOVEREIGN implementation status
 
+## 0.11.230 · Defensive calls and separate truces
+
+**Living World B3–B4/F1, Q5 and M5.3.** `Core/CoalitionWars.cs` handles contact at declaration, private notices, fatigue decisions, truce eligibility, separate withdrawal and war records. Participants receive names without explored terrain. The Chronicle hides location buttons for diplomatic entries in unknown terrain. Only the original parties can transfer territory or conclude the main war.
+
+**Verified.** Release `--coalition-wars`, `--living-world`, `--administration`, `--foundations` and `--late-campaign` passed. The controlled case covers two defenders joining a third, hidden participation, bystander privacy, protected consent, a shortage-driven proposal, a rejected stale signature, a paid counteroffer, remaining hostilities and exact save replay. The staged `--coalition-check` verified in-game navigation, cancellation, counter and acceptance at 1280×720.
+
+**Ordinary campaigns.** `--observe-coalitions` ran six Huge 20-AI starts for 120 days under fog without issuing orders. Seeds 42, 2412 and 7193 produced 2/7/6 defensive signatures, 9/11/11 wars and 2/1/1 multi-defender wars with pooled stores. With local stores and living population they produced 1/6/4 signatures, 6/7/6 wars and 0/1/0 multi-defender wars. In total 26 signatures and 5 coalition wars. Each first coalition per run passed a reload comparison. No separate withdrawals or starvation deaths were observed. Spontaneous withdrawal is unproven.
+
+**Next.** Check the government after loss of the last hall and recovery from surviving settlements, including when only specialised stores remain. Keep optimisation paused.
+
 ## 0.11.229 · Households in transit
 
 **Q1, Q4–Q5, Living World D3 and M4.1/M7.2.** Housing demand now accounts for movers. `Core/HouseholdJourneys.cs` groups active journeys and shows the shortest remaining provision cover. Relief at sea rechecks the sender, manifest, cargo, distance and clear water. A reservation for a ship blocks conflicting manual rail boarding.

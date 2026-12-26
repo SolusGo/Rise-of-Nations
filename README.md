@@ -314,6 +314,8 @@ With **Local stores**, computer nations can reuse an idle cargo ship when an isl
 
 **Overview → Journeys.** Filter active journeys with **Needs help**. Each household shows its reserves, destination and recovery options. Use **Locate** to centre on a traveller, train or ship. To refill a family at sea, stop a crewed cargo ship with uncommitted food within 6 m of the transport and choose the transfer in **Journeys**. Housing projections include arrivals and departures.
 
+**Defensive wars.** A declaration introduces the belligerents without revealing their map. **Overview → War details** opens the embassy. **Separate truce** negotiates one ally’s exit, with an optional payment and a trust penalty. The main war continues. Land and surrender terms remain with the original governments.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

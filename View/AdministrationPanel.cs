@@ -94,6 +94,14 @@ public sealed partial class Game
         next = MenuButton(footer, "Next", () => { page++; Refresh(false); });
         MenuButton(footer, "Return to campaign", CloseOverlay);
         var deaths = Sim.KnownHistory(0).Where(e => e.Nation == 0 && e.Kind == HistoricalEventKind.Death).ToArray();
+        foreach (var war in Sim.State.Wars.Values.Where(w => w.Ended == null && w.Defenders.Count > 1 &&
+                     (w.Attackers.Contains(0) || w.Defenders.Contains(0))))
+        {
+            int rival = war.Declarer == 0 ? war.Defender : war.Declarer;
+            if (!Sim.KnowsNation(0, rival)) continue;
+            string role = war.Declarer == 0 ? "Attacking" : war.Defender == 0 ? "Defending" : "Called to defend an ally";
+            entries.Add(($"War #{war.Id} · {role} · {war.Goal}", 2, "War details", () => ShowEmbassy(rival)));
+        }
         var journeys = Sim.HouseholdJourneys(0);
         if (journeys.Length > 0)
         {

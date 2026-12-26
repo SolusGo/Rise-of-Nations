@@ -14,6 +14,16 @@ public sealed partial class Simulation
         var claimant = State.Nations[war.Declarer];
         int[]? expedition = war.ObjectiveSite != 0 && claimant.Computer && demobilising.Contains(claimant.Id)
             ? claimant.Operation?.Participants : null;
+        EndCoalition(war);
+        StandDownAfterPeace(demobilising);
+        if (expedition is { Length: > 0 }) Retreat(claimant.Id, expedition);
+        if (war.ObjectiveHeldDays >= DaysToHoldObjective && State.Buildings.TryGetValue(war.ObjectiveSite, out var site) &&
+            site is { Kind: BuildingKind.IronMine, Health: > 0 })
+            RecordDiplomacy(war.Declarer, war.Defender, war.Id, "The mine reopened when hostilities ended");
+    }
+
+    private void StandDownAfterPeace(HashSet<int> demobilising)
+    {
         foreach (int nation in demobilising) State.Nations[nation].Operation = null;
         foreach (var soldier in State.Citizens.Values.Where(person => person.Unit is not null && demobilising.Contains(person.Nation)))
         {
@@ -28,10 +38,6 @@ public sealed partial class Simulation
             soldier.Path.Clear();
             soldier.Waypoint = 0;
         }
-        if (expedition is { Length: > 0 }) Retreat(claimant.Id, expedition);
-        if (war.ObjectiveHeldDays >= DaysToHoldObjective && State.Buildings.TryGetValue(war.ObjectiveSite, out var site) &&
-            site is { Kind: BuildingKind.IronMine, Health: > 0 })
-            RecordDiplomacy(war.Declarer, war.Defender, war.Id, "The mine reopened when hostilities ended");
     }
 
     private void ReviewWarObjective(War war)
