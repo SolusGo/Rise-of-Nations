@@ -18,7 +18,7 @@
 
 ## Next iterations
 
-1. Connect emergency supply and recovery across land and sea. Verify a temporarily closed port, interrupted rail freight and a change of settlement ownership during one household journey.
+1. Follow a family through a prolonged blockade. Controlled tests cover transfers of the departure and arrival towns, a closed quay and interrupted domestic rail freight on one voyage.
 2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
 3. Exercise company supply under sustained siege and compare long expeditions on larger island maps. The Standard physical-store matrix now covers independent guards and scouts.
 4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.

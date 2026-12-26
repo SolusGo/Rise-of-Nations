@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.241 · Passengers during a territorial transfer
+
+**Living World B2, D3 and M4/M7.** A change of ownership used to leave people aboard while wiping their travel orders and packing their rations as ordinary cargo. Regional handovers now recall an active voyage or cancel a pending passage before changing rosters. The station, train, vessel, passengers and crew still transfer through the existing ownership rules. No schema changes.
+
+**Verified.** The new `--family-crossings` case failed before the fix. Departure and arrival towns were each transferred before boarding and at sea. After transfer the checks closed the quay, checked released beds, passenger positions, rations and a seven-stone train on a closed domestic line, then reopened the routes and compared both continuations against reloads. A test setup that moved a clerk without clearing their previous route was corrected to use normal job release and construction completion. The new owner alone could reopen the line. One load arrived. The family came ashore together.
+
+**Other checks.** Clean Release runner, Living World, Administration, foundations, late campaign, coalition wars, the day-160 campaign and all 48 manual-order reloads passed. Both historical archives still open identically in clean libraries. Next test repeat international freight before the next Windows export. Optimisation stays paused.
+
 ## 0.11.240 · Allied decisions and wartime accounts
 
 **Living World B3–B4, Q5 and M5.3.** The embassy adds advice for the player's own intervention. The daily observer and AI share the same assessment, including independent pressure tests, treaty restrictions and the cooldown. No change to the thresholds. Separate peace excludes a historical account from a later war's opening receipts. The original entry is preserved. No new save fields.
@@ -8,7 +16,7 @@
 
 **Verified.** The Release runner passed `--coalition-wars`, `--observe-coalitions`, Administration, Living World, foundations and late campaign. All 12 files from the day-160 player story matched the earlier run byte for byte and all 48 manual-order daily reloads matched. Existing day 1,494 and 25,585 saves opened identically in temporary libraries. Debug, staged export and installed Windows smoke checks passed. The 1920×1080 packaged embassy check exercised a counteroffer and a separate truce. The installed game is `.tools/supply/SOVEREIGN.exe`. Optimisation remains paused.
 
-**Next.** Exercise interrupted passenger and freight journeys during a change of town ownership. Track passenger locations, reserved beds and loaded goods across reopening and reload. Continue the independent checks in the scope table. Do not force a diplomatic exit.
+**Follow-up.** See 0.11.241 for the transfer test. Continue the independent checks in the scope table. Do not force a diplomatic exit.
 
 ## 0.11.239 · The founding of Mossfield and manual orders
 
@@ -1844,7 +1852,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | --- | --- | --- |
 | Administration Q1–Q6 | Plot-by-plot access, paid manual placement, staffing, role-specific replacements, alert controls, military route previews and detours, ammunition, escorted freight and a 24-day siege. | Physical non-US keyboard testing and repeated manual orders during long blockades. |
 | Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
-| Living World A–F | Physical trade, flooded relief, political transitions, recognition, evacuation and return by sea, multilingual households, island settlements, capital recovery and defensive coalitions in six unscripted campaigns under fog. | No separate AI truce arose in the six latest starts. Follow a real household during port and rail closures, test extended integration across governments and examine the mature economy. |
+| Living World A–F | Physical trade, flooded relief, political transitions, recognition, evacuation and return by sea, multilingual households, island settlements, capital recovery and defensive coalitions in six unscripted campaigns under fog. | No separate AI truce arose in the six latest starts. Port and rail closures during cession now pass in controlled branches. Test extended integration across governments and examine the mature economy. |
 | Master milestones M1–M9 | Two identical five-citizen campaigns through victory, maritime grain, industrial rail, household budgets, field supply, siege, surrender, exile, political succession, a larger council agenda, service contracts and 1,066 years with 20 AI nations. | Exercise extended automatic cross-border rail service and repeated closures. Investigate the historic absence of new wars after day 94 without imposing a war quota. |
 
 ### Reopen the original 1,000-year checkpoint

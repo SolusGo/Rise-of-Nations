@@ -168,6 +168,21 @@ public sealed partial class Simulation
         else person.NextAction = Time + .5f;
     }
 
+    private void ReviewPassageTransfers(int previous, HashSet<int> local, bool entireNation)
+    {
+        foreach (var ship in State.Vessels.Values)
+        {
+            if (ship.Ferry is not { } booking) continue;
+            var family = BookedFamily(ship, booking);
+            bool transferred = ship.Nation == previous && (entireNation || local.Contains(ship.HomePort));
+            if (!transferred && !family.Any(p => local.Contains(p.Migration!.Destination))) continue;
+            if (family.Any(p => p.Embarked == ship.Id))
+                BeginFamilyRecall(ship, booking, family);
+            else
+                CancelBoarding(ship, "The crossing was cancelled after a change of government.");
+        }
+    }
+
     private void BeginFamilyRecall(Vessel ship, FamilyBooking booking, Citizen[] family)
     {
         ship.Path.Clear();

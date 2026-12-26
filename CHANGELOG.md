@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.241 · Passengers during a territorial transfer
+
+- If a transfer of territory changes who owns your family’s transport or their reserved home, the old booking is cancelled before boarding. Passengers already at sea remain together on the transport, keep their provisions and seek a friendly port.
+- The former home reservation is released immediately. A closed home port leaves the passengers visible in **Overview → Journeys** until they can land.
+
 ## 0.11.240 · Allied decisions and wartime accounts
 
 - Open the enemy embassy as a defensive ally to see how many meals your nation served, its available gold and whether the war is straining your reserves. This assessment leaves the timing of a truce up to you.

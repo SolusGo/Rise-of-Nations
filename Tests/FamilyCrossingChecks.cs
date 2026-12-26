@@ -71,6 +71,8 @@ public sealed partial class Simulation
         Check(game.Evacuate(0, plan) == null && child.Embarked == 0 && !game.CanOrder(adult, 0) &&
             !game.Sail(0, ship.Id, target.Position) && !game.SetPatrolAvoidance(0, ship.Id, false), "Transport reservation");
         int home = adult.Migration!.Destination;
+        foreach (int owner in new[] { 0, 1 })
+            Load(rules, game.Save()).VerifyJourneyTransfer(ship.Id, owner);
         var cancel = Load(rules, game.Save());
         Check(!cancel.RecallFamily(1, ship.Id) && cancel.RecallFamily(0, ship.Id) &&
             cancel.State.Vessels[ship.Id].Ferry == null && cancel.ReservedBedsByHome().GetValueOrDefault(home) == 0,
@@ -92,6 +94,8 @@ public sealed partial class Simulation
             outgoing is { Departing: 2, Reserved: 0 } && manifests is [{ Beds: 2, Problem: null }] &&
             manifests[0].Travellers.SequenceEqual(plan.People) && !manifests[0].Destination.Contains('#') &&
             game.HouseholdJourneys(1).Length == 0 && game.Save() == mid, "Forecast, anonymous holds or read-only manifests.");
+        foreach (int owner in new[] { 0, 1 })
+            Load(rules, mid).VerifyJourneyTransfer(ship.Id, owner);
         var recalled = Load(rules, mid);
         var boat = recalled.State.Vessels[ship.Id];
         Check(recalled.RecallFamily(0, boat.Id) && boat.Passengers.Length == 2 && !recalled.RecallFamily(0, boat.Id), "Recall at sea");

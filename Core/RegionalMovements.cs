@@ -214,6 +214,9 @@ public sealed partial class Simulation
             site.EnlistRole = default;
             site.Rally = null;
         }
+        // Resolve bookings before moving the ship and passengers to different
+        // rosters. A new government cannot inherit an admission agreement.
+        ReviewPassageTransfers(nation, local, entireNation);
         foreach (var ship in vessels)
         {
             ship.Nation = successor;
@@ -268,7 +271,16 @@ public sealed partial class Simulation
                 person.Orders.Clear();
                 person.PatrolReturn = null;
                 person.Storehouse = 0;
-                if (relocation is not null && crosses && State.Buildings.TryGetValue(relocation.Destination, out var destination) &&
+                if (relocation is { Transport: > 0 } && person.Embarked == relocation.Transport &&
+                    State.Vessels.TryGetValue(person.Embarked, out var transport) &&
+                    transport.Ferry is { } booking && booking.Group.Contains(person.Id))
+                {
+                    // The transport still owns the crossing. Clearing the trip
+                    // here strands a passenger and turns their meals into cargo.
+                    person.Migration = relocation;
+                    person.Activity = Activity.Resting;
+                }
+                else if (relocation is not null && crosses && State.Buildings.TryGetValue(relocation.Destination, out var destination) &&
                     destination.Nation == person.Nation &&
                     (relocation.AdmittedNation is null || relocation.AdmittedNation == parent.Id || relocation.AdmittedNation == country.Id))
                 {
