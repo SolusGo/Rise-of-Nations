@@ -271,6 +271,8 @@ With local inventories enabled, open **Railways** and fit a coach to a stopped d
 
 Research **Electricity** at a university, then build a **Power Station** from the Industry tab. Staff it, deliver fuel and keep workshops within 32 metres. It warms up when a customer can work and conserves its remaining service time during shutdowns. The nearest four eligible factories share the bonus. Gaps in coverage leave the workshops at their usual speed.
 
+Open **Research → Council** and select a proposal to [inspect the vote](Docs/council-votes.png). The government determines who votes. A proposal needs a majority and enough gold on the decision day, two days after submission. Reopen the debate to compare the current forecast with the opening one. A household can be sensitive to both hunger and food prices, so the figures under **What sways the vote** can overlap. Choose **Last decision** after a vote fails or a policy expires. Old decisions show the totals available in that save.
+
 In **Industry**, check the actual ingredients and available output storage beside each production line. Locate the most exposed occupied home and check the air reading. Exposure above 3 damages health. Pause the source, request Clean Air in Council or fit a permanent filter. In campaigns with physical stores, the tools and steel must be available within 37 metres. Staff stay assigned during a pause.
 
 Use **Chronicle → Context** to read an event alongside earlier and later reports. For example, follow the mine dispute from demand to occupation and peace in the Frontier scenario. The atlas opens near the report date. Food reports record the start and end of a shortage, including how many residents and soldiers went short.

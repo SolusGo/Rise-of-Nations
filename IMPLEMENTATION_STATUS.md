@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.129 · National council and year 1,021
+
+M6. The government franchise filters adults before vote scoring. Proposals save the opening group tallies and pivotal factors. The decision is recorded independently of later conditions. Previewing never spends funds or takes a motion ID. Existing version-24 saves omit absent polls. Tests cover four types of franchise, wealth, hunger, pollution, payroll, snapshot detachment, live reload and legacy totals. The Godot smoke test submitted an education bill. Render check `--campaign-save=<day-123.json> --council-check` submitted rationing and advanced one day in a disposable story world. See [the council](Docs/council-votes.png).
+
+M9. All 24 national daily comparisons through day 24,505 and 12 local comparisons through day 757 passed. The council simulation was in use. A later display correction keeps the original totals on old resolved motions with no poll. National SHA-256 `2F89A8C13C2693EFC45D4132445734176A217E28F1353E02BDBAAFD71AF2A491`. All nations served full meals. Overdue journeys fell from 137 to 120. Local population 5,783, lowest meal coverage 99.61%, 85 overdue journeys. Orla Vale, Tess Lark and Orla Aster all unloaded and rested.
+
+Continue with civic decisions by autonomous governments. Inspect 107743 near the national workplace 21159. On the local branch inspect 7249 with eight fuel and 3468 walking home. Keep the two source archives and use new output names.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1021/run-4bf409b580534f7c943fabce90f09ed5 --days 24 --compare --profile --all-ticks --trace-citizens 107743,105212,104435 --checkpoint .tools/through1022 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1022.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after745/run-7dc05b44b0af42b798d3373cc03f95dd --days 12 --compare --profile --all-ticks --trace-citizens 7249,3468,5448,1583 --checkpoint .tools/after757 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after757.json
+```
+
 ## 0.11.128 · Day-boundary searches
 
 P3 and P4. Profiling traced two large day-745 meal spikes to the store at (124.54, 223.87) in nation 7. Its blocked direct approaches triggered a road graph search with no finite cost limit before the normal corner fallback. Reverse search now checks entry clearance in the direction of travel. Kept the original static grid shortcut after a separate live-edge experiment found no additional isolated destinations.
@@ -430,7 +443,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,020 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, an integrated player victory, council voting groups and 1,021 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, party coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

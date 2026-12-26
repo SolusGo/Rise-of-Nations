@@ -95,6 +95,7 @@ internal static class FoundationChecks
         Diplomacy(marketRules);
         OccupationChecks(marketRules);
         CouncilAndResearch(marketRules);
+        VerifyCouncilVotes(Balance.Read(balanceText, nationText));
         SharedResearch(marketRules);
         BattleAndInheritance(marketRules);
         RecordedLineage(marketRules);
@@ -1065,6 +1066,89 @@ internal static class FoundationChecks
             !ship.Patrolling, "Both cancellation and a new sail command supersede patrol");
         Console.WriteLine("Coastal patrol, return leg, interruption and deterministic reload passed.");
         Console.WriteLine("Naval opening: staffed coastal launch, real crew, water-only travel, cargo and mid-voyage reload.");
+    }
+
+    private static void VerifyCouncilVotes(Balance rules)
+    {
+        rules.StartingCitizens = 24;
+        Simulation Create(Government government)
+        {
+            var profiles = rules.Nations.CampaignProfiles(3, 42);
+            profiles[0] = profiles[0] with { Government = government, Traits = [] };
+            return Simulation.New(rules, 42, profiles, new WorldSettings(LocalStores: true, MonetaryEconomy: true));
+        }
+        var game = Create(Government.Commonwealth);
+        var nation = game.State.Nations[0];
+        var adults = game.State.Citizens.Values.Where(c => c.Nation == 0 && c.Adult).ToArray();
+        foreach (var voter in adults)
+        {
+            voter.Hunger = 0;
+            voter.Happiness = 60;
+            voter.Wealth = 1;
+        }
+        string before = game.Save();
+        var preview = game.PreviewCouncil(0, CivicPolicy.Rationing);
+        Check(game.Save() == before && preview.Yes == 0 && preview.No == adults.Length,
+            "Preview uses real eligible adults and does not consume an ID or influence its own vote");
+        var motion = game.ProposePolicy(0, CivicPolicy.Rationing).Motion!;
+        Check(motion.Opening!.Groups.SequenceEqual(preview.Groups), "Submitting the preview changed the ballot");
+        nation.Money.PricePressure = 1.64f;
+        var pressure = game.PollCouncil(motion);
+        Check(pressure.Yes > 0 && pressure.Reasons.Any(r => r.Reason == VoteReason.Prices && r.For > 0),
+            "Price pressure must sway cash-poor households");
+        nation.Money.PricePressure = 1;
+        foreach (var voter in adults) voter.Hunger = 45;
+        var hungry = game.PollCouncil(motion);
+        Check(hungry.Yes == adults.Length && hungry.Reasons.Any(r => r.Reason == VoteReason.Hunger && r.For == adults.Length)
+            && motion.Opening.Yes == 0, "Hunger moved support without rewriting opening opinions");
+        var snapshot = CampaignSnapshot.Capture(game.State);
+        Check(!ReferenceEquals(motion.Opening.Groups, snapshot.Motions[motion.Id].Opening!.Groups),
+            "The background writer needs its own copy of group votes");
+        var resumed = Simulation.Load(rules, game.Save());
+        while (game.Day < motion.DecisionDay) { game.Advance(); resumed.Advance(); }
+        Check(game.Save() == resumed.Save() && motion.Decision is { } vote && vote.Yes == motion.Yes &&
+            vote.No == motion.No && motion.Opening.Yes == 0, "Retain the decision through a reload during debate");
+        foreach (var voter in adults) voter.Hunger = 95;
+        Check(game.CouncilForecast(motion) == (motion.Yes, motion.No), "Later hunger revised an earlier decision");
+        motion.Opening = motion.Decision = null;
+        var legacy = Simulation.Load(rules, game.Save()).State.Motions[motion.Id];
+        Check(legacy.Opening is null && legacy.Decision is null && legacy.Yes == motion.Yes && legacy.No == motion.No &&
+            game.CouncilForecast(legacy) == (motion.Yes, motion.No),
+            "Do not invent group totals for an earlier campaign");
+
+        foreach (var government in new[] { Government.Monarchy, Government.Parliamentary, Government.Directorate })
+        {
+            var world = Create(government);
+            var voters = world.State.Citizens.Values.Where(p => p.Nation == 0 && p.Adult).ToArray();
+            int leader = world.State.Nations[0].Leader!.Citizen;
+            voters.First(v => v.Id != leader).Unit = UnitKind.Infantry;
+            foreach (var voter in voters) voter.Household = voters[voter.Id % 3].Id;
+            var poll = world.PreviewCouncil(0, CivicPolicy.Education);
+            Check(poll.Yes + poll.No == (government == Government.Monarchy ? 1 :
+                government == Government.Directorate ? 2 : 3), "Respect each government's franchise");
+        }
+        var industrial = Create(Government.Commonwealth);
+        var hall = industrial.State.Buildings.Values.First(b => b.Nation == 0);
+        var plant = new Building { Id = industrial.State.NextId++, Nation = 0, Kind = BuildingKind.Foundry,
+            Position = hall.Position + new Point(8, 0), Progress = 1, Health = 100, Factory = new FactoryOperation() };
+        industrial.State.Buildings.Add(plant.Id, plant);
+        foreach (var worker in industrial.State.Citizens.Values.Where(c => c.Nation == 0))
+        {
+            worker.Workplace = plant.Id;
+            worker.Home = hall.Id;
+            worker.Happiness = 60;
+        }
+        var clean = industrial.PreviewCouncil(0, CivicPolicy.CleanAir);
+        plant.Factory.Pollution = 8;
+        var exposed = industrial.PreviewCouncil(0, CivicPolicy.CleanAir);
+        Check(exposed.Groups.Single().Interest == PoliticalInterest.Industry && exposed.Yes > clean.Yes &&
+            exposed.Reasons.Any(r => r.Reason == VoteReason.Pollution), "Industrial households react to pollution at home");
+        industrial.State.Nations[0].MissedPay = industrial.State.Citizens.Values.Where(c => c.Nation == 0)
+            .Select(c => new PayShortfall(c.Id, c.Name, "Ironworker", 1, false)).ToList();
+        var unpaid = industrial.PreviewCouncil(0, CivicPolicy.CleanAir);
+        Check(unpaid.Yes < exposed.Yes && unpaid.Reasons.Any(r => r.Reason == VoteReason.Pay && r.Against > 0),
+            "Overdue pay should affect support for additional spending");
+        Console.WriteLine("Council groups, opening snapshot, price pressure, hunger, pollution, unpaid wages and four electorates passed.");
     }
 
     private static void CouncilAndResearch(Balance rules)

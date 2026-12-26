@@ -174,44 +174,170 @@ public sealed partial class Game
         Refresh();
     }
 
-    internal void ShowCouncil(string? message = null)
+    internal void ShowCouncil(string? message = null) => CouncilAgenda(null, false, message);
+
+    private void CouncilAgenda(CivicPolicy? selected, bool history = false, string? message = null)
     {
-        if (!_playing) return;
-        var body = CampaignPanel("National council", 456, 267);
+        if (!_playing || Spectating) return;
+        var body = CampaignPanel("National council", 493, 293);
         var nation = Sim.State.Nations[0];
-        Ui.Text(body, $"{Sim.Policy(0).Government.Name} · Treasury {nation.Amount(Resource.Gold):0.#} gold", 16, Ui.Gold);
-        var note = Ui.Text(body, message ?? "", 14, Ui.Muted);
-        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        body.AddChild(scroll);
-        var policies = Ui.Column(scroll, 8);
-        policies.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        foreach (var (kind, rule) in Sim.Rules.CivicPolicies.OrderBy(pair => pair.Key))
+        var motions = Sim.State.Motions.Values.Where(m => m.Nation == 0)
+            .GroupBy(m => m.Policy).ToDictionary(g => g.Key, g => g.Last());
+        var policy = selected ?? motions.Values.Where(m => m.Status == MotionStatus.Pending)
+            .OrderBy(m => m.DecisionDay).ThenBy(m => m.Id).FirstOrDefault()?.Policy ?? CivicPolicy.Rationing;
+        var motion = motions.GetValueOrDefault(policy);
+        bool pending = motion?.Status == MotionStatus.Pending;
+        bool active = motion?.Status == MotionStatus.Enacted;
+        bool decided = active || history;
+        var rule = Sim.Rules.CivicPolicies[policy];
+        var header = Ui.Row(body, 10);
+        NationFlags.Add(header, new Vector2(42, 27), _view.Nations.Flag(0));
+        var government = Sim.Policy(0).Government;
+        Ui.Text(header, government.Name, 17, Ui.Gold);
+        Ui.Text(header, nation.Leader?.Name ?? "Vacant office", 15);
+        Ui.Space(header);
+        Ui.Text(header, $"Treasury   {nation.Amount(Resource.Gold):0.#} gold", 16, Ui.Gold);
+
+        var content = Ui.Row(body, 20);
+        content.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        var agenda = Ui.Column(content, 8);
+        agenda.CustomMinimumSize = new Vector2(266, 0);
+        Ui.Text(agenda, "LEGISLATIVE AGENDA", 13, Ui.Muted);
+        foreach (var (key, item) in Sim.Rules.CivicPolicies.OrderBy(pair => pair.Key))
         {
-            var row = Ui.Row(policies, 10);
-            var text = Ui.Column(row, 4);
-            text.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            var motion = Sim.State.Motions.Values.LastOrDefault(m => m.Nation == 0 && m.Policy == kind);
-            Ui.Text(text, rule.Name, 19, Ui.Gold, true);
-            Ui.Text(text, rule.Description, 14).AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            if (motion is { Status: MotionStatus.Pending })
+            var last = motions.GetValueOrDefault(key);
+            string state = last?.Status switch
             {
-                var (yes, no) = Sim.CouncilForecast(motion);
-                Ui.Text(text, $"Expected vote {yes} to {no} · Decision {new CampaignDate(motion.DecisionDay)} · {rule.Cost:0} gold if enacted", 13, Ui.Muted);
+                MotionStatus.Pending => $"Vote on {new CampaignDate(last.DecisionDay)}",
+                MotionStatus.Enacted => $"Active until {new CampaignDate(last.EndDay)}",
+                _ => $"{item.Cost:0} gold   ·   {item.Duration} days"
+            };
+            var tab = MenuButton(agenda, $"{item.Name}\n{state}", () => CouncilAgenda(key), key == policy);
+            tab.Alignment = HorizontalAlignment.Left;
+            tab.CustomMinimumSize = new Vector2(0, 61);
+            tab.AddThemeFontSizeOverride("font_size", 15);
+        }
+
+        var scroll = new ScrollContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        content.AddChild(scroll);
+        var inset = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        inset.AddThemeConstantOverride("margin_right", 12);
+        scroll.AddChild(inset);
+        var detail = Ui.Column(inset, 7);
+        void Line(string value, Color? colour = null, int size = 15) =>
+            Ui.Text(detail, value, size, colour).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        Ui.Text(detail, rule.Name, 23, Ui.Gold, true);
+        Line(rule.Description);
+        var poll = decided ? motion?.Decision : pending ? Sim.PollCouncil(motion!) : Sim.PreviewCouncil(0, policy);
+        var opening = pending || decided ? motion?.Opening : null;
+        int yes = poll?.Yes ?? motion!.Yes, no = poll?.No ?? motion!.No;
+        string heading = decided ? $"{motion!.Status}   ·   {new CampaignDate(motion.DecisionDay)}" :
+            pending ? $"Vote on {new CampaignDate(motion!.DecisionDay)}" : "If proposed today";
+        var totals = Ui.Row(detail, 12);
+        Ui.Text(totals, heading, 17, Ui.Paper);
+        Ui.Space(totals);
+        Ui.Text(totals, $"{yes} for", 18, Ui.Green);
+        Ui.Text(totals, $"{no} against", 18, Ui.Red);
+        var bar = new ProgressBar { MaxValue = Math.Max(1, yes + no), Value = yes, ShowPercentage = false,
+            CustomMinimumSize = new Vector2(0, 9), MouseFilter = Control.MouseFilterEnum.Ignore };
+        bar.AddThemeStyleboxOverride("background", Ui.Style(yes + no == 0 ? Ui.Muted : Ui.Red, Ui.Red, 0, 0, 0));
+        bar.AddThemeStyleboxOverride("fill", Ui.Style(Ui.Green, Ui.Green, 0, 0, 0));
+        detail.AddChild(bar);
+        if (opening is not null)
+            Line($"Opening forecast   {opening.Yes} for, {opening.No} against      ·      Change in support   {yes - opening.Yes:+0;-0;0}", Ui.Muted, 14);
+        if (poll is null)
+            Line("This vote was recorded before group totals were available.", Ui.Muted);
+        else
+        {
+            if (!decided) Line(ElectorateDescription(government.Succession), Ui.Muted, 14);
+            var table = new GridContainer { Columns = opening is null ? 3 : 4 };
+            table.AddThemeConstantOverride("h_separation", 24);
+            table.AddThemeConstantOverride("v_separation", 3);
+            detail.AddChild(table);
+            void Cell(string value, Color colour, bool first = false)
+            {
+                var label = Ui.Text(table, value, 14, colour);
+                if (first) label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                else label.HorizontalAlignment = HorizontalAlignment.Right;
             }
-            else if (motion is { Status: MotionStatus.Enacted })
-                Ui.Text(text, $"In force until {new CampaignDate(motion.EndDay)} · Vote {motion.Yes} to {motion.No}", 13, Ui.Green);
-            else
+            Cell("VOTING GROUP", Ui.Gold, true);
+            Cell("FOR", Ui.Gold);
+            Cell("AGAINST", Ui.Gold);
+            if (opening is not null) Cell("CHANGE IN SUPPORT", Ui.Gold);
+            var groups = poll.Groups.Select(g => g.Interest).Union(opening?.Groups.Select(g => g.Interest) ?? []);
+            foreach (var interest in groups)
             {
-                Ui.Text(text, $"{rule.Duration} days · {rule.Cost:0} gold if enacted", 13, Ui.Muted);
-                MenuButton(row, "Propose", () =>
+                var group = poll.Groups.FirstOrDefault(g => g.Interest == interest);
+                Cell(interest switch
                 {
-                    var (_, problem) = Sim.ProposePolicy(0, kind);
-                    if (problem is not null) note.Text = problem;
-                    else ShowCouncil("Motion submitted to your government's decision process.");
-                });
+                    PoliticalInterest.Industry => "Industrial workers",
+                    PoliticalInterest.Property => "Property holders",
+                    PoliticalInterest.Officers => "Armed forces",
+                    PoliticalInterest.Regional => "Regional residents",
+                    _ => interest.ToString()
+                }, Ui.Paper, true);
+                Cell(group.Yes.ToString(), Ui.Green);
+                Cell(group.No.ToString(), Ui.Red);
+                if (opening is not null)
+                {
+                    int change = group.Yes - opening.Groups.FirstOrDefault(g => g.Interest == interest).Yes;
+                    Cell(change.ToString("+0;-0;–"), change > 0 ? Ui.Green : change < 0 ? Ui.Red : Ui.Muted);
+                }
+            }
+            if (yes + no == 0) Line("No eligible voters. A tie cannot pass.", Ui.Red);
+            if (poll.Reasons.Length > 0 || opening is { Reasons.Length: > 0 })
+            {
+                Ui.Text(detail, "WHAT SWAYS THE VOTE", 13, Ui.Gold);
+                foreach (var reason in poll.Reasons.Select(e => e.Reason).Union(opening?.Reasons.Select(e => e.Reason) ?? []))
+                {
+                    var effect = poll.Reasons.FirstOrDefault(e => e.Reason == reason);
+                    var before = opening?.Reasons.FirstOrDefault(e => e.Reason == reason);
+                    string shift = before is { } old && old != effect ? $"   (was {old.For} for, {old.Against} against)" : "";
+                    Line($"{ReasonName(reason)}   ·   {effect.For} for, {effect.Against} against{shift}", Ui.Paper, 14);
+                }
+                Line("Each count shows votes that would flip without that factor. A voter can appear more than once.", Ui.Muted, 14);
             }
         }
-        MenuButton(body, "Return to campaign", CloseOverlay, true);
+        var actions = Ui.Row(body, 9);
+        MenuButton(actions, "Return to campaign", CloseOverlay);
+        Ui.Space(actions);
+        if (!pending && !active && motion is not null)
+            MenuButton(actions, history ? "New proposal" : "Last decision", () => CouncilAgenda(policy, !history));
+        if (pending || decided)
+            Ui.Text(actions, message ?? (active ? $"In force until {new CampaignDate(motion!.EndDay)}" :
+                pending ? $"{rule.Cost:0} gold if enacted" : "Recorded decision"), 15, Ui.Gold);
+        else
+        {
+            Ui.Text(actions, message ?? (nation.Amount(Resource.Gold) < rule.Cost ? "Funding shortfall" :
+                "Majority required in two days"), 14, message is null ? Ui.Muted : Ui.Red);
+            MenuButton(actions, $"Propose for {rule.Cost:0} gold", () =>
+            {
+                var (_, problem) = Sim.ProposePolicy(0, policy);
+                CouncilAgenda(policy, false, problem ?? "Submitted for a vote");
+            }, true);
+        }
     }
+
+    private static string ElectorateDescription(SuccessionMode process) => process switch
+    {
+        SuccessionMode.Appointment or SuccessionMode.Hereditary => "The serving leader decides.",
+        SuccessionMode.Parliament => "Each household sends its happiest adult representative.",
+        SuccessionMode.Patricians or SuccessionMode.GuildBallot => "Commerce and property groups vote, plus adults with over 10 in savings.",
+        SuccessionMode.Officers => "Serving troops and the national leader vote.",
+        SuccessionMode.Synod => "Clergy and adults aged 47 or older vote.",
+        SuccessionMode.ShopkeeperBallot => "Retail and textile workers vote. All adults vote until the guild forms.",
+        SuccessionMode.CrewBallot => "Port, shipyard and military crews vote. All adults vote until a crew forms.",
+        _ => "Every living adult has one vote."
+    };
+
+    private static string ReasonName(VoteReason reason) => reason switch
+    {
+        VoteReason.Occupation => "Group interests", VoteReason.Shortages => "Missed meals",
+        VoteReason.Prices => "High food prices", VoteReason.Housing => "Housing pressure",
+        VoteReason.LocalVoice => "Regional grievances", VoteReason.Tax => "Wage tax",
+        VoteReason.Pay => "Unpaid wages", VoteReason.Service => "Short field rations",
+        VoteReason.Pollution => "Pollution near home", VoteReason.Treasury => "Insufficient funding",
+        VoteReason.Preference => "Personal preference", _ => reason.ToString()
+    };
 }

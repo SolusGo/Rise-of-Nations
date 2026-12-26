@@ -1465,6 +1465,10 @@ public sealed partial class Game : Node
             Press(_overlay!, "Historical atlas");
             Press(_overlay!, "Return to live map");
             ShowCouncil();
+            Press(_overlay!, "Education funding", false);
+            Press(_overlay!, "Propose for", false);
+            if (Sim.State.Motions.Values.LastOrDefault(m => m.Nation == 0 && m.Policy == CivicPolicy.Education)?.Opening is null)
+                throw new InvalidOperationException("The council did not retain the opening vote.");
             Press(_overlay!, "Return to campaign");
             ShowResearch();
             Press(_overlay!, "Return to campaign");
@@ -1897,6 +1901,17 @@ public sealed partial class Game : Node
                 Camera.Zoom(6);
             }
             if (args.Contains("--atlas")) ShowAtlas(date > 0 ? date : Sim.Day, person);
+            else if (args.Contains("--council-check"))
+            {
+                ShowCouncil();
+                Press(_overlay!, "Emergency rationing", false);
+                Press(_overlay!, "Propose for", false);
+                if (Sim.State.Motions.Values.Last(m => m.Nation == 0).Opening is null)
+                    throw new InvalidOperationException("Missing opening vote on the new motion.");
+                int tomorrow = Sim.Day + 1;
+                while (Sim.Day < tomorrow) Sim.Advance();
+                ShowCouncil();
+            }
             else if (args.Contains("--biography")) ShowBiography(person);
             else if (args.Contains("--embassy")) ShowEmbassy(OptionId("--partner="));
             else if (args.Contains("--result")) ShowCampaignResult();

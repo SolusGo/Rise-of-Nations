@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.129 · National council and year 1,021
+
+- Choose a policy in the [new council](Docs/council-votes.png) to see who gets a vote, likely support and what could change the result. Votes reflect actual residents, including industrial workers, and conditions such as missed meals, housing pressure, unpaid wages and pollution near home.
+- New proposals keep the opening forecast and the final vote by group. You can revisit the latest decision after a rejection or expiry. Older saves keep their original totals.
+- [Year 1,021](Docs/Endurance/README.md#beyond-the-first-millennium) reached 6,826 residents. All 24 daily save comparisons passed. Orla Vale finished her stone delivery and rested on the separate local inventory branch.
+
 ## 0.11.128 · Faster food deliveries in enclosed streets
 
 - The road planner checks whether a nearby entrance can actually be reached from the last turn. A blocked ramp no longer sends households searching across the map before trying a local approach.

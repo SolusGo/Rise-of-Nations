@@ -1,7 +1,7 @@
 namespace Sovereign.Core;
 
 public enum CivicPolicy { Rationing, PublicWorks, LocalRepresentation, Education, CleanAir }
-public enum PoliticalInterest { Labour, Commerce, Scholarship, Officers, Clergy, Property, Regional }
+public enum PoliticalInterest { Labour, Commerce, Scholarship, Officers, Clergy, Property, Regional, Industry }
 public enum MotionStatus { Pending, Enacted, Rejected, Unfunded, Lapsed }
 
 public sealed record CivicRule(string Name, string Description, float Cost, int Duration);
@@ -17,6 +17,10 @@ public sealed class CouncilMotion
     public MotionStatus Status { get; set; }
     public int Yes { get; set; }
     public int No { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CouncilPoll? Opening { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CouncilPoll? Decision { get; set; }
 }
 
 public sealed partial class Simulation
@@ -28,7 +32,10 @@ public sealed partial class Simulation
             return job.Kind switch
             {
                 BuildingKind.Marketplace or BuildingKind.Warehouse => PoliticalInterest.Commerce,
-                BuildingKind.CivicOffice or BuildingKind.School or BuildingKind.University => PoliticalInterest.Scholarship,
+                BuildingKind.CivicOffice or BuildingKind.School or BuildingKind.University or
+                    BuildingKind.ResearchInstitute => PoliticalInterest.Scholarship,
+                BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or
+                    BuildingKind.TextileMill or BuildingKind.PowerStation or BuildingKind.Shipyard => PoliticalInterest.Industry,
                 BuildingKind.MeetingHouse => PoliticalInterest.Clergy,
                 _ => PoliticalInterest.Labour
             };
@@ -49,6 +56,7 @@ public sealed partial class Simulation
             return (null, "The policy is already in force or awaiting a decision");
         var motion = new CouncilMotion { Id = State.NextMotionId++, Nation = nation, Policy = policy, Sponsor = sponsor.Id,
             DecisionDay = Day + 2, Status = MotionStatus.Pending };
+        motion.Opening = PollCouncil(motion);
         State.Motions.Add(motion.Id, motion);
         return (motion, null);
     }
@@ -76,27 +84,9 @@ public sealed partial class Simulation
 
     public (int Yes, int No) CouncilForecast(CouncilMotion proposal)
     {
-        int nation = proposal.Nation;
-        int support = 0, oppose = 0;
-        foreach (var voter in CouncilVoters(nation))
-        {
-            var interest = Interest(voter);
-            float score = proposal.Policy switch
-            {
-                CivicPolicy.Rationing => 42 + voter.Hunger * .6f + (1 - State.Nations[nation].MealCoverage) * 22,
-                CivicPolicy.PublicWorks => 56 + (interest is PoliticalInterest.Labour or PoliticalInterest.Property ? 14 : 0),
-                CivicPolicy.LocalRepresentation => 54 + (interest is PoliticalInterest.Regional or PoliticalInterest.Labour ? 16 : -9),
-                CivicPolicy.Education => 56 + (interest is PoliticalInterest.Scholarship or PoliticalInterest.Commerce ? 15 : -5),
-                CivicPolicy.CleanAir => 53 + (interest is PoliticalInterest.Labour or PoliticalInterest.Regional ? 12 : -7),
-                _ => 0
-            };
-            score += (voter.Happiness - 60) * .20f;
-            score -= Rules.CivicPolicies[proposal.Policy].Cost > State.Nations[nation].Amount(Resource.Gold) ? 30 : 0;
-            score += RandomInt(voter.Id + proposal.Id * 277, 17) - 8;
-            if (score >= 53) support++;
-            else oppose++;
-        }
-        return (support, oppose);
+        if (proposal.Status != MotionStatus.Pending) return (proposal.Yes, proposal.No);
+        var poll = PollCouncil(proposal);
+        return (poll.Yes, poll.No);
     }
 
     private void ReviewCouncil()
@@ -112,7 +102,8 @@ public sealed partial class Simulation
                 continue;
             }
             if (motion.Status != MotionStatus.Pending || Day < motion.DecisionDay) continue;
-            (motion.Yes, motion.No) = CouncilForecast(motion);
+            motion.Decision = PollCouncil(motion);
+            (motion.Yes, motion.No) = (motion.Decision.Yes, motion.Decision.No);
             var faction = State.Nations[motion.Nation];
             var rule = Rules.CivicPolicies[motion.Policy];
             if (motion.Yes <= motion.No) motion.Status = MotionStatus.Rejected;

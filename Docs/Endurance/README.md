@@ -24,6 +24,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,018 | 24,433 | 2,736,384 | 6,810 | 100,056 | 812,716 | 2,444 |
 | 1,019 | 24,457 | 2,739,072 | 6,823 | 100,251 | 813,965 | 2,446 |
 | 1,020 | 24,481 | 2,741,760 | 6,823 | 100,429 | 815,117 | 2,449 |
+| 1,021 | 24,505 | 2,744,448 | 6,826 | 100,590 | 816,194 | 2,451 |
+
+Year 1,021 ran on 0.11.129. Daily comparisons matched all 24 days with 164 births, 161 deaths, 146 completed road segments and full meals throughout. The campaign ended with 120 overdue journeys and an empty replan queue. The local launcher is `.tools/supply/Explore Year 1021.cmd`.
 
 Year 1,020 ran on 0.11.127. All 24 daily reloads matched. The population held steady with 178 births and 178 deaths. The 20 nations served full meals throughout. The world had 145 completed road segments, 137 overdue journeys and no pending route checks. Rian Vale finally reached home on day 24,458 and returned to work. Open this anniversary locally with `.tools/supply/Explore Year 1020.cmd`.
 
