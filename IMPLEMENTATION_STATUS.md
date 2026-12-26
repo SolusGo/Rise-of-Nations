@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.159 · Windows performance and installation
+
+P1–P3. The current release keeps temporary construction geometry off finished structures, reuses the minimap's ordered building pixels, zeroes per-nation flag counts and releases the benchmark scene before engine shutdown. The collection and finalizer wait occur after the measured window and only in the benchmark. No campaign data changes in this patch.
+
+All 12 Release checks passed, including both administration runs with 20 nations, three access replays, island settlement, all six frontier outcomes and save interruption. Debug, staged and installed Windows smoke passed, including construction phases, repair, release and UI submissions for customs-only counters. The installed 1280×720 controls check passed for both storage modes, interrupted roads and walls, long company names at 110%, borders and campaign equality across five presets and three observers. Captured the installed Embassy at 1280×720 and tariff screen at 1152×648. Three post-update Windows frame trials closed cleanly. [Exact results](PERFORMANCE.md) retain the baseline exit failure, higher input p95, higher median save capture and long frames.
+
+Continue from .158's independent sources. Compare the 12 days from local day 1,012 for trainees 7785 and 7637. The first is reserved at a congested turn and excluded from ordinary civilian detours. Preserve paid training and fixed arrival positions. Also follow 6600 and 7291.
+
 ## 0.11.158 · Negotiated import duties and year 1,035
 
 M5.2 / C. Signed grain and iron contracts can carry an integer import tariff. Chosen design limit 25%. The buyer retains the duty from the gross quote. Only the net amount must be available and moves across the border. Counters, acceptance, net minimum bulk price, extension, dispatch, ship investment, receipts, historical delivery and iron-price statistics use the same terms. Relief, tribute and reparations are exempt. All new state defaults to zero in earlier saves.

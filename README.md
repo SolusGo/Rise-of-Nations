@@ -131,13 +131,25 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+### Diplomacy, trade and refuge
+
+Open **Nations → Embassy → Offer agreement** to propose a protectorate or vassalage. The country offering protection promises to defend the other country. Tick **Ask this country to protect us** to reverse the roles. Both retain their own people and government. A vassal pays tribute and gives up control of military passage. A protectorate keeps that control. Neither subject can independently declare war or form a defence pact.
+
+Use **Seek independence** to leave. A protector can grant independence, offer greater autonomy or contest the petition by declaring war. An unanswered petition takes effect after four days. A vassal peace requires signatures from both original combatants.
+
+For [iron or grain imports](Docs/import-tariff.png), set the quoted price and a tariff from 0 to 25%. The seller receives the price after customs. At 15% on a four-gold quote, only 3.4 gold crosses the border. A supplier can counter with a lower rate. Renewals keep the current terms. With **Local stores**, first grant the seller freight access. The buyer pays on arrival. Closing access recalls the unsold shipment. The Treasury report shows the previous day's duties in campaigns with domestic currencies.
+
+If your domestic government loses its seat, a defensive ally, federation partner or protector with a safe capital can recognise it in exile. Open campaign results and choose **Evacuate leader**. Free the leader from military or manual duties first. For an island crossing, chart the host port and station an empty, fully crewed troop transport at a reachable home port. Use **Fleet → Locate** to follow the voyage. Leave the ship at the allied port for the return when your seat is restored. A ship recalled while all home ports are closed waits offshore.
+
+### Settlements and supplies
+
 Computer-controlled towns release their improvement crews when the project ends. In older campaigns, an idle former builder left waiting at a town hall work position can return to the workforce over the next six days. Player construction and hold orders keep their existing behaviour.
 
 To inspect a specific journey, use the campaign runner with **--trace-citizens 104320,102969** and **--output report.json**. Use citizen IDs from your starting save. The runner writes one row per tick while each citizen is present, in a separate **report.json.journeys.tsv** file. Choose a fresh filename for each test.
 
 With **Local stores**, a staffed marketplace can finish one tapestry per day from 2.5 surplus textiles. A nearby home needs recently clothed, fed residents and an adult who can still afford four daily wages after paying. A tapestry lasts 24 days and adds two points to target happiness for residents at home in the country. The market and house inspection panels report the sale and remaining days.
 
-For late-campaign diagnostics the headless runner supports **--profile --all-ticks**. See [Performance](PERFORMANCE.md) for results from a 20-nation campaign after 1,011 years.
+For late-campaign diagnostics the headless runner supports **--profile --all-ticks**. See [Performance](PERFORMANCE.md) and the [20-nation endurance record](Docs/Endurance/README.md).
 
 When local stores are active, AI shipyards can request a delivery from another depot. Island Realms uses the same option for early scout boats. Each delivery needs a carrier and an accessible route. Under reconnaissance, a remembered dock can attract a scout, and the transport still needs a visible enemy port to land troops.
 

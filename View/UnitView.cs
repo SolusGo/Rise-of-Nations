@@ -240,6 +240,7 @@ internal sealed class UnitView
         _hand.Begin();
         _boot.Begin();
         Span<int> standards = stackalloc int[_standards.Count];
+        standards.Clear();
         foreach (var bearer in _drawnCitizens)
             if (bearer.Unit == UnitKind.FlagBearer) standards[bearer.Nation]++;
         for (int i = 0; i < _standards.Count; i++)

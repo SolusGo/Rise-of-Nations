@@ -2,7 +2,9 @@
 
 ## Administration and command
 
-`OpenBarracksLane` checks one staggered planning review in four. A delayed nearby carrier can trigger at most two route attempts to move one idle guard to an unoccupied post on home ground. It avoids roads, entrances, manual assignments, active operations and company troops.
+`OpenServiceLane` checks one staggered planning review in four. A delayed nearby carrier can trigger at most two route attempts to move one idle guard to an unoccupied post on home ground. It avoids roads, entrances, manual assignments, active operations, raids and company troops. A loaded freight order delayed eight days may also ask a defender who finished an automatic move to step away from the barracks.
+
+`ReservedBedsByHome` counts living migrants of every nationality at the start of a housing decision. Weather evacuation reserves each successful move before choosing the next bed. The count expires with that decision, including on failed or cancelled moves.
 
 Navigation caches at most 512 directed corridors of up to 128 anchor points each, separated by nation. It bypasses ramparts and dynamic obstacles, reapplies smoothing and compares road travel for each person. A changed footprint clears shared corridors and invalidates adjacent directed edges. The test runner's --route-study includes sector and flow comparisons. Use --no-corridors for a reference campaign. TransferRegionalAssets resolves companies before checking depot, workplace, freight and relocation ownership.
 
@@ -70,6 +72,8 @@ The default campaign uses a national materials account with per-resource storage
 
 ## Presentation
 
+WorldView retains the building model but creates temporary construction and damage geometry only when needed. A finished repair or build releases its group before any switch to distant rendering. Minimap layers moving units over cached building pixels. Each refresh compares the exact ordered positions, colours and capital markers visible to the current observer. FrameBenchmark reads back the viewport and records the node count outside its timed loop. Its shutdown releases the scene and drains managed finalizers before quitting. Gameplay never forces that collection.
+
 **View/Game.cs** mounts campaigns, maps controls to simulation commands, and manages menus and persistence. **Landscape** creates terrain facets, water, foliage, deposits, and the meshes for clipped influence contours. **RoadView** rebuilds planned and paved meshes when road segments are added, removed or finished. **UnitView** uses batched procedural equipment and pose geometry. Gait phase follows distance travelled, feet sample terrain height, and strikes drive aiming, weapon motion and hit reactions. **Hud** and **Minimap** read the campaign state. The minimap draws settlements, military units, territory, and the camera footprint.
 
 **GameAudio** assigns citizen voices by ID and selects a military voice by role. Replies rotate independently for each command without consuming simulation randomness. One speaker acknowledges a group order. Only the newest pending reply waits for the current line. **UnitView** emits footsteps and tool contacts for visible detailed units. Simulation cues cover distant work, deliveries and construction. Outdoor ambience follows the effects mute control. **GameMusic** plays the looping campaign score across screens, with its own mute control. **ClothFlags** draws a subdivided, wind-animated banner mesh from each nation's selected texture.
@@ -91,6 +95,10 @@ Version 22 adds active and closed engagements, retained citizen biographies, lab
 Ordinary building collision uses continuous rectangle intersection. Fortification and terrain queries also validate routes and movement. The paving graph retains its separate travel-time cost. Tests verify the original five-worker opening and a 150-citizen established-settlement fixture. The headless runner measures simulation time separately from Godot frame time and labels synthetic populations.
 
 ## Living World
+
+Protection uses the legal proposer as patron even when a subject initiates or counters the proposal. War settlement is tied to one conflict ID. The existing tribute ledger, defence checks and independence notices survive leadership changes. Court recognition is separate from travel. A sea journey references one leader and two ports on the transport. The ordinary crew and passenger manifests own the people. A ship checks clearance before embarking and again on passage. Loss of refuge initiates recall, and loss of the ship uses the same rescue rules as a normal voyage.
+
+The gross supply quote stays in `Tribute` for save compatibility. `NetPrice` deducts signed customs, which default to zero. National stores and the three local freight modes call `PayForShipment` only at transfer. The importing country retains its own duty and both treasuries book the same net gold at their respective domestic rates. Revocation invalidates an in-flight commercial cart on its next civilian review. Counted cargo remains with its carrier until it is deposited. A domestic staging order uses `ExportContract` separately.
 
 Computer-directed improvement crews use the existing AutomaticRepair release path. The staggered legacy check requires an idle former builder on Hold at the assigned service position, with no other task or journey. LeaveQueue tries a bounded local search for automatic workers missing a year of rest on paths with more than six remaining points. It checks clearance ahead before rejoining, preserves cargo and the destination, and leaves each movement step subject to collisions.
 

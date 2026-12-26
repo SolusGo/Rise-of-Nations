@@ -40,9 +40,11 @@ internal sealed class WorldView
     internal int VisibleCitizens => _units.DrawnCount;
     internal UnitView Units => _units;
 
-    private sealed record SiteModel(Node3D Root, Node3D Structure, Node3D Stakes, Node3D Foundation, Node3D Frame, Node3D Scaffolding,
-        Node3D Damage, BuildingKind Kind, int Level, int Nation)
+    private sealed record SiteWorks(Node3D Root, Node3D Stakes, Node3D Foundation, Node3D Frame, Node3D Scaffolding, Node3D Damage);
+
+    private sealed record SiteModel(Node3D Root, Node3D Structure, BuildingKind Kind, int Level, int Nation)
     {
+        public SiteWorks? Works { get; set; }
         public Node3D? Animated { get; } = Kind switch
         {
             BuildingKind.Farm => Structure.GetNodeOrNull<Node3D>("Crops"),
@@ -170,6 +172,16 @@ internal sealed class WorldView
             bool seen = _sim.CanSeeBuilding(_sim.ObservationNation, site);
             if (seen) Land.MarkPlot(site.Id);
             bool damaged = site.Complete && site.Health < _sim.MaxStructureHealth(site) * .72f;
+            // Release temporary meshes even when zooming out sends a newly
+            // completed building straight to the distant batch.
+            bool needsWorks = !site.Complete || (damaged || site.Improvement is not null) &&
+                _sim.BuildingFootprint(site.Kind, site.Position) is not null;
+            if (!needsWorks && previous?.Works is { } finished && !previous.Root.IsQueuedForDeletion())
+            {
+                finished.Root.Visible = false;
+                finished.Root.QueueFree();
+                previous.Works = null;
+            }
             if (!seen || _wide && site.Complete && !damaged && site.Improvement is null && site.Id != _selectedSite &&
                 site.Kind is BuildingKind.House or BuildingKind.Farm or BuildingKind.Pasture)
             {
@@ -199,11 +211,15 @@ internal sealed class WorldView
             view.LastState = state;
             view.Root.Visible = seen;
             bool staged = _sim.BuildingFootprint(site.Kind, site.Position) is not null;
-            view.Stakes.Visible = !site.Complete && site.Progress < .2f;
-            view.Foundation.Visible = staged && !site.Complete && site.Progress is >= .12f and < .76f;
-            view.Frame.Visible = staged && !site.Complete && site.Progress is >= .32f and < .76f;
-            view.Scaffolding.Visible = staged && ((!site.Complete && site.Progress is >= .44f and < .97f) || site.Improvement is not null);
-            view.Damage.Visible = staged && site.Complete && site.Health < _sim.MaxStructureHealth(site) * .72f;
+            if (needsWorks)
+            {
+                var works = view.Works ??= DrawWorks(view.Root, site);
+                works.Stakes.Visible = !site.Complete && site.Progress < .2f;
+                works.Foundation.Visible = staged && !site.Complete && site.Progress is >= .12f and < .76f;
+                works.Frame.Visible = staged && !site.Complete && site.Progress is >= .32f and < .76f;
+                works.Scaffolding.Visible = staged && ((!site.Complete && site.Progress is >= .44f and < .97f) || site.Improvement is not null);
+                works.Damage.Visible = staged && damaged;
+            }
             view.Structure.Visible = site.Complete || site.Progress >= (staged ? .76f : .43f);
             if (site.Kind == BuildingKind.Farm && view.Animated is Node3D crops)
                 crops.Scale = new Vector3(1, Math.Max(.08f, site.CropStock / _sim.Rules.Buildings[site.Kind].Crops), 1);
@@ -240,6 +256,42 @@ internal sealed class WorldView
         }
         RenderRuins();
         _units.RemoveCasualties();
+    }
+
+    internal void CheckConstructionStages()
+    {
+        var hall = _sim.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var before = (hall.Progress, hall.Health, hall.Improvement);
+        try
+        {
+            RenderSites();
+            var model = _sites[hall.Id];
+            if (model.Works is not null) throw new InvalidOperationException("A finished hall kept its construction models.");
+            hall.Progress = .05f;
+            RenderSites();
+            if (model.Works is not { Stakes.Visible: true, Foundation.Visible: false } || model.Structure.Visible)
+                throw new InvalidOperationException("The marked plot needs stakes.");
+            hall.Progress = .5f;
+            RenderSites();
+            if (model.Works is not { Stakes.Visible: false, Frame.Visible: true, Foundation.Visible: true, Scaffolding.Visible: true })
+                throw new InvalidOperationException("The half-built hall lost its frame.");
+            hall.Progress = 1;
+            RenderSites();
+            if (model.Works is not null || !model.Structure.Visible)
+                throw new InvalidOperationException("Completed building failed to release scaffolds.");
+            hall.Health /= 2;
+            hall.Improvement = new BuildingImprovement();
+            RenderSites();
+            if (model.Works is not { Scaffolding.Visible: true, Damage.Visible: true })
+                throw new InvalidOperationException("A repair needs both scaffolding and visible damage.");
+        }
+        finally
+        {
+            (hall.Progress, hall.Health, hall.Improvement) = before;
+            RenderSites();
+        }
+        if (_sites[hall.Id].Works is not null) throw new InvalidOperationException("Repair meshes remained after completion.");
+        GD.Print("Construction meshes verified foundation, frame, repair, damage and release.");
     }
 
     private void DistantSite(Building site)
@@ -300,11 +352,18 @@ internal sealed class WorldView
         _root.AddChild(root);
         var architecture = site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture;
         var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation), site.Level, architecture, _structureMeshes);
-        var stakes = new Node3D();
         root.AddChild(structure);
-        root.AddChild(stakes);
         if (Simulation.IsPort(site.Kind) && _sim.Berth(site.Position) is Point berth)
             AddPier(structure, root.Position, site.Position, berth);
+        return new SiteModel(root, structure, site.Kind, site.Level, site.Nation);
+    }
+
+    private SiteWorks DrawWorks(Node3D parent, Building site)
+    {
+        var root = new Node3D();
+        var stakes = new Node3D();
+        parent.AddChild(root);
+        root.AddChild(stakes);
         var rule = _sim.Rules.Buildings[site.Kind];
         for (int i = 0; i < 4; i++)
         {
@@ -341,7 +400,7 @@ internal sealed class WorldView
                 Art.Box(damage, new Vector3(.38f + i * .14f, .17f, .35f),
                     new Vector3((i - 1) * .66f, .14f, extent.Y + .21f), Art.Stone.Darkened(.28f), i * .43f);
         }
-        return new SiteModel(root, structure, stakes, foundation, frame, scaffold, damage, site.Kind, site.Level, site.Nation);
+        return new SiteWorks(root, stakes, foundation, frame, scaffold, damage);
     }
 
     private void AddPier(Node3D structure, Vector3 origin, Point shore, Point berth)

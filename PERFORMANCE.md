@@ -1,5 +1,42 @@
 # Administration update measurements
 
+## 0.11.159 · Installed Windows build against .151
+
+Three fresh processes per version. Windows Release, Godot 4.4.1 Compatibility, RX 5700 XT, 1280×720 Ultra, same seed-2412 Huge local day 964 file with 6,210 people. Moving camera, observer, synthetic pointer every tenth frame, daily autosaves and the housing panel in the final phase. Three-second warmup then 15 measured seconds at requested 4×. The effective rate includes around 1.88 seconds paused in housing. Wall-clock sampling gives different tick counts. GPU timing was unavailable. Compare whole releases, including the simulation changes.
+
+| Build / run | FPS | Speed | Frame p50 ms | p95 ms | Worst ms | Tick p50 ms | Input p95 ms | Working set MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| .151 A | 15.70 | 3.21× | 58.46 | 102.56 | 514.05 | 6.13 | 45.42 | 713 |
+| .151 B | 15.57 | 3.27× | 59.18 | 105.13 | 619.39 | 6.17 | 69.12 | 732 |
+| .151 C | 15.73 | 3.41× | 58.58 | 105.48 | 547.87 | 5.76 | 43.68 | 715 |
+| .159 A | 16.97 | 3.49× | 53.63 | 100.50 | 511.25 | 4.99 | 73.98 | 573 |
+| .159 B | 17.50 | 3.44× | 51.23 | 89.68 | 556.56 | 4.90 | 41.81 | 567 |
+| .159 C | 17.18 | 3.40× | 52.52 | 94.24 | 637.63 | 4.96 | 53.88 | 571 |
+
+| Mean of run metrics | .151 | .159 |
+| --- | ---: | ---: |
+| FPS | 15.66 | 17.22 |
+| Ticks | 396 | 414 |
+| Tick p95 ms | 31.00 | 21.44 |
+| Input to update p95 ms | 52.74 | 56.56 |
+| Minimap median draw ms | 2.08 | 1.43 |
+| Presentation median ms | 5.46 | 5.36 |
+| Autosave capture median ms | 34.14 | 38.59 |
+| Worst capture ms | 87.71 | 81.43 |
+| Allocated MiB | 1,145.71 | 661.04 |
+| Working set MiB | 719.83 | 570.19 |
+| Peak pending routes / oldest ticks | 0 / 0 | 0 / 0 |
+| Peak draw calls | 2,127 | 2,280 |
+
+The second .151 process wrote its JSON and then reported an access violation in GodotObject.Finalize on exit. Its measurements are included. All three .159 processes exited successfully. A longer repetition is needed to rule out intermittent errors. The median frame improved but worst-frame and input results varied. The 1080p 60 FPS target remains open.
+
+Use a fresh result filename each time. Local logs use `graphics151t1` through `graphics151t3` and `graphics159t1` through `graphics159t3` under `.tools`.
+
+```powershell
+$day964 = ".tools/relief964/run-2fce2330236543d19bf23f95da4a8d38/slot-1.json.gz"
+& ./.tools/supply/SOVEREIGN.console.exe --audio-driver Dummy --borderless --resolution 1280x720 -- --frame-benchmark "--benchmark-save=$day964" --benchmark-camera-path --benchmark-mode=combined --benchmark-input --speed=4 --seconds=15 "--output=$PWD/.tools/frame-repeat.json"
+```
+
 ## 0.11.156 · Evacuation on a day with two wildfire warnings
 
 Repeat the day 964 setup below with .155 and .156. Three independent Release runs per version, three warm-up days and five measured days each. The average of each run's worst day tick fell 48.2%. The weather stage includes the local inventory recount. Two wildfire warnings on day 972 triggered shelter searches. On other days the cost and benefit vary.

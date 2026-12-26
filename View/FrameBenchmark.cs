@@ -182,7 +182,9 @@ public sealed partial class Game
             long workingSet = System.Environment.WorkingSet;
             // Read back one frame after all timed work. Texture size alone can be
             // expressed in scaled canvas coordinates rather than actual pixels.
-            using var surface = GetViewport().GetTexture().GetImage();
+            int viewportWidth, viewportHeight;
+            using (var surface = GetViewport().GetTexture().GetImage())
+                (viewportWidth, viewportHeight) = (surface.GetWidth(), surface.GetHeight());
             var canvas = GetViewport().GetVisibleRect().Size;
             var stats = new
             {
@@ -196,7 +198,8 @@ public sealed partial class Game
                 p95FrameMs = samples.Percentile(.95), worstFrameMs = worstFrame, minPopulation = min, maxPopulation = max,
                 width = GetWindow().Size.X, height = GetWindow().Size.Y, elapsed,
                 requestedExclusive = exclusive, displayMode = GetWindow().Mode.ToString(),
-                viewportWidth = surface.GetWidth(), viewportHeight = surface.GetHeight(), renderScale = GetViewport().Scaling3DScale,
+                viewportWidth, viewportHeight, renderScale = GetViewport().Scaling3DScale,
+                sceneNodes = GetTree().GetNodeCount(),
                 logicalWidth = canvas.X, logicalHeight = canvas.Y,
                 frameTiming = samples.Summary(), tickTiming = _benchmarkTicks.Summary(), presentationTiming = _benchmarkPresentation.Summary(),
                 selectionSize, inputToUpdate = _inputDelay.Summary(), hudRefresh = _hudRefresh.Summary(),
@@ -215,8 +218,15 @@ public sealed partial class Game
                 ?? ProjectSettings.GlobalizePath("user://frame-benchmark.json");
             File.WriteAllText(output, JsonSerializer.Serialize(stats, Balance.Json));
             GD.Print($"Frame benchmark: {stats.frames} frames at {stats.fps:0.#} fps, {stats.measuredSpeed:0.00}× of requested {speed}×.");
-            _audio?.Stop();
+            // Do this only after recording the samples. Give the engine time
+            // to free the scene and retire managed wrappers before it exits.
+            SetProcessInput(false);
+            SetProcessUnhandledInput(false);
+            UnmountWorld();
             _music?.Stop();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            GC.Collect();
+            await System.Threading.Tasks.Task.Run(GC.WaitForPendingFinalizers);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             GetTree().Quit();
         }

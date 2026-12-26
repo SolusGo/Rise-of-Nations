@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.159 · Less hidden geometry in large towns
+
+- Completed buildings release their stakes, frames, scaffolding and rubble. Construction, upgrades and repairs bring the appropriate models back. The minimap reuses building pixels while updating units, ownership and visibility.
+- The Windows game averaged 17.2 FPS on the moving-camera test with 6,210 people, up from 15.7 on .151. Memory fell from 720 to 570 MiB. Some long frames and input delays remain. See [timings](PERFORMANCE.md) and the [guide to diplomacy, trade and refuge](README.md#diplomacy-trade-and-refuge).
+
 ## 0.11.158 · Customs at the border
 
 - In **Nations → Embassy → Offer agreement**, choose iron or grain and set an import tariff from 0 to 25%. The [preview](Docs/import-tariff.png) shows the final price. With a four-gold quote and a 15% tariff, the buyer keeps 0.6 and transfers 3.4 to the seller.

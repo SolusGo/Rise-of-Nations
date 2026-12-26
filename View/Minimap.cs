@@ -18,6 +18,10 @@ internal sealed partial class Minimap : Control
     private int _buildingCount;
     private ImageTexture? _markers;
     private byte[] _dots = [];
+    private byte[] _buildingDots = [];
+    private readonly record struct SiteDot(Point Position, Color Tint, bool Capital);
+    private readonly List<SiteDot> _sites = [];
+    private static readonly Color DotOutline = new("#1b2320");
     private Vector2I _dotSize;
     internal Action<double>? MeasureDraw { get; set; }
     private NationVisuals _nations = null!;
@@ -82,18 +86,42 @@ internal sealed partial class Minimap : Control
             _buildingCount = _sim.State.Buildings.Count;
             bool resize = _dotSize != extent;
             _dotSize = extent;
-            if (resize) _dots = new byte[4 * extent.X * extent.Y];
-            else Array.Clear(_dots);
+            if (resize)
+            {
+                _dots = new byte[4 * extent.X * extent.Y];
+                _buildingDots = new byte[_dots.Length];
+            }
+            // Capture the exact ordered list seen by this observer. A building
+            // changing hands or disappearing into fog need not change the count.
+            int count = 0;
+            bool changed = resize;
             foreach (var building in _sim.State.Buildings.Values)
                 if (building.Kind != BuildingKind.Road && _sim.CanSeeBuilding(_lastObserver, building))
                 {
-                    float radius = building.Kind == BuildingKind.TownHall ? 3 : 1.25f;
-                    Dot(building.Position, radius + .6f, new Color("#1b2320"));
-                    Dot(building.Position, radius, _nations.Color(building.Nation));
+                    var marker = new SiteDot(building.Position, _nations.Color(building.Nation), building.Kind == BuildingKind.TownHall);
+                    if (count == _sites.Count) { _sites.Add(marker); changed = true; }
+                    else if (_sites[count] != marker) { _sites[count] = marker; changed = true; }
+                    count++;
                 }
+            if (count < _sites.Count)
+            {
+                _sites.RemoveRange(count, _sites.Count - count);
+                changed = true;
+            }
+            if (changed)
+            {
+                Array.Clear(_buildingDots);
+                foreach (var marker in _sites)
+                {
+                    float radius = marker.Capital ? 3 : 1.25f;
+                    Dot(_buildingDots, marker.Position, radius + .6f, DotOutline);
+                    Dot(_buildingDots, marker.Position, radius, marker.Tint);
+                }
+            }
+            _buildingDots.CopyTo(_dots, 0);
             foreach (var c in _sim.State.Citizens.Values)
                 if (c.Unit is not null && _sim.CanSeeCitizen(_lastObserver, c))
-                    Dot(c.Position, 1.75f, _nations.Color(c.Nation).Lightened(.27f));
+                    Dot(_dots, c.Position, 1.75f, _nations.Color(c.Nation).Lightened(.27f));
             using var image = Image.CreateFromData(extent.X, extent.Y, false, Image.Format.Rgba8, _dots);
             if (resize || _markers is null) _markers = ImageTexture.CreateFromImage(image);
             else _markers.Update(image);
@@ -111,7 +139,7 @@ internal sealed partial class Minimap : Control
         MeasureDraw?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
     }
 
-    private void Dot(Point position, float radius, Color color)
+    private void Dot(byte[] pixels, Point position, float radius, Color color)
     {
         float x = (.5f + .5f * position.X / _sim.Terrain.Half) * _dotSize.X;
         float y = (.5f + .5f * position.Y / _sim.Terrain.Half) * _dotSize.Y;
@@ -123,10 +151,10 @@ internal sealed partial class Minimap : Control
             float dx = i + .5f - x, dy = j + .5f - y;
             if (dx * dx + dy * dy > r * r) continue;
             int offset = 4 * (j * _dotSize.X + i);
-            _dots[offset] = red;
-            _dots[offset + 1] = green;
-            _dots[offset + 2] = blue;
-            _dots[offset + 3] = 255;
+            pixels[offset] = red;
+            pixels[offset + 1] = green;
+            pixels[offset + 2] = blue;
+            pixels[offset + 3] = 255;
         }
     }
 

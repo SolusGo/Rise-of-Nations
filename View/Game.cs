@@ -92,7 +92,7 @@ public sealed partial class Game : Node
             CallDeferred(MethodName.HousingCheck);
     }
 
-    private void Mount(Simulation sim, bool live)
+    private void UnmountWorld()
     {
         PumpAutosaves(drain: true);
         _audio?.SetMuted(true);
@@ -108,8 +108,16 @@ public sealed partial class Game : Node
             _audio?.Stop();
             RemoveChild(_world);
             _world.QueueFree();
+            _world = null;
         }
         _audio = null;
+        _view = null!;
+        Camera = null!;
+    }
+
+    private void Mount(Simulation sim, bool live)
+    {
+        UnmountWorld();
         Sim = sim;
         _playing = live;
         _observeAfterVictory = false;
@@ -1308,6 +1316,7 @@ public sealed partial class Game : Node
                 _view.Nations.Flag(0).GetWidth() != 480 || Sim.State.Nations[0].Leader is null)
                 throw new InvalidOperationException("The saved custom nation or its imported flag did not load.");
 
+            _view.CheckConstructionStages();
             Press(_hud!.Root, "Nations");
             Press(_overlay!, "Return to campaign");
             Point capital = Sim.State.Nations[0].Capital;
