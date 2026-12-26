@@ -72,6 +72,64 @@ public sealed partial class Simulation
         }
     }
 
+    // New independent recruits hold their graduation spot. A large garrison
+    // can fill the entire apron before the first worker even asks to pass.
+    // Peel one free defender from the outside toward a clear watch post.
+    private bool SpreadGarrison(Nation nation, Building[] sites, Citizen[] people)
+    {
+        if (!nation.Computer || nation.Operation is not null) return false;
+        foreach (var yard in sites)
+        {
+            if (yard.Kind != BuildingKind.Barracks || !yard.Complete || yard.Health <= 0 ||
+                yard.Nation != nation.Id) continue;
+            var idle = people.Where(c => c.Order == Order.Hold && FreeDefender(c, nation) &&
+                    c.Position.DistanceTo(yard.Position) < 6 && (!UsesFieldRations(c) || FieldDays(c) >= 1))
+                .OrderByDescending(c => (c.Position - yard.Position).LengthSquared).ThenBy(c => c.Id).ToArray();
+            if (idle.Length < 5 || FindEnemy(nation.Id, yard.Position, 30, true) is not null) continue;
+
+            var barrier = TravelBarrier(nation.Id);
+            foreach (var guard in idle.Take(16))
+            {
+                var offset = guard.Position - yard.Position;
+                float angle = MathF.Atan2(offset.Y, offset.X);
+                for (int i = 0; i < 24; i++)
+                {
+                    int side = i % 2 == 0 ? 1 : -1;
+                    var post = yard.Position + Point.Polar(angle + side * ((i + 1) / 2) * .17f, 6.5f + i % 5);
+                    if (!Terrain.Walkable(post) || barrier.Blocks(post) || Paving.SpeedAt(post) > 1 ||
+                        Borders.OwnerAt(post) != nation.Id || HasDiplomacy && Demilitarised(nation.Id, post) ||
+                        !Navigation.Clear(guard.Position, post, barrier)) continue;
+                    var step = post - guard.Position;
+                    var heading = step * (1 / step.Length);
+                    // Opposing traffic within the first metre should stop a
+                    // new order. Someone already behind can safely separate.
+                    bool Obstructed(Citizen c)
+                    {
+                        if (c == guard || c.Embarked != 0 || c.Health <= 0) return false;
+                        if (c.Position.DistanceTo(post) < 1.1f || c.Moving && c.Destination.DistanceTo(post) < 1.1f)
+                            return true;
+                        var relative = c.Position - guard.Position;
+                        float along = Dot(relative, heading);
+                        return along > 0 && (relative - heading * Math.Min(1, along)).LengthSquared < .45f * .45f;
+                    }
+                    if (people.Any(Obstructed)) continue;
+                    if (sites.Any(site => site.Complete && site.Kind is not (BuildingKind.Road or BuildingKind.Wall) &&
+                        (BuildingEntrance(site).DistanceTo(post) < 2.2f || site.Kind == BuildingKind.House &&
+                         site.Position.DistanceTo(post) < 4))) continue;
+                    if (Command(nation.Id, [guard.Id], Order.Move, post, Formation.Line) == 1) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static bool FreeDefender(Citizen c, Nation nation) =>
+        c.Nation == nation.Id && c.Health > 0 && c.Unit is not null && c.Activity == Activity.Guarding &&
+        !c.Moving && c.Company == 0 && c.Embarked == 0 && c.Objective is null &&
+        nation.Raid?.Troops.Contains(c.Id) != true && !c.ManualMilitaryOrder && !c.AwaitingDeployment &&
+        c.JoiningCompany == 0 && c.DeploymentRally is null && !c.ReturningToSafety &&
+        !c.Reserved && c.GuardDestination == 0 && c.Orders.Count == 0;
+
     // A recruit without a company or rally point can hold its training position
     // indefinitely. Move at most one guard off the entrance every four planning reviews.
     private void OpenServiceLane(Nation nation, Building[] sites, Citizen[] people)
@@ -123,6 +181,8 @@ public sealed partial class Simulation
             if (yard is not null && ClearPost(carrier, yard, 3)) return;
         }
 
+        if (SpreadGarrison(nation, sites, people)) return;
+
         // Let deliveries go first. A guard can also block a civilian's
         // commute for years, especially along a barracks or housing row.
         foreach (var walker in people)
@@ -172,12 +232,8 @@ public sealed partial class Simulation
             bool delayedLoad = HasLocalInventories && carrier.WorkOrder == WorkerOrder.Freight &&
                 carrier.Freight is { Loaded: true, LoadedDay: > 0 } load && Day - load.LoadedDay >= 8 &&
                 carrier.CargoKind == load.Material && carrier.Cargo > 0;
-            var guard = people.Where(c => c.Unit is not null &&
+            var guard = people.Where(c => FreeDefender(c, nation) &&
                     (c.Order == Order.Hold || c.Order == Order.Move && (yard.Kind != BuildingKind.Barracks || delayedLoad)) &&
-                    c.Activity == Activity.Guarding && !c.Moving && c.Company == 0 && c.Embarked == 0 &&
-                    c.Objective is null && nation.Raid?.Troops.Contains(c.Id) != true &&
-                    !c.ManualMilitaryOrder && !c.AwaitingDeployment && c.JoiningCompany == 0 && c.DeploymentRally is null &&
-                    !c.ReturningToSafety && !c.Reserved && c.GuardDestination == 0 && c.Orders.Count == 0 &&
                     c.Position.DistanceTo(carrier.Position) <= reach &&
                     (carrier.Unit is null || FieldDays(c) >= 1) &&
                     (c.Position.DistanceTo(yard.Position) < 6 || AtFrontage(yard, c.Position)))

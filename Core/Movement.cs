@@ -384,7 +384,8 @@ public sealed partial class Simulation
         if ((!HasLocalInventories && !stranded) || person.Unit is not null ||
             (person.WorkOrder != WorkerOrder.Automatic && !shipment) ||
             person.Supply is { Collected: false } && !collecting || person.Migration is not null || person.Reserved) return false;
-        if (person.Position.DistanceTo(person.Destination) < 3)
+        bool near = person.Position.DistanceTo(person.Destination) < 3;
+        if (near && (!stranded || person.Activity != Activity.GoingToWork))
             return stranded && TrySharedEntrance(person, obstacle);
         if ((collecting || shipment && person.Freight is { LoadedDay: > 0 } trip && Day - trip.LoadedDay >= 8) &&
             WalkAroundCrowd(person, heading, obstacle, clearExit: true)) return true;
@@ -405,6 +406,7 @@ public sealed partial class Simulation
                 return true;
             }
         }
+        if (near) return false;
         // A new map route can alternate between two equally blocked exits.
         // For exceptionally late walkers, find an actual gap before asking
         // the coarse grid to send them back the other way.

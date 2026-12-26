@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.169 · Barracks posts and year 1,044
+
+Q2–Q4 / P3. Independent defenders may walk to clear posts 6.5–10.5 metres from a barracks after emergency supply and cargo checks. Protect active operations, hostile contact, waiting deployments, manual orders, companies and ration runs. Stop dispersing below five eligible guards. An empty-handed automatic worker who has missed eight nights can also leave the last three metres of a blocked trip to work for a real trip home. No save changes.
+
+**Verification.** Tested both stock models, retained orders, safe routes, small garrisons, insufficient rations, no instant rest and identical reloads. All 12 Release suites, the day-160 victory with both logs and 38 reload comparisons, Debug and staged and installed Windows smoke checks passed. Both campaign archives reopened through fresh libraries.
+
+On the first 12 national days, the retained trial had 164 overdue and 19 enlistments against 166 and 12 previously. The first alternative had 174 overdue and another with longer detours had 173. Over all 24 days from year 1,043 the comparison changed. There were 313 independent troops within six metres of barracks instead of 440 and 53 enlistments instead of 28. Journeys at least one year overdue fell from 8 to 6 and sustained waits of at least 24 ticks among overdue residents fell from 11 to 6. Total eight-day overdue journeys increased from 148 to 180, including 113 walkers going home. Avoid assuming faster training reduces all delays. Resident 105801 rested on days 25,034 and 25,052. Check entrances at yards 699 and 230, ordinary commuting in nations 14, 3 and 8, and remaining field logistics. The last national war still ended on day 94. Compare alternative iron suppliers and treaty constraints in separate ordinary starts.
+
+All 24 national and 12 local reloads matched. Both branches served full meals without stationary loads. The local branch reached 6,337 on day 1,120 with 55 overdue and 1,609 soldiers. SHA-256 `33ED1F7FDDC79F457F753C06DCFE9AB5BEC4D450AC74AECB1C3DD5EC1DEC4D09`.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1044/run-45c305b62e0f43d5b4dc1417145f8551 --days 24 --compare --profile --all-ticks --trace-citizens 107511,109223,105263,105229,105818,105801 --checkpoint .tools/through1045 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1045.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1108/run-23d147e778ec4a8fb469ba6031fd6209 --days 12 --compare --profile --all-ticks --trace-citizens 2126,3776,3753,901,1385 --checkpoint .tools/after1120 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1120.json
+```
+
 ## 0.11.168 · Trace supply and fill grain orders
 
 M4.2–M4.3 / D3 / Q5. The new resource report can be opened through Overview, Economy or Households. It reports the selected country's stock, production, consumption, personal loads, train and ship cargo, project claims, workshop inputs, retail demand and problems with links to the map. AI nations now use single-trip domestic freight for affordable unfilled grain orders after essential factory inputs. The market must be staffed, nearby and short of stock. A country with food pressure or inadequate meal coverage cannot start a trip. No save changes.
@@ -943,7 +958,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,043 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,044 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

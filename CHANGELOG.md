@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.169 · Keep barracks entrances clear
+
+- Computer nations can spread an idle garrison around the barracks, leaving guards at the entrance. Only one soldier moves per review. Guards keep player orders, company duties, rally points and supply runs.
+- A worker blocked near the last bend on the way to work can now take a real route home after repeatedly missing rest. The worker keeps the job. Manual orders, pending tasks and loaded trips still take priority.
+- Year 1,044 had 53 enlistments versus 28 under the previous rules. Fewer civilians went a year without rest, although more crossed the eight-day threshold. The new local launcher is `Explore Year 1044.cmd`.
+
 ## 0.11.168 · Find a shortage and restock grain markets
 
 - Choose **Trace** beside a resource in Overview, or **Supply** in Economy or Households. Follow a resource from production to demand. Search for a worker, town or site, show only problems and use **Locate** to go there. The report includes reserved supplies, goods on the road, rail and ship loads, and unfilled orders.
