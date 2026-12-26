@@ -1,5 +1,15 @@
 # SOVEREIGN implementation status
 
+## 0.11.216 · Family histories across borders
+
+**M6.3–M6.4, Living World D3 and Q5.** The citizen register tracks current arrivals and former residents. When a household reaches a home abroad, the original nation retains a biography for each traveller. The receiving nation records the arrival. If a citizen returns, the register shows the live biography again. Death and succession continue to use the separate death register. Archived relatives now link to actual beneficiaries. Culture, second culture, affiliation and birthplace are saved at departure and death in Living communities. The optional fields keep version 24 compatible. Earlier saves have no retrospective departure records.
+
+**Population accounting.** Campaign statistics and their exports now count births, starvation deaths and completed moves in each atlas interval. The campaign checker matches each departure and arrival by tick, person and countries. World population changes through births and deaths. The seed 42 passage test produced a child abroad, so it now verifies one traveller on the first leg, two on the return, and the child's parent, citizenship and birthplace after the move.
+
+**Verification.** Release `--living-world`, `--administration`, `--foundations` and `--late-campaign` passed. Debug `--render-check --departure-check` passed at 1280×720 with the emigrant filter, family tree, inheritance, return to the filtered register, foreign privacy and read-only state. Fresh campaign libraries loaded the exact year 1,066 and local day 1,494 archives. Neither campaign was advanced. Debug, staged and installed Windows smoke tests passed. The installed Windows build passed the Workforce, Community life and departure screen checks at 1280×720.
+
+**Next gameplay work.** Prioritise Administration, Living World and the original milestones. Start with **Resettle household** in `View/Embassy.cs` and `Core/LivingPopulation.cs`. Let the player inspect the eligible household, provisioning cost, access and receiving beds before committing. Recheck conditions on confirmation. Follow up with refugee destination choices and a town report explaining migration and loyalty over time. Include tests for blocked routes, family continuity and peaceful integration. Keep the older profiling and endurance instructions below on hold.
+
 ## 0.11.215 · Household and market language learning
 
 **Living World D and F, M2.** Town details now link to a community report with per-person forecasts, barriers to learning, mentors, classes and meeting house staffing. Speakers are determined at the start of the daily review. A fluent adult in the same household and dwelling adds two percentage points a day. A market with staff and completed imports or exports yesterday adds 1.2 points. These paths can start learning without a workplace. The hunger and wellbeing requirements still apply. The report and simulation use the same calculation. Identity changes now appear in biographies and Life on map.

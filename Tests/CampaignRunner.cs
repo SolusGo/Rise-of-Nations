@@ -5,6 +5,20 @@ using Sovereign.Core;
 
 internal static class CampaignRunner
 {
+    internal static int ExpectedPopulation(int start, IReadOnlyCollection<HistoricalEvent> history)
+    {
+        // A completed international move creates two private reports in the same tick.
+        // Both refer to the same person, including when that person later dies or returns.
+        var departures = history.Where(e => e.Kind == HistoricalEventKind.Departure)
+            .Select(e => (e.Tick, e.Subject, e.Nation, e.Related)).Order();
+        var arrivals = history.Where(e => e.Kind == HistoricalEventKind.Immigration)
+            .Select(e => (e.Tick, e.Subject, e.Related, e.Nation)).Order();
+        if (!departures.SequenceEqual(arrivals))
+            throw new InvalidOperationException("An international move has no matching report from the other country.");
+        return start + history.Count(e => e.Kind == HistoricalEventKind.Birth) -
+            history.Count(e => e.Kind == HistoricalEventKind.Death);
+    }
+
     public static void Run(string[] args)
     {
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -255,8 +269,7 @@ internal static class CampaignRunner
         }
         clock.Stop();
         var history = game.State.History.Where(e => e.Tick > startTick).ToArray();
-        int expected = startPopulation + history.Count(e => e.Kind == HistoricalEventKind.Birth) -
-            history.Count(e => e.Kind is HistoricalEventKind.Death or HistoricalEventKind.Departure);
+        int expected = ExpectedPopulation(startPopulation, history);
         if (expected != game.State.Citizens.Count)
             throw new InvalidOperationException($"Population ledger expected {expected}, found {game.State.Citizens.Count} at tick {game.Tick}.");
         var archive = game.State.Atlas;
@@ -311,6 +324,7 @@ internal static class CampaignRunner
             }).ToArray(),
             game.State.VictoryOutcome, archive = new { mapFrames = archive.Count, events = game.State.History.Count,
                 retainedBiographies = game.State.CitizenArchive.Count,
+                emigrationRecords = game.State.Nations.Sum(n => n.Departures?.Count ?? 0),
                 borderBytes = archive.Sum(frame => (long)frame.Borders.Length + frame.KnownBorders.Values.Sum(map => (long)map.Length)),
                 flagBytes = game.State.AtlasFlags.Values.Sum(flag => (long)flag.Length), seek },
             rollingDirectory = slots > 0 ? checkpoint : null, comparedDailyReload = replica is not null, days = results

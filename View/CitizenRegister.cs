@@ -9,6 +9,41 @@ public sealed partial class Game
         HistoricalEventKind.Promotion or HistoricalEventKind.Command or HistoricalEventKind.MilitaryService or
         HistoricalEventKind.Honour or HistoricalEventKind.Demobilisation;
 
+    private void StageDepartureCheck()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(Diplomacy: true, LocalStores: true, LivingPopulation: true));
+        foreach (var nation in game.State.Nations) nation.Computer = false;
+        var access = game.ProposeTreaty(0, 1, TreatyKind.MilitaryAccess).Offer;
+        if (access is null || game.AnswerTreaty(1, access.Id, true) is not null || game.ShelterHousehold(0, 1) is not null)
+            throw new InvalidOperationException("Could not begin the shelter journey.");
+        var emigrant = game.State.Citizens.Values.First(c => c.Migration?.AdmittedNation == 1);
+        var relatives = game.State.Citizens.Values.Where(c => c.Nation == 0 && c.Migration is null &&
+            c.Id != game.State.Nations[0].Leader?.Citizen).Take(2).ToArray();
+        var parent = relatives[0];
+        emigrant.Parent = relatives[1].Parent = parent.Id;
+        for (int tick = 0; tick < _rules.TickRate * _rules.SecondsPerDay * 4; tick++) game.Advance();
+        parent.Wealth = 15;
+        parent.Health = 0;
+        parent.DeathCause = "Old age";
+        for (int tick = 0; tick < _rules.TickRate; tick++) game.Advance();
+        Mount(Simulation.Load(_rules, game.Save()), true);
+        SetSpeed(0);
+        string before = Sim.Save();
+        OpenRegister($"#{emigrant.Id}", 5, 0);
+        Press(_overlay!, "Biography");
+        Press(_overlay!, "Family tree");
+        Press(_overlay!, "Parent  ·", false);
+        Press(_overlay!, "Family tree");
+        Press(_overlay!, $"Heir  ·  {relatives[1].PersonalName}  ·  #{relatives[1].Id}");
+        Press(_overlay!, "Register");
+        Press(_overlay!, "Biography");
+        if (Sim.Save() != before ||
+            _overlay!.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text == "Follow citizen") ||
+            !_overlay.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text.Contains("At departure")))
+            throw new InvalidOperationException("Emigration record was changed, missing or offered foreign control.");
+        GD.Print("Citizen register verified emigration, family and heir links, privacy and saved filters.");
+    }
+
     private void ShowRegister() => OpenRegister("", 0, 0);
 
     private void OpenRegister(string query, int category, int page)
@@ -20,7 +55,7 @@ public sealed partial class Game
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         controls.AddChild(search);
         var filter = new OptionButton();
-        foreach (string title in new[] { "All records", "Residents", "Leaders", "Military service", "Archives" })
+        foreach (string title in new[] { "All records", "Residents", "Leaders", "Military service", "Archives", "Emigrated", "Immigrated" })
             filter.AddItem(title);
         filter.Selected = category;
         controls.AddChild(filter);
@@ -42,6 +77,7 @@ public sealed partial class Game
         var names = new Dictionary<int, string>();
         var leaders = new HashSet<int>();
         var veterans = new HashSet<int>();
+        var arrivals = new HashSet<int>();
         foreach (var e in Sim.KnownHistory(viewer))
         {
             if (!PersonalEvents.Contains(e.Kind)) continue;
@@ -49,6 +85,7 @@ public sealed partial class Game
             if (e.Kind is HistoricalEventKind.Office or HistoricalEventKind.Governor or HistoricalEventKind.LeftOffice)
                 leaders.Add(e.Subject);
             if (ServiceEvent(e.Kind)) veterans.Add(e.Subject);
+            if (e.Kind == HistoricalEventKind.Immigration) arrivals.Add(e.Subject);
         }
         var statuses = new Dictionary<int, string>();
         foreach (var c in Sim.State.Citizens.Values.Where(c => viewer < 0 || c.Nation == viewer))
@@ -57,7 +94,7 @@ public sealed partial class Game
             statuses[c.Id] = Sim.Occupation(c);
             if (c.Unit.HasValue || c.ServiceDays > 0) veterans.Add(c.Id);
         }
-        foreach (var c in Sim.State.CitizenArchive.Values.Where(c => viewer < 0 || c.Nation == viewer))
+        foreach (var c in Sim.KnownArchives(viewer))
         {
             names[c.Id] = c.Name;
             if (c.ServiceDays > 0) veterans.Add(c.Id);
@@ -75,7 +112,9 @@ public sealed partial class Game
                 pair.Value.Contains(query, StringComparison.OrdinalIgnoreCase)) && (category switch
                 {
                     1 => statuses.ContainsKey(pair.Key), 2 => leaders.Contains(pair.Key),
-                    3 => veterans.Contains(pair.Key), 4 => Sim.KnownArchive(viewer, pair.Key) is not null, _ => true
+                    3 => veterans.Contains(pair.Key), 4 => Sim.KnownArchive(viewer, pair.Key) is not null,
+                    5 => Sim.KnownArchive(viewer, pair.Key) is { Emigrated: true },
+                    6 => statuses.ContainsKey(pair.Key) && arrivals.Contains(pair.Key), _ => true
                 })).ToArray();
             int pages = Math.Max(1, (hits.Length + perPage - 1) / perPage);
             page = Math.Clamp(page, 0, pages - 1);
@@ -115,7 +154,8 @@ public sealed partial class Game
         string status = person is not null
             ? $"{Sim.Occupation(person)} · Age {person.Age:0.#} · {person.Wealth:0.#} gold saved"
             : retained is not null
-                ? $"{retained.Occupation} · Age {retained.Age:0.#} · {(retained.Emigrated ? "Departed" : "Died")} {new CampaignDate(retained.LastDay)} · {retained.Cause}"
+                ? $"{retained.Occupation} · Age {retained.Age:0.#} · {(retained.Emigrated ? "Emigrated" : "Died")} {new CampaignDate(retained.LastDay)}" +
+                    (retained.Emigrated ? "" : $" · {retained.Cause}")
                 : "Only witnessed events are available.";
         var identity = Ui.Row(body, 10);
         if ((person?.Nation ?? retained?.Nation) is int nation)
@@ -155,7 +195,7 @@ public sealed partial class Game
                 var relatives = new Dictionary<int, (string Name, int Parent)>();
                 foreach (var e in Sim.KnownHistory(viewer).Where(e => e.Kind == HistoricalEventKind.Birth))
                     relatives[e.Subject] = (e.Name, e.Related);
-                foreach (var c in Sim.State.CitizenArchive.Values.Where(c => viewer < 0 || c.Nation == viewer))
+                foreach (var c in Sim.KnownArchives(viewer))
                     relatives[c.Id] = (c.Name, c.Parent);
                 foreach (var c in Sim.State.Citizens.Values.Where(c => viewer < 0 || c.Nation == viewer))
                     relatives[c.Id] = (c.PersonalName, c.Parent);
@@ -177,6 +217,12 @@ public sealed partial class Game
                 foreach (var grandchild in relatives.Where(p => children.Contains(p.Value.Parent)).OrderBy(p => p.Key))
                     Link(grandchild.Key, "Grandchild");
                 if (parent == 0 && children.Count == 0) Ui.Text(details, "No recorded relatives.", 15, Ui.Muted);
+                if (retained is { Emigrated: false, Estate: > 0 } estate)
+                {
+                    string recipient = estate.Heirs.IsEmpty ? "Transferred to the treasury" : "Inherited by";
+                    NationText.Paragraph(details, $"Estate · {estate.Estate:0.##} gold   ·   {recipient}", 15, Ui.Gold);
+                    foreach (int heir in estate.Heirs) Link(heir, "Heir");
+                }
                 return;
             }
             if (tab == 2)
@@ -187,6 +233,17 @@ public sealed partial class Game
                 static string Amount(int number, string unit) => $"{number} {unit}{(number == 1 ? "" : "s")}";
                 string duration = days.HasValue ? $"{Amount(days.Value, "day")} served   ·   " : "";
                 Ui.Text(details, $"{duration}{Amount(battles, "engagement")}   ·   {Amount(honours, "honour")}", 16, Ui.Gold);
+            }
+            if (tab == 0 && Sim.State.World.LivingPopulation &&
+                (person is not null ? CitizenIdentity.From(person) : retained?.Identity) is { } record)
+            {
+                string when = person is not null ? "Community" : retained!.Emigrated ? "At departure" : "At death";
+                string cultures = record.CommunityCulture is { } local ? $"{record.Culture} and {local}" : record.Culture.ToString();
+                string origin = record.BirthNation is int birth && (uint)birth < Sim.State.Nations.Count &&
+                    Sim.KnowsNation(viewer, birth) ? $"   ·   Born in {Sim.State.Nations[birth].Name}" : "";
+                NationText.Paragraph(details, $"{when}   ·   {cultures}   ·   {Simulation.BeliefName(record.Belief)}{origin}", 15, Ui.Gold);
+                if (person?.LearningLanguage is { } language)
+                    NationText.Paragraph(details, $"Learning {language}   ·   {person.Integration * 100:0.#}%", 14, Ui.Muted);
             }
             if (tab == 0 && person is not null)
             {

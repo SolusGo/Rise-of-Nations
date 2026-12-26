@@ -29,11 +29,19 @@ public sealed class Engagement
     public int[] Witnesses { get; set; } = [];
 }
 
+public readonly record struct CitizenIdentity(int? BirthNation, Culture Culture, Culture? CommunityCulture, Belief Belief)
+{
+    public static CitizenIdentity From(Citizen person) =>
+        new(person.BirthNation, person.Culture, person.CommunityCulture, person.Belief);
+}
+
 public sealed record ArchivedCitizen(int Id, int Nation, string Name, string Family, int Parent, int Household, float Age,
     int LastDay, string Occupation, string Cause, int ServiceDays, int Battle, ImmutableArray<int> Heirs, float Estate)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Emigrated { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CitizenIdentity? Identity { get; init; }
 }
 
 public sealed partial class Simulation
@@ -143,6 +151,7 @@ public sealed partial class Simulation
         }
         State.CitizenArchive[deceased.Id] = new ArchivedCitizen(deceased.Id, deceased.Nation, deceased.PersonalName, deceased.Family,
             deceased.Parent, deceased.Household, deceased.Age, Day, Occupation(deceased), deceased.DeathCause ?? "Unrecorded cause",
-            deceased.ServiceDays, deceased.FinalBattle, heirs.Select(h => h.Id).ToImmutableArray(), deceased.Wealth);
+            deceased.ServiceDays, deceased.FinalBattle, heirs.Select(h => h.Id).ToImmutableArray(), deceased.Wealth)
+        { Identity = State.World.LivingPopulation ? CitizenIdentity.From(deceased) : null };
     }
 }

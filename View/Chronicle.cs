@@ -7,7 +7,7 @@ public sealed partial class Game
 {
     private int _followCitizen;
     private static readonly HistoricalEventKind[] PersonalEvents = [HistoricalEventKind.Birth, HistoricalEventKind.Adulthood,
-        HistoricalEventKind.Death, HistoricalEventKind.Departure, HistoricalEventKind.Office, HistoricalEventKind.Enlistment,
+        HistoricalEventKind.Death, HistoricalEventKind.Departure, HistoricalEventKind.Immigration, HistoricalEventKind.Office, HistoricalEventKind.Enlistment,
         HistoricalEventKind.Governor, HistoricalEventKind.Command, HistoricalEventKind.Promotion, HistoricalEventKind.Demobilisation,
         HistoricalEventKind.Relocation, HistoricalEventKind.Inheritance, HistoricalEventKind.LeftOffice,
         HistoricalEventKind.Employment, HistoricalEventKind.Retirement, HistoricalEventKind.MilitaryService, HistoricalEventKind.Honour,
@@ -421,6 +421,7 @@ public sealed partial class Game
 
     private static string EventLabel(HistoricalEventKind type) => type switch
     {
+        HistoricalEventKind.Departure => "Emigration",
         HistoricalEventKind.LeftOffice => "Left office", HistoricalEventKind.MilitaryService => "Battle service",
         HistoricalEventKind.StructureCompleted => "Construction",
         HistoricalEventKind.HouseholdFounded => "New household",

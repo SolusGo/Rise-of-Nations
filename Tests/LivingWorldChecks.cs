@@ -855,6 +855,9 @@ internal static class LivingWorldChecks
         Advance(closed, (int)(rules.TickRate * rules.SecondsPerDay * 3));
         Check(migrants.All(id => closed.State.Citizens[id] is { Nation: 0, Home: > 0, Migration: null }),
             "Returning households should reach domestic beds and release the foreign reservations");
+        Check(closed.State.Nations[0].Departures is null && parent.Departures is null &&
+            !closed.KnownHistory(0).Any(e => e.Kind == HistoricalEventKind.Departure),
+            "Neither a reservation nor an interrupted journey is emigration");
         var resumed = Simulation.Load(rules, world.Save());
         Advance(world, (int)(rules.TickRate * rules.SecondsPerDay * 4));
         Advance(resumed, (int)(rules.TickRate * rules.SecondsPerDay * 4));
@@ -864,6 +867,70 @@ internal static class LivingWorldChecks
             "Citizenship changes only at arrival and birth origins survive. " + string.Join(", ", migrants.Select(id =>
                 world.State.Citizens.TryGetValue(id, out var person) ? $"{id} nation {person.Nation}, home {person.Home}, " +
                     $"moving to {person.Migration?.Destination}, health {person.Health:0.#}" : $"{id} absent")));
+
+        var arrived = Simulation.Load(rules, world.Save());
+        Check(arrived.Save() == world.Save() && arrived.KnownArchives(0).Count(c => c.Emigrated) == migrants.Length &&
+            migrants.All(id => arrived.KnownArchive(0, id) is { Emigrated: true, Estate: 0, Identity.BirthNation: 0 } file &&
+                file.Name == arrived.State.Citizens[id].PersonalName && file.Parent == arrived.State.Citizens[id].Parent &&
+                file.Household == arrived.State.Citizens[id].Household && file.Heirs.IsEmpty &&
+                arrived.KnownArchive(1, id) is null && arrived.KnownArchive(2, id) is null &&
+                arrived.KnownArchive(-1, id) is null && !arrived.State.CitizenArchive.ContainsKey(id) &&
+                arrived.KnownHistory(0).Count(e => e.Kind == HistoricalEventKind.Departure && e.Subject == id) == 1 &&
+                arrived.KnownHistory(1).Count(e => e.Kind == HistoricalEventKind.Immigration && e.Subject == id) == 1 &&
+                !arrived.KnownHistory(0).Any(e => e.Kind == HistoricalEventKind.Immigration && e.Subject == id) &&
+                !arrived.KnownHistory(2).Any(e => e.Kind is HistoricalEventKind.Departure or HistoricalEventKind.Immigration && e.Subject == id)),
+            "Each emigrant keeps one local family record without a death, an estate or a foreign disclosure");
+
+        int first = migrants[0];
+        var departed = arrived.KnownArchive(0, first)!;
+        var abroad = arrived.State.Citizens[first];
+        abroad.Name = "Later";
+        abroad.Belief = abroad.Belief == Belief.TideObservance ? Belief.HearthCircle : Belief.TideObservance;
+        abroad.Health = 0;
+        abroad.DeathCause = "Death abroad";
+        Advance(arrived, rules.TickRate);
+        var final = Simulation.Load(rules, arrived.Save());
+        Check(final.KnownArchive(1, first) is { Emigrated: false, Cause: "Death abroad" } deceased &&
+            deceased.Identity == CitizenIdentity.From(abroad) && final.KnownArchive(-1, first) == deceased &&
+            final.KnownArchive(0, first) is { Emigrated: true } earlier && earlier.Name == departed.Name &&
+            earlier.Identity == departed.Identity && earlier.Identity != deceased.Identity &&
+            final.KnownArchives(0).Single(c => c.Id == first) == earlier &&
+            final.KnownArchives(-1).Single(c => c.Id == first) == deceased && final.KnownArchive(2, first) is null,
+            "A death abroad must never replace the former country's last known record");
+
+        var snapshot = CampaignSnapshot.Capture(world.State);
+        Sign(world, 1, 0, TreatyKind.MilitaryAccess);
+        foreach (var person in world.State.Citizens.Values.Where(c => c.Nation == 1))
+            person.Hunger = migrants.Contains(person.Id) ? 25 : 0;
+        Check(world.ShelterHousehold(1, 0) is null && migrants.All(id => world.State.Citizens[id].Migration?.AdmittedNation == 0),
+            "The household can travel back under reciprocal passage");
+        // This household had a child after reaching the host. Count the actual
+        // travellers on each leg independently, and verify the new family link.
+        var returnees = world.State.Citizens.Values.Where(c => c.Migration?.AdmittedNation == 0).ToArray();
+        var child = returnees.Single(c => !migrants.Contains(c.Id));
+        Check(child.BirthNation == 1 && migrants.Contains(child.Parent) && !child.Adult &&
+            world.KnownHistory(1).Any(e => e.Kind == HistoricalEventKind.Birth && e.Subject == child.Id) &&
+            !world.KnownHistory(0).Any(e => e.Kind == HistoricalEventKind.Birth && e.Subject == child.Id),
+            "A child born abroad travels home with a parent while the host keeps the original birth record");
+        Advance(world, (int)(rules.TickRate * rules.SecondsPerDay * 4));
+        Check(migrants.All(id => world.State.Citizens[id].Nation == 0 && world.KnownArchive(0, id) is null &&
+            world.KnownArchive(1, id) is { Emigrated: true } && snapshot.Nations[0].Departures!.ContainsKey(id)) &&
+            !world.KnownArchives(0).Any(c => migrants.Contains(c.Id)) && world.State.Nations[0].Departures is null,
+            "A returning household reopens live biographies without altering saved departures or duplicating citizens");
+        Check(CampaignRunner.ExpectedPopulation(moved.Length, world.State.History) == world.State.Citizens.Count &&
+            CampaignRunner.ExpectedPopulation(moved.Length, final.State.History) == final.State.Citizens.Count,
+            "Migrations balance across nations even after return or a death overseas");
+        Advance(world, (int)(rules.TickRate * rules.SecondsPerDay * 2));
+        var homeSample = world.AtlasSeries(0).Last();
+        var hostSample = world.AtlasSeries(1).Last();
+        var savedSample = Simulation.Load(rules, world.Save()).AtlasSeries(0).Last();
+        Check(homeSample.Day == 11 && homeSample.Emigrants == migrants.Length && homeSample.Immigrants == returnees.Length &&
+            hostSample.Immigrants == migrants.Length && hostSample.Emigrants == returnees.Length && hostSample.Births >= 1 &&
+            world.State.Citizens[child.Id] is { Nation: 0, BirthNation: 1 } &&
+            world.KnownArchive(1, child.Id) is { Emigrated: true, Identity.BirthNation: 1 } &&
+            world.AtlasSeries(2).All(s => s.Immigrants == 0 && s.Emigrants == 0) && savedSample == homeSample,
+            "Charts count the family as it travelled on each leg and preserve the child's origin across reload");
+        Console.WriteLine("Migration, interrupted passage, overseas births, return, death, private archives and charts passed.");
     }
 
     private static void Mediation(string balance, string nations)

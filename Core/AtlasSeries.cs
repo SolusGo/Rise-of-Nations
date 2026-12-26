@@ -1,6 +1,7 @@
 namespace Sovereign.Core;
 
-public sealed record AtlasSample(int Day, NationStatistics Stat, int CombatDeaths, int GovernmentChanges);
+public sealed record AtlasSample(int Day, NationStatistics Stat, int CombatDeaths, int GovernmentChanges,
+    int Births = 0, int StarvationDeaths = 0, int Immigrants = 0, int Emigrants = 0);
 
 public sealed partial class Simulation
 {
@@ -27,17 +28,26 @@ public sealed partial class Simulation
     {
         var governments = new Dictionary<int, Government>();
         var transitions = new Dictionary<int, int>();
-        var deaths = new Dictionary<int, int>();
+        var totals = new Dictionary<int, (int Combat, int Starvation, int Births, int Arrivals, int Departures)>();
         int cursor = 0;
         foreach (var frame in State.Atlas)
         {
-            deaths.Clear();
+            totals.Clear();
             while (cursor < State.History.Count && State.History[cursor].Tick <= frame.Tick)
             {
                 var entry = State.History[cursor++];
-                if ((viewer < 0 || viewer == entry.Nation) && entry.Kind == HistoricalEventKind.Death &&
-                    entry.Cause is "Combat" or "Watchtower fire")
-                    deaths[entry.Nation] = deaths.GetValueOrDefault(entry.Nation) + 1;
+                if (viewer >= 0 && viewer != entry.Nation) continue;
+                var count = totals.GetValueOrDefault(entry.Nation);
+                switch (entry.Kind)
+                {
+                    case HistoricalEventKind.Birth: count.Births++; break;
+                    case HistoricalEventKind.Immigration: count.Arrivals++; break;
+                    case HistoricalEventKind.Departure: count.Departures++; break;
+                    case HistoricalEventKind.Death when entry.Cause == "Starvation": count.Starvation++; break;
+                    case HistoricalEventKind.Death when entry.Cause is "Combat" or "Watchtower fire": count.Combat++; break;
+                    default: continue;
+                }
+                totals[entry.Nation] = count;
             }
             foreach (var stat in frame.Statistics)
             {
@@ -46,7 +56,9 @@ public sealed partial class Simulation
                 if (governments.TryGetValue(nation, out var previous) && previous != stat.Government)
                     transitions[nation] = transitions.GetValueOrDefault(nation) + 1;
                 governments[nation] = stat.Government;
-                yield return new(frame.Day, stat, deaths.GetValueOrDefault(nation), transitions.GetValueOrDefault(nation));
+                var sample = totals.GetValueOrDefault(nation);
+                yield return new(frame.Day, stat, sample.Combat, transitions.GetValueOrDefault(nation),
+                    sample.Births, sample.Starvation, sample.Arrivals, sample.Departures);
             }
         }
     }

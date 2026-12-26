@@ -292,6 +292,8 @@ With **Local stores**, computer nations can reuse an idle cargo ship when an isl
 
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
+With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.
+
 **Succession and kinship.** In a monarchy, eligible children come first, then further descendants, then other relatives by distance. The eldest in each group has precedence. When the recorded line ends, the eldest eligible citizen begins a new dynasty. In the Chronicle, select Left office to see when a leader or governor stepped down.
 
 Computer workers hauling wood, stone and iron use the same congestion checks as automatic food deliveries. Alternative depots must handle the actual cargo. A warehouse with only two units of free local storage will decline a four-unit load. Manual orders, counted freight and resupply remain separate.
@@ -304,7 +306,7 @@ In **Fleet**, select a cargo ship or troop transport under the guard’s name an
 
 When a computer-controlled food carrier is still waiting four days after its last action was due, the worker can try a different receiving site. The worker must walk there with the original load. The rule leaves your delivery orders intact.
 
-Open **Statistics**, select a nation and choose **Compare with…** to add a second available nation. The legend gives the most recent value and form of government in the selected period. Exports include all measures for those nations and dates. A restricted perspective keeps exact foreign numbers private. Combat deaths count combat and watchtower fire since the preceding sample. Government changes count differences between successive recorded forms of government from the start. Changes that reverse within ten days may be missed.
+Open **Statistics**, select a nation and choose **Compare with…** to add a second available nation. The legend gives the most recent value and form of government in the selected period. Exports include all measures for those nations and dates. A restricted perspective keeps exact foreign numbers private. The charts and exports count births, deaths from starvation and, with Living communities, arrivals and departures between nations in each recorded interval. The migration counts begin with moves completed in version 0.11.216. Combat deaths count combat and watchtower fire since the preceding sample. Government changes count differences between successive recorded forms of government from the start. Changes that reverse within ten days may be missed.
 
 In **Historical atlas**, select a recorded date and choose **Bookmark date**. Choose a date in **Bookmarked dates** to return, or **Remove bookmark** to forget it. Save slots from the same campaign share these dates on this computer. Opening an earlier save hides later entries until the timeline reaches them again.
 

@@ -2423,6 +2423,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
             if (args.Contains("--workforce-check")) StageWorkforceCheck();
             if (args.Contains("--community-check")) StageCommunityCheck();
+            if (args.Contains("--departure-check")) StageDepartureCheck();
             if (OS.GetCmdlineUserArgs().Contains("--ration-check")) StagePersonalSupplyCheck();
             if (OS.GetCmdlineUserArgs().Contains("--construction-demo"))
             {

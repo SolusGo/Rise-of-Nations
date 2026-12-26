@@ -196,6 +196,13 @@ public sealed partial class Game
         var measures = series.Select(metric => (metric.Name, Value: new Func<AtlasSample, double>(row => metric.Value(row.Stat)))).ToList();
         measures.Add(("Combat deaths in interval", row => row.CombatDeaths));
         measures.Add(("Government changes", row => row.GovernmentChanges));
+        measures.Add(("Births in interval", row => row.Births));
+        measures.Add(("Starvation deaths in interval", row => row.StarvationDeaths));
+        if (Sim.State.World.LivingPopulation)
+        {
+            measures.Add(("Immigration in interval", row => row.Immigrants));
+            measures.Add(("Emigration in interval", row => row.Emigrants));
+        }
         foreach (var key in measures) statistic.AddItem(key.Name);
         statistic.Select(0);
         filters.AddChild(statistic);
@@ -272,8 +279,8 @@ public sealed partial class Game
                 dialog.Hide();
                 try
                 {
-                    var data = csv ? "day,nation,population,territory,workforce,wealth,meal_coverage,military,deaths,manufactured,technologies,government,goods_per_person,food_days,wellbeing,iron_traded,ready_forces,active_partners,overall,mean_gold_per_iron,combat_deaths,government_changes\n" +
-                        string.Join('\n', filtered.Select(row => FormattableString.Invariant($"{row.Day},{row.Stat.Nation},{row.Stat.Population},{row.Stat.Territory},{row.Stat.Workforce},{row.Stat.Wealth},{row.Stat.FoodCoverage},{row.Stat.Military},{row.Stat.DeathsInInterval},{row.Stat.Manufactured},{row.Stat.Technologies},{row.Stat.Government},{row.Stat.Living?.GoodsPerPerson},{row.Stat.Living?.FoodDays},{row.Stat.Living?.Wellbeing},{row.Stat.Living?.IronTraded},{row.Stat.Living?.ReadyForces},{row.Stat.Living?.ActivePartners},{row.Stat.Living?.Overall},{row.Stat.IronUnitPrice},{row.CombatDeaths},{row.GovernmentChanges}"))) :
+                    var data = csv ? "day,nation,population,territory,workforce,wealth,meal_coverage,military,deaths,manufactured,technologies,government,goods_per_person,food_days,wellbeing,iron_traded,ready_forces,active_partners,overall,mean_gold_per_iron,combat_deaths,government_changes,births,starvation_deaths,immigrants,emigrants\n" +
+                        string.Join('\n', filtered.Select(row => FormattableString.Invariant($"{row.Day},{row.Stat.Nation},{row.Stat.Population},{row.Stat.Territory},{row.Stat.Workforce},{row.Stat.Wealth},{row.Stat.FoodCoverage},{row.Stat.Military},{row.Stat.DeathsInInterval},{row.Stat.Manufactured},{row.Stat.Technologies},{row.Stat.Government},{row.Stat.Living?.GoodsPerPerson},{row.Stat.Living?.FoodDays},{row.Stat.Living?.Wellbeing},{row.Stat.Living?.IronTraded},{row.Stat.Living?.ReadyForces},{row.Stat.Living?.ActivePartners},{row.Stat.Living?.Overall},{row.Stat.IronUnitPrice},{row.CombatDeaths},{row.GovernmentChanges},{row.Births},{row.StarvationDeaths},{row.Immigrants},{row.Emigrants}"))) :
                         JsonSerializer.Serialize(new { Sim.State.Seed, IntervalDays = Simulation.AtlasIntervalDays,
                             Nations = included.Select(n => new { n.Id, n.Name }), Result = Sim.State.VictoryOutcome,
                             Series = filtered }, Balance.Json);

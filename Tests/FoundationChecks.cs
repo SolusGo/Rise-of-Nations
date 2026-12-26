@@ -1413,10 +1413,13 @@ internal static class FoundationChecks
         archive.State.History.Add(new(later.Tick, 11, HistoricalEventKind.Death, 0, 1, "Guard", default, "Watchtower fire"));
         archive.State.History.Add(new(later.Tick, 11, HistoricalEventKind.Death, 0, 2, "Farmer", default, "Old age"));
         archive.State.History.Add(new(later.Tick, 11, HistoricalEventKind.Death, 1, 3, "Scout", default, "Combat", Witnesses: [0]));
+        archive.State.History.Add(new(later.Tick, 11, HistoricalEventKind.Birth, 0, 4, "Infant", default, "Birth into the household"));
+        archive.State.History.Add(new(later.Tick, 11, HistoricalEventKind.Death, 0, 5, "Miller", default, "Starvation"));
         var saved = archive.Save();
         var limited = archive.AtlasSeries(0).ToArray();
         Check(limited.Length == 2 && limited.All(s => s.Stat.Nation == 0) &&
             limited[0].GovernmentChanges == 0 && limited[1].GovernmentChanges == 1 && limited[1].CombatDeaths == 1 &&
+            limited[1].Births == 1 && limited[1].StarvationDeaths == 1 && limited[0].StarvationDeaths == 0 &&
             archive.AtlasSeries(-1).Sum(s => s.CombatDeaths) == 2 && archive.Save() == saved,
             "Atlas series separate military casualties, changes and perspective without modifying the campaign");
         var reloaded = Simulation.Load(rules, saved);

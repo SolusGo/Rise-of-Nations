@@ -66,6 +66,35 @@ public sealed partial class Simulation
             town?.Center ?? nation.Capital, $"Left office · {title} · {reason}", town?.Id ?? 0, Day - office.SinceDay);
     }
 
-    public ArchivedCitizen? KnownArchive(int viewer, int id) =>
-        State.CitizenArchive.TryGetValue(id, out var entry) && (viewer < 0 || entry.Nation == viewer) ? entry : null;
+    // A person can leave several countries and still be alive. Only the country
+    // they leave keeps this snapshot. The global archive remains a death register.
+    private void RecordDeparture(Citizen person, int destination)
+    {
+        var origin = State.Nations[person.Nation];
+        var host = State.Nations[destination];
+        string cause = $"Settled in {host.Name} under a shelter agreement";
+        (origin.Departures ??= [])[person.Id] = new ArchivedCitizen(person.Id, origin.Id, person.PersonalName,
+            person.Family, person.Parent, person.Household, person.Age, Day, person.LastTrade ??
+            (person.Adult ? "Resident" : "Child"), cause, person.ServiceDays, 0, [], 0)
+        { Emigrated = true, Identity = CitizenIdentity.From(person) };
+        host.Departures?.Remove(person.Id);
+        if (host.Departures?.Count == 0) host.Departures = null;
+        Record(HistoricalEventKind.Departure, origin.Id, person.Id, person.PersonalName, person.Position, cause, destination);
+    }
+
+    public ArchivedCitizen? KnownArchive(int viewer, int id)
+    {
+        if (State.CitizenArchive.TryGetValue(id, out var entry) && (viewer < 0 || entry.Nation == viewer)) return entry;
+        if ((uint)viewer >= State.Nations.Count || State.Citizens.GetValueOrDefault(id)?.Nation == viewer) return null;
+        return State.Nations[viewer].Departures?.GetValueOrDefault(id);
+    }
+
+    public IEnumerable<ArchivedCitizen> KnownArchives(int viewer)
+    {
+        foreach (var entry in State.CitizenArchive.Values)
+            if (viewer < 0 || entry.Nation == viewer) yield return entry;
+        if ((uint)viewer >= State.Nations.Count || State.Nations[viewer].Departures is not { } departed) yield break;
+        foreach (var entry in departed.Values)
+            if (KnownArchive(viewer, entry.Id) == entry) yield return entry;
+    }
 }

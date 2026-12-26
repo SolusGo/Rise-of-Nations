@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.216 · Family histories across borders
+
+- In **Chronicle → Citizen register**, filter by **Emigrated** or **Immigrated**. A household that turns back keeps its live records. A completed move preserves the family's last local information without revealing private changes abroad.
+- Biographies in Living communities show birthplace, culture and affiliation. Open a deceased relative's family tree to see where their savings went and visit an heir's biography.
+- Campaign statistics and exports now separate births, starvation deaths, immigration and emigration. A move between countries leaves the world population unchanged.
+- Existing saves begin collecting the new migration and identity records as people move or die.
+
 ## 0.11.215 · Community life
 
 - Open **Towns → Details → Community life** to see who is learning the local language, how long it may take and who needs help. Schedule classes or check meeting house staffing from the report.

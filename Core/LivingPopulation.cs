@@ -230,9 +230,9 @@ public sealed partial class Simulation
             _residents[former] = Math.Max(0, Residents(former) - 1);
             FollowRoute(person, HomePosition(home, person.Id), paths[i]);
             person.Activity = Activity.Migrating;
+            Record(HistoricalEventKind.Relocation, origin, person.Id, person.PersonalName, person.Position,
+                $"Set out for shelter in {receiving.Name}", home.Id, witnesses: [origin, destination]);
         }
-        Record(HistoricalEventKind.Relocation, origin, family[0].Id, family[0].PersonalName, source,
-            $"A household of {family.Length} departed for shelter in {receiving.Name}", home.Id, witnesses: [origin, destination]);
         return null;
     }
 }

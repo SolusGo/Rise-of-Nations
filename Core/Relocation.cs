@@ -189,7 +189,11 @@ public sealed partial class Simulation
             if (!Travel(person, at)) person.NextAction = Time + 2;
             return;
         }
-        if (moving.AdmittedNation.HasValue) person.Nation = home.Nation;
+        if (moving.AdmittedNation.HasValue && origin != home.Nation)
+        {
+            RecordDeparture(person, home.Nation);
+            person.Nation = home.Nation;
+        }
         person.Home = home.Id;
         person.Migration = null;
         person.Activity = Activity.Resting;
@@ -202,9 +206,12 @@ public sealed partial class Simulation
             person.CargoAlreadyCounted = true;
             person.Rations = 0;
         }
-        Record(HistoricalEventKind.Relocation, person.Nation, person.Id, person.PersonalName, person.Position,
-            moving.Reason, home.Id, moving.FormerHome,
-            witnesses: person.Nation != origin ? [origin, person.Nation] : null);
+        if (person.Nation == origin)
+            Record(HistoricalEventKind.Relocation, origin, person.Id, person.PersonalName, person.Position,
+                moving.Reason, home.Id, moving.FormerHome);
+        else
+            Record(HistoricalEventKind.Immigration, person.Nation, person.Id, person.PersonalName, person.Position,
+                $"Arrived from {State.Nations[origin].Name} under a shelter agreement", origin);
         if (moving.Reason == "Overcrowding")
             Tell(person.Nation, $"{person.PersonalName} found a new home after overcrowding.");
     }

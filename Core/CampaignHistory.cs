@@ -16,7 +16,8 @@ public enum HistoricalEventKind
     SettlementFounded, SettlementRenamed, SettlementTier, SettlementAbandoned, Governor, LocalPriority, Speciality, StructureImproved,
     Company, Command, Promotion, Demobilisation, Relocation, Diplomacy, CivicPolicy, Technology, Voyage,
     Battle, Inheritance, Unrest, Occupation, Strategy, Independence, Weather, Intelligence, Fiscal, Monument, Organisation, Community, PopulationFailure,
-    IndustrialAir, Reintegration, Relief, SettlementDistrict, Salvage, FoodSupply, MarketPrices, LeftOffice, Employment, Retirement, MilitaryService, Honour, Rescue, Exile, HouseholdFounded
+    IndustrialAir, Reintegration, Relief, SettlementDistrict, Salvage, FoodSupply, MarketPrices, LeftOffice, Employment, Retirement, MilitaryService, Honour, Rescue, Exile, HouseholdFounded,
+    Immigration
 }
 
 public sealed record HistoricalEvent(long Tick, int Day, HistoricalEventKind Kind, int Nation, int Subject,
