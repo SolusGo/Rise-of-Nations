@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.192 · Ending a successful AI supply trip
+
+Q3 / M1. An independent AI guard could refill before reaching the service point, restore its stance and keep walking into other guards for days. A completed return now ends in a hold at the soldier's actual position. A previously saved ordinary move to an occupied approach can also end on a new physical issue at the same depot if a friendly guard is already posted within the normal arrival radius. Company, manual, queued, rally, raid and active operation handling remains separate. No new save fields.
+
+**Verification.** Debug, staged and installed Windows smoke, all 12 Release suites and seven focused supply cases passed. The earlier story log comparison detected a change. Two independent replays matched daily reports, orders, chronicle, screenshot saves and final state byte for byte. The new [campaign guide](Docs/Campaign/README.md) records 86 citizens, 84 grain in 14 shipments, 11 sea deliveries, 38 crisis comparisons and four daily reload comparisons each from the port and voyage. The old player strategy reached peace on day 117, four days earlier.
+
+**Local campaign.** Two runs from day 1,300 used the same local-supply save and no player intervention. One of 13 traced soldiers ended the control on guard duty and seven did on this build. All seven switched within two days. Halcyon's minimum meal coverage rose from 99.25% to 99.63% in this sample. Both runs had two old-age deaths. Day 1,312 had 6,362 residents, 1,612 soldiers, seven births, 72 overdue travellers, no pending replans and five nearby persistent marches. Twelve daily reload comparisons and a fresh library round trip passed. Local SHA-256 `113FF41210B00A11E95B7BD1F5E6EA14131C8381540C6934C208E43601A72CB6`.
+
+**Continue here.** Follow textile carriers 4349 and 8144, guard 7785 and the five persistent marchers. Test the independent guards with fewer bends or a short distance to their post from year 1,058.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1058/run-ebee9ac324b248359f84918009e4e343 --days 24 --compare --profile --all-ticks --trace-citizens 107385,108263,111423,106519,106678,107713,110579,108327,105282,105763,108486,109286,109294,109468,110016,110428 --checkpoint .tools/through1059 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1059.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1300/run-bde510dc46ac4cd7b6fd4d8a02de926f --days 12 --compare --profile --all-ticks --trace-citizens 3743,3502,1380,3333,1322,4349,8144,2626,4814,5091,6182,6242,7785,3874,6190,6575,6676,7318,7556,7744 --checkpoint .tools/after1312 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1312.json
+```
+
 ## 0.11.191 · Finding interrupted routes and measuring full marches
 
 Q2 / P3 / M1. After eight blocked steps a guard with seven or more waypoints remaining near a friendly barracks can check for a short walk around the jam to rejoin the final post. Staggered every 32 ticks. Uses normal collision, road revision, route and cost limits. Covers AI units without companies, manual orders, objectives, deployments, raids or active operations. The new checkpoint audit tracks unchanged move orders tick by tick, including distance walked, displacement, peak traffic wait and manual control. Four metres is a screening threshold for inspection.

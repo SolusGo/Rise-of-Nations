@@ -108,11 +108,16 @@ public sealed partial class Simulation
                 !soldier.ManualMilitaryOrder && !soldier.Reserved;
             float threshold = Math.Min(RationCapacity, FieldMeal(soldier) *
                 (independent && soldier.Unit == UnitKind.Scout ? 3 : 2));
-            if (soldier.Rations < threshold) RefillNearbyRations(soldier);
+            Point? pickup = soldier.Rations < threshold ? RefillNearbyRations(soldier) : null;
             if (!independent) continue;
             if (soldier.Rations >= threshold)
             {
-                if (owner.Computer) EndRetreat(soldier);
+                if (owner.Computer)
+                {
+                    bool done = CompletedDepotWalk(owner, soldier, pickup);
+                    EndRetreat(soldier);
+                    if (done) HoldAtPickup(soldier);
+                }
                 else FinishRationWalk(soldier);
                 continue;
             }
@@ -128,10 +133,35 @@ public sealed partial class Simulation
         soldier.Activity != Activity.Fighting && (soldier.ReturningToSafety ||
             soldier.Order == Order.Hold && !soldier.Moving);
 
+    // Only called for a provisioned, independent AI soldier. A pickup can
+    // succeed several metres before the chosen service point. Continuing
+    // all the way to that point can trap the next soldier in the queue.
+    private bool CompletedDepotWalk(Nation owner, Citizen soldier, Point? pickup)
+    {
+        if (!soldier.ReturningToSafety && pickup is null) return false;
+        if (soldier.Order != Order.Move || soldier.Objective is not null || soldier.GuardDestination != 0 ||
+            soldier.Activity is not (Activity.Marching or Activity.Guarding) || soldier.OrderPoint != soldier.Destination ||
+            owner.Operation is not null || owner.Raid?.Troops.Contains(soldier.Id) == true) return false;
+        if (soldier.ReturningToSafety) return true;
+
+        // Older campaigns cleared the retreat flag on pickup but retained
+        // its path. Only retire a duplicate approach after another real
+        // issue at the same counter, with a friendly guard already there.
+        return soldier.Moving && pickup is Point door && door.DistanceTo(soldier.OrderPoint) <= RationReach &&
+            _people.Around(soldier.OrderPoint, 2).Any(other => other != soldier && other.Nation == owner.Id &&
+                other.Unit is not null && other.Health > 0 && other.Embarked == 0 && !other.Moving &&
+                other.Activity == Activity.Guarding && other.Position.DistanceTo(soldier.OrderPoint) <= ArrivalRadius);
+    }
+
     private static void FinishRationWalk(Citizen soldier)
     {
         if (!soldier.AwaitingDeployment || !soldier.ReturningToSafety || soldier.Company != 0 || soldier.ManualMilitaryOrder) return;
         EndRetreat(soldier);
+        HoldAtPickup(soldier);
+    }
+
+    private static void HoldAtPickup(Citizen soldier)
+    {
         soldier.Path.Clear();
         soldier.Waypoint = 0;
         soldier.Order = Order.Hold;
@@ -282,8 +312,9 @@ public sealed partial class Simulation
         depot.Nation != company.Nation || DepotCapacity(depot, Resource.Food) <= 0 ? 0 :
         RationStock(depot, company.AutoResupply ? company.CivilianFoodReserve : 0);
 
-    private void RefillNearbyRations(Citizen soldier)
+    private Point? RefillNearbyRations(Citizen soldier)
     {
+        Point? pickup = null;
         int companyId = soldier.JoiningCompany != 0 ? soldier.JoiningCompany : soldier.Company;
         float reserve = State.Companies.TryGetValue(companyId, out var joining) && joining.AutoResupply
             ? joining.CivilianFoodReserve : 0;
@@ -296,9 +327,12 @@ public sealed partial class Simulation
         // supplying this meal. Leave further top-ups to the regular review.
         foreach (var depot in depots)
         {
-            soldier.Rations += CollectRations(depot.Site, RationCapacity - soldier.Rations, reserve);
+            float collected = CollectRations(depot.Site, RationCapacity - soldier.Rations, reserve);
+            soldier.Rations += collected;
+            if (collected > 0) pickup = depot.Door;
             if (soldier.Rations >= Rules.Meal) break;
         }
+        return pickup;
     }
 
     private void SendRecruitToFood(Citizen soldier)

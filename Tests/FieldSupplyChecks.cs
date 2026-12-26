@@ -21,6 +21,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyProjectCarriers(rules);
         Simulation.VerifyRecruitedBuilder(rules);
         Simulation.VerifyRationApproach(rules);
+        Simulation.VerifyDepotWalkEnd(rules);
         Simulation.VerifyRationQueue(rules);
         Simulation.VerifyReturnedLoad(rules);
         Simulation.VerifyReservoirSupply(rules);
@@ -529,6 +530,55 @@ namespace Sovereign.Core
                     throw new InvalidOperationException("The detour crossed a wall.");
                 previous = node;
             }
+        }
+
+        internal static void VerifyDepotWalkEnd(Balance rules)
+        {
+            foreach (string scenario in new[] { "return", "legacy", "manual", "company", "open", "passing", "far" })
+            {
+                var game = New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true), allComputer: true);
+                var hall = game.State.Buildings.Values.First(b => b.Kind == BuildingKind.TownHall && b.Nation == 0);
+                var crew = game.State.Citizens.Values.Where(c => c.Nation == 0).Take(2).ToArray();
+                var (guard, other) = (crew[0], crew[1]);
+                Point door = game.BuildingEntrance(hall);
+                Point start = door + new Point(0, scenario == "far" ? 10 : 2);
+                Point target = door + new Point(0, scenario == "passing" ? 8 : 3.85f);
+                guard.Unit = other.Unit = UnitKind.Infantry;
+                guard.Position = start;
+                other.Position = other.OrderPoint = scenario == "open" ? door + new Point(10, 0) : target;
+                other.Activity = Activity.Guarding;
+                other.Order = Order.Hold;
+                other.Rations = game.RationCapacity;
+                guard.Rations = 0;
+                guard.Activity = Activity.Marching;
+                guard.Order = Order.Move;
+                guard.OrderPoint = target;
+                guard.NextAction = 10;
+                guard.ManualMilitaryOrder = scenario == "manual";
+                if (scenario == "company") guard.Company = 1;
+                guard.ReturningToSafety = scenario is "return" or "far";
+                guard.Stance = guard.ReturningToSafety ? SoldierStance.Passive : SoldierStance.Defend;
+                if (guard.ReturningToSafety) guard.PreRetreatStance = SoldierStance.Defend;
+                game.FollowRoute(guard, target, [target]);
+                float before = game.LocalStock(hall, Resource.Food);
+                game.RefreshPeople();
+                var replay = Load(rules, game.Save());
+                replay.RefreshPeople();
+                game.ResupplyAtDepots();
+                replay.ResupplyAtDepots();
+
+                bool done = scenario is "return" or "legacy";
+                float expected = scenario == "far" ? 0 : game.RationCapacity;
+                if (guard.Position != start || guard.Rations != expected || other.Position != other.OrderPoint ||
+                    MathF.Abs(before - game.LocalStock(hall, Resource.Food) - expected) > .001f ||
+                    guard.ReturningToSafety != (scenario == "far") ||
+                    done && (guard.Moving || guard.Activity != Activity.Guarding || guard.Stance != SoldierStance.Defend ||
+                        guard.OrderPoint != start || guard.Order != Order.Hold) ||
+                    !done && (!guard.Moving || guard.Order != Order.Move || guard.OrderPoint != target) ||
+                    game.Save() != replay.Save())
+                    throw new InvalidOperationException($"Ration pickup or protected movement changed for {scenario}.");
+            }
+            Console.WriteLine("Ration return, duplicate approach, protected orders, actual stock and reload passed.");
         }
 
         internal static void VerifyRationApproach(Balance rules)

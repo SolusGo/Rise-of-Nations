@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.192 · Standing down after a ration pickup
+
+- An independent AI soldier who has filled their pack can guard the spot where they picked up food. Older saves can clear a lingering order to an occupied pickup point when the soldier receives food there again. Normal stock, reach and access checks apply.
+- Seven of 13 tracked local-supply soldiers ended the same 12 days on guard duty, up from one. Halcyon still had a shortfall on day 1,310.
+- Updated the [playable example](Docs/Campaign/README.md) with the new orders, results and six Windows screenshots. Peace came on day 117. Aurelia won on day 160 with 262.4 points.
+
 ## 0.11.191 · Guards reaching their posts and year 1,058
 
 - Independent AI guards can walk around a crowd at a barracks when repeated sidesteps have left a long zigzag. The assigned post stays the same. Player orders, companies and deployment routes keep their existing handling.
