@@ -134,6 +134,8 @@ public sealed partial class Game
         {
             int risk = Sim.HasLocalInventories ? Sim.HungryMembers(force) : 0;
             string food = Sim.HasLocalInventories ? $" · {risk} below one day of food" : "";
+            if (Sim.HasLocalInventories && Sim.InspectEquipment(force) is var kit && kit.Empty + kit.Worn > 0)
+                entries.Add(($"{force.Name} · {kit.Empty} empty quivers · {kit.Worn} worn kits", 1, "Supply", () => ShowCompanySupply(force)));
             entries.Add(($"{force.Name} #{force.Id} · {force.Casualties} casualties{food}", risk > 0 ? 2 : 0, "Company",
                 () => { if (Sim.HasLocalInventories) ShowCompanySupply(force); else ManageCompany(force); }));
         }

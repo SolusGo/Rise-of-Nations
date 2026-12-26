@@ -102,6 +102,7 @@ public sealed partial class Simulation
         foreach (var soldier in State.Citizens.Values)
         {
             if (soldier.Health <= 0 || !UsesFieldRations(soldier)) continue;
+            RefitAtDepot(soldier);
             var owner = State.Nations[soldier.Nation];
             bool independent = (owner.Computer || CanFetchOwnRations(soldier, owner)) && soldier.Company == 0 &&
                 soldier.JoiningCompany == 0 && soldier.DeploymentRally is null && soldier.Orders.Count == 0 &&
@@ -388,6 +389,12 @@ public sealed partial class Simulation
             UnassignFreight(worker, "A company or supply depot is unavailable");
             return;
         }
+        if (worker.Cargo > 0 && worker.CargoKind != Resource.Food)
+        {
+            DeliverKit(worker, company);
+            return;
+        }
+        if (worker.Cargo <= 0 && DispatchKit(worker, company, depot!)) return;
         var needy = company.Members.Where(State.Citizens.ContainsKey).Select(id => State.Citizens[id])
             .Where(c => c.Health > 0 && UsesFieldRations(c) && c.Rations <= RationCapacity - .1f)
             .OrderBy(FieldDays).ThenBy(c => c.Id).ToArray();
@@ -493,6 +500,8 @@ public sealed partial class Simulation
             if (!company.AutoResupply || State.Nations[company.Nation].Administration is { Paused: true } or { Supply: false }) continue;
             var carriers = State.Citizens.Values.Where(worker => worker.Health > 0 && worker.Resupply?.Company == company.Id).ToArray();
             var front = soldiers.MinBy(FieldDays)!;
+            bool arrows = risk == 0 && soldiers.Any(NeedsArrows);
+            bool repair = risk == 0 && soldiers.Any(NeedsRepair);
             var depots = State.Buildings.Values.Where(depot => depot.Nation == company.Nation && DepotCapacity(depot, Resource.Food) > 0 &&
                     RationStock(depot, company.CivilianFoodReserve) >= Rules.Meal && FindEnemy(company.Nation, depot.Position, 10, true) is null)
                 .OrderByDescending(depot => depot.Id == company.PreferredFoodDepot)
@@ -511,6 +520,8 @@ public sealed partial class Simulation
                     other.AutoResupply && !other.Archived && other.SupplyDepot == depot.Id && other.Members.Length > 0);
                 float availableLoads = RationStock(depot, company.CivilianFoodReserve) / payload;
                 float score = cost * (1 + (competing + 1) / (1 + availableLoads));
+                if (arrows && AvailableKit(depot, Resource.Wood) == 0) score += 25;
+                if (repair && AvailableKit(depot, Resource.Tools) == 0 && AvailableKit(depot, Resource.Iron) == 0) score += 15;
                 if (score >= bestScore) continue;
                 bestScore = score;
                 (best, travel) = (depot, cost);

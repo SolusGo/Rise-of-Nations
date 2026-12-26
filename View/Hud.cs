@@ -671,6 +671,12 @@ internal sealed class Hud
                 _summary.Text += militaryUnit == UnitKind.FlagBearer
                     ? $"\nStandard radius {sim.Rules.Units[militaryUnit].StandardRadius:0} m · {sim.Rules.Units[militaryUnit].StandardDamage:+0%} nearby damage"
                     : $"\nCombat morale {sim.Morale(person):0}%";
+            if (sim.HasLocalInventories && person.Unit is not (null or UnitKind.FlagBearer))
+            {
+                _summary.Text += $" · Kit {Simulation.EquipmentCondition(person):P0}";
+                if (person.Unit == UnitKind.Archer)
+                    _summary.Text += Simulation.Arrows(person) == 0 ? " · Empty quiver · Melee" : $" · Arrows {Simulation.Arrows(person)}";
+            }
             if (person.RamBlows > 0)
                 _summary.Text += $"\nRam · {person.RamBlows} blows · {(sim.RamSupported(person) ? "Ready" : "Needs infantry within 4 m")}";
             if (person.Unit is not null)

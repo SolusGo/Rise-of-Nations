@@ -323,7 +323,7 @@ public sealed partial class Game
         if (depots.ItemCount > 0) depots.Select(0);
         var supply = Sim.FieldSupply(company);
         var carriers = Sim.State.Citizens.Values.Where(c => c.Nation == 0 && c.Resupply?.Company == company.Id && c.Health > 0).ToArray();
-        float eta = carriers.Where(c => c.Moving && c.Cargo > 0).Select(c =>
+        float eta = carriers.Where(c => c.Moving && c.Cargo > 0 && c.CargoKind == Resource.Food).Select(c =>
         {
             Point start = c.Position;
             float distance = 0;
@@ -336,6 +336,26 @@ public sealed partial class Game
         }).DefaultIfEmpty(-1).Min();
         string delivery = eta < 0 ? "No inbound route" : $"Loaded carrier ~{eta:0.#} s at walking speed";
         Ui.Text(body, $"Rations · {supply.AverageDays:0.#} days average · {supply.LowestDays:0.#} lowest · {delivery}", 14, Ui.Muted);
+        var kit = Sim.InspectEquipment(company);
+        if (kit.Archers > 0 || kit.Worn > 0)
+        {
+            NationText.Paragraph(body, $"Arrows {kit.Arrows} / {kit.Archers * Simulation.Quiver}  ·  Empty quivers {kit.Empty}  ·  Worn kits {kit.Worn}", 15,
+                kit.Empty + kit.Worn > 0 ? Ui.Red : Ui.Gold);
+            NationText.Paragraph(body, $"One wood makes {Simulation.ArrowBundle} arrows. One tool fully repairs a kit, one iron restores half. Carriers prioritise food. In transit · {kit.Wood} wood, {kit.Spares} spares.", 14, Ui.Muted);
+            if (kit.Empty > 0) NationText.Paragraph(body, "Empty quivers force archers to fight at close range. Refill at a depot or send a carrier.", 14, Ui.Gold);
+            if (kit.FirstAffected > 0)
+            {
+                var relief = Ui.Row(body, 6);
+                MenuButton(relief, "Find soldier", () =>
+                {
+                    if (!Sim.State.Citizens.TryGetValue(kit.FirstAffected, out var member) || member.Nation != 0 || member.Embarked != 0) return;
+                    Camera.Focus(member.Position, true);
+                    CloseOverlay();
+                });
+                if (kit.Low > 0) MenuButton(relief, "Trace wood", () => ShowSupplyTrace(0, Sovereign.Core.Resource.Wood, () => ShowCompanySupply(company)));
+                if (kit.Worn > 0) MenuButton(relief, "Trace tools", () => ShowSupplyTrace(0, Sovereign.Core.Resource.Tools, () => ShowCompanySupply(company)));
+            }
+        }
         if (supply.AtRisk > 0)
         {
             var lowest = company.Members.Select(id => Sim.State.Citizens.GetValueOrDefault(id))
@@ -373,7 +393,7 @@ public sealed partial class Game
         Ui.Text(body, $"Next meal {troops.Sum(Sim.FieldMeal):0.##} food · recent deliveries {company.DeliveredPerDay:0.#} food/day", 13, Ui.Muted);
         if (company.AutoResupply)
         {
-            float underway = carriers.Sum(c => c.Cargo);
+            float underway = carriers.Where(c => c.CargoKind == Resource.Food).Sum(c => c.Cargo);
             int available = company.CarrierLimit + carriers.Count(c => c.Resupply is { Automatic: false });
             if (company.EstimatedCarriers > available)
                 NationText.Paragraph(body, $"Long supply line. Raise the carrier limit by {company.EstimatedCarriers - available} or pin a closer depot.", 14, Ui.Gold);
@@ -430,7 +450,7 @@ public sealed partial class Game
             {
                 int guards = escorts[carrier.Id].Count();
                 string count = guards == 1 ? "1 escort" : $"{guards} escorts";
-                pick.AddItem($"{carrier.PersonalName} · {carrier.Cargo:0.#} food · {count}", carrier.Id);
+                pick.AddItem($"{carrier.PersonalName} · {carrier.Cargo:0.#} {carrier.CargoKind.ToString().ToLowerInvariant()} · {count}", carrier.Id);
             }
             pick.Select(0);
             var row = Ui.Row(body, 6);

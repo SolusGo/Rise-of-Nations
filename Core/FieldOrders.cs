@@ -23,7 +23,7 @@ public sealed partial class Simulation
             return true;
         }
         if (!State.Citizens.TryGetValue(contact.Id, out var citizen) || citizen.Health <= 0 ||
-            contact.UntilDelivery && !CarriesConvoyFood(citizen) ||
+            contact.UntilDelivery && !GuardedCargo(citizen) ||
             citizen.Embarked != 0 || citizen.Nation != contact.Nation || !CanSeeCitizen(nation, citizen) ||
             HasDiplomacy && Demilitarised(nation, citizen.Position)) return false;
         if (order == Order.Escort ? citizen.Nation != nation || citizen.Unit is not null : !MayFight(nation, citizen.Nation))

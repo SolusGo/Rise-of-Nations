@@ -421,7 +421,7 @@ public sealed partial class Game
 
     private static string EventLabel(HistoricalEventKind type) => type switch
     {
-        HistoricalEventKind.Departure => "Emigration",
+        HistoricalEventKind.Departure => "Emigration", HistoricalEventKind.MilitarySupply => "Field supplies",
         HistoricalEventKind.LeftOffice => "Left office", HistoricalEventKind.MilitaryService => "Battle service",
         HistoricalEventKind.StructureCompleted => "Construction",
         HistoricalEventKind.HouseholdFounded => "New household",

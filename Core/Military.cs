@@ -147,6 +147,7 @@ public sealed partial class Simulation
             }
             recruit.Reserved = false;
             recruit.Unit = recruitment.Kind;
+            recruit.ShotsUsed = recruit.EquipmentWear = 0;
             recruit.Health = rule.Health;
             recruit.Order = Order.Hold;
             recruit.OrderPoint = recruit.Position;
@@ -371,19 +372,21 @@ public sealed partial class Simulation
             if (c.Order == Order.Patrol && !c.Moving && c.Position.DistanceTo(c.OrderPoint) <= 1 && c.PatrolReturn is Point turn)
                 (c.OrderPoint, c.PatrolReturn) = (turn, c.OrderPoint);
             var rule = Rules.Units[kind];
-            float search = c.Order == Order.Hold || c.Stance == SoldierStance.Defend ? rule.Range : Math.Max(12, rule.Range);
+            bool shooting = kind == UnitKind.Archer && (!UsesFieldRations(c) || Arrows(c) > 0);
+            float reach = kind == UnitKind.Archer && !shooting ? Rules.Units[UnitKind.Infantry].Range : rule.Range;
+            float search = c.Order == Order.Hold || c.Stance == SoldierStance.Defend ? reach : Math.Max(12, reach);
             var restricted = limited?.GetValueOrDefault(c.Nation);
             bool searchForEnemies = c.Stance != SoldierStance.Passive && (!HasDiplomacy || _belligerents.Contains(c.Nation));
             var foe = focused ? contact : !searchForEnemies ? null :
                 FindEnemy(c.Nation, c.Position, search, militaryOnly: escorting, restricted: restricted);
-            if (foe is { Unit: null } && HasLocalInventories && CarriesConvoyFood(foe))
+            if (foe is { Unit: null } && HasLocalInventories && GuardedCargo(foe))
                 foe = ConvoyScreen(c, foe) ?? foe;
             if (foe is not null && StructureScreens(c.Nation, c.Position, foe.Position))
                 foe = null;
             var structure = focused ? marked : foe is null && !escorting && searchForEnemies
                 ? FindHostileSite(c.Nation, c.Position, search, restricted) : null;
             Point? target = foe?.Position ?? structure?.Position;
-            float targetRange = rule.Range + (structure is null ? 0 : Rules.Buildings[structure.Kind].Radius * 0.65f);
+            float targetRange = reach + (structure is null ? 0 : Rules.Buildings[structure.Kind].Radius * 0.65f);
             if (target is Point point && c.Position.DistanceTo(point) <= targetRange && ShotClear(c.Position, point))
             {
                 c.Path.Clear();
@@ -395,9 +398,9 @@ public sealed partial class Simulation
                     AddFieldEffort(c, Rules.Service.MealPerAttack);
                     bool ram = structure is not null && IsRampart(structure.Kind) && RamSupported(c);
                     c.NextAttack = Time + rule.AttackSeconds * (ram ? 1.45f : 1);
-                    Strike?.Invoke(new CombatStrike(c.Id, foe?.Id ?? 0, c.Position, point, c.Nation, kind == UnitKind.Archer, 1.35f));
-                    Sound?.Invoke(ram ? GameCue.Hammer : kind == UnitKind.Archer ? GameCue.Archer : GameCue.Infantry, c.Position, c.Nation);
-                    float damage = rule.Damage * ShortageFactor(c, .85f, .65f) * Policy(c.Nation).StrikeFactor(kind, structure is not null) *
+                    Strike?.Invoke(new CombatStrike(c.Id, foe?.Id ?? 0, c.Position, point, c.Nation, shooting, 1.35f));
+                    Sound?.Invoke(ram ? GameCue.Hammer : shooting ? GameCue.Archer : GameCue.Infantry, c.Position, c.Nation);
+                    float damage = rule.Damage * UseEquipment(c, shooting) * ShortageFactor(c, .85f, .65f) * Policy(c.Nation).StrikeFactor(kind, structure is not null) *
                         ResearchFactor(c.Nation, NationEffect.Damage) *
                         (0.92f + Morale(c) * 0.0012f) * (1 + (StandardNear(c)?.StandardDamage ?? 0));
                     if (foe is not null)

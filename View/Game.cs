@@ -2574,6 +2574,9 @@ public sealed partial class Game : Node
         if (game.AssignCompanySupply(0, [runner.Id], hall.Id, company.Id) != 1)
             throw new InvalidOperationException("Could not assign a carrier to the supply panel.");
         guards[0].Stance = SoldierStance.Defend;
+        guards[1].Unit = UnitKind.Archer;
+        guards[1].ShotsUsed = Simulation.Quiver;
+        guards[1].EquipmentWear = 58;
         Mount(game, true);
         SetSpeed(0);
         Soldiers.Add(guards[0].Id);
@@ -2587,7 +2590,10 @@ public sealed partial class Game : Node
         Press(_overlay!, "Escort carrier");
         if (guards[0].Order != Order.Escort || guards[0].Objective?.Id != runner.Id)
             throw new InvalidOperationException("The selected guard did not follow the company carrier.");
-        GD.Print("Field supply verified critical warning, auto-resupply, pinned depot and carrier escort.");
+        if (!_overlay!.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text == "Trace wood") ||
+            !_overlay.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text == "Trace tools"))
+            throw new InvalidOperationException("Missing equipment and ammunition guidance.");
+        GD.Print("Field supply verified critical warning, auto-resupply, pinned depot, carrier escort and kit shortages.");
     }
 
     private void StageSurrender()

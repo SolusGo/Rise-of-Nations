@@ -6,12 +6,15 @@ public sealed partial class Simulation
         worker is { Health: > 0, Unit: null, Embarked: 0, CargoKind: Resource.Food, Cargo: > 0, CargoAlreadyCounted: true } &&
         (worker.Resupply is not null || worker.Freight is { Loaded: true, Material: Resource.Food });
 
+    private static bool GuardedCargo(Citizen carrier) => CarriesConvoyFood(carrier) ||
+        carrier is { Health: > 0, Unit: null, Embarked: 0, Resupply: not null, Cargo: > 0, CargoAlreadyCounted: true };
+
     // Inspect visible threats along the first stretch and near the receiving
     // party. A distant sighting alone cannot detach a guard from another army.
     private void RequestConvoyGuard(Citizen worker, Point destination)
     {
         var country = State.Nations[worker.Nation];
-        if (!country.Computer || !CarriesConvoyFood(worker) || country.Administration.Paused ||
+        if (!country.Computer || !GuardedCargo(worker) || country.Administration.Paused ||
             FindEnemy(worker.Nation, worker.Position, 22, true) is null &&
             FindEnemy(worker.Nation, Point.Lerp(worker.Position, destination, .5f), 14, true) is null &&
             FindEnemy(worker.Nation, destination, 14, true) is null) return;
@@ -38,16 +41,17 @@ public sealed partial class Simulation
 
     private void LostRationCarrier(Citizen person)
     {
-        if (person.Resupply is not { } task || person.CargoKind != Resource.Food || !person.CargoAlreadyCounted ||
+        if (person.Resupply is not { } task || !person.CargoAlreadyCounted ||
             person.Cargo <= 0 || !State.Companies.TryGetValue(task.Company, out var company) ||
             company.Nation != person.Nation) return;
         // Collection already debited the depot. The load is lost with this
         // carrier and must neither be refunded nor charged a second time.
-        company.FoodLostInTransit += person.Cargo;
+        if (person.CargoKind == Resource.Food) company.FoodLostInTransit += person.Cargo;
         company.FailedDeliveries++;
-        string cause = $"{company.Name} lost {person.Cargo:0.##} food with {person.PersonalName}";
+        string cause = $"{company.Name} lost {person.Cargo:0.##} {person.CargoKind.ToString().ToLowerInvariant()} with {person.PersonalName}";
         company.SupplyBlocker = cause;
-        Record(HistoricalEventKind.FoodSupply, person.Nation, person.Id, person.PersonalName,
+        Record(person.CargoKind == Resource.Food ? HistoricalEventKind.FoodSupply : HistoricalEventKind.MilitarySupply,
+            person.Nation, person.Id, person.PersonalName,
             person.Position, cause, company.Id, person.Cargo, [person.Nation]);
         Tell(person.Nation, $"{cause}. Review carriers and escorts in Companies.");
     }

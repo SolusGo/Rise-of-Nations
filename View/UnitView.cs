@@ -30,6 +30,7 @@ internal sealed class UnitView
         public Vector3 Contact;
         public GameCue Material;
         public float StrikeAge = 10;
+        public bool RangedStrike;
         public float HitAge = 10;
         public float RallyAge = 10;
         public long Frame;
@@ -202,6 +203,7 @@ internal sealed class UnitView
         if (source && _motion.TryGetValue(strike.Attacker, out var attacker))
         {
             attacker.StrikeAge = 0;
+            attacker.RangedStrike = strike.Ranged;
             attacker.Backhand = !attacker.Backhand;
             attacker.Ready = 1;
             float radius = _sim.Rules.Units[UnitKind.FlagBearer].StandardRadius;
@@ -360,6 +362,7 @@ internal sealed class UnitView
         bool labor = building || product is Resource.Food or Resource.Wood or Resource.Stone or Resource.Iron;
         bool carrying = citizen.Cargo > 0 && citizen.Unit is null && !labor;
         bool scout = citizen.Unit == UnitKind.Scout;
+        bool bow = UsingBow(citizen, state);
         float stature = (citizen.Adult ? 1 : .72f) * (1 + citizen.Id % 9 * .013f);
         Point from = state.Position;
         if (dt > 0)
@@ -433,8 +436,8 @@ internal sealed class UnitView
         float swing = (raise - drop + .083f * bounce) * state.Work;
         float contact = drop * (1 - Mathf.SmoothStep(.65f, .98f, phase)) * state.Work * (1 - .16f * bounce);
         float cut = product == Resource.Food ? state.Work : 0;
-        float recoil = citizen.Unit == UnitKind.Archer ? 0 : Attack(state.StrikeAge, scout);
-        float windup = citizen.Unit == UnitKind.Archer ? 0 : Windup(state.StrikeAge, scout);
+        float recoil = bow ? 0 : Attack(state.StrikeAge, scout);
+        float windup = bow ? 0 : Windup(state.StrikeAge, scout);
         float hit = state.HitAge is >= 0 and < .32f ? Mathf.Sin(state.HitAge / .32f * Mathf.Pi) : 0;
         float idle = ClothFlags.ReducedMotion ? 0 : (1 - state.Pace) * (1 - state.Work) * (1 - state.Ready);
         float breath = .016f * Mathf.Sin(_time * 2.15f + citizen.Id * .67f) * idle;
@@ -589,6 +592,9 @@ internal sealed class UnitView
         }
     }
 
+    private bool UsingBow(Citizen citizen, Motion pose) => citizen.Unit == UnitKind.Archer &&
+        (pose.StrikeAge < .56f ? pose.RangedStrike : !_sim.HasLocalInventories || Simulation.Arrows(citizen) > 0);
+
     private void Arms(Citizen citizen, Transform3D chest, Motion pose, float swing, float contact, float recoil, Color cloth,
         Color skin, Color banner, bool labor, Resource? product, bool impact)
     {
@@ -640,7 +646,7 @@ internal sealed class UnitView
                 Impact?.Invoke(pose.Material, pose.Position, citizen.Nation, product == Resource.Iron);
             }
         }
-        else if (citizen.Unit == UnitKind.Archer)
+        else if (UsingBow(citizen, pose))
         {
             float release = Mathf.SmoothStep(.06f, .11f, pose.StrikeAge);
             float reload = Mathf.SmoothStep(.48f, .93f, pose.StrikeAge);
@@ -682,7 +688,7 @@ internal sealed class UnitView
             left = new(-.28f, -.14f, .38f + thrust);
             right = new(.28f, -.14f, .38f + thrust);
         }
-        else if (citizen.Unit is UnitKind.Infantry or UnitKind.Scout)
+        else if (citizen.Unit is UnitKind.Infantry or UnitKind.Scout or UnitKind.Archer)
         {
             bool infantry = citizen.Unit == UnitKind.Infantry;
             float prepare = Windup(pose.StrikeAge, !infantry);

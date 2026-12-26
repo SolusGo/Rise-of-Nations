@@ -223,6 +223,7 @@ public sealed partial class Simulation
             person.AwaitingDeployment = false;
             person.Unit = null;
             person.RamBlows = 0;
+            person.ShotsUsed = person.EquipmentWear = 0;
             person.ShortMeals = 0;
             person.FieldEffort = 0;
             person.UnpaidServiceDays = 0;

@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.220 · Field equipment and ammunition
+
+**Administration Q3, M3 and M4.4.** In local store campaigns, successful attack attempts draw equipment durability and consume one arrow per ranged strike. `Core/FieldEquipment.cs` limits loads to free stock. Each wood supplies 12 arrows. One tool restores a kit and one iron repairs half. A fully worn kit loses 20% damage. Archers with an empty quiver fight in melee at 38% base damage. Legacy saves start with a full kit. Pooled inventories retain the prior rules. Escort and loss handling includes equipment. Pin a depot with the right material or place the company at its door.
+
+**Verification.** Release `--administration`, `--foundations`, `--living-world` and `--late-campaign`. The new test covers the last arrow, range and melee, exact stock debits, carrier death, saved deliveries, equipment restoration, food priority and pooled campaigns. The 1440×900 Debug `--supply-view` exercised the critical warning, pinning, escorts and material links.
+
+**Next.** Extend freight beyond individual pack loads. Keep optimisation paused.
+
 ## 0.11.219 · Residents and loyalty
 
 **Q5, D3 and M2.2.** `Core/TownLife.cs` records the actual fraction of meals served at each home, the latest 24 daily reviews and completed changes of town. `View/TownLifePanel.cs` links food supply, communities, evacuation and biographies. The national census includes people travelling. Towns count people with addresses there. A change of ownership clears the local records. Older saves begin recording on their next review.

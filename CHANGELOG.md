@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.220 · Field equipment and ammunition
+
+- In local inventory campaigns archers start with 24 arrows. After the last shot they draw a sidearm and can only fight in close quarters. Weapons wear with use.
+- Bring troops to a supply depot, or send a company carrier with wood, iron or tools. Company supply runs prioritise meals, use physical stock and track lost equipment separately.
+- **Companies → Supply** and **Overview** identify worn kits and empty quivers. Find the affected soldier, check incoming supplies or trace missing materials.
+
 ## 0.11.219 · Residents and loyalty
 
 - **Town details → Residents and loyalty** plots a year of meal coverage and loyalty. Check employment, the strongest penalty, completed moves and the biographies of residents still on the road.
