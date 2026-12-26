@@ -1,5 +1,25 @@
 # SOVEREIGN implementation status
 
+## 0.11.133 · Watchtower checks and campaign continuity
+
+The national continuation matched daily reloads for all 120 days since year 1,019. Year 1,024 ended on day 24,577. Worker 105212 rested on days 24,555 and 24,576. All nations served full meals, 136 journeys were overdue, and no requests were queued. The verified copy for `.tools/supply/Explore Year 1024.cmd` has SHA-256 `CA4D35F58A905C5EBEEFB532F0A9C7B63BC01D5636FC2654C264D13EED29A5F4`. The 84-day local continuation reached day 817 with 5,982 residents and 61 overdue journeys. All four tracked citizens rested by day 816. Haulers 1767 and 4911 in nation 8 had moved less than a metre with food and textiles respectively. Check them and homebound citizen 4771. The peak replan queue was 25 and the oldest wait seven ticks. Disposable campaign libraries reproduced both endpoints exactly, with 40,623,740 and 3,061,060 byte quicksaves. Continue from these sources.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1024/run-86fe2de24bce4e44a6b8b00771b14639 --days 24 --compare --profile --all-ticks --trace-citizens 108132,105212,104435 --checkpoint .tools/through1025 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1025.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after805/run-840b160683d34a58b1adc75b40beb063 --days 12 --compare --profile --all-ticks --trace-citizens 1767,4911,4771,2412 --checkpoint .tools/after817 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after817.json
+```
+
+P3. Tower 7392 completed during the day-781 replay. Only a completed wall or gate of the same nation can form a barrier with it. A freestanding tower now uses the existing footprint or paved-approach check. The administration suite exercised a nearby unfinished wall, an isolated tower, a completed wall, a linked tower, stale routes and deferred orders. The late campaign suite passed. See [matched timings and outcomes](PERFORMANCE.md). The diagnostic replay under `.tools/towerMatch133` matched all 12 reloads and produced the same compressed save as the optimized benchmark. The original day-793 campaign continues independently.
+
+Year 1,023 ended at tick 2,749,824 on 0.11.132. All 96 national days since year 1,019 and 72 local days since day 733 passed daily comparisons. Original year 1,019, local days 793 and 805, and year 1,023 each passed a disposable campaign-library save and restore. The last quicksave used 40,581,953 bytes and took 220 ms to capture, 2,494 ms to write, 58 ms to list cold and 3,354 ms to load. The archived gzip and launcher under `.tools/supply` are separate. Year 1,023 SHA-256 is `1E341CACEF45A8D6F8A4D2357ACD30DE1E86E7BBBE16FE230E93A26CA1E5E146`. The Windows debug, staging and installed tests passed. The installed game rendered the historical atlas and [council](Docs/council-votes.png). A verbose Dummy audio run identified two outstanding WAV playbacks on screenshot exit. Five debug runs were clean with a 120 ms timer, but one of six exported tests still warned. The screenshot and smoke checks now share a wall-clock wait of 350 ms while processing frames. All eight verbose render checks on the new Windows export closed cleanly.
+
+The day-805 campaign has 5,941 residents, 60 overdue journeys, zero repeated or nearby loads, 99.14% minimum meal coverage and a peak of 24 waiting for at most seven ticks. Nation 8 submitted public works on day 792, passed it 129–9 on day 794 after restoring the pending motion and let it lapse on day 804. Follow 105212 going to workplace 579 in the national world and 1264 carrying food to store 1309 plus 5011 going home in the local world. The next legs use fresh output names.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1023/run-c57d9082d5af4d0291efd8a075b4893c --days 24 --compare --profile --all-ticks --trace-citizens 105212,107743,104435 --checkpoint .tools/through1024 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1024.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after793/run-1c10a10fc25b4b4dabd951bc43e9f549 --days 12 --compare --profile --all-ticks --trace-citizens 1264,5011,3218,7249 --checkpoint .tools/after805 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after805.json
+```
+
 ## 0.11.132 · Long routes and pending council vote
 
 P3 and M6. The blocked worker 107743 was taking the same first 32 ticks over and over. BypassTraffic trimmed the old prefix before rejecting a long detour and left the waypoint index unchanged. Rejecting now leaves the route intact. Tests exercise 9, 10 and 15 remaining legs. Worker 107743 reached home on day 24,530. A council variable name collided with an existing loop in the Godot build of 0.11.131. Renamed it and verified the debug build.
@@ -465,7 +485,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, an integrated player victory, council voting groups and 1,022 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, party coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, an integrated player victory, council voting groups and 1,024 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, party coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

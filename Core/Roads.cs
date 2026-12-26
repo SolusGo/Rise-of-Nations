@@ -33,8 +33,8 @@ public sealed partial class Simulation
     {
         if (site.Kind == BuildingKind.Road) OpenPaving(site);
         // Linked defences change access and the sampling interval for movement.
-        else if (CanJoinWall(site.Kind)) State.RoadRevision++;
-        else if (AffectsPaving(site)) ReviseLocalRoutes(site.Position, PavingReach);
+        else if (ChangesBarriers(site)) State.RoadRevision++;
+        else if (HasPavedApproach(site)) ReviseLocalRoutes(site.Position, PavingReach);
         else if (BuildingFootprint(site.Kind, site.Position) is Footprint area)
         {
             // A new solid footprint with no road link can only close paths.
@@ -171,7 +171,7 @@ public sealed partial class Simulation
     private Point RoadApron(Building building) => building.Position +
         new Point(0, Rules.Buildings[building.Kind].Radius + Rules.Buildings[BuildingKind.Road].Radius + 0.58f);
 
-    private bool AffectsPaving(Building building) => building.Kind == BuildingKind.Road || CanJoinWall(building.Kind) ||
+    private bool HasPavedApproach(Building building) =>
         _sites.Around(RoadApron(building), 2.05f).Any(road => road is { Kind: BuildingKind.Road, Complete: true, Health: > 0 } &&
             road.Nation == building.Nation && road.Position.DistanceTo(RoadApron(building)) <= 2.05f);
 

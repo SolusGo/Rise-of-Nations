@@ -1,5 +1,16 @@
 # Administration update measurements
 
+## 0.11.133 · Freestanding watchtowers
+
+Release runs used the same day-781 local source, seed 2412, 20 nations, full tick samples, profile and one audited save on day 793. Each covered 1,344 ticks. A separate daily reload run produced a byte-identical archive to the second row.
+
+| Tower completion | Peak waiting | Oldest wait, ticks | Route searches | Tick p99 ms | Worst day ms | Simulation s | Overdue at finish |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full refresh | 1,410 | 56 | 75,253 | 104.96 | 311.46 | 14.87 | 54 |
+| Local checks | 31 | 7 | 74,272 | 109.79 | 310.60 | 14.91 | 67 |
+
+No requests remained queued in either trial. Preserving remote trips changes the order of arrivals. The second run ended with 5,890 residents versus 5,888 and minimum meal coverage of 99.57% versus 99.13%. Both recorded zero repeated or nearby loads. This addresses a route queue spike. These timings do not establish a throughput improvement.
+
 ## 0.11.128 · Blocked entrances during meals
 
 Four fresh Release processes ran in the order shown with the same local day-733 checkpoint, traces, seed, 1,344 ticks, all-tick profiler and audited save at day 745. Each run made 12,228 store route requests. All four final archives were identical to the paired daily reload run. The ordinary path and corner fallback remained available.

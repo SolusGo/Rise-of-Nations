@@ -1608,17 +1608,7 @@ public sealed partial class Game : Node
             GD.Print("Mediation verified conflict selection, neutral sponsor, invited non-member and separate ratification.");
             await VerifyCheckpointImport();
             GD.Print("Godot smoke passed: government filtering, exclusive traits, preset reuse, construction, workers, road snaps, control groups, audio, spectator speed, perspective and historical panels.");
-            _audio?.Stop();
-            _music?.Stop();
-            // The headless driver mixes on a separate clock. One idle frame can be
-            // shorter than a mix buffer, leaving the final looping streams alive.
-            if (DisplayServer.GetName() == "headless")
-            {
-                var drain = System.Diagnostics.Stopwatch.StartNew();
-                while (drain.ElapsedMilliseconds < 350)
-                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            }
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await DrainTestAudio();
             GetTree().Quit();
         }
         catch (Exception ex)
@@ -2083,10 +2073,20 @@ public sealed partial class Game : Node
             ?? ProjectSettings.GlobalizePath("user://sovereign-render.png");
         var status = image.SavePng(output);
         GD.Print($"Render capture: {status} {output}");
+        await DrainTestAudio();
+        GetTree().Quit(status == Error.Ok ? 0 : 1);
+    }
+
+    private async System.Threading.Tasks.Task DrainTestAudio()
+    {
+        SetProcess(false);
         _audio?.Stop();
         _music?.Stop();
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        GetTree().Quit(status == Error.Ok ? 0 : 1);
+        // Playback is retired by the mixer on a separate clock. A frame
+        // timer can include time spent saving the screenshot before Stop.
+        var drain = System.Diagnostics.Stopwatch.StartNew();
+        while (drain.ElapsedMilliseconds < 350)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
     private void StageFieldSupply()

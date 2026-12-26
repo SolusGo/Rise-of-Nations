@@ -67,7 +67,8 @@ public sealed partial class Simulation
         static (footprint, segment) => footprint.Intersects(segment.From, segment.To) &&
             (!footprint.Contains(segment.From) || footprint.Contains(segment.To)));
 
-    private bool ChangesTravel(Building site) => AffectsPaving(site) || BuildingFootprint(site.Kind, site.Position) is not null;
+    private bool ChangesTravel(Building site) => site.Kind == BuildingKind.Road || CanJoinWall(site.Kind) ||
+        BuildingFootprint(site.Kind, site.Position) is not null || HasPavedApproach(site);
 
     private string? AccessProblem(BuildingKind kind, Point at, int nation)
     {

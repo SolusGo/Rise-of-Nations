@@ -185,12 +185,23 @@ public sealed partial class Simulation
         Assign();
         game.ReviseLocalRoutes(center, 5);
         Verify();
-        var wall = game.AddBuilding(0, BuildingKind.Wall, center + new Point(6, 0), 0);
+        var tower = game.AddBuilding(0, BuildingKind.Watchtower, center + new Point(6, 0), 0);
+        var wall = game.AddBuilding(0, BuildingKind.Wall, center + new Point(10, 0), 0);
+        Assign();
+        tower.Progress = 1;
+        game.CompleteTravelSite(tower);
+        Verify();
+        Assign();
         wall.Progress = 1;
         game.CompleteTravelSite(wall);
         if (group.Any(c => c.RouteRoadRevision == game.State.RoadRevision))
             throw new InvalidOperationException("A new rampart must trigger a full access check.");
-        Console.WriteLine("Local route invalidation, remaining legs, queued orders and rampart access passed.");
+        Assign();
+        var linked = game.AddBuilding(0, BuildingKind.Watchtower, center + new Point(14, 0), 1);
+        game.CompleteTravelSite(linked);
+        if (group.Any(c => c.RouteRoadRevision == game.State.RoadRevision))
+            throw new InvalidOperationException("Completing a tower beside a wall must refresh defence links.");
+        Console.WriteLine("Local route invalidation, remaining legs, queued orders, lone towers and rampart access passed.");
     }
 
     private static void VerifyStreets(Balance rules, bool local)

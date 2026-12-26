@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.133 · Watchtower routes and year 1,024
+
+- Completing a freestanding watchtower keeps distant routes intact in busy towns. Walls, gates and potentially linked towers still trigger full checks. In a [12-day replay](PERFORMANCE.md), peak waiting fell from 1,410 to 31. Total time barely changed and 13 more journeys ended overdue.
+- Finished [years 1,023 and 1,024](Docs/Endurance/README.md#beyond-the-first-millennium) with 6,832 and 6,831 residents respectively and full meals across 20 nations. The local campaign reached day 817. A saved public works proposal passed 129–9 after loading and expired on schedule.
+- Screenshot checks now give the audio mixer time to release stopped clips before leaving the game.
+
 ## 0.11.132 · Reliable turns on long routes
 
 - Declining a detour now keeps the whole remaining route. Previously a citizen could skip turns without moving, leaving a building directly in the way.

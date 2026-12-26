@@ -5,6 +5,7 @@ public readonly record struct DefenseLink(Building A, Building B);
 public sealed partial class Simulation
 {
     public const float WallSpacing = 2.16f;
+    private const float TowerLinkDistance = 4.15f;
     private readonly SpatialIndex<Barrier> _barriers = new(8);
     private int _fortificationRevision = -1;
     private int _barrierCount;
@@ -12,13 +13,19 @@ public sealed partial class Simulation
 
     public static bool IsRampart(BuildingKind kind) => kind is BuildingKind.Wall or BuildingKind.Gate;
     private static bool CanJoinWall(BuildingKind kind) => IsRampart(kind) || kind == BuildingKind.Watchtower;
+    // A lone tower has a solid footprint, but only a completed wall or gate
+    // can turn it into a new barrier. Keep the full check for any possible link.
+    private bool ChangesBarriers(Building site) => IsRampart(site.Kind) ||
+        site.Kind == BuildingKind.Watchtower && _sites.Around(site.Position, TowerLinkDistance).Any(other =>
+            other.Nation == site.Nation && other.Complete && other.Health > 0 && IsRampart(other.Kind) &&
+            site.Position.DistanceTo(other.Position) <= TowerLinkDistance);
     public static bool IsRouteSegment(BuildingKind kind) => kind == BuildingKind.Road || IsRampart(kind);
 
     public Point? DefenseAxis(int nation, Point at)
     {
-        var neighbor = _sites.Around(at, 4.15f).Where(other => other.Nation == nation && other.Health > 0 &&
+        var neighbor = _sites.Around(at, TowerLinkDistance).Where(other => other.Nation == nation && other.Health > 0 &&
                 CanJoinWall(other.Kind) && at.DistanceTo(other.Position) >= 1.18f &&
-                at.DistanceTo(other.Position) <= (other.Kind == BuildingKind.Watchtower ? 4.15f : 2.62f) &&
+                at.DistanceTo(other.Position) <= (other.Kind == BuildingKind.Watchtower ? TowerLinkDistance : 2.62f) &&
                 Navigation.Clear(at, other.Position))
             .OrderBy(other => at.DistanceTo(other.Position)).ThenBy(other => other.Id).FirstOrDefault();
         return neighbor is null ? null : neighbor.Position - at;
@@ -34,7 +41,7 @@ public sealed partial class Simulation
                 if (next.Id <= wall.Id || next.Nation != wall.Nation || next.Health <= 0 || !CanJoinWall(next.Kind) ||
                     (!IsRampart(wall.Kind) && !IsRampart(next.Kind)))
                     continue;
-                float span = wall.Kind == BuildingKind.Watchtower || next.Kind == BuildingKind.Watchtower ? 4.15f : 2.62f;
+                float span = wall.Kind == BuildingKind.Watchtower || next.Kind == BuildingKind.Watchtower ? TowerLinkDistance : 2.62f;
                 if (wall.Position.DistanceTo(next.Position) <= span && Navigation.Clear(wall.Position, next.Position))
                     yield return new DefenseLink(wall, next);
             }
