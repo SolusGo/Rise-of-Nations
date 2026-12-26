@@ -31,6 +31,8 @@ public sealed partial class Simulation
 {
     private ReconGrid? _recon;
     private readonly List<(int Nation, int Cell)> _contactCells = [];
+    private readonly List<(Building Site, int Cell)> _surveySites = [];
+    private readonly List<HashSet<SightObserver>> _observers = [];
     public bool HasReconnaissance => State.World.Reconnaissance;
     public int SightResolution => _recon?.Size ?? 0;
     public int SightRevision { get; private set; }
@@ -122,6 +124,9 @@ public sealed partial class Simulation
     private void Survey()
     {
         if (_recon is null) return;
+        _recon.BeginSurvey();
+        while (_observers.Count < State.Nations.Count) _observers.Add([]);
+        foreach (var group in _observers) group.Clear();
         // Every viewer sees the same positions through a different detection
         // mask. Convert world positions to cells once, retaining census order.
         _contactCells.Clear();
@@ -129,42 +134,49 @@ public sealed partial class Simulation
         {
             if (person.Health <= 0 || person.Embarked != 0 || person.AgentMission != 0) continue;
             int cell = _recon.Cell(person.Position);
-            if (cell >= 0) _contactCells.Add((person.Nation, cell));
+            if (cell < 0) continue;
+            _contactCells.Add((person.Nation, cell));
+            bool scout = person.Unit == UnitKind.Scout;
+            float range = scout ? Rules.Vision.ScoutRadius + SurveyBonus(person.Nation)
+                : person.Unit is null ? Rules.Vision.WorkerRadius : Rules.Vision.SoldierRadius;
+            AddObserver(person.Nation, cell, range, 1.55f, scout);
         }
         // Contact follows a visible hull, never a sailor's last land position.
         foreach (var ship in State.Vessels.Values)
         {
             if (ship.Health <= 0) continue;
             int cell = _recon.Cell(ship.Position);
-            if (cell >= 0) _contactCells.Add((ship.Nation, cell));
+            if (cell < 0) continue;
+            _contactCells.Add((ship.Nation, cell));
+            bool scout = ship.Kind == VesselKind.CoastalScout;
+            AddObserver(ship.Nation, cell, scout ? Rules.Vision.ScoutRadius : Rules.Vision.SoldierRadius, 2.4f, scout);
         }
-        var citizens = State.Citizens.Values.Where(p => p.Health > 0).ToLookup(p => p.Nation);
-        var buildings = State.Buildings.Values.Where(b => b.Health > 0 && b.Complete).ToLookup(b => b.Nation);
+        _surveySites.Clear();
+        foreach (var building in State.Buildings.Values)
+        {
+            if (building.Health <= 0) continue;
+            int cell = _recon.Cell(building.Position);
+            if (cell < 0) continue;
+            _surveySites.Add((building, cell));
+            if (!building.Complete) continue;
+            float range = building.Kind switch
+            {
+                BuildingKind.Watchtower => Rules.Vision.TowerRadius,
+                BuildingKind.TownHall => Rules.Vision.HallRadius, _ => Rules.Vision.OtherBuildingRadius
+            };
+            AddObserver(building.Nation, cell, range, building.Kind == BuildingKind.Watchtower ? 6.5f : 2.2f, false);
+        }
         foreach (var viewer in State.Nations)
         {
-            var observers = new HashSet<SightObserver>();
-            foreach (var person in citizens[viewer.Id])
-            {
-                if (person.Embarked != 0 || person.AgentMission != 0) continue;
-                bool scout = person.Unit == UnitKind.Scout;
-                float range = scout ? Rules.Vision.ScoutRadius : person.Unit is null ? Rules.Vision.WorkerRadius : Rules.Vision.SoldierRadius;
-                if (scout) range += SurveyBonus(person.Nation);
-                AddObserver(observers, person.Position, range, 1.55f, scout);
-            }
-            foreach (var building in buildings[viewer.Id])
-            {
-                float range = building.Kind switch
-                {
-                    BuildingKind.Watchtower => Rules.Vision.TowerRadius,
-                    BuildingKind.TownHall => Rules.Vision.HallRadius, _ => Rules.Vision.OtherBuildingRadius
-                };
-                AddObserver(observers, building.Position, range, building.Kind == BuildingKind.Watchtower ? 6.5f : 2.2f, false);
-            }
-            foreach (var vessel in State.Vessels.Values.Where(ship => ship.Nation == viewer.Id && ship.Health > 0))
-                AddObserver(observers, vessel.Position, vessel.Kind == VesselKind.CoastalScout ? Rules.Vision.ScoutRadius : Rules.Vision.SoldierRadius,
-                    2.4f, vessel.Kind == VesselKind.CoastalScout);
             var intel = viewer.Intel;
-            intel.LastSurvey = observers.OrderBy(o => o.Cell).ThenBy(o => o.Radius).ThenBy(o => o.Elevation).ThenBy(o => o.Scout).ToArray();
+            intel.LastSurvey = _observers[viewer.Id].ToArray();
+            Array.Sort(intel.LastSurvey, static (a, b) =>
+            {
+                int order = a.Cell.CompareTo(b.Cell);
+                if (order == 0) order = a.Radius.CompareTo(b.Radius);
+                if (order == 0) order = a.Elevation.CompareTo(b.Elevation);
+                return order != 0 ? order : a.Scout.CompareTo(b.Scout);
+            });
             _recon.Draw(viewer.Id, intel.LastSurvey, intel.Explored);
 
             foreach (int id in intel.Structures.Keys.ToArray())
@@ -174,9 +186,9 @@ public sealed partial class Simulation
                     (!State.Buildings.TryGetValue(id, out var live) || live.Health <= 0 || live.Position != memory.Position))
                     intel.Structures.Remove(id);
             }
-            foreach (var site in State.Buildings.Values)
+            foreach (var (site, cell) in _surveySites)
             {
-                if (site.Nation == viewer.Id || site.Health <= 0 || !CanSeeBuilding(viewer.Id, site))
+                if (site.Nation == viewer.Id || _recon.At(viewer.Id, cell, intel.Explored) != Sight.Visible)
                     continue;
                 intel.Structures[site.Id] = Remember(site);
                 intel.Nations.Add(site.Nation);
@@ -188,10 +200,9 @@ public sealed partial class Simulation
         SightRevision++;
     }
 
-    private void AddObserver(HashSet<SightObserver> observers, Point at, float range, float eye, bool scout)
+    private void AddObserver(int nation, int cell, float range, float eye, bool scout)
     {
-        int cell = _recon!.Cell(at);
-        if (cell >= 0) observers.Add(new SightObserver(cell, Math.Max(1, (int)MathF.Round(range / _recon.Step)), eye, scout));
+        _observers[nation].Add(new SightObserver(cell, Math.Max(1, (int)MathF.Round(range / _recon!.Step)), eye, scout));
     }
 
     private KnownStructure Remember(Building site) => new(site.Id, site.Nation, site.Kind, site.Position, site.Complete, site.Level,
@@ -205,7 +216,9 @@ internal sealed class ReconGrid
     private readonly bool[][] _visible, _detected;
     private readonly float[] _heights;
     private readonly bool[] _forest;
-    private readonly Dictionary<SightObserver, int[]> _stamps = [];
+    private Dictionary<SightObserver, int[]> _stamps = [], _previous = [];
+    private int _cachedCells;
+    internal long Traces { get; private set; }
     public float Step { get; }
     public int Size { get; }
     public int ByteCount => (Size * Size + 7) / 8;
@@ -241,6 +254,16 @@ internal sealed class ReconGrid
 
     public bool CanDetect(int nation, int cell) => _detected[nation][cell];
 
+    // Terrain and canopy are fixed for the life of this grid. Keep the
+    // previous survey's rays while building the next, across all nations.
+    // Only geometry is shared. Detection and exploration stay per viewer.
+    public void BeginSurvey()
+    {
+        (_previous, _stamps) = (_stamps, _previous);
+        _stamps.Clear();
+        _cachedCells = 0;
+    }
+
     // Loading reconstructs visibility only. A live survey also remembers
     // newly visible cells without an extra scan of every cell on the map.
     public void Draw(int nation, SightObserver[] observers, byte[]? explored = null)
@@ -255,8 +278,14 @@ internal sealed class ReconGrid
                 throw new InvalidDataException("A saved scout or lookout has an invalid sight position.");
             if (!_stamps.TryGetValue(observer, out var local))
             {
-                if (_stamps.Count >= 4096) _stamps.Clear();
-                _stamps[observer] = local = Trace(observer);
+                if (!_previous.TryGetValue(observer, out local)) local = Trace(observer);
+                // Bound both large custom radii and large observer counts.
+                // An overflow is still traced and drawn normally.
+                if (_stamps.Count < 16384 && _cachedCells + local.Length <= 2 * 1024 * 1024)
+                {
+                    _stamps.Add(observer, local);
+                    _cachedCells += local.Length;
+                }
             }
             Point origin = Center(observer.Cell);
             foreach (int cell in local)
@@ -274,6 +303,7 @@ internal sealed class ReconGrid
 
     private int[] Trace(SightObserver observer)
     {
+        Traces++;
         var result = new List<int>();
         Point start = Center(observer.Cell);
         float eye = _heights[observer.Cell] + observer.Elevation;

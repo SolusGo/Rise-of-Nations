@@ -1256,6 +1256,24 @@ internal static class FoundationChecks
 
     private static void Reconnaissance(Balance rules)
     {
+        var grid = new ReconGrid(new Terrain(42, new WorldSettings(MapSize.Huge)), new VisionRules(), 2);
+        var many = Enumerable.Range(0, 5000).Select(cell => new SightObserver(cell, 2, 1.55f, false)).ToArray();
+        var explored = new byte[grid.ByteCount];
+        grid.BeginSurvey();
+        grid.Draw(0, many, explored);
+        var original = explored.ToArray();
+        long traces = grid.Traces;
+        grid.BeginSurvey();
+        grid.Draw(0, many, explored);
+        grid.Draw(1, [many[0]]);
+        Check(traces == many.Length && grid.Traces == traces && explored.SequenceEqual(original) &&
+            grid.At(1, many[^1].Cell, new byte[grid.ByteCount]) == Sight.Unexplored,
+            "Large surveys reuse sight geometry without sharing visibility.");
+        grid.BeginSurvey();
+        grid.Draw(0, [many[0] with { Scout = true }], explored);
+        Check(grid.Traces == traces + 1 && grid.At(0, many[^1].Cell, explored) == Sight.Remembered &&
+            !grid.CanDetect(0, many[^1].Cell), "Changing observers must retire old detection and preserve exploration.");
+
         var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { Reconnaissance = true });
         var rivalHall = world.State.Buildings.Values.First(b => b.Nation == 1);
         Point home = world.State.Nations[0].Capital;

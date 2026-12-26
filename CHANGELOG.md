@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.115 · Faster fog of war
+
+- Scouts, ships, citizens and buildings reuse terrain sight checks across surveys. Each nation still has its own visibility, forest detection and memory.
+- The 20-nation [local inventory trial](PERFORMANCE.md) took 13.79 seconds of simulation time, down from 17.22. The final save was byte-identical to the previous version.
+- The [endurance campaign](Docs/Endurance/README.md#beyond-the-first-millennium) completed year 1,015 with 6,809 residents and 100 road segments. Every daily reload matched.
+
 ## 0.11.114 · Keeping crowded passages open
 
 - Automatic commuters and haulers now look ahead for queues where a resident has missed at least eight nights of rest. They can take a short detour before they enter the crowd. Manual orders, deliveries to a specific destination and collision checks remain in force.

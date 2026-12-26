@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.115 · Survey performance and checkpoint verification
+
+P3–P6. Verified the year-1,014 launcher against its exact day-24,337 source and resumed from the six-day continuation on day 24,343. The local run resumed from day 649. See [matched measurements](PERFORMANCE.md). The baseline, optimised run and 12 daily reload comparisons reached day 661 with identical saves. Release foundations, Living World, access, island and frontier checks passed. The 5,000-observer test covers cache rollover, separation between nations, exploration and scout changes.
+
+The local trial recorded 15 desertions in Ochre Hills at Terraced Reservoir 1874. Inspect its door and collision footprint before any supply rebalance. Replay the day-649 source below, comparing store debits, field rations and hunger. Keep the independent pre-change day-661 trial at `.tools/solsticeBase/run-ee61e29221dd4a6e868ca4ff39601031`.
+
+Year 1,015 reached day 24,361. All 18 national daily reloads matched and the compressed checkpoint matched the 0.11.114 baseline. Resume `.tools/through1015/run-360ca051319e476e8d759289bf348e6b` with a fresh destination. Worker 105851 is still waiting. The checked anniversary copy and launcher are in `.tools/supply`.
+
 ## 0.11.114 · Preventing queues at busy passages
 
 M1, Q3 and P3–P6. Automatic workers look five metres ahead for stationary queues. See [the four trials](PERFORMANCE.md) for the trade-offs. Worker 1479 returned home on day 645 after last resting on day 321. At the end of day 648 he was hauling 5.03 iron to Town Hall 49. Worker 2917 rested on day 647. Across the six-day trial, overdue trips ended at 103 versus 116. Four nearby loads remained versus 11. The final save matched an uninterrupted run byte for byte.
@@ -315,7 +323,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,014 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,015 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

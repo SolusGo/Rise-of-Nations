@@ -18,6 +18,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,012 | 24,289 | 2,720,256 | 6,807 | 98,689 | 803,529 | 2,429 |
 | 1,013 | 24,313 | 2,722,944 | 6,802 | 98,939 | 805,220 | 2,432 |
 | 1,014 | 24,337 | 2,725,632 | 6,809 | 99,168 | 806,833 | 2,434 |
+| 1,015 | 24,361 | 2,728,320 | 6,809 | 99,387 | 808,372 | 2,437 |
+
+Year 1,015 used six days on 0.11.114 and eighteen on 0.11.115. All 24 daily reloads matched. The last leg recorded 162 births and 162 deaths. Every nation served full meals. The road network reached 100 completed segments and the route queue drained. The travel audit still identified 177 overdue journeys. The local launcher is `.tools/supply/Explore Year 1015.cmd`.
 
 Year 1,014 ran in three legs of six, twelve and six days. All 24 daily reloads matched. The first leg used the new guard and entrance rules. AI street planning began in the second leg. The year ended with 60 completed road segments, no pending route checks and 164 overdue travellers. Worker 104989 last rested on day 24,336.
 

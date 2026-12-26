@@ -1,5 +1,18 @@
 # Administration update measurements
 
+## 0.11.115 · Fog of war in a mature world
+
+The 0.11.114 local save started at day 649 with 20 nations and 5,421 residents. Both Windows Release runs profiled every tick for 12 days with no warm-up or concurrent benchmark. Both traced citizens 779, 1479 and 1912 and wrote one compressed checkpoint. Simulation times exclude the checkpoint and audit. The visibility stage includes rebuilding the people index.
+
+| Version | Visibility s | Simulation s | Allocated MiB | Median ms | p95 ms | p99 ms | Worst day change ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.11.114 | 4.65 | 17.22 | 3,688 | 4.77 | 39.19 | 118.92 | 281.16 |
+| 0.11.115 | 1.28 | 13.79 | 2,503 | 4.71 | 28.97 | 110.49 | 376.80 |
+
+The final survey included 3,998 distinct observer records summed across nations. The old cache flushed at 4,096 keys. The new grid retains the previous and current surveys, each capped at 16,384 keys and 2,097,152 cell indices. Overflow still receives full sight checks. Gathering observers, building cells and contact cells together avoids repeated lookups and sorting buffers.
+
+The baseline, revised run and independent daily reload trial produced identical compressed day-661 files. All three made 69,181 route requests. The single worst day change took longer in this pair. Day-boundary stalls remain open.
+
 ## 0.11.114 · Diverting new arrivals at crowded passages
 
 All four Windows Release runs began at day 643 with 5,390 residents and the same local inventories. Each measured all 672 ticks through day 649 without a concurrent benchmark and wrote one compressed checkpoint. Each variant was run once. The simulation column excludes the checkpoint and report. Nearby loads count the carriers still holding the same load close to their starting point without rest.
