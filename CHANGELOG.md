@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.193 · The last few metres to a guard post and year 1,059
+
+- Independent guards on short, obstructed approaches can now look for a clear way around the crowd across the full posting area. They still walk to the assigned post. Seven of the eleven soldiers under observation got there, including the flag bearer outside barracks 687.
+- [Year 1,059](Docs/Endurance/README.md) and local-supply day 1,324 passed the archive checks. All 20 nations remained sovereign in both worlds. From year 1,048 and local day 1,168 these runs covered 420 daily reload comparisons. The national campaign served every meal. Halcyon still had brief shortages in the separate local world.
+
 ## 0.11.192 · Standing down after a ration pickup
 
 - An independent AI soldier who has filled their pack can guard the spot where they picked up food. Older saves can clear a lingering order to an occupied pickup point when the soldier receives food there again. Normal stock, reach and access checks apply.

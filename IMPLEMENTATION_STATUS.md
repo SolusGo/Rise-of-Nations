@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.193 · Guard approaches across the posting area
+
+Q2 / Q3 / P3. The garrison planner places guards as far as 10.5 metres from the barracks. Use the same distance for recovering a tangled route. A guard less than five metres from its assigned post with a bend left can test a short walk around a neighbour, checking free space along the exit. Straight approaches keep their route. Longer approaches still require seven remaining waypoints. No change to player orders, formations or arrival radius.
+
+**Verification.** All 12 Release suites, Debug, staged and installed Windows smoke passed. The new cases walk the short approach in both storage modes and check the direct route stays intact. The [player campaign](Docs/Campaign/README.md) matched .192 across commands, daily results, chronicle, screenshot states, 38 crisis comparisons and the final save. Four-day port and voyage comparisons passed. From year 1,058 none of 11 traced soldiers reached guard duty in the eight-day control. Seven reached it in the first two days with the change, including 107713 and flag bearer 110579. They held their posts through year end. Soldier 105282 left the roster. Three stayed on the same march throughout.
+
+**Endurance.** National day 25,417 had 6,838 residents, 1,099 soldiers, 72 births, 78 old-age deaths, full meals and 142 overdue travellers. Local day 1,324 had 6,364 residents, 1,612 soldiers, three births, one old-age death and 79 overdue travellers. Minimum coverage was 99.63% in Halcyon on day 1,314. Both carriers 4349 and 8144 cleared their 18 textiles. Soldier 7785 reached guard duty. Both worlds retained 20 sovereign nations with no pending replans or persistent nearby loads. Both fresh library checks passed. Local SHA-256 `520B552E22EBA882F214943917FC7B6A2D2C3F777DF86C2A338B8C918A2209A8`.
+
+**From year 1,048.** The 11 national reports from days 25,153–25,417 and 13 local reports from days 1,168–1,324 have contiguous dates and populations. All 420 days used reload comparisons. The national world recorded 1,077 births and 1,078 old-age deaths with every meal served. The local world recorded 37 births and 16 old-age deaths. Its lowest daily meal coverage was 99.25%. The runs test save continuity across releases. Long-term diplomacy, field logistics and performance still need the independent checks below.
+
+**Continue here.** Inspect the three uninterrupted national marches. Soldier 105763 covered 613 metres in a small area. Soldiers 109294 and 110016 barely changed position. Locally, archer 6242 stayed still near the toolworks, with a peak wait of 120. Check 2626, 4814, 5091 and 6182 for similar jams. Keep these two worlds separate and use the [remaining checks](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1059/run-5b91aafaa9c9445dae134e2a059fccf2 --days 24 --compare --profile --all-ticks --trace-citizens 106556,109546,107385,107396,109357,105763,109294,110016 --checkpoint .tools/through1060 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1060.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1312/run-ad803bcdb2a044b885ed6eac39a75634 --days 12 --compare --profile --all-ticks --trace-citizens 3502,5041,1436,3209,4629,2626,4814,5091,6182,6242 --checkpoint .tools/after1324 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1324.json
+```
+
 ## 0.11.192 · Ending a successful AI supply trip
 
 Q3 / M1. An independent AI guard could refill before reaching the service point, restore its stance and keep walking into other guards for days. A completed return now ends in a hold at the soldier's actual position. A previously saved ordinary move to an occupied approach can also end on a new physical issue at the same depot if a friendly guard is already posted within the normal arrival radius. Company, manual, queued, rally, raid and active operation handling remains separate. No new save fields.
@@ -1289,7 +1306,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,058 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,059 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

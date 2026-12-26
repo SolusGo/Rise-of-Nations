@@ -257,12 +257,17 @@ public sealed partial class Simulation
             guard.Orders.Count > 0 || guard.Objective is not null || guard.GuardDestination != 0 ||
             guard.Embarked != 0 || guard.AwaitingDeployment || guard.DeploymentRally is not null ||
             guard.ReturningToSafety || guard.Reserved || guard.Destination != guard.OrderPoint ||
-            guard.Path.Count - guard.Waypoint < 7 || guard.Path[^1] != guard.Destination ||
-            guard.Position.DistanceTo(guard.Destination) < 4) return false;
+            guard.Path.Count - guard.Waypoint < 2 || guard.Path[^1] != guard.Destination) return false;
         var nation = State.Nations[guard.Nation];
-        return nation.Computer && nation.Operation is null && nation.Raid?.Troops.Contains(guard.Id) != true &&
-            _sites.Around(guard.Position, 6).Any(b => b.Nation == guard.Nation && b.Kind == BuildingKind.Barracks &&
-                b.Complete && b.Health > 0 && b.Position.DistanceTo(guard.Position) < 6) &&
+        if (!nation.Computer || nation.Operation is not null || nation.Raid?.Troops.Contains(guard.Id) == true ||
+            !_sites.Around(guard.Position, 11).Any(b => b.Nation == guard.Nation && b.Kind == BuildingKind.Barracks &&
+                b.Complete && b.Health > 0 && b.Position.DistanceTo(guard.Position) <= 10.5f)) return false;
+
+        // On a short approach, walk around a single obstruction only if
+        // the way out is clear. Large detours can lead back into the queue.
+        if (guard.Position.DistanceTo(guard.Destination) < 5)
+            return WalkAroundCrowd(guard, heading, obstacle, guard.Path.Count - 1, clearExit: true);
+        return guard.Path.Count - guard.Waypoint >= 7 &&
             WalkAroundCrowd(guard, heading, obstacle, guard.Path.Count - 1, bypassOrigin: true);
     }
 

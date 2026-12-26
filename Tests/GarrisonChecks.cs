@@ -387,6 +387,20 @@ public sealed partial class Simulation
                 throw new InvalidOperationException("Guard bypass crossed a building.");
             prior = next;
         }
+
+        // A guard taught to sidestep may be closer to the post than to
+        // the next bend on the old route, even with only one bend left.
+        var close = guard.OrderPoint = start + new Point(1.8f, 0);
+        sim.FollowRoute(guard, close, [close]);
+        guard.TrafficWait = 8;
+        if (Detour()) throw new InvalidOperationException("A direct approach should retain its route.");
+        sim.FollowRoute(guard, close, [left, close]);
+        guard.TrafficWait = 8;
+        if (!Detour() || guard.Position != start || guard.Path.Contains(left) || guard.Path[^1] != close)
+            throw new InvalidOperationException("A short guard detour lost its post or led back into the queue.");
+        for (int i = 0; i < 30 && guard.Moving; i++) sim.Move(guard, sim.Step);
+        if (guard.Moving || guard.Position.DistanceTo(close) > ArrivalRadius || guard.OrderPoint != close)
+            throw new InvalidOperationException("The guard failed to walk the final steps to the post.");
     }
 
     internal static void VerifyGarrisonPosts(Balance rules)
