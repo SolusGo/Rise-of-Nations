@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.128 · Faster food deliveries in enclosed streets
+
+- The road planner checks whether a nearby entrance can actually be reached from the last turn. A blocked ramp no longer sends households searching across the map before trying a local approach.
+- In four [matched replays](PERFORMANCE.md), the slowest meal pass for one nation dropped from 352–363 ms to 9–12 ms. All four campaigns produced the same final save.
+
 ## 0.11.127 · Clear farmhouse entrances and year 1,020
 
 - Idle AI guards can move off a busy farmhouse entrance for overdue carriers. The food still travels with the worker. Guards on orders, in companies or facing a threat keep their posts.

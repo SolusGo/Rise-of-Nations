@@ -71,6 +71,11 @@ public sealed partial class Navigation
         Route(from, target, sealedRing with { HasRamparts = true });
         if (IsolatedTargets != count)
             throw new InvalidOperationException("Gate and flood permissions must bypass the static check.");
+        Point near = target + new Point(6.05f, 0);
+        var shut = sealedRing with { HasRamparts = true };
+        if (!NoRoadApproach(near, target, roads, shut) || NoRoadApproach(target, near, roads, shut) ||
+            NoRoadApproach(near, target, roads, breach with { HasRamparts = true }))
+            throw new InvalidOperationException("A nearby road approach needs a clear step in the direction of travel.");
         Console.WriteLine($"Closed approach, one-way escape, gate bypass and {calls} routes through a reopened entrance passed.");
     }
 

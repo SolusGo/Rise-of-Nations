@@ -34,7 +34,20 @@ public sealed partial class Navigation
     // Stop as soon as a ramp, start or a larger component is possible.
     private bool NoRoadApproach(Point from, Point target, RoadNetwork roads, RouteObstacles? blocked)
     {
-        if (from.DistanceTo(target) <= RampRadius || roads.Near(target, RampRadius).Any()) return false;
+        // Being within a ramp's radius is not enough. A store just
+        // behind a wall can otherwise trigger an unbounded road search.
+        // Match the direction and clearance of the forward Offer calls.
+        bool CanEnter(Point to)
+        {
+            if (from.DistanceTo(to) <= RampRadius && Clear(from, to, blocked)) return true;
+            foreach (int node in roads.Near(to, RampRadius))
+            {
+                Point road = roads.Position(node);
+                if (road.DistanceTo(to) <= RampRadius && Clear(road, to, blocked)) return true;
+            }
+            return false;
+        }
+        if (CanEnter(target)) return false;
         Span<int> seen = stackalloc int[32];
         int count = 0;
         foreach (int cell in NearbyTerrain(target, RampRadius))
@@ -47,7 +60,7 @@ public sealed partial class Navigation
         {
             int cell = seen[i], x = cell % Size, y = cell / Size;
             Point at = Position(cell);
-            if (from.DistanceTo(at) <= RampRadius || roads.Near(at, RampRadius).Any()) return false;
+            if (CanEnter(at)) return false;
             foreach (var (dx, dy) in Offsets)
             {
                 if (!Open(x - dx, y - dy) || !Open(x - dx, y) || !Open(x, y - dy)) continue;

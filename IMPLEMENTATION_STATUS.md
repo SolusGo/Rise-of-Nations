@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.128 · Day-boundary searches
+
+P3 and P4. Profiling traced two large day-745 meal spikes to the store at (124.54, 223.87) in nation 7. Its blocked direct approaches triggered a road graph search with no finite cost limit before the normal corner fallback. Reverse search now checks entry clearance in the direction of travel. Kept the original static grid shortcut after a separate live-edge experiment found no additional isolated destinations.
+
+Administration and route study passed, including one-way, closed and reopened approaches within 6.1 metres. The four paired runs and the day-745 comparison archive share SHA-256 `FC00E6D4EE455D2CC00A0A5CEF338DA20BE0450D697011F4811E32D28634ACB4`. See [timings](PERFORMANCE.md). Continue from the 0.11.127 checkpoints below. Next investigate the council electorate, vote reasons and pressure from local conditions.
+
 ## 0.11.127 · Year 1,020 and working routes
 
 M1, P3 and M9. National day 24,481 is under `.tools/through1020/run-9e17ba07ae2740219df9a9662172d21f`. The identical `.tools/supply/Year-1020.json.gz` has SHA-256 `DFB14C77AC297CCAB858E9C5ABED04922BBD63541CF8320C9FBC54B03C06E524`. All 24 daily comparisons matched. Rian Vale (104435) got home on day 24,458 and last rested on day 24,480. A crowd had concealed a blocked leg. The six-day trial had 120 overdue trips versus 127 before. At the anniversary 137 were overdue. Inspect 105212 near home 85 next.

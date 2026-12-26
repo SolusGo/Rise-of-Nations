@@ -1,5 +1,18 @@
 # Administration update measurements
 
+## 0.11.128 · Blocked entrances during meals
+
+Four fresh Release processes ran in the order shown with the same local day-733 checkpoint, traces, seed, 1,344 ticks, all-tick profiler and audited save at day 745. Each run made 12,228 store route requests. All four final archives were identical to the paired daily reload run. The ordinary path and corner fallback remained available.
+
+| Trial | Slowest store route ms | Slowest nation meal pass ms | Total meal time ms | Worst day ms | Tick p99 ms | Simulation s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.11.127 first | 176.12 | 352.04 | 651.04 | 493.61 | 91.08 | 14.82 |
+| Revised first | 2.22 | 11.51 | 316.83 | 385.63 | 107.79 | 13.67 |
+| Revised second | 0.34 | 8.65 | 284.40 | 317.78 | 89.79 | 13.33 |
+| 0.11.127 second | 183.56 | 362.83 | 682.45 | 515.34 | 103.50 | 14.59 |
+
+The mean simulation time fell from 14.71 to 13.50 seconds in this workload. The slowest day still took over 300 ms and tick p99 varied. These are CPU simulation measurements. They do not measure graphical frame rate.
+
 ## 0.11.126 · Regional route checks
 
 Release builds ran seed 2412 from the same two source checkpoints before and after, with profiling, all tick samples, the same citizen traces and one audited checkpoint per run. Single runs include startup effects. Times in the table are measured simulation time. The national run had no backlog to remove.
