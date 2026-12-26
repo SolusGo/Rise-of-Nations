@@ -387,6 +387,8 @@ Smoke and frame tests keep a private list of automatic slots under `user://test-
 
 Use **--frame-benchmark --benchmark-exclusive** for a desktop-sized test on Windows. This affects the benchmark session only. Check `viewportWidth`, `viewportHeight` and `renderScale` in the JSON report. The logical dimensions are UI coordinates.
 
+To measure the Windows export at 1920×1080, use PowerShell to run `./Tests/Measure-Scale.ps1 -Checkpoint .tools/supply/Year-1048.json.gz` or supply another checkpoint with at least 5,000 residents. It opens the game in fullscreen for each trial. The first workload moves the camera through the supplied world at 4×. Later trials use separate synthetic starts with 10,000, 25,000 and 50,000 residents. Add `-Maximum 5000` for the campaign alone. The script prints the folder containing the individual measurements and `summary.csv`.
+
 **--audit-checkpoints** records matching cargo and position samples. The new `sameLoadNearby` entries include the previous and current receiving site, distance moved between observations and the last rest day. They flag deliveries to inspect. Workers can complete multiple deliveries between two samples.
 
     dotnet run --project .\Tests\SimulationChecks.csproj

@@ -169,9 +169,7 @@ public sealed partial class Game
             }
             GD.Print("Verified campaign equality across five presets, three observers and 30/120 FPS caps.");
             GD.Print($"Housing viewport check passed for national and local inventories at {GetWindow().Size}.");
-            _audio?.Stop();
-            _music?.Stop();
-            await NextFrame();
+            await DrainTestAudio();
             GetTree().Quit();
         }
         catch (Exception error)

@@ -573,8 +573,68 @@ namespace Sovereign.Core
             Console.WriteLine("Crowded ration pickup, reachable alternative, arrival and exact stock debit passed.");
         }
 
+        private static void VerifyQueueExit(Balance rules, bool local)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: local));
+            var people = game.State.Citizens.Values.Where(c => c.Nation == 0).Take(4).ToArray();
+            var worker = people[0];
+            var start = worker.Position = game.State.Nations[0].Capital + new Point(0, 18);
+            Point heading = new(1, 0);
+            var next = start + heading * 7;
+            var goal = start + heading * 12;
+            people[1].Position = start + new Point(.55f, 0);
+            people[2].Position = start + new Point(.2f, .52f);
+            people[3].Position = start + new Point(.2f, -.52f);
+            worker.Activity = Activity.Hauling;
+            worker.Cargo = 5;
+            worker.CargoKind = Resource.Stone;
+            worker.Storehouse = worker.Home;
+            game.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay * CampaignDate.DaysPerYear);
+            worker.RestedDay = 1;
+            game.FollowRoute(worker, goal, [next, goal]);
+            worker.TrafficWait = 8;
+            foreach (var other in people.Skip(1)) game._steps.Add(other);
+            var obstacle = game.TravelBarrier(0);
+            worker.WorkOrder = WorkerOrder.Hold;
+            if (game.LeaveQueue(worker, heading, obstacle) || worker.Path.Count != 2)
+                throw new InvalidOperationException("An exhausted manual worker was diverted.");
+            worker.WorkOrder = WorkerOrder.Automatic;
+            if (!game.LeaveQueue(worker, heading, obstacle) || worker.Path.Count is < 3 or > 32 ||
+                worker.Position != start || worker.Path[^1] != goal || worker.Path[^2] != next ||
+                worker.Path[0].X >= start.X || worker.Cargo != 5 || worker.Storehouse != worker.Home)
+                throw new InvalidOperationException("Expected a step back, a clear exit and the original delivery.");
+            var jam = new Footprint(start, new Point(1.1f, 1.1f));
+            Point from = start;
+            bool outside = false;
+            foreach (var point in worker.Path)
+            {
+                if (!game.Navigation.Clear(from, point, obstacle) || outside && jam.Intersects(from, point))
+                    throw new InvalidOperationException("A detour returned through the original bottleneck.");
+                outside |= !jam.Contains(point);
+                from = point;
+            }
+            game.Move(worker, .1f);
+            var copy = Load(rules, game.Save());
+            foreach (var other in people.Skip(1)) copy._steps.Add(copy.State.Citizens[other.Id]);
+            for (int i = 0; i < 80 && worker.Moving; i++)
+            {
+                Point before = worker.Position;
+                game.Move(worker, .1f);
+                copy.Move(copy.State.Citizens[worker.Id], .1f);
+                if (before.DistanceTo(worker.Position) > rules.WalkingSpeed * .1f + .001f ||
+                    people.Skip(1).Any(c => c.Position.DistanceTo(worker.Position) < .45f))
+                    throw new InvalidOperationException("The detour exceeded normal speed or spacing.");
+            }
+            if (worker.Moving || worker.Position.DistanceTo(goal) > .01f || worker.Cargo != 5 ||
+                worker.CargoKind != Resource.Stone || worker.Storehouse != worker.Home || game.Save() != copy.Save())
+                throw new InvalidOperationException("The detour lost a load, stalled or changed on reload.");
+        }
+
         internal static void VerifyCrowdedBend(Balance rules)
         {
+            VerifyQueueExit(rules, false);
+            VerifyQueueExit(rules, true);
+            Console.WriteLine("Loaded detours verified manual orders, obstacle clearance, movement and exact reload.");
             var sim = New(rules, 42, world: new WorldSettings(LocalStores: true));
             var people = sim.State.Citizens.Values.Where(p => p.Nation == 0).Take(2).ToArray();
             var carrier = people[0];

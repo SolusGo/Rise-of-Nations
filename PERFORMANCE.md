@@ -1,5 +1,40 @@
 # Administration update measurements
 
+## 0.11.174 · Campaign and population scale on Windows
+
+Run the [Windows scale script](Tests/Measure-Scale.ps1) against a Release export. This run used the same day-1,146 archive as 0.11.163. Each fresh process used the Radeon RX 5700 XT, Godot 4.4.1 Compatibility, dummy audio output and a private profile. Checked both the 1920×1080 exclusive fullscreen window and a readback of the rendered surface at scale 1. Three serial trials per row, three seconds of warm-up and 30 seconds measured per trial. No concurrent builds or other game benchmarks. GPU time was unavailable.
+
+```powershell
+$save = '.tools/living-world-route-revisions-cf1bfec49ede4440af76789c379ba4e7/reload/day-001146.json.gz'
+./Tests/Measure-Scale.ps1 -Checkpoint $save -Repeats 3 -Seconds 30
+```
+
+The checkpoint is local. To test another campaign, substitute an archive with at least 5,000 residents. The first row uses a moving camera, close and strategic zooms, unit selection, a coast, continuous simulation and daily autosaves. The other rows are separate synthetic starts with 20 AI nations on Huge, seed 2412, a stationary capital view and no daily autosave workload. These rows measure different workloads. They do not establish a speedup over the previous 60-second trials.
+
+Results show medians of three trials and the full range for FPS and achieved rate. Visible population, working set, worst times and peak queues use the highest reported figures across trials. Working set is measured at the end of each trial.
+
+| Population | Preset / requested | Visible | FPS (range) | Speed (range) | Frame p50 / p95 / p99 ms | Maximum frame ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 5,074–5,130 | Ultra / 4× | 2,357 | 84.83 (73.73–85.78) | 3.991 (3.979–3.994) | 11.16 / 21.00 / 37.50 | 280.67 |
+| 10,000–10,025 | High / 2× | 573 | 78.93 (67.58–80.60) | 1.999 (1.995–2.000) | 11.27 / 18.70 / 24.57 | 162.06 |
+| 25,000–25,004 | Strategic spectator / 1× | 1,449 | 119.94 (118.36–121.12) | 1.000 (1.000–1.000) | 6.75 / 22.74 / 29.72 | 166.45 |
+| 50,000–50,004 | Strategic spectator / 1× | 2,900 | 53.32 (51.99–54.05) | 0.995 (0.994–0.996) | 10.87 / 55.95 / 77.43 | 221.75 |
+
+| Population | Tick p50 / p95 / p99 ms | Worst day tick ms | Allocated MiB | Working set MiB | Peak route queue / oldest ticks | Pending ticks at exit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5,074–5,130 | 2.50 / 10.19 / 31.13 | 198.18 | 582 | 594 | 22 / 7 | 0 / 0 / 0 |
+| 10,000–10,025 | 5.41 / 9.70 / 23.01 | 148.72 | 206 | 416 | 0 / 0 | 0 / 0 / 0 |
+| 25,000–25,004 | 15.41 / 29.00 / 73.29 | 129.37 | 166 | 463 | 0 / 0 | 0 / 0 / 0 |
+| 50,000–50,004 | 36.60 / 67.49 / 134.23 | 205.65 | 255 | 474 | 0 / 0 | 0 / 0 / 0 |
+
+The mature campaign recorded nine autosaves per run. The slowest capture took 51.53 ms. The slowest tick fell on a day boundary. All twelve trials finished with zero pending simulation ticks. Visible stutters remain even when the average meets the 60 FPS goal.
+
+The largest case simulated 50,000–50,004 residents with at most 2,900 visible. Each run advanced 239 ticks and crossed two day boundaries. Movement alone took 8.38–8.73 seconds across each 30-second sample. This clears the 30 FPS average target in that view, but the 95th percentile frame took 55.95 ms and achieved speed fell slightly short of 1×. A larger active war, long-run memory use and a mature economy at this population remain unverified.
+
+Five of the twelve processes logged a Godot ObjectDB warning after writing the report. A separate verbose 10,000-person reproduction identified five AudioStreamWAV and five AudioStreamPlaybackWAV objects. The final export now gives the audio mixer 350 ms to retire playback after writing all measurements, using the existing smoke and render check routine. The benchmark script also reports engine warnings in the CSV and stops on logged errors. After the change, five four-second verbose 10,000-person trials and the housing test at 1280×720 finished without the warning. The revised script passed a separate five-second campaign check at 1920×1080. The tables use the original twelve runs. Those timings ended before the shutdown step.
+
+Local reports are in `.tools/scale-517918669c144429afe47e72504dc693`. The script creates a unique folder for each invocation. Its CSV lists one row per process. Keep the individual JSON files for frame, tick, queue and save breakdowns. Before going on to another trial it checks for a working set over 3,200 MiB, median tick over 150 ms, worst frame over four seconds or more than 32 pending ticks.
+
 ## 0.11.172 · Daily settlement review
 
 Matched .171 against .172 in separate Release processes. Each read the same seed 2412 Huge, 20-nation save using `--campaign --resume <directory> --warmup-days 2 --days 6 --profile --all-ticks --output <report>`. No concurrent tests. Three pairs per campaign in old/new, new/old, old/new order. The first pair also used `--checkpoint <directory> --checkpoint-every 6 --checkpoint-slots 3` for byte comparisons. The table lists all three settlement review totals in run order and medians for other metrics. Simulation time excludes checkpoint I/O.

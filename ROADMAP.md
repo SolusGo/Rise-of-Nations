@@ -13,7 +13,7 @@
 
 ## Next iterations
 
-1. Keep the successive-gate, coastal navigation and large-world comparisons running. The [5,000-resident trials](PERFORMANCE.md) vary across builds. A sustained 60 FPS near 4× remains open. Investigate the remaining save and day-boundary spikes, and repeat the short 50,000-person check over a longer period.
+1. Keep the successive-gate, coastal navigation and large-world comparisons running. The [5,000-resident trials](PERFORMANCE.md) vary across builds. Three 30-second native 1080p runs averaged over 60 FPS near 4× in the day-1,146 campaign. Investigate the remaining save and day-boundary spikes. Repeat the 50,000-person trials with a moving camera and longer, more active campaigns.
 2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
 3. Exercise company supply under sustained siege and compare long expeditions on larger island maps. The Standard physical-store matrix now covers independent guards and scouts.
 4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.
@@ -23,7 +23,7 @@ The milestone checklist, evidence and next implementation steps live in [IMPLEME
 
 ## Living World validation and follow-through
 
-[The complete player campaign](Docs/Campaign/README.md) reached an Endurance victory after a leadership transition, a settlement founding, a trade agreement with eleven sea deliveries, a war and a recovered food shortage. Recheck these orders when balance changes affect the opening. The separate [20-nation endurance run](Docs/Endurance/README.md) has completed 1,047 years. See [the live tracker](IMPLEMENTATION_STATUS.md) for the latest checkpoint and remaining work.
+[The complete player campaign](Docs/Campaign/README.md) reached an Endurance victory after a leadership transition, a settlement founding, a trade agreement with eleven sea deliveries, a war and a recovered food shortage. Recheck these orders when balance changes affect the opening. The separate [20-nation endurance run](Docs/Endurance/README.md) has completed 1,048 years. See [the live tracker](IMPLEMENTATION_STATUS.md) for the latest checkpoint and remaining work.
 
 The 0.11.36 replays covered all five seeds in Standard local-store and Archipelago campaigns with reconnaissance and diplomacy. All 30 nations survived 100 elapsed days. The island results include an autonomous iron dispute and ten combat deaths. Keep the national endurance campaign separate from the local-store campaign when resuming.
 

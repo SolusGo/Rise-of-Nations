@@ -407,6 +407,13 @@ public sealed partial class Simulation
             }
         }
         if (near) return false;
+        // Rejoining a route too early can trap a walker between two
+        // neighbours. Give haulers who have missed a year of rest a route
+        // that excludes the bottleneck after they physically walk clear.
+        if (stranded && Day - person.RestedDay >= CampaignDate.DaysPerYear &&
+            person.Activity == Activity.Hauling && person.Cargo > 0 && !person.CargoAlreadyCounted &&
+            person.Storehouse > 0 &&
+            WalkAroundCrowd(person, heading, obstacle, bypassOrigin: true)) return true;
         // A new map route can alternate between two equally blocked exits.
         // For exceptionally late walkers, find an actual gap before asking
         // the coarse grid to send them back the other way.
@@ -463,13 +470,13 @@ public sealed partial class Simulation
     // stationary guard and a facade may have to step back before going
     // around them, even if the next map waypoint is a long way off.
     private bool WalkAroundCrowd(Citizen person, Point forward, RouteObstacles obstacle, int? rejoinAt = null,
-        bool clearExit = false, Point? pickupDoor = null)
+        bool clearExit = false, Point? pickupDoor = null, bool bypassOrigin = false)
     {
         const int radius = 10, side = 2 * radius + 1, size = side * side, origin = size / 2;
         const float stride = .25f;
         int join = rejoinAt ?? person.Waypoint;
         Point start = person.Position, target = person.Path[join];
-        if (clearExit && (start.DistanceTo(target) < 3 || !RoomToStep(person, target)) && join + 1 < person.Path.Count)
+        if ((clearExit || bypassOrigin) && (start.DistanceTo(target) < 3 || !RoomToStep(person, target)) && join + 1 < person.Path.Count)
             target = person.Path[++join];
         Point right = new(-forward.Y, forward.X);
         Point At(int i) => start + right * (stride * (i % side - radius)) +
@@ -484,6 +491,22 @@ public sealed partial class Simulation
                 if (!RoomToStep(person, here + delta * Math.Min(1, i * stride / length))) return false;
             return true;
         }
+        // When the way out points backwards, mark the original queue as
+        // blocked for the return leg to the next waypoint. Check at most
+        // one candidate in each quadrant. Only the chosen path is saved.
+        var around = bypassOrigin ? AvoidPassage(obstacle, new Footprint(start, new Point(1.1f, 1.1f))) : obstacle;
+        int tried = 0;
+        List<Point>? ExitRoute(Point here)
+        {
+            Point delta = here - start;
+            if (delta.LengthSquared < 1.8f * 1.8f) return null;
+            int bit = 1 << ((delta.X < 0 ? 1 : 0) + (delta.Y < 0 ? 2 : 0));
+            if ((tried & bit) != 0) return null;
+            tried |= bit;
+            var route = CornerRoute(here, target, around);
+            if (route.Count == 0) route = Navigation.Route(here, target, around, 96);
+            return route.Count == 0 ? null : route;
+        }
         Span<int> queue = stackalloc int[size];
         Span<int> parent = stackalloc int[size];
         parent.Fill(-1);
@@ -497,21 +520,32 @@ public sealed partial class Simulation
             Point here = At(index);
             // A different open space at the same counter is a valid end
             // to a ration walk. Other detours must rejoin their route.
-            if (pickupDoor is Point door
-                ? read > 0 && here.DistanceTo(door) <= RationReach && Navigation.Clear(here, door, obstacle)
-                : (clearExit || rejoinAt.HasValue ? read > 0 : index / side >= radius + 5) &&
-                    (!clearExit || ExitOpen(here)) && Navigation.Clear(here, target, obstacle))
+            List<Point>? onward = null;
+            bool exit;
+            if (bypassOrigin)
+            {
+                onward = ExitRoute(here);
+                exit = onward is not null;
+            }
+            else if (pickupDoor is Point door)
+                exit = read > 0 && here.DistanceTo(door) <= RationReach && Navigation.Clear(here, door, obstacle);
+            else
+                exit = (clearExit || rejoinAt.HasValue ? read > 0 : index / side >= radius + 5) &&
+                    (!clearExit || ExitOpen(here)) && Navigation.Clear(here, target, obstacle);
+            if (exit)
             {
                 var path = new List<Point>();
-                for (int i = index; i != origin; i = parent[i])
-                {
-                    // Repeated detours must not grow a saved route indefinitely.
-                    if ((clearExit || rejoinAt.HasValue) && path.Count + person.Path.Count - join >= 32) return false;
-                    path.Add(At(i));
-                }
+                for (int i = index; i != origin; i = parent[i]) path.Add(At(i));
                 path.Reverse();
+                if (onward is not null) path.AddRange(onward);
+                int resume = onward is null ? join : join + 1;
+                // Repeated detours must not grow a saved route indefinitely.
+                if ((clearExit || rejoinAt.HasValue || bypassOrigin) &&
+                    path.Count + person.Path.Count - resume > 32) return false;
                 if (pickupDoor is null)
-                    for (int i = join; i < person.Path.Count; i++) path.Add(person.Path[i]);
+                    for (int i = resume; i < person.Path.Count; i++) path.Add(person.Path[i]);
+                if (bypassOrigin && TravelCost(start, path) > TravelCost(start, person.Path.Skip(person.Waypoint)) +
+                    Rules.WalkingSpeed * Rules.SecondsPerDay / 4) return false;
                 FollowRoute(person, pickupDoor.HasValue ? here : person.Destination, path);
                 return true;
             }

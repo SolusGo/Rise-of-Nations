@@ -228,8 +228,7 @@ public sealed partial class Game
             SetProcessInput(false);
             SetProcessUnhandledInput(false);
             UnmountWorld();
-            _music?.Stop();
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await DrainTestAudio();
             GC.Collect();
             await System.Threading.Tasks.Task.Run(GC.WaitForPendingFinalizers);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);

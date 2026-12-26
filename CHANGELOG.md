@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.174 · Getting deliveries out of a crowd
+
+- A worker who has been carrying goods in a crowd and missed a year of rest can back out and go around the obstruction. This applies to automatic deliveries. Workers still carry the goods to a real receiving point and respect buildings, other people and walking speed.
+- All three flagged carriers unloaded and later rested. The [year-1,048 campaign](Docs/Endurance/README.md) and the separate local day-1,168 campaign served full meals. The Windows build includes `Explore Year 1048.cmd`.
+- Added [a Windows benchmark](Tests/Measure-Scale.ps1) for real campaigns and progressively larger synthetic crowds. It keeps tests separate from normal saves and records actual resolution, population, speed and frame times.
+- The benchmark and housing tests now wait for audio playback to finish shutting down. This wait happens after timing ends.
+
 ## 0.11.173 · First meals for new soldiers
 
 - An independent AI recruit who would miss the next meal can finish the walk to a nearby food store as a trainee. Rations still come from real stock. Player orders, company reinforcements and the one-day limit are unchanged.

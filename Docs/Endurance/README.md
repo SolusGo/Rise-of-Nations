@@ -51,6 +51,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,045 | 25,081 | 2,808,960 | 6,840 | 102,270 | 834,739 | 2,509 |
 | 1,046 | 25,105 | 2,811,648 | 6,840 | 102,364 | 835,696 | 2,511 |
 | 1,047 | 25,129 | 2,814,336 | 6,842 | 102,461 | 836,636 | 2,513 |
+| 1,048 | 25,153 | 2,817,024 | 6,839 | 102,544 | 837,520 | 2,516 |
+
+Year 1,048 ran on 0.11.174. All 24 daily reload comparisons matched and the archive opened from a fresh library. Both food carriers flagged in the prior year unloaded and rested. Four residents walking home near Barracks 347 remained overdue. Use `.tools/supply/Explore Year 1048.cmd`. Compressed SHA-256 `77E3BAA9AD4DD162C00D20F578C5C918E1E7A767892F31AD8A317BB7FCCE7BF6`.
 
 Year 1,047 ran on 0.11.173. All 24 daily reload checks matched. The population grew by two, all 20 nations had full meals and the archive loaded from a fresh library. Use `.tools/supply/Explore Year 1047.cmd`. Compressed SHA-256 `3FEE525294028D5249C034F47C9CB353F9BA38830F9840AD6F07E11E56A07B08`.
 
