@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.191 · Finding interrupted routes and measuring full marches
+
+Q2 / P3 / M1. After eight blocked steps a guard with seven or more waypoints remaining near a friendly barracks can check for a short walk around the jam to rejoin the final post. Staggered every 32 ticks. Uses normal collision, road revision, route and cost limits. Covers AI units without companies, manual orders, objectives, deployments, raids or active operations. The new checkpoint audit tracks unchanged move orders tick by tick, including distance walked, displacement, peak traffic wait and manual control. Four metres is a screening threshold for inspection.
+
+**Verification.** All 12 Release suites, both story logs, 38 crisis reloads and Debug, staged and installed Windows smoke passed. Tests cover both inventory modes, preserved orders, unobstructed segments, replay, interrupted marches and genuine progress. From 1,057, all six traced soldiers marched throughout eight control days. With the change 108617, 108910, 109042 and 109791 reached guard duty and held it through the end of year 1,058. Two remained blocked. Soldier 107713 walked 57.6 metres and flag bearer 110579 walked 9.5 metres with almost no net progress.
+
+**Endurance.** All 36 daily reload comparisons and both fresh library tests passed. National day 25,393 had 6,844 residents, 1,088 soldiers, 76 births, 71 old-age deaths, full meals, 156 overdue civilians and no nearby persistent cargo. Eleven of 13 uninterrupted marches ended close to the start. Local day 1,300 had 6,357 residents, 1,613 soldiers, no births or deaths, a meal minimum of 99.99975%, 73 overdue travellers and one nearby load of 18 textiles on 4349. All six traced civilians rested. Thirteen of 14 uninterrupted marches ended nearby, including several soldiers targeting an occupied service point. Zero pending replans in both worlds. Local SHA-256 `76E31C1C81D5840E6BC68EE7A6A3CA0AFCB8D2865C1335B14729AACD88ECBCAF`.
+
+**Continue here.** Investigate marches persisting after a successful ration pickup, then the short blocked detours and [remaining work](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1058/run-ebee9ac324b248359f84918009e4e343 --days 24 --compare --profile --all-ticks --trace-citizens 107385,108263,111423,106519,106678,107713,110579,108327,105282,105763,108486,109286,109294,109468,110016,110428 --checkpoint .tools/through1059 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1059.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1288/run-a0f54f912a764200b7354d9e0b48cfe5 --days 12 --compare --profile --all-ticks --trace-citizens 5041,1460,2412,3731,4657,4349,2626,3874,4814,5091,6182,6190,6242,6575,6676,7318,7556,7744,7785 --checkpoint .tools/after1300 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1300.json
+```
+
 ## 0.11.190 · Large-population camera and save measurements
 
 P1 / P4 / P6. Debug, staged and installed Windows smoke passed. One discarded pilot caught Godot handle errors in the pointer test. Stopped disposing injected mouse events immediately upon dispatch. With the viewport handling the reference, all 12 Release trials passed the same log, viewport, input, camera phase, memory and autosave checks. No engine warnings or errors in the accepted runs. The new flag is opt-in. Standard script workloads remain available.
@@ -1259,7 +1274,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,057 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,058 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

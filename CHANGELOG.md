@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.191 · Guards reaching their posts and year 1,058
+
+- Independent AI guards can walk around a crowd at a barracks when repeated sidesteps have left a long zigzag. The assigned post stays the same. Player orders, companies and deployment routes keep their existing handling.
+- The campaign report now distinguishes uninterrupted marches from guard duty and records actual distance walked. Four of six soldiers stuck in the previous year reached their posts during the replay.
+- The new [year 1,058 checkpoint](Docs/Endurance/README.md) is available locally alongside the earlier saves. The separate local-supply world reached day 1,300.
+
 ## 0.11.190 · Moving-camera performance tests
 
 - Added `-MovingCrowds` to the Windows scale script. It runs all eight camera phases with daily autosaves and pointer probes at all four population sizes. Reports now separate frames with day changes and count stalls, queued saves and sampled memory.

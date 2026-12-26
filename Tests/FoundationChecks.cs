@@ -2094,6 +2094,39 @@ internal static class FoundationChecks
         finally { Directory.Delete(root, recursive: true); }
     }
 
+    private static void MarchContinuity(Balance rules, string directory)
+    {
+        var sim = Simulation.New(rules, 42);
+        var marchers = sim.State.Citizens.Values.Where(c => c.Nation == 0 && c.Id != sim.State.Nations[0].Leader?.Citizen)
+            .Take(3).ToArray();
+        foreach (var person in marchers)
+        {
+            person.Unit = UnitKind.Infantry;
+            person.Order = Order.Move;
+            person.Activity = Activity.Marching;
+            person.OrderPoint = person.Destination = person.Position + new Point(15, 0);
+            person.Path = [person.Destination];
+        }
+        var audit = new CampaignAudit(sim);
+        var first = marchers[0];
+        Point start = first.Position;
+        first.Position += new Point(5, 0);
+        marchers[1].Activity = Activity.Guarding;
+        marchers[2].Position += new Point(6, 0);
+        audit.Observe(sim, false);
+        first.Position = start;
+        marchers[1].Activity = Activity.Marching;
+        audit.Observe(sim, false);
+        string path = Path.Combine(directory, "march.json");
+        File.WriteAllText(path, sim.Save());
+        audit.Checkpoint(sim, path);
+        using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.ChangeExtension(path, ".audit.json")));
+        var rows = json.RootElement.GetProperty("sameMarchNearby");
+        Check(json.RootElement.GetProperty("continuousMarches").GetInt32() == 2 && rows.GetArrayLength() == 1 &&
+            rows[0].GetProperty("Id").GetInt32() == first.Id && Math.Abs(rows[0].GetProperty("Walked").GetDouble() - 10) < .001,
+            "An interrupted march or a soldier making progress was counted as circling.");
+    }
+
     private static void BudgetContinuity(Balance rules, string directory)
     {
         var game = Simulation.New(rules, 42);
@@ -2131,6 +2164,7 @@ internal static class FoundationChecks
         try
         {
             BudgetContinuity(rules, directory);
+            MarchContinuity(rules, directory);
             string[] start = ["--all-ai", "--seed", "42", "--diplomacy", "--reconnaissance", "--local-stores"];
             CampaignRunner.Run([.. start, "--days", "3", "--checkpoint", directory,
                 "--checkpoint-every", "1", "--checkpoint-slots", "2", "--plain-checkpoints"]);

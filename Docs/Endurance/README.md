@@ -61,6 +61,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,055 | 25,321 | 2,835,840 | 6,834 | 103,300 | 844,163 | 2,533 |
 | 1,056 | 25,345 | 2,838,528 | 6,838 | 103,389 | 844,874 | 2,535 |
 | 1,057 | 25,369 | 2,841,216 | 6,839 | 103,473 | 845,626 | 2,537 |
+| 1,058 | 25,393 | 2,843,904 | 6,844 | 103,544 | 846,394 | 2,540 |
+
+Year 1,058 ran on 0.11.191. Every one of the 24 daily reload comparisons matched with full meal coverage. The 60,690,197-byte archive reproduced the original state through a fresh 41,981,285-byte library save. Compressed SHA-256 `2A8CE8B3EBB5C99725C73F913D2692E552ABF8E9AC9702548FA4AF3724A6839C`.
 
 Year 1,057 ran on 0.11.189. Full meal service on each of 24 compared days. The 60,638,774-byte checkpoint reproduced the original state after a fresh 41,945,220-byte library save and reload. Compressed SHA-256 `B4DE95BFBB75F807DD247091843C53C7FACB3479529569557EBFE012F6491EEB`.
 

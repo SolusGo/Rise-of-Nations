@@ -246,6 +246,26 @@ public sealed partial class Simulation
         return false;
     }
 
+    // Independent guards can accumulate bends facing both ways when
+    // opposing lines at a barracks repeatedly sidestep into each other.
+    // Keep the assigned post and try to leave the blocked patch on foot.
+    private bool TryPostBypass(Citizen guard, Point heading, RouteObstacles obstacle)
+    {
+        if (guard.TrafficWait < 8 || !guard.Moving || guard.RouteRoadRevision != State.RoadRevision ||
+            guard.Unit is null || guard.Activity != Activity.Marching || guard.Order != Order.Move ||
+            guard.ManualMilitaryOrder || guard.Company != 0 || guard.JoiningCompany != 0 ||
+            guard.Orders.Count > 0 || guard.Objective is not null || guard.GuardDestination != 0 ||
+            guard.Embarked != 0 || guard.AwaitingDeployment || guard.DeploymentRally is not null ||
+            guard.ReturningToSafety || guard.Reserved || guard.Destination != guard.OrderPoint ||
+            guard.Path.Count - guard.Waypoint < 7 || guard.Path[^1] != guard.Destination ||
+            guard.Position.DistanceTo(guard.Destination) < 4) return false;
+        var nation = State.Nations[guard.Nation];
+        return nation.Computer && nation.Operation is null && nation.Raid?.Troops.Contains(guard.Id) != true &&
+            _sites.Around(guard.Position, 6).Any(b => b.Nation == guard.Nation && b.Kind == BuildingKind.Barracks &&
+                b.Complete && b.Health > 0 && b.Position.DistanceTo(guard.Position) < 6) &&
+            WalkAroundCrowd(guard, heading, obstacle, guard.Path.Count - 1, bypassOrigin: true);
+    }
+
     private static bool FreeDefender(Citizen c, Nation nation) =>
         c.Nation == nation.Id && c.Health > 0 && c.Unit is not null && c.Activity == Activity.Guarding &&
         !c.Moving && c.Company == 0 && c.Embarked == 0 && c.Objective is null &&

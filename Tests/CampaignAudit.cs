@@ -8,6 +8,38 @@ internal sealed class CampaignAudit
     private readonly record struct Load(Point At, float Quantity, Resource Kind, int Rested, int Store);
     private Dictionary<int, Load> _previous = [];
     private static Load Sample(Citizen c) => new(c.Position, c.Cargo, c.CargoKind, c.RestedDay, c.Storehouse);
+    // Soldiers have no nightly rest schedule. Watch uninterrupted movement
+    // orders directly, including the actual distance covered between samples.
+    private sealed class March(Citizen person)
+    {
+        public readonly Point Start = person.Position, Destination = person.Destination;
+        public readonly int Nation = person.Nation, Company = person.Company;
+        public readonly bool Manual = person.ManualMilitaryOrder;
+        private Point _last = person.Position;
+        public double Walked { get; private set; }
+        public int PeakWait { get; private set; }
+
+        public bool Observe(Citizen c)
+        {
+            if (!Marching(c) || c.Destination != Destination || c.Nation != Nation ||
+                c.Company != Company || c.ManualMilitaryOrder != Manual) return false;
+            Walked += _last.DistanceTo(c.Position);
+            PeakWait = Math.Max(PeakWait, c.TrafficWait);
+            _last = c.Position;
+            return true;
+        }
+    }
+
+    private static bool Marching(Citizen c) => c.Health > 0 && c.Unit is not null && c.Embarked == 0 &&
+        c.Activity == Activity.Marching && c.Moving && c.Order == Order.Move && c.Destination == c.OrderPoint;
+    private readonly Dictionary<int, March> _marches = [];
+    private void StartMarches(Simulation game)
+    {
+        _marches.Clear();
+        foreach (var person in game.State.Citizens.Values)
+            if (Marching(person)) _marches.Add(person.Id, new March(person));
+    }
+
     private int _previousDay;
     private int _previousEvents;
     private int _daysObserved;
@@ -117,6 +149,9 @@ internal sealed class CampaignAudit
                     carrier.Cargo != old.Quantity || carrier.CargoKind != old.Kind)
                     _previous.Remove(id);
         }
+        foreach (var (id, march) in _marches)
+            if (!game.State.Citizens.TryGetValue(id, out var soldier) || !march.Observe(soldier))
+                _marches.Remove(id);
         if (!dayChanged) return;
         _daysObserved++;
         _reportedGoldFlow += game.State.Nations.Sum(n => (double)n.Production[Gold] - n.Consumption[Gold]);
@@ -186,6 +221,14 @@ internal sealed class CampaignAudit
                     previousDepot = then.Store, currentDepot = sample.Store, citizen.TrafficWait, citizen.Activity });
         }
 
+        var closeMarches = _marches.Select(pair =>
+        {
+            var c = s.Citizens[pair.Key];
+            var trip = pair.Value;
+            return new { c.Id, c.Nation, c.Company, trip.Manual, trip.Start, c.Position, c.Destination,
+                trip.Walked, trip.PeakWait, displacement = trip.Start.DistanceTo(c.Position) };
+        }).Where(m => m.displacement <= 4).OrderBy(m => m.Id).ToArray();
+
         var overdue = s.Citizens.Values.Where(c => OverdueTraveller(c, game.Day))
             .OrderBy(c => c.RestedDay).ThenBy(c => c.Id).ToArray();
         var people = s.Citizens.Values.ToLookup(c => c.Nation);
@@ -225,6 +268,7 @@ internal sealed class CampaignAudit
             overdueTravellers = overdue.Length, overdueWithoutCargo = overdue.Count(p => p.Cargo <= 0),
             oldestTravellers = overdue.Take(20).Select(c => new { c.Id, c.Nation, c.Activity, c.RestedDay,
                 c.Position, c.Destination, c.Workplace, c.Home, c.TrafficWait, c.Cargo, c.Storehouse }),
+            continuousMarches = _marches.Count, sameMarchNearby = closeMarches,
             continuousLoads = _previous.Count, carrying = loads.Count,
             sameCargoAtSamePosition = unchanged, sameLoadNearby = nearby, embarked = seated.Count,
             waitingTrains = s.Trains.Values.Where(t => !t.Moving && t.Load > 0).Select(t => new { t.Id, t.Load, t.Status }),
@@ -234,6 +278,7 @@ internal sealed class CampaignAudit
         File.WriteAllText(report + ".tmp", JsonSerializer.Serialize(summary, Balance.Json));
         File.Move(report + ".tmp", report, overwrite: true);
         _previous = loads;
+        StartMarches(game);
         _openingTreasury = ClosedTreasury(game);
         _reportedGoldFlow = 0;
         _daysObserved = 0;
@@ -247,6 +292,7 @@ internal sealed class CampaignAudit
 
     public CampaignAudit(Simulation game)
     {
+        StartMarches(game);
         OpenBudgets(game);
         _openingTreasury = ClosedTreasury(game);
         foreach (var person in game.State.Citizens.Values)

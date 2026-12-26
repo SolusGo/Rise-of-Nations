@@ -341,6 +341,54 @@ public sealed partial class Simulation
         Console.WriteLine("Freight lane, order protections and loaded replay passed.");
     }
 
+    private static void VerifyPostBypass(Balance rules, bool local)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
+        var nation = sim.State.Nations[0];
+        var yard = sim.AddBuilding(0, BuildingKind.Barracks, nation.Capital + new Point(10, 0), 1);
+        var guard = sim.State.Citizens.Values.First(c => c.Nation == 0 && c.Id != nation.Leader?.Citizen);
+        guard.Unit = UnitKind.Infantry;
+        guard.Order = Order.Move;
+        guard.Activity = Activity.Marching;
+        var start = guard.Position = sim.BuildingEntrance(yard) + new Point(0, 1.1f);
+        var post = guard.OrderPoint = start + new Point(8, 0);
+        var left = start + new Point(-1, 0);
+        var right = start + new Point(1, 0);
+        sim.FollowRoute(guard, post, [left, right, left, right, left, right, post]);
+        guard.TrafficWait = 8;
+        var original = guard.Path.ToArray();
+        sim._steps.Add(guard);
+        var barrier = sim.TravelBarrier(0);
+        bool Detour() => sim.TryPostBypass(guard, new Point(-1, 0), barrier);
+        guard.ManualMilitaryOrder = true;
+        if (Detour()) throw new InvalidOperationException("Manual movement rerouted.");
+        guard.ManualMilitaryOrder = false;
+        guard.Company = 1;
+        if (Detour()) throw new InvalidOperationException("Formation rerouted.");
+        guard.Company = 0;
+        guard.ReturningToSafety = true;
+        if (Detour()) throw new InvalidOperationException("A retreat rerouted.");
+        guard.ReturningToSafety = false;
+        nation.Computer = false;
+        if (Detour() || !original.SequenceEqual(guard.Path)) throw new InvalidOperationException("Player route changed.");
+        nation.Computer = true;
+        var mirror = Load(rules, sim.Save());
+        var copy = mirror.State.Citizens[guard.Id];
+        mirror._steps.Add(copy);
+        if (!Detour() || !mirror.TryPostBypass(copy, new Point(-1, 0), mirror.TravelBarrier(0)) ||
+            guard.Position != start || guard.Order != Order.Move || guard.OrderPoint != post ||
+            guard.Destination != post || guard.Path[^1] != post || original.SequenceEqual(guard.Path) ||
+            guard.Path.Count > 32 || sim.Save() != mirror.Save())
+            throw new InvalidOperationException("Failed to save a physical detour to the same post.");
+        Point prior = start;
+        foreach (Point next in guard.Path)
+        {
+            if (!sim.Navigation.Clear(prior, next, barrier))
+                throw new InvalidOperationException("Guard bypass crossed a building.");
+            prior = next;
+        }
+    }
+
     internal static void VerifyGarrisonPosts(Balance rules)
     {
         VerifyDelayedFreightLane(rules);
@@ -350,6 +398,7 @@ public sealed partial class Simulation
             VerifyPassingResident(rules, local);
             VerifyLateInstructor(rules, local);
             VerifyGuardYield(rules, local);
+            VerifyPostBypass(rules, local);
             VerifyOccupiedPosts(rules, local);
             var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
             var nation = sim.State.Nations[0];
