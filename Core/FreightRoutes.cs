@@ -36,8 +36,8 @@ public sealed partial class Simulation
 
     private float FreightDemand(Building source, Building receiver, Resource material, float reserve, float target)
     {
-        float incoming = State.Citizens.Values.Where(p => p.Health > 0 && p.Freight is { Loaded: true } other &&
-            other.Destination == receiver.Id && other.Material == material).Sum(p => p.Cargo);
+        float incoming = InboundFreight(receiver.Id, material);
+        if (receiver.Kind == BuildingKind.FreightStation) incoming += InboundRail(receiver.Id, material);
         float free = LocalStock(source, material) - reserve - ReservedAt(source.Id, material);
         return Math.Min(free, Math.Min(target, DepotCapacity(receiver, material)) - LocalStock(receiver, material) - incoming);
     }

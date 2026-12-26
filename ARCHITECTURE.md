@@ -1,5 +1,21 @@
 # Architecture
 
+## Evacuation, refuge and return
+
+`Refugees.cs` scores land journeys for complete households under siege. A preview carries an ordered list of people and the domestic destination, if applicable. The simulation checks membership, beds, accessible food, known threats and legal passage again at confirmation. A family books its beds while travelling. `Relocation.cs` commits residence and any change of nationality when everyone arrives. A lost booking redirects the group to domestic shelter or leaves the travellers displaced until a route opens. `Homecoming.cs` remembers the town of origin of newly sheltered families and requires passage in the return direction. `CivilianOrders.cs` keeps player automation domestic and checks protected crews, minimum staffing and pause before departure.
+
+`TownLife.cs` keeps a rolling 24-day record. In campaigns with local inventories and living communities the loyalty review uses the meals received by local residents. A confirmed wartime supply denial uses normal destruction, including the depot inventory debit, then marks the ruin. The loyalty cost declines for 12 days and falls further when reconstruction finishes.
+
+## Freight and field supply
+
+A carrier's payload is outside available stock between pickup and delivery. `FreightRoutes.cs` selects a feasible pickup by priority before loading and rotates ties on delivery. A loaded worker keeps the assigned destination. `FreightCarts.cs` pays one team fee at pickup when the authorised load exceeds a pack and the treasury can cover it. The moving driver owns the cargo. The horse and cart are part of that citizen's rendered pose. Losing the driver never charges a second time.
+
+`FieldEquipment.cs` handles ammunition, weapon wear and repairs in local inventory campaigns. Carriers serve food before optional kit. `RailSchedules.cs` applies stock targets and service intervals at the origin. Incoming rail and road loads count against available space at a station. Freight priority provides a finite advantage over older requests for shared track. Returning services, occupied blocks and passengers retain the existing safety checks.
+
+## Campaign conclusions
+
+`CampaignClosing.cs` captures a nation's standing, score, final qualifying streak and up to four witnessed events at the deciding tick. `ResultFor` limits the display and statistics export to the observer's permitted information. These optional version 24 fields remain absent in older campaigns that already ended. Live conditions stay separate from the saved result.
+
 ## Harbour assaults
 
 A stationary transport surveys the nearest hostile port or its mission target. Only current sightings count. Each visible hostile tower represents potential fire regardless of private staffing. The fleet report counts nearby threats without path searches. Landing checks the boat crossing, visibility, demilitarised ground and space for every passenger in the assault. It samples up to 187 positions per approach. A group stays within 4.5 metres of its first soldier and maintains at least 0.65 metres between positions. Each slot counts in-range hostile lines of fire. An AI ship may choose one of twelve alternative sea approaches if its first landing is impossible or exposure can be reduced. The existing `TriedAlternate` flag persists across reload. The mission checks the shore again on arrival. A manual landing never changes course.

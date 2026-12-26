@@ -79,6 +79,10 @@ public sealed partial class Game
                 if (!Sim.DomesticRail(line) || train.TreatyId != 0) continue;
                 var coach = new HFlowContainer();
                 list.AddChild(coach);
+                MenuButton(coach, "Timetable", () => ShowRailSchedule(train));
+                if (train.Schedule is { } schedule)
+                    Ui.Text(coach, $"{FreightPriority[schedule.Priority + 1]}   ·   {(schedule.Hold ? "Paused" : schedule.IntervalDays == 0 ? "Continuous" : $"Every {schedule.IntervalDays} d")}", 14, Ui.Muted)
+                        .SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
                 if (train.Passengers is null)
                 {
                     MenuButton(coach, "Fit coach  ·  12 wood + 6 steel + 3 tools", () =>

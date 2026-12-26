@@ -25,6 +25,12 @@ public sealed class FreightTrain
     public float Reserve { get; set; }
     public float Load { get; set; }
     public float Delivered { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RailSchedule? Schedule { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? LastPickup { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RailReceipt[]? Receipts { get; set; }
     public float Distance { get; set; }
     public bool Returning { get; set; }
     public bool Moving { get; set; }
@@ -222,7 +228,7 @@ public sealed partial class Simulation
                 line.Construction = Math.Min(1, line.Construction + 3f / line.Length);
 
         var occupied = State.Trains.Values.Where(t => t.Moving).Select(TrainTrack).ToList();
-        foreach (var train in State.Trains.Values.Where(t => !t.Moving).OrderBy(t => t.ReadySince).ThenBy(t => t.Id))
+        foreach (var train in State.Trains.Values.Where(t => !t.Moving).OrderBy(TrainTurn).ThenBy(t => t.Id))
         {
             var line = State.Railways[train.Line];
             if (train.Passengers is { Length: > 0 } && (train.WaitingToUnload || line.Closed || !DomesticRail(line)))
@@ -272,31 +278,7 @@ public sealed partial class Simulation
             var blocks = RailBlocks(route);
             if (occupied.Any(other => RailBlocks(other).Overlaps(blocks))) { train.Status = "Signal red · shared block occupied"; continue; }
             if (train.Passengers is not null) BoardMigrants(train, route, station);
-            if (!train.Returning)
-            {
-                float local = FactoryStock(station, train.Material) - train.Reserve - (train.Material == Resource.Fuel ? entryFuel : 0);
-                // Another service or a worker can fill a depot between
-                // dispatch and arrival. Avoid shipping into a known backlog.
-                var target = State.Buildings[line.To];
-                float space = DepotCapacity(target, train.Material) - LocalStock(target, train.Material);
-                foreach (var other in State.Trains.Values)
-                    if (other != train && other.Load > 0 && other.Material == train.Material &&
-                        other.Moving != other.Returning && State.Railways[other.Line].To == target.Id)
-                        space -= other.Load;
-                train.Load = Math.Max(0, Math.Min(space, Math.Min(42, local)));
-                if (train.Load <= .01f)
-                {
-                    train.Load = 0;
-                    if (train.Passengers is not { Length: > 0 })
-                    {
-                        train.Status = space <= .01f ? "Destination full · holding freight at origin" :
-                            train.Passengers is null ? "Waiting for scheduled freight" : "Waiting for freight or passengers";
-                        continue;
-                    }
-                }
-                station.Inventory![(int)train.Material] -= train.Load;
-                TransferFromStores(line.Nation, train.Material, train.Load);
-            }
+            if (!train.Returning && !LoadScheduledFreight(train, line, station, entryFuel)) continue;
             station.Inventory![(int)Resource.Fuel] -= entryFuel;
             State.Nations[line.Nation].Spend(Resource.Fuel, entryFuel);
             train.Distance = 0;
@@ -320,6 +302,8 @@ public sealed partial class Simulation
             var line = State.Railways[train.Line];
             RecordTownDelivery(line.From, station, train.Material, delivered, line.Nation);
             train.Delivered += delivered;
+            if (train.LastPickup is long at)
+                train.Receipts = [new(Day, delivered, (Tick - at) / (float)Rules.TickRate), .. (train.Receipts ?? []).Take(4)];
         }
     }
 

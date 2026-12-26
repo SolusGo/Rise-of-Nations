@@ -2991,6 +2991,11 @@ public sealed partial class Game : Node
         Camera.Focus(capital + new Point(-1, 2), true);
         Camera.Zoom(6);
         SetSpeed(0);
+        if (OS.GetCmdlineUserArgs().Contains("--timetable-check"))
+        {
+            StageRailSchedule(train);
+            return;
+        }
         if (OS.GetCmdlineUserArgs().Contains("--coach-panel"))
         {
             train.Distance = 0;

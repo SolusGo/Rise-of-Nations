@@ -308,6 +308,8 @@ With **Local stores**, computer nations can reuse an idle cargo ship when an isl
 
 **Victory → Deciding day.** Once a campaign ends, open the archived result to review standings and key reports from that day. Switch to Live conditions to see the current game. Unrestricted spectators can review all nations.
 
+**Railways → Timetable.** Set a priority, a minimum interval of zero to seven days, a reserve at the origin and an optional destination target. New freight loads can pause while the train completes a delivery, returns or carries passengers. A zero target uses all available storage. Open the timetable again to check fuel and recent deliveries.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

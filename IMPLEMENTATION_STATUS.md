@@ -1,5 +1,17 @@
 # SOVEREIGN implementation status
 
+## 0.11.227 · Rail freight timetables
+
+**Q4–Q5 and M8.2.** `Core/RailSchedules.cs` applies per-train stock targets, reserves, priorities and intervals at pickup. Timetables affect domestic freight only. Each priority level gives a one-day head start, ties use the existing deterministic order. The service leaves space for incoming road and rail loads. Editing a moving train never changes its cargo. The last five deliveries retain quantities and elapsed seconds. Existing campaigns without these optional fields continue with their original settings.
+
+**Release checks for 0.11.218–0.11.227.** Release built with zero warnings and errors. The default suite, `--foundations`, `--freight-routes`, `--administration`, `--living-world`, `--late-campaign` and both 20-nation `--administration-soak` scenarios passed, including `--transfer`. The rail test covers shared signals, fuel, age, targets, pausing, receipts and reload. Debug, staged export and installed Windows smoke checks passed. The local executable is `.tools/supply/SOVEREIGN.exe`.
+
+Ten staged graphical checks ran in the installed build without reported warnings or errors. At 1280×720 they covered the train timetable, active freight, town life, homecoming and siege confirmation. At 1440×900 they covered evacuation and automation. At 1920×1080 they covered the map route and company supply. At 2560×1080 they covered the closing review. These are scripted game interactions.
+
+**Save compatibility.** `--archive-slot-check` opened separate copies of day 1,494 and day 25,585 (1,066 elapsed years) in fresh campaign libraries and verified the exact saved state. Neither checkpoint was advanced. All changes use optional version 24 fields. The user-provided specifications remain outside version control.
+
+**Continue here.** The three active workstreams still have open requirements. Optimisation, performance comparisons and long checkpoint runs remain paused. Start with a connected land and sea relief scenario in `Tests/RefugeeChecks.cs`, `Tests/HomecomingChecks.cs` and `Tests/RailScheduleChecks.cs`. Evacuation and return currently need a walkable route. Add a booked sea leg with real berths, crew, food and passengers in `Core/Refugees.cs`, `Core/Homecoming.cs` and the existing vessel system. Test a closed port, ownership change and mid-voyage reload before reopening access. Keep manual player consent for foreign movement. Follow with spontaneous alliance, capital recovery and sustained siege supply checks in the [scope table](#current-scope-and-next-checks). Physical non-US keyboard verification is still outstanding.
+
 ## 0.11.226 · Campaign results and closing events
 
 **M3, M9 and Living World F1.** `Core/CampaignClosing.cs` captures per-nation records only at a new outcome, including the final qualifying day. Events are selected from witnessed history, prioritised by victory type and presented in chronological order. Exports and the result screen share `ResultFor`. Live and archived conditions are separate. Earlier completed campaigns keep their original outcome without fabricated snapshots.
@@ -1709,10 +1721,10 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 
 | Area | Verified through this release | Still open |
 | --- | --- | --- |
-| Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
-| Performance P1–P6 | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
-| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,066 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input, emergency town policies, ammunition, escorted freight and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
+| Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
+| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader and family evacuation, local loyalty, homecomings, autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets, staffed horse carts, rail timetables, archived results and 1,066 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

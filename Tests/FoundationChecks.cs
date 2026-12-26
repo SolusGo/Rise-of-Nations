@@ -521,6 +521,7 @@ internal static class FoundationChecks
         Check(line.Construction >= 1, "An on-duty station crew completes the line");
         Check(world.CommissionTrain(0, line.Id, Resource.Steel, 0) is null &&
             world.CommissionTrain(0, line.Id, Resource.Steel, 0) is null, "Commission two physical trains for the same line");
+        Simulation.Load(railRules, world.Save()).VerifyRailSchedule(line.Id);
         RailDetour(Simulation.Load(railRules, world.Save()), line.Id);
         RailPassengers(Simulation.Load(railRules, world.Save()), line.Id);
         for (int i = 0; i < railRules.TickRate * 50 && !world.State.Trains.Values.Any(t => t.Moving); i++) world.Advance();

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.227 · Rail freight timetables
+
+- Open Railways → Timetable on a domestic train. Set its freight priority, days between loaded departures, origin reserve and destination target. Pause new freight without cancelling loaded trips or passenger service.
+- Priority affects contention for shared track. Waiting time eventually outweighs even an urgent request. Inbound carts and trains both count toward the stock target.
+- Review fuel at both stations, time until the next load and the five most recent deliveries. Existing trains keep continuous service unless you change their timetable.
+- The installed Windows build includes the evacuation, field supply, freight, siege, homecoming, automation and victory changes from 0.11.218–0.11.227.
+
 ## 0.11.226 · Campaign results and closing events
 
 - Campaign endings now keep each nation's score, survival status, population, qualifying streak and up to four witnessed events at the deciding tick. Open a report or the historical atlas directly from the end screen.
