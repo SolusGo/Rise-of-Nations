@@ -11,6 +11,55 @@ internal static class NationText
     public static IEnumerable<(string Value, string Name, bool Benefit)> Effects(NationRule rule) =>
         Effects(effect => rule.Effects.GetValueOrDefault(effect));
 
+    public static string EffectName(NationEffect effect) => effect switch
+    {
+        NationEffect.Construction => "Construction speed",
+        NationEffect.Food => "Food yield",
+        NationEffect.Materials => "Raw material yield",
+        NationEffect.Trade => "Market income",
+        NationEffect.Storage => "Stockpile capacity",
+        NationEffect.Growth => "Birth rate",
+        NationEffect.Training => "Training speed",
+        NationEffect.Damage => "Military damage",
+        NationEffect.Upkeep => "Military upkeep",
+        NationEffect.Influence => "Territorial influence",
+        NationEffect.TaxDiscontent => "Tax discontent",
+        NationEffect.Happiness => "Happiness target",
+        NationEffect.Research => "Research speed",
+        NationEffect.Industry => "Factory speed",
+        NationEffect.Recovery => "Daily healing",
+        NationEffect.Housebuilding => "House construction",
+        NationEffect.Fortification => "Defence construction",
+        NationEffect.Roadworks => "Road construction",
+        NationEffect.Repairs => "Repair speed",
+        NationEffect.Timber => "Wood yield",
+        NationEffect.Quarrying => "Stone yield",
+        NationEffect.IronMining => "Iron yield",
+        NationEffect.Archery => "Archer damage",
+        NationEffect.Infantry => "Infantry damage",
+        NationEffect.TowerDamage => "Watchtower damage",
+        NationEffect.March => "Troop movement",
+        NationEffect.Hauling => "Loaded civilian speed",
+        NationEffect.Shipbuilding => "Shipbuilding speed",
+        NationEffect.Sailing => "Sailing speed",
+        NationEffect.Foraging => "Wild food yield",
+        NationEffect.Siege => "Structure damage",
+        NationEffect.FarmBuilding => "Farm construction",
+        NationEffect.CivicBuilding => "Civic construction",
+        NationEffect.Harvest => "Field and pasture yield",
+        NationEffect.Scouting => "Scout movement",
+        _ => throw new ArgumentOutOfRangeException(nameof(effect))
+    };
+
+    public static string Summary(NationRule rule) =>
+        string.Join("  ·  ", Effects(rule).Select(item => $"{item.Value} {item.Name.ToLowerInvariant()}"));
+
+    public static string Pair(GovernmentRule rule)
+    {
+        var bonus = Effects(effect => rule.PairBonus.GetValueOrDefault(effect)).Single();
+        return $"{bonus.Value} {bonus.Name.ToLowerInvariant()}";
+    }
+
     private static IEnumerable<(string Value, string Name, bool Benefit)> Effects(Func<NationEffect, float> adjustment)
     {
         foreach (var effect in Enum.GetValues<NationEffect>())
@@ -19,15 +68,7 @@ internal static class NationText
             if (Math.Abs(value) < 0.0001f)
                 continue;
             yield return (effect == NationEffect.Happiness ? value.ToString("+0;-0") : value.ToString("+0%;-0%"),
-                effect switch
-                {
-                    NationEffect.Construction => "Construction speed", NationEffect.Food => "Farm yield",
-                    NationEffect.Materials => "Raw material yield", NationEffect.Trade => "Market income",
-                    NationEffect.Storage => "Stockpile capacity", NationEffect.Growth => "Birth rate",
-                    NationEffect.Training => "Training speed", NationEffect.Damage => "Military damage",
-                    NationEffect.Upkeep => "Military upkeep", NationEffect.Influence => "Territorial influence",
-                    NationEffect.TaxDiscontent => "Tax discontent", _ => "Happiness target"
-                },
+                EffectName(effect),
                 effect is NationEffect.Upkeep or NationEffect.TaxDiscontent ? value < 0 : value > 0);
         }
     }

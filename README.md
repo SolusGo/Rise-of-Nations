@@ -119,10 +119,11 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 - Select a nation slot. Set its name, motto, territorial colour, and flag. Choose from six flag patterns, set an accent colour, or use **Import flag…** to select a PNG, JPG, JPEG, or WebP image. Imports support files up to 16 MB and scale to a maximum of 480 pixels on the longest side.
 - Open **Architecture** to preview a house, civic hall and tower in any of seven cosmetic styles. Existing structures retain the style recorded when construction began.
-- Choose from 36 governments. Filter by Traditional, Civic, Business, Sports & esports, or Frontier, then select up to two traits. Each government has two signature traits and a selection of shared traits. The effects pane shows their combined economic, civic, and military adjustments.
+- Browse [144 governments in 14 categories](Docs/Governments.md) in the [nation designer](Docs/Governments.png). Search by government, leader title, succession, trait or effect. **Enter** picks the first result and **Roll** picks a random match. **Generate nations** gives each generated nation a different government and at least one signature.
+- Choose up to two traits from the four signatures and shared traditions on offer. Two signatures activate that government's pair bonus. **Roll pair** picks two signatures. Hover to compare individual benefits and costs, then check the total under **Campaign effects**.
 - Each nation starts with a leader selected from its living adults. A monarchy passes to an eligible child, then a member of the ruling house. Football Club supporters elect a president, a Restaurant prefers senior food workers, and Pirate Republic port and military crews elect their admiral. The Nations screen shows who's in office and when the next term begins.
 - The three starting nations are always in **Saved nations**. Click **Use** to apply one or save your own design with **Save as preset**. The custom library lives in **nation-presets.json** beside the campaign save.
-- Presets and campaign saves embed imported flags. Version 1 campaigns reopen under the Neutral Charter with their original rates. Version 2 campaigns keep their chosen governments and traits and receive leaders on load.
+- Presets and campaign saves embed imported flags. Version 1 campaigns reopen under the Neutral Charter with their original rates. Version 2 campaigns keep their chosen governments and traits and receive leaders on load. Older presets and campaigns use the current effects and pair bonuses for their chosen traits.
 
 ## Industry, outcomes and observation
 
@@ -415,6 +416,7 @@ To measure the Windows export at 1920×1080, use PowerShell to run `./Tests/Meas
     dotnet run --project .\Tests\SimulationChecks.csproj
     dotnet build .\Sovereign.csproj
     & $godot --headless --path . -- --smoke
+    dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --governments
     dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --administration
     dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --administration-soak
     dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --administration-soak --transfer

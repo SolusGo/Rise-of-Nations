@@ -170,7 +170,8 @@ public sealed partial class Simulation
 
     private bool ProcessBatch(Building site, FactoryOperation op, ProductionRecipe recipe, float speed)
     {
-        op.Work += ResearchFactor(site.Nation, NationEffect.Materials) * LocalFactor(site, NationEffect.Materials) * speed;
+        op.Work += ResearchFactor(site.Nation, NationEffect.Materials) * LocalFactor(site, NationEffect.Materials)
+            * speed * Policy(site.Nation).Factor(NationEffect.Industry);
         if (op.Work < recipe.Work) return false;
         op.Work -= recipe.Work;
         op.Batches++;

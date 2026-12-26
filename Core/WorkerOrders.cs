@@ -261,7 +261,7 @@ public sealed partial class Simulation
             return;
         var resource = source.Resource;
         float rate = Rules.GatherLoads[resource] * (0.76f + worker.Happiness * 0.004f);
-        rate *= Policy(worker.Nation).Factor(resource == Resource.Food ? NationEffect.Food : NationEffect.Materials);
+        rate *= Policy(worker.Nation).YieldFactor(resource, field is not null);
         rate *= ResearchFactor(worker.Nation, resource == Resource.Food ? NationEffect.Food : NationEffect.Materials);
         if (resource == Resource.Food)
             rate *= source.Farm > 0 ? 0.85f + Terrain.Fertility(source.Position) * 0.4f : 0.72f;

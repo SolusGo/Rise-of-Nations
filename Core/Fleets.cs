@@ -264,7 +264,7 @@ public sealed partial class Simulation
                     ready = false;
                 }
             if (!ready) continue;
-            job.Progress++;
+            job.Progress += Policy(port.Nation).Factor(NationEffect.Shipbuilding);
             var hull = Rules.Vessels[job.Kind];
             if (job.Progress < hull.Work || Berth(port.Position) is not Point berth) continue;
             var ship = new Vessel { Id = State.NextId++, Nation = port.Nation, Position = berth, Kind = job.Kind,
@@ -315,7 +315,7 @@ public sealed partial class Simulation
             if (vessel.Escort is { } duty) FollowVessel(vessel, duty);
             bool underWay = vessel.Moving;
             float budget = Step * rule.Speed * SailingWeather(vessel.Position) *
-                NearbyMonument(vessel.Nation, vessel.Position, BuildingKind.HarbourBeacon, 1.18f);
+                NearbyMonument(vessel.Nation, vessel.Position, BuildingKind.HarbourBeacon, 1.18f) * Policy(vessel.Nation).Factor(NationEffect.Sailing);
             while (budget > .0001f && vessel.Moving)
             {
                 Point next = vessel.Path[vessel.Waypoint];

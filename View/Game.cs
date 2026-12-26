@@ -1149,7 +1149,7 @@ public sealed partial class Game : Node
         var heading = Ui.Row(body);
         Ui.Text(heading, "Nations", 33, Ui.Gold, true);
         Ui.Space(heading);
-        var search = new LineEdit { PlaceholderText = "Find a nation, government or leader", CustomMinimumSize = new Vector2(292, 32) };
+        var search = new LineEdit { PlaceholderText = "Nation, government, leader or trait", CustomMinimumSize = new Vector2(302, 32) };
         heading.AddChild(search);
         Ui.Button(heading, "Return to campaign", CloseOverlay, primary: true);
         if (Sim.HasDiplomacy) Ui.Button(heading, "Organisations", () => ShowOrganisations());
@@ -1167,7 +1167,8 @@ public sealed partial class Game : Node
             var policy = Sim.Policy(nation.Id);
             Color color = _view.Nations.Color(nation.Id);
             var column = NationText.Section(row, 345, color.Darkened(0.45f));
-            cards.Add(((Control)column.GetParent(), $"{nation.Name} {policy.Government.Name} {nation.Leader?.Name}"));
+            cards.Add(((Control)column.GetParent(), $"{nation.Name} {policy.Government.Name} {nation.Leader?.Name} " +
+                $"{policy.Government.LeaderTitle} {string.Join(' ', profile.Traits.Select(id => _rules.Nations.Traits[id].Name))}"));
             NationFlags.Add(column, new Vector2(0, 150), _view.Nations.Flag(nation.Id));
             NationText.Paragraph(column, nation.Name, 24, color.Lightened(0.12f));
             Ui.Text(column, $"{policy.Government.Name}  ·  {(nation.Computer ? "Rival" : "Player")}", 14);
@@ -1181,6 +1182,8 @@ public sealed partial class Game : Node
             column.AddChild(new HSeparator());
             NationText.Paragraph(column, profile.Traits.Length == 0 ? "No national traits" :
                 string.Join(" · ", profile.Traits.Select(trait => _rules.Nations.Traits[trait].Name)), 14, Ui.Gold);
+            if (policy.SignaturePair)
+                NationText.Paragraph(column, $"Signature pair active · {NationText.Pair(policy.Government)}", 13, Ui.Green);
             NationText.EffectList(column, policy);
             Ui.Text(column, $"Wage tax {nation.Tax:0%}  ·  up to {policy.Government.MaxTax:0%}", 13, Ui.Muted);
             Ui.Button(column, "Locate capital", () =>
@@ -1330,6 +1333,7 @@ public sealed partial class Game : Node
             var group = (OptionButton)_overlay.FindChild("GovernmentGroupPicker", true, false);
             if (government.ItemCount != _rules.Nations.Governments.Count || government.GetItemIndex((int)Government.Theocracy) < 0)
                 throw new InvalidOperationException("The government selector did not show the full roster.");
+            VerifyGovernmentPicker();
             ChooseOption(group, Enumerable.Range(0, group.ItemCount).Single(i => group.GetItemText(i) == "Business"));
             if (government.GetItemIndex((int)Government.Restaurant) < 0 || government.GetItemIndex((int)Government.FootballClub) >= 0)
                 throw new InvalidOperationException("The government category did not filter the selector.");
@@ -1366,7 +1370,7 @@ public sealed partial class Game : Node
             if (Sim.State.Seed != 42 || Camera.PickGround(GetViewport().GetVisibleRect().Size / 2) is null)
                 throw new InvalidOperationException("Campaign or camera initialization failed.");
             var profile = Sim.State.Nations[0].Profile!;
-            if (profile.Name != "Lantern Privateers" || profile.Government != Government.PirateRepublic ||
+            if (profile.Name != "Lantern Privateers" || profile.Government != Government.PirateRepublic || !Sim.Policy(0).SignaturePair ||
                 profile.Architecture != ArchitectureTheme.EastAsian ||
                 Sim.State.Buildings.Values.First(b => b.Nation == 0).Architecture != ArchitectureTheme.EastAsian ||
                 !profile.Traits.SequenceEqual([NationTrait.BoardingDrills, NationTrait.ArticlesOfShare]) || profile.FlagPng is null ||
@@ -1940,6 +1944,57 @@ public sealed partial class Game : Node
         }
     }
 
+    private void VerifyGovernmentPicker()
+    {
+        var root = _overlay!;
+        var search = (LineEdit)root.FindChild("GovernmentSearch", true, false);
+        var group = (OptionButton)root.FindChild("GovernmentGroupPicker", true, false);
+        var government = (OptionButton)root.FindChild("GovernmentPicker", true, false);
+        var pair = (Label)root.FindChild("SignaturePair", true, false);
+        void Search(string query)
+        {
+            search.Text = query;
+            search.EmitSignal(LineEdit.SignalName.TextChanged, query);
+        }
+        void CheckPair(bool active)
+        {
+            if (pair.Text.StartsWith("Pair active", StringComparison.Ordinal) != active ||
+                !pair.Text.Contains("+13% iron yield", StringComparison.Ordinal))
+                throw new InvalidOperationException($"Wrong Dragon Court bonus. {pair.Text}");
+        }
+        Search("no such government");
+        search.EmitSignal(LineEdit.SignalName.TextSubmitted, search.Text);
+        if (government.ItemCount != 0 || !government.Disabled)
+            throw new InvalidOperationException("An empty search must disable government selection.");
+        Search("dragon hoard");
+        if (government.ItemCount != 1 || government.GetItemId(0) != (int)Government.DragonCourt)
+            throw new InvalidOperationException("Could not find a government by signature.");
+        search.EmitSignal(LineEdit.SignalName.TextSubmitted, search.Text);
+        Search("Dragon Regent");
+        if (government.GetSelectedId() != (int)Government.DragonCourt)
+            throw new InvalidOperationException("The selected government was lost during leader search.");
+        Search("Iron yield");
+        if (government.ItemCount < 2 || government.GetSelectedId() != (int)Government.DragonCourt)
+            throw new InvalidOperationException("Effect search lost a matching pair bonus.");
+        Search("");
+        if (government.ItemCount != _rules.Nations.Governments.Count)
+            throw new InvalidOperationException("Clearing the search did not restore the full roster.");
+        ChooseOption(group, Enumerable.Range(0, group.ItemCount).Single(i => group.GetItemText(i) == "Fantasy"));
+        Press(root, "Roll pair");
+        CheckPair(true);
+        Press(root, "Clear");
+        CheckPair(false);
+        Press(root, "Dragon Hoard");
+        Press(root, "Deep Granaries");
+        CheckPair(false);
+        Press(root, "Scaled Guard");
+        CheckPair(false);
+        Press(root, "Deep Granaries");
+        Press(root, "Scaled Guard");
+        CheckPair(true);
+        GD.Print("Verified government filters, two-trait limit, shared traditions and signature bonuses.");
+    }
+
     private static void ChooseOption(OptionButton picker, int index)
     {
         if (index < 0) throw new InvalidOperationException($"An expected choice is missing from {picker.Name}.");
@@ -2184,8 +2239,14 @@ public sealed partial class Game : Node
         }
         else if (OS.GetCmdlineUserArgs().Contains("--designer"))
         {
+            if (OS.GetCmdlineUserArgs().Contains("--large-ui"))
+            {
+                _performance = _performance with { InterfaceScale = 110 };
+                ApplyInterfaceScale();
+            }
             ShowDesigner();
             if (huge) _designer!.PreviewFullRoster();
+            if (OS.GetCmdlineUserArgs().Contains("--signature-check")) VerifyGovernmentPicker();
             if (OS.GetCmdlineUserArgs().Contains("--architectural-preview")) _designer!.ShowArchitecture();
         }
         else if (!menu)

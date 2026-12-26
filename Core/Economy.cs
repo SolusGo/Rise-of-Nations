@@ -171,10 +171,7 @@ public sealed partial class Simulation
         if (c.Worked < 2.6f)
             return;
         float productivity = 0.65f + c.Happiness * 0.005f;
-        productivity *= Policy(c.Nation).Factor(resource switch
-        {
-            Resource.Food => NationEffect.Food, Resource.Gold => NationEffect.Trade, _ => NationEffect.Materials
-        });
+        productivity *= Policy(c.Nation).YieldFactor(resource);
         if (resource == Resource.Gold) productivity *= LocalFactor(job, NationEffect.Trade) * ResearchFactor(c.Nation, NationEffect.Trade);
         float output = rule.Yield * c.Worked / Rules.SecondsPerDay * productivity;
         c.Worked = 0;
@@ -216,7 +213,8 @@ public sealed partial class Simulation
             Sound?.Invoke(GameCue.Hammer, worker.Position, worker.Nation);
         }
         var rule = Rules.Buildings[site.Kind];
-        float speed = Policy(worker.Nation).Factor(NationEffect.Construction) * LocalFactor(site, NationEffect.Construction);
+        float speed = Policy(worker.Nation).BuildingFactor(site.Kind, site.Improvement?.Kind == ImprovementKind.Repair)
+            * LocalFactor(site, NationEffect.Construction);
         if (PolicyActive(worker.Nation, CivicPolicy.PublicWorks)) speed *= 1.16f;
         speed *= ResearchFactor(worker.Nation, NationEffect.Construction);
         if (site.Improvement is BuildingImprovement improvement)
@@ -593,7 +591,7 @@ public sealed partial class Simulation
                 }
                 else
                 {
-                    c.Health = Math.Min(c.Unit is UnitKind type ? Rules.Units[type].Health : 100, c.Health + 2 * ShortageFactor(c, .5f, 0));
+                    c.Health = Math.Min(c.Unit is UnitKind type ? Rules.Units[type].Health : 100, c.Health + 2 * ShortageFactor(c, .5f, 0) * policy.Factor(NationEffect.Recovery));
                     // An unpaid guard can recover in this same daily update.
                     if (c.Health > 0) c.DeathCause = null;
                 }

@@ -12,7 +12,12 @@ internal sealed class NationDesigner
     private readonly Button[] _seats = new Button[WorldSettings.MaximumNations];
     private readonly ScrollContainer _seatStrip;
     private readonly Dictionary<NationTrait, Button> _traitButtons = [];
-    private readonly LineEdit _name, _motto;
+    private readonly LineEdit _name, _motto, _governmentSearch;
+    private readonly Label _matches, _pair, _traitPreview;
+    private readonly GridContainer _signatures, _traditions;
+    private readonly Button _randomGovernment;
+    private readonly (Government Id, string Name, string Search)[] _governmentIndex;
+    private Government? _shownTraits;
     private readonly OptionButton _style, _governmentGroup, _government, _doctrine, _presetSelect;
     private readonly ColorPickerButton _color, _accent;
     private readonly TextureRect _preview;
@@ -54,10 +59,11 @@ internal sealed class NationDesigner
         var centered = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         overlay.AddChild(centered);
         centered.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        bool compact = overlay.GetWindow().ContentScaleSize.Y < 880;
         var panel = Ui.PanelCard(centered);
         panel.CustomMinimumSize = new Vector2(1290, 730);
-        panel.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#152127fa"), Ui.Gold.Darkened(0.38f), 1, 23, 18));
-        var body = Ui.Column(panel, 12);
+        panel.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#152127fa"), Ui.Gold.Darkened(0.38f), 1, 23, compact ? 10 : 18));
+        var body = Ui.Column(panel, compact ? 6 : 12);
         var header = Ui.Row(body, 10);
         Ui.Text(header, "Nation designer", 36, Ui.Gold, true);
         Ui.Space(header);
@@ -156,8 +162,17 @@ internal sealed class NationDesigner
         _accent.ColorChanged += value => { if (!_updating) Edit(Draft with { Accent = "#" + value.ToHtml(false) }, true); };
         _architecture = Ui.Button(identity, "", ShowArchitecture, "Preview and choose how this nation's buildings look");
 
-        var rules = NationText.Section(columns, 412);
-        Ui.Text(rules, "Government", 22, Ui.Paper, true);
+        var rules = NationText.Section(columns, 446);
+        if (compact) rules.AddThemeConstantOverride("separation", 5);
+        var heading = Ui.Row(rules, 9);
+        Ui.Text(heading, "Government", 21, Ui.Paper, true);
+        _matches = Ui.Text(heading, "", 13, Ui.Gold);
+        _governmentSearch = Entry(heading, 60, "Name, trait or effect…");
+        _governmentSearch.Name = "GovernmentSearch";
+        _governmentSearch.ClearButtonEnabled = true;
+        _governmentSearch.TooltipText = "Search by government, leader title, succession, trait or effect. Enter picks the first match.";
+        _governmentIndex = catalog.Governments.OrderBy(p => p.Value.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(p => (p.Key, p.Value.Name, IndexGovernment(p.Value))).ToArray();
         var governmentRow = Ui.Row(rules, 7);
         _governmentGroup = Picker(governmentRow, ["All types", ..GovernmentGroups.Select(group =>
             group == GovernmentGroup.Competitive ? "Sports & esports" : group.ToString())]);
@@ -168,16 +183,15 @@ internal sealed class NationDesigner
         _government = Picker(governmentRow, []);
         _government.Name = "GovernmentPicker";
         _government.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _government.GetPopup().MaxSize = new Vector2I(0, 450);
+        _randomGovernment = Ui.Button(governmentRow, "Roll", () =>
+            ChooseGovernment(Random.Shared.Next(_government.ItemCount)), "Choose a random government from the results");
         _governmentGroup.ItemSelected += _ => RefreshGovernmentPicker();
-        _government.ItemSelected += index =>
-        {
-            if (_updating) return;
-            var government = (Government)_government.GetItemId((int)index);
-            Edit(Draft with { Government = government, Traits = Draft.Traits.Where(
-                _catalog.Governments[government].Traits.Contains).ToArray() });
-        };
+        _governmentSearch.TextChanged += _ => { if (!_updating) RefreshGovernmentPicker(); };
+        _governmentSearch.TextSubmitted += _ => ChooseGovernment(0);
+        _government.ItemSelected += index => ChooseGovernment((int)index);
         _governmentInfo = NationText.Paragraph(rules, "");
-        _governmentInfo.CustomMinimumSize = new Vector2(0, 56);
+        _governmentInfo.CustomMinimumSize = new Vector2(0, 39);
         _succession = NationText.Paragraph(rules, "", 13, Ui.Gold);
         var military = Ui.Row(rules, 6);
         Ui.Text(military, "Military doctrine", 13, Ui.Gold);
@@ -186,28 +200,28 @@ internal sealed class NationDesigner
         {
             if (!_updating) Edit(Draft with { Doctrine = Doctrines[index] });
         };
-        _traitsHeading = Ui.Text(rules, "", 20, Ui.Paper, true);
-        var traitGrid = new GridContainer { Columns = 2 };
-        traitGrid.AddThemeConstantOverride("h_separation", 6);
-        traitGrid.AddThemeConstantOverride("v_separation", 6);
-        rules.AddChild(traitGrid);
-        foreach (var (id, rule) in catalog.Traits.OrderByDescending(entry => entry.Value.ExclusiveTo is not null))
-        {
-            string ownership = rule.ExclusiveTo is Government government
-                ? $"Exclusive to {catalog.Governments[government].Name}\n" : "";
-            string ruleText = ownership + rule.Description + "\n" + string.Join("   ", NationText.Effects(rule)
-                .Select(effect => $"{effect.Value} {effect.Name.ToLowerInvariant()}"));
-            var button = Ui.Button(traitGrid, rule.Name, () => ToggleTrait(id), ruleText);
-            button.ToggleMode = true;
-            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _traitButtons.Add(id, button);
-        }
-        NationText.Paragraph(rules, "Choose up to two traits. Hover over a trait to see its trade-offs.", 13);
+        var traitHeading = Ui.Row(rules, 6);
+        _traitsHeading = Ui.Text(traitHeading, "", 18, Ui.Paper, true);
+        Ui.Space(traitHeading);
+        Ui.Button(traitHeading, "Roll pair", RollPair, "Pick two different signature traits for this government");
+        Ui.Button(traitHeading, "Clear", () => { Edit(Draft with { Traits = [] }); Notice(""); });
+        _pair = Ui.Text(rules, "", 13, Ui.Gold);
+        _pair.Name = "SignaturePair";
+        _signatures = TraitGrid(rules);
+        Ui.Text(rules, "Shared traditions", 13, Ui.Muted);
+        _traditions = TraitGrid(rules);
+        _traitPreview = NationText.Paragraph(rules, "", 13);
+        _traitPreview.CustomMinimumSize = new Vector2(0, 38);
 
         var library = NationText.Section(columns, 306);
         Ui.Text(library, "Campaign effects", 22, Ui.Paper, true);
-        _effects = Ui.Column(library, 3);
-        _effects.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        var effectScroll = new ScrollContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        library.AddChild(effectScroll);
+        _effects = Ui.Column(effectScroll, 3);
+        _effects.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         library.AddChild(new HSeparator());
         Ui.Text(library, "Saved nations", 22, Ui.Paper, true);
         _presetSelect = Picker(library, []);
@@ -302,6 +316,7 @@ internal sealed class NationDesigner
         _color.Color = new Color(Draft.Color);
         _accent.Color = new Color(Draft.Accent);
         _style.Selected = Array.IndexOf(FlagStyles, Draft.FlagStyle);
+        _governmentSearch.Text = "";
         if (_governmentGroup.Selected > 0 &&
             GovernmentGroups[_governmentGroup.Selected - 1] != _catalog.Governments[Draft.Government].Group)
             _governmentGroup.Select(0);
@@ -322,19 +337,114 @@ internal sealed class NationDesigner
         Refresh();
     }
 
+    private string IndexGovernment(GovernmentRule rule)
+    {
+        var words = new List<string> { rule.Name, rule.Group.ToString(), rule.LeaderTitle,
+            Simulation.SuccessionSummary(rule), NationText.Summary(rule), NationText.Pair(rule) };
+        foreach (var id in rule.Traits)
+        {
+            var trait = _catalog.Traits[id];
+            words.Add(trait.Name);
+            words.Add(NationText.Summary(trait));
+        }
+        return string.Join(' ', words);
+    }
+
     private void RefreshGovernmentPicker()
     {
         GovernmentGroup? group = _governmentGroup.Selected > 0 ? GovernmentGroups[_governmentGroup.Selected - 1] : null;
+        string query = _governmentSearch.Text.Trim();
         _government.Clear();
-        foreach (var (government, rule) in _catalog.Governments.OrderBy(entry => entry.Value.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (var (id, name, search) in _governmentIndex)
         {
-            if (group is null || rule.Group == group)
-                _government.AddItem(rule.Name, (int)government);
+            var rule = _catalog.Governments[id];
+            if ((group is null || rule.Group == group) && search.Contains(query, StringComparison.OrdinalIgnoreCase))
+                _government.AddItem(name, (int)id);
         }
         int selected = _government.GetItemIndex((int)Draft.Government);
         _government.Select(selected);
-        if (selected < 0) _government.Text = $"Current · {_catalog.Governments[Draft.Government].Name}";
+        _matches.Text = _government.ItemCount == _governmentIndex.Length ? $"{_governmentIndex.Length} types" : $"{_government.ItemCount} of {_governmentIndex.Length}";
+        ShowGovernmentInfo(_catalog.Governments[Draft.Government]);
+        _government.Disabled = _randomGovernment.Disabled = _government.ItemCount == 0;
+        if (selected < 0)
+            _government.Text = _government.Disabled ? "No matches" :
+                _government.ItemCount == 1 ? $"Pick · {_government.GetItemText(0)}" : "Choose a government";
     }
+
+    private void ShowGovernmentInfo(GovernmentRule rule)
+    {
+        _governmentInfo.Text = _government.Selected >= 0 ? rule.Description :
+            $"Current government · {rule.Name}\n" + (_government.ItemCount == 0
+                ? "Try another search or choose All types."
+                : "Select a result or press Enter to use the first match.");
+    }
+
+    private void ChooseGovernment(int index)
+    {
+        if (_updating || index < 0 || index >= _government.ItemCount) return;
+        _government.Select(index);
+        var government = (Government)_government.GetItemId(index);
+        if (government != Draft.Government)
+            Edit(Draft with { Government = government, Traits = Draft.Traits.Where(
+                _catalog.Governments[government].Traits.Contains).ToArray() });
+        Notice("");
+    }
+
+    private static GridContainer TraitGrid(Control parent)
+    {
+        var grid = new GridContainer { Columns = 2 };
+        grid.AddThemeConstantOverride("h_separation", 6);
+        grid.AddThemeConstantOverride("v_separation", 5);
+        parent.AddChild(grid);
+        return grid;
+    }
+
+    private void RollPair()
+    {
+        var choices = _catalog.Governments[Draft.Government].Traits;
+        int first = Random.Shared.Next(GovernmentRule.SignatureCount);
+        int second = Random.Shared.Next(GovernmentRule.SignatureCount - 1);
+        if (second >= first) second++;
+        Edit(Draft with { Traits = [choices[first], choices[second]] });
+        Notice("");
+    }
+
+    private void RefreshTraits(NationPolicy policy)
+    {
+        var rule = policy.Government;
+        // Only create controls for this government and any inherited options from old saves.
+        if (_shownTraits != Draft.Government || _traitButtons.Keys.Any(id => !rule.Traits.Contains(id) && !Draft.Traits.Contains(id))
+            || Draft.Traits.Any(id => !_traitButtons.ContainsKey(id)))
+        {
+            _shownTraits = Draft.Government;
+            Ui.Clear(_signatures);
+            Ui.Clear(_traditions);
+            _traitButtons.Clear();
+            foreach (var id in rule.Traits.Union(Draft.Traits))
+            {
+                var trait = _catalog.Traits[id];
+                bool own = trait.ExclusiveTo == Draft.Government;
+                var details = NationText.Summary(trait);
+                string source = own ? rule.Name + " signature" : trait.ExclusiveTo.HasValue ? "Legacy trait" : "Shared tradition";
+                var button = Ui.Button(own ? _signatures : _traditions, trait.Name, () => ToggleTrait(id),
+                    $"{source}\n{trait.Description}\n{details}");
+                button.ToggleMode = true;
+                button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+                button.MouseEntered += () => _traitPreview.Text = details;
+                button.MouseExited += TraitHint;
+                _traitButtons.Add(id, button);
+            }
+            TraitHint();
+        }
+        _traitsHeading.Text = $"National traits  ·  {Draft.Traits.Length}/{NationProfile.TraitLimit}";
+        _pair.Text = $"{(policy.SignaturePair ? "Pair active" : "Two signatures")}  ·  {NationText.Pair(rule)}";
+        _pair.AddThemeColorOverride("font_color", policy.SignaturePair ? Ui.Green : Ui.Gold);
+        foreach (var (trait, button) in _traitButtons)
+            button.SetPressedNoSignal(Draft.Traits.Contains(trait));
+    }
+
+    private void TraitHint() => _traitPreview.Text = "Hover to see effects. Pick two signatures for the bonus, or mix in shared traditions.";
 
     private void Refresh()
     {
@@ -353,15 +463,10 @@ internal sealed class NationDesigner
         _removeFlag.Disabled = Draft.FlagPng is null;
         _style.Disabled = Draft.FlagPng is not null;
         _accent.Disabled = Draft.FlagPng is not null;
-        _traitsHeading.Text = $"National traits  ·  {Draft.Traits.Length}/{NationProfile.TraitLimit}";
-        foreach (var (trait, button) in _traitButtons)
-        {
-            button.Visible = _catalog.Governments[Draft.Government].Traits.Contains(trait) || Draft.Traits.Contains(trait);
-            button.SetPressedNoSignal(Draft.Traits.Contains(trait));
-        }
         var policy = new NationPolicy(_catalog, Draft);
-        _governmentInfo.Text = policy.Government.Description;
-        _government.TooltipText = policy.Government.Name;
+        RefreshTraits(policy);
+        ShowGovernmentInfo(policy.Government);
+        _government.TooltipText = $"{policy.Government.Name}\n{policy.Government.Description}\n{NationText.Summary(policy.Government)}";
         _succession.Text = $"{policy.Government.LeaderTitle}\n{Simulation.SuccessionSummary(policy.Government)}";
         Ui.Clear(_effects);
         NationText.EffectList(_effects, policy);

@@ -1,5 +1,15 @@
 # SOVEREIGN implementation status
 
+## 0.11.198 · Governments and signature traits
+
+The [government guide](Docs/Governments.md) lists all 144 choices, four signatures per government, leader rules and pair bonuses. The original government and trait identifiers remain in place. Profiles store the same two trait IDs as before. The catalog resolves signatures, shared traditions and the pair effect on load. Restore also handles old regime changes that carried a founding signature into a different government.
+
+**Verification.** All 13 Release simulation runs passed. Run `dotnet run --project Tests/SimulationChecks.csproj -c Release -- --governments` to check 576 distinct signature effects and 3,614 offered combinations, including 864 signature pairs. This also checks generation, legacy traits, all 144 saved successions, the three specialist electorates, champion selection and measured construction and research rates. A fresh temporary campaign library reloaded the year 1,059 archive with an exact state match.
+
+**Windows.** Debug, staged and installed export smoke tests passed. The windowed check also passed with display and audio enabled. The [designer](Docs/Governments.png) was checked at 1440 × 900 and 1280 × 720, including a full 20-nation roster at 110% interface scale. To reproduce the pair preview use `--render-check --designer --signature-check` with an output path. Add `--huge --large-ui` for the compact layout. The checks exercise search, filtering, shared traits, the two-slot limit, the pair bonus and reusing a saved Pirate Republic preset with a custom flag.
+
+**Handoff.** The Windows build is installed at `.tools/supply/SOVEREIGN.exe`. Both the year 1,048 and year 1,059 checkpoint hashes remain unchanged. Earlier campaigns retain their choices but use the new trait values. A newly generated roster can differ from the same seed in earlier versions. Campaign play balance across the entire roster has not been measured over long runs. The separate long-campaign investigation remains at the two commands under 0.11.193.
+
 ## 0.11.197 · Market streets, roads, coast and release verification
 
 **Delivered.** The [capture gallery](Docs/Graphics/README.md) shows the Windows build. Opaque street details join the existing building mesh cache. Each pier bakes to a single mesh fitted to its berth. Lanterns use the same local coordinates as their posts and share the window mesh. The wind clock drives flicker and freezes with pause or reduced motion. Gate lighting follows the gate's transform. The road grade comparison and live map use the same paving material. The paving, water and mineral shaders reuse the terrain texture.

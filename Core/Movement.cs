@@ -172,6 +172,12 @@ public sealed partial class Simulation
     private float BaseTravelSpeed(Citizen c)
     {
         float speed = c.Unit is UnitKind unit ? Rules.Units[unit].Speed : Rules.WalkingSpeed;
+        if (c.Unit.HasValue)
+        {
+            speed *= Policy(c.Nation).Factor(NationEffect.March);
+            if (c.Unit == UnitKind.Scout) speed *= Policy(c.Nation).Factor(NationEffect.Scouting);
+        }
+        else if (c.Cargo > 0) speed *= Policy(c.Nation).Factor(NationEffect.Hauling);
         if (c.RamBlows > 0) speed *= .78f;
         if (c.ShortMeals >= 2) speed *= ShortageFactor(c, .88f, .72f);
         return speed;

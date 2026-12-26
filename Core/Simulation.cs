@@ -174,7 +174,7 @@ public sealed partial class Simulation
                 {
                     Name = nation.Name, Motto = "", Government = Government.Charter, Traits = []
                 };
-            nation.Profile = (nation.Profile ?? throw new InvalidDataException("Missing nation profile.")).Clean(rules.Nations);
+            nation.Profile = (nation.Profile ?? throw new InvalidDataException("Missing nation profile.")).Restore(rules.Nations);
             nation.Name = nation.Profile.Name;
             nation.Tax = Math.Clamp(nation.Tax, 0, rules.Nations.Governments[nation.Profile.Government].MaxTax);
         }

@@ -3,7 +3,8 @@ namespace Sovereign.Core;
 public enum SuccessionMode
 {
     Appointment, Hereditary, GuildBallot, PopularVote, Officers, ClanRotation, Parliament, Synod, Patricians,
-    Sortition, Examination, TeamBoard, SupporterBallot, KitchenSeniority, CorporateBoard, ShopkeeperBallot, CrewBallot
+    Sortition, Examination, TeamBoard, SupporterBallot, KitchenSeniority, CorporateBoard, ShopkeeperBallot, CrewBallot,
+    FacultyBallot, GrowerBallot, CraftBallot, Champion
 }
 
 public sealed record Office(int Citizen, string Name, int SinceDay, int NextDay, int Sequence, string Reason);
@@ -79,6 +80,18 @@ public sealed partial class Simulation
             case SuccessionMode.SupporterBallot:
                 return NationalBallot(nation, candidates.OrderByDescending(c => c.Happiness + c.ServiceDays * 0.35f).Take(6),
                     citizens, "Supporter election.");
+            case SuccessionMode.Champion:
+                return (candidates.OrderByDescending(c => c.Experience).ThenByDescending(c => c.ServiceDays)
+                    .ThenByDescending(c => c.Happiness).ThenBy(c => c.Id).First(),
+                    "Selected for experience, then service and public standing.");
+            case SuccessionMode.FacultyBallot:
+            case SuccessionMode.GrowerBallot:
+            case SuccessionMode.CraftBallot:
+                var members = citizens.Where(c => SectorMember(c, mode)).ToArray();
+                var nominees = SectorElectorate(candidates, c => SectorMember(c, mode));
+                return NationalBallot(nation, nominees.OrderByDescending(c => c.Happiness).ThenBy(c => c.Id).Take(6),
+                    members.Length == 0 ? citizens : members,
+                    members.Length == 0 ? "Founding assembly." : SectorBallotName(mode) + ".");
             case SuccessionMode.KitchenSeniority:
                 return (candidates.OrderByDescending(c => LeadershipWorkplace(c) is
                     BuildingKind.Farmhouse or BuildingKind.Farm or BuildingKind.Pasture or BuildingKind.Windmill)
@@ -101,6 +114,30 @@ public sealed partial class Simulation
 
     private BuildingKind? LeadershipWorkplace(Citizen citizen) =>
         State.Buildings.TryGetValue(citizen.Workplace, out var job) && job.Complete ? job.Kind : null;
+
+    private static bool UsesLocalBallots(SuccessionMode mode) => mode is SuccessionMode.PopularVote or
+        SuccessionMode.Parliament or SuccessionMode.GuildBallot or SuccessionMode.FacultyBallot or
+        SuccessionMode.GrowerBallot or SuccessionMode.CraftBallot;
+
+    private bool SectorMember(Citizen person, SuccessionMode mode) => mode switch
+    {
+        SuccessionMode.FacultyBallot => LeadershipWorkplace(person) is BuildingKind.ResearchInstitute or
+            BuildingKind.University or BuildingKind.School,
+        SuccessionMode.GrowerBallot => LeadershipWorkplace(person) is BuildingKind.Farm or BuildingKind.Farmhouse or
+            BuildingKind.Pasture or BuildingKind.Windmill || person.GatherTarget?.Resource == Resource.Food,
+        SuccessionMode.CraftBallot => LeadershipWorkplace(person) is BuildingKind.Toolworks or BuildingKind.Foundry or
+            BuildingKind.TextileMill or BuildingKind.Shipyard or BuildingKind.CharcoalKiln ||
+            person.Activity == Activity.Building,
+        _ => false
+    };
+
+    private static string SectorBallotName(SuccessionMode mode) => mode switch
+    {
+        SuccessionMode.FacultyBallot => "Teachers and researchers vote",
+        SuccessionMode.GrowerBallot => "Food workers vote",
+        SuccessionMode.CraftBallot => "Builders and artisans vote",
+        _ => throw new ArgumentOutOfRangeException(nameof(mode))
+    };
 
     private bool IsShopkeeper(Citizen citizen) =>
         LeadershipWorkplace(citizen) is BuildingKind.Marketplace or BuildingKind.Warehouse or BuildingKind.TextileMill;
@@ -143,6 +180,9 @@ public sealed partial class Simulation
             SuccessionMode.CorporateBoard => "Company board appointment",
             SuccessionMode.ShopkeeperBallot => "Retail guild ballot",
             SuccessionMode.CrewBallot => "Port and military crew ballot",
+            SuccessionMode.Champion => "Highest experience, then service and happiness",
+            SuccessionMode.FacultyBallot or SuccessionMode.CraftBallot or SuccessionMode.GrowerBallot =>
+                SectorBallotName(government.Succession),
             _ => "Appointment by the charter council"
         };
         return government.TermDays > 0 ? $"{method} · {government.TermDays}-day term" : $"{method} · lifetime appointment";

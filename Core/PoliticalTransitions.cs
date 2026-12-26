@@ -43,8 +43,8 @@ public sealed partial class Simulation
             Tell(town.Nation, notice);
         }
         var nation = State.Nations[town.Nation];
-        if (nation.Computer && (Policy(nation.Id).Government.Succession is SuccessionMode.PopularVote or
-            SuccessionMode.Parliament or SuccessionMode.GuildBallot || movement.CoupRisk && town.Loyalty >= 35))
+        if (nation.Computer && (UsesLocalBallots(Policy(nation.Id).Government.Succession) ||
+            movement.CoupRisk && town.Loyalty >= 35))
         {
             CallConfidenceBallot(nation.Id, town.Id);
             return;

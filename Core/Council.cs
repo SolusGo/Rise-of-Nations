@@ -85,6 +85,8 @@ public sealed partial class Simulation
             adults = SectorElectorate(adults, IsShopkeeper);
         else if (process == SuccessionMode.CrewBallot)
             adults = SectorElectorate(adults, IsCrewMember);
+        else if (process is SuccessionMode.FacultyBallot or SuccessionMode.GrowerBallot or SuccessionMode.CraftBallot)
+            adults = SectorElectorate(adults, c => SectorMember(c, process));
         return adults;
     }
 

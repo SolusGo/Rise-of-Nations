@@ -397,7 +397,8 @@ public sealed partial class Simulation
                     c.NextAttack = Time + rule.AttackSeconds * (ram ? 1.45f : 1);
                     Strike?.Invoke(new CombatStrike(c.Id, foe?.Id ?? 0, c.Position, point, c.Nation, kind == UnitKind.Archer, 1.35f));
                     Sound?.Invoke(ram ? GameCue.Hammer : kind == UnitKind.Archer ? GameCue.Archer : GameCue.Infantry, c.Position, c.Nation);
-                    float damage = rule.Damage * ShortageFactor(c, .85f, .65f) * Policy(c.Nation).Factor(NationEffect.Damage) * ResearchFactor(c.Nation, NationEffect.Damage) *
+                    float damage = rule.Damage * ShortageFactor(c, .85f, .65f) * Policy(c.Nation).StrikeFactor(kind, structure is not null) *
+                        ResearchFactor(c.Nation, NationEffect.Damage) *
                         (0.92f + Morale(c) * 0.0012f) * (1 + (StandardNear(c)?.StandardDamage ?? 0));
                     if (foe is not null)
                     {
@@ -461,7 +462,8 @@ public sealed partial class Simulation
             var target = FindEnemy(tower.Nation, tower.Position, rule.Range, true);
             if (target is null || !ShotClear(tower.Position, target.Position, 5))
                 continue;
-            target.Health -= rule.Damage * Policy(tower.Nation).Factor(NationEffect.Damage) * LocalFactor(tower, NationEffect.Damage);
+            target.Health -= rule.Damage * Policy(tower.Nation).Factor(NationEffect.Damage) * LocalFactor(tower, NationEffect.Damage)
+                * Policy(tower.Nation).Factor(NationEffect.TowerDamage);
             if (target.Health <= 0)
             {
                 target.DeathCause = "Watchtower fire";

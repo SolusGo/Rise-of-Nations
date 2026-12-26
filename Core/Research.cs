@@ -104,7 +104,8 @@ public sealed partial class Simulation
         if (ResearchProblem(nation, id).Length > 0) return 0;
         float observatory = State.UniqueMonuments.TryGetValue(BuildingKind.MeridianObservatory, out int landmark) &&
             State.Buildings.TryGetValue(landmark, out var site) && site.Nation == nation && ActiveMonument(site) ? 1.12f : 1;
-        return ResearchStaff(nation, Rules.Technologies[id].Facility) * (PolicyActive(nation, CivicPolicy.Education) ? 1.2f : 1) * observatory;
+        return ResearchStaff(nation, Rules.Technologies[id].Facility) * (PolicyActive(nation, CivicPolicy.Education) ? 1.2f : 1)
+            * observatory * Policy(nation).Factor(NationEffect.Research);
     }
 
     private void AdvanceResearch()

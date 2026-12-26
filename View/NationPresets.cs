@@ -25,7 +25,7 @@ internal sealed class NationPresets
             data.Presets.Any(p => p is null || p.Id == Guid.Empty || p.Profile is null) ||
             data.Presets.Select(p => p.Id).Distinct().Count() != data.Presets.Length)
             throw new InvalidDataException("The nation preset library is invalid.");
-        _presets = data.Presets.Select(p => p with { Profile = p.Profile.Clean(catalog), BuiltIn = false }).ToArray();
+        _presets = data.Presets.Select(p => p with { Profile = p.Profile.Restore(catalog), BuiltIn = false }).ToArray();
     }
 
     public Guid Save(Guid? id, NationProfile profile)

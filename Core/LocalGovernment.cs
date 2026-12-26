@@ -89,7 +89,7 @@ public sealed partial class Simulation
             return;
         }
         var government = Policy(town.Nation).Government;
-        bool vote = government.Succession is SuccessionMode.PopularVote or SuccessionMode.Parliament or SuccessionMode.GuildBallot;
+        bool vote = UsesLocalBallots(government.Succession);
         Citizen governor = vote
             ? Ballot(eligible.OrderByDescending(p => p.Happiness + p.Wealth *.12f).Take(5), residents.Where(p => p.Adult))
             : eligible.OrderByDescending(p => p.Wealth * .5f + p.Age * .4f + p.Happiness * .3f).ThenBy(p => p.Id).First();

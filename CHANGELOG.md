@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.198 · Governments and signature traits
+
+- Choose from [144 governments in 14 categories](Docs/Governments.md), up from 36. Lead a Medical College, Thieves' Guild, Dragon Court, Naval Arsenal, Game Studio or one of 103 other new governments.
+- Every government now has four signatures. Each has at least two benefits and a drawback. Keep the two trait slots and mix in shared traditions, or take two signatures for a government bonus. For example, the Pirate Republic can combine Prize Crews and Smuggler Coves to sail 18% faster.
+- Specialties now affect individual jobs and units. Improve field harvests or wild foraging, choose which materials to extract faster, train a stronger infantry line or focus on archers. Other choices affect healing, research, workshops, construction, repairs, scouting, hauling and fleets.
+- Search the [nation designer](Docs/Governments.png) for a leader title, succession rule, trait or effect. **Roll** picks from the filtered governments. **Roll pair** picks two signatures. Hover to check trade-offs and see active bonuses in **Nations** during play.
+- Teachers and researchers, food workers, or builders and artisans can elect leaders and vote in council. Some governments name a champion based on experience and service.
+- Old saves and presets retain their selections and flags. Existing signatures gain the revised effects and eligible pairs receive their bonus. New generated rosters can differ from older versions for the same seed.
+
 ## 0.11.197 · Market streets and lamplight
 
 - See the [new sights and the housing preview](Docs/Graphics/README.md). Lanterns now light the town hall, watchtowers, markets and gates. The light follows rotated gateposts and fades across sloping ground. Reduced motion stops the flicker.
