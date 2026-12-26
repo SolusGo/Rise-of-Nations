@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.190 · Moving-camera performance tests
+
+- Added `-MovingCrowds` to the Windows scale script. It runs all eight camera phases with daily autosaves and pointer probes at all four population sizes. Reports now separate frames with day changes and count stalls, queued saves and sampled memory.
+- The mature 5,074-person world ran at a median 95.10 FPS at 3.997×. The 50,000-person synthetic world reached 59.60 FPS at 0.993× in Strategic spectator. Its slowest frame took 309 ms. [Full timings and limitations](PERFORMANCE.md).
+
 ## 0.11.189 · Passage through crowded neighbourhoods and year 1,057
 
 - Guards at a crowded barracks can step aside sooner for a resident who has missed a year of rest. Idle neighbours can also make room for a carrier stuck with the same freight for a year. They still need a clear, safe step. Company orders and player commands remain in place.

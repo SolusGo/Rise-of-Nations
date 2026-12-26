@@ -113,6 +113,16 @@ public sealed partial class Game
             int frames = 0, peakReplans = 0, peakVisible = 0, phase = -1;
             long oldestReplanTicks = 0, peakDrawCalls = 0;
             double worstFrame = 0;
+            var boundaryFrames = new SampleWindow();
+            var ordinaryFrames = new SampleWindow();
+            var saveFrames = new SampleWindow();
+            long priorDays = 0, priorCaptures = 0;
+            int aboveBudget = 0, above50 = 0, above100 = 0, peakSaveBacklog = 0;
+            int Backlog() => _pendingAutosaves.Count + (_autosaveWrite is null ? 0 : 1);
+            var memory = new List<(double Seconds, long ProcessBytes, long ManagedBytes)>();
+            void SampleMemory(double time) =>
+                memory.Add((time, System.Environment.WorkingSet, GC.GetTotalMemory(false)));
+            SampleMemory(0);
             double? housingOpenedAt = null;
             long allocations = GC.GetTotalAllocatedBytes();
             int[] collections = [GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2)];
@@ -125,13 +135,27 @@ public sealed partial class Game
                 long now = Stopwatch.GetTimestamp();
                 double frameTime = Stopwatch.GetElapsedTime(last, now).TotalMilliseconds;
                 samples.Add(frameTime);
+                // Between consecutive ProcessFrame signals, group slow frames by
+                // the work that ran on that interval. The groups can overlap.
+                (_dayTicks.Count != priorDays ? boundaryFrames : ordinaryFrames).Add(frameTime);
+                if (_captures.Count != priorCaptures) saveFrames.Add(frameTime);
+                priorDays = _dayTicks.Count;
+                priorCaptures = _captures.Count;
+                if (frameTime > 1000.0 / 60) aboveBudget++;
+                if (frameTime > 50) above50++;
+                if (frameTime > 100) above100++;
+                peakSaveBacklog = Math.Max(peakSaveBacklog, Backlog());
+                double time = Stopwatch.GetElapsedTime(start, now).TotalSeconds;
+                if (time - memory[^1].Seconds >= 1) SampleMemory(time);
                 worstFrame = Math.Max(worstFrame, frameTime);
                 frames++;
                 phases[Math.Max(0, phase)].Add(frameTime);
                 if (probe && frames % 10 == 1)
                 {
-                    using var motion = new InputEventMouseMotion { Position = GetViewport().GetMousePosition() };
-                    GetViewport().PushInput(motion, true);
+                    // The viewport can retain the event after PushInput returns.
+                    // Let Godot release the reference when dispatch finishes.
+                    var at = GetViewport().GetMousePosition();
+                    GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
                     probes++;
                 }
                 last = now;
@@ -179,7 +203,11 @@ public sealed partial class Game
             }
             double elapsed = Stopwatch.GetElapsedTime(start, last).TotalSeconds;
             double activeSeconds = housingOpenedAt ?? elapsed;
+            SampleMemory(elapsed);
+            int savesAtExit = Backlog();
+            long drainStart = Stopwatch.GetTimestamp();
             PumpAutosaves(drain: true);
+            double saveDrainMs = Stopwatch.GetElapsedTime(drainStart).TotalMilliseconds;
             long allocationDelta = GC.GetTotalAllocatedBytes() - allocations;
             var collectionDelta = collections.Select((count, index) => GC.CollectionCount(index) - count).ToArray();
             long workingSet = System.Environment.WorkingSet;
@@ -198,6 +226,12 @@ public sealed partial class Game
                 speedOutsideHousing = (Sim.Tick - ticks) / (rules.TickRate * activeSeconds),
                 mode, cameraPath, startTick = ticks, ticks = Sim.Tick - ticks, frames, fps = frames / elapsed,
                 pendingSimulationTicks = (int)(_accumulator / Sim.Step),
+                aboveBudget, above50, above100,
+                ordinaryFrames = ordinaryFrames.Summary(), boundaryFrames = boundaryFrames.Summary(),
+                saveFrames = saveFrames.Summary(), peakSaveBacklog, savesAtExit, saveDrainMs,
+                memory = memory.Select(m => new { seconds = m.Seconds, processBytes = m.ProcessBytes,
+                    managedBytes = m.ManagedBytes }).ToArray(),
+                peakSampledWorkingSetBytes = memory.Max(m => m.ProcessBytes),
                 p95FrameMs = samples.Percentile(.95), worstFrameMs = worstFrame, minPopulation = min, maxPopulation = max,
                 width = GetWindow().Size.X, height = GetWindow().Size.Y, elapsed,
                 requestedExclusive = exclusive, displayMode = GetWindow().Mode.ToString(),

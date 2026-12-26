@@ -1,5 +1,46 @@
 # Administration update measurements
 
+## 0.11.190 · Moving-camera trials through 50,000 residents
+
+Three serial Windows Release trials at each size. .NET 8, Godot 4.4.1 Compatibility, i7-12700KF and Radeon RX 5700 XT. Each fresh process warmed up for three seconds and measured 20 seconds of combined simulation and rendering, with exclusive fullscreen and a verified 1920×1080 viewport at 100%. The script checks all eight camera phases. There were no concurrent builds or campaign simulations. The initial pointer probe produced engine handle errors. That trial was discarded. The replay uses engine-owned mouse events and retains the strict log checks.
+
+```powershell
+.\Tests\Measure-Scale.ps1 -Checkpoint .tools/living-world-route-revisions-cf1bfec49ede4440af76789c379ba4e7/reload/day-001146.json.gz -MovingCrowds -Repeats 3 -Seconds 20
+```
+
+The first row used a mature save, day 1,146 of Huge seed 2412, with three soldiers selected during the camera pass. The other rows were separate Huge synthetic starts with 20 AI nations and the same seed. Synthetic starts change the initial population, food and housing. They have no comparable standing army at the selection phase. Each run requested a daily autosave and pushed pointer events every ten frames. These runs include more work than the earlier stationary synthetic trials. They are not a matched speed comparison.
+
+Median and range for FPS and achieved speed. Columns for frame p95 and tick p95 are medians of the three reported percentiles. Visible counts and worst times are maxima.
+
+| Residents | Preset / requested | Visible | FPS | Rate | Frame p95 ms | Tick p95 ms | Worst frame ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5,074–5,107 | Ultra / 4× | 2,355 | 95.10 (93.21–95.44) | 3.997 (3.992–3.998) | 18.78 | 8.50 | 170.86 |
+| 10,000–10,022 | High / 2× | 4,471 | 100.54 (100.16–100.68) | 1.999 (1.994–1.999) | 18.79 | 7.97 | 126.51 |
+| 25,000 | Strategic spectator / 1× | 11,168 | 111.92 (111.19–112.62) | 0.994 (0.994–1.000) | 23.52 | 22.47 | 189.88 |
+| 50,000 | Strategic spectator / 1× | 22,268 | 59.60 (57.94–60.09) | 0.993 (0.991–0.993) | 54.60 | 51.42 | 308.83 |
+
+Counts below are totals across the three runs. Ordinary frames exclude day transitions. Input delay is measured from event handling to the game update. It excludes hardware and display latency.
+
+| Starting group | Frames | Ticks | Over 16.67 ms | Over 50 ms | Over 100 ms | Ordinary p95 ms | Worst transition frame ms | Input p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5,074 | 5,678 | 1,919 | 467 | 21 | 3 | 18.51 | 170.86 | 5.49 |
+| 10,000 | 6,030 | 959 | 501 | 11 | 3 | 18.55 | 126.51 | 5.05 |
+| 25,000 | 6,716 | 478 | 718 | 14 | 6 | 23.52 | 189.88 | 11.98 |
+| 50,000 | 3,558 | 477 | 903 | 280 | 12 | 54.53 | 308.83 | 31.98 |
+
+Save counts are totals across trials. Backlog includes the current writer. Allocation is the median cumulative allocation over the measured work including the final drain. Process working set is sampled about once a second. Peaks can occur between samples. A save capture is part of the frame that schedules it, so its time overlaps the day transition.
+
+| Starting group | Captures / writes | Worst capture ms | Save backlog peak / exit | Route backlog / oldest ticks | Pending ticks | Allocated MiB | Peak sampled MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5,074 | 18 / 18 | 33.48 | 1 / 0 | 2 / 7 | 0 | 294 | 576 |
+| 10,000 | 9 / 9 | 39.28 | 1 / 0 | 0 / 0 | 0 | 188 | 464 |
+| 25,000 | 3 / 3 | 61.43 | 1 / 0 | 0 / 0 | 0 | 167 | 529 |
+| 50,000 | 3 / 3 | 110.79 | 1 / 0 | 0 / 0 | 0 | 256 | 594 |
+
+The largest frame in each group contained a day transition and a capture. For the 50,000-person opening, the longest detached snapshot took 104.40 ms. Even outside a day transition, one frame took 180.9 ms. At 5,074 residents the game met the average 60 FPS goal in these short runs. Across 5,678 frames, 467 still took longer than 16.67 ms. There were no engine warnings or errors in the twelve accepted trials.
+
+Reports are under `.tools/scale-e1c27ccca5724520bc68a32bb7570857`. GPU timing remains unavailable. A short synthetic test cannot establish long-term capacity or rule out leaks.
+
 ## 0.11.187 · Avoiding walking searches across the sea
 
 Headless .NET 8.0.15 Release, Windows 10.0.26300, i7-12700KF, 20 logical cores. Three serial pairs in BA, AB, BA order. Both binaries included domestic relief. Only B rejected disconnected delivery sites before routing. Each process resumed the same .186 day-366 seed 19 Standard Archipelago checkpoint with three computer nations, fog, diplomacy, local stores, currency, communities and seasons. Each measured all 2,688 ticks of 24 days, from 176 to 197 residents, with no warm-up and no parallel reload. Each final uncompressed archive had SHA-256 beginning `b0b9365706043cca`. A separate comparison with daily reloads on the final build reached the same state.

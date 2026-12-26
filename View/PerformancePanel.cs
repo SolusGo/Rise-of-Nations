@@ -181,6 +181,7 @@ public sealed partial class Game
     {
         private readonly double[] _values = new double[32768];
         private long _samples;
+        public long Count => _samples;
         private double _worst;
         public void Add(double value)
         {

@@ -13,7 +13,7 @@
 
 ## Next iterations
 
-1. Keep the successive-gate, coastal navigation and large-world comparisons running. The [5,000-resident trials](PERFORMANCE.md) vary across builds. Three 30-second native 1080p runs averaged over 60 FPS near 4× in the day-1,146 campaign. Investigate the remaining save and day-boundary spikes. Repeat the 50,000-person trials with a moving camera and longer, more active campaigns.
+1. Keep the successive-gate, coastal navigation and large-world comparisons running. The [5,000-resident trials](PERFORMANCE.md) vary across builds. Three 30-second native 1080p runs averaged over 60 FPS near 4× in the day-1,146 campaign. Investigate the remaining save and day-boundary spikes. The moving camera now covers 50,000 people in a short synthetic opening. Repeat with longer active campaigns and profile the 104 ms snapshot at that scale.
 2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
 3. Exercise company supply under sustained siege and compare long expeditions on larger island maps. The Standard physical-store matrix now covers independent guards and scouts.
 4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.

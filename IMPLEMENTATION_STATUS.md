@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.190 · Large-population camera and save measurements
+
+P1 / P4 / P6. Debug, staged and installed Windows smoke passed. One discarded pilot caught Godot handle errors in the pointer test. Stopped disposing injected mouse events immediately upon dispatch. With the viewport handling the reference, all 12 Release trials passed the same log, viewport, input, camera phase, memory and autosave checks. No engine warnings or errors in the accepted runs. The new flag is opt-in. Standard script workloads remain available.
+
+Three serial 20-second trials at each of four population levels delivered 33 of 33 autosaves, with one active write at most, no unfinished writes at measurement end and no pending simulation ticks. The 50,000-person trials showed up to 22,268 people, 54.60 ms p95 frames and a peak sampled 594 MiB working set. Their slowest capture took 110.79 ms including 104.40 ms for the detached state. [Measurements, reproduction and interpretation](PERFORMANCE.md). These are short tests. Sustained large-world memory and limiting frame spikes remain open.
+
+**Next.** Use the .189 commands below. Check the two stalled independent guards and record sustained march orders separately from commutes.
+
 ## 0.11.189 · Clearing a route through a garrison
 
 Q2 / P3 / M1. Once every four planning reviews, one nearby AI resident or uncommitted guard can take an ordinary collision-checked step. With at least eight soldiers within six metres of a barracks, the search may check 32 people out to five metres if a blocker is within 1.1 metres. A year-old freight order is eligible near housing too. A lone post keeps the existing 24-step fallback. Opponents, protected orders, unprovisioned guards and roads still constrain the move.
