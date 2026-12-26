@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.166 · Household formation and year 1,041
+
+M4.2 / M6.1 / M6.3. Grouping is by existing account, nation and settled home. A family's founder or first surviving adult keeps its ID. The new account takes an unused citizen ID after a three-day residence check and a return home. A missing legacy ID represents an individual in budgets, voting, town counts and regional allegiance. No old campaign is rewritten on inspection.
+
+**Verification.** Tested savings, unrelated co-tenants, children in separate beds, payment from a clothed parent, inheritance, ID collisions, migrating families and mid-review reload in both inventory modes. All 12 Release suites, 38 day-160 crisis comparisons and the two campaign logs passed. Debug and Windows export smoke passed. The 1280×720 housing and company controls and both household views passed, including paging and search at 1152×648. All 24 national and 12 local daily reloads matched. The local comparison with .165 put recent clothing coverage at 4,215 of 6,316 instead of 2,953 of 6,315. Local meal coverage dipped to 99.67% and was full at the end. Both recruits 6600 and 7778 now serve. 154 national and 56 local trips were overdue. Both archives passed fresh library checks. Local SHA-256 `61400978AEE923734C9E075F85F02561267CEFD22EA91CB83F909670CD056D85`.
+
+**Continue here.** One domestic traveller can still hold up all branches of a large family. National 109625 left on day 24,947. Local 550, 831 and 2174 are soldiers carrying stale evacuation reservations from before .165. Repair those on simulation advance and check actual arrival. Continue with local prices, transport costs and merchant commissions.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1041/run-99aea23fed6441d0be26a6ff01a45636 --days 24 --compare --profile --all-ticks --trace-citizens 105801,107511,105850,106199,106331,109625 --checkpoint .tools/through1042 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1042.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1072/run-58c629f37ad441d2a4b0734b9d13af8e --days 12 --compare --profile --all-ticks --trace-citizens 6355,3965,1323,4681,923,550,831,2174 --checkpoint .tools/after1084 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1084.json
+```
+
 ## 0.11.165 · Housing searches and year 1,040
 
 M4.3 / D3. Removed the national-stock path that archived and erased a dissatisfied resident. An unsuccessful voluntary search leaves the person's current job, orders, money and identity intact. A new optional day on the citizen records the request. Entrants reserve actual beds in both inventory modes. Tested failed searches, saved requests, arrivals and mid-route saves with both rulesets. Tested an interrupted treaty and a successful crossing with local inventories. No rewrite of past emigration records.
@@ -898,7 +911,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,040 years with 20 AI nations. | Sustained field logistics, household formation, local pricing, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,041 years with 20 AI nations. | Sustained field logistics, evacuation follow-up, local pricing, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

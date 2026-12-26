@@ -44,6 +44,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,038 | 24,913 | 2,790,144 | 6,848 | 101,976 | 828,074 | 2,492 |
 | 1,039 | 24,937 | 2,792,832 | 6,851 | 102,000 | 828,870 | 2,494 |
 | 1,040 | 24,961 | 2,795,520 | 6,850 | 102,026 | 829,561 | 2,497 |
+| 1,041 | 24,985 | 2,798,208 | 6,849 | 102,052 | 831,304 | 2,499 |
+
+Year 1,041 ran on 0.11.166 with 24 daily reload matches. The 20 nations served full meals. There were 25 births, 26 deaths, 1,059 new households, 749 soldiers, 38 recruits and 154 overdue journeys. Use `.tools/supply/Explore Year 1041.cmd`. Compressed SHA-256 `F816F238EC41F6CE9F827BA5881F0615ACB09B0588536F9A88984A883824767C`.
 
 Year 1,040 ran on 0.11.165. The 24 daily reloads matched. The 20 nations served full meals with 25 births and 26 deaths. There were 700 soldiers, 40 recruits and 164 overdue journeys. No stationary or nearby loads remained. A fresh campaign library loaded the archive exactly. Use `.tools/supply/Explore Year 1040.cmd`. Compressed SHA-256 `D84FFF32CC957D6C997D323B293E65880F32F4A062556D710E4DDB73D2573B00`.
 

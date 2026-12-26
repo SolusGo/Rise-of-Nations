@@ -124,14 +124,17 @@ public sealed partial class Simulation
         }
         if (!shops.Any(m => m.LastStaffedDay > 0 && m.LastStaffedDay >= Day - 1)) return;
         var offers = new List<(Building Site, float Price, float Distance)>(shops.Length);
-        foreach (var household in population.Where(c => c.Embarked == 0 && (c.LastClothedDay == 0 || Day - c.LastClothedDay > 4))
-                     .GroupBy(HouseholdAccount))
+        foreach (var household in population.Where(c => c.Embarked == 0).GroupBy(HouseholdAccount))
         {
+            // A parent can buy a child's clothing even if the parent was
+            // clothed yesterday. Only the people due receive the goods.
+            var due = household.Where(c => c.LastClothedDay == 0 || Day - c.LastClothedDay > 4).ToArray();
+            if (due.Length == 0) continue;
             var buyers = household.Where(c => c.Adult && c.Wealth > .30f).OrderByDescending(c => c.Wealth).ThenBy(c => c.Id).ToArray();
             if (buyers.Length == 0) continue;
             var buyer = buyers[0];
             Point home = State.Buildings.TryGetValue(buyer.Home, out var house) ? BuildingEntrance(house) : buyer.Position;
-            float amount = household.Count() * .20f;
+            float amount = due.Length * .20f;
             float budget = buyers.Sum(c => c.Wealth);
             Building? nearest = null;
             float closest = float.PositiveInfinity;
@@ -156,7 +159,7 @@ public sealed partial class Simulation
                 faction.Store(Resource.Gold, price, float.PositiveInfinity);
                 store.Retail!.Sold += amount;
                 store.Retail.Revenue += price;
-                foreach (var resident in household) resident.LastClothedDay = Day;
+                foreach (var resident in due) resident.LastClothedDay = Day;
                 nearest = store;
                 break;
             }

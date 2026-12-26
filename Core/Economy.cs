@@ -419,7 +419,12 @@ public sealed partial class Simulation
         foreach (var town in State.Settlements.Values) town.Accounts?.CloseDay();
         var nearbyIndustry = State.Buildings.Values.Where(b => b.Factory is { Pollution: > .01f }).ToArray();
         var householdExposure = new Dictionary<int, float>();
-        var census = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
+        var claimed = new HashSet<int>();
+        var census = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c =>
+        {
+            if (c.Household > 0) claimed.Add(c.Household);
+            return c.Nation;
+        });
         foreach (var nation in State.Nations)
         {
             long daily = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
@@ -429,6 +434,8 @@ public sealed partial class Simulation
             var policy = Policy(nation.Id);
             MaintainStructures(nation);
             var population = census[nation.Id].ToArray();
+            ReviewHouseholds(population, claimed);
+            if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Maintenance and households", daily);
             nation.Money.MarketReserve = MarketReserve(population.Length);
             nation.Money.LastMarketIncome = nation.Money.MarketIncomeToday;
             nation.Money.MarketIncomeToday = 0;
@@ -440,7 +447,7 @@ public sealed partial class Simulation
             nation.Money.BudgetDay = Day;
             foreach (var person in population) person.LastBudget = default;
             ReviewRetail(nation, population);
-            if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Stores and maintenance", daily);
+            if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Retail", daily);
             bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);
             float sizeOfMeal = Rules.Meal * (rationed ? .86f : 1);
             float congestion = Math.Max(0, population.Length - Beds(nation.Id)) / (float)Math.Max(1, Beds(nation.Id));

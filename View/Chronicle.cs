@@ -11,7 +11,7 @@ public sealed partial class Game
         HistoricalEventKind.Governor, HistoricalEventKind.Command, HistoricalEventKind.Promotion, HistoricalEventKind.Demobilisation,
         HistoricalEventKind.Relocation, HistoricalEventKind.Inheritance, HistoricalEventKind.LeftOffice,
         HistoricalEventKind.Employment, HistoricalEventKind.Retirement, HistoricalEventKind.MilitaryService, HistoricalEventKind.Honour,
-        HistoricalEventKind.Rescue, HistoricalEventKind.Exile];
+        HistoricalEventKind.Rescue, HistoricalEventKind.Exile, HistoricalEventKind.HouseholdFounded];
 
     internal void ShowChronicle()
         => ShowChronicleForSite(null);
@@ -423,6 +423,7 @@ public sealed partial class Game
     {
         HistoricalEventKind.LeftOffice => "Left office", HistoricalEventKind.MilitaryService => "Battle service",
         HistoricalEventKind.StructureCompleted => "Construction",
+        HistoricalEventKind.HouseholdFounded => "New household",
         HistoricalEventKind.StructureDestroyed => "Structure lost",
         HistoricalEventKind.Salvage => "Ruins cleared",
         HistoricalEventKind.StructureImproved => "Repairs and upgrades",

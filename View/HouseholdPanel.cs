@@ -118,6 +118,11 @@ public sealed partial class Game
         var body = CampaignPanel("Household budget", 365, 228);
         var details = AdministrationRows(body);
         Ui.Text(details, $"{book.Savings:N2} gold saved   ·   {Sim.Date}", 18, Ui.Gold, true);
+        var first = book.Members[0];
+        int homes = book.Members.Select(c => c.Home).Where(id => id > 0).Distinct().Count();
+        string account = first.Household == 0 ? "Individual account" : $"Household #{first.Household}";
+        NationText.Paragraph(details, $"{account}   ·   {book.Members.Length} residents   ·   {homes} occupied homes", 14, Ui.Muted);
+        NationText.Paragraph(details, $"Large families and parents with dependants can form separate households after {Simulation.HouseholdDays} days in another house and a visit home. Children stay on their parent's account.", 14);
         if (current)
         {
             NationText.Paragraph(details, $"Gross wages {book.Gross:N2}   −   Tax {book.Tax:N2}   =   Take-home pay {book.TakeHome:N2}", 16, Ui.Paper);

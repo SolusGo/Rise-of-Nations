@@ -54,13 +54,13 @@ public sealed partial class Simulation
     // Requested by the inspector. No dependency on the UI for daily simulation.
     public TownReport InspectTown(Settlement town)
     {
-        var families = new HashSet<int>();
+        var families = new HashSet<(bool Individual, int Id)>();
         var reserved = new Dictionary<int, float>();
         foreach (var person in State.Citizens.Values)
         {
             if (person.Health <= 0 || person.Nation != town.Nation) continue;
             if (State.Buildings.TryGetValue(person.Home, out var home) && home.Settlement == town.Id)
-                families.Add(person.Household == 0 ? person.Id : person.Household);
+                families.Add(HouseholdAccount(person));
             if (person.Supply is { Collected: false, Material: Resource.Food } trip)
                 reserved[trip.Source] = reserved.GetValueOrDefault(trip.Source) + trip.Quantity;
         }

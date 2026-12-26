@@ -52,7 +52,7 @@ public sealed partial class Simulation
             case SuccessionMode.PopularVote:
                 return NationalBallot(nation, candidates.OrderByDescending(c => c.Happiness).Take(6), citizens, "Adult citizen election.");
             case SuccessionMode.Parliament:
-                var delegates = citizens.GroupBy(c => c.Household).Select(house => house.MaxBy(c => c.Happiness)!);
+                var delegates = citizens.GroupBy(HouseholdAccount).Select(house => house.MaxBy(c => c.Happiness)!);
                 return NationalBallot(nation, candidates.OrderByDescending(c => c.Happiness + c.Age * 0.3f).Take(6),
                     delegates, "Household delegates.");
             case SuccessionMode.Officers:

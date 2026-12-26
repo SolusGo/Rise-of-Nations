@@ -51,7 +51,7 @@ public sealed partial class Simulation
             if (stage == MovementStage.Contested && Day >= movement.ReviewDay && support.Length * 10 >= adults.Length * 7 &&
                 town.Loyalty < 38 && residents[town.Id].Count(person => person.Unit is not null && person.Embarked == 0 &&
                     person.Position.DistanceTo(town.Center) < 22 && (person.Happiness < 50 ||
-                        support.Any(worker => worker.Household == person.Household))) >= 3)
+                        support.Any(worker => HouseholdAccount(worker) == HouseholdAccount(person)))) >= 3)
                 EstablishSuccessor(town.Nation, town.Id, contested: true);
         }
     }

@@ -74,7 +74,7 @@ public sealed partial class Simulation
         if (process is SuccessionMode.Hereditary or SuccessionMode.Appointment)
             adults = adults.Where(p => p.Id == State.Nations[nation].Leader?.Citizen);
         else if (process == SuccessionMode.Parliament)
-            adults = adults.GroupBy(p => p.Household).Select(g => g.MaxBy(p => p.Happiness)!);
+            adults = adults.GroupBy(HouseholdAccount).Select(g => g.MaxBy(p => p.Happiness)!);
         else if (process is SuccessionMode.GuildBallot or SuccessionMode.Patricians)
             adults = adults.Where(p => Interest(p) is PoliticalInterest.Property or PoliticalInterest.Commerce || p.Wealth > 10);
         else if (process == SuccessionMode.Officers)

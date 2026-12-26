@@ -14,6 +14,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyRetailFreight(rules);
         Simulation.VerifyFurnishings(rules);
         Simulation.VerifyHouseholdMarkets(rules);
+        Simulation.VerifyHouseholdFormation(rules);
         Simulation.VerifyProjectCarriers(rules);
         Simulation.VerifyRecruitedBuilder(rules);
         Simulation.VerifyRationApproach(rules);

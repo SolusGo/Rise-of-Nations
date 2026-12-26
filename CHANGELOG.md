@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.166 · Establish a separate household
+
+- In a large family, adults who settle in another house can form a new household. Parents with dependants can do the same in a smaller family. A three-day settling period and a visit home are required. Children stay on their parent’s account. No savings, jobs, beds or family ties change hands.
+- See **Chronicle → New household** and open a founder’s biography. Household delegates and retail purchases use the new membership. A parent can buy clothes for a child even when the parent already has clothes.
+- The [year 1,041 campaign](Docs/Endurance/README.md) went from 37 accounts to 1,096. In the independent local campaign, 4,215 people had recent clothing at day 1,084, compared with 2,953 in the same 12 days on the previous version.
+
 ## 0.11.165 · Find a home after overcrowding
 
 - In both inventory modes, people can keep working while they wait for a bed. A housing shortage no longer removes someone from the campaign. See the request or journey in their biography.
