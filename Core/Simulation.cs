@@ -408,7 +408,8 @@ public sealed partial class Simulation
     }
 
     public float Storage(int nation, Resource resource) => resource == Resource.Gold ? float.PositiveInfinity :
-        HasLocalInventories ? State.Buildings.Values.Where(b => b.Nation == nation).Sum(b => DepotCapacity(b, resource)) :
+        HasLocalInventories || _storage[nation] == 0 && resource is Resource.Wood or Resource.Stone or Resource.Iron
+            ? State.Buildings.Values.Where(b => b.Nation == nation).Sum(b => DepotCapacity(b, resource)) :
         (_storage[nation] + (resource == Resource.Food ? _foodStorage[nation] : 0)) * Policy(nation).Factor(NationEffect.Storage) *
         ResearchFactor(nation, NationEffect.Storage);
     public int Beds(int nation) => _beds[nation];

@@ -21,7 +21,8 @@ public sealed partial class Simulation
             (c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Freight)) / (float)adult : 0;
         int research = faction.Research.Completed.Count;
         bool alive = count > 0 && State.Buildings.Values.Any(b => b.Nation == nation && b.Complete && b.Health > 0 &&
-            b.Kind is BuildingKind.TownHall or BuildingKind.MeetingHouse);
+            (b.Kind is BuildingKind.TownHall or BuildingKind.MeetingHouse || b.Id == faction.SeatBuilding &&
+                SettlementOf(b) is { AbandonedDay: null } town && Occupant(town) == null));
         int streak = State.VictoryStreak.GetValueOrDefault(nation);
         var mode = State.World.Victory;
         float survival = count * 2;
@@ -39,9 +40,11 @@ public sealed partial class Simulation
                 var occupiedIds = occupied.Select(t => t.Id).ToHashSet();
                 int centres = State.Nations.Count(n => occupied.Any(t => t.Capital && t.Nation == n.Id) || Borders.OwnerAt(n.Capital) == nation &&
                     !State.Buildings.Values.Any(b => b.Nation != nation && b.Health > 0 && b.Complete &&
-                        b.Kind == BuildingKind.TownHall && b.Position.DistanceTo(n.Capital) < 10) &&
+                        (b.Kind == BuildingKind.TownHall || b.Id == State.Nations[b.Nation].SeatBuilding) &&
+                        b.Position.DistanceTo(n.Capital) < 10) &&
                     State.Buildings.Values.Any(b => b.Nation == nation && b.Health > 0 && b.Complete &&
-                        b.Kind is BuildingKind.TownHall or BuildingKind.MeetingHouse && b.Position.DistanceTo(n.Capital) <= 20) &&
+                        (b.Kind is BuildingKind.TownHall or BuildingKind.MeetingHouse || b.Id == faction.SeatBuilding) &&
+                        b.Position.DistanceTo(n.Capital) <= 20) &&
                     citizens.Any(c => c.Home != 0 && State.Buildings.TryGetValue(c.Home, out var home) && home.Position.DistanceTo(n.Capital) <= 24));
                 int target = Math.Max(2, (int)Math.Ceiling(State.World.Nations * .6));
                 int controlledPopulation = State.Citizens.Values.Count(c => c.Health > 0 && (c.Nation == nation ||

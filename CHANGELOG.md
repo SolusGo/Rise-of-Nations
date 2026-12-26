@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.231 · Rebuilding a displaced government
+
+- **Overview → Restore seat** and **Campaign results** now show the cost, site and staffing of a replacement government. A staffed settlement can rebuild from houses and specialist depots after losing the last general store. Your construction settings still control staffing.
+- Displaced AI governments check food, supplies, routes and enemy presence. They can move spare labour to quarries or camps and pay for a Civic Office in an inhabited town. A new Town Hall can also house displaced people.
+- In national stock mode, a surviving specialist depot can receive its own material when all general storage is gone. A restored government’s Civic Office counts towards survival and control of strategic centres.
+
 ## 0.11.230 · Defensive calls and separate truces
 
 - War declarations establish diplomatic contact for participants under fog. Allies receive a private call and an **Overview → War details** link. Attacking a defensive ally requires a breach decision.

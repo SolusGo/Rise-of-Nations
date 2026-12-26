@@ -62,6 +62,7 @@ public sealed partial class Simulation
             if (replacement is null || nation.Leader is null)
             {
                 ReviewExile(nation, functioning: false);
+                PlanReplacementSeat(nation);
                 continue;
             }
             var destination = SettlementOf(replacement)!;
@@ -73,6 +74,7 @@ public sealed partial class Simulation
             nation.Capital = replacement.Position;
             ReviewExile(nation, functioning: true);
             SettlementRevision++;
+            Tell(nation.Id, $"Government restored in {destination.Name} at {Rules.Buildings[replacement.Kind].Name} #{replacement.Id}.");
             Record(HistoricalEventKind.Strategy, nation.Id, destination.Id, destination.Name, destination.Center,
                 "The government moved its seat to an inhabited, unoccupied settlement after the old seat was lost");
         }

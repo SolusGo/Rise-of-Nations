@@ -89,6 +89,9 @@ public sealed partial class Game
                 $"{nation.Name} · {standing.Status} · {standing.Population} {(standing.Population == 1 ? "citizen" : "citizens")}", 16, Ui.Gold, true);
             if (nation.Exile is ExileMission mission && (seePrivate || mission.Host == Sim.ObservationNation))
                 NationText.Paragraph(text, $"Recognised in exile by {Sim.State.Nations[mission.Host].Name} since {new CampaignDate(mission.SinceDay)}. Restore an unoccupied Town Hall or Civic Office in an inhabited settlement.", 13);
+            if (!Spectating && nation.Id == 0 && nation.Leader != null &&
+                standing?.Status is NationStatus.Displaced or NationStatus.Exiled or NationStatus.Occupied)
+                MenuButton(text, "Restore seat", () => ShowCapitalRecovery());
             if (seePrivate && nation.Leader is { } office && Sim.State.Citizens.TryGetValue(office.Citizen, out var leader))
             {
                 if (leader.Court is { } trip)

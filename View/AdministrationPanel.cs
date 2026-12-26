@@ -102,6 +102,8 @@ public sealed partial class Game
             string role = war.Declarer == 0 ? "Attacking" : war.Defender == 0 ? "Defending" : "Called to defend an ally";
             entries.Add(($"War #{war.Id} · {role} · {war.Goal}", 2, "War details", () => ShowEmbassy(rival)));
         }
+        if (Sim.Standing(0).Status is NationStatus.Displaced or NationStatus.Exiled or NationStatus.Occupied && nation.Leader != null)
+            entries.Add(("Government displaced · Review a safe seat and its construction needs", 3, "Restore seat", () => ShowCapitalRecovery()));
         var journeys = Sim.HouseholdJourneys(0);
         if (journeys.Length > 0)
         {

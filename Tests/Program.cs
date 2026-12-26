@@ -140,6 +140,20 @@ if (args.Contains("--administration-soak"))
     return;
 }
 
+if (args.Contains("--observe-recovery"))
+{
+    Simulation.ObserveRecovery(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
+if (args.Contains("--capital-recovery"))
+{
+    Simulation.VerifyCapitalRecovery(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args.Contains("--observe-coalitions"))
 {
     Simulation.ObserveCoalitions(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

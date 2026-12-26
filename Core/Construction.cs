@@ -87,8 +87,7 @@ public sealed partial class Simulation
         reason = PlacementProblem(nation, kind, p) ?? "";
         if (reason.Length > 0)
             return false;
-        var hall = Refuges(nation).MinBy(b => b.Position.DistanceTo(p));
-        if (hall is null || Navigation.Route(hall.Position, p).Count == 0)
+        if (!CanReachConstruction(nation, kind, p))
         {
             reason = "No worker route from your settlement";
             return false;
@@ -313,7 +312,8 @@ public sealed partial class Simulation
             bool wagePressure = nation.Computer && citizens.Count >= 12 &&
                 nation.Amount(Resource.Gold) < citizens.Count * Rules.DailyWage * 3 &&
                 nation.Production[(int)Resource.Gold] < citizens.Count * Rules.DailyWage;
-            if (Day > State.LastDay && !foodPressure && !wagePressure)
+            if (Day > State.LastDay && (!foodPressure && !wagePressure ||
+                nation.SeatLostDay > 0 && FoodDays(nation.Id, citizens.Count) >= 3))
                 RecoverHousingMaterials(nation, sites, citizens);
             bool urgentFood = foodPressure || !nation.Computer && policy.EmergencyFood && nation.MealCoverage < .99f;
             List<Building> RankJobs(IEnumerable<Building> openings) => openings

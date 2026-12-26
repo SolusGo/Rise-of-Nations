@@ -10,6 +10,7 @@ internal static class LivingWorldChecks
         Simulation.VerifySupplyDenial(Balance.Read(balance, nations));
         Simulation.VerifyDefenceReports(Balance.Read(balance, nations));
         Simulation.VerifyCoalitionWars(Balance.Read(balance, nations));
+        Simulation.VerifyCapitalRecovery(Balance.Read(balance, nations));
         Simulation.VerifyIronPartners(Balance.Read(balance, nations));
         Simulation.VerifyFrontierPatrols(Balance.Read(balance, nations));
         Simulation.VerifyPassageDecisions(Balance.Read(balance, nations));

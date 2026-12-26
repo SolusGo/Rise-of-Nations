@@ -72,7 +72,8 @@ public sealed partial class Simulation
             bool expandFood = foodPressure && people.Length >= 12;
             Building? remote = expandFood ? RemoteFoodPlot(buildings) : null;
             bool wagePressure = people.Length >= 12 && nation.Amount(Resource.Gold) < people.Length * Rules.DailyWage * 3;
-            if (strategy.Goal == StrategicGoal.Rebuilding && Count(BuildingKind.TownHall) == 0)
+            if (strategy.Goal == StrategicGoal.Rebuilding && Count(BuildingKind.TownHall) == 0 &&
+                nation.SeatLostDay == 0 && !buildings.Any(b => !b.Complete && b.Kind == BuildingKind.CivicOffice))
                 priority.Add(BuildingKind.TownHall);
             if (Count(BuildingKind.Farm) > 0 && Count(BuildingKind.LumberCamp) == 0 && nation.MealCoverage >= .97f)
                 priority.Add(BuildingKind.LumberCamp);
@@ -106,7 +107,7 @@ public sealed partial class Simulation
                 priority.Add(BuildingKind.Warehouse);
             if (!priority.Contains(BuildingKind.Watchtower) && Day >= 7 && Count(BuildingKind.Watchtower) < Math.Min(3, 1 + Day / 14))
                 priority.Add(BuildingKind.Watchtower);
-            if (Day >= 16 && Count(BuildingKind.CivicOffice) == 0 && people.Length >= 18 && nation.Amount(Resource.Gold) >= 55)
+            if (Day >= 16 && nation.SeatLostDay == 0 && Count(BuildingKind.CivicOffice) == 0 && people.Length >= 18 && nation.Amount(Resource.Gold) >= 55)
                 priority.Add(BuildingKind.CivicOffice);
             if (Count(BuildingKind.School) == 0 && nation.Research.Completed.Count > 0 && people.Length >= 27)
                 priority.Add(BuildingKind.School);

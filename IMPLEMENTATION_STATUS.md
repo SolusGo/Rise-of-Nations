@@ -1,5 +1,15 @@
 # SOVEREIGN implementation status
 
+## 0.11.231 · Rebuilding a displaced government
+
+**Q4–Q5, Living World B4 and M5.3/M9.1.** `Core/CapitalRecovery.cs` checks the actual settlement, staff, route, siege, funds, doors and local materials. It creates a normal building project. A nation with a healthy seat does not use the emergency exception. Existing capital selection, office succession, exile and return still run in the daily review. Recovery labour uses spare workers and protects existing minima and manual orders.
+
+**Verified.** Release `--capital-recovery`, `--living-world`, `--administration`, `--foundations` and `--late-campaign` passed. The controlled project restored a Civic Office on day 3 with pooled resources and day 5 with local supplies. Replay matched. Foreign orders, stale approvals, shortages, occupation, pause and manual staffing were tested. The staged 1280×720 `--restore-seat-check` passed preview, confirmation and staffing.
+
+**Matched recovery cases.** `--observe-recovery` used seeds 42, 2412 and 7193, Standard, five AI nations, living population, diplomacy, hostile start and reconnaissance. In copies losing only nation 0's hall on day 31, one of six restored by day 56 before the emergency staffing and storage changes. Afterward all six did. Pooled recoveries were on days 42, 40 and 45. Local recoveries were on days 46, 52 and 47. Independent uninterrupted 100-day starts saw six periods without a seat and five recoveries, all on pooled seed 42. Loss of a functioning seat includes occupation. These observations give limited evidence for natural recovery on other maps.
+
+**Next.** Check relief routes for cut-off companies, including more distant depots when the nearest stores are inaccessible and an ambush after departure. Continue to leave optimisation and long checkpoints paused.
+
 ## 0.11.230 · Defensive calls and separate truces
 
 **Living World B3–B4/F1, Q5 and M5.3.** `Core/CoalitionWars.cs` handles contact at declaration, private notices, fatigue decisions, truce eligibility, separate withdrawal and war records. Participants receive names without explored terrain. The Chronicle hides location buttons for diplomatic entries in unknown terrain. Only the original parties can transfer territory or conclude the main war.
