@@ -57,7 +57,7 @@ public sealed partial class Simulation
             UnassignFreight(c, "The export route closed in transit");
         // A lost bed or revoked passage can invalidate an entire journey.
         // Stop following the old path even if the destination is unreachable.
-        if (c.Migration is { Destination: > 0 } booking &&
+        if (c.Migration is { Transport: 0, Destination: > 0 } booking &&
             (booking.AdmittedNation is int host && !ShelterOpen(c.Nation, host) ||
                 c.Moving && !AvailableResidence(c, booking, out _)))
         {

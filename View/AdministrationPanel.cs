@@ -287,7 +287,7 @@ public sealed partial class Game
         {
             Option("Evacuate besieged households to domestic shelter", admin.EvacuateFamilies, enabled => admin.EvacuateFamilies = enabled, shelter: true);
             Option("Return sheltered households to recovered towns", admin.ReturnFamilies, enabled => admin.ReturnFamilies = enabled, shelter: true);
-            var hint = Ui.Text(rows, "Domestic journeys only. Returns begin after three days. Cross-border moves require your order. Essential crews keep their staff.", 14, Ui.Muted);
+            var hint = Ui.Text(rows, "Domestic trips may use an idle, empty troop transport. Returns begin after three days. Foreign moves need your order. Essential crews stay at work.", 14, Ui.Muted);
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             filters.Add((hint, "evacuate shelter return households", 0, false));
         }

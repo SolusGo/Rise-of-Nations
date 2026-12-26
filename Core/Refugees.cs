@@ -5,7 +5,7 @@ namespace Sovereign.Core;
 // The origin may see its own houses and the host government's response, never
 // an unobserved foreign garrison, store balance, workplace or street address.
 public sealed record Evacuation(int Town, int Household, ImmutableArray<int> People, int Host,
-    int DomesticHome, float Food, int Choices, int Index, string Advice, string? Problem = null);
+    int DomesticHome, float Food, int Choices, int Index, string Advice, string? Problem = null, FamilyCrossing? Crossing = null);
 
 public sealed partial class Simulation
 {
@@ -92,19 +92,8 @@ public sealed partial class Simulation
             if (!local && best?.Home.Nation == origin) break;
             if ((!returning || UnderSiege(town)) && home.Position.DistanceTo(town.Center) <= ControlRadius + 5 ||
                 SettlementOf(home) is { } target && (target.AbandonedDay is not null || UnderSiege(target))) continue;
-            var paths = new List<Point>[family.Length];
-            float longest = 0;
-            int i = 0;
-            for (; i < family.Length; i++)
-            {
-                var person = family[i];
-                if (!SameShore(person.Position, home.Position)) break;
-                var path = TravelRoute(person.Position, HomePosition(home, person.Id), origin);
-                if (path.Count == 0 || InDanger(person.Position, path, threats)) break;
-                paths[i] = path;
-                longest = Math.Max(longest, TravelCost(person.Position, path));
-            }
-            if (i != family.Length) continue;
+            var journey = FamilyRoute(origin, family, home, threats, !returning, out float longest, out float food);
+            if (journey is null) continue;
             bool kin = false, jobs = false;
             float price = HasMonetaryEconomy ? 6 : 0;
             var host = State.Nations[home.Nation];
@@ -118,17 +107,16 @@ public sealed partial class Simulation
                     site.LastStaffedDay >= Day - 1 && FactoryStock(site, Resource.Food) is > .001f and var stock)
                     price = Math.Min(price, GrainAsk(host, stock, site.Retail));
             }
-            float available = HasLocalInventories ? StoresNear(host.Id, Resource.Food, home.Position, LocalReach)
-                .Sum(b => Math.Max(0, LocalStock(b, Resource.Food) - ReservedAt(b.Id, Resource.Food))) : host.Amount(Resource.Food);
+            float available = ArrivalFood(origin, family[0].Position, home, returning ? 0 : food);
             if (available < family.Length * Rules.Meal) continue;
             float days = available / (Rules.Meal * (Residents(home.Id) + family.Length));
             float cost = longest + price - (kin ? 24 : 0) - (jobs ? 12 : 0) - Math.Min(10, days) * 2;
             if (cost >= bestCost) continue;
             bestCost = cost;
-            best = new(family, home, paths);
+            best = journey;
             string advice = local ? "Food and beds within reach" + (kin ? " · Relatives nearby" : "") +
                 (jobs ? " · Local vacancies" : "") : "The host has granted passage and can house the family.";
-            report = report with { Host = host.Id, DomesticHome = local ? home.Id : 0, Advice = advice };
+            report = report with { Food = food, Crossing = journey.Crossing, Host = host.Id, DomesticHome = local ? home.Id : 0, Advice = advice };
         }
         return best is null ? (report with { Problem = domesticOnly
             ? "No safe domestic shelter. Check roads, beds and food or review foreign shelter manually."
@@ -142,7 +130,7 @@ public sealed partial class Simulation
             town.Nation != origin || !UnderSiege(town)) return "The siege has ended or control has changed.";
         var (current, journey) = PlanEscape(town, 0, approval);
         if (journey is null) return current.Problem;
-        if (approval.Problem is not null || current.Host != approval.Host || current.DomesticHome != approval.DomesticHome ||
+        if (approval.Problem is not null || current.Crossing != approval.Crossing || current.Host != approval.Host || current.DomesticHome != approval.DomesticHome ||
             approval.People.IsDefault || !current.People.SequenceEqual(approval.People) || current.Food != approval.Food)
             return "The family or destination changed. Review the route again.";
         StartJourney(origin, journey, current.Food, town);

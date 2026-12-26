@@ -39,7 +39,7 @@ public sealed partial class Simulation
                 RaidRoute(id, origin, b) is not null);
         if (target is null) return;
         var ship = State.Vessels.Values.FirstOrDefault(v => v.Nation == id && v.Kind == VesselKind.TroopTransport &&
-            v.Health > 0 && v.Passage is null);
+            v.Health > 0 && !v.ReservedForPassage);
         if (ship is null)
         {
             var cost = Rules.Vessels[VesselKind.TroopTransport].Cost;

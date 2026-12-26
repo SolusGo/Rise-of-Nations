@@ -183,7 +183,7 @@ public sealed partial class Simulation
 
     // Only the confirmation summary crosses into the player interface. The host's
     // building, location, routes and exact stocks stay private.
-    private sealed record ShelterJourney(Citizen[] Family, Building Home, List<Point>[] Paths);
+    private sealed record ShelterJourney(Citizen[] Family, Building Home, List<Point>[] Paths, FamilyCrossing? Crossing = null);
 
     public ShelterPreview PreviewShelter(int origin, int destination, int index = 0) =>
         PlanShelter(origin, destination, index, null).Summary;
@@ -256,7 +256,7 @@ public sealed partial class Simulation
 
     private void StartJourney(int origin, ShelterJourney journey, float food, Settlement? siege = null, bool returning = false)
     {
-        var (family, home, paths) = journey;
+        var (family, home, paths, crossing) = journey;
         int destination = home.Nation;
         var receiving = State.Nations[destination];
         if (food > 0)
@@ -264,6 +264,8 @@ public sealed partial class Simulation
             float packed = SpendNear(origin, Resource.Food, food, family[0].Position);
             State.Nations[origin].UsedToday[(int)Resource.Food] -= packed;
         }
+        if (crossing is not null)
+            State.Vessels[crossing.Ship].Ferry = new(crossing.Origin, crossing.Landing, [.. family.Select(p => p.Id)]);
         string reason = returning ? "Returning home after a siege" :
             siege is null ? "Cross-border shelter" : $"Fleeing the siege of {siege.Name}";
         for (int i = 0; i < family.Length; i++)
@@ -276,10 +278,11 @@ public sealed partial class Simulation
             person.SeekingHomeSince = 0;
             person.Migration = new ResidenceMove { FormerHome = former, Destination = home.Id, BeganDay = Day,
                 OriginTown = HomeTown(former), Reason = reason, AdmittedNation = origin == destination ? null : destination,
-                FleeingTown = siege?.Id ?? 0, Returning = returning, UsesProvisions = food > 0 };
-            if (food > 0) person.Rations = RationCapacity;
+                FleeingTown = siege?.Id ?? 0, Returning = returning, UsesProvisions = food > 0, Transport = crossing?.Ship ?? 0 };
+            if (food > 0) person.Rations = food / family.Length;
             _residents[former] = Math.Max(0, Residents(former) - 1);
-            FollowRoute(person, HomePosition(home, person.Id), paths[i]);
+            FollowRoute(person, crossing is null ? HomePosition(home, person.Id) :
+                Entrance(State.Buildings[crossing.Origin], person.Id), paths[i]);
             person.Activity = Activity.Migrating;
             Record(HistoricalEventKind.Relocation, origin, person.Id, person.PersonalName, person.Position,
                 siege is null ? $"Set out for shelter in {receiving.Name}" : reason, home.Id,

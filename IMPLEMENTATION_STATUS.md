@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.228 · Evacuation by sea
+
+**Q4–Q5, Living World D3 and M7.2.** `Core/FamilyCrossings.cs` links siege evacuation and return to the existing crew, navigation, assault, rescue, vision, food and residence systems. Ship and bed reservations survive saves as optional fields. Existing land journeys remain available. The shared pickup ledger accounts for provisions before evaluating available food at the destination.
+
+**Verified.** Release and Debug compiled cleanly. `--family-crossings`, `--living-world`, `--foundations`, `--freight-routes`, `--administration` and `--late-campaign` passed. The two-island case covers a parent and child, hidden ports, stale approvals, occupied ship, cancellation, port capture and closure, loss of rights, reopening, crew transfer, sinking, exact replay at sea and return under reverse access. Godot `--family-sailing-check` exercised confirmation, cancellation and recall at 1280×720. Windows audio was unavailable during this visual check. Godot used its silent fallback.
+
+**Next.** Make displaced and stranded families visible in Overview, including real reservations, routes and options to help. Then check supply and alliance behaviour under fog and capital recovery. Optimisation stays paused.
+
 ## 0.11.227 · Rail freight timetables
 
 **Q4–Q5 and M8.2.** `Core/RailSchedules.cs` applies per-train stock targets, reserves, priorities and intervals at pickup. Timetables affect domestic freight only. Each priority level gives a one-day head start, ties use the existing deterministic order. The service leaves space for incoming road and rail loads. Editing a moving train never changes its cargo. The last five deliveries retain quantities and elapsed seconds. Existing campaigns without these optional fields continue with their original settings.

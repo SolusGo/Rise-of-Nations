@@ -310,6 +310,8 @@ With **Local stores**, computer nations can reuse an idle cargo ship when an isl
 
 **Railways → Timetable.** Set a priority, a minimum interval of zero to seven days, a reserve at the origin and an optional destination target. New freight loads can pause while the train completes a delivery, returns or carries passengers. A zero target uses all available storage. Open the timetable again to check fuel and recent deliveries.
 
+**Evacuation by sea.** At a besieged town open **Civilian evacuation**. For a crossing, bring an empty troop transport with its full crew to a friendly port. Chart the receiving port and arrange military access for a foreign destination. The preview shows food, ship and ports. **Fleet** lets you locate or recall the ship. A second empty, crewed troop transport within 6 m can take over if the first loses all crew. The returning household needs a ship from its current host and access in the opposite direction.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

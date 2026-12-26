@@ -27,14 +27,19 @@ public sealed partial class Game
             string role = !citizen.Adult ? "Dependent" : Sim.Occupation(citizen);
             NationText.Paragraph(rows, $"{citizen.PersonalName}    ·    {role}    ·    {citizen.Wealth:0.#} gold saved", 15);
         }
-        if (plan.Problem != null) NationText.Paragraph(rows, plan.Problem, 15, Ui.Red);
+        if (plan.Problem != null)
+        {
+            NationText.Paragraph(rows, plan.Problem, 15, Ui.Red);
+            if (Sim.State.World.Geography == Geography.IslandRealms) NationText.Paragraph(rows, IslandAdvice, 14, Ui.Muted);
+        }
         else
         {
             string destination = plan.DomesticHome > 0 ? $"Home #{plan.DomesticHome} in {plan.Name}" :
                 "A home accepted by the receiving country";
             NationText.Paragraph(rows, $"{destination} has room for the whole family. The route is clear of currently visible threats.", 15, Ui.Green);
+            if (plan.Crossing is { } crossing) DescribeCrossing(rows, crossing);
             if (plan.Food > 0)
-                NationText.Paragraph(rows, $"The family will take {plan.Food:0.##} food from nearby stores for four days of travel.", 15);
+                NationText.Paragraph(rows, $"The family will pack {TravelMeals(plan.Food, plan.People.Length)} from nearby stores.", 15);
         }
         NationText.Paragraph(rows, "The household moves together. Everyone must arrive before they change residence. A renewed siege or lost passage sends the family back to shelter.", 14, Ui.Muted);
         var actions = Ui.Row(frame, 6);

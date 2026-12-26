@@ -44,7 +44,7 @@ public sealed partial class Simulation
     public bool SetPatrolAvoidance(int nation, int id, bool enabled)
     {
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 ||
-            ship.Kind is not (VesselKind.CargoShip or VesselKind.TroopTransport)) return false;
+            ship.ReservedForPassage || ship.Kind is not (VesselKind.CargoShip or VesselKind.TroopTransport)) return false;
         ship.AvoidPatrols = enabled;
         if (enabled && ship.Moving && HasCrew(ship)) CheckConvoyCourse(ship);
         return true;
@@ -58,7 +58,7 @@ public sealed partial class Simulation
         var country = State.Nations[ship.Nation];
         var plan = country.Expedition;
         bool charter = country.Computer && plan?.Ship == ship.Id && (plan.Sailed || plan.Returning);
-        if (!ship.Moving || !ship.AvoidPatrols && ship.Passage is null &&
+        if (!ship.Moving || !ship.AvoidPatrols && !ship.ReservedForPassage &&
             !(country.Computer && ship.Commerce is not null) && !charter && !SurveyingWaters(ship)) return;
         var passage = SafePassage(ship.Nation);
         if (passage is null) return;

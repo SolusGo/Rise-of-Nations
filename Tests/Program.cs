@@ -140,6 +140,13 @@ if (args.Contains("--administration-soak"))
     return;
 }
 
+if (args.Contains("--family-crossings"))
+{
+    Simulation.VerifyFamilyCrossings(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args.Contains("--freight-routes"))
 {
     var freightRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

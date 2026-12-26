@@ -27,7 +27,7 @@ public sealed partial class Game
         if (notice is not null) NationText.Paragraph(rows, notice, 15, Ui.Gold);
         if (plan.People.Length > 0)
         {
-            string meals = plan.Food > 0 ? $"{plan.Food:0.##} food for four days" : "Meals from national stores";
+            string meals = plan.Food > 0 ? TravelMeals(plan.Food, plan.People.Length) : "Meals from national stores";
             string people = plan.People.Length == 1 ? "One traveller" : $"{plan.People.Length} travelling together";
             NationText.Paragraph(rows, $"{people}   ·   {meals}", 16, Ui.Gold);
             foreach (int id in plan.People)
@@ -47,11 +47,14 @@ public sealed partial class Game
             label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             NationText.Paragraph(rows, plan.Advice, 15);
+            if (plan.Crossing is { } crossing) DescribeCrossing(rows, crossing);
             NationText.Paragraph(rows, plan.Host == 0
                 ? "The family keeps its citizenship and savings. They leave their jobs and travel together."
                 : "No safe home here. The household leaves its jobs and changes citizenship once everyone reaches the host.", 15);
         }
         NationText.Paragraph(rows, "Families with children have priority. Only known threats can be checked. Roads and access can change.", 14, Ui.Muted);
+        if (plan.Problem != null && Sim.State.World.Geography == Geography.IslandRealms)
+            NationText.Paragraph(rows, IslandAdvice, 14, Ui.Muted);
         var controls = Ui.Row(body, 8);
         MenuButton(controls, "Town details", () => ShowTownDetails(town));
         if (plan.People.Length > 0)
@@ -63,6 +66,70 @@ public sealed partial class Game
                 if (blocked is null) ShowTownDetails(town);
                 else ShowEvacuation(town, 0, blocked);
             }, true);
+    }
+
+    private const string IslandAdvice = "For island trips, berth an empty troop transport with a full crew at your port. Chart the landing and supply enough food for the crossing.";
+    private string TravelMeals(float amount, int count) =>
+        $"{amount:0.##} food for {amount / (count * Sim.Rules.Meal):0} days";
+
+    private static void DescribeCrossing(Control rows, FamilyCrossing trip) =>
+        NationText.Paragraph(rows, $"Transport #{trip.Ship}   ·   Port #{trip.Origin} → #{trip.Landing}\nThe ship waits for the whole family and avoids visible patrols. Open Fleet to cancel boarding or recall them.", 15, Ui.Gold);
+
+    private void StageFamilySailingCheck()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(Diplomacy: true, LocalStores: true,
+            LivingPopulation: true, Geography: Geography.IslandRealms));
+        var state = game.State;
+        foreach (var n in state.Nations) { n.Computer = false; n.ConstructionAutomation = false; }
+        Building Port(int owner)
+        {
+            var center = state.Nations[owner].Capital;
+            var shore = Enumerable.Range(0, 250).Select(i => center + Point.Polar(i * 2.399963f, 22 + MathF.Sqrt(i) * 3))
+                .First(p => game.Terrain.Walkable(p) && game.Berth(p) != null && game.Terrain.Slope(p) <= .4f &&
+                    game.Navigation.Route(center, p).Count > 0);
+            var dock = new Building { Id = state.NextId++, Kind = BuildingKind.Dock, Health = 250, Progress = 1,
+                Nation = owner, Position = shore, Settlement = state.Settlements.Values.First(t => t.Nation == owner).Id };
+            state.Buildings.Add(dock.Id, dock);
+            return dock;
+        }
+        var source = Port(0);
+        Port(1);
+        var town = state.Settlements[source.Settlement];
+        var offer = game.ProposeTreaty(0, 1, TreatyKind.MilitaryAccess, 24).Offer!;
+        if (game.AnswerTreaty(1, offer.Id, true) != null || game.DeclareWar(0, 2, "Frontier") != null)
+            throw new InvalidOperationException("No passage.");
+        town.OccupationDays = 1;
+        town.OccupyingNation = 2;
+        var available = state.Citizens.Values.Where(c => c.Nation == 0 && c.Id != state.Nations[0].Leader?.Citizen).ToArray();
+        var sailors = available.TakeLast(_rules.Vessels[VesselKind.TroopTransport].Crew).ToArray();
+        available[1].Household = available[0].Household;
+        var ship = new Vessel { Id = state.NextId++, Health = 175, Nation = 0, Kind = VesselKind.TroopTransport,
+            Position = game.Berth(source.Position)!.Value, HomePort = source.Id, Crew = [.. sailors.Select(c => c.Id)] };
+        state.Vessels.Add(ship.Id, ship);
+        foreach (var c in sailors) c.Embarked = ship.Id;
+        Mount(Simulation.Load(_rules, game.Save()), true);
+        SetSpeed(0);
+        ShowEvacuation(Sim.State.Settlements[town.Id]);
+        Press(_overlay!, "Evacuate household");
+        ShowFleet(source.Id);
+        var snapshot = Sim.Save();
+        Press(_overlay!, "Cancel boarding");
+        if (Sim.State.Vessels[ship.Id].Ferry != null) throw new InvalidOperationException("Cancellation failed.");
+        var voyage = Simulation.Load(_rules, snapshot);
+        var active = voyage.State.Vessels[ship.Id];
+        for (int i = 0; !active.Moving && i < 4 * _rules.SecondsPerDay * _rules.TickRate; i++) voyage.Advance();
+        if (!active.Moving || active.Passengers.Length != 2) throw new InvalidOperationException("Did not board together.");
+        Mount(voyage, true);
+        SetSpeed(0);
+        ShowFleet(source.Id);
+        string sailing = voyage.Save();
+        Press(_overlay!, "Recall family");
+        if (active.Ferry?.Recalled != true) throw new InvalidOperationException("No recall.");
+        Mount(Simulation.Load(_rules, sailing), true);
+        SetSpeed(0);
+        Camera.Focus(active.Position, true);
+        ShowFleet(source.Id);
+        GD.Print("Verified household evacuation, boarding cancellation, sailing, recall and reload.");
     }
 
     private void StageEvacuationCheck()

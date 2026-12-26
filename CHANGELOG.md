@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.228 · Evacuation by sea
+
+- Families fleeing a siege or returning home can walk to a dock, board an idle troop transport together and walk to their reserved beds after landing. Longer passages pack more food from real stores. A shared depot cannot count provisions twice.
+- Open **Fleet** to locate a crossing, check food, cancel boarding or recall a family. Closed ports can force diversion or a wait offshore. Bring another fully crewed empty transport within 6 m to take over from a crewless ship.
+- Domestic automation can use empty transports. Player orders are still required for international moves. A foreign landing needs passage rights and a charted port.
+
 ## 0.11.227 · Rail freight timetables
 
 - Open Railways → Timetable on a domestic train. Set its freight priority, days between loaded departures, origin reserve and destination target. Pause new freight without cancelling loaded trips or passenger service.

@@ -30,6 +30,8 @@ public sealed class Vessel
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CommercialVoyage? Commerce { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EscortDuty? Escort { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CourtPassage? Passage { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FamilyBooking? Ferry { get; set; }
+    [JsonIgnore] public bool ReservedForPassage => Passage is not null || Ferry is not null;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Patrolling { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AvoidPatrols { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TakePrizes { get; set; }
@@ -90,7 +92,7 @@ public sealed partial class Simulation
     public bool Sail(int nation, int id, Point target)
     {
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 ||
-            ship.Passage is not null || !HasCrew(ship)) return false;
+            ship.ReservedForPassage || !HasCrew(ship)) return false;
         if (!SetCourse(ship, target, ship.AvoidPatrols)) return false;
         ship.Commerce = null;
         ship.Escort = null;
@@ -152,7 +154,7 @@ public sealed partial class Simulation
     public int Embark(int nation, int id, int port, IEnumerable<int> passengers)
     {
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation ||
-            ship.Passage is not null || Docked(ship, port) is not Building landing)
+            ship.ReservedForPassage || Docked(ship, port) is not Building landing)
             return 0;
         int remaining = Rules.Vessels[ship.Kind].Seats - ship.Passengers.Length;
         var boarded = new List<int>();
@@ -160,7 +162,8 @@ public sealed partial class Simulation
         {
             if (boarded.Count >= remaining) break;
             if (!State.Citizens.TryGetValue(passenger, out var person) || person.Nation != nation || person.Health <= 0 ||
-                person.Reserved || person.Court is not null || person.Embarked != 0 || person.Cargo > .001f ||
+                person.Reserved || person.Court is not null || person.Migration is { Transport: > 0 } ||
+                person.Embarked != 0 || person.Cargo > .001f ||
                 person.Position.DistanceTo(BuildingEntrance(landing)) > 7) continue;
             Release(person);
             person.Embarked = ship.Id;
@@ -174,7 +177,7 @@ public sealed partial class Simulation
     public int Disembark(int nation, int id, int port)
     {
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation ||
-            ship.Passage is not null || Docked(ship, port) is not Building landing)
+            ship.ReservedForPassage || Docked(ship, port) is not Building landing)
             return 0;
         return LandPassengers(ship, landing, rescuedOnly: false);
     }
@@ -218,7 +221,7 @@ public sealed partial class Simulation
     {
         if (material == Resource.Gold || !Enum.IsDefined(material) || !float.IsFinite(amount) || amount <= 0 ||
             !State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Commerce is not null ||
-            ship.Passage is not null || Docked(ship, port) is not Building landing)
+            ship.ReservedForPassage || Docked(ship, port) is not Building landing)
             return 0;
         var faction = State.Nations[nation];
         int index = (int)material;
@@ -308,6 +311,7 @@ public sealed partial class Simulation
                 vessel.Commerce = null;
                 vessel.Patrolling = false;
                 if (vessel.Escort is not null) StandDown(vessel, false);
+                if (vessel.Ferry is { } stranded) AdvanceFamilyShip(vessel, stranded);
                 continue;
             }
             if (combat && vessel.Moving && (vessel.Kind is VesselKind.CargoShip or VesselKind.TroopTransport ||
@@ -340,6 +344,7 @@ public sealed partial class Simulation
             if (underWay && !vessel.Moving && vessel.Escort is null)
                 Record(HistoricalEventKind.Voyage, vessel.Nation, vessel.Id, rule.Name, vessel.Position, "Voyage completed");
             if (vessel.Passage is { } passage) AdvancePassage(vessel, passage);
+            if (vessel.Ferry is { } ferry) AdvanceFamilyShip(vessel, ferry);
             if (Tick % Rules.TickRate == 0)
             {
                 if (vessel.Passengers.Length > 0) LandSurvivors(vessel);
@@ -356,6 +361,11 @@ public sealed partial class Simulation
         foreach (var vessel in State.Vessels.Values.Where(ship => ship.Health <= 0).ToArray())
         {
             if (vessel.Passage is not null) EndPassage(vessel, "The transport sank");
+            if (vessel.Ferry is { } lost)
+            {
+                ReleaseBooking(BookedFamily(vessel, lost), true);
+                vessel.Ferry = null;
+            }
             RescueSurvivors(vessel);
             State.Vessels.Remove(vessel.Id);
             ReleaseEscorts(vessel);

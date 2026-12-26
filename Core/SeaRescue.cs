@@ -3,7 +3,7 @@ namespace Sovereign.Core;
 public sealed partial class Simulation
 {
     private IEnumerable<Vessel> RescueBoats(Vessel wreck) =>
-        State.Vessels.Values.Where(ship => ship != wreck && ship.Nation == wreck.Nation && ship.Health > 0 &&
+        State.Vessels.Values.Where(ship => ship != wreck && ship.Ferry is null && ship.Nation == wreck.Nation && ship.Health > 0 &&
             ship.Passengers.Length < Rules.Vessels[ship.Kind].Seats && ship.Position.DistanceTo(wreck.Position) <= 6 &&
             HasCrew(ship) && Water.Clear(ship.Position, wreck.Position))
         .OrderBy(ship => ship.Position.DistanceTo(wreck.Position)).ThenBy(ship => ship.Id);
@@ -51,7 +51,7 @@ public sealed partial class Simulation
     private void LandSurvivors(Vessel ship)
     {
         if (ship.Moving || SurvivorsAboard(ship) == 0) return;
-        bool mayDivert = State.Nations[ship.Nation].Computer && ship.Escort is null && ship.Commerce is null && ship.Passage is null &&
+        bool mayDivert = State.Nations[ship.Nation].Computer && ship.Escort is null && ship.Commerce is null && !ship.ReservedForPassage &&
             !ship.Patrolling && !State.Wars.Values.Any(w => w.Ended is null && w.BlockadeShip == ship.Id);
         foreach (var port in State.Buildings.Values.Where(b => b.Nation == ship.Nation &&
                      b.Health > 0 && b.Complete && IsPort(b.Kind))

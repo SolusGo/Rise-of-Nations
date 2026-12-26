@@ -68,7 +68,7 @@ public sealed partial class Simulation
         Point exit = BuildingEntrance(State.Buildings[train.Returning ? line.From : line.To]);
         foreach (var person in _people.Around(entry, 7))
         {
-            if (person.Embarked != 0 || person.Nation != line.Nation || person.Migration is not { } move ||
+            if (person.Embarked != 0 || person.Nation != line.Nation || person.Migration is not { Transport: 0 } move ||
                 !State.Buildings.TryGetValue(move.Destination, out var home) || home.Nation != line.Nation ||
                 person.Position.DistanceTo(entry) > 7) continue;
             Point goal = HomePosition(home, person.Id);

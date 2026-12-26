@@ -16,7 +16,7 @@ public sealed partial class Simulation
             State.Vessels.Values.Any(v => v.Nation == id && v.Health > 0 && v.Commerce is { Relief: true })) return;
         var ship = State.Vessels.Values.FirstOrDefault(v => v.Nation == id && v.Kind == VesselKind.CargoShip &&
             v.Health >= Rules.Vessels[v.Kind].Health * .6f && !v.Moving && v.Commerce is null &&
-            v.Passage is null && v.Passengers.Length == 0 && v.Hold.All(q => q == 0) && HasCrew(v) &&
+            !v.ReservedForPassage && v.Passengers.Length == 0 && v.Hold.All(q => q == 0) && HasCrew(v) &&
             Docked(v, v.HomePort) is { } port && OpenReliefPort(port, id) && SameShore(nation.Capital, port.Position));
         if (ship is null) return;
         var origin = State.Buildings[ship.HomePort];

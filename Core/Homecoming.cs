@@ -5,7 +5,7 @@ namespace Sovereign.Core;
 // The family remembers where it lived, even if the town changes hands or is renamed.
 public sealed record RefugeStatus(int Nation, int Town, string Name, int FormerHome, int Day);
 public sealed record Homecoming(int Host, int Household, int Town, int Nation, string Name, int Since,
-    ImmutableArray<int> People, float Food, int DomesticHome = 0, string? Problem = null);
+    ImmutableArray<int> People, float Food, int DomesticHome = 0, string? Problem = null, FamilyCrossing? Crossing = null);
 
 public sealed partial class Simulation
 {
@@ -36,19 +36,6 @@ public sealed partial class Simulation
             return Blocked(abroad ? "The home country cannot receive this family yet." : "Wait for the town to be back under friendly control.");
         if (meals > 0 && !CanPayNearby(host, new() { [Resource.Food] = meals }, family[0].Position))
             return Blocked("Bring four days of food per traveller within reach of the family.");
-        // Mirror the pickup order in SpendNear. Only subtract a planned
-        // draw if that particular depot also feeds the destination.
-        Dictionary<int, float> packed = [];
-        if (!abroad && meals > 0)
-        {
-            float left = meals;
-            foreach (var depot in StoresNear(host, Resource.Food, family[0].Position, LocalReach))
-            {
-                float draw = Math.Min(left, Math.Max(0, LocalStock(depot, Resource.Food) - ReservedAt(depot.Id, Resource.Food)));
-                packed[depot.Id] = draw;
-                if ((left -= draw) <= .001f) break;
-            }
-        }
         var reservations = ReservedBedsByHome();
         var threats = VisibleFronts(host);
         var homes = State.Buildings.Values.Where(b => b.Nation == origin.Nation && b.Settlement == origin.Town &&
@@ -56,21 +43,10 @@ public sealed partial class Simulation
             .OrderByDescending(b => b.Id == origin.FormerHome).ThenBy(b => b.Position.DistanceTo(family[0].Position)).ThenBy(b => b.Id);
         foreach (var home in homes)
         {
-            float supply = HasLocalInventories ? StoresNear(origin.Nation, Resource.Food, home.Position, LocalReach)
-                .Sum(b => Math.Max(0, LocalStock(b, Resource.Food) - ReservedAt(b.Id, Resource.Food) - packed.GetValueOrDefault(b.Id))) :
-                State.Nations[origin.Nation].Amount(Resource.Food);
-            if (supply < Rules.Meal * (Residents(home.Id) + family.Length) * 2) continue;
-            var paths = new List<Point>[family.Length];
-            int i = 0;
-            for (; i < family.Length; i++)
-            {
-                var person = family[i];
-                if (!SameShore(person.Position, home.Position)) break;
-                var path = TravelRoute(person.Position, HomePosition(home, person.Id), host);
-                if (path.Count == 0 || InDanger(person.Position, path, threats)) break;
-                paths[i] = path;
-            }
-            if (i == family.Length) return (plan with { DomesticHome = abroad ? 0 : home.Id }, new(family, home, paths));
+            var journey = FamilyRoute(host, family, home, threats, true, out _, out float food);
+            if (journey is null || ArrivalFood(host, family[0].Position, home, food) <
+                Rules.Meal * (Residents(home.Id) + family.Length) * 2) continue;
+            return (plan with { DomesticHome = abroad ? 0 : home.Id, Crossing = journey.Crossing, Food = food }, journey);
         }
         return Blocked(abroad ? "No safe return has been offered." :
             "The home town needs safe roads, beds together and two days of food near the new home.");
@@ -82,7 +58,7 @@ public sealed partial class Simulation
         if (plan is null || journey is null) return plan?.Problem ?? "This household is no longer here.";
         if (approval.Host != host || approval.Problem != null || approval.People.IsDefault ||
             !approval.People.SequenceEqual(plan.People) || approval.Town != plan.Town || approval.Nation != plan.Nation ||
-            approval.Food != plan.Food || approval.DomesticHome != plan.DomesticHome)
+            approval.Crossing != plan.Crossing || approval.Food != plan.Food || approval.DomesticHome != plan.DomesticHome)
             return "The household or destination changed. Review the journey again.";
         StartJourney(host, journey, plan.Food, State.Settlements[plan.Town], returning: true);
         return null;

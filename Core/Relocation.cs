@@ -2,6 +2,8 @@ namespace Sovereign.Core;
 
 public sealed class ResidenceMove
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Transport { get; set; }
     public int FormerHome { get; set; }
     public int Destination { get; set; }
     public int BeganDay { get; set; }
@@ -162,6 +164,11 @@ public sealed partial class Simulation
     private void ContinueRelocation(Citizen person)
     {
         var moving = person.Migration!;
+        if (moving.Transport != 0)
+        {
+            ReachFamilyShip(person, moving);
+            return;
+        }
         int origin = person.Nation;
         if (moving.FleeingTown > 0 && State.Settlements.TryGetValue(moving.FleeingTown, out var siege) &&
             (moving.AdmittedNation is int host && !ShelterOpen(origin, host) ||

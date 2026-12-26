@@ -31,7 +31,7 @@ public sealed partial class Simulation
         int from = trip.Returning ? trip.Host : nation;
         int to = trip.Returning ? nation : trip.Host;
         var boats = State.Vessels.Values.Where(v => v.Nation == nation && v.Kind == VesselKind.TroopTransport &&
-                v.Health > 0 && v.Passage is null && !v.Moving && !v.Patrolling && v.Escort is null && v.Commerce is null &&
+                v.Health > 0 && !v.ReservedForPassage && !v.Moving && !v.Patrolling && v.Escort is null && v.Commerce is null &&
                 !ExpeditionShip(v) && State.Nations[nation].Raid?.Ship != v.Id && v.Passengers.Length == 0 &&
                 v.Hold.All(amount => amount <= .001f) && LivingCrew(v).Length >= Rules.Vessels[v.Kind].Crew)
             .OrderBy(v => v.Id).ToArray();

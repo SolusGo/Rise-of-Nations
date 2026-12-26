@@ -73,6 +73,27 @@ public sealed partial class Game
             Ui.Text(identity, $"{hull.Name} #{ship.Id}", 18, Ui.Gold, true);
             Ui.Text(identity, $"{ship.Health:0} integrity · {ship.Crew.Length} crew · {ship.Passengers.Length}/{hull.Seats} passengers", 13);
             Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{hull.Cargo:0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
+            if (ship.Ferry is { } ferry)
+            {
+                var people = ferry.Group.Select(id => Sim.State.Citizens.GetValueOrDefault(id))
+                    .OfType<Citizen>().Where(p => p.Health > 0 && p.Migration?.Transport == ship.Id).ToArray();
+                bool waiting = ship.Passengers.Length == 0;
+                bool stranded = !ship.Crew.Any(id => Sim.State.Citizens.TryGetValue(id, out var c) && c.Health > 0 && c.Embarked == ship.Id);
+                string status = waiting ? $"Gathering at port #{ferry.Origin}" : stranded ? "Crew lost" :
+                    !ship.Moving ? "Waiting for a safe berth" : ferry.Recalled ? $"Returning to port #{ferry.Landing}" :
+                    $"Sailing to port #{ferry.Landing}";
+                Ui.Text(identity, $"Household #{people.FirstOrDefault()?.Household} · {status}", 15, Ui.Gold);
+                Ui.Text(identity, stranded ? "Bring a fully crewed empty transport within 6 m." :
+                    $"{people.Length} travellers · {people.Sum(p => p.Rations):0.##} food left · Avoiding patrols", 14, stranded ? Ui.Red : Ui.Muted);
+                MenuButton(row, "Locate", () => { Camera.Focus(ship.Position); CloseOverlay(); });
+                if (!ferry.Recalled)
+                    MenuButton(row, waiting ? "Cancel boarding" : "Recall family", () =>
+                    {
+                        if (Sim.RecallFamily(0, ship.Id)) ShowFleet(port.GetSelectedId(),
+                            waiting ? "Boarding cancelled. The household will seek safe shelter." : "The ship will seek a friendly port.");
+                    });
+                continue;
+            }
             if (ship.Passage is { } passage && Sim.State.Citizens.TryGetValue(passage.Leader, out var leader))
             {
                 string status = leader.Embarked == 0 ? $"Boarding at port #{passage.Origin}" :

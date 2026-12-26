@@ -14,7 +14,7 @@ public sealed partial class Simulation
     public event Action<GameCue, Point, int>? Sound;
 
     public bool CanOrder(Citizen citizen, int nation) => citizen.Nation == nation && citizen.Health > 0 &&
-        citizen.Adult && citizen.Age < Rules.RetirementAge && citizen.Unit is null && !citizen.Reserved && citizen.Embarked == 0;
+        citizen.Migration is not { Transport: > 0 } && citizen.Adult && citizen.Age < Rules.RetirementAge && citizen.Unit is null && !citizen.Reserved && citizen.Embarked == 0;
 
     public GatherSource? GatherAt(Point p, int nation)
     {
