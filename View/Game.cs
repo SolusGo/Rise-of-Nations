@@ -2156,6 +2156,27 @@ public sealed partial class Game : Node
         bool menu = OS.GetCmdlineUserArgs().Contains("--menu");
         bool huge = OS.GetCmdlineUserArgs().Contains("--huge");
         var args = OS.GetCmdlineUserArgs();
+        Vector2I? expected = null;
+        // Window chrome may shorten a requested 1080p client area on Windows.
+        // This opt-in check applies only to the isolated render-test session.
+        if (args.FirstOrDefault(a => a.StartsWith("--capture-size=")) is string dimensions)
+        {
+            var parts = dimensions["--capture-size=".Length..].Split('x');
+            if (parts.Length != 2 || !int.TryParse(parts[0], out int width) || !int.TryParse(parts[1], out int height) ||
+                width is < 640 or > 7680 || height is < 360 or > 4320)
+            {
+                GD.PushError("Use --capture-size=WIDTHxHEIGHT between 640x360 and 7680x4320.");
+                GetTree().Quit(1);
+                return;
+            }
+            var window = GetWindow();
+            window.Mode = Window.ModeEnum.Windowed;
+            window.Borderless = true;
+            expected = new Vector2I(width, height);
+            window.Size = expected.Value;
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        }
         if (args.FirstOrDefault(a => a.StartsWith("--campaign-save=")) is string source)
         {
             Mount(Simulation.LoadCheckpoint(_rules, source["--campaign-save=".Length..]), true);
@@ -2595,6 +2616,13 @@ public sealed partial class Game : Node
         for (int i = 0; i < 24; i++)
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         using var image = GetViewport().GetTexture().GetImage();
+        if (expected.HasValue && image.GetSize() != expected.Value)
+        {
+            GD.PushError($"Expected {expected.Value} but captured {image.GetSize()}.");
+            GetTree().Quit(1);
+            return;
+        }
+        GD.Print($"Captured viewport {image.GetSize()}.");
         string output = OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith("--output="))?[9..]
             ?? ProjectSettings.GlobalizePath("user://sovereign-render.png");
         var status = image.SavePng(output);

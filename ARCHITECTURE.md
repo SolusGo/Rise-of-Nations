@@ -1,5 +1,21 @@
 # Architecture
 
+## Housing, terms of service and the council
+
+`Housing.PreviewHousing` surveys a sample of the placement grid for a single next order. The interactive plan and the map show the same alternatives. `BuildDistrictPlot` repeats the survey before any payment. The automatic district search keeps its own cursor and uses the same placement and crew checks.
+
+`Reinforcements` shares the check for an individual vacancy between the replacement report and the actual admission. It counts training and travel once before visiting either barracks. `CompanyRoutes` tests known firing positions against a carrier's path. A route overlay is a presentation snapshot, so a map trace cannot issue an order.
+
+Council votes activate dated entries in `PolicyExpiry`. `EffectiveWageTax` derives the payable tax from the current posted rate. Industrial pay affects wage commitments, exposure and take-home pay. The resettlement grant is paid at the end of a qualifying journey. A paid date on the citizen prevents duplicate grants.
+
+A graduate can receive a fixed term. The end date belongs to the person and survives the expiry of the recruitment law. `ReviewServiceTerms` waits for peacetime, disembarkation and a safe stop on home territory. It uses normal discharge, so food and company membership follow the same rules as manual demobilisation. Veterans’ pay records the number of days already credited.
+
+## Household travel and recovery
+
+`FamilyCrossings` reserves a physical transport, a safe pair of ports and food for each traveller. `HouseholdJourneys` reports reserved beds and provisions. The register follows resettlement through changes of citizenship. Additional languages belong to the living citizen. The biography stores an immutable copy at death or departure.
+
+A coalition notice establishes diplomatic contact among participants without mapping their capitals. `CoalitionWars` handles a member's negotiated withdrawal, while `CapitalRecovery` checks surviving stores and a viable civic building site. `ReliefFreight` retains the physical load and the original beneficiary town when a flooded or full depot forces a delay or diversion. Only the parties see progress.
+
 ## Evacuation, refuge and return
 
 `Refugees.cs` scores land journeys for complete households under siege. A preview carries an ordered list of people and the domestic destination, if applicable. The simulation checks membership, beds, accessible food, known threats and legal passage again at confirmation. A family books its beds while travelling. `Relocation.cs` commits residence and any change of nationality when everyone arrives. A lost booking redirects the group to domestic shelter or leaves the travellers displaced until a route opens. `Homecoming.cs` remembers the town of origin of newly sheltered families and requires passage in the return direction. `CivilianOrders.cs` keeps player automation domestic and checks protected crews, minimum staffing and pause before departure.

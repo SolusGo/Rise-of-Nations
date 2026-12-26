@@ -1,10 +1,41 @@
 # SOVEREIGN implementation status
 
+## 0.11.239 · The founding of Mossfield and manual orders
+
+**Current release.** Gameplay changes 0.11.228–238 and Windows checks 0.11.239 are installed locally at `.tools/supply/SOVEREIGN.exe`. The project launcher remains available. Optimisation and checkpoint advancement remain paused. The three requested tracks still have open acceptance work. A complete playthrough alone does not certify them.
+
+**Campaign.** Seed 42, local stores, Standard Archipelago. Both five-citizen starts through day 160 produced 12 identical files. Aurelia won with 263.3 points, two towns and 88 residents. Freight moved 90 grain, including eleven deliveries by sea. The day-123 crisis produced 38 identical daily states. Separate four-day continuations from the port and voyage also matched. A day-99 branch with two administration pauses, one held worker, an exact house order and one scout matched all 48 daily reloads through day 147. See the [orders, results and images](Docs/Campaign/README.md).
+
+**Autonomous campaigns.** Final gameplay rules, seeds 42, 2412 and 7193. Six independent 120-day, 20-nation starts under reconnaissance produced 26 defensive signatures, 53 wars, six multi-defender wars, no separate exit and no starvation deaths. The pooled and local/living variants are different configurations. Six five-nation hostile starts produced five periods without a functioning seat and four restorations, all in pooled seed 42. In separate branches losing the founding hall on day 31, all six restored government by day 52. Separate peace is verified in a controlled scenario. A natural exit remains unobserved.
+
+**Checks.** Debug and Release passed. Windows staging and the installed game passed smoke checks. Verified all 144 governments, 576 signatures, the default runner, Administration with both 20-nation transfer variants, Living World, foundations, late campaign, flooded freight, families, coalitions, recovery, routes, social policy, freight circuits, six Frontier branches, three access replays and the island replay through the next generation. The day 1,494 and day 25,585 saves opened exactly in clean temporary libraries. Packaged controls passed at 1280×720, 1440×900, 1920×1080 and 2560×1080. A native window at 1080 initially lost 19 pixels to its title bar. Borderless captures verified the exact requested dimensions. Interactive housing passed at 85%, 100% and 110% scale. The capture runs used dummy audio. No listening test or physical non-US keyboard test was performed.
+
+**Reproduce from the repository root** using a fresh output directory.
+
+```powershell
+dotnet build Sovereign.csproj -c Debug
+dotnet build Tests/SimulationChecks.csproj -c Release -o .tools/checks239
+$checks = ".tools/checks239/SimulationChecks.dll"
+dotnet $checks
+foreach ($case in @("--administration","--administration-soak","--living-world","--foundations","--late-campaign","--governments","--access-replay","--island-replay","--observe-coalitions","--observe-recovery")) {
+    dotnet $checks $case
+    if ($LASTEXITCODE) { throw "Failed $case" }
+}
+dotnet $checks --administration-soak --transfer
+dotnet $checks --campaign-story .tools/story-next
+dotnet $checks --campaign-overrides .tools/story-next
+dotnet $checks --frontier-replay .tools/frontier-next
+& ./.tools/supply/SOVEREIGN.console.exe --headless -- --smoke
+& ./.tools/supply/SOVEREIGN.console.exe --audio-driver Dummy --resolution 2560x1080 -- --render-check --capture-size=2560x1080 --restore-seat-check "--output=$PWD/.tools/seat-next.png"
+```
+
+**Continue here.** First follow a live rail and port closure during one household relocation, including a transfer of the destination town. Check each person's location and rations, depot reservations and actual manifests before and after reloading. Extend the coalition observation with reasons for restraint from each ally's known reports. Keep voluntary peace and avoid forcing a truce to get a count. Then verify sustained cross-border rail service, later-generation integration and the historic diplomatic plateau on independent seeds. Test speed and control-group shortcuts on a physical non-US layout when available. Keep the archived worlds separate and performance work paused.
+
 ## 0.11.238 · Emergency grain through floods
 
 **Living World E3, E5 and M3.** A pledged land delivery uses a reachable food store, a free carrier and a depot inside the named settlement. A full or flooded stop can redirect the original load to a dry receiving depot, or hold it until one reopens. Access, town ownership and expiry still apply. The waiting flag is optional and both parties see shipment status.
 
-**Verified.** Clean release build, focused flood regression, Living World, Administration and the full default campaign checks passed. The flood check saves a loaded 12-food shipment and tests reopening, diversion before the flood ends and loss of passage. Each successful branch matched its reloaded copy with one free delivery. The drought vote still beats the withheld aid branch. Godot verified the embargo and relief controls. Both the day 1,494 and day 25,585 archives reopened identically in temporary libraries. Next refresh the published player campaign and packaged controls.
+**Verified.** Clean release build, focused flood regression, Living World, Administration and the full default campaign checks passed. The flood check saves a loaded 12-food shipment and tests reopening, diversion before the flood ends and loss of passage. Each successful branch matched its reloaded copy with one free delivery. The drought vote still beats the withheld aid branch. Godot verified the passage and relief controls. Both the day 1,494 and day 25,585 archives reopened identically in temporary libraries. Next refresh the published player campaign and packaged controls.
 
 ## 0.11.237 · Fixed service and veterans’ pay
 
@@ -1801,10 +1832,10 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 
 | Area | Verified through this release | Still open |
 | --- | --- | --- |
-| Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input, emergency town policies, ammunition, escorted freight and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
+| Administration Q1–Q6 | Plot-by-plot access, paid manual placement, staffing, role-specific replacements, alert controls, military route previews and detours, ammunition, escorted freight and a 24-day siege. | Physical non-US keyboard testing and repeated manual orders during long blockades. |
 | Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
-| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader and family evacuation, local loyalty, homecomings, autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets, staffed horse carts, rail timetables, archived results and 1,066 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Living World A–F | Physical trade, flooded relief, political transitions, recognition, evacuation and return by sea, multilingual households, island settlements, capital recovery and defensive coalitions in six unscripted campaigns under fog. | No separate AI truce arose in the six latest starts. Follow a real household during port and rail closures, test extended integration across governments and examine the mature economy. |
+| Master milestones M1–M9 | Two identical five-citizen campaigns through victory, maritime grain, industrial rail, household budgets, field supply, siege, surrender, exile, political succession, a larger council agenda, service contracts and 1,066 years with 20 AI nations. | Exercise extended automatic cross-border rail service and repeated closures. Investigate the historic absence of new wars after day 94 without imposing a war quota. |
 
 ### Reopen the original 1,000-year checkpoint
 
@@ -1820,9 +1851,11 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 ### Next checks
 
+Work on P1–P6 remains paused. The latest dated entries above supersede older profiling and checkpoint instructions.
+
 1. Recheck the strategic plateau once the new construction programme ends. Inspect historic diplomacy and known expansion opportunities. All wars in this seed were over by day 94. Compare several seeds with the same configuration and no imposed war quotas.
 2. Track overdue civilian journeys and local access to meals in the two active campaigns from the latest checkpoint commands above. Compare matched segments with and without changes.
-3. Profile sustained large-population play and remaining long day transitions with `--profile --all-ticks`. See [measurements](PERFORMANCE.md) for the matched 6,365-person sample. The latest Windows build is in `.tools/supply`.
+3. Leave profiling paused. See [earlier measurements](PERFORMANCE.md) for the matched 6,365-person sample. The latest Windows build is in `.tools/supply`.
 4. Continue the remaining scope in the table above, especially coastal intelligence, long-term integration and recovery. Rerun `--campaign-story .tools/replay-next` after balance or AI changes and refresh the published account if its numbers change.
 
 ## 0.11.61 · Governments in exile

@@ -616,7 +616,7 @@ public sealed partial class Game
         var rows = AdministrationRows(body);
         int fixedCount = roster.Count(c => c.ServiceUntil > 0);
         int due = roster.Count(c => c.ServiceUntil > 0 && c.ServiceUntil <= Sim.Day);
-        NationText.Paragraph(rows, $"{roster.Count(c => c.Unit != null)} soldiers   ·   {fixedCount} fixed terms   ·   {due} due for release", 17, Ui.Gold);
+        NationText.Paragraph(rows, $"Soldiers   {roster.Count(c => c.Unit != null)}   ·   Fixed terms   {fixedCount}   ·   Due for release   {due}", 17, Ui.Gold);
         NationText.Paragraph(rows, Sim.PolicyActive(0, CivicPolicy.FixedService)
             ? "New graduates serve for one year. Service ends at peace once the soldier is stationary and safe on home soil."
             : "New graduates enter open service. Prior fixed terms still apply.", 14);
@@ -629,7 +629,7 @@ public sealed partial class Game
             var details = Ui.Column(row, 2);
             details.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             string role = person.Unit is { } kind ? Simulation.UnitName(kind) : "Civilian";
-            NationText.Paragraph(details, $"{person.PersonalName}   ·   {role}   ·   {person.ServiceDays} days served", 15, Ui.Paper);
+            NationText.Paragraph(details, $"{person.PersonalName}   ·   {role}   ·   {person.ServiceDays} {(person.ServiceDays == 1 ? "day" : "days")} served", 15, Ui.Paper);
             NationText.Paragraph(details, person.Unit != null ? Sim.ServiceTerm(person) :
                 $"May re-enlist on {new CampaignDate(person.ReenlistAfter)}", 14, Ui.Gold);
             MenuButton(row, "Find", () =>

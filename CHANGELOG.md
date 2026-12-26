@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.239 · The founding of Mossfield and manual orders
+
+- Updated the [playable campaign walkthrough](Docs/Campaign/README.md), six Windows screenshots, exact orders and daily reports. Follow a supply detour, a peace offer, the day-123 food crisis and the recovery through victory.
+- A second day-99 branch checks a manual housing order, a held worker and one scout through two years of daily reloads. Run `--campaign-overrides` with the output folder from `--campaign-story`.
+- The service register now uses singular and plural service days correctly. The render checker can verify an exact borderless viewport with `--capture-size=1920x1080`. Player display preferences are preserved.
+
 ## 0.11.238 · Emergency grain through floods
 
 - Emergency grain carriers can divert to another open depot in the promised settlement. If none can receive the cargo, the original carrier waits with the grain and retries. A flooded approach no longer ends a loaded relief trip.
