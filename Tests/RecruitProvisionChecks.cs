@@ -4,6 +4,7 @@ public sealed partial class Simulation
 {
     internal static void VerifyRecruitProvisioning(Balance rules)
     {
+        VerifyApronPickup(rules);
         var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
         var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
         var barracks = game.AddBuilding(0, BuildingKind.Barracks, hall.Position + new Point(10, 0), 1);
@@ -93,5 +94,28 @@ public sealed partial class Simulation
         if (Math.Abs(recruit.Rations - 1.25f * rules.Meal) > .001f ||
             Math.Abs(hall.Inventory[grain] - 1) > .001f || Math.Abs(farm.Inventory[grain] - 1) > .001f)
             throw new InvalidOperationException("A partial meal blocked a second pickup or depleted the civilian reserve.");
+    }
+
+    private static void VerifyApronPickup(Balance rules)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: true));
+        var person = sim.State.Citizens.Values.First(c => c.Nation == 0);
+        var farm = sim.AddBuilding(0, BuildingKind.Farmhouse, sim.State.Nations[0].Capital + new Point(0, 15), 1);
+        farm.Inventory = new float[Nation.ResourceCount];
+        farm.Inventory[(int)Resource.Food] = 6;
+        var door = sim.BuildingEntrance(farm);
+        person.Position = door + new Point(-3.52f, -.42f);
+        person.Unit = UnitKind.Infantry;
+        var barrier = sim.TravelBarrier(0);
+        sim.RefillNearbyRations(person);
+        if (person.Rations > 0 || !sim.TryClearPickup(person, door, barrier, out var stop) ||
+            !sim.Navigation.Clear(person.Position, stop, barrier))
+            throw new InvalidOperationException("A blocked pickup must require a real walk around the corner.");
+        var leg = stop - person.Position;
+        person.Position = stop - leg * (ArrivalRadius / leg.Length);
+        sim.RefillNearbyRations(person);
+        if (person.Rations != sim.RationCapacity ||
+            Math.Abs(sim.LocalStock(farm, Resource.Food) + person.Rations - 6) > .001f)
+            throw new InvalidOperationException("A step ending at the arrival radius must clear the wall and debit the store once.");
     }
 }

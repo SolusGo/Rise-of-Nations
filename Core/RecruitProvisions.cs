@@ -49,13 +49,23 @@ public sealed partial class Simulation
         if (Tick < course.ProvisionUntil && ProvisioningEnabled(course, recruit, out float reserve) &&
             State.Buildings.TryGetValue(course.ProvisionDepot, out var depot) && depot.Nation == recruit.Nation &&
             DepotCapacity(depot, Resource.Food) > 0 && RationStock(depot, reserve) >= Rules.Meal &&
-            FindEnemy(recruit.Nation, depot.Position, 9, true) is null && recruit.Moving)
+            FindEnemy(recruit.Nation, depot.Position, 9, true) is null)
         {
             var door = BuildingEntrance(depot);
             var barrier = TravelBarrier(recruit.Nation);
             if (recruit.Position.DistanceTo(door) > RationReach ||
                 !Navigation.Clear(recruit.Position, door, barrier))
             {
+                if (!recruit.Moving)
+                {
+                    if (!TryClearPickup(recruit, door, barrier, out var stop))
+                    {
+                        EndProvisionWalk(recruit);
+                        return false;
+                    }
+                    FollowRoute(recruit, stop, [stop]);
+                    return true;
+                }
                 // Reserved trainees cannot abandon an order like a commuter.
                 // Try a bounded detour around a queue, keeping the issue point.
                 if (recruit.TrafficWait >= Rules.TickRate)

@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.148 · Ration approaches and local day 928
+
+Q3. A congested approach can stop within 0.64 m of the destination with the depot hidden by a wall. Try a physical step up to three metres with both the final and short arrival points checked against terrain, the crowd and the door. The existing range, stock debit, reservations and one-day training deadline still apply. The regression fixture checks stock at both sides of a farmhouse corner.
+
+The repeat from day 892 restored full meals across all 240 nation-days, including Halcyon. The twelve reloads matched, and the two independent day-904 archives were byte identical. Vela Voss and Edric Moor stayed in service. Orla Moor's instructors were still commuting. She enlisted on day 919. Through days 916 and 928 all 24 additional reloads matched. The three soldiers had zero hunger and 1.95, 2.60 and 2.60 rations respectively. The low points in those two segments were 99.9748% on day 909 for nation 0 and 99.9917% on day 927 for nation 1. At day 928 there were 6,169 residents, 69 overdue travellers, no nearby or repeated cargo and no pending replans. Check worker access to Barracks 611 and the oldest traveller 1385.
+
+Administration, foundation, Living World, Debug and both Windows smoke tests passed. The installed housing check verified clicks, display scales, observers and campaign equality. Two independent player runs matched all tables and the day-160 save with 38 daily crisis comparisons. Orders and the day-99, 106 and 123 image sources were unchanged. Daily food first changed on day 142. Refreshed the [campaign evidence](Docs/Campaign/README.md). Year 1,029 remains the national source.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1029/run-ed9ff33e03e94ec3b20321e3646ebb74 --days 24 --compare --profile --all-ticks --trace-citizens 108379,106656,105596,105794 --checkpoint .tools/through1030 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1030.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after916/run-a7872148658345abb34f27f21a52b613 --days 12 --compare --profile --all-ticks --trace-citizens 1385,1857,2307,6575,7291,7838 --checkpoint .tools/after928 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after928.json
+```
+
 ## 0.11.147 · Warehouse reception and day 904
 
 M3 / Living World D. The generic navigation check could reject a warehouse with 20.0745 free stone capacity and a usable paved approach. Use the actual travel planner for automatic local deliveries and check that a harvest has a receiving route. If the ordinary slots fail after eight days without rest, try up to three compatible depots with real, unobstructed service positions. The saved destination must match the slot on arrival. Freight, claimed loads and manual orders remain separate.

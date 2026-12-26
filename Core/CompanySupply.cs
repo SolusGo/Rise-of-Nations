@@ -110,6 +110,31 @@ public sealed partial class Simulation
 
     private const float RationReach = 4.5f;
 
+    // The end of a walk may be short of its target by the arrival radius.
+    // At a corner that can leave a wall between the traveller and the food.
+    // Try a short step onto the apron before planning a trip around the block.
+    private bool TryClearPickup(Citizen person, Point door, RouteObstacles barrier, out Point stop)
+    {
+        stop = default;
+        if (person.Position.DistanceTo(door) > RationReach + ArrivalRadius ||
+            Navigation.Clear(person.Position, door, barrier)) return false;
+        for (float distance = 1; distance <= 3; distance += .5f)
+        for (int i = 0; i < 16; i++)
+        {
+            var direction = Point.Polar(i * MathF.Tau / 16, 1);
+            var point = person.Position + direction * distance;
+            var approach = point - direction * ArrivalRadius;
+            if (point.DistanceTo(door) > RationReach || approach.DistanceTo(door) > RationReach ||
+                !Terrain.Walkable(point) || barrier.Blocks(point) ||
+                !Navigation.Clear(person.Position, point, barrier) || !Navigation.Clear(approach, door, barrier) ||
+                !Navigation.Clear(point, door, barrier) || !RoomToStep(person, point) || !RoomToStep(person, approach))
+                continue;
+            stop = point;
+            return true;
+        }
+        return false;
+    }
+
     // A packed lane can sit between two clear waypoints. Look through
     // the first bends before entering it, while there is space to turn.
     private void AvoidRationQueue(Citizen soldier)
@@ -145,6 +170,7 @@ public sealed partial class Simulation
         if (soldier.Position.DistanceTo(door) > 12) return false;
         float best = float.PositiveInfinity;
         var barrier = TravelBarrier(soldier.Nation);
+        if (TryClearPickup(soldier, door, barrier, out target)) return true;
         for (int i = 0; i < 8; i++)
         {
             // Movement can finish one arrival radius short in a crowd.

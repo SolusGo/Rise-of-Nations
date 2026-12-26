@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.148 · Clearing the corner for rations
+
+- When a soldier or trainee stops around the corner from a food depot, they can take a short step onto open ground before making a longer trip. The pickup must have clear access, even if the walk ends slightly short.
+- All three Halcyon recruits were serving with food and no hunger by day 928. This continuation matched 36 daily reloads. The [160-day campaign](Docs/Campaign/README.md) has updated final figures and images.
+
 ## 0.11.147 · Delivery routes into crowded warehouses
 
 - Automatic local harvests check for a real route before extraction. Haulers can use the same roads, corners and gates as other travellers. If an assigned unloading position is cut off for days, they can walk to an accessible spot at the same entrance.
