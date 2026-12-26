@@ -49,6 +49,15 @@ public sealed partial class Game
         {
             NationText.Paragraph(records, $"{war.Goal}. War weariness on your side " +
                 $"{(war.Attackers.Contains(0) ? war.AttackerExhaustion : war.DefenderExhaustion):0}/100.", 15, Ui.Gold);
+            if (war.Accounts?.GetValueOrDefault(0) is { Days: > 0 } costs)
+            {
+                int nations = war.Attackers.Contains(0) ? war.Attackers.Count : war.Defenders.Count;
+                NationText.Paragraph(records, $"Our share over {costs.Days} {(costs.Days == 1 ? "day" : "days")} · " +
+                    $"{costs.ServicePaid:0.##} gold paid to troops · {costs.ServiceMissed:0.##} unpaid. " +
+                    $"Income shortfall against the opening rate of {costs.OpeningReceipts:0.##} gold per day " +
+                    $"totals {costs.ReceiptShortfall:0.##} gold. Our finances added {costs.DailyPressure / nations:0.###} " +
+                    "to the side’s weariness today.", 13);
+            }
             if (war.ObjectiveHeldDays > 0 && Sim.State.Buildings.TryGetValue(war.ObjectiveSite, out var site))
                 NationText.Paragraph(records, (war.BlockadeShip != 0 ? "The fleet has blockaded the supply port " :
                     $"A garrison has held the disputed {Sim.Rules.Buildings[site.Kind].Name.ToLowerInvariant()} ") +

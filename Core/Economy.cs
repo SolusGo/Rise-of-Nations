@@ -418,6 +418,7 @@ public sealed partial class Simulation
     private void NewDay()
     {
         State.LastDay = Day;
+        var commitments = WartimeCommitments();
         foreach (var town in State.Settlements.Values) town.Accounts?.CloseDay();
         var nearbyIndustry = State.Buildings.Values.Where(b => b.Factory is { Pollution: > .01f }).ToArray();
         var householdExposure = new Dictionary<int, float>();
@@ -431,6 +432,7 @@ public sealed partial class Simulation
         {
             long daily = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             nation.MissedPay = null;
+            float servicePaid = 0;
             if (!nation.Computer) nation.LastHarvest = nation.HarvestToday;
             nation.HarvestToday = 0;
             var policy = Policy(nation.Id);
@@ -534,7 +536,7 @@ public sealed partial class Simulation
                     {
                         c.UnpaidServiceDays = 0;
                         nation.Spend(Resource.Gold, upkeep);
-                        if (HasMonetaryEconomy) nation.Money.LastUpkeep += upkeep;
+                        servicePaid += upkeep;
                     }
                     else
                     {
@@ -606,7 +608,12 @@ public sealed partial class Simulation
                     cause, value: availableFood);
             }
             UpdatePopulation(nation, population, availableFood);
-            if (HasMonetaryEconomy) ReviewMoney(nation, population, availableFood);
+            if (HasMonetaryEconomy)
+            {
+                nation.Money.LastUpkeep = servicePaid;
+                ReviewMoney(nation, population, availableFood);
+            }
+            if (commitments?.GetValueOrDefault(nation.Id) is { } fronts) CloseWarAccounts(nation, fronts, servicePaid);
             if (ProfileTicks is not null) ProfileTicks.Detail("Daily.Population and money", daily);
         }
     }

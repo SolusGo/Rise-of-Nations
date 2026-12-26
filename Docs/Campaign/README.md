@@ -1,10 +1,10 @@
 # Tess Moor and the founding of Mossfield
 
-Aurelia won on day 160 with 263.3 points, ahead of Verdant League at 246.0 and Crimson March at 129.5. The country had 88 residents in two settlements, 499 food and 1,432 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
+Aurelia won on day 160 with 263.3 points, ahead of Verdant League at 246.0 and Crimson March at 129.5. The country had 88 residents in two settlements, 460 food and 1,428 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
 
 ## Replay the campaign
 
-Version 0.11.178 used the same player orders as 0.11.177. The first change to the daily report was a small food gain on day 138. The eleventh sea delivery arrived during day 140 and appeared in the day-141 report. Crimson March received commercial passage from Verdant League on day 141. They agreed to trade iron on day 144 and had delivered twelve units by day 159. All three final scores stayed the same. Two independent runs matched daily measurements, commands, chronicle and the final save byte for byte.
+In version 0.11.179, Crimson March offered peace on day 111, four days sooner than in 0.11.178. Its side had reached 46.35 weariness. During the eight days of war Aurelia paid 48 gold in military upkeep and recorded 91.37 gold of income shortfalls against its opening daily receipts. The player accepted the offer as soon as it arrived. Other orders were unchanged. The eleventh sea delivery arrived during day 140. Crimson March received commercial passage from Verdant League on day 141. They agreed to trade iron on day 144 and had delivered twelve units by day 157. Two independent runs matched daily measurements, commands, chronicle and the final save byte for byte.
 
 Run this from the repository root with .NET 8. Use an empty output directory. Rerunning writes the same filenames.
 
@@ -25,12 +25,14 @@ The [order log](orders.tsv) gives days, ticks, building coordinates, staffing ru
 | 59–72 | The first grain came by land. An export worker carried food to the dock on day 69. A cargo ship carrying six food sailed on day 70 and delivered on day 72. The full agreement moved 84 food, including eleven sea deliveries, at five gold per lot of six. |
 | 75–99 | Tess joined the infantry on day 75. Occupied homes and local employment established Mossfield on day 79. All eight recruits formed Orchard Watch on day 99, with Tess in command and company supply enabled. |
 | 103–109 | Aurelia declared war on Crimson March and marched in column. Tess fought in three engagements on days 104–106 and reached Veteran on day 105. The player withdrew the company on day 107. Engagement 3 recorded six civilian deaths. Meal coverage fell to 87.5% on day 108. |
-| 114–126 | The player suspended farm staffing and accepted peace on day 115. Meal coverage fell to 42% on day 124. Tess was promoted to officer that day. The player reopened farms with four workers allowed per field. Full meals returned on day 126. No Aurelian starved to death. |
+| 111–126 | The player accepted peace on day 111 and suspended farm staffing on day 114. Meal coverage fell to 42% on day 124. Tess was promoted to officer that day. The player reopened farms with four workers allowed per field. Full meals returned on day 126. No Aurelian starved to death. |
 | 127–160 | Coverage briefly dipped to 95% on day 127. Full meals resumed the next day and held through victory. All eight members of Orchard Watch were still serving. |
 
 ![Verdant League’s embassy showing land and sea deliveries](embassy.png)
 
 ![Orchard Watch in Crimson March on day 106](battle.png)
+
+![Aurelia's share of military costs on day 106](costs.png)
 
 ![Meal coverage during the deliberate interruption on day 123](crisis.png)
 
@@ -55,6 +57,7 @@ $exe = ".tools/supply/SOVEREIGN.console.exe"
 $dir = (Resolve-Path .tools/replay).Path
 & $exe --resolution 1440x900 -- --render-check "--campaign-save=$dir/day-99.json" --embassy --partner=1 "--output=$dir/embassy.png"
 & $exe --resolution 1440x900 -- --render-check "--campaign-save=$dir/day-106-noon.json" --person=77 "--output=$dir/battle.png"
+& $exe --resolution 1440x900 -- --render-check "--campaign-save=$dir/day-106-noon.json" --embassy --partner=2 "--output=$dir/costs.png"
 & $exe --resolution 1440x900 -- --render-check "--campaign-save=$dir/day-123-noon.json" "--output=$dir/crisis.png"
 & $exe --resolution 1440x900 -- --render-check "--campaign-save=$dir/day-160.json" --person=77 --atlas --date=104 "--output=$dir/atlas.png"
 & $exe --resolution 1440x900 -- --render-check "--campaign-save=$dir/day-160.json" --result "--output=$dir/victory.png"

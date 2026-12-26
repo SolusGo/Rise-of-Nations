@@ -55,6 +55,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,049 | 25,177 | 2,819,712 | 6,837 | 102,654 | 838,400 | 2,518 |
 | 1,050 | 25,201 | 2,822,400 | 6,839 | 102,770 | 839,376 | 2,521 |
 | 1,051 | 25,225 | 2,825,088 | 6,833 | 102,886 | 840,325 | 2,523 |
+| 1,052 | 25,249 | 2,827,776 | 6,836 | 102,987 | 841,409 | 2,525 |
+
+Year 1,052 ran on 0.11.179 with 20 nations and 1,038 soldiers. All 24 daily comparisons matched. Full meal coverage, 150 overdue journeys, no outstanding replans. A new library recovered the original state. Compressed SHA-256 `99EE47B3F1D36FE7A56FD2852EB1A2647B89A237F89EB3F6BFB9D79B7B2F5126`.
 
 Year 1,051 ran on 0.11.178 with 20 nations, 1,026 soldiers and full meal coverage. All 24 daily comparisons matched, with 143 overdue travellers and no pending replans. The archive reopened from a fresh library. Compressed SHA-256 `DA6BA21BEF8C773237452E4DEA24C8398629A7EA58ECE6843569754FDC787CE3`.
 

@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.179 · War accounts and year 1,052
+
+B4 / M5.3. The opening daily rate includes market income and, under the currency rules, recorded exports. Below-reference receipts measure a shortfall. They cannot prove the cause. Daily weariness adds service paid relative to reserves, missed pay as a share of upkeep and the share of lost receipts. Default weights are 1, 1.5 and 1. Cap the sum at three, split across fronts and average alongside the other members of the side. Unchanged costs for deaths, campaign duration, hunger and low treasury still apply. Old closed wars remain untouched.
+
+**Checks.** All 12 Release suites passed. War account checks covered overlapping wars, peace on one front, an allied defence, actual pay, restored receipts, missed pay and an older save, with local stores and currency toggled separately. Debug, staged and installed Windows smoke verified the player’s figures. Previewed the day-106 embassy. The two scripted replays agreed on all 38 crisis comparisons each, orders, daily data, chronicle and final bytes. Refreshed the [campaign report](Docs/Campaign/README.md). Crimson March sought peace on day 111 at 46.35 weariness, down from day 115. The final score for Aurelia stayed at 263.3.
+
+**Ordinary starts.** Repeated the .177 ten-case matrix for .178 and .179. The same three iron wars began. Classic Island seed 901 ended its war on day 99 instead of 101, with 123 residents instead of 122 at the end. Archipelago seeds 42 and 2412 kept their original peace dates of 52 and 76. Daily nation data matched .178 in the other nine campaigns.
+
+**Endurance.** All 36 daily reload comparisons, both fresh libraries and full meals passed. The year-1,052 world had 104 births, 101 deaths from old age, 6,836 people and 150 overdue trips. There were no new wars. All five monitored commuters rested and 107081 stayed on guard. Local day 1,216 had one birth, two deaths from old age, 6,350 people and 65 overdue trips. All five monitored workers rested. Local SHA-256 `B0A4F700669C78E68FE7A52E22C9C4AE11A9A40A15AEC0762875EC5471F5CD66`. Neither archive had repeated cargo positions or pending replans.
+
+**Continue.** Measure workforce assignment scans from year 1,051 and local day 1,204 and verify the full endpoints before and after. Resume subsequent gameplay from the following independent saves. Further scope is in [open checks](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1052/run-936ea7d8966b4149a74d1a4699746088 --days 24 --compare --profile --all-ticks --trace-citizens 106414,108103,108773,105951,106480 --checkpoint .tools/through1053 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1053.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1204/run-db02a801d11941c0a69c9e36fa3454af --days 12 --compare --profile --all-ticks --trace-citizens 944,2231,1378,1767,3838 --checkpoint .tools/after1216 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1216.json
+```
+
 ## 0.11.178 · Crowded home approaches and year 1,051
 
 Q4 / P3 / Living World C. Compared six days from year 1,050 and local day 1,192 before and after the changes. Six of ten monitored commuters reached home under .177, all ten under .178. The .177 archer 107081 passed within 0.516 metres of the post but continued the detour. Under .178 the archer arrived on day 25,205 and was guarding at the checkpoint. Worker 106455 rested on day 25,205 for the first time since day 25,092. Workers 162 and 456 rested on days 1,192 and 1,195. These are selected journeys. Further delays occurred, including a later trip for 108415.
@@ -1089,7 +1106,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,051 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,052 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

@@ -316,6 +316,8 @@ Zoom in to read a town's prosperity from its dwellings, civic galleries and towe
 
 A windmill supplies the nearby harvest bonus only while staffed. If its last miller retires or takes another job, the next crop load reflects that change, including after a reload.
 
+During a war, open the opposing nation’s **Embassy** to review your share of paid and missed military upkeep, the shortfall in commercial receipts and your contribution to today’s war weariness. Upkeep is charged once and divided across active wars for reporting. The income comparison uses the last completed day before the fighting began. It includes markets and, in currency campaigns, export receipts. A bad trading day can have other causes.
+
 If a neighbour warns you about a patrol, open their **Embassy**. **Select patrol** finds your armed troops near the named town. **Recall idle guards** sends available independent guards home. Move companies and troops under orders yourself. A retreat must actually clear the area before the deadline. You can also negotiate military access.
 
 A warning requires at least three visible armed troops on the neighbour's land within 20 metres of an inhabited town and a known barracks or watchtower of yours within 60 metres. The neighbour checks again each day. Passage and its four-day grace period protect travellers. If the dispute leads to a war, clearing the town can bring a peace offer.

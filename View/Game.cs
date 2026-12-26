@@ -1752,7 +1752,20 @@ public sealed partial class Game : Node
         if (patrol[0].Moving || !patrol.Skip(1).All(c => c.Moving && c.Order == Order.Move))
             throw new InvalidOperationException("Patrol withdrawal must preserve existing orders.");
         CloseOverlay();
-        GD.Print("Embassy smoke verified patrol selection and recall, trade, emergency grain, settlement peace, vassalage and independence.");
+        Mount(Simulation.New(_rules, 42, world: WorldSettings.Standard with { Diplomacy = true }), true);
+        foreach (var nation in Sim.State.Nations) nation.Computer = false;
+        var defender = Sim.State.Citizens.Values.First(c => c.Nation == 0);
+        defender.Unit = UnitKind.Infantry;
+        Sim.State.Nations[1].Money.LastMarketIncome = 9876;
+        if (Sim.DeclareWar(0, 1, "Expense review") is not null) throw new InvalidOperationException("Missing expense review.");
+        while (Sim.Day == 1) Sim.Advance();
+        ShowEmbassy(1);
+        var ledger = _overlay!.FindChildren("*", "Label", true, false).OfType<Label>()
+            .Single(x => x.Text.StartsWith("Our share over 1 day"));
+        if (ledger.Text.Contains("9876") || Sim.State.Wars.Values.Single().Accounts?[0].ServicePaid is not > 0)
+            throw new InvalidOperationException("The embassy must show only our own wartime expenses.");
+        CloseOverlay();
+        GD.Print("Embassy smoke verified wartime costs, patrol selection and recall, trade, emergency grain, settlement peace, vassalage and independence.");
     }
 
     private async Task VerifyMixer(string failure)

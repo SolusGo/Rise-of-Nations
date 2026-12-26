@@ -87,6 +87,7 @@ public sealed class War
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int BlockadeShip { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ObjectiveHeldDays { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int NextPeaceOfferDay { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<int, WarAccount>? Accounts { get; set; }
     public float AttackerExhaustion { get; set; }
     public float DefenderExhaustion { get; set; }
     public SortedSet<int> Attackers { get; set; } = [];
@@ -231,6 +232,8 @@ public sealed partial class Simulation
                 war.Defenders.Add(guarantee.Proposer);
             else EndProtection(guarantee, "The protector failed to answer a defensive call.", breach: true);
         }
+        war.Accounts = [];
+        foreach (int id in war.Attackers.Concat(war.Defenders)) war.Accounts[id] = OpenWarAccount(id);
         State.Wars.Add(war.Id, war);
         foreach (var agreement in State.Treaties.Values.Where(t => t.Ended is null &&
             OnOppositeSides(war, t.Proposer, t.Receiver)))
@@ -754,8 +757,8 @@ public sealed partial class Simulation
 
         foreach (var war in wars)
         {
-            war.AttackerExhaustion = Accumulate(war.AttackerExhaustion, war.Attackers);
-            war.DefenderExhaustion = Accumulate(war.DefenderExhaustion, war.Defenders);
+            war.AttackerExhaustion = Accumulate(war, war.AttackerExhaustion, war.Attackers);
+            war.DefenderExhaustion = Accumulate(war, war.DefenderExhaustion, war.Defenders);
             ReviewWarObjective(war);
             AssessPeace(war.Declarer, war.Defender, war.AttackerExhaustion);
             AssessPeace(war.Defender, war.Declarer, war.DefenderExhaustion);
@@ -787,7 +790,8 @@ public sealed partial class Simulation
             }
         }
 
-        float Accumulate(float current, SortedSet<int> side) => Math.Clamp(current + .8f + side.Average(id =>
+        float Accumulate(War war, float current, SortedSet<int> side) => Math.Clamp(current + .8f + side.Average(id =>
+            (war.Accounts?.GetValueOrDefault(id) is { } account && account.LastDay == Day ? account.DailyPressure : 0) +
             2f * deaths.GetValueOrDefault(id) + 6 * (1 - State.Nations[id].MealCoverage) +
             (State.Nations[id].Amount(Resource.Gold) < 10 ? 1.5f : 0)), 0, 100);
     }

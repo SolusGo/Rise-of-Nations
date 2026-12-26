@@ -15,6 +15,9 @@ public sealed class ConflictRules
     public float PassageValue { get; set; } = 8;
     public float FoodReserveDays { get; set; } = 7;
     public float GoldReserve { get; set; } = 25;
+    public float ServicePressure { get; set; } = 1;
+    public float ArrearsPressure { get; set; } = 1.5f;
+    public float ReceiptPressure { get; set; } = 1;
     public float MarshalRatio { get; set; } = 1.4f;
     public int DemandDays { get; set; } = 4;
     public int IntelligenceDays { get; set; } = 8;

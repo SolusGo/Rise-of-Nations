@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.179 · The cost of war
+
+- Open an opponent’s **Embassy** to see your military payments, missed upkeep, commercial income shortfall and contribution to war weariness. Financial pressure can bring peace talks forward. Overlapping wars divide one set of costs.
+- An older active war begins recording costs at its first observed day close. No gold is deducted by the report.
+- In the [campaign replay](Docs/Campaign/README.md), Crimson March offered peace four days earlier. Continued the 20-nation campaigns to year 1,052 and local day 1,216.
+
 ## 0.11.178 · Clearing crowded entrances
 
 - Residents who have spent a year trying to get home can walk around the building or find a free spot by the shared door. In computer nations, an idle neighbour or an independent guard can step aside. People still have to walk there.
