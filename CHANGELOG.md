@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.168 · Find a shortage and restock grain markets
+
+- Choose **Trace** beside a resource in Overview, or **Supply** in Economy or Households. Follow a resource from production to demand. Search for a worker, town or site, show only problems and use **Locate** to go there. The report includes reserved supplies, goods on the road, rail and ship loads, and unfilled orders.
+- Computer nations with local stores and currency can send a worker to restock a staffed grain market. They protect food reserves and construction materials and finish loaded trips after a change of government control. In the matched day-1,108 comparison, unfilled grain demand fell from 215 to 154 units. All nations served full meals.
+- The separate national campaign reached year 1,043. The local launcher is `Explore Year 1043.cmd`.
+
 ## 0.11.167 · Local prices, shopkeepers and booked beds
 
 - Staffed markets register affordable orders they could not fill. Grain and textile prices adjust over several days to local supply, demand, labour and completed freight costs. Check **Economy**, the market inspector and household accounts.

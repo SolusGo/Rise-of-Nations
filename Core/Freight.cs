@@ -86,7 +86,9 @@ public sealed partial class Simulation
             return;
         }
         if (order.RetailDelivery && !order.Loaded && (order.Delivered > 0 || target.LastStaffedDay < Day - 1 ||
-            !State.Nations[worker.Nation].Computer || State.Nations[worker.Nation].MealCoverage < .95f))
+            !State.Nations[worker.Nation].Computer || State.Nations[worker.Nation].MealCoverage < .95f ||
+            order.Material == Resource.Food && (UnfilledOrders(target, Resource.Food) < 1 ||
+                FoodPressure(State.Nations[worker.Nation], Population(worker.Nation)))))
         {
             Release(worker);
             worker.WorkOrder = WorkerOrder.Automatic;

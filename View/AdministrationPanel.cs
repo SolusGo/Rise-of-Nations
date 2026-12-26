@@ -115,7 +115,7 @@ public sealed partial class Game
             string forecast = Sim.Day > 1 ? $"3-day projection {amount + balance * 3:0.#}" : "Projection pending";
             string flows = Sim.Day > 1 ? $"last day +{nation.Production[index]:0.#} −{nation.Consumption[index]:0.#}" : "First day";
             entries.Add(($"{resource} · {amount:0.#} national · {flows} · {forecast}",
-                amount + balance * 3 < 0 ? 2 : 0, Sim.HasLocalInventories ? "Depots" : "Towns", Sim.HasLocalInventories ? ShowFreight : ShowSettlements));
+                amount + balance * 3 < 0 ? 2 : 0, "Trace", () => ShowSupplyTrace(0, resource, ShowOverview)));
         }
         foreach (var force in Sim.State.Companies.Values.Where(force => !force.Archived && force.Nation == 0))
         {

@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.168 · Trace supply and fill grain orders
+
+M4.2–M4.3 / D3 / Q5. The new resource report can be opened through Overview, Economy or Households. It reports the selected country's stock, production, consumption, personal loads, train and ship cargo, project claims, workshop inputs, retail demand and problems with links to the map. AI nations now use single-trip domestic freight for affordable unfilled grain orders after essential factory inputs. The market must be staffed, nearby and short of stock. A country with food pressure or inadequate meal coverage cannot start a trip. No save changes.
+
+[Two one-minute Windows tests](PERFORMANCE.md) reached 84.65 and 60.28 FPS at 3.985× and 3.983×. Frames over 300 ms remain.
+
+**Verification.** All 12 Release suites and day-160 victory including 38 daily comparisons and both logs passed. Tested viewer restrictions, read-only inspection for all goods with both inventories, unfilled orders, reservations, duplicate dispatch, cancellation, loaded freight through handover, delivery accounting and reload. Debug and both Windows export smoke tests passed. The Windows housing check included five presets, three viewpoints and both frame limits. Tested the new panel at 1152×648 on day 1,096 and 1280×720 on day 160. Filters, search, returning after removal of the old panel and campaign equality passed.
+
+Local day 1,108 reached 6,335 residents. Against the same 12 days on .167, final-day grain sales rose from 426.953 to 488.376 units, unmet grain demand fell from 215.424 to 154.417 and overdue journeys increased from 46 to 49. Both served full meals. Shop commissions of 34.905 gold matched staff receipts. The local archive hash is `E69475E242C85C2053AC37B640612FBF298C86D80835E0C9B4DE3E986DD0616C`.
+
+All 24 national and 12 local reload comparisons matched. Both archives reopened through fresh libraries. Year 1,043 reached 6,845 residents and 159 overdue journeys. No stationary loads. Resident 105859 rested on day 25,028. All 377 independent stationary defenders on Hold were within six metres of a barracks. There were 22 at yard 230 alone. Compare automatic defence posts without diverting player orders, companies, active campaigns or personal food runs. Keep the [remaining checks](#current-scope-and-next-checks) open.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1043/run-ccaddea4bf184b61a03cdcbd5923ea55 --days 24 --compare --profile --all-ticks --trace-citizens 105801,107511,107946,109223,105263,105859 --checkpoint .tools/through1044 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1044.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1096/run-914c311f0462435195dc676953795873 --days 12 --compare --profile --all-ticks --trace-citizens 1133,1460,3965,1814,1129 --checkpoint .tools/after1108 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1108.json
+```
+
 ## 0.11.167 · Market prices and year 1,042
 
 M4.2–M4.3 / D3. Daily quotes use unreserved quantities, recent demand, estimated labour and the measured loaded portion of completed worker freight. Price targets move 20% per review and have base bounds. Freight begun before the new optional pickup timestamp does not add an estimated fee. Paid staff commissions use the existing treasury and individual budget accounts. The [game guide](README.md) explains the rules. No schema bump.
@@ -926,7 +943,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,042 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,043 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

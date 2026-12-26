@@ -40,6 +40,11 @@ public sealed partial class Game
             int id = picker.GetSelectedId();
             ShowHouseholds(id, () => ShowEconomy(selectedNation: id));
         });
+        MenuButton(navigation, "Supply", () =>
+        {
+            int id = picker.GetSelectedId();
+            ShowSupplyTrace(id, Resource.Food, () => ShowEconomy(selectedNation: id));
+        });
         Ui.Space(navigation);
         MenuButton(navigation, "Back", () => ShowPause(), true);
         picker.ItemSelected += _ => Refresh();

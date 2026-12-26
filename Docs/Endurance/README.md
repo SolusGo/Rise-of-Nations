@@ -46,6 +46,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,040 | 24,961 | 2,795,520 | 6,850 | 102,026 | 829,561 | 2,497 |
 | 1,041 | 24,985 | 2,798,208 | 6,849 | 102,052 | 831,304 | 2,499 |
 | 1,042 | 25,009 | 2,800,896 | 6,849 | 102,078 | 832,138 | 2,501 |
+| 1,043 | 25,033 | 2,803,584 | 6,845 | 102,121 | 832,874 | 2,504 |
+
+Year 1,043 ran on 0.11.168 with 24 matching daily comparisons. All 20 countries served full meals. Recorded 39 births, 43 deaths, 810 soldiers, 37 recruits and 159 overdue journeys. Use `.tools/supply/Explore Year 1043.cmd`. Compressed SHA-256 `1B1E0B52BA4B9B0DB3708679A0CE3CE8B06B7A1E7FE8CD349DA61277FC020AC2`.
 
 Year 1,042 ran on 0.11.167 with all 24 daily reload matches. The 20 nations served full meals with 26 births and 26 deaths. There were 788 soldiers, 38 recruits and 168 overdue journeys. The last war ended on day 94. After a lost reservation 109625 reached house 4608. Use `.tools/supply/Explore Year 1042.cmd`. Compressed SHA-256 `77EF7F1AF46659076EAADD49B6A6FE7EE0AB9FF2743171FE5BAC9B04ECD408A2`.
 

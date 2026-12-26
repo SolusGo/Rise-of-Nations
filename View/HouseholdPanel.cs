@@ -55,6 +55,13 @@ public sealed partial class Game
         footer.AddChild(next);
         var count = Ui.Text(footer, "", 14, Ui.Muted);
         Ui.Space(footer);
+        MenuButton(footer, "Supply", () =>
+        {
+            string typed = search.Text;
+            int selected = filter.Selected;
+            ShowSupplyTrace(nation, Sovereign.Core.Resource.Food,
+                () => ShowHouseholds(nation, back, typed, selected, page));
+        });
         MenuButton(footer, "Back", back, true);
         previous.Pressed += () => { page--; Refresh(); };
         next.Pressed += () => { page++; Refresh(); };

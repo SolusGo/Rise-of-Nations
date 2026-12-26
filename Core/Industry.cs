@@ -302,6 +302,6 @@ public sealed partial class Simulation
                     return;
             }
         }
-        SupplyTextileShops(faction, buildings, people);
+        if (!SupplyGrainShops(faction, buildings, people)) SupplyTextileShops(faction, buildings, people);
     }
 }

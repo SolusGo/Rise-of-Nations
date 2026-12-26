@@ -1,5 +1,24 @@
 # Administration update measurements
 
+## 0.11.168 · Windows campaign checks after market changes
+
+Used the .163 Windows settings, hardware and input saves below. One 60-second run per save after warm-up, one process at a time. Confirmed 1920×1080, scale 1, Ultra, moving camera, selection and no pending simulation ticks at exit. New household and retail behaviour changes some outcomes between versions.
+
+| Measurement | Day 1,146 | Local day 1,048 |
+| --- | ---: | ---: |
+| Residents | 5,074–5,190 | 6,287–6,300 |
+| Frames / FPS | 5,080 / 84.65 | 3,617 / 60.28 |
+| Ticks / rate | 1,913 / 3.985× | 1,912 / 3.983× |
+| Frame p50 / p95 / p99 ms | 10.76 / 21.30 / 36.72 | 14.30 / 32.25 / 54.44 |
+| Worst frame ms | 391.74 | 317.81 |
+| Tick p50 / p95 / p99 ms | 2.41 / 9.34 / 29.14 | 4.01 / 16.65 / 37.52 |
+| Day tick p50 / worst ms | 39.28 / 262.32 | 87.03 / 238.13 |
+| Autosave capture p50 / worst ms | 13.82 / 74.67 | 18.36 / 47.36 |
+| Allocated / working set MiB | 1,899 / 576 | 3,477 / 619 |
+| Peak route queue / oldest ticks | 29 / 7 | 0 / 0 |
+
+The first average rose from 76.44 FPS. The local average fell from 62.15. Both slowest frames were shorter, but the worst day tick in the first campaign took 21 ms longer. Single runs cannot establish a sustained speedup. Capture and daily work still produce visible stalls. These measurements cover one minute, not long-term memory growth.
+
 ## 0.11.164 · Traffic, local store access and daily meals
 
 Two headless Release pairs with the same seed 2412, Huge, 20 nations, 12 days, all 1,344 ticks profiled in each process. National starts at year 1,038, local at day 1,048. Ran .163 then .164, then reversed the order. The table gives both measurements in run order within each version. Simulation seconds exclude checkpoint I/O.

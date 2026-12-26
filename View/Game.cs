@@ -1936,6 +1936,56 @@ public sealed partial class Game : Node
                 Camera.Zoom(6);
             }
             if (args.Contains("--atlas")) ShowAtlas(date > 0 ? date : Sim.Day, person);
+            else if (args.Contains("--supply-check"))
+            {
+                string before = Sim.Save();
+                ShowPause();
+                if (Sim.HasMonetaryEconomy) Press(_overlay!, "Economy");
+                else Press(_overlay!, "Households");
+                Press(_overlay!, "Supply");
+                var pickers = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().ToArray();
+                var selector = pickers.Single(p => p.ItemCount == Enum.GetValues<Sovereign.Core.Resource>().Length);
+                foreach (var kind in new[] { Sovereign.Core.Resource.Textiles, Sovereign.Core.Resource.Food })
+                {
+                    int index = selector.GetItemIndex((int)kind);
+                    selector.Select(index);
+                    selector.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+                }
+                var query = _overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().Single();
+                foreach (string term in new[] { "##unmatched", "" })
+                {
+                    query.Text = term;
+                    query.EmitSignal(LineEdit.SignalName.TextChanged, term);
+                }
+                var stage = pickers.Single(p => p != selector);
+                foreach (int index in new[] { (int)SupplyStage.Shipment + 1, 0 })
+                {
+                    stage.Select(index);
+                    stage.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+                }
+                var problems = _overlay!.FindChildren("*", "CheckButton", true, false).OfType<CheckButton>().Single();
+                problems.ButtonPressed = true;
+                problems.ButtonPressed = false;
+                if (_overlay!.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text == "Next" && !b.Disabled))
+                {
+                    Press(_overlay!, "Next");
+                    Press(_overlay!, "Previous");
+                }
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                Press(_overlay!, "Back");
+                if (Sim.HasMonetaryEconomy) Press(_overlay!, "Households");
+                var member = _overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().Single();
+                member.Text = "#123";
+                member.EmitSignal(LineEdit.SignalName.TextChanged, member.Text);
+                Press(_overlay!, "Supply");
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                Press(_overlay!, "Back");
+                if (_overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().Single().Text != "#123")
+                    throw new InvalidOperationException("Household search lost after returning from supply.");
+                Press(_overlay!, "Supply");
+                if (before != Sim.Save()) throw new InvalidOperationException("Supply inspection changed campaign state.");
+                GD.Print("Supply trace, filters, search, return navigation and save equality passed.");
+            }
             else if (args.Contains("--household-check"))
             {
                 ShowPause();

@@ -34,6 +34,49 @@ public sealed partial class Simulation
         nation.Money.MarketIncomeToday += nation.Store(Resource.Gold, earned, float.PositiveInfinity);
     }
 
+    private static float UnfilledOrders(Building market, Resource material) => material switch
+    {
+        Resource.Food => market.Retail?.Conditions?.GrainWanted ?? 0,
+        Resource.Textiles => market.Retail?.Conditions?.ClothWanted ?? 0,
+        _ => 0
+    };
+
+    // A single local trip can fill an affordable grain order without
+    // competing with emergency meals or sending a cart across the map.
+    private bool SupplyGrainShops(Nation nation, Building[] sites, Citizen[] people)
+    {
+        const Resource food = Resource.Food;
+        if (!HasLocalInventories || !HasMonetaryEconomy || !nation.Computer || nation.MealCoverage < .999f ||
+            FoodPressure(nation, people.Length) || people.Any(c => c.Freight is { RetailDelivery: true, Material: food }))
+            return false;
+        foreach (var shop in sites.Where(b => b.Kind == BuildingKind.Marketplace && b.Complete && b.Health > 0 &&
+                     b.Nation == nation.Id && b.LastStaffedDay > 0 && b.LastStaffedDay >= Day - 1 &&
+                     UnfilledOrders(b, food) >= 1 && LocalStock(b, food) < 10)
+                 .OrderByDescending(b => UnfilledOrders(b, food)).ThenBy(b => b.Id))
+        {
+            if (people.Any(p => p.Freight is { Material: food } shipment && shipment.Destination == shop.Id)) continue;
+            float target = Math.Min(20, Math.Max(4, 2 * UnfilledOrders(shop, food)));
+            if (LocalStock(shop, food) >= target - .5f) continue;
+            foreach (var source in sites.Where(s => s.Nation == nation.Id && s.Health > 0 && s.Complete &&
+                         s.Kind is BuildingKind.Farmhouse or BuildingKind.Warehouse or BuildingKind.TownHall &&
+                         s.Position.DistanceTo(shop.Position) <= LocalReach && LocalStock(s, food) >= 25)
+                     .OrderBy(s => s.Position.DistanceTo(shop.Position)).ThenBy(s => s.Id))
+            {
+                float reserve = Math.Max(24, LocalStock(source, food) * .75f);
+                if (FactoryStock(source, food) < reserve + 1 ||
+                    !StoreReachable(nation.Id, BuildingEntrance(source), BuildingEntrance(shop), LocalReach)) continue;
+                var carrier = IndustrialHauler(nation, people, source, shop);
+                if (carrier is null || carrier.PendingTasks is { Count: > 0 } || carrier.IslandCamp > 0 ||
+                    carrier.Court is not null || carrier.AgentMission != 0 ||
+                    TravelRoute(carrier.Position, Entrance(source, carrier.Id), nation.Id).Count == 0 ||
+                    AssignFreight(nation.Id, [carrier.Id], source.Id, shop.Id, food, reserve, target) != 1) continue;
+                carrier.Freight!.RetailDelivery = true;
+                return true;
+            }
+        }
+        return false;
+    }
+
     // One trip per request. The next decision can use the hauler elsewhere
     // if food or industry needs attention or the market has lost its staff.
     private void SupplyTextileShops(Nation nation, Building[] sites, Citizen[] people)
