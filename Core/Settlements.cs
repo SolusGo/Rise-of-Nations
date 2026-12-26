@@ -121,8 +121,10 @@ public sealed partial class Simulation
     private void ReviewSettlements()
     {
         RehouseCommuters();
-        var homes = State.Citizens.Values.Where(p => p.Health > 0 && p.Home != 0)
-            .GroupBy(p => p.Home).ToDictionary(g => g.Key, g => g.Count());
+        var homes = new Dictionary<int, int>();
+        foreach (var person in State.Citizens.Values)
+            if (person.Health > 0 && person.Home != 0)
+                homes[person.Home] = homes.GetValueOrDefault(person.Home) + 1;
         var manual = State.Citizens.Values.Where(p => p.Health > 0 && p.WorkOrder == WorkerOrder.Gather &&
                 p.GatherTarget is not null && p.Activity is Activity.Gathering or Activity.Hauling)
             .ToLookup(p => (p.Nation, p.GatherTarget!.Value.Position));
@@ -195,29 +197,52 @@ public sealed partial class Simulation
     private void RehouseCommuters()
     {
         var reserved = ReservedBedsByHome();
+        // Most houses in a mature settlement are full. Share a vacancy list
+        // only across this review and update it immediately after every move.
+        var vacancies = new List<Building>?[State.Nations.Count];
+        bool Open(Building site) => site.Complete && site.Health > 0 &&
+            Capacity(site) > Residents(site.Id) + reserved.GetValueOrDefault(site.Id);
+        foreach (var site in State.Buildings.Values)
+            if (Open(site)) (vacancies[site.Nation] ??= []).Add(site);
+
+        var candidates = new List<(float Distance, Building Site)>();
         foreach (var person in State.Citizens.Values)
         {
             if (person.Unit is not null || person.Reserved || person.Health <= 0 || person.SeekingHomeSince > 0 ||
+                vacancies[person.Nation] is not { Count: > 0 } available ||
                 !State.Buildings.TryGetValue(person.Home, out var home))
                 continue;
 
             Point work;
-            if (State.Buildings.TryGetValue(person.Workplace, out var site) && site.Complete)
-                work = BuildingEntrance(site);
+            if (State.Buildings.TryGetValue(person.Workplace, out var job) && job.Complete)
+                work = BuildingEntrance(job);
             else if (person.WorkOrder == WorkerOrder.Gather && person.GatherTarget is not null)
                 work = person.WorkPoint;
             else continue;
             if (home.Position.DistanceTo(work) < 29) continue;
-            var closer = _sites.Around(work, Rules.Settlements.NeighborhoodRadius)
-                .Where(site => site.Nation == person.Nation && site.Complete && site.Health > 0 &&
-                    Capacity(site) > Residents(site.Id) + reserved.GetValueOrDefault(site.Id) &&
-                    site.Position.DistanceTo(work) < Rules.Settlements.NeighborhoodRadius)
-                .OrderBy(site => site.Position.DistanceTo(work)).ThenBy(site => site.Id)
-                .FirstOrDefault(site => Navigation.Route(work, BuildingEntrance(site), TravelBarrier(person.Nation)).Count > 0);
-            if (closer is null) continue;
+            candidates.Clear();
+            foreach (var site in available)
+            {
+                float distance = site.Position.DistanceTo(work);
+                if (distance < Rules.Settlements.NeighborhoodRadius) candidates.Add((distance, site));
+            }
+            if (candidates.Count == 0) continue;
+            candidates.Sort(static (a, b) => a.Distance == b.Distance
+                ? a.Site.Id.CompareTo(b.Site.Id) : a.Distance.CompareTo(b.Distance));
+            Building? closer = null;
+            foreach (var (_, site) in candidates)
+            {
+                if (Navigation.Route(work, BuildingEntrance(site), TravelBarrier(person.Nation)).Count == 0) continue;
+                closer = site;
+                break;
+            }
+            if (closer is null || closer.Id == home.Id) continue;
+            bool previouslyOpen = Open(home);
             _residents[home.Id] = Math.Max(0, Residents(home.Id) - 1);
             person.Home = closer.Id;
             _residents[closer.Id] = Residents(closer.Id) + 1;
+            if (!Open(closer)) available.Remove(closer);
+            if (!previouslyOpen && Open(home)) (vacancies[home.Nation] ??= []).Add(home);
         }
     }
 

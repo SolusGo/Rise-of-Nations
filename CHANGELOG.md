@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.172 · Faster searches for homes near work
+
+- The daily housing review now checks homes with available beds and immediately offers newly vacant beds to other commuters. Travellers keep their reservations.
+- In three matched trials, median settlement review time fell 28% with national stores and 11% with local stores. Overall simulation time changed by less than 1%. The year-1,046 and local day-1,144 saves stayed byte-identical.
+
 ## 0.11.171 · Give homebound workers a way past guards
 
 - An independent AI guard blocking a worker’s return can walk a short distance to a clear spot. A guard who needs rations, belongs to a company or has player orders stays on duty. This also protects hungry defenders under the older rule for changing posts.

@@ -6,6 +6,7 @@ public sealed partial class Simulation
     {
         VerifyHouseholdBooks(rules);
         VerifyHousingSearch(rules);
+        VerifyCommuterVacancies(rules);
         var sim = New(rules, 42, world: new WorldSettings(LocalStores: true, MonetaryEconomy: true));
         var nation = sim.State.Nations[0];
         var citizens = sim.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
@@ -71,6 +72,47 @@ public sealed partial class Simulation
             Math.Abs(report.Clothes - far.Retail!.Revenue) > .0001f ||
             Math.Abs(report.Purchases - (nation.Treasury - gold)) > .001)
             throw new InvalidOperationException("Pooled receipts must match actual grain and clothing sales exactly once.");
+    }
+
+    private static void VerifyCommuterVacancies(Balance rules)
+    {
+        foreach (bool local in new[] { false, true })
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: local));
+            var crew = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+            var hall = game.State.Buildings[crew[0].Home];
+            var remote = hall.Position + new Point(-36, -10);
+            var work = game.AddBuilding(0, BuildingKind.Marketplace, remote, 1);
+            var house = game.AddBuilding(0, BuildingKind.House, remote + new Point(0, 8), 1);
+            var second = game.AddBuilding(0, BuildingKind.House, remote + new Point(9, 0), 1);
+            game.State.RoadRevision++;
+            hall.HousingCapacity = crew.Length - 1;
+            house.HousingCapacity = 2;
+            second.HousingCapacity = 1;
+            crew[1].Home = second.Id;
+            crew[1].Workplace = hall.Id;
+            crew[0].Workplace = crew[2].Workplace = crew[3].Workplace = work.Id;
+            var traveller = game.State.Citizens.Values.First(c => c.Nation != 0);
+            traveller.Migration = new() { Destination = house.Id, BeganDay = game.Day, AdmittedNation = 0 };
+            game.RefreshAssignments();
+            var replay = Load(rules, game.Save());
+            foreach (var sim in new[] { game, replay })
+            {
+                sim.RehouseCommuters();
+                var people = crew.Select(c => sim.State.Citizens[c.Id]).ToArray();
+                if (people[0].Home != house.Id || people[1].Home != hall.Id ||
+                    people[2].Home != second.Id || people[3].Home != hall.Id ||
+                    sim.Residents(house.Id) != 1 || sim.Residents(second.Id) != 1 ||
+                    sim.Residents(hall.Id) != crew.Length - 2 || sim.ReservedBedsByHome()[house.Id] != 1)
+                    throw new InvalidOperationException("Lost a vacancy, overfilled a home or consumed a reserved bed.");
+                sim.State.Citizens[traveller.Id].Migration = null;
+                sim.RehouseCommuters();
+                if (people[3].Home != house.Id || sim.Residents(house.Id) != 2)
+                    throw new InvalidOperationException("A cancellation must be visible by the next review.");
+            }
+            if (game.Save() != replay.Save()) throw new InvalidOperationException("Commuter vacancies diverged after reload.");
+        }
+        Console.WriteLine("Reused vacancies, released reservations, full houses, both stock models and reload passed.");
     }
 
     private static void VerifyHousingSearch(Balance rules)

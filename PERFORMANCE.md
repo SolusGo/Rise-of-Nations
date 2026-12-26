@@ -1,5 +1,18 @@
 # Administration update measurements
 
+## 0.11.172 · Daily settlement review
+
+Matched .171 against .172 in separate Release processes. Each read the same seed 2412 Huge, 20-nation save using `--campaign --resume <directory> --warmup-days 2 --days 6 --profile --all-ticks --output <report>`. No concurrent tests. Three pairs per campaign in old/new, new/old, old/new order. The first pair also used `--checkpoint <directory> --checkpoint-every 6 --checkpoint-slots 3` for byte comparisons. The table lists all three settlement review totals in run order and medians for other metrics. Simulation time excludes checkpoint I/O.
+
+| Input / version | SettlementLinks total ms | Worst settlement review ms | Simulation s | Tick p95 ms | Worst day ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Year 1,045 .171 | 74.23 / 73.84 / 67.65 | 15.03 | 3.10 | 10.98 | 69.84 |
+| Year 1,045 .172 | 48.44 / 53.23 / 54.67 | 11.38 | 3.08 | 11.64 | 76.20 |
+| Local day 1,132 .171 | 53.17 / 56.35 / 57.52 | 14.60 | 4.41 | 16.07 | 118.14 |
+| Local day 1,132 .172 | 50.35 / 50.51 / 43.95 | 14.84 | 4.45 | 15.79 | 113.64 |
+
+The median daily settlement work fell 28% nationally and 11% locally. Whole-run changes were under 1% in either direction. The national worst day increased. All three endpoint comparisons matched events, standings and the final daily population and work records. The first pair's compressed saves matched byte for byte in both worlds. Separate full 24- and 12-day replays also reproduced the year-1,046 and day-1,144 archives exactly. Large frame stalls remain open.
+
 ## 0.11.168 · Windows campaign checks after market changes
 
 Used the .163 Windows settings, hardware and input saves below. One 60-second run per save after warm-up, one process at a time. Confirmed 1920×1080, scale 1, Ultra, moving camera, selection and no pending simulation ticks at exit. New household and retail behaviour changes some outcomes between versions.

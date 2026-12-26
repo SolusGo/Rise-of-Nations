@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.172 · Vacancy checks and exact replays
+
+P4 / Q1. Check daily commuter housing against each nation's currently available beds, accounting for moves immediately in citizen order. No vacancy data survives the review. Replaced the settlement census grouping with one count per home. [Three matched pairs per stock model](PERFORMANCE.md) plus replays from year 1,045 and day 1,132 verified unchanged endpoints. The 24-day result matched the compressed year-1,046 save and the 12-day result matched day 1,144 byte for byte. Continue using the two .171 archives and their commands below. Both stock modes passed the chain of three moves, reserved bed and cancellation case. All 12 suites, day 160, both logs, 38 reloads and Debug and both Windows smoke tests passed.
+
+**Next.** Archer 6435 was the sole missed meal on local day 1,141. In a replay from day 1,132 he began training at tick 127584, graduated at 127664, and set out for a depot about 17 metres away just 16 ticks before the next meal. Test a bounded longer provisioning walk for independent AI recruits. Keep player-controlled and company behaviour, actual stock debits and the one-day limit intact. Reproduce using the .170 local checkpoint, nine days and `--trace-citizens 6435`.
+
 ## 0.11.171 · Homeward journeys and year 1,046
 
 Q3–Q4 / P3. An automatic resident walking home with no load or pending tasks can request a lane after missing a year of rest and waiting 24 consecutive steps. One independent AI guard walks 1.5 or 2.75 metres to clear ground, avoiding roads, occupied positions, doorways, combat and assigned duties. No teleport, instant rest, altered collision radius or new save fields. Guard tests caught a second route through the previous repositioning rule. It now also protects a hungry guard from a request by a homebound civilian.
