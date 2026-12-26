@@ -15,7 +15,7 @@ internal static class CampaignRunner
             string key = args[i].TrimStart('-');
             if (key is "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
                 or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated"
-                or "crossing" or "route-cache" or "no-route-cache" or "no-corridors" or "audit-checkpoints" or "compress-checkpoints" or "plain-checkpoints")
+                or "crossing" or "route-cache" or "no-route-cache" or "no-corridors" or "soak-log" or "audit-checkpoints" or "compress-checkpoints" or "plain-checkpoints")
                 options.Add(key, "true");
             else if (parameters.Contains(key) && i + 1 < args.Length) options.Add(key, args[++i]);
             else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
@@ -25,6 +25,8 @@ internal static class CampaignRunner
             ? int.Parse(value, NumberStyles.Integer, CultureInfo.InvariantCulture) : fallback;
         if (options.ContainsKey("crossing") && !options.ContainsKey("frontier-scenario"))
             throw new ArgumentException("Use --crossing with --frontier-scenario.");
+        if (options.ContainsKey("soak-log") && !options.ContainsKey("output"))
+            throw new ArgumentException("Use --output with --soak-log.");
         int seed = Number("seed", 2412), days = Number("days", 100), nations = Number("nations", 3);
         var size = Enum.Parse<MapSize>(options.GetValueOrDefault("size", "Standard"), ignoreCase: true);
         var geography = Enum.Parse<Geography>(options.GetValueOrDefault("geography", "ClassicIsland"), ignoreCase: true);
@@ -141,6 +143,7 @@ internal static class CampaignRunner
         using var trace = traced.Length == 0 ? null :
             new StreamWriter(File.Open(options["output"] + ".journeys.tsv", FileMode.CreateNew, FileAccess.Write, FileShare.Read));
         trace?.WriteLine("Day\tTick\tCitizen\tActivity\tX\tY\tWait\tLastRest\tHome\tWork\tCargo\tLoad\tDepot\tGoalX\tGoalY\tNextX\tNextY\tSteps");
+        using var soak = options.ContainsKey("soak-log") ? new SoakLog(options["output"] + ".soak.tsv") : null;
         while (game.Day < startDay + days)
         {
             int day = game.Day;
@@ -155,6 +158,7 @@ internal static class CampaignRunner
                     trace.WriteLine(FormattableString.Invariant($"{game.Day}\t{game.Tick}\t{id}\t{c.Activity}\t{c.Position.X:R}\t{c.Position.Y:R}\t{c.TrafficWait}\t{c.RestedDay}\t{c.Home}\t{c.Workplace}\t{c.CargoKind}\t{c.Cargo:R}\t{c.Storehouse}\t{c.Destination.X:R}\t{c.Destination.Y:R}\t{next.X:R}\t{next.Y:R}\t{c.Path.Count - c.Waypoint}"));
                 }
             audit?.Observe(game, day != game.Day);
+            soak?.Observe(game, elapsed);
             totalTickMs += elapsed;
             dailyTickCosts.Add(elapsed);
             // Sample across all fixed-step phases, with bounded retention on very long runs.
@@ -207,7 +211,8 @@ internal static class CampaignRunner
                         throw new InvalidOperationException($"{material} ledger does not match physical stores for nation {nation.Id} at tick {game.Tick}.");
                 }
             }
-            if (checkpoint is not null && ((game.Day - startDay) % interval == 0 || game.Day == startDay + days))
+            bool writeCheckpoint = checkpoint is not null && ((game.Day - startDay) % interval == 0 || game.Day == startDay + days);
+            if (writeCheckpoint && checkpoint is not null)
             {
                 int slot = slots == 0 ? 0 : sequence++ % slots + 1;
                 string dayName = $"day-{game.Day:000000}";
@@ -230,6 +235,7 @@ internal static class CampaignRunner
                 saveBytes = new FileInfo(path).Length;
                 if (slots == 0) audit?.Checkpoint(game, path, Path.Combine(checkpoint, dayName + ".audit.json"));
             }
+            soak?.WriteDay(game, elapsed, writeCheckpoint ? saveMs : 0, writeCheckpoint ? saveBytes : 0);
             // Daily records are enough for change over time. Keep one in ten after the first hundred days.
             if (game.Day - startDay <= 100 || (game.Day - startDay) % 10 == 0 || game.Day == startDay + days)
                 results.Add(new

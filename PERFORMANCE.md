@@ -1,5 +1,42 @@
 # Administration update measurements
 
+## 0.11.210 · Crowd and supply measurements
+
+These five serial Windows .NET 8 Release trials were headless. They measured 12 consecutive days per synthetic start and 24 days in an established local economy after two warm-up days each. One trial per workload provides a capacity check. The paired timing comparison is [below](#011208--daily-food-access). Each run used two rotating compressed checkpoints, writing and verifying every fourth day. All 18 writes passed. No other builds or simulations ran concurrently.
+
+**Workload.** All worlds used Huge, seed 2412 and 20 AI nations. Synthetic starts give each capital more inhabitants, town hall beds and food. Everyone still moves individually from the same small starting area. The mature day 1,432 save uses ordinary housing, local inventories, fog and active trade. Reported headless speed includes audit and synchronous checkpoint time. Tick percentiles cover the simulation itself. Measurements exclude rendering and player input.
+
+| Start | Measured population | Peak moving at daily samples | Headless rate | Tick p50 / p95 / p99, ms | Worst day transition, ms | Peak pending / oldest ticks | Buildings finished |
+| --- | --- | ---: | ---: | --- | ---: | --- | ---: |
+| 5,000 synthetic | 5,003–5,111 | 2,857 | 32.08× | 1.47 / 3.78 / 13.76 | 33.87 | 40 / 6 | 63 |
+| 10,000 synthetic | 10,003–10,094 | 7,935 | 14.67× | 5.31 / 11.77 / 22.38 | 41.33 | 61 / 7 | 18 |
+| 25,000 synthetic | 25,003–25,083 | 24,754 | 5.00× | 19.08 / 32.98 / 62.91 | 121.88 | 0 / 0 | 0 |
+| 50,000 synthetic | 50,003–50,083 | 49,993 | 2.46× | 40.69 / 67.86 / 100.78 | 313.42 | 0 / 0 | 0 |
+| 6,399 mature | 6,400–6,416 | 1,808 | 13.63× | 4.15 / 15.02 / 39.49 | 114.47 | 0 / 0 | 6 |
+
+**Interpretation.** The two densest worlds completed no construction despite an empty replan queue. Movement took 53.0 of the 60.3 simulated processing seconds at 50,000. The synthetic capitals had a large initial reserve. Their full meals do not demonstrate self-sufficiency. In the local campaign, each daily sample found 16–28 loaded freight workers. It recorded 99,667 food produced, six completed structures, full meals and zero soldiers reporting short meals at the daily samples.
+
+Memory is sampled at daily boundaries after any checkpoint. The first and last samples below exclude write days. Peaks include them. Memory is in decimal MB. Managed heap samples include uncollected objects. These tests cannot establish long-term memory stability.
+
+| Start | Managed first / last / peak | Process working set first / last / peak | Verified writes | Longest write including verification, ms |
+| --- | --- | --- | ---: | ---: |
+| 5,000 | 23.4 / 48.6 / 49.9 | 84.3 / 119.1 / 123.2 | 3 | 1,033 |
+| 10,000 | 29.2 / 51.5 / 58.4 | 95.4 / 127.4 / 135.1 | 3 | 1,667 |
+| 25,000 | 37.5 / 85.0 / 85.0 | 108.9 / 163.3 / 166.6 | 3 | 2,288 |
+| 50,000 | 81.8 / 72.6 / 131.5 | 146.4 / 163.1 / 205.4 | 3 | 2,974 |
+| Local | 54.1 / 61.3 / 99.5 | 137.7 / 150.3 / 188.2 | 6 | 1,507 |
+
+**Reproduction.** Run from the repository root. Use separate output names for each repetition. The runner writes a new UTF-8 TSV next to the JSON report. The row for each day includes the peak route backlog and oldest wait seen during that day, elapsed tick time, worst tick, day transition, cumulative allocations since the previous sample, current memory and checkpoint cost. Free job slots count nominal capacity at completed sites. The count is independent of hiring policy.
+
+```powershell
+$run = ".tools/soak-" + [guid]::NewGuid().ToString("N")
+foreach ($size in 5000,10000,25000,50000) {
+    dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --seed 2412 --size Huge --nations 20 --all-ai --stress-citizens $size --warmup-days 2 --days 12 --profile --all-ticks --soak-log --checkpoint "$run-$size" --checkpoint-every 4 --checkpoint-slots 2 --output "$run-$size.json"
+    if ($LASTEXITCODE) { break }
+}
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1420/run-2e7b22c5ec8842cd9c9d94a3203a296f --warmup-days 2 --days 24 --profile --all-ticks --soak-log --checkpoint "$run-local" --checkpoint-every 4 --checkpoint-slots 2 --output "$run-local.json"
+```
+
 ## 0.11.208 · Daily food access
 
 Four pairs of serial Windows .NET 8 Release runs used the day 1,420 local campaign, seed 2412 on Huge with 20 AI nations. Each process ran two warm-up days and eight measured days (896 ticks), growing from 6,396 to 6,399 people over the measured period. Order was AB, BA, BA, AB, with A at 0.11.207 and B at 0.11.208. No other builds, games or simulations ran concurrently. These headless measurements cover simulation time. The table gives medians and ranges of four trials each.

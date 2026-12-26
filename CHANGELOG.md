@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.210 · Long campaign diagnostics
+
+- The campaign runner can stream a daily `--soak-log` to show delays, workloads, food, memory and checkpoint costs as the game runs.
+- [Five headless tests](PERFORMANCE.md) completed 18 verified rotating writes. The mature world finished six buildings and served full meals. The 25,000 and 50,000 stress starts finished no construction, despite having no pending route requests.
+- Local day 1,458 matched the independent performance run after 26 daily save checks. All 20 nations served full meals, and two new settlements formed.
+
 ## 0.11.209 · A way home before war
 
 - Governments name the isolated town when requesting military access. They respect withdrawal grace and check the town's route to the capital again before escalating. Restoring a route or renewing the treaty can end the dispute. A different settlement cannot inherit a new demand's deadline.

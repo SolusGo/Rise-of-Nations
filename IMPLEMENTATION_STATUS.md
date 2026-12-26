@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.210 · Sustained headless tests
+
+**Verification.** The campaign runner streams daily measurements with `--soak-log`. All four daily state checks from the local day 1,432 archive passed with logging on and off, and both rotating slots matched byte for byte between 0.11.209 and 0.11.210. Day counters, carried goods, short meals, timing, stale write fields, overwrite protection and unchanged simulation state have a regression check. The Release build, administration suite, both long administration scenarios and interrupted saves passed. This update changes tests and documentation only. The installed game is the verified 0.11.209 export.
+
+**Results.** [Five serial tests](PERFORMANCE.md) covered 72 daily samples and 18 verified checkpoint writes. Daily population, route backlog, waits and tick times matched the aggregate reports. Moving crowds dominated the two largest synthetic starts. Neither completed construction. The town hall food reserve sustained them through the test. Keep the existing stress workload unchanged when comparing fixes. Trace the eight workers assigned in each capital through initial gathering, building and homecoming, including people who have never rested. Repeat with ordinary multi-town campaigns. Longer memory tests, graphical frame measurements, keyboard coverage and [other work](#current-scope-and-next-checks) remain open.
+
+**Verified local continuation.** A separate run from day 1,432 passed 26 daily reloads and a fresh campaign library check. Local day 1,458 matched the measured run exactly. SHA-256 `128F3CCBF1B44174E1797C58306A598306DB83F6446C6E50F23D6D4093156CBD`. All 20 nations retained sovereignty and full meals. There were 20 births, three old-age deaths, six buildings completed, ten improvements and two settlements founded. The endpoint had 6,416 residents and 69 overdue travellers, with no continuous marches, persistent loads or pending replans.
+
+**Continue here.** The official national save remains [year 1,065](Docs/Endurance/README.md). Continue the local campaign from `.tools/verified1458`. The two commands below generate year 1,066 and day 1,470. Use a fresh output name if retrying a trace.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1065/run-8d48b1ff4c6d414d9adc901728f61a41 --days 24 --compare --profile --all-ticks --trace-citizens 109420,109143,108125,108946,109656,109714,111298,111440,107807,109912 --checkpoint .tools/through1066 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1066.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/verified1458/run-f1bee76abcad4744a326ae7f4bcd1015 --days 12 --compare --profile --all-ticks --trace-citizens 5135,8166,4008,8033,5140,3386,3807,7284,3385,7075 --checkpoint .tools/after1458 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1458.json
+```
+
 ## 0.11.209 · A way home before war
 
 **Passage.** A settlement normally reviews its link to the capital every three days. When a foreign gate pass has expired, the AI now respects the four-day exit period and verifies that a town is actually cut off before issuing a demand. It records the town and checks the route during negotiations. An old demand with no stored town binds to the first still-eligible town when reviewed. No new field is written on unrelated demands. The embassy can locate the player's own disputed structure without changing permission.

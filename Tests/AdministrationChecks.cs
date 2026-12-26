@@ -37,6 +37,51 @@ internal static class AdministrationChecks
             "Live replacements, border bytes and viewer maps must stay separate from a save in progress");
     }
 
+    private static void VerifySoakLog(Balance rules)
+    {
+        var game = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: true));
+        var group = game.State.Citizens.Values.ToArray();
+        group[0].Activity = Activity.Building;
+        group[1].Freight = new FreightOrder { Loaded = true };
+        group[1].Cargo = 2;
+        group[2].Unit = UnitKind.Infantry;
+        group[2].ShortMeals = 1;
+        string path = Path.Combine(Path.GetTempPath(), $"Sovereign-{Guid.NewGuid():N}.soak.tsv");
+        string before = game.Save();
+        try
+        {
+            using (var log = new SoakLog(path))
+            {
+                log.Observe(game, 2.25);
+                log.Observe(game, 1.5);
+                log.WriteDay(game, 1.5, 4.125, 100);
+                Check(game.Save() == before, "Measuring a day altered the simulation.");
+                group[1].Cargo = 0;
+                group[2].ShortMeals = 0;
+                log.Observe(game, .25);
+                log.WriteDay(game, .25, 0, 0);
+            }
+            var rows = File.ReadAllLines(path);
+            Check(rows.Length == 3, "Expected one soak log entry per day.");
+            var header = rows[0].Split('\t');
+            var first = header.Zip(rows[1].Split('\t')).ToDictionary(pair => pair.First, pair => pair.Second);
+            var second = header.Zip(rows[2].Split('\t')).ToDictionary(pair => pair.First, pair => pair.Second);
+            Check(first["SimulationMs"] == "3.750" && first["WorstTickMs"] == "2.250" &&
+                first["BoundaryMs"] == "1.500" && first["CheckpointMs"] == "4.125" &&
+                first["CheckpointBytes"] == "100" && first["Building"] == "1" &&
+                first["ShortSoldiers"] == "1" && first["LoadedFreight"] == "1", "Missing day or checkpoint data.");
+            Check(second["SimulationMs"] == "0.250" && second["WorstTickMs"] == "0.250" &&
+                second["CheckpointBytes"] == "0" && second["ShortSoldiers"] == "0" &&
+                second["LoadedFreight"] == "0", "Stale counters crossed a day boundary.");
+            bool refused = false;
+            try { using var duplicate = new SoakLog(path); }
+            catch (IOException) { refused = true; }
+            Check(refused && rows.SequenceEqual(File.ReadAllLines(path)), "A repeated run replaced an earlier log.");
+        }
+        finally { File.Delete(path); }
+        Console.WriteLine("Soak log verified daily reset, stock in transit, protected output and unchanged campaign state.");
+    }
+
     private static void DailyReport(Balance rules)
     {
         var sim = Simulation.New(rules, 42);
@@ -270,6 +315,7 @@ internal static class AdministrationChecks
         IndependentRations(rules);
         ArchiveCapture(rules);
         DailyReport(rules);
+        VerifySoakLog(rules);
         LossReports(rules);
         Workforce(rules);
         Simulation.VerifyHousingMaterials(rules);
