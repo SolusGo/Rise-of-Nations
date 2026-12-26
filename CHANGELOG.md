@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.125 · Returning cargo at a busy depot
+
+- A delayed AI worker returning goods can unload at the next position along the same platform. The worker still needs to reach the depot with a clear path. Active contracts, military supplies and building materials keep their assigned destinations.
+- Iona Lark returned six food to farmhouse 6521 on day 703. In the earlier replay she still held the load on day 727. Returning stock adds no extra production.
+- The Windows build opened [year 1,019](Docs/Endurance/README.md#beyond-the-first-millennium). A fresh campaign library reloaded the same world from a 40.4 MB quicksave. The [field rations panel](Docs/field-rations.png) is available in local inventory games.
+
 ## 0.11.124 · Relief for stalled upgrades
 
 - An AI town can give a waiting builder at the hall a place on a stalled crew. The traveller who hands over the place must be overdue, carry no materials and have no queued orders. The town keeps its investment and builder limit.

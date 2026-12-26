@@ -229,6 +229,30 @@ public sealed partial class Simulation
         Sound?.Invoke(GameCue.Construction, site.Position, worker.Nation);
     }
 
+    // A cancelled shipment can leave its load with a free worker. After
+    // repeated delays allow the next real service position in the same
+    // row, keeping both the receiving store and the normal unload radius.
+    private bool AtAdjacentReturnSlot(Citizen c)
+    {
+        if (!HasLocalInventories || !c.CargoAlreadyCounted || c.WorkOrder != WorkerOrder.Automatic ||
+            c.Activity != Activity.Hauling || c.Cargo <= 0 || c.Supply is not null || c.Resupply is not null ||
+            c.Freight is not null || c.Reserved || c.PendingTasks is { Count: > 0 } || Day - c.RestedDay < 8 ||
+            !State.Nations[c.Nation].Computer || !State.Buildings.TryGetValue(c.Storehouse, out var store) ||
+            store.Nation != c.Nation || store.Health <= 0 || !store.Complete ||
+            BuildingFootprint(store.Kind, store.Position) is null || c.Destination != Entrance(store, c.Id) ||
+            c.Position.DistanceTo(c.Destination) > 1.6f) return false;
+        var barrier = TravelBarrier(c.Nation);
+        if (!Navigation.Clear(c.Position, BuildingEntrance(store), barrier)) return false;
+        int column = c.Id % 7;
+        return column > 0 && Reached(c.Id - 1) || column < 6 && Reached(c.Id + 1);
+
+        bool Reached(int index)
+        {
+            var slot = Entrance(store, index);
+            return c.Position.DistanceTo(slot) <= .7f && Navigation.Clear(c.Position, slot, barrier);
+        }
+    }
+
     private void Deliver(Citizen c)
     {
         if (c.CargoKind == Resource.Gold)
@@ -269,7 +293,7 @@ public sealed partial class Simulation
             return;
         }
         Point door = Entrance(store, c.Id);
-        if (c.Position.DistanceTo(door) > 0.7f)
+        if (c.Position.DistanceTo(door) > .7f && !AtAdjacentReturnSlot(c))
         {
             c.Activity = Activity.Hauling;
             if (!Travel(c, door))

@@ -234,8 +234,9 @@ public sealed partial class Simulation
                 // A crowd or a replaced route can leave the hauler already in
                 // unloading range while its next bend leads away from the door.
                 if (c.TrafficWait >= 8 && c.Activity == Activity.Hauling && c.Cargo > 0 &&
-                    !c.CargoAlreadyCounted && c.WorkOrder == WorkerOrder.Automatic && c.Storehouse > 0 &&
-                    c.Position.DistanceTo(c.Destination) <= .7f && Navigation.Clear(c.Position, c.Destination, obstacle))
+                    c.WorkOrder == WorkerOrder.Automatic && c.Storehouse > 0 &&
+                    (c.CargoAlreadyCounted ? AtAdjacentReturnSlot(c) :
+                        c.Position.DistanceTo(c.Destination) <= .7f && Navigation.Clear(c.Position, c.Destination, obstacle)))
                 {
                     c.Waypoint = c.Path.Count;
                     break;

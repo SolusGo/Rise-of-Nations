@@ -16,6 +16,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyProjectCarriers(rules);
         Simulation.VerifyRationApproach(rules);
         Simulation.VerifyRationQueue(rules);
+        Simulation.VerifyReturnedLoad(rules);
         Simulation.VerifyReservoirSupply(rules);
         Simulation.VerifyRecruitMeals(rules);
         Simulation.VerifyPersonalSupply(rules);
@@ -404,6 +405,47 @@ namespace Sovereign.Core
                 Math.Abs(game.State.Nations[0].Amount(Resource.Food) - 1) > .001f)
                 throw new InvalidOperationException("Reservoir frontage must issue exactly one real pack.");
             Console.WriteLine("All public entrances clear their footprints. Reservoir pickup and stock reconciliation passed.");
+        }
+
+        internal static void VerifyReturnedLoad(Balance rules)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: true), allComputer: true);
+            var owner = game.State.Nations[0];
+            var store = game.State.Buildings.Values.First(b => b.Nation == 0);
+            var worker = game.State.Citizens.Values.First(p => p.Nation == 0 && p.Id % 7 is > 0 and < 6);
+            var slot = game.Entrance(store, worker.Id);
+            var adjacent = game.Entrance(store, worker.Id + 1);
+            float stock = game.LocalStock(store, Resource.Food);
+            float national = owner.Amount(Resource.Food);
+            float produced = owner.ProducedToday[(int)Resource.Food];
+            worker.Cargo = game.CollectRations(store, 4);
+            worker.CargoKind = Resource.Food;
+            worker.CargoAlreadyCounted = true;
+            worker.Activity = Activity.Hauling;
+            worker.Storehouse = store.Id;
+            worker.Position = adjacent;
+            worker.RestedDay = 1;
+            game.FollowRoute(worker, slot, [slot]);
+            if (game.AtAdjacentReturnSlot(worker)) throw new InvalidOperationException("A routine delivery changed slots.");
+            game.State.Tick = 10L * rules.TickRate * (int)rules.SecondsPerDay;
+            owner.Computer = false;
+            if (game.AtAdjacentReturnSlot(worker)) throw new InvalidOperationException("A player order changed slots.");
+            owner.Computer = true;
+            worker.Supply = new SupplyAssignment { Site = store.Id, Collected = true };
+            if (game.AtAdjacentReturnSlot(worker)) throw new InvalidOperationException("Diverted a construction load.");
+            worker.Supply = null;
+            worker.Position = adjacent + new Point(0, .75f);
+            if (game.AtAdjacentReturnSlot(worker)) throw new InvalidOperationException("Unloaded outside the service radius.");
+            worker.Position = adjacent;
+            worker.TrafficWait = 8;
+            game._steps.Add(new Citizen { Id = 1000, Nation = 0, Position = Point.Lerp(adjacent, slot, .5f) });
+            game.Move(worker, game.Step);
+            if (worker.Moving || worker.Position != adjacent || worker.Cargo != 4 || worker.Storehouse != store.Id)
+                throw new InvalidOperationException("A blocked return should stop at the next service position with the load intact.");
+            game.Deliver(worker);
+            if (worker.Cargo != 0 || worker.CargoAlreadyCounted || game.LocalStock(store, Resource.Food) != stock ||
+                owner.Amount(Resource.Food) != national || owner.ProducedToday[(int)Resource.Food] != produced)
+                throw new InvalidOperationException("A returned load must restore real stock without counting production twice.");
         }
 
         internal static void VerifyRationQueue(Balance rules)

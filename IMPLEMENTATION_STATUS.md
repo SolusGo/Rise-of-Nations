@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.125 · Windows build and current continuation
+
+M1 and P3. A worker on automatic duty can now return previously counted cargo at a neighbouring slot of the same AI depot after eight days without rest. The test checks a free worker, loaded construction assignment, player orders, real distance and independent local, national and production totals. Carrier 6641 unloaded six food at farmhouse 6521 on day 703 and rested by day 713. The earlier replay still had the load at day 727.
+
+The first 12-day trial ended with 91 overdue journeys versus 78 in the control. The next 12 ended with 82 versus 84 and one repeated cargo position versus two. The revised campaign had 5,717 residents versus 5,724. The revised day-715 checkpoint matched an uninterrupted replay byte for byte. Daily comparisons matched on all 30 days through day 733, with 5,732 residents and 75 overdue journeys. The 19 pending routes at day 727 cleared. A later peak of 1,396 requests and 52 ticks of delay remains a performance concern.
+
+All 12 Release suites passed. The 160-day campaign matched both published logs and 38 daily crisis comparisons. Debug, staged Windows and installed Windows smoke checks passed. The exported game exercised the independent supply controls at 1280×720 and rendered the historical atlas at day 24,451 from the day-24,457 archive. Render tests used the dummy audio driver. A disposable 40,403,241-byte quicksave reopened with the full year-1,019 state intact. Use `--archive-slot-check .tools/supply/Year-1019.json.gz` to repeat. Launch the local export with `.tools/supply/Explore Year 1019.cmd`.
+
+### Resume after 0.11.125
+
+Use fresh destinations and preserve the source archives. In the national run, inspect worker 104435 near house 663. Citizens 104429, 105536 and 106371 were within a metre on day 24,445. On the local branch, 4825 still held 5.68 food at the same position on days 715, 727 and 733. Worker 5448 is still trying to collect five stone from hall 25 for project 6240. Keep reservations and physical transfers intact. Investigate the remaining nearby loads 1584, 1879 and 2957 and profile replan spikes. The [remaining scope](#current-scope-and-next-checks) includes sustained performance, geopolitical variety, political influence, overseas recovery and prisoner exchange.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/civic1019/run-f44f5054e49048e182a695b4e9230c3c --days 24 --compare --profile --all-ticks --trace-citizens 104435,104429,105536,106371 --checkpoint .tools/through1020 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1020.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/spare733/run-4637ad0d8b334bfbba9995617cf928f4 --days 12 --compare --profile --all-ticks --trace-citizens 4825,5448,1584,1879,2957 --checkpoint .tools/after733 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after733.json
+```
+
 ## 0.11.124 · Year 1,019 and a stalled upgrade
 
 M1, Q4 and Living World. The day-24,445 control left town hall 85 at level 2, with five walking crew members and zero progress. Sera Lark (105091) took a slot on day 24,434 in the revised run. The hall reached level 4 by day 24,445. Overdue trips were 133 versus 127, with 6,817 versus 6,812 residents. Tests covered payment, real work, crew capacity, loaded workers and queued orders in both inventory modes.
