@@ -68,6 +68,60 @@ public sealed partial class Simulation
         if (sim.Save() != replay.Save()) throw new InvalidOperationException("The guard yielded differently on reload.");
     }
 
+    // A carrier may have priority and still have no usable distant guard
+    // post. This must not suppress a short step for an adjacent commuter.
+    private static void VerifyOccupiedPosts(Balance rules, bool local)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
+        var nation = sim.State.Nations[0];
+        var yard = sim.AddBuilding(0, BuildingKind.Barracks, nation.Capital + new Point(10, 0), 1);
+        sim.State.RoadRevision++;
+        var crew = sim.State.Citizens.Values.Where(c => c.Nation == 0).Take(3).ToArray();
+        var (walker, guard, carrier) = (crew[0], crew[1], crew[2]);
+        sim.State.Tick = rules.TickRate * 16L * CampaignDate.DaysPerYear;
+        walker.RestedDay = sim.Day - CampaignDate.DaysPerYear;
+        walker.Position = sim.BuildingEntrance(yard) + new Point(0, 1.1f);
+        var home = sim.HomePosition(sim.State.Buildings[walker.Home], walker.Id);
+        sim.FollowRoute(walker, home, [home]);
+        walker.Activity = Activity.GoingHome;
+        walker.TrafficWait = 24;
+        guard.Unit = UnitKind.Infantry;
+        guard.Rations = rules.Meal * 2;
+        guard.Activity = Activity.Guarding;
+        guard.Order = Order.Hold;
+        var start = guard.Position = guard.OrderPoint = walker.Position + new Point(.5f, 0);
+        carrier.Position = walker.Position + new Point(-.7f, 1);
+        carrier.Cargo = 4;
+        carrier.CargoKind = Resource.Stone;
+        carrier.Activity = Activity.Hauling;
+        carrier.TrafficWait = 12;
+        carrier.Storehouse = carrier.Home;
+        carrier.NextAction = 0;
+        var posts = Enumerable.Range(0, 24).Select(i => new Citizen
+        {
+            Id = 10000 + i, Nation = nation.Id, Health = 100,
+            Position = yard.Position + Point.Polar((i + guard.Id % 24) * 2.399963f, 6.5f + i % 4)
+        }).ToArray();
+        var replay = Load(rules, sim.Save());
+        foreach (var game in new[] { sim, replay })
+        {
+            var people = crew.Select(c => game.State.Citizens[c.Id]).Concat(posts).ToArray();
+            var defender = people[1];
+            game.OpenServiceLane(game.State.Nations[0], [game.State.Buildings[yard.Id]], people);
+            if (defender.Position != start || !defender.Moving || defender.Order != Order.Move ||
+                defender.Destination.DistanceTo(start) is < 1.49f or > 2.76f ||
+                people[0].Destination != home || people[2].Cargo != 4 || people[2].Storehouse != carrier.Home)
+                throw new InvalidOperationException("A full ring of posts suppressed a safe guard step or changed a civilian order.");
+            foreach (var person in people) game._steps.Add(person);
+            for (int i = 0; i < 30 && defender.Moving; i++) game.Move(defender, game.Step);
+            if (defender.Moving || defender.Position.DistanceTo(start) < 1 ||
+                people.Where(p => p != defender).Any(p => p.Position.DistanceTo(defender.Position) < .45f))
+                throw new InvalidOperationException("Guard could not reach the open space.");
+        }
+        if (sim.Save() != replay.Save()) throw new InvalidOperationException("Guard post fallback diverged after reload.");
+        Console.WriteLine($"Occupied guard posts verified carrier priority, a short walk and reload. Local stores {local}.");
+    }
+
     private static void VerifyLateInstructor(Balance rules, bool local)
     {
         var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
@@ -104,6 +158,7 @@ public sealed partial class Simulation
         {
             VerifyLateInstructor(rules, local);
             VerifyGuardYield(rules, local);
+            VerifyOccupiedPosts(rules, local);
             var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
             var nation = sim.State.Nations[0];
             var yard = sim.AddBuilding(0, BuildingKind.Barracks, nation.Capital + new Point(10, 0), 1);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.175 · Clearing crowded barracks entrances
+
+- When a delivery worker asks a guard to move but every distant post is occupied, the AI can now look for a safe short step in the same review. It still moves one independent defender at a time, respects manual orders and checks for nearby enemies.
+- All five longest-delayed workers at year 1,048 reached home within 13 days. The Windows build includes `Explore Year 1049.cmd`.
+
 ## 0.11.174 · Getting deliveries out of a crowd
 
 - A worker who has been carrying goods in a crowd and missed a year of rest can back out and go around the obstruction. This applies to automatic deliveries. Workers still carry the goods to a real receiving point and respect buildings, other people and walking speed.

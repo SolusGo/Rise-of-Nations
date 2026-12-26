@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.175 · A blocked guard post and year 1,049
+
+Q4 / P3. The year-1,048 archive matched the recorded SHA-256. The .174 baseline from that save showed none of the five longest overdue workers resting over 24 days. Only one of 20 nearby soldiers changed position. Repeated requests for hauler 106678 at Barracks 347 returned success without a usable post. A failed search now permits a short step for a delayed commuter later in the same review. Limit distant post searches to three candidates and two command attempts per review. Normal movement, manual orders, reserves, company duties and the one-guard limit remain intact.
+
+**Reproduction.** With the same starting save, worker 106236 rested on day 25,157, 106351 on 25,161, 106302 and 106860 on 25,162, and 106052 on 25,166. The last worker is overdue on a later journey. Archer 107081 still walked over 220 metres with only six metres of net progress. Test a blocked military move separately. The occupied-post fixture in `Tests/GarrisonChecks.cs` checks real movement, spacing, the original civilian orders and reload with both stock models.
+
+**Verification.** All 12 Release suites, both day-160 campaign logs, 38 crisis reloads, Debug, staged and installed Windows smoke tests passed. Both archives reopened exactly. The 24 national and 12 local daily comparisons matched with full meals. National stores had 108 births, 110 deaths from old age, 1,005 soldiers and 137 overdue journeys, down from 153. Local day 1,180 has 6,346 residents, 1,612 soldiers, no deaths and 79 overdue journeys, up from 54. No stationary loads in either run. Local food hauler 1344 moved only 0.94 metres between samples with the same load bound for 2262. Local archive SHA-256 `8EDED4B464A598738A5A161ACA0D8DC01BD5A6738D5F44D2754EEB44E6767213`.
+
+**Continue here.** Profile population scans during daily treaty and council work with .175 and verify both endpoints after optimisation. Follow the oldest five journeys in each campaign plus 107081 and 1344. Review active wars, fiscal behaviour and the [open checks](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1049/run-826ea331a6ba4345a2a398da96a0cd7d --days 24 --compare --profile --all-ticks --trace-citizens 106455,106067,107405,106052,106335,107081 --checkpoint .tools/through1050 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1050.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1168/run-9e972c4e83c643be88b4e2a6ad9badaf --days 12 --compare --profile --all-ticks --trace-citizens 1344,5026,7766,2306,3502,162 --checkpoint .tools/after1180 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1180.json
+```
+
 ## 0.11.174 · Loaded detours and year 1,048
 
 P3 / Q4. On the previous local checkpoint, stone hauler 888 walked 76.5 metres in eight days, finishing only 0.6 metres away with the same 6.0218496 stone. A short exit could lead straight back through a busy gap at Quarry 327. The existing staggered review can now route an overdue automatic carrier around its starting position before rejoining the next leg. A broader trial disturbed unrelated journeys home. The final check only considers uncredited physical cargo with a destination store. No changes to collision spacing, player orders, the destination, stock accounting or the save format.
@@ -1034,7 +1049,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,048 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,049 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

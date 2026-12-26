@@ -196,6 +196,10 @@ public sealed partial class Simulation
     private void OpenServiceLane(Nation nation, Building[] sites, Citizen[] people)
     {
         if (!nation.Computer || nation.Operation is not null || Tick / (Rules.TickRate * 4) % 4 != nation.Id % 4) return;
+        // An occupied ring can leave every distant post unavailable. Cap
+        // the total searches, but allow a short guard step later in the
+        // same review when no distant order could actually be issued.
+        int postSearches = 0, attempts = 0;
         // An independent soldier may have found a stocked door but be
         // unable to reach it past earlier arrivals. Only a missed meal
         // warrants displacing an idle guard ahead of civilian deliveries.
@@ -288,6 +292,7 @@ public sealed partial class Simulation
 
         bool ClearPost(Citizen carrier, Building yard, float reach)
         {
+            if (postSearches >= 3 || attempts >= 2) return false;
             // After a long wait a loaded carrier may need to pass defenders
             // who have already finished an automatic move beside the barracks.
             bool delayedLoad = HasLocalInventories && carrier.WorkOrder == WorkerOrder.Freight &&
@@ -300,8 +305,8 @@ public sealed partial class Simulation
                     (c.Position.DistanceTo(yard.Position) < 6 || AtFrontage(yard, c.Position)))
                 .OrderBy(c => c.Position.DistanceTo(carrier.Position)).ThenBy(c => c.Id).FirstOrDefault();
             if (guard is null) return false;
-            if (FindEnemy(nation.Id, yard.Position, 30, true) is not null) return true;
-            int attempts = 0;
+            if (FindEnemy(nation.Id, yard.Position, 30, true) is not null) return false;
+            postSearches++;
             for (int i = 0; i < 24; i++)
             {
                 // Remain on defence near the same building. Avoid roads, doors,
@@ -312,9 +317,10 @@ public sealed partial class Simulation
                     sites.Any(site => site.Complete && BuildingEntrance(site).DistanceTo(post) < 2.2f) ||
                     people.Any(c => c.Embarked == 0 && (c.Position.DistanceTo(post) < 1.1f ||
                         c.Moving && c.Destination.DistanceTo(post) < 1.1f))) continue;
-                if (Command(nation.Id, [guard.Id], Order.Move, post, Formation.Line) == 1 || ++attempts >= 2) return true;
+                if (Command(nation.Id, [guard.Id], Order.Move, post, Formation.Line) == 1) return true;
+                if (++attempts >= 2) break;
             }
-            return true;
+            return false;
         }
     }
 }

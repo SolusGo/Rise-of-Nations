@@ -52,6 +52,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,046 | 25,105 | 2,811,648 | 6,840 | 102,364 | 835,696 | 2,511 |
 | 1,047 | 25,129 | 2,814,336 | 6,842 | 102,461 | 836,636 | 2,513 |
 | 1,048 | 25,153 | 2,817,024 | 6,839 | 102,544 | 837,520 | 2,516 |
+| 1,049 | 25,177 | 2,819,712 | 6,837 | 102,654 | 838,400 | 2,518 |
+
+Year 1,049 ran on 0.11.175. All 24 daily comparisons matched with full meals. All five workers delayed in the prior year reached home and rested by day 25,166. Use `.tools/supply/Explore Year 1049.cmd`. Compressed SHA-256 `149481A5DAD0AAE9638D9E9837DF21E686834094667E476C1BEB60910C04EF6B`.
 
 Year 1,048 ran on 0.11.174. All 24 daily reload comparisons matched and the archive opened from a fresh library. Both food carriers flagged in the prior year unloaded and rested. Four residents walking home near Barracks 347 remained overdue. Use `.tools/supply/Explore Year 1048.cmd`. Compressed SHA-256 `77E3BAA9AD4DD162C00D20F578C5C918E1E7A767892F31AD8A317BB7FCCE7BF6`.
 
