@@ -323,6 +323,7 @@ public sealed partial class Simulation
             ReviewOrganisations();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Treaties, profile);
             ReviewCouncil();
+            ReviewServiceTerms();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Council, profile);
             ReviewVictory();
             _policyPopulation = null;

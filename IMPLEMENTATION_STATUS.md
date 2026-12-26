@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.237 · Fixed service and veterans’ pay
+
+**Q2, Living World B2, M4 and M6.2–3.** A term is assigned on completion of training. Service obligations survive changes to the law. The daily release review defers for war, combat, embarked soldiers, movement and foreign territory. Discharge uses the normal company, command succession and carried-ration rules. A separate funded bill covers eligible demobilisation. Older troops default to open service.
+
+**Verified.** Release and Debug built cleanly. Social policy, Living World, Administration, foundations, late campaign, six frontier branches and the 160-day player story passed. The focused test graduated a trainee, let the law expire, delayed release during war, combat and embarkation, and verified replay, rations, pay and no double awards. Godot navigated from the register into both council measures using the day-99 campaign at 1280×720. Continue with emergency grain that encounters a flooded depot.
+
 ## 0.11.236 · Tax relief, industrial safeguards and refugee reception
 
 **M3, M6.2, M8.1, Living World B2 and D3.** Three laws share the council, interest, debate and expiry systems. Effective tax reaches household budgets, labour disputes, town loyalty, service reserves and the HUD. AI proposals require funding, actual work or incoming families, a favourable vote and no higher-priority crisis. Wage relief also needs a mature economy with a year of payroll and upkeep available. Arrival grants debit the host when a displaced adult actually moves in. Paid dates survive reload.

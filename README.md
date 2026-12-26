@@ -328,6 +328,8 @@ With **Local stores**, computer nations can reuse an idle cargo ship when an isl
 
 **National council.** Wage tax relief halves the posted rate for ten days. Industrial safeguards add a 15% wage premium and halve exposure for workers at active factories. Refugee reception grants eligible adults two base wages on reaching a home after evacuation. The host pays once if payroll and defence reserves are secure. The council shows costs, voting groups, the opening forecast and the decision.
 
+**Companies → Service register.** Check fixed terms, deferred discharge and the re-enlistment date for released soldiers. **Service terms** and **Veterans’ pay** open the respective bills. A fixed term lasts 24 days from graduation and remains binding when recruitment rules change. A field company may recruit into a vacancy after a release if Maintain strength is active.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

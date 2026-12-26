@@ -164,6 +164,7 @@ public sealed partial class Simulation
             }
             recruit.Reserved = false;
             recruit.Unit = recruitment.Kind;
+            BeginServiceTerm(recruit);
             recruit.ShotsUsed = recruit.EquipmentWear = 0;
             recruit.Health = rule.Health;
             recruit.Order = Order.Hold;
@@ -176,7 +177,7 @@ public sealed partial class Simulation
                 recruit.JoiningCompany == 0 && recruit.DeploymentRally is null;
             barracks.Queue.RemoveAt(0);
             Record(HistoricalEventKind.Enlistment, recruit.Nation, recruit.Id, recruit.PersonalName, recruit.Position,
-                UnitName(recruitment.Kind), barracks.Id);
+                UnitName(recruitment.Kind) + (recruit.ServiceUntil == 0 ? "" : $" · {ServiceTerm(recruit)}"), barracks.Id);
             Tell(recruit.Nation, UsesFieldRations(recruit) && recruit.Rations < Rules.Meal
                 ? CanFetchOwnRations(recruit, State.Nations[recruit.Nation])
                     ? $"{recruit.PersonalName} will seek food at a stocked depot before deployment."

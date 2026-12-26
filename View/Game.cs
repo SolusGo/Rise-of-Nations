@@ -2265,6 +2265,15 @@ public sealed partial class Game : Node
                 }
                 GD.Print($"Election {result.Term}, {result.Turnout} votes, {result.Candidates.Length} candidates.");
             }
+            else if (args.Contains("--service-register"))
+            {
+                ShowCompanies();
+                Press(_overlay!, "Service register");
+                Press(_overlay!, "Veterans’ pay");
+                Press(_overlay!, "Fixed service terms", false);
+                ShowCompanies();
+                Press(_overlay!, "Service register");
+            }
             else if (args.Contains("--tax-check"))
             {
                 ShowCouncil();

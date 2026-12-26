@@ -216,7 +216,9 @@ public sealed partial class Simulation
         return true;
     }
 
-    public int Demobilise(int nation, IEnumerable<int> units)
+    public int Demobilise(int nation, IEnumerable<int> units) => Discharge(nation, units);
+
+    private int Discharge(int nation, IEnumerable<int> units, bool completed = false, bool desertion = false)
     {
         int released = 0;
         foreach (int id in units.Distinct())
@@ -228,6 +230,8 @@ public sealed partial class Simulation
             person.Health = Math.Clamp(person.Health * 100 / Rules.Units[unit].Health, 1, 100);
             person.AwaitingDeployment = false;
             person.Unit = null;
+            person.ServiceUntil = 0;
+            if (completed) person.ReenlistAfter = Math.Max(person.ReenlistAfter, Day + 3);
             person.RamBlows = 0;
             person.ShotsUsed = person.EquipmentWear = 0;
             person.ShortMeals = 0;
@@ -252,7 +256,9 @@ public sealed partial class Simulation
                 person.CargoAlreadyCounted = true;
                 person.Rations = 0;
             }
-            Record(HistoricalEventKind.Demobilisation, nation, person.Id, person.PersonalName, person.Position, UnitName(unit));
+            string cause = UnitName(unit) + (completed ? " · completed a fixed term" : "");
+            if (!desertion) cause += VeteransPay(person);
+            Record(HistoricalEventKind.Demobilisation, nation, person.Id, person.PersonalName, person.Position, cause);
             if (person.Age >= Rules.RetirementAge) Retire(person);
             released++;
         }

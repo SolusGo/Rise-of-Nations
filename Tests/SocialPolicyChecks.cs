@@ -87,5 +87,68 @@ public sealed partial class Simulation
         stable.ReviewCivicInitiatives(ai, people.Length);
         Require(stable.State.Motions.Values.Single().Policy == CivicPolicy.WageRelief, "Stable well funded AI can propose wage relief");
         Console.WriteLine("Council wage relief, factory safeguards, defence reserve, arrival grant, expiry, AI and reload passed.");
+
+        var terms = New(rules, 42, profiles, new WorldSettings(Diplomacy: true));
+        var state = terms.State.Nations[0];
+        state.SetTreasury(800);
+        foreach (var c in terms.State.Citizens.Values.Where(c => c.Nation == 0)) { c.Happiness = 94; c.Wealth = 0; }
+        Require(terms.ProposePolicy(0, CivicPolicy.FixedService).Motion != null, "Term debate");
+        terms.State.Tick += DebateDays * ticks;
+        terms.ReviewCouncil();
+        var post = terms.AddBuilding(0, BuildingKind.Barracks, state.Capital + new Point(-13, 0), 1);
+        var roster = terms.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var recruit = roster[1];
+        roster[0].Activity = Activity.Working;
+        roster[0].Workplace = post.Id;
+        roster[0].Position = terms.BuildingEntrance(post);
+        recruit.Position = terms.Entrance(post, recruit.Id);
+        recruit.Reserved = true;
+        post.Queue.Add(new Training { Kind = UnitKind.Scout, Citizen = recruit.Id, Progress = .99f });
+        int beginning = terms.Day;
+        terms = Load(rules, terms.Save());
+        terms.AdvanceTraining();
+        recruit = terms.State.Citizens[recruit.Id];
+        Require(recruit.Unit == UnitKind.Scout && recruit.ServiceUntil == beginning + CampaignDate.DaysPerYear,
+            "A new graduate must receive the law in force");
+        var company = terms.FormCompany(0, [recruit.Id], "Hillside")!;
+        terms.State.Tick += (CampaignDate.DaysPerYear - DebateDays) * ticks;
+        terms.ReviewCouncil();
+        Require(terms.ProposePolicy(0, CivicPolicy.VeteransPay).Motion != null, "Award debate");
+        terms.State.Tick += DebateDays * ticks;
+        terms.ReviewCouncil();
+        Require(!terms.PolicyActive(0, CivicPolicy.FixedService) && terms.PolicyActive(0, CivicPolicy.VeteransPay),
+            "An existing contract must survive the sunset of the law");
+        recruit.ServiceDays = CampaignDate.DaysPerYear;
+        recruit.Rations = 2;
+        var war = new War { Id = 17, Declarer = 0, Defender = 1, Attackers = [0], Defenders = [1] };
+        terms.State.Wars.Add(war.Id, war);
+        terms.ReviewServiceTerms();
+        Require(terms.ServiceTerm(recruit).Contains("Wartime") && recruit.Unit != null, "Wartime extension");
+        war.Ended = terms.Day;
+        recruit.Activity = Activity.Fighting;
+        terms.ReviewServiceTerms();
+        Require(recruit.Unit != null, "Combat extension");
+        recruit.Activity = Activity.Guarding;
+        recruit.Embarked = 900;
+        terms.ReviewServiceTerms();
+        Require(recruit.Unit != null, "Disembark before release");
+        recruit.Embarked = 0;
+        double beforePay = terms.State.Nations[0].Treasury, savings = recruit.Wealth;
+        var resumed = Load(rules, terms.Save());
+        terms.ReviewServiceTerms();
+        resumed.ReviewServiceTerms();
+        Require(terms.Save() == resumed.Save() && recruit.Unit == null && recruit.ServiceUntil == 0 &&
+            recruit.ReenlistAfter == terms.Day + 3 && recruit.Cargo == 2 && recruit.Rations == 0 &&
+            company.Members.Length == 0 && company.Commander == 0 && Near(recruit.Wealth, savings + 3 * rules.DailyWage) &&
+            Near(terms.State.Nations[0].Treasury, beforePay - 3 * rules.DailyWage),
+            "Fixed service, cargo, company succession and conserved veteran pay across reload");
+        recruit.Unit = UnitKind.Scout;
+        terms.Demobilise(0, [recruit.Id]);
+        Require(Near(recruit.Wealth, savings + 3 * rules.DailyWage), "Cannot pay twice for the same service");
+        recruit.Unit = UnitKind.Scout;
+        recruit.ServiceDays += 12;
+        terms.Discharge(0, [recruit.Id], desertion: true);
+        Require(Near(recruit.Wealth, savings + 3 * rules.DailyWage), "Desertion cannot trigger an award");
+        Console.WriteLine("Fixed service, wartime extension, company discharge, rations, veterans’ pay and replay passed.");
     }
 }

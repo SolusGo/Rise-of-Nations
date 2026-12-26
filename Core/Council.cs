@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum CivicPolicy { Rationing, PublicWorks, LocalRepresentation, Education, CleanAir, WageRelief, WorkerProtection, RefugeeReception }
+public enum CivicPolicy { Rationing, PublicWorks, LocalRepresentation, Education, CleanAir, WageRelief, WorkerProtection, RefugeeReception, FixedService, VeteransPay }
 public enum PoliticalInterest { Labour, Commerce, Scholarship, Officers, Clergy, Property, Regional, Industry }
 public enum MotionStatus { Pending, Enacted, Rejected, Unfunded, Lapsed }
 

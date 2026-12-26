@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.237 · Fixed service and veterans’ pay
+
+- The National council can introduce one-year service terms for new military graduates. Existing soldiers keep their original commitments. A term remains valid after the recruitment law expires.
+- **Companies → Service register** shows each soldier's service, release date, any delay and links to their location or biography. At peace, soldiers completing a term return to civilian life once stationary on friendly soil and out of combat. They must wait three days before re-enlisting.
+- A separate veterans’ pay bill funds a discharge award of three base wages for 12 days of service since the previous award. The payroll reserve comes first. Deserters receive no award.
+
 ## 0.11.236 · Tax relief, industrial safeguards and refugee reception
 
 - Three new proposals appear in the National council. The agenda scrolls on smaller screens. Each bill needs a sponsor, a winning vote and money at decision time.

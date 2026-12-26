@@ -52,6 +52,15 @@ public sealed partial class Simulation
                 f.LastWorkedDay >= Day - 1 && Workers(b.Id) > 0) &&
             Offer(CivicPolicy.WorkerProtection, "Staff at a polluting factory requested safer working conditions.")) return;
 
+        if (Day >= CampaignDate.DaysPerYear && !FightingWar(id))
+        {
+            var soldiers = State.Citizens.Values.Where(c => c.Nation == id && c.Unit != null && c.Health > 0).ToArray();
+            if (soldiers.Any(c => c.ServiceUntil > 0 && c.ServiceUntil <= Day + 8 && c.ServiceUntil > Day) &&
+                Offer(CivicPolicy.VeteransPay, "A group of recruits is nearing the end of service.")) return;
+            if (soldiers.Length >= 6 && soldiers.Length * 5 >= population &&
+                soldiers.Count(c => c.ServiceUntil == 0) >= soldiers.Length / 2 &&
+                Offer(CivicPolicy.FixedService, "A large standing force has reduced the civilian workforce.")) return;
+        }
         if (Day >= CampaignDate.DaysPerYear && nation.Tax >= .08f && nation.Money.LastPayroll > 0 &&
             nation.Amount(Resource.Gold) >= Math.Max(500, 24 * (nation.Money.LastPayroll + nation.Money.LastUpkeep)) &&
             Offer(CivicPolicy.WageRelief, "Reserves can cover a year of the current payroll and upkeep.")) return;

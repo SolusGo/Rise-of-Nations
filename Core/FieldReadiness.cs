@@ -55,7 +55,7 @@ public sealed partial class Simulation
         string assignment = State.Companies.TryGetValue(company, out var force) ? force.Name : UnitName(soldier.Unit!.Value);
         // Leave a living civilian at this position. Normal discharge clears
         // orders, membership and equipment and conserves any carried food.
-        if (Demobilise(soldier.Nation, [soldier.Id]) == 0) return;
+        if (Discharge(soldier.Nation, [soldier.Id], desertion: true) == 0) return;
         soldier.ReenlistAfter = Day + 3;
         string cause = $"Deserted {assignment} after prolonged hunger";
         Record(HistoricalEventKind.MilitaryService, soldier.Nation, soldier.Id, soldier.PersonalName,

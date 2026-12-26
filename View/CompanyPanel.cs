@@ -16,6 +16,7 @@ public sealed partial class Game
         rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         var companies = Sim.State.Companies.Values.Where(force => force.Nation == 0 && !force.Archived).ToArray();
         var eligible = Sim.CompanyCandidates(0, Soldiers).ToArray();
+        if (!Spectating) MenuButton(rows, "Service register", () => ShowServiceRegister());
         if (Sim.HasLocalInventories)
         {
             Ui.Text(rows, "Select civilians, then assign them to carry rations to a company. Soldiers also refill when near a food depot.", 14,
@@ -597,6 +598,55 @@ public sealed partial class Game
             Camera.Focus(new Point(selected.Average(p => p.Position.X), selected.Average(p => p.Position.Y)));
         }
         _hud?.Refresh();
+    }
+
+    private void ShowServiceRegister(int start = 0)
+    {
+        if (Spectating) return;
+        const int page = 16;
+        var roster = Sim.State.Citizens.Values.Where(p => p.Nation == 0 && p.Health > 0 &&
+            (p.Unit != null || p.ReenlistAfter > Sim.Day))
+            .OrderBy(p => p.ServiceUntil == 0 ? int.MaxValue : p.ServiceUntil).ThenBy(p => p.Id).ToArray();
+        start = Math.Clamp(start, 0, Math.Max(0, (roster.Length - 1) / page * page));
+        var body = CampaignPanel("Service register", 372, 253);
+        var tabs = Ui.Row(body, 6);
+        MenuButton(tabs, "Companies", ShowCompanies);
+        MenuButton(tabs, "Service terms", () => CouncilAgenda(CivicPolicy.FixedService));
+        MenuButton(tabs, "Veterans’ pay", () => CouncilAgenda(CivicPolicy.VeteransPay));
+        var rows = AdministrationRows(body);
+        int fixedCount = roster.Count(c => c.ServiceUntil > 0);
+        int due = roster.Count(c => c.ServiceUntil > 0 && c.ServiceUntil <= Sim.Day);
+        NationText.Paragraph(rows, $"{roster.Count(c => c.Unit != null)} soldiers   ·   {fixedCount} fixed terms   ·   {due} due for release", 17, Ui.Gold);
+        NationText.Paragraph(rows, Sim.PolicyActive(0, CivicPolicy.FixedService)
+            ? "New graduates serve for one year. Service ends at peace once the soldier is stationary and safe on home soil."
+            : "New graduates enter open service. Prior fixed terms still apply.", 14);
+        NationText.Paragraph(rows, Sim.PolicyActive(0, CivicPolicy.VeteransPay)
+            ? $"Veterans’ pay is active. After 12 days of service since their last award, veterans may receive {3 * Sim.Rules.DailyWage:0.##} gold on discharge if reserves allow."
+            : "Veterans’ pay is inactive.", 14, Ui.Muted);
+        foreach (var person in roster.Skip(start).Take(page))
+        {
+            var row = Ui.Row(rows, 6);
+            var details = Ui.Column(row, 2);
+            details.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            string role = person.Unit is { } kind ? Simulation.UnitName(kind) : "Civilian";
+            NationText.Paragraph(details, $"{person.PersonalName}   ·   {role}   ·   {person.ServiceDays} days served", 15, Ui.Paper);
+            NationText.Paragraph(details, person.Unit != null ? Sim.ServiceTerm(person) :
+                $"May re-enlist on {new CampaignDate(person.ReenlistAfter)}", 14, Ui.Gold);
+            MenuButton(row, "Find", () =>
+            {
+                CloseOverlay();
+                ClearSelection();
+                if (person.Unit != null) Soldiers.Add(person.Id);
+                Camera.Focus(person.Position);
+                _hud?.Refresh();
+            });
+            MenuButton(row, "Biography", () => ShowBiography(person.Id));
+        }
+        if (roster.Length <= page) return;
+        var nav = Ui.Row(body, 6);
+        MenuButton(nav, "Previous", () => ShowServiceRegister(start - page)).Disabled = start == 0;
+        Ui.Text(nav, $"{start + 1}–{Math.Min(roster.Length, start + page)} of {roster.Length}", 15);
+        MenuButton(nav, "Next", () => ShowServiceRegister(start + page)).Disabled = start + page >= roster.Length;
     }
 
     private void ConfirmDemobilisation()

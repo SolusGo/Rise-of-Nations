@@ -75,6 +75,18 @@ public sealed partial class Simulation
                     weights[(int)VoteReason.Occupation] = interest is PoliticalInterest.Scholarship or
                         PoliticalInterest.Commerce or PoliticalInterest.Industry ? 15 : -5;
                     break;
+                case CivicPolicy.FixedService:
+                    score = 54;
+                    weights[(int)VoteReason.Service] = voter.Unit is not null ? 13 :
+                        interest is PoliticalInterest.Labour or PoliticalInterest.Industry ? 9 : -5;
+                    if (FightingWar(nation.Id)) weights[(int)VoteReason.Shortages] = -14;
+                    break;
+                case CivicPolicy.VeteransPay:
+                    score = 54;
+                    weights[(int)VoteReason.Service] = voter.ServiceDays >= 12 ? 18 :
+                        voter.Unit is not null || interest == PoliticalInterest.Labour ? 8 : -5;
+                    if (arrears?.Count > 0) weights[(int)VoteReason.Pay] = -22;
+                    break;
                 case CivicPolicy.WageRelief:
                     score = 51;
                     weights[(int)VoteReason.Tax] = nation.Tax <= 0 ? -25 :

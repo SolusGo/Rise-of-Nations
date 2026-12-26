@@ -258,6 +258,7 @@ public sealed partial class Game
                 static string Amount(int number, string unit) => $"{number} {unit}{(number == 1 ? "" : "s")}";
                 string duration = days.HasValue ? $"{Amount(days.Value, "day")} served   ·   " : "";
                 Ui.Text(details, $"{duration}{Amount(battles, "engagement")}   ·   {Amount(honours, "honour")}", 16, Ui.Gold);
+                if (person?.Unit != null) NationText.Paragraph(details, Sim.ServiceTerm(person), 15, Ui.Muted);
             }
             if (tab == 0 && Sim.State.World.LivingPopulation &&
                 (person is not null ? CitizenIdentity.From(person) : retained?.Identity) is { } record)
