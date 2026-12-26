@@ -1,5 +1,18 @@
 # Administration update measurements
 
+## 0.11.176 · Daily review cost
+
+Seed 2412, Huge, 20 AI nations. Started the national runs at year 1,048 and the independent local runs on day 1,168. Each trial used a new Release process, two warm-up days and six measured days (672 ticks) with `--days 6 --warmup-days 2 --profile --all-ticks`. Ran serially in order .175/.176, .176/.175, .175/.176 for each campaign. The first pair also wrote a checkpoint on the sixth measured day. The initial baseline preceded implementation. The treaty column includes organisations. Other columns are medians of three runs, including the median of each run's worst tick.
+
+| Stock | Build | Treaty stage totals per trial (ms) | Council total (ms) | Simulation (s) | p95 tick (ms) | Worst tick (ms) |
+| --- | --- | --- | --- | --- | --- | --- |
+| National | .175 | 91.66 / 83.55 / 85.80 | 8.97 | 2.81 | 10.14 | 80.06 |
+| National | .176 | 22.38 / 19.82 / 20.92 | 2.25 | 2.80 | 10.04 | 71.76 |
+| Local | .175 | 58.93 / 63.87 / 62.44 | 6.04 | 3.49 | 12.06 | 118.37 |
+| Local | .176 | 17.55 / 17.80 / 17.07 | 1.60 | 3.35 | 11.86 | 110.43 |
+
+The median treaty stage fell 76% and 72%. Total simulation time changed by about 0.4% and 4%. Small overall differences may reflect timing noise. The first pairs produced identical compressed saves. All six pairs matched daily results, and independent 24-day national and 12-day local replays reproduced the previously archived year 1,049 and day 1,180 bytes. Long day transitions remain. These trials measured simulation only.
+
 ## 0.11.174 · Campaign and population scale on Windows
 
 Run the [Windows scale script](Tests/Measure-Scale.ps1) against a Release export. This run used the same day-1,146 archive as 0.11.163. Each fresh process used the Radeon RX 5700 XT, Godot 4.4.1 Compatibility, dummy audio output and a private profile. Checked both the 1920×1080 exclusive fullscreen window and a readback of the rendered surface at scale 1. Three serial trials per row, three seconds of warm-up and 30 seconds measured per trial. No concurrent builds or other game benchmarks. GPU time was unavailable.

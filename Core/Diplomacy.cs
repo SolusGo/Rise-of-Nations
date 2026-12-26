@@ -518,7 +518,11 @@ public sealed partial class Simulation
     {
         if (!HasDiplomacy) return;
         ReviewDiplomaticMemory();
-        var populated = State.Citizens.Values.Where(person => person.Health > 0).Select(person => person.Nation).ToHashSet();
+        // Keep the original set of parties for this review. Population()
+        // itself switches back to live counts if a treaty moves residents.
+        var populated = _policyPopulation is null
+            ? State.Citizens.Values.Where(person => person.Health > 0).Select(person => person.Nation).ToHashSet()
+            : State.Nations.Where(n => Population(n.Id) > 0).Select(n => n.Id).ToHashSet();
         foreach (var war in State.Wars.Values.Where(war => war.Ended is null &&
                      (!populated.Contains(war.Declarer) || !populated.Contains(war.Defender))))
         {

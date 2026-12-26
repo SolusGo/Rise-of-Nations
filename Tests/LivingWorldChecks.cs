@@ -1465,6 +1465,8 @@ internal static class LivingWorldChecks
             "An unsigned treaty does not change legal ownership");
         var pending = Simulation.Load(rules, negotiated.Save());
         int offerId = proposal.Offer!.Id;
+        // Compare ratification during a census with an uncached pending-offer reload.
+        negotiated.VerifyPolicyCensus();
         Check(negotiated.AnswerTreaty(1, offerId, true) is null && pending.AnswerTreaty(1, offerId, true) is null &&
             negotiated.Save() == pending.Save() && negotiated.State.Settlements[id].Nation == 1 &&
             negotiated.State.Settlements[id].FoodCharterDay == negotiated.Day && negotiated.Population(1) == 15 &&

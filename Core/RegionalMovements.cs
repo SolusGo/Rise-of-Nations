@@ -177,6 +177,7 @@ public sealed partial class Simulation
     private void TransferRegionalAssets(Nation parent, Nation country, Settlement[] towns, Building[] sites, HashSet<int> local,
         Citizen[] parentCitizens, HashSet<int> people, float share, bool entireNation = false)
     {
+        _policyPopulation = null;
         int nation = parent.Id;
         int successor = country.Id;
         var territory = towns.Select(t => t.Id).ToHashSet();

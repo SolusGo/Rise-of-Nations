@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.176 · Daily population counts
+
+P4 / Living World C. Count living residents, including embarked residents, once between regional changes and the end of victory review. Invalidate on any regional asset transfer and at tick cleanup. Debug checks counts against the live population. Added coverage for passenger and casualty counts, cession during ratification, end of review and reload.
+
+Three matched pairs per stock model are in [PERFORMANCE.md](PERFORMANCE.md). Replayed the .175 continuations from year 1,048 and local day 1,168. Both compressed endpoint files match .175 in full. No extra years credited. Passed all 12 Release suites, both day-160 logs and 38 daily reloads, Debug, staged and installed Windows smoke.
+
+Continue with the two .175 commands below. Prioritise B3 and M5 frontier disputes, their peaceful alternatives, and the unresolved travellers.
+
 ## 0.11.175 · A blocked guard post and year 1,049
 
 Q4 / P3. The year-1,048 archive matched the recorded SHA-256. The .174 baseline from that save showed none of the five longest overdue workers resting over 24 days. Only one of 20 nearby soldiers changed position. Repeated requests for hauler 106678 at Barracks 347 returned success without a usable post. A failed search now permits a short step for a delayed commuter later in the same review. Limit distant post searches to three candidates and two command attempts per review. Normal movement, manual orders, reserves, company duties and the one-guard limit remain intact.

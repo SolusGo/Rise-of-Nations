@@ -2,8 +2,39 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    internal void VerifyPolicyCensus()
+    {
+        CountPolicyPopulation();
+        if (State.Nations.Any(n => Population(n.Id) != CountLiving(n.Id)) || Population(-1) != 0)
+            throw new InvalidOperationException("Policy review used a stale resident count.");
+    }
+
+    private static void VerifyPolicyBoundary(Balance rules)
+    {
+        var game = New(rules, 42, world: new WorldSettings(Diplomacy: true));
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        int count = game.Population(0);
+        people[0].Embarked = 1;
+        people[1].Health = 0;
+        game.VerifyPolicyCensus();
+        if (game.Population(0) != count - 1) throw new InvalidOperationException("Incorrect passenger or casualty count.");
+        people[0].Embarked = 0;
+        people[1].Health = 50;
+        game.State.Tick = (long)(rules.SecondsPerDay * rules.TickRate) - 1;
+        var replay = Load(rules, game.Save());
+        game.Advance();
+        replay.Advance();
+        if (game._policyPopulation is not null || replay._policyPopulation is not null || game.Save() != replay.Save())
+            throw new InvalidOperationException("A policy census survived the day or changed a reload.");
+        int after = game.Population(0);
+        people[0].Health = 0;
+        if (game.Population(0) != after - 1) throw new InvalidOperationException("Queries after the review must be live.");
+        Console.WriteLine("Policy census verified passengers, casualties, daily scope and reload.");
+    }
+
     internal static void VerifyPlanner(Balance rules)
     {
+        VerifyPolicyBoundary(rules);
         VerifyLateArchive(rules);
         VerifyLocalChanges(rules);
         VerifyCivicInitiatives(rules);

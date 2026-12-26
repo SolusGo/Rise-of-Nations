@@ -275,6 +275,7 @@ public sealed partial class Simulation
             _projectCarriers.Clear();
             _storageResearch.Clear();
             _inTick = false;
+            _policyPopulation = null;
             _tickTreaties = null;
             _tickOffers = null;
             _researchFactors.Clear();
@@ -316,12 +317,14 @@ public sealed partial class Simulation
             ReviewRegionalMovements();
             ReviewCommunities();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.LocalPolitics, profile);
+            CountPolicyPopulation();
             ReviewTreaties();
             ReviewOrganisations();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Treaties, profile);
             ReviewCouncil();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Council, profile);
             ReviewVictory();
+            _policyPopulation = null;
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Victory, profile);
             ReviewCampaignViability();
             if ((Day - 1) % AtlasIntervalDays == 0) ArchiveAtlas();
@@ -437,7 +440,29 @@ public sealed partial class Simulation
     public int Residents(int building) => _residents.GetValueOrDefault(building);
     public int Capacity(Building building) =>
         (building.HousingCapacity ?? Rules.Buildings[building.Kind].Housing) + (LevelOf(building)?.Beds ?? 0);
-    public int Population(int nation) => State.Citizens.Values.Count(c => c.Nation == nation && c.Health > 0);
+
+    // Only the daily policy reviews share a census. All births and deaths
+    // have already been processed. A cession or reunification can still
+    // transfer residents during ratification and discards the snapshot.
+    private int[]? _policyPopulation;
+
+    private void CountPolicyPopulation()
+    {
+        var counts = new int[State.Nations.Count];
+        foreach (var person in State.Citizens.Values)
+            if (person.Health > 0) counts[person.Nation]++;
+        _policyPopulation = counts;
+    }
+
+    private int CountLiving(int nation) => State.Citizens.Values.Count(c => c.Nation == nation && c.Health > 0);
+
+    public int Population(int nation)
+    {
+        if (_policyPopulation is not { } counts || (uint)nation >= counts.Length) return CountLiving(nation);
+        System.Diagnostics.Debug.Assert(counts[nation] == CountLiving(nation));
+        return counts[nation];
+    }
+
     public float FoodDays(int nation, int population) => population == 0 ? 0 : State.Nations[nation].Amount(Resource.Food) / (population * Rules.Meal);
     public float Wellbeing(int nation) => State.Citizens.Values.Where(c => c.Nation == nation).Select(c => c.Happiness)
         .DefaultIfEmpty().Average();

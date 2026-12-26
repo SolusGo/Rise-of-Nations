@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.176 · Faster daily decisions
+
+- Diplomats and councillors now share one count of living residents during the daily review. A settlement transfer immediately retires that count.
+- In matched 20-nation trials, treaty and organisation reviews took 76% less time with national stores and 72% less with local stores. Total simulation time fell by less than 1% and about 4% respectively. [See the measurements](PERFORMANCE.md). Both longer campaign replays produced identical saves.
+
 ## 0.11.175 · Clearing crowded barracks entrances
 
 - When a delivery worker asks a guard to move but every distant post is occupied, the AI can now look for a safe short step in the same review. It still moves one independent defender at a time, respects manual orders and checks for nearby enemies.
