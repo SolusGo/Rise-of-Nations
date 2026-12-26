@@ -48,9 +48,11 @@ internal sealed partial class Minimap : Control
         if (_map is null)
             return;
         long start = MeasureDraw is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
-        bool viewpointChanged = _lastObserver != _sim.ObservationNation || _sight != _sim.SightRevision;
-        if ((Political || _sim.HasReconnaissance) && (viewpointChanged || _revision != _sim.Borders.Revision ||
-            _sight != _sim.SightRevision || _coloured != Political))
+        bool masked = _sim.HasReconnaissance && _sim.ObservationNation >= 0;
+        bool viewpointChanged = _lastObserver != _sim.ObservationNation || masked && _sight != _sim.SightRevision;
+        if (!Political && !masked) _coloured = false;
+        if ((Political || masked) && (viewpointChanged || Political && _revision != _sim.Borders.Revision ||
+            _coloured != Political))
         {
             _revision = _sim.Borders.Revision;
             _sight = _sim.SightRevision;
@@ -68,7 +70,7 @@ internal sealed partial class Minimap : Control
             }
             _map.Update(atlas);
         }
-        DrawTextureRect(Political || _sim.HasReconnaissance ? _map : _groundTexture(), new Rect2(Vector2.Zero, Size), false);
+        DrawTextureRect(Political || masked ? _map : _groundTexture(), new Rect2(Vector2.Zero, Size), false);
         // One transparent layer for all live contacts. Drawing every disc as a
         // canvas command each frame is expensive even when the camera is still.
         var extent = new Vector2I(Math.Clamp((int)(Size.X * 2), 1, 1024), Math.Clamp((int)(Size.Y * 2), 1, 1024));

@@ -1,5 +1,16 @@
 # SOVEREIGN implementation status
 
+## 0.11.146 · Border rendering and day 892
+
+P4 / P6. Reused interpolation coordinates across influence fields and restricted triangle scans to each nation's possible visible area. Omniscient views ignore fog-only changes. National views refresh with scouting changes. Reused border, window and marker meshes and released temporary builders. See [all six live Windows runs](PERFORMANCE.md). The handle error did not recur in the four revised live trials. Durable 4× and consistently smooth frames remain open.
+
+Release administration, foundations and 160-day campaign checks passed. Debug and Windows smoke passed. The additional graphical check at 1280×720 verified border arrays across three observers, matched campaign state at five presets and tested housing at all three UI scales. The original and revised local simulations both reached day 892 with 6,134 residents and the identical gzip SHA-256 `4F1C5F1576716681EB31698B0CCF5A63CD81C1EEC1A39CB26A7BB822FB831C3E`. All twelve daily reloads matched. Meal coverage was full except 99.9855% for nation 0 on day 888. Both tracked archers had food. Residents 729, 1460 and 7068 rested. There were 64 overdue journeys, six nearby loads and five repeated cargo positions at quarry 327. Check stone capacity and what happens to loaded workers when a quarry is full. The national checkpoint remains year 1,029.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1029/run-ed9ff33e03e94ec3b20321e3646ebb74 --days 24 --compare --profile --all-ticks --trace-citizens 108379,106656,105596,105794 --checkpoint .tools/through1030 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1030.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after880/run-a80b0c4131fd470d8998a69ffd315762 --days 12 --compare --profile --all-ticks --trace-citizens 767,888,1263,1813,2692,2812,2191 --checkpoint .tools/after892 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after892.json
+```
+
 ## 0.11.145 · Recruit logistics and year 1,029
 
 Q3 / M6. A new local training order can end with a safe, nearby walk to a stocked entrance. The recruit remains a resident until graduation. The one-day limit, depot and traveller survive a reload. Stock moves once within 4.5 m with clear access. Company supply, civilian reserves, real cargo claims and administration switches apply. Cancelling supply or confirming early release stops the walk immediately. Regression checks cover interruptions, the civilian reserve at two adjacent depots and a saved mid-walk order. Both new fields default to zero on old orders. Save version stays at 24.

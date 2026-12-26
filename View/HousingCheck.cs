@@ -135,6 +135,19 @@ public sealed partial class Game
             Mount(observed, true);
             SetSpeed(0);
             var reference = Simulation.Load(_rules, observed.Save());
+            var all = _view.Land.CaptureBorders();
+            observed.SetObservationNation(0);
+            _view.Land.ShowBorders(false);
+            var first = _view.Land.CaptureBorders();
+            observed.SetObservationNation(1);
+            var second = _view.Land.CaptureBorders();
+            observed.SetObservationNation(-1);
+            var again = _view.Land.CaptureBorders();
+            if (first.Fill.Length == 0 || second.Fill.Length == 0 || first.Edges.Length == 0 || second.Edges.Length == 0 ||
+                all.Fill.Length <= Math.Max(first.Fill.Length, second.Fill.Length) || first.Fill.SequenceEqual(second.Fill) ||
+                !again.Edges.SequenceEqual(all.Edges) || !again.Fill.SequenceEqual(all.Fill))
+                throw new InvalidOperationException("Borders did not follow the active observer and political overlay.");
+            GD.Print($"Verified border geometry for the world and two nations ({all.Fill.Length}, {first.Fill.Length}, {second.Fill.Length} vertices).");
             for (int i = 0; i < PerformancePresets.Length; i++)
             {
                 ApplyPerformance(PerformancePresets[i] with { FrameLimit = i % 2 == 0 ? 30 : 120 }, i % 2 == 0);

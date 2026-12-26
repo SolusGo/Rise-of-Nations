@@ -1,5 +1,27 @@
 # Administration update measurements
 
+## 0.11.146 · Live borders on the mature local campaign
+
+Installed Windows Release export on the RX 5700 XT, Godot Compatibility, 1280×720 Ultra. The two .145 and four .146 trials each loaded the original .144 day-880 save with 6,115 residents. The same moving camera, simulated pointer, selection, autosave and 4× request ran for 15 seconds after a three-second warmup. Each process ran separately. The map column is the elapsed time in the world map phase divided by its frame count. Presentation measures the entire scene update. Frame p95 includes gameplay and rendering. The wall-clock start tick varies with warmup.
+
+| Build | FPS | Achieved | Map ms/frame | Median presentation ms | Frame p95 ms | Worst frame ms | Godot handle errors |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| .145 A | 14.36 | 3.99× | 7.88 | 16.41 | 99.88 | 391.78 | 24 |
+| .145 B | 13.72 | 3.96× | 8.47 | 17.23 | 105.79 | 445.26 | 27 |
+| .146 A | 12.82 | 2.98× | 1.21 | 7.05 | 120.80 | 833.02 | 0 |
+| .146 B | 14.98 | 3.81× | 0.84 | 5.79 | 100.90 | 441.25 | 0 |
+| .146 C | 15.97 | 4.01× | 0.76 | 5.25 | 99.01 | 443.88 | 0 |
+| .146 D | 14.89 | 3.93× | 0.85 | 5.62 | 103.84 | 437.34 | 0 |
+
+The large reduction in map work came from separating fog revisions from spectator geometry, bounding contour scans and sharing interpolation coordinates across nations. Mesh updates reuse a live ArrayMesh for each layer. The combined changes eliminated the observed errors in this sample. The isolated render-only control was 28.42 FPS before and 28.1 after. The first .146 run had slower simulation too, with a 7.92 ms median tick versus 4.98–5.22 ms before. Keep that run in the comparison. Day transitions, autosave captures and long frames remain open. These runs cannot establish sustained 4× or a general GPU speedup.
+
+```powershell
+$save = (Resolve-Path ".tools/after868/run-1974732a1d5747c9929eaf31c7d86e32/slot-1.json.gz").Path
+& ./.tools/supply/SOVEREIGN.console.exe --audio-driver Dummy --borderless --resolution 1280x720 -- --frame-benchmark "--benchmark-save=$save" --benchmark-camera-path --benchmark-selection --benchmark-continuous --benchmark-input --benchmark-mode=combined --speed=4 --seconds=15 "--output=$PWD/.tools/local-live.json"
+```
+
+Use `--benchmark-mode=render-only` for the paused control. The 1280×720 housing check compared the actual political and outline vertices between observers. The world fill contained 10,668 vertices, the two nations 3,672 and 3,408. Restoring world observation reproduced both full arrays exactly. Campaign states matched an independent simulation across five visual presets and two frame caps.
+
 ## 0.11.142 · Repeated obstructions at 50,000 citizens
 
 Windows Release headless, Huge, 20 AI, seed 2412, profile every tick. Fresh processes started with 50,000 citizens, warmed up for one day and ran five measured days (560 ticks) with one audited checkpoint. All four ended at day 7 with 50,046 residents and an identical compressed save. No changes to the movement schedule, separation radius, travel speed or simulation detail. Allocations are managed bytes during measurement in decimal MB.

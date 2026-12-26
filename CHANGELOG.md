@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.146 · Faster spectator borders
+
+- World observation skips map rebuilds caused by individual nations' scouting. Political borders, selection markers and lit windows reuse their meshes. Map updates took 0.76–1.21 ms per frame in four live Windows trials, down from 7.88–8.47 ms. [Frame rates and remaining stalls](PERFORMANCE.md) are recorded separately.
+- Switching back from two national perspectives restored the exact world outline and fill. The mature 12-day continuation reached day 892 with the same save bytes as .145.
+
 ## 0.11.145 · First field rations
 
 - New soldiers in local inventory games can collect food on the way out of training. The barracks shows the destination. You can deploy early after a warning. Auto supply, civilian reserves, assigned shipments and actual walking distance all apply.

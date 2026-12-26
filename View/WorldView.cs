@@ -25,6 +25,7 @@ internal sealed class WorldView
     private readonly FleetView _fleet;
     private readonly RailView _rail;
     private readonly MeshInstance3D _markers = new() { MaterialOverride = Art.VertexPaint(false, true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+    private readonly ArrayMesh _markerMesh = new(), _windowMesh = new();
     private readonly MeshInstance3D _windows = new() { Visible = false, MaterialOverride = Art.VertexPaint(false, true),
         CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     internal CombatView Combat { get; }
@@ -73,6 +74,8 @@ internal sealed class WorldView
         _recon = new ReconView(root, sim, Land, Nations);
         _fleet = new FleetView(root, sim, Nations);
         _rail = new RailView(root, sim, Land, Nations);
+        _markers.Mesh = _markerMesh;
+        _windows.Mesh = _windowMesh;
         root.AddChild(_markers);
         root.AddChild(_windows);
         Combat = new CombatView(root, sim, camera, Land, _units);
@@ -377,7 +380,7 @@ internal sealed class WorldView
             return;
         }
         _markers.Visible = true;
-        var mesh = new SurfaceTool();
+        using var mesh = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
         foreach (int id in TracedCitizens)
         {
@@ -448,7 +451,8 @@ internal sealed class WorldView
                 if (last is Point from) Land.Ribbon(mesh, from, blocked, .17f, .44f, Ui.Red);
             }
         }
-        _markers.Mesh = mesh.Commit();
+        _markerMesh.ClearSurfaces();
+        mesh.Commit(_markerMesh);
     }
 
     private void Ring(SurfaceTool mesh, Point p, float radius, float width, Color color, int sides)
@@ -466,7 +470,7 @@ internal sealed class WorldView
         long second = _sim.Tick / _sim.Rules.TickRate;
         if (!_windows.Visible || _lastLights == second) return;
         _lastLights = second;
-        var windows = new SurfaceTool();
+        using var windows = new SurfaceTool();
         windows.Begin(Mesh.PrimitiveType.Triangles);
         foreach (var site in _sim.State.Buildings.Values)
         {
@@ -489,7 +493,8 @@ internal sealed class WorldView
                 Art.Triangle(windows, a, c, d, glow);
             }
         }
-        _windows.Mesh = windows.Commit();
+        _windowMesh.ClearSurfaces();
+        windows.Commit(_windowMesh);
     }
 
 

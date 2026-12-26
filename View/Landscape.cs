@@ -12,7 +12,8 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
     private int _knownBorders = -1;
     private int _borderViewer = int.MinValue;
     private bool _hasPoliticalFill;
-    private readonly List<float[,]> _margins = [];
+    private readonly List<float[]> _margins = [];
+    private readonly ArrayMesh _borderMesh = new(), _fillMesh = new();
     private readonly List<GroundCover> _groundCover = [];
     private sealed record TreeLayer(MultiMesh Mesh, List<Transform3D> Poses, List<int> TreeIds);
     private HashSet<int> _hiddenTrees = [];
@@ -139,6 +140,8 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         BuildTerrain();
         BuildWater();
         BuildVegetation();
+        _outlines.Mesh = _borderMesh;
+        _political.Mesh = _fillMesh;
         root.AddChild(_political);
         root.AddChild(_outlines);
     }
@@ -560,10 +563,18 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         });
     }
 
+    internal (Vector3[] Edges, Vector3[] Fill) CaptureBorders()
+    {
+        ShowBorders(true);
+        return (_borderMesh.GetFaces(), _fillMesh.GetFaces());
+    }
+
     public void ShowBorders(bool political)
     {
         _political.Visible = political;
-        if (_revision == game.Borders.Revision && _knownBorders == game.SightRevision &&
+        // Scouting changes which edges a nation sees. Omniscient spectators
+        // only need new geometry when the influence map itself changes.
+        if (_revision == game.Borders.Revision && (_borderViewer < 0 || _knownBorders == game.SightRevision) &&
             _borderViewer == game.ObservationNation && (!political || _hasPoliticalFill))
             return;
         _borderViewer = game.ObservationNation;
@@ -577,7 +588,16 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
         outline.Begin(Mesh.PrimitiveType.Triangles);
         float step = Terrain.Half * 2 / cells;
         int count = game.State.Nations.Count;
-        while (_margins.Count < count) _margins.Add(new float[cells + 1, cells + 1]);
+        const int width = cells + 1;
+        while (_margins.Count < count) _margins.Add(new float[width * width]);
+        // A triangle can only contribute if one corner has a non-negative
+        // margin. Keep the rectangle of those corners with a one-cell apron.
+        Span<int> left = stackalloc int[count], right = stackalloc int[count];
+        Span<int> top = stackalloc int[count], bottom = stackalloc int[count];
+        left.Fill(width);
+        top.Fill(width);
+        right.Fill(-1);
+        bottom.Fill(-1);
         Span<float> scores = stackalloc float[count];
         for (int y = 0; y <= cells; y++)
         for (int x = 0; x <= cells; x++)
@@ -585,26 +605,41 @@ internal sealed class Landscape(Node3D root, Simulation game, NationVisuals visu
             var point = new Point(x * step - Terrain.Half, y * step - Terrain.Half);
             if (game.VisibilityAt(_borderViewer, point) == Sight.Visible) game.Borders.SignedMargins(point, scores);
             else scores.Fill(-1);
-            for (int i = 0; i < count; i++) _margins[i][x, y] = scores[i];
+            for (int i = 0; i < count; i++)
+            {
+                _margins[i][y * width + x] = scores[i];
+                if (scores[i] < 0) continue;
+                left[i] = Math.Min(left[i], x);
+                right[i] = Math.Max(right[i], x);
+                top[i] = Math.Min(top[i], y);
+                bottom[i] = y;
+            }
         }
         for (int nation = 0; nation < count; nation++)
         {
             var field = _margins[nation];
             Color edge = visuals.Color(nation).Lightened(0.15f);
             Color wash = new(edge, 0.25f);
-            for (int y = 0; y < cells; y++)
-            for (int x = 0; x < cells; x++)
+            for (int y = Math.Max(0, top[nation] - 1); y <= Math.Min(cells - 1, bottom[nation]); y++)
+            for (int x = Math.Max(0, left[nation] - 1); x <= Math.Min(cells - 1, right[nation]); x++)
             {
-                if (field[x, y] < 0 && field[x + 1, y] < 0 && field[x + 1, y + 1] < 0 && field[x, y + 1] < 0)
+                int index = y * width + x;
+                float nw = field[index], ne = field[index + 1], sw = field[index + width], se = field[index + width + 1];
+                if (nw < 0 && ne < 0 && se < 0 && sw < 0)
                     continue;
                 Point a = new(x * step - Terrain.Half, y * step - Terrain.Half);
                 Point b = a + new Point(step, 0), c = a + new Point(step, step), d = a + new Point(0, step);
-                Clip(fill, outline, new(a, field[x, y]), new(b, field[x + 1, y]), new(c, field[x + 1, y + 1]), wash, edge);
-                Clip(fill, outline, new(a, field[x, y]), new(c, field[x + 1, y + 1]), new(d, field[x, y + 1]), wash, edge);
+                Clip(fill, outline, new(a, nw), new(b, ne), new(c, se), wash, edge);
+                Clip(fill, outline, new(a, nw), new(c, se), new(d, sw), wash, edge);
             }
         }
-        if (fill is not null) _political.Mesh = fill.Commit();
-        _outlines.Mesh = outline.Commit();
+        if (fill is not null)
+        {
+            _fillMesh.ClearSurfaces();
+            fill.Commit(_fillMesh);
+        }
+        _borderMesh.ClearSurfaces();
+        outline.Commit(_borderMesh);
     }
 
     private readonly record struct EdgePoint(Point Point, float Score);

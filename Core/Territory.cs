@@ -81,11 +81,12 @@ public sealed class Territory(Simulation simulation)
     public void SignedMargins(Point p, Span<float> margins)
     {
         margins.Fill(-Threshold);
+        int start = SampleCell(p, out float tx, out float ty);
         int leader = -1;
         float best = Threshold, second = Threshold;
         for (int i = 0; i < _scores.Count; i++)
         {
-            float value = Sample(i, p);
+            float value = Sample(i, start, tx, ty);
             margins[i] = value;
             if (value > best) (leader, best, second) = (i, value, best);
             else if (value > second) second = value;
@@ -97,14 +98,25 @@ public sealed class Territory(Simulation simulation)
         }
     }
 
-    private float Sample(int nation, Point p)
+    private int SampleCell(Point p, out float tx, out float ty)
     {
         float x = Math.Clamp((p.X + Half) / Spacing, 0, Resolution - 1.001f);
         float y = Math.Clamp((p.Y + Half) / Spacing, 0, Resolution - 1.001f);
         int ix = (int)x, iy = (int)y;
-        float tx = x - ix, ty = y - iy;
+        tx = x - ix;
+        ty = y - iy;
+        return iy * Resolution + ix;
+    }
+
+    private float Sample(int nation, Point p)
+    {
+        int start = SampleCell(p, out float tx, out float ty);
+        return Sample(nation, start, tx, ty);
+    }
+
+    private float Sample(int nation, int start, float tx, float ty)
+    {
         var field = _scores[nation];
-        int start = iy * Resolution + ix;
         float top = field[start] * (1 - tx) + field[start + 1] * tx;
         float bottom = field[start + Resolution] * (1 - tx) + field[start + Resolution + 1] * tx;
         return top * (1 - ty) + bottom * ty;
