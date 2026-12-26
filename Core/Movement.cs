@@ -3,12 +3,21 @@ namespace Sovereign.Core;
 public sealed partial class Simulation
 {
     private const int ReplansPerTick = 12;
+    private const int MaxReplans = 4 * ReplansPerTick;
+
+    // Target four seconds of work per full queue. Use only the live
+    // request count so a cold reload grants exactly the same orders.
+    private int RouteBudget(int requests)
+    {
+        int window = 4 * Rules.TickRate;
+        return Math.Clamp((requests + window - 1) / window, ReplansPerTick, MaxReplans);
+    }
     private const float ArrivalRadius = .64f;
     private readonly SpatialIndex<Citizen> _traffic;
     private readonly TrafficGrid _steps = new();
     private readonly List<Citizen>[] _movementPriority = Enumerable.Range(0, 121).Select(_ => new List<Citizen>()).ToArray();
     private readonly List<Citizen> _unusualMovementPriority = [];
-    // Keep the twelve best requests. The lowest priority in this min-heap
+    // Keep the best requests. The lowest priority in this min-heap
     // is the most recent arrival, with the highest ID losing an exact tie.
     private readonly PriorityQueue<int, (long Time, int Wait, int Id)> _requests = new(ReplansPerTick);
     private readonly HashSet<int> _granted = [];
@@ -40,7 +49,7 @@ public sealed partial class Simulation
         _requests.Clear();
         _granted.Clear();
         _civilianSlice.Clear();
-        int current = (int)(Tick % batch);
+        int current = (int)(Tick % batch), requests = 0;
         foreach (var bucket in _movementPriority) bucket.Clear();
         _unusualMovementPriority.Clear();
         foreach (var person in MovementRoster())
@@ -64,7 +73,8 @@ public sealed partial class Simulation
                 // A bounded head start gives way to even the least urgent older request.
                 long since = person.RouteDeferredAt == 0 ? Tick : person.RouteDeferredAt;
                 var priority = (-since + (urgent ? Rules.TickRate : 0), person.TrafficWait, -person.Id);
-                if (_requests.Count == ReplansPerTick) _requests.EnqueueDequeue(person.Id, priority);
+                requests++;
+                if (_requests.Count == MaxReplans) _requests.EnqueueDequeue(person.Id, priority);
                 else _requests.Enqueue(person.Id, priority);
             }
             if ((uint)person.TrafficWait < _movementPriority.Length)
@@ -72,6 +82,8 @@ public sealed partial class Simulation
             else _unusualMovementPriority.Add(person);
         }
 
+        int budget = RouteBudget(requests);
+        while (_requests.Count > budget) _requests.Dequeue();
         _steps.FinishCensus();
         if (ProfileTicks is not null) start = ProfileTicks.Record(TickStage.TrafficIndex, start);
         foreach (var request in _requests.UnorderedItems) _granted.Add(request.Element);

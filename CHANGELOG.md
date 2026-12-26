@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.212 · Routing after a construction surge
+
+- When hundreds of routes need updating at once, the game can process up to 48 per tick. Ordinary queues keep the 12-route limit. Manual orders and deliveries retain priority, and older requests still get their turn.
+- In the [50,000-person test](PERFORMANCE.md), the oldest wait fell from 358 to 96 ticks. The run finished with no pending requests and 55 completed buildings. The median tick took longer.
+- [Year 1,066](Docs/Endurance/README.md) and local day 1,482 passed all 36 daily reload comparisons. The Windows game can open the new local archive with `Explore Year 1066.cmd`.
+
 ## 0.11.211 · Construction in crowded capitals
 
 - When an entire site has stopped building, an idle AI worker already within reach can take a blocked crew member's place. Governments can do this once a day. A builder heading home keeps their route. The site still needs its usual supplies and construction time.

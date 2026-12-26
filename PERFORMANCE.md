@@ -1,5 +1,23 @@
 # Administration update measurements
 
+## 0.11.212 · Route requests after construction
+
+The largest [crowd workload](#011210--crowd-and-supply-measurements) ran again with the same 50,000 starting residents, seed, 20 countries, two warm-up days, 12 measured days and three rotating checkpoint writes. Both runs were separate serial Windows Release trials. The change intentionally affects when each route is refreshed. Neither run used a second simulation during timing.
+
+| Metric | 0.11.211 | 0.11.212 |
+| --- | ---: | ---: |
+| Peak pending replans | 6,667 | 2,565 |
+| Oldest pending request, ticks | 358 | 96 |
+| Pending at finish | 5,696 | 0 |
+| Buildings completed | 55 | 55 |
+| Population at finish | 50,122 | 50,121 |
+| Tick median / p95 / p99, ms | 38.94 / 66.65 / 113.38 | 41.61 / 67.11 / 98.23 |
+| Worst day transition, ms | 200.32 | 223.44 |
+| Peak sampled process MB | 213.8 | 213.3 |
+| Headless speed with writes | 2.56× | 2.42× |
+
+The oldest wait fell from 44.75 to 12 simulated seconds. Median tick time and worst day transition rose. This measures queue recovery in a single severe congestion scenario. It does not establish a general speedup. These synthetic worlds continue to depend on starting food. Use the reproduction loop below with just the 50,000 entry. Add `--compare` and new output names for the independent daily reload check. This second run passed all 12 daily comparisons. Both compressed checkpoint slots were identical to the timed run. The day 15 slot had SHA-256 `7ce551b055a9fe492b8e9259ae4bd8c8159482c46ad40025b9fd1ae07f9cdfb4`.
+
 ## 0.11.211 · What the builders accomplished
 
 Repeating the two largest [stress starts](#011210--crowd-and-supply-measurements) from scratch with the same world, warm-up, 12 measured days, two checkpoint slots and three writes produced the following results. These are separate single headless runs. The new staffing decisions intentionally change the city layouts, movements and population, so timing is diagnostic. Each test still had exactly the same starting crowd, building rates and collision rules.

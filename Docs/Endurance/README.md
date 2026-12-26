@@ -69,6 +69,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,063 | 25,513 | 2,857,344 | 6,976 | 103,869 | 851,397 | 2,552 |
 | 1,064 | 25,537 | 2,860,032 | 6,978 | 104,131 | 853,388 | 2,554 |
 | 1,065 | 25,561 | 2,862,720 | 7,036 | 104,246 | 854,775 | 2,557 |
+| 1,066 | 25,585 | 2,865,408 | 7,072 | 104,298 | 855,718 | 2,559 |
+
+Year 1,066 ran on 0.11.212. All 24 daily reloads matched. All 20 nations retained sovereignty and served full meals. The year ended with 99 overdue trips and no queued replans. The 61,319,292-byte archive matched a fresh 42,431,802-byte library save. Open `.tools/supply/Explore Year 1066.cmd`. Compressed SHA-256 `F51B166876B396B1C0045C3C7A71BF9AF5208FD32F1128D37FB4FCB8A7DD9C8B`.
 
 Year 1,065 ran on 0.11.209. All 24 daily reloads matched. All 20 nations retained sovereignty and served full meals. The year ended with 131 overdue trips and no queued replans. The 61,248,540-byte archive matched a fresh 42,381,363-byte library save. Open `.tools/supply/Explore Year 1065.cmd`. Compressed SHA-256 `C80F1FE32570B537F174CB07708FB4095D5A703F5C913BE1D32EEC8CDE1F27AB`.
 

@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.212 · Route recovery after construction
+
+**Routing.** The 0.11.211 stress tests revealed a surge of invalidated paths as buildings finished. The [admission budget](ARCHITECTURE.md) now uses the number of eligible requests in the current tick. It grows from 12 to at most 48, retaining the same priority key. The regression case checks both thresholds, loads a pending queue with 1,537 walkers and verifies the exact admission set, older civilian priority, ID ties and resulting save. The [50,000-person trial](PERFORMANCE.md) reduced peak and final pending routes, with a slower median tick and higher worst day transition.
+
+**Verification.** All 13 Release suites and the Debug, staged and installed Windows headless smoke tests passed. The player campaign still matched through day 160. The independent 50,000-resident run passed 12 daily reloads and reproduced both rotating archives byte for byte. The towns completed 55 buildings but still relied on their starting food.
+
+**Campaigns.** [Year 1,066](Docs/Endurance/README.md) passed all 24 daily reloads. There were 88 births and 52 deaths from old age. All 20 nations remained sovereign and had full meals throughout. The year ended with 7,072 residents and 99 overdue journeys. The local world reached day 1,482 with nine births, zero deaths, 6,429 residents and 82 overdue journeys. All 12 daily reloads matched. Nation 6 had 99.69% meal coverage on day 1,472. Both final saves had zero pending replans, continuous marches or persistent loads and reopened exactly in fresh libraries. Local compressed SHA-256 `7F5FF301EE3D1AF80C10AF4DBB6AB8A7D7D9623E09934380E4764D7A1CA9317E`.
+
+**Continue here.** The commands below reach year 1,067 and local day 1,494 from the verified checkpoints. Use new report names on retries. For the [crowd tests](PERFORMANCE.md), inspect journeys between farms, farmhouses and homes under congestion at 25,000 and 50,000 residents. Measure actual production and deliveries separately from starting reserves. See [remaining work](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1066/run-1f3ee6f5602941e0b58aee3502226886 --days 24 --compare --profile --all-ticks --trace-citizens 111060,111440,110993,108495,110039,110611,112173,108526,108867,109057 --checkpoint .tools/through1067 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1067.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1470/run-8f499146b28b47b39d17d5b39694807d --days 12 --compare --profile --all-ticks --trace-citizens 3518,5041,4244,4133,3275,6156,7186,4350,6518,3989 --checkpoint .tools/after1482 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1482.json
+```
+
 ## 0.11.211 · Construction in crowded capitals
 
 **Diagnosis.** On day 15 at the two largest stress sizes, each AI capital had eight workers assigned to construction. In the 25,000 case, 129 of 160 builders were still going to work and 31 were returning home. The staffing limits prevented any nearby idle worker from taking a place. A first pass that only relieved untouched sites started 53 of 60 projects but finished none.
@@ -1574,9 +1589,9 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Area | Verified through this release | Still open |
 | --- | --- | --- |
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
-| Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
+| Performance P1–P6 | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,065 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,066 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

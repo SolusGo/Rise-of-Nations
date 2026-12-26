@@ -93,6 +93,7 @@ public sealed partial class Simulation
         VerifyPolicyBoundary(rules);
         VerifyLateArchive(rules);
         VerifyLocalChanges(rules);
+        VerifyRouteBurst(rules);
         VerifyCivicInitiatives(rules);
         VerifyPetitions(rules);
         VerifyElections(rules);
@@ -341,6 +342,43 @@ public sealed partial class Simulation
             royalOffer.Petition.Signatures != people.Length || royalOffer.Forecast.Yes + royalOffer.Forecast.No != 1)
             throw new InvalidOperationException("Signatures cannot expand the royal franchise.");
         Console.WriteLine("Joint petitions, support changes, cash transfers, AI reserves, rejection and saved concessions passed.");
+    }
+
+    private static void VerifyRouteBurst(Balance rules)
+    {
+        var game = New(rules, 42);
+        int window = 4 * rules.TickRate;
+        if (game.RouteBudget(0) != ReplansPerTick || game.RouteBudget(ReplansPerTick * window) != ReplansPerTick ||
+            game.RouteBudget(ReplansPerTick * window + 1) != ReplansPerTick + 1 ||
+            game.RouteBudget(MaxReplans * window * 2) != MaxReplans)
+            throw new InvalidOperationException("Out-of-bounds route budget.");
+        game.State.Tick = 100;
+        var start = game.State.Nations[0].Capital + new Point(0, 10);
+        var target = start + new Point(4, 0);
+        var queue = new List<Citizen>();
+        for (int i = 0; i < MaxReplans * window + 1; i++)
+        {
+            var person = game.AddCitizen(0, start, 25);
+            game.FollowRoute(person, target, [target]);
+            person.RouteRoadRevision--;
+            person.RouteDeferredAt = game.Tick - 1;
+            queue.Add(person);
+        }
+        // A new explicit order has a head start, but cannot preempt a
+        // civilian who has already waited longer than that allowance.
+        queue[^1].RouteDeferredAt = game.Tick - rules.TickRate - 2;
+        foreach (var order in queue.Take(MaxReplans)) order.WorkOrder = WorkerOrder.Hold;
+        var expected = queue.Take(MaxReplans - 1).Append(queue[^1]).Select(c => c.Id).ToArray();
+        var mirror = Load(rules, game.Save());
+        foreach (var copy in new[] { game, mirror })
+        {
+            copy.AdvanceMovement(Math.Min(4, rules.TickRate));
+            if (!copy._granted.SetEquals(expected) || copy.PendingReplans != queue.Count - MaxReplans ||
+                copy.State.Citizens[queue[MaxReplans - 1].Id].Destination != target)
+                throw new InvalidOperationException("A surge lost a deferred order or changed its place in the queue.");
+        }
+        if (game.Save() != mirror.Save()) throw new InvalidOperationException("Surge scheduling diverged after loading.");
+        Console.WriteLine("Route budget, urgent orders, queue age, ID order and burst reload passed.");
     }
 
     private static void VerifyLocalChanges(Balance rules)
