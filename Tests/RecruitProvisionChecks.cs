@@ -5,6 +5,7 @@ public sealed partial class Simulation
     internal static void VerifyRecruitProvisioning(Balance rules)
     {
         VerifyApronPickup(rules);
+        VerifyFieldSharing(rules);
         var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
         var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
         var probe = game.State.Citizens.Values.First(c => c.Nation == 0);
@@ -108,6 +109,53 @@ public sealed partial class Simulation
             throw new InvalidOperationException("A partial meal blocked a second pickup or depleted the civilian reserve.");
     }
 
+    private static void VerifyFieldSharing(Balance rules)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: true));
+        var nation = sim.State.Nations[0];
+        var farm = sim.AddBuilding(0, BuildingKind.Farmhouse, nation.Capital + new Point(0, 15), 1);
+        var door = sim.BuildingEntrance(farm);
+        var donor = sim.AddCitizen(0, door, 27);
+        donor.Unit = UnitKind.Archer;
+        donor.Rations = sim.RationCapacity;
+        donor.FieldEffort = .15f;
+        var archer = sim.AddCitizen(0, door + new Point(-3.52f, -.42f), 24);
+        archer.Unit = UnitKind.Archer;
+        archer.ReturningToSafety = true;
+        archer.FieldEffort = .1f;
+        void NoTransfer()
+        {
+            sim.ShareFieldMeals(nation, [archer, donor], rules.Meal);
+            if (archer.Rations != 0 || donor.Rations != sim.RationCapacity)
+                throw new InvalidOperationException("Rations crossed an obstruction, order or supply restriction.");
+        }
+        nation.Computer = true;
+        NoTransfer();
+        archer.Position = door + new Point(0, RationReach + .1f);
+        NoTransfer();
+        archer.Position = door + new Point(0, 2);
+        nation.Computer = false;
+        NoTransfer();
+        nation.Computer = true;
+        donor.ManualMilitaryOrder = true;
+        NoTransfer();
+        donor.ManualMilitaryOrder = false;
+        donor.Company = 1;
+        NoTransfer();
+        donor.Company = 0;
+        nation.Administration.Supply = false;
+        NoTransfer();
+        nation.Administration.Supply = true;
+        var second = sim.AddCitizen(0, archer.Position + new Point(1, 0), 31);
+        second.Unit = UnitKind.Infantry;
+        second.ReturningToSafety = true;
+        sim.ShareFieldMeals(nation, [archer, donor, second], rules.Meal);
+        if (Math.Abs(archer.Rations - sim.FieldMeal(archer)) > .0001f || second.Rations <= 0 ||
+            Math.Abs(donor.Rations - 2 * sim.FieldMeal(donor)) > .0001f ||
+            Math.Abs(archer.Rations + second.Rations + donor.Rations - sim.RationCapacity) > .0001f)
+            throw new InvalidOperationException("Share only the next meal and preserve the donor's two exertion-adjusted meals.");
+    }
+
     private static void VerifyApronPickup(Balance rules)
     {
         var sim = New(rules, 42, world: new WorldSettings(LocalStores: true));
@@ -143,5 +191,26 @@ public sealed partial class Simulation
             person.Destination.DistanceTo(door) > RationReach || person.Position.DistanceTo(door) <= RationReach ||
             !sim.Navigation.Clear(person.Destination, door, barrier) || person.Path.Any(p => !sim.RoomToStep(person, p)))
             throw new InvalidOperationException("A waiting guard must leave other reachable ration positions open.");
+
+        // A deployed archer can face the same crowd after graduation.
+        person.Unit = UnitKind.Archer;
+        person.Rations = 0;
+        person.NextAction = 0;
+        person.ReturningToSafety = true;
+        person.Activity = Activity.Marching;
+        person.Order = Order.Move;
+        person.OrderPoint = guard.Position;
+        sim.FollowRoute(person, guard.Position, [guard.Position]);
+        person.TrafficWait = rules.TickRate;
+        float before = sim.LocalStock(farm, Resource.Food);
+        sim.ReturnForProvisions(person);
+        if (person.OrderPoint == guard.Position || person.OrderPoint != person.Destination ||
+            person.Destination.DistanceTo(door) > RationReach || !sim.Navigation.Clear(person.Destination, door, barrier) ||
+            !person.Moving || person.Rations > 0 || sim.LocalStock(farm, Resource.Food) != before)
+            throw new InvalidOperationException("A returning archer must reroute before collecting any food.");
+        person.Position = person.Destination;
+        sim.RefillNearbyRations(person);
+        if (person.Rations != sim.RationCapacity || Math.Abs(sim.LocalStock(farm, Resource.Food) + person.Rations - before) > .001f)
+            throw new InvalidOperationException("The new pickup spot must draw only from real unreserved stock.");
     }
 }

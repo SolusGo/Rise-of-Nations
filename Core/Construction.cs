@@ -320,6 +320,7 @@ public sealed partial class Simulation
                     continue;
                 if ((c.Workplace != 0 && State.Buildings.ContainsKey(c.Workplace)) || c.Cargo > 0 || jobs.Count == 0)
                     continue;
+                if (ReturningForRest(nation, c)) continue;
                 if (available <= policy.FreeWorkers) continue;
                 bool buildersOnly = available <= policy.FreeWorkers + policy.DedicatedBuilders;
                 var job = State.World.SeparateShores
@@ -355,6 +356,8 @@ public sealed partial class Simulation
             }
 
             var urgent = jobs.FirstOrDefault(b => !b.Complete && (b.Priority > 0 || b.Kind == BuildingKind.House));
+            if (Day > State.LastDay && urgent is null && provision is null)
+                RelieveTrainers(nation, sites, citizens);
             if (urgent is null || !nation.Computer)
                 continue;
             var helper = citizens.Where(c => c.Cargo == 0 && (nation.Computer || c.WorkOrder == WorkerOrder.Automatic) &&

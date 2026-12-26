@@ -431,11 +431,14 @@ public sealed partial class Simulation
             RouteAround(person, TravelBarrier(person.Nation), jam, limitDetour: true);
     }
 
+    private static RouteObstacles AvoidPassage(RouteObstacles obstacle, Footprint jam) =>
+        new(p => jam.Contains(p) || obstacle.Blocks(p),
+            (a, b) => jam.Intersects(a, b) || obstacle.CrossesBuilding(a, b), obstacle.HasRamparts);
+
     private bool RouteAround(Citizen person, RouteObstacles obstacle, Footprint jam, bool limitDetour = false,
         bool tryCorners = false)
     {
-        var around = new RouteObstacles(p => jam.Contains(p) || obstacle.Blocks(p),
-            (a, b) => jam.Intersects(a, b) || obstacle.CrossesBuilding(a, b), obstacle.HasRamparts);
+        var around = AvoidPassage(obstacle, jam);
         // The temporary obstacle belongs to this search alone. Do not cache
         // these edges, spend a movement step or alter a failed route.
         var path = tryCorners && person.Position.DistanceTo(person.Destination) <= LocalReach

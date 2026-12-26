@@ -74,9 +74,7 @@ public sealed partial class Simulation
                 {
                     // After a second in the queue, prefer a free spot at
                     // the same entrance to a detour back through the crowd.
-                    var inward = door - recruit.Position;
-                    if (inward.Length > .01f && inward.Length <= RationReach + 2.5f &&
-                        WalkAroundCrowd(recruit, inward * (1 / inward.Length), barrier, pickupDoor: door)) return true;
+                    if (TryOpenPickup(recruit, door, barrier)) return true;
                     var leg = recruit.Path[recruit.Waypoint] - recruit.Position;
                     if (leg.Length > .01f)
                         WalkAroundCrowd(recruit, leg * (1 / leg.Length), barrier, clearExit: true);

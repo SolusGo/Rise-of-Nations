@@ -410,6 +410,7 @@ public sealed partial class Simulation
             if (HasLocalInventories)
             {
                 localMeals = ServeLocalMeals(nation, population, sizeOfMeal);
+                ShareFieldMeals(nation, population, sizeOfMeal);
                 availableFood = population.Length == 0 ? 1 : population.Average(c => EatsProvisions(c)
                     ? Math.Min(1, c.Rations / MealDue(c, sizeOfMeal)) : localMeals[MealLocation(c)]);
             }

@@ -9,6 +9,44 @@ public sealed partial class Simulation
     private bool UsesFieldRations(Citizen c) => HasLocalInventories && c.Unit is not null && c.Embarked == 0;
     public float RationCapacity => Rules.Meal * 4;
 
+    // At roll call a returning soldier can be surrounded by friendly
+    // guards, yet unable to reach the door. Share only what is already
+    // in their packs, before either meal is counted or consumed.
+    private void ShareFieldMeals(Nation nation, Citizen[] population, float meal)
+    {
+        if (!nation.Computer || nation.Administration is { Supply: false } or { Paused: true }) return;
+        bool Available(Citizen c) => c.Nation == nation.Id && c.Health > 0 && UsesFieldRations(c) &&
+            c.Company == 0 && c.JoiningCompany == 0 && c.GuardDestination == 0 && c.DeploymentRally is null &&
+            c.Activity != Activity.Fighting && !c.ManualMilitaryOrder && !c.Reserved && c.Orders.Count == 0;
+        SpatialIndex<Citizen>? packs = null;
+        foreach (var soldier in population)
+        {
+            if (!soldier.ReturningToSafety || !Available(soldier)) continue;
+            float missing = MealDue(soldier, meal) - soldier.Rations;
+            if (missing <= 0) continue;
+            if (packs is null)
+            {
+                packs = new(RationReach);
+                foreach (var other in population)
+                    if (other.Rations > 2 * meal && other.ShortMeals == 0 && Available(other))
+                        packs.Add(other.Position, other);
+            }
+            var barrier = TravelBarrier(nation.Id);
+            foreach (var donor in packs.Around(soldier.Position, RationReach)
+                .Where(c => c.Position.DistanceTo(soldier.Position) <= RationReach)
+                .OrderBy(c => c.Position.DistanceTo(soldier.Position)).ThenBy(c => c.Id))
+            {
+                float surplus = donor.Rations - 2 * MealDue(donor, meal);
+                if (surplus <= 0 || !Navigation.Clear(donor.Position, soldier.Position, barrier)) continue;
+                float portion = Math.Min(missing, surplus);
+                donor.Rations -= portion;
+                soldier.Rations += portion;
+                missing -= portion;
+                if (missing <= 0) break;
+            }
+        }
+    }
+
     public int AssignCompanySupply(int nation, IEnumerable<int> workers, int depotId, int companyId, bool automatic = false)
     {
         if (!HasLocalInventories || !State.Companies.TryGetValue(companyId, out var company) || company.Nation != nation ||
@@ -83,6 +121,13 @@ public sealed partial class Simulation
         foreach (var depot in choices)
         {
             if (RationStock(depot) < Rules.Meal || FindEnemy(soldier.Nation, depot.Position, 9, true) is not null) continue;
+            var door = BuildingEntrance(depot);
+            if (soldier.ReturningToSafety && soldier.Moving && soldier.TrafficWait >= Rules.TickRate &&
+                TryOpenPickup(soldier, door, TravelBarrier(soldier.Nation)))
+            {
+                soldier.OrderPoint = soldier.Destination;
+                return;
+            }
             var goal = Entrance(depot, soldier.Id);
             if (TryRationApproach(soldier, depot, out var nearby))
             {
@@ -94,7 +139,6 @@ public sealed partial class Simulation
             // A crowded service position can stop a soldier just around the
             // corner. Walk to the actual ration door instead of repeatedly
             // requesting the same offset or handing food through a wall.
-            var door = BuildingEntrance(depot);
             if (soldier.Position.DistanceTo(goal) <= 1.3f &&
                 !Navigation.Clear(soldier.Position, door, TravelBarrier(soldier.Nation)))
                 goal = door;
@@ -109,6 +153,15 @@ public sealed partial class Simulation
     }
 
     private const float RationReach = 4.5f;
+
+    // Already walking to a stocked counter. A nearby open spot may
+    // be reachable even if the original approach has filled up.
+    private bool TryOpenPickup(Citizen person, Point door, RouteObstacles barrier)
+    {
+        var inward = door - person.Position;
+        return inward.Length > .01f && inward.Length <= RationReach + 2.5f &&
+            WalkAroundCrowd(person, inward * (1 / inward.Length), barrier, pickupDoor: door);
+    }
 
     // The end of a walk may be short of its target by the arrival radius.
     // At a corner that can leave a wall between the traveller and the food.

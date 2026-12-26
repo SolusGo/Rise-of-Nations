@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.151 · Relief instructors, shared field meals and year 1,031
+
+- When a full barracks has no instructor on duty because the whole crew has been stuck for days, a computer nation can send a rested local around the queue. The original instructor continues home. The new instructor has to arrive before training resumes.
+- A soldier returning for food can walk to another free spot at the same door. At mealtime independent AI soldiers can share carried food across a clear path. The donor keeps at least two meals adjusted for exertion. Company supplies, civilian stores and manual orders stay protected.
+- Both recruits stuck at Barracks 611 graduated in the replay. All 20 nations had full meals for the 12 days through local day 964. The separate [national campaign](Docs/Endurance/README.md) reached 1,031 complete years. Updated the [player campaign report and screenshots](Docs/Campaign/README.md).
+
 ## 0.11.150 · Making room at a crowded depot
 
 - Recruits now measure the distance to the pickup point. After a second in a blocked queue they can look for another opening at that entrance. They still need a clear path, available food and a real walk.

@@ -2,6 +2,56 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    // An instructor who just gave up a post can be first in line for
+    // the next automatic job or draft. Preserve overdue trips home.
+    private bool ReturningForRest(Nation nation, Citizen person) =>
+        nation.Computer && HasLocalInventories && person.Activity == Activity.GoingHome && LatePedestrian(person);
+
+    // A full roster can hide an empty training yard. Once a day, let a
+    // rested local replace one homebound instructor if the entire crew
+    // is stuck. No job changes until a route around the queue is found.
+    private void RelieveTrainers(Nation nation, IEnumerable<Building> sites, Citizen[] citizens)
+    {
+        if (!nation.Computer || !HasLocalInventories || nation.Administration.Paused) return;
+        foreach (var yard in sites)
+        {
+            if (yard.Kind != BuildingKind.Barracks || !yard.Complete || yard.Health <= 0 ||
+                yard.BlockAutomaticCrew || yard.Queue.Count == 0 || yard.Queue[0].ProvisionDepot != 0 ||
+                Workers(yard.Id) == 0 || Workers(yard.Id) != StaffingLimit(yard)) continue;
+            var crew = citizens.Where(c => c.Workplace == yard.Id && c.WorkOrder != WorkerOrder.Build).ToArray();
+            if (crew.Length != Workers(yard.Id) || crew.Any(c => !LatePedestrian(c) || !c.Moving ||
+                c.Activity is not (Activity.GoingHome or Activity.GoingToWork) || c.Cargo > 0 ||
+                c.Freight is not null || c.Resupply is not null || c.AgentMission != 0 || c.StrikeUntilDay > Day)) continue;
+            var tired = crew.Where(c => c.Activity == Activity.GoingHome && c.TrafficWait > 0)
+                .OrderBy(c => c.RestedDay).ThenBy(c => c.Id).FirstOrDefault();
+            if (tired is null) continue;
+
+            int heir = PresumptiveHeir(nation.Id)?.Id ?? 0;
+            var idle = citizens.Where(c => c.Workplace == 0 && c.Activity == Activity.Idle && !c.Moving &&
+                c.WorkOrder == WorkerOrder.Automatic && CanOrder(c, nation.Id) && c.Health > 45 &&
+                c.RestedDay > 0 && Day - c.RestedDay <= 2 && c.StrikeUntilDay <= Day && c.Cargo == 0 &&
+                c.Court is null && c.Migration is null && c.IslandCamp == 0 && c.RescuedFrom == 0 && c.AgentMission == 0 &&
+                c.Supply is null && c.Freight is null && c.Resupply is null && c.PendingTasks is not { Count: > 0 } &&
+                c.Id != nation.Leader?.Citizen && c.Id != heir && SameShore(c.Position, yard.Position)).ToArray();
+            if (idle.Length <= nation.Administration.FreeWorkers + nation.Administration.DedicatedBuilders) continue;
+            var jam = new Footprint(tired.Position, new Point(2.75f, 2.75f));
+            var bypass = AvoidPassage(TravelBarrier(nation.Id), jam);
+            foreach (var spare in idle.Where(c => !jam.Contains(c.Position) && c.Position.DistanceTo(yard.Position) <= 32)
+                .OrderBy(c => c.Position.DistanceTo(yard.Position)).ThenBy(c => c.Id).Take(6))
+            {
+                Point post = WorkPosition(yard, spare);
+                var route = Navigation.Route(spare.Position, post, bypass, 96);
+                if (route.Count == 0) continue;
+                // Release would cancel the instructor's walk home.
+                LeaveWorkplace(tired);
+                Assign(spare, yard);
+                spare.Activity = Activity.GoingToWork;
+                FollowRoute(spare, post, route);
+                return;
+            }
+        }
+    }
+
     // A recruit without a company or rally point can hold its training position
     // indefinitely. Move at most one guard off the entrance every four planning reviews.
     private void OpenServiceLane(Nation nation, Building[] sites, Citizen[] people)

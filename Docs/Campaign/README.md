@@ -1,10 +1,10 @@
 # Tess Moor and the founding of Mossfield
 
-Aurelia won on day 160 with 263.6 points, ahead of Verdant League at 238.6 and Crimson March at 126.5. The country had 88 residents in two settlements, 444 food and 1,419 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
+Aurelia won on day 160 with 263.3 points, ahead of Verdant League at 240.0 and Crimson March at 123.5. The country had 88 residents in two settlements, 476 food and 1,428 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
 
 ## Replay the campaign
 
-The 0.11.150 supply changes first affected the daily record on day 98. All 58 residents ate that day. The opponent offered peace before the player's scheduled proposal, ending the war ten days earlier than in 0.11.148. Two independent runs matched daily measurements, commands, chronicle and final save byte for byte.
+Version 0.11.151 used the same player orders as 0.11.150. The first difference in the daily report was on day 127, when Aurelia had ten fewer food. The grain agreement delivered the full 90 food in both runs. Nine shipments came by sea this time, down from eleven. Two independent 0.11.151 runs matched daily measurements, commands, chronicle and final save byte for byte.
 
 Run this from the repository root with .NET 8. Use an empty output directory. Rerunning writes the same filenames.
 
@@ -22,7 +22,7 @@ The [order log](orders.tsv) gives days, ticks, building coordinates, staffing ru
 | --- | --- |
 | 1–19 | Farms, a marketplace and a lumber camp supported the opening. Edric Vale succeeded Orla Moor by election on day 11. Staff at the Civic Office finished Seed selection on day 19, raising food productivity by 10%. |
 | 26–55 | Tess Moor was born on day 26 and first recorded as a builder on day 42. Verdant League signed freight access on day 39 and a grain agreement on day 55. |
-| 59–72 | The first grain came by land. An export worker carried food to the dock on day 69. A cargo ship carrying six food sailed on day 70 and delivered on day 72. The full agreement moved 90 food, including 11 sea deliveries, at five gold per lot of six. |
+| 59–72 | The first grain came by land. An export worker carried food to the dock on day 69. A cargo ship carrying six food sailed on day 70 and delivered on day 72. The full agreement moved 90 food, including nine sea deliveries, at five gold per lot of six. |
 | 75–99 | Tess joined the infantry on day 75. Occupied homes and local employment established Mossfield on day 79. All eight recruits formed Orchard Watch on day 99, with Tess in command and company supply enabled. |
 | 103–109 | Aurelia declared war on Crimson March and marched in column. Tess fought in three engagements on days 104–106 and reached Veteran on day 105. The player withdrew the company on day 107. Engagement 3 recorded six civilian deaths. Meal coverage fell to 87.5% on day 108. |
 | 114–126 | The player suspended farm staffing and accepted peace on day 115. Meal coverage fell to 42% on day 124. Tess was promoted to officer that day. The player reopened farms with four workers allowed per field. Full meals returned on day 126. No Aurelian starved to death. |
@@ -41,8 +41,6 @@ Open the citizen register, find **Tess Moor #77**, and select **Life on map**. S
 ![Tess Moor’s service on the historical atlas](atlas.png)
 
 ## Save and reload evidence
-
-Version 0.11.113 changed how homes share local depots. The player orders stayed the same. The first change to the daily report appeared on day 118. A second run reproduced the daily report, orders, chronicle and final save byte for byte.
 
 The runner wrote the crisis save to disk before any day-123 orders. It read that file into a second simulation, repeated the remaining orders and compared the full serialised states on each day through victory. All **38** comparisons matched. Separate four-day reload comparisons from the port haul and voyage saves passed. This demonstration is distinct from the all-AI endurance run, synthetic population benchmarks and controlled combat fixtures.
 
