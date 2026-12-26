@@ -698,8 +698,18 @@ internal sealed class Hud
                 work += $"\n{project.Kind} {project.Progress:P0} · Right-click to assign a crew";
             if (site.VesselWork is VesselProject hull)
                 work += $"\n{sim.Rules.Vessels[hull.Kind].Name} · {hull.Progress / sim.Rules.Vessels[hull.Kind].Work:P0} built";
-            if (site.Retail is RetailMarket retail)
-                work += $"\nTextiles {retail.TextilePrice:0.00} gold per unit · {retail.Sold:0.0} sold · {retail.Revenue:0.0} gold received last day";
+            if (site.Retail is RetailMarket retail && (site.Nation == sim.ObservationNation || sim.ObservationNation < 0))
+            {
+                var owner = sim.State.Nations[site.Nation];
+                work += $"\nTextiles {sim.TextileAsk(owner, retail):0.00} gold · {retail.Sold:0.0} sold · {retail.Revenue:0.0} gold last day";
+                if (sim.HasMonetaryEconomy)
+                {
+                    float grain = sim.FactoryStock(site, Resource.Food);
+                    work += site.LastStaffedDay <= 0 || site.LastStaffedDay < sim.Day - 1 ? "\nGrain sales need market staff" :
+                        grain <= .001f ? "\nNo unreserved grain for sale" :
+                        $"\nGrain {Simulation.GrainAsk(owner, grain):0.00} gold · {grain:0.#} available";
+                }
+            }
             if (site.Retail is { TapestryRevenue: > 0 } artisan)
                 work += $"\nTapestry · {Simulation.TapestryCloth:0.0} textiles · {artisan.TapestryRevenue:0.00} gold last day";
             if (sim.TapestryDays(site) > 0)

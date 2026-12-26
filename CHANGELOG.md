@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.144 · Household market choices
+
+- Adults in a household can pool their savings to buy food. Shoppers compare prices and walkable access to staffed markets. They can fill a grain order from multiple stores without taking reserved stock.
+- Clothing buyers can use another affordable seller when the closest shop lacks material or access. Only one shop records the household's demand.
+- Select one of your markets to check the price of cloth and, with currency enabled, the available grain and asking price.
+
 ## 0.11.143 · Choosing diplomatic partners
 
 - Computer governments consider known contacts, relationships, delivered goods, recent location reports and their own plans. A refusal or an existing agreement can lead to an offer to someone else.

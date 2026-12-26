@@ -13,6 +13,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyCrowdedBend(rules);
         Simulation.VerifyRetailFreight(rules);
         Simulation.VerifyFurnishings(rules);
+        Simulation.VerifyHouseholdMarkets(rules);
         Simulation.VerifyProjectCarriers(rules);
         Simulation.VerifyRecruitedBuilder(rules);
         Simulation.VerifyRationApproach(rules);

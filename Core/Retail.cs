@@ -66,6 +66,37 @@ public sealed partial class Simulation
             if (OnDuty(market)) market.LastStaffedDay = Day;
     }
 
+    // A missing household ID in a legacy save means that individual's own
+    // account. It must not group all unrelated residents of a town hall.
+    private static (bool Individual, int Id) HouseholdAccount(Citizen person) =>
+        person.Household == 0 ? (true, person.Id) : (false, person.Household);
+
+    private static int CompareOffers(float price, float distance, int id, float otherPrice, float otherDistance, int otherId)
+    {
+        int result = price.CompareTo(otherPrice);
+        if (result == 0) result = distance.CompareTo(otherDistance);
+        return result == 0 ? id.CompareTo(otherId) : result;
+    }
+
+    public static float GrainAsk(Nation nation, float unreservedStock) =>
+        (unreservedStock < 3 ? 1.85f : 1.5f) * nation.Money.PricePressure;
+
+    public float TextileAsk(Nation nation, RetailMarket market) =>
+        market.TextilePrice * (HasMonetaryEconomy ? nation.Money.PricePressure : 1);
+
+    private static float CollectPayment(Citizen[] buyers, float price)
+    {
+        float remaining = price;
+        foreach (var adult in buyers)
+        {
+            float contributed = Math.Min(remaining, adult.Wealth);
+            adult.Wealth -= contributed;
+            remaining -= contributed;
+            if (remaining <= 0) break;
+        }
+        return price - remaining;
+    }
+
     private void ReviewRetail(Nation faction, Citizen[] population)
     {
         if (!HasLocalInventories) return;
@@ -85,36 +116,45 @@ public sealed partial class Simulation
             shop.Customers = 0;
         }
         if (!shops.Any(m => m.LastStaffedDay > 0 && m.LastStaffedDay >= Day - 1)) return;
+        var offers = new List<(Building Site, float Price, float Distance)>(shops.Length);
         foreach (var household in population.Where(c => c.Embarked == 0 && (c.LastClothedDay == 0 || Day - c.LastClothedDay > 4))
-                     .GroupBy(c => c.Household == 0 ? c.Id : c.Household))
+                     .GroupBy(HouseholdAccount))
         {
             var buyers = household.Where(c => c.Adult && c.Wealth > .30f).OrderByDescending(c => c.Wealth).ThenBy(c => c.Id).ToArray();
             if (buyers.Length == 0) continue;
             var buyer = buyers[0];
             Point home = State.Buildings.TryGetValue(buyer.Home, out var house) ? BuildingEntrance(house) : buyer.Position;
-            var store = shops.Where(m => m.LastStaffedDay > 0 && m.LastStaffedDay >= Day - 1 && m.Position.DistanceTo(home) <= 30)
-                .OrderBy(m => m.Position.DistanceTo(home)).ThenBy(m => m.Id).FirstOrDefault();
-            if (store is null) continue;
-            var trade = store.Retail!;
-            trade.Customers++;
             float amount = household.Count() * .20f;
-            float price = amount * trade.TextilePrice * (HasMonetaryEconomy ? faction.Money.PricePressure : 1);
-            if (buyers.Sum(c => c.Wealth) < price || FactoryStock(store, Resource.Textiles) < amount ||
-                TravelRoute(home, BuildingEntrance(store), faction.Id).Count == 0) continue;
-            float remaining = price;
-            foreach (var adult in buyers)
+            float budget = buyers.Sum(c => c.Wealth);
+            Building? nearest = null;
+            float closest = float.PositiveInfinity;
+            offers.Clear();
+            foreach (var site in shops)
             {
-                float contributed = Math.Min(remaining, adult.Wealth);
-                adult.Wealth -= contributed;
-                remaining -= contributed;
-                if (remaining <= 0) break;
+                if (site.LastStaffedDay <= 0 || site.LastStaffedDay < Day - 1) continue;
+                float distance = site.Position.DistanceTo(home);
+                if (distance > 30) continue;
+                if (distance < closest) (nearest, closest) = (site, distance);
+                float quote = amount * TextileAsk(faction, site.Retail!);
+                if (quote <= budget && FactoryStock(site, Resource.Textiles) >= amount)
+                    offers.Add((site, quote, distance));
             }
-            store.Inventory![(int)Resource.Textiles] -= amount;
-            faction.Spend(Resource.Textiles, amount);
-            faction.Store(Resource.Gold, price, float.PositiveInfinity);
-            trade.Sold += amount;
-            trade.Revenue += price;
-            foreach (var resident in household) resident.LastClothedDay = Day;
+            offers.Sort(static (a, b) => CompareOffers(a.Price, a.Distance, a.Site.Id, b.Price, b.Distance, b.Site.Id));
+            foreach (var (store, quote, _) in offers)
+            {
+                if (TravelRoute(home, BuildingEntrance(store), faction.Id).Count == 0) continue;
+                float price = CollectPayment(buyers, quote);
+                store.Inventory![(int)Resource.Textiles] -= amount;
+                faction.Spend(Resource.Textiles, amount);
+                faction.Store(Resource.Gold, price, float.PositiveInfinity);
+                store.Retail!.Sold += amount;
+                store.Retail.Revenue += price;
+                foreach (var resident in household) resident.LastClothedDay = Day;
+                nearest = store;
+                break;
+            }
+            // Unmet demand is counted once at the nearest staffed shop.
+            if (nearest is not null) nearest.Retail!.Customers++;
         }
         FurnishHomes(faction, population, shops);
     }

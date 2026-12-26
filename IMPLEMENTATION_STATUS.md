@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.144 · Domestic retail and local day 880
+
+M4 / Living World D. Purchases now rank unit price, distance and site ID and require a valid route. Grain buyers pay in wealth and citizen order. Construction reservations remain protected. Households sharing a building remain distinct, including legacy records without household IDs. The twelve Release suites passed. The 160-day player scenario matched the .143 day and order logs, chronicle and final save with 38 crisis comparisons. Both game and runner compiled.
+
+Matched local day 868–880 runs ended at 6,115 residents. Recently clothed residents increased from 2,438 to 2,462. Overdue journeys rose from 56 to 64. One nearby load remained, none repeated. Both runs had one short meal on day 879 in Sable Coast (99.66%). Archer 7556, Sera Vale, was enlisted on day 878 at Barracks 261, then reached supplies after missing the meal. The new campaign matched all twelve daily reloads. It is at .tools/after868/run-1974732a1d5747c9929eaf31c7d86e32. Retain both runs and go back to day 868 to verify an initial provisioning fix. The national world remains at year 1,028, with both earlier commands under .143.
+
 ## 0.11.143 · Diplomatic choices and year 1,028
 
 B3 / M5.2. Every ninth day an eligible AI reviews known living contacts. It checks trust, grievances, recent breaches, strategic partner, delivered cargo and the location of recent observed structures. It can seek ratification at home, defence, commercial passage, study or a non-aggression pact through the usual offer and acceptance path. The other country retains its own decision. Respect pending offers, cooldowns and the direction of freight access. Explanations are optional on older saves. Tests include hidden rivals, a refused first choice, a second partner, funded study, freight direction, pending duplicates and reload.

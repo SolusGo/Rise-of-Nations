@@ -189,33 +189,36 @@ public sealed partial class Simulation
     private float PurchaseGrain(Nation faction, IEnumerable<Citizen> household, Point home, float amount, MealStores stores)
     {
         if (amount <= 0) return 0;
-        var buyer = household.Where(person => person.Adult && person.Wealth > .10f)
-            .OrderByDescending(person => person.Wealth).ThenBy(person => person.Id).FirstOrDefault();
-        if (buyer is null) return 0;
-        Building? market = null;
-        Point entrance = default;
-        float best = 24;
+        var buyers = household.Where(person => person.Adult && person.Wealth > .10f)
+            .OrderByDescending(person => person.Wealth).ThenBy(person => person.Id).ToArray();
+        if (buyers.Length == 0) return 0;
+        var offers = stores.Grain;
+        offers.Clear();
         foreach (var (site, door) in stores.Sources)
         {
             if (site.Kind != BuildingKind.Marketplace || site.LastStaffedDay <= 0 || site.LastStaffedDay < Day - 1) continue;
             float distance = site.Position.DistanceTo(home);
-            if (distance > best || distance == best && market is not null && site.Id > market.Id ||
-                FactoryStock(site, Resource.Food) <= .001f) continue;
-            market = site;
-            best = distance;
-            entrance = door;
+            if (distance > 24) continue;
+            float stock = FactoryStock(site, Resource.Food);
+            if (stock > .001f) offers.Add((site, door, GrainAsk(faction, stock), distance));
         }
-        if (market is null || TravelRoute(home, entrance, faction.Id).Count == 0) return 0;
-        float stock = FactoryStock(market, Resource.Food);
-        float price = (stock < 3 ? 1.85f : 1.5f) * faction.Money.PricePressure;
-        float bought = Math.Min(amount, Math.Min(stock, buyer.Wealth / price));
-        float cost = bought * price;
-        buyer.Wealth = Math.Max(0, buyer.Wealth - cost);
-        market.Inventory![(int)Resource.Food] -= bought;
-        faction.Spend(Resource.Food, bought);
-        faction.Store(Resource.Gold, cost, float.PositiveInfinity);
-        faction.Money.GrainVolume += bought;
-        faction.Money.GrainRevenue += cost;
-        return bought;
+        offers.Sort(static (a, b) => CompareOffers(a.Price, a.Distance, a.Site.Id, b.Price, b.Distance, b.Site.Id));
+        float purchased = 0;
+        foreach (var (market, entrance, price, _) in offers)
+        {
+            float funds = buyers.Sum(b => b.Wealth);
+            if (funds <= .0001f || amount - purchased <= .0001f) break;
+            float available = FactoryStock(market, Resource.Food);
+            if (price <= 0 || available <= .001f || TravelRoute(home, entrance, faction.Id).Count == 0) continue;
+            float bought = Math.Min(amount - purchased, Math.Min(available, funds / price));
+            float cost = CollectPayment(buyers, bought * price);
+            market.Inventory![(int)Resource.Food] -= bought;
+            faction.Spend(Resource.Food, bought);
+            faction.Store(Resource.Gold, cost, float.PositiveInfinity);
+            faction.Money.GrainVolume += bought;
+            faction.Money.GrainRevenue += cost;
+            purchased += bought;
+        }
+        return purchased;
     }
 }
