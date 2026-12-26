@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.204 · Neighbourhood food deliveries
+
+- AI towns can dispatch idle workers to deliver surplus to a neighbourhood facing a short meal. They use existing freight routes and carry the food in person. Each donor keeps a reserve and each destination accepts one assignment at a time.
+- The day 1,348 replay served all meals for 24 days. In the next window, Ravenford still had four short days and no starvation deaths. [The tracker](IMPLEMENTATION_STATUS.md) records the controls and remaining issues.
+- The [national campaign](Docs/Endurance/README.md) reached year 1,062 with 6,948 people and full meals for all 20 nations.
+
 ## 0.11.203 · Shared food stores
 
 - Several households can now switch public meal allocations in sequence when one home cannot reach a stocked store. Each family still needs a real route, purchases remain final and construction reservations stay protected.

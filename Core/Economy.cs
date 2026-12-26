@@ -620,6 +620,8 @@ public sealed partial class Simulation
                     cause, value: availableFood);
             }
             ReviewIslandRelief(nation, sites, population);
+            if (localMeals is not null)
+                ReviewLocalRelief(nation, sites, population, localMeals);
             UpdatePopulation(nation, population, availableFood, sites);
             nation.Money.LastUpkeep = servicePaid;
             if (HasMonetaryEconomy) ReviewMoney(nation, population, availableFood, sites);

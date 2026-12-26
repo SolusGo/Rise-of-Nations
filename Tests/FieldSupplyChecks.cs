@@ -10,6 +10,7 @@ internal static class FieldSupplyChecks
     public static void Run(Balance rules)
     {
         Simulation.VerifyMealDistribution(rules);
+        Simulation.VerifyLocalRelief(rules);
         Simulation.VerifyCrowdedBend(rules);
         Simulation.VerifyRetailFreight(rules);
         Simulation.VerifyFurnishings(rules);

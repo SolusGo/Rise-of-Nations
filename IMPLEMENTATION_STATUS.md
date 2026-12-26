@@ -1,5 +1,24 @@
 # SOVEREIGN implementation status
 
+## 0.11.204 · Neighbourhood deliveries
+
+**Economic stability.** AI nations with local inventories and at least three days of food check residential access after serving meals. A neighbourhood unable to reach enough free food for another meal can request physical freight from up to three separate donors. Each route needs a different delivery point and a reachable idle adult. Paused administration, manual orders, existing relief and protected materials take priority. Donors retain a reserve of at least 75% of their uncommitted stock at the time of planning. The existing single-trip order stores the load on the worker.
+
+**Controlled tests.** One carrier helped some households but worsened the minimum in the earlier window. Separate routes restored full coverage over all 24 days from the original day 1,348 save in `.tools/relief204.json` against three short days on 0.11.203. Overdue journeys rose from 73 to 79. From the original day 1,372 save, the previous 12-day control `.tools/base204l.json` had six short days and a 90.14% minimum. This build had two with a 99.33% minimum. The first day's result was identical. Carriers cannot repair yesterday's shortage.
+
+**Local continuation.** The original day 1,372 campaign advanced through day 1,396. Four short days, all in Ravenford, with a low of 94.08% on day 1,388. There were five births, one old-age death, 6,385 residents, 72 overdue trips and no unresolved replans. Both 24-day local runs passed daily comparisons. A fresh library save matched the day 1,396 archive with SHA-256 `7A0BA85EA93A3D2C8CFCFBE6C28B530B279BC99A44056038E54AB251C6935C67`.
+
+**Checks.** All 13 Release suites passed, including the new physical delivery, stock conservation, player ownership, protected supply and loaded replay test. The player's day-160 campaign was unchanged. Godot Debug and both Windows smoke checks passed.
+
+**National continuation.** Year 1,062 passed 24 daily comparisons and a fresh library round trip. All 20 nations remained sovereign. There were 6,948 residents, 108 births, 49 old-age deaths, 29 structure improvements, 125 overdue trips and full meals. Both runs ended with no persistent cargo, continuous marches or queued replans. Use `.tools/supply/Explore Year 1062.cmd` to [open the archive](Docs/Endurance/README.md).
+
+**Continue here.** Verify defence commitments under fog, including previously unknown protectors. Local worker 6574 moved from house 6431 to 6627 but still has the former home's destination. Check new moves and existing saves. Continue monitoring Ravenford's local deliveries and overdue journeys.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1062/run-7f88c675b339489dbe7b4ea7d450a6be --days 24 --compare --profile --all-ticks --trace-citizens 109777,111862,109187,111344,109656,109816,107241,108410,108452,109367 --checkpoint .tools/through1063 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1063.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1372/run-96e9896845bc489ba7327f4537ea6408 --days 12 --compare --profile --all-ticks --trace-citizens 6574,2350,3445,3540,4989,2588,4008,3464,6376,2999 --checkpoint .tools/after1396 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1396.json
+```
+
 ## 0.11.203 · Access to shared food stores
 
 **Local economy.** Eight residents at Ravenford house 4111 could reach two empty stores on days 1,343 and 1,348. No direct exchange could supply them. The new search follows chains of public draws and only switches claims up to the quantity actually replaced at the last reachable store. Full, partial and unavailable stock cases passed with disconnected food, a construction reservation and save/reload. No new persisted fields.
@@ -1440,7 +1459,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,061 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,062 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 
