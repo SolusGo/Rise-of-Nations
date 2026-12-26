@@ -181,8 +181,21 @@ public sealed partial class Game
             MenuButton(body, "Back", ShowSettlements, true);
             return;
         }
-        if (!Spectating && town.Nation == 0 && Sim.State.World.LivingPopulation && Sim.UnderSiege(town))
-            MenuButton(details, "Civilian evacuation", () => ShowEvacuation(town), true);
+        if (!Spectating && town.Nation == 0 && Sim.UnderSiege(town))
+        {
+            var emergencies = Ui.Row(details, 6);
+            if (Sim.State.World.LivingPopulation) MenuButton(emergencies, "Civilian evacuation", () => ShowEvacuation(town), true);
+            MenuButton(emergencies, "Scorched earth", () => ShowSupplyDenial(town));
+        }
+        float penalty = Sim.ScorchPenalty(town);
+        if (town.Nation == 0 && penalty > 0)
+        {
+            NationText.Paragraph(details, $"Scorched earth · −{penalty:0.#} loyalty target. Rebuild the lost site to reduce the penalty. It fades over 12 days.", 14, Ui.Red);
+            if (!Spectating)
+                foreach (var ruin in Sim.State.Ruins.Values.Where(r => r.Scorched && r.Nation == 0 && r.Settlement == town.Id &&
+                    r.Day + 12 > Sim.Day && r.RestoredBy == 0 && r.ClearedDay == 0 && Sim.VisibilityAt(0, r.Position) == Sight.Visible))
+                    MenuButton(details, $"Review {_rules.Buildings[ruin.Kind].Name} ruins #{ruin.Id}", () => InspectRuin(ruin));
+        }
         if (Sim.State.World.LivingPopulation)
         {
             MenuButton(details, "Residents and loyalty", () => ShowTownLife(town));

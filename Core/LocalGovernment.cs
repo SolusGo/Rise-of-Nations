@@ -203,6 +203,9 @@ public sealed partial class Simulation
         if (sites.Any(site => site.Kind == BuildingKind.HallOfRecords && ActiveMonument(site)))
             town.LoyaltyFactors["Hall of Records"] = 8;
         else town.LoyaltyFactors.Remove("Hall of Records");
+        float scorched = ScorchPenalty(town);
+        if (scorched > 0) town.LoyaltyFactors["Scorched earth"] = -scorched;
+        else town.LoyaltyFactors.Remove("Scorched earth");
         float target = Math.Clamp(65 + town.LoyaltyFactors.Values.Sum(), 0, 100);
         town.Loyalty += (target - town.Loyalty) * .24f;
         RecordTownReview(town, residents, target);

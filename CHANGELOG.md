@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.223 · Scorched earth and siege recovery
+
+- During a siege, the defending player can review an owned farm, workshop or depot in Town details → Scorched earth. A separate confirmation shows inventory, jobs, civilians and the diplomatic cost. Cancelling leaves the town unchanged.
+- The site becomes a ruin. Local stock is lost once and shipments already on the road survive. Workers lose their jobs, civilians lose happiness, and the besieger and foreign witnesses lose trust.
+- Rebuild the ruin to reduce the loyalty penalty by three quarters. It fades over 12 days. The town report links visible ruins to rebuilding.
+
 ## 0.11.222 · Freight routes and escorts
 
 - Give a worker up to six recurring shipments with a resource, reserve, target and priority for each. Urgent deliveries run first. Equal priorities take turns. Carriers skip empty sources, inaccessible stops and full receivers.

@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.223 · Scorched earth and siege recovery
+
+**M4.4, Living World B4 and F1.** `Core/ScorchedEarth.cs` rechecks the defending nation, ongoing siege, tick, site, staff, civilians and inventory before an explicit order. Production and storage sites only. Pooled reserves are untouched. Standard destruction and rebuilding handle navigation and stock. Each ruin may reduce the loyalty target by up to 12, capped at 24 per town. Foreign observers other than the invader must know the owner and see the site. There is no automated destruction of player property.
+
+**Verification.** Release `--living-world`, `--foundations`, `--administration` and `--late-campaign` passed. Both stock modes cover invalid or repeated orders, a lifted siege, employment, relation memory, save/load and rebuilding. Debug `--denial-check` at 1280×720 and 1440×900 verified preview, cancel, confirmed destruction and the resulting ruin.
+
+**Next.** Give households that found refuge a route home when towns recover. Preserve household identity, active orders and both domestic and cross-border safeguards. Keep optimisation paused.
+
 ## 0.11.222 · Freight routes and escorts
 
 **Q3, Q5 and M4.1.** Player route plans in `Core/FreightRoutes.cs` are optional. Each stop represents one pickup and delivery. Priority applies within a driver's plan. Orders rotate on unloading, subtract inbound freight from demand and recheck active depots before each trip. Loaded drivers keep their paid cargo on cancellation or conquest. Travel estimates cover the current leg at current road and hauling speeds before traffic delays. Only visible military units trigger the threat indicator.
