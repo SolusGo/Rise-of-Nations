@@ -456,14 +456,29 @@ public sealed partial class Game
 
     private void ConfirmWar(int nation)
     {
-        var body = CampaignPanel($"Declare war on {Sim.State.Nations[nation].Name}?", 314, 130);
-        bool breach = Sim.Agreements(0, nation).Any(t => t.Kind is TreatyKind.NonAggression or TreatyKind.Federation or TreatyKind.WhitePeace && t.Ended is null);
-        string warning = breach ? "This breaks a non-aggression pact. Their defensive allies can enter the war." :
-            "Their defensive allies can enter the war.";
-        if (Sim.ProtectionOf(nation) is { } bond)
-            warning += $" {Sim.State.Nations[bond.Proposer].Name} guarantees their defence.";
-        Ui.Text(body, warning, 15, breach ? Ui.Red : Ui.Paper)
-            .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var body = CampaignPanel($"Declare war on {Sim.State.Nations[nation].Name}?", 333, 189);
+        var broken = Sim.WarPacts(0, nation);
+        bool breach = broken.Length > 0;
+        if (breach)
+            NationText.Paragraph(body, $"You will break {string.Join(" and ", broken.Select(kind => Simulation.TreatyName(kind).ToLowerInvariant()))} terms.", 15, Ui.Red);
+        var allies = Sim.KnownDefenders(0, nation);
+        Ui.Text(body, allies.Length == 0 ? "No known defence partners" : "Known defence partners", 16, Ui.Gold, true);
+        if (Sim.HasReconnaissance)
+            NationText.Paragraph(body, "Other nations you have yet to meet may also answer the call.", 14, Ui.Muted);
+        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        body.AddChild(scroll);
+        var records = Ui.Column(scroll, 5);
+        records.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        foreach (int ally in allies)
+        {
+            var row = Ui.Row(records, 8);
+            NationFlags.Add(row, new Vector2(33, 22), _view.Nations.Flag(ally));
+            Ui.Text(row, Sim.State.Nations[ally].Name, 15);
+            Ui.Space(row);
+            bool protector = Sim.ProtectionOf(nation)?.Proposer == ally;
+            Ui.Text(row, protector ? "Protector" : "Defensive alliance", 14, Ui.Muted);
+        }
         var goal = new LineEdit { PlaceholderText = "State a war goal", MaxLength = 80 };
         body.AddChild(goal);
         var actions = Ui.Row(body);

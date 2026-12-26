@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.205 · Defence forecasts
+
+**Diplomacy under fog.** War previews now list eligible allies and protectors only after contact. The AI applies the same filter and estimates each partner's strength from visible units or a current mission report, taking the larger estimate. Declaring war still calls every eligible partner. Pact warnings use the same active dates and treaty kinds as the declaration itself.
+
+**Evidence.** The six [early coalition scenarios](#early-coalitions) repeated on this build with the same compressed day-161 archive hashes for each seed and fog setting. The change made a difference in controlled patrol disputes. A current report at 80% confidence with an upper estimate of 20 added 16 to opposition for a known ally and zero for an unknown partner. Both inventory modes and all 13 Release runs passed. The actual call, conflicting treaty, expiry, reload, war preview and cancellation tests passed. The day-160 player campaign was unchanged. Godot Debug, staging and installed Windows smoke runs passed.
+
+**Continue here.** Use the 0.11.204 checkpoints below. The control for 6574 spent another 12 days heading for the old home and ended 44.4 metres away, last rested on day 1,314. Verify an automatic destination correction through the existing replan budget and protect manual orders and valid doorways.
+
 ## 0.11.204 · Neighbourhood deliveries
 
 **Economic stability.** AI nations with local inventories and at least three days of food check residential access after serving meals. A neighbourhood unable to reach enough free food for another meal can request physical freight from up to three separate donors. Each route needs a different delivery point and a reachable idle adult. Paused administration, manual orders, existing relief and protected materials take priority. Donors retain a reserve of at least 75% of their uncommitted stock at the time of planning. The existing single-trip order stores the load on the worker.

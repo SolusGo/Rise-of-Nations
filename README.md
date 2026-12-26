@@ -140,6 +140,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ### Diplomacy, trade and refuge
 
+Open **Nations → Embassy → Declare war** to inspect known defence partners and the pacts at risk. You can cancel without starting a war. With fog of war on, a country you have yet to meet may answer a defensive call.
+
 Open **Nations → Embassy → Offer agreement** to propose a protectorate or vassalage. The country offering protection promises to defend the other country. Tick **Ask this country to protect us** to reverse the roles. Both retain their own people and government. A vassal pays tribute and gives up control of military passage. A protectorate keeps that control. Neither subject can independently declare war or form a defence pact.
 
 Use **Seek independence** to leave. A protector can grant independence, offer greater autonomy or contest the petition by declaring war. An unanswered petition takes effect after four days. A vassal peace requires signatures from both original combatants.

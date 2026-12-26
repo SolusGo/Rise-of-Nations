@@ -2,8 +2,42 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    private static void VerifyDefenceForecast(Balance rules)
+    {
+        foreach (var kind in new[] { TreatyKind.DefensiveAlliance, TreatyKind.Protectorate })
+        {
+            var game = New(rules, 42, world: new WorldSettings(Diplomacy: true, Reconnaissance: true));
+            foreach (var country in game.State.Nations) country.Intel.Nations.UnionWith([0, 1, 2]);
+            void Sign(int from, int to, TreatyKind treaty)
+            {
+                var pact = game.ProposeTreaty(from, to, treaty, 18).Offer;
+                if (pact is null || game.AnswerTreaty(to, pact.Id, true) is not null)
+                    throw new InvalidOperationException($"Could not prepare {treaty}.");
+            }
+            Sign(2, 1, kind);
+            var contacts = game.State.Nations[0].Intel.Nations;
+            contacts.Remove(2);
+            if (game.KnownDefenders(0, 1).Length != 0) throw new InvalidOperationException("Hidden ally disclosed.");
+            var surprise = Load(rules, game.Save());
+            if (surprise.KnownDefenders(0, 1).Length != 0 || surprise.DeclareWar(0, 1, "Defence test") is not null ||
+                !surprise.State.Wars.Values.Single().Defenders.SetEquals([1, 2]))
+                throw new InvalidOperationException("Unseen defenders must still honour the actual call.");
+            contacts.Add(2);
+            if (!game.KnownDefenders(0, 1).SequenceEqual([2]))
+                throw new InvalidOperationException("A known defence commitment was omitted.");
+            Sign(2, 0, TreatyKind.NonAggression);
+            if (game.KnownDefenders(0, 1).Length > 0 || !game.WarPacts(0, 2).SequenceEqual([TreatyKind.NonAggression]))
+                throw new InvalidOperationException("A conflicting pact did not limit the defensive call.");
+            game.State.Treaties.Values.Last().Expires = game.Day;
+            if (!game.KnownDefenders(0, 1).SequenceEqual([2]) || game.WarPacts(0, 2).Length != 0)
+                throw new InvalidOperationException("Expired terms still affected the declaration warning.");
+        }
+        Console.WriteLine("Defensive forecast, unseen guarantees, conflicts and expired pacts passed.");
+    }
+
     internal static void VerifyDefenceReports(Balance rules)
     {
+        VerifyDefenceForecast(rules);
         var sim = New(rules, 42, world: new WorldSettings(Diplomacy: true, Reconnaissance: true, HostileStart: false));
         var defender = sim.State.Nations[1];
         defender.Computer = true;

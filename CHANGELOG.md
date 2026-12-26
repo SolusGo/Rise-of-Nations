@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.205 · Defence commitments before war
+
+- **Nations → Embassy → Declare war** now lists known defence partners, their flags and the agreements you would break. Expired terms drop out. With fog enabled, uncontacted allies can still join the defence without being named in advance.
+- AI governments now use the same contact check. They compare visible strength with recent intelligence for each known partner and avoid counting a reported force twice.
+- The [six campaign comparisons](IMPLEMENTATION_STATUS.md#early-coalitions) matched their previous final saves. Targeted disputes also tested hidden commitments and newly delivered intelligence.
+
 ## 0.11.204 · Neighbourhood food deliveries
 
 - AI towns can dispatch idle workers to deliver surplus to a neighbourhood facing a short meal. They use existing freight routes and carry the food in person. Each donor keeps a reserve and each destination accepts one assignment at a time.

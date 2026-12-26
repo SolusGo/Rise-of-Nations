@@ -41,9 +41,9 @@ public sealed partial class Simulation
             }
             string initial = source.Save();
             foreach (string test in new[] { "warning", "recall", "automated", "manual", "lost", "truce", "access", "grace",
-                         "reserves", "coalition", "distant", "standard", "embarked", "vacant", "stale", "unknown", "withdraw", "conflict" })
+                         "reserves", "coalition", "reported ally", "hidden ally", "distant", "standard", "embarked", "vacant", "stale", "unknown", "withdraw", "conflict" })
             {
-                if (!fog && test is "unknown" or "stale") continue;
+                if (!fog && test is "unknown" or "stale" or "reported ally" or "hidden ally") continue;
                 var sim = Load(rules, initial);
                 var country = sim.State.Nations[0];
                 var visitor = sim.State.Nations[1];
@@ -70,6 +70,16 @@ public sealed partial class Simulation
                         Sign(1, 0, TreatyKind.MilitaryAccess);
                         sim.State.Treaties.Values.Single().Ended = sim.Day - 3;
                         break;
+                    case "reported ally":
+                    case "hidden ally":
+                        Sign(1, 2, TreatyKind.DefensiveAlliance);
+                        if (test == "hidden ally") country.Intel.Nations.Remove(2);
+                        sim.State.Missions.Add(991, new IntelligenceMission
+                        {
+                            Id = 991, Nation = 0, Target = 2, Stage = MissionStage.Delivered,
+                            Report = new(ReportSubject.Forces, 2, sim.Day, 15, 20, .8f, "Frontier")
+                        });
+                        break;
                     case "coalition":
                         Sign(1, 2, TreatyKind.DefensiveAlliance);
                         foreach (var ally in sim.State.Citizens.Values.Where(p => p.Nation == 2))
@@ -84,6 +94,16 @@ public sealed partial class Simulation
                 var start = patrol.Select(c => c.Position).ToArray();
                 sim.ReviewStrategicWars();
                 Check(sim.State.Wars.Count == 0, "First contact escalated immediately");
+                if (test is "reported ally" or "hidden ally")
+                {
+                    var control = Load(rules, initial);
+                    control.ReviewStrategicWars();
+                    float extra = sim.WarAssessment(0)!.Opposition - control.WarAssessment(0)!.Opposition;
+                    bool known = test == "reported ally";
+                    Check(Math.Abs(extra - (known ? 16 : 0)) < .001f && (country.Demand is null) == known,
+                        "Defence assessment ignored contact or counted a reported army twice");
+                    continue;
+                }
                 if (test is not ("warning" or "recall" or "automated" or "manual" or "lost" or "withdraw" or "conflict"))
                 {
                     Check(country.Demand is null, "Protected or insufficient pressure triggered a threat");

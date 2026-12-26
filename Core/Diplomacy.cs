@@ -199,6 +199,23 @@ public sealed partial class Simulation
             t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation) &&
         Population(ally) > 0;
 
+    public TreatyKind[] WarPacts(int nation, int target) => ActiveAgreements(nation, target)
+        .Where(t => t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation)
+        .Select(t => t.Kind).Distinct().Order().ToArray();
+
+    // A forecast can only name a signatory the attacker has met. The
+    // declaration itself calls every eligible ally, including unseen ones.
+    public int[] KnownDefenders(int attacker, int target)
+    {
+        if (!HasDiplomacy || !ValidParties(attacker, target) || !KnowsNation(attacker, target)) return [];
+        return TreatyCandidates.Where(t => t.Ended is null && Day < t.Expires &&
+                (t.Kind == TreatyKind.DefensiveAlliance || IsProtection(t.Kind) && t.Receiver == target) &&
+                (t.Proposer == target || t.Receiver == target))
+            .Select(t => t.Proposer == target ? t.Receiver : t.Proposer).Distinct()
+            .Where(ally => KnowsNation(attacker, ally) && CanAnswerDefence(attacker, target, ally))
+            .Order().ToArray();
+    }
+
     public string? DeclareWar(int nation, int target, string goal, bool acceptPactBreach = false)
     {
         if (!HasDiplomacy || !ValidParties(nation, target) ||
@@ -212,8 +229,7 @@ public sealed partial class Simulation
         bool contest = guarantee?.Proposer == nation;
         if (contest && (!acceptPactBreach || guarantee!.IndependenceDay <= Day))
             return "You cannot attack a protected country. Release it or respond to an independence petition.";
-        var pact = ActiveAgreements(nation, target).Where(t =>
-            t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation).ToArray();
+        var pact = WarPacts(nation, target);
         if (pact.Length > 0 && !acceptPactBreach) return "Declaring war would break a non-aggression pact";
         var war = new War
         {

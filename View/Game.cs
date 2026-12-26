@@ -1739,6 +1739,23 @@ public sealed partial class Game : Node
 
     private void VerifyLivingDiplomacy()
     {
+        var forecast = Simulation.New(_rules, 42, world: WorldSettings.Standard with { Reconnaissance = true, Diplomacy = true });
+        foreach (var country in forecast.State.Nations) country.Intel.Nations.UnionWith([0, 1, 2]);
+        var pledge = forecast.ProposeTreaty(1, 2, TreatyKind.DefensiveAlliance).Offer!;
+        if (forecast.AnswerTreaty(2, pledge.Id, true) is not null)
+            throw new InvalidOperationException("A defence pledge is required for the declaration preview.");
+        forecast.State.Nations[0].Intel.Nations.Remove(2);
+        Mount(forecast, true);
+        bool ShowsAlly() => _overlay!.FindChildren("*", "Label", true, false).OfType<Label>()
+            .Any(label => label.Text == Sim.State.Nations[2].Name);
+        ConfirmWar(1);
+        if (ShowsAlly()) throw new InvalidOperationException("The war preview disclosed an unknown country.");
+        Sim.State.Nations[0].Intel.Nations.Add(2);
+        ConfirmWar(1);
+        if (!ShowsAlly()) throw new InvalidOperationException("The war preview missed a known ally.");
+        Press(_overlay!, "Cancel");
+        if (Sim.State.Wars.Count > 0) throw new InvalidOperationException("Cancelling the preview started a war.");
+        GD.Print("Defence preview verified hidden partners, contact and cancellation.");
         Mount(Simulation.New(_rules, 42, world: WorldSettings.Standard with { LocalStores = true, Diplomacy = true }), true);
         ShowEmbassy(1);
         Press(_overlay!, "Offer agreement");

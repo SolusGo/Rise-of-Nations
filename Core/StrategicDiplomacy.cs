@@ -220,15 +220,15 @@ public sealed partial class Simulation
                 continue;
             }
 
-            var allies = TreatyCandidates.Where(treaty => (treaty.Kind == TreatyKind.DefensiveAlliance ||
-                    IsProtection(treaty.Kind) && treaty.Receiver == target) &&
-                    treaty.Ended is null && Day < treaty.Expires && (treaty.Proposer == target || treaty.Receiver == target))
-                .Select(treaty => treaty.Proposer == target ? treaty.Receiver : treaty.Proposer)
-                .Where(ally => CanAnswerDefence(id, target, ally)).Distinct().Order().ToArray();
-            opposition = troops[target].Where(person => CanSeeCitizen(id, person)).Sum(Strength);
-            if (CurrentMilitaryReport(id, target) is IntelligenceReport estimate)
-                opposition = Math.Max(opposition, estimate.Upper * estimate.Confidence);
-            opposition += allies.Sum(ally => Math.Max(2, troops[ally].Where(person => CanSeeCitizen(id, person)).Sum(Strength)));
+            float ObservedStrength(int other)
+            {
+                float seen = troops[other].Where(person => CanSeeCitizen(id, person)).Sum(Strength);
+                return CurrentMilitaryReport(id, other) is IntelligenceReport report
+                    ? Math.Max(seen, report.Upper * report.Confidence) : seen;
+            }
+            var allies = KnownDefenders(id, target);
+            opposition = ObservedStrength(target);
+            opposition += allies.Sum(ally => Math.Max(2, ObservedStrength(ally)));
             float projectedWages = Rules.DailyWage * Math.Min(8, Population(id));
             if (food < rules.FoodReserveDays || gold < rules.GoldReserve + projectedWages || nation.MealCoverage < .98f ||
                 troops[id].Count() < 4 || own < Math.Max(4, opposition * rules.MarshalRatio))
