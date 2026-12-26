@@ -1,5 +1,31 @@
 # Administration update measurements
 
+## 0.11.197 · Housing, scenery and audio
+
+Before editing, the installed 0.11.194 game ran the two fixtures below. The initial 0.11.197 run used its replacement in the same folder. Both were Windows releases on the i7-12700KF and Radeon RX 5700 XT with Godot 4.4.1 Compatibility, 1440 × 900, Ultra, 100% scale. The combined test includes simulated pointer input. Each process used a fresh profile, a dummy audio driver and 12 seconds of measurement. No builds or other game tests ran alongside these measurements.
+
+- Battle starts at 1× with 5,000 people and 20 staged companies.
+- City starts from the same day 1,146 save with 5,074 citizens. It requests 4× with eight camera phases, selection and automatic saving.
+
+Because the initial pair differed, two more comparisons ran with 0.11.194 first and 0.11.197 second each time. The control is an ExportRelease assembly rebuilt from `fdbe6a2` with the current Godot runtime and pack in an isolated folder. The control uses the old sound code and loads only assets it references. P95 and longest frame are in milliseconds. The last column counts saves still outstanding at the end of measurement, before draining.
+
+| Scene | Build | Pair | FPS | P95 ms | Longest ms | Speed | Saves |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Battle | 0.11.194 | Initial | 86.31 | 14.99 | 214.03 | 0.99× | 0 |
+| Battle | 0.11.197 | Initial | 74.70 | 18.02 | 343.64 | 0.98× | 0 |
+| Battle | 0.11.194 | 1 | 67.81 | 19.28 | 415.17 | 0.97× | 0 |
+| Battle | 0.11.197 | 1 | 80.27 | 16.54 | 335.63 | 0.98× | 0 |
+| Battle | 0.11.194 | 2 | 94.90 | 13.93 | 207.89 | 0.99× | 0 |
+| Battle | 0.11.197 | 2 | 91.32 | 14.27 | 197.91 | 0.99× | 0 |
+| City | 0.11.194 | Initial | 80.53 | 24.20 | 208.82 | 3.99× | 0 |
+| City | 0.11.197 | Initial | 63.66 | 30.54 | 290.66 | 3.93× | 0 |
+| City | 0.11.194 | 1 | 57.45 | 30.99 | 901.28 | 3.64× | 1 |
+| City | 0.11.197 | 1 | 61.77 | 30.80 | 418.15 | 3.90× | 0 |
+| City | 0.11.194 | 2 | 81.51 | 24.13 | 248.78 | 3.98× | 0 |
+| City | 0.11.197 | 2 | 92.74 | 20.54 | 204.78 | 3.98× | 0 |
+
+All runs ended with zero pending simulation ticks. In the first city retest the old build still had a save to drain. The new build finished each measurement with zero saves outstanding. The direction of the frame rate difference changed between pairs. The three-run medians were 86.31 → 80.27 FPS in battle and 80.53 → 63.66 FPS in the city. These short samples varied widely even on the same build. They do not establish a consistent gain or rule out a slowdown. Long frames remain visible. Comparisons on other PCs should use the same save, resolution, camera phases and audio driver. Real Windows playback was checked separately.
+
 ## 0.11.194 · Countryside, buildings and unit motion
 
 Windows, .NET 8, Godot 4.4.1 Compatibility, i7-12700KF and Radeon RX 5700 XT. Each sample was a separate 12-second combined run at 1440 × 900 windowed, Ultra, 100% scale and dummy audio. Each process used an isolated application data directory. The battle starts with 5,000 citizens and 20 staged companies at 1×. The city starts from the same 5,074-resident day 1,146 save at 4× with the eight camera phases, selection and autosaves. No build or simulation suite ran during the final trials.

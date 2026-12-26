@@ -16,13 +16,12 @@ internal sealed class RoadView
     private static readonly Color Kerb = new("#b8ae98");
     private static readonly Color Plan = new("#dec18a");
 
-    public RoadView(Node3D root, Landscape land, Simulation game)
+    internal static ShaderMaterial Paving()
     {
-        _land = land;
-        _game = game;
-        _paving.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
+        var material = new ShaderMaterial { Shader = new Shader { Code = """
             shader_type spatial;
             render_mode cull_disabled;
+            uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
             varying vec2 ground;
             void vertex() { ground = (MODEL_MATRIX * vec4(VERTEX, 1.)).xz; }
             float stone(vec2 p) {
@@ -31,15 +30,49 @@ internal sealed class RoadView
                 return fract((q.x + q.y) * q.z);
             }
             void fragment() {
-                vec2 p = ground * 7.;
-                float coarse = stone(floor(p));
-                float grit = stone(floor(p * 3.));
-                float chip = smoothstep(.45,.49,coarse * .5) * (1. - smoothstep(.12,.46,length(fract(p) - .5)));
-                float fade = 1. - smoothstep(.15,.50,length(fwidth(p)));
-                ALBEDO = COLOR.rgb * (1. + fade * (.13 * (coarse - .5) + .26 * (grit - .5) + chip * .52));
-                ROUGHNESS = .94;
+                vec4 sand = texture(strokes, ground * .163);
+                vec4 wear = texture(strokes, ground * .052);
+                float shade = .69 + .34 * sand.g + .28 * wear.r;
+                vec2 p = ground * 6.7;
+                float near_fade = 1. - smoothstep(.18,.74,length(fwidth(p)));
+                bool rounded = UV.x < 3.5;
+                vec2 spacing = UV.x > 4.5 ? vec2(1.43,2.32) : vec2(2.36,3.48);
+                vec2 course = ground * (rounded ? vec2(3.53,4.15) : spacing);
+                vec2 pixel = fwidth(course);
+                if (UV.x > 2.5) {
+                    // Block paving is continuous across junctions, even as a road turns.
+                    course += (sand.rg-.5) * .114;
+                    course.x += .5 * mod(floor(course.y),2.);
+                    vec2 relief = abs(fract(course)-.5);
+                    vec2 seam = smoothstep(vec2(.47)-pixel*.57,vec2(.49)+pixel*.5,relief);
+                    float fade = 1.-smoothstep(.34,.88,length(pixel));
+                    float mortar = max(seam.x,seam.y);
+                    if (rounded) {
+                        float corner = length(max(relief-.24,vec2(0.)));
+                        mortar = smoothstep(.225 - .26*length(pixel),.255 + .26*length(pixel),corner);
+                    }
+                    float tint = stone(floor(course));
+                    shade *= 1. + fade * (.24*tint - .058 - .43*mortar
+                        + .065*(1.-2.*fract(course.y)));
+                } else {
+                    float coarse = stone(floor(p));
+                    float grit = stone(floor(p * 3.));
+                    float chip = smoothstep(.80,.98,coarse) * (1. - smoothstep(.12,.46,length(fract(p) - .5)));
+                    shade *= 1. + near_fade * (.13*(coarse-.5) + .26*(grit-.5) + chip*.52);
+                }
+                ALBEDO = COLOR.rgb * shade;
+                ROUGHNESS = UV.x > 3.5 ? .78 : .96;
             }
             """ } };
+        material.SetShaderParameter("strokes", SurfaceDetail.Tile);
+        return material;
+    }
+
+    public RoadView(Node3D root, Landscape land, Simulation game)
+    {
+        _land = land;
+        _game = game;
+        _paving.MaterialOverride = Paving();
         root.AddChild(_paving);
         root.AddChild(_survey);
     }
@@ -68,7 +101,9 @@ internal sealed class RoadView
             if (road.Complete)
             {
                 cleared.Add(road.Position);
+                paved.SetUV(Vector2.Zero);
                 Cap(paved, road.Position, 1.03f, 0.23f, Earth);
+                paved.SetUV(new Vector2(road.Level, 0));
                 Cap(paved, road.Position, 0.91f, 0.25f, Surface(road.Level));
             }
             else
@@ -132,8 +167,11 @@ internal sealed class RoadView
         {
             var start = Point.Lerp(a, b, i * 0.25f);
             var end = Point.Lerp(a, b, (i + 1) * 0.25f);
+            mesh.SetUV(Vector2.Zero);
             Landscape.DrawRibbon(ground, mesh, start, end, 2.04f, 0.27f, Earth);
-            Landscape.DrawRibbon(ground, mesh, start, end, 1.82f, 0.30f, surface.Darkened((i % 2) * (level == 3 ? .10f : .035f)));
+            mesh.SetUV(new Vector2(level, 0));
+            Landscape.DrawRibbon(ground, mesh, start, end, 1.82f, 0.30f, surface);
+            mesh.SetUV(Vector2.Zero);
             for (int edge = -1; edge <= 1; edge += 2)
             {
                 var lip = side * (edge * 0.9f);
@@ -141,7 +179,7 @@ internal sealed class RoadView
                     Landscape.DrawRibbon(ground, mesh, start + lip, Point.Lerp(start, end, 0.88f) + lip, 0.13f, 0.34f,
                         (level == 5 ? new Color("#d2b481") : Kerb).Darkened((i % 3) * 0.045f));
                 var rut = side * (edge * 0.43f);
-                if (level <= 3) Landscape.DrawRibbon(ground, mesh, start + rut, end + rut, 0.16f, 0.325f, surface.Darkened(0.13f));
+                if (level <= 2) Landscape.DrawRibbon(ground, mesh, start + rut, end + rut, 0.16f, 0.325f, surface.Darkened(0.13f));
             }
             if (level == 5) Landscape.DrawRibbon(ground, mesh, start, Point.Lerp(start, end, .55f), .095f, .342f, new Color("#e2c494"));
         }

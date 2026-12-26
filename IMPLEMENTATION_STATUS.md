@@ -1,5 +1,15 @@
 # SOVEREIGN implementation status
 
+## 0.11.197 · Market streets, roads, coast and release verification
+
+**Delivered.** The [capture gallery](Docs/Graphics/README.md) shows the Windows build. Opaque street details join the existing building mesh cache. Each pier bakes to a single mesh fitted to its berth. Lanterns use the same local coordinates as their posts and share the window mesh. The wind clock drives flicker and freezes with pause or reduced motion. Gate lighting follows the gate's transform. The road grade comparison and live map use the same paving material. The paving, water and mineral shaders reuse the terrain texture.
+
+**Verification.** Debug and Windows release builds compiled and passed smoke checks, including the staged and installed game. Playback reached the Windows mixer, and the packaged assets include all 33 new WAV imports. The interactive housing check passed on Windows at 1280 × 720 and 1440 × 900 in the installed game. It covered three interface scales, both inventory modes, saved bounds, invalid releases, interrupted infrastructure drafts, five performance presets and campaign equality. All twelve simulation test runs passed. Seventeen Windows render checks passed, including the reversed, rotated and undersized housing previews, market day and night, road entrances, all five road grades and combat. The [matched benchmarks](PERFORMANCE.md) used the same battle and city scenes as the pre-change build.
+
+**Performance follow-up.** Short-run frame rates varied substantially and the new medians were lower. A longer alternating test with the same day 1,146 save is the next useful performance check. Compare presentation, lighting and tick times across each of the eight camera phases before attributing the difference to one system.
+
+**Handoff.** The three requested improvements are installed at `.tools/supply/SOVEREIGN.exe`. The year 1,048 and year 1,059 checkpoint hashes still match their pre-update values. The graphics and sound work did not advance either campaign. Resume the earlier gameplay investigation from the two commands under 0.11.193 when requested.
+
 ## 0.11.196 · Effects and environmental sound
 
 The library gained 30 short mono cues and three stereo loops. All 33 were generated and mixed for SOVEREIGN at 24 kHz, including layers from existing effects. Audio choices run only in the view. The combat and work animations retain their contact markers and share the bounded spatial player pool. The listener samples known water and visible buildings every 380 ms, fades four beds and leaves the simulation random stream untouched. Levels live in `user://sound-levels.json` outside campaign saves.

@@ -88,6 +88,41 @@ internal sealed partial class Landscape
         return s.Commit();
     }
 
+    private static ShaderMaterial MineralFinish(bool iron)
+    {
+        var material = new ShaderMaterial { Shader = new Shader { Code = """
+            shader_type spatial;
+            render_mode cull_disabled, world_vertex_coords;
+            uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
+            uniform bool iron;
+            varying vec3 rock;
+            varying float height;
+            void vertex() {
+                rock = VERTEX;
+                height = VERTEX.y - MODEL_MATRIX[3].y;
+            }
+            void fragment() {
+                vec2 p = rock.xz + rock.y*vec2(.41,.69);
+                vec4 dust = texture(strokes, p*.26);
+                vec4 chips = texture(strokes, p*.56);
+                float strata = dot(rock, vec3(.61,2.63,-.44)) + .63*dust.r + .32*chips.g;
+                float vein = abs(fract(strata)-.50);
+                float aa = min(.25, fwidth(strata));
+                float streak = (1.-smoothstep(.024,.05+aa,vein)) * (1.-smoothstep(.14,.25,aa));
+                vec3 surface = COLOR.rgb * (.52 + .52*dust.g + .41*chips.g);
+                vec3 inclusion = iron ? vec3(.22,.15,.11) : vec3(.089,.086,.075);
+                surface += inclusion * streak;
+                float dark = mix(.49,1.,smoothstep(-.46,.37,height));
+                ALBEDO = surface*dark;
+                METALLIC = iron ? .26+.38*streak : 0.;
+                ROUGHNESS = iron ? .69 - .28*streak : .93;
+            }
+            """ } };
+        material.SetShaderParameter("iron", iron);
+        material.SetShaderParameter("strokes", SurfaceDetail.Tile);
+        return material;
+    }
+
     private static Mesh Outcrop(bool ore)
     {
         using var s = new SurfaceTool();
@@ -104,8 +139,9 @@ internal sealed partial class Landscape
             Vector3 Edge(int k, bool lower)
             {
                 float angle = k % 7 * Mathf.Tau / 7;
-                float height = lower ? -.65f : .33f + .21f * Mathf.Cos(3 * angle + i);
-                return centre + new Vector3(MathF.Cos(angle), height, Mathf.Sin(angle)) * r * (lower ? 1 : .76f);
+                float height = lower ? -.74f : .33f + .23f * Mathf.Cos(3 * angle + i);
+                float fracture = 1 + .17f * Mathf.Sin(5 * angle + i);
+                return centre + new Vector3(MathF.Cos(angle) * fracture, height, Mathf.Sin(angle) * fracture) * r * (lower ? 1 : .76f);
             }
             for (int k = 0; k < 7; k++)
             {
@@ -115,9 +151,6 @@ internal sealed partial class Landscape
                 Art.Triangle(s, top, p, q, tint.Lightened(.11f));
                 Art.Triangle(s, p, l, m, tint.Darkened(.13f));
                 Art.Triangle(s, q, p, m, tint);
-                if ((k + i) % 3 != 0) continue;
-                var lift = Vector3.Up * .013f;
-                Art.Triangle(s, top.Lerp(p, .2f) + lift, q + lift, p.Lerp(q, .42f) + lift, seam);
             }
         }
         return s.Commit();

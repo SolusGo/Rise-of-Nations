@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.197 · Market streets and lamplight
+
+- See the [new sights and the housing preview](Docs/Graphics/README.md). Lanterns now light the town hall, watchtowers, markets and gates. The light follows rotated gateposts and fades across sloping ground. Reduced motion stops the flicker.
+- Find markets by their striped awnings and produce counters. Houses have shutters, flowers and rain barrels. Town halls carry patterned banners. Crates are stacked clear of warehouse doors and several flagpoles now clear their roofs.
+- Dirt and gravel have finer surface texture. Cobblestones, paved avenues and decorated boulevards have different stone sizes and joints, including at intersections and building approaches.
+- Piers have a wider landing, mooring posts and rope rails. Waves break up into foam over the shallows. Inland, look for meadow flowers and mineral veins in stone and iron deposits.
+- The Windows build includes the live housing rectangle and the new sound mix from 0.11.195 and 0.11.196. Campaigns, checkpoints and nation presets keep their existing formats.
+- [Three paired Windows tests](PERFORMANCE.md) varied widely. Median FPS fell from 86 to 80 in the battle and from 81 to 64 in the large city. The new build finished each run without pending simulation ticks or saves.
+
 ## 0.11.196 · Sounds of the settlement
 
 - Added 33 effects and ambience recordings. Boots land differently on roads and open ground. Detailed workers split logs, break stone, chip iron, cut crops and hammer timber in time with their tools. Deliveries and finished buildings have distinct cues.

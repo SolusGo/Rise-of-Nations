@@ -29,7 +29,7 @@ internal static partial class Art
             BuildingKind.Watchtower => new Vector3(2.92f, 5.5f, 2.4f),
             BuildingKind.Barracks => new Vector3(4.75f, 2.45f, 3.65f),
             BuildingKind.Warehouse => new Vector3(4.2f, 2.65f, 3.6f),
-            BuildingKind.Marketplace => new Vector3(4.55f, 1.9f, 2.6f),
+            // The market builds its own themed frame below the sloping canvas.
             BuildingKind.Farmhouse => new Vector3(3.8f, 2.24f, 3.0f),
             BuildingKind.MeetingHouse => new Vector3(4.25f, 2.4f, 3.5f),
             BuildingKind.CivicOffice => new Vector3(4.55f, 2.65f, 3.4f),

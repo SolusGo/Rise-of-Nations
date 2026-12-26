@@ -7,7 +7,7 @@ internal static partial class Art
 {
     private static readonly Color Oak = new("#543426"), Brass = new("#dbab55"), Glass = new("#263443");
 
-    private static void Beam(Node3D model, Vector3 a, Vector3 b, float gauge, Color color)
+    internal static void Beam(Node3D model, Vector3 a, Vector3 b, float gauge, Color color)
     {
         Vector3 axis = b - a;
         var shape = Shape("box", new Vector3(gauge, axis.Length(), gauge));

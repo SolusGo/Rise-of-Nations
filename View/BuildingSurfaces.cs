@@ -7,11 +7,30 @@ internal static partial class Art
     internal static ShaderMaterial Lanterns() => new() { Shader = new Shader { Code = """
         shader_type spatial;
         render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+        uniform float season_time;
+        varying float flame;
+        void vertex() {
+            flame = 1.;
+            if (UV2.x >= 3.) {
+                // The ironwork stays solid. Only the soft glow faces the camera.
+                vec3 centre = VERTEX - vec3(UV * UV2.y, 0.);
+                VERTEX = centre + mat3(INV_VIEW_MATRIX) * vec3(UV * UV2.y, .29);
+                float t = season_time * 5.7 + dot(centre.xz, vec2(2.3, 1.7));
+                flame = .98 + .055 * sin(t) + .032 * sin(2.19*t);
+            }
+        }
         void fragment() {
-            float r = max(0., 1.-length(UV));
+            float d = length(UV);
+            float r = max(0., 1.-d);
             float frame = step(.082,abs(UV.x)) * step(.075,abs(UV.y-.22));
-            float lamp = UV2.x < .5 ? frame : r*r*(UV2.x < 1.5 ? .69 : .55);
-            ALBEDO = mix(vec3(1.,.57,.15), vec3(1.,.31,.055),step(.5,UV2.x));
+            float lamp = UV2.x < .5 ? frame : r*r*(UV2.x < 1.5 ? .69 : .48);
+            vec3 colour = mix(vec3(1.,.57,.15), vec3(1.,.35,.083),step(.5,UV2.x));
+            if (UV2.x >= 3.) {
+                float core = 1. - smoothstep(.05, .135 * flame, d);
+                colour = mix(vec3(1.,.42,.09),vec3(1.,.85,.49),core);
+                lamp = (core * .93 + r*r*r*.63) * flame;
+            }
+            ALBEDO = colour;
             ALPHA = lamp;
         }
         """ } };

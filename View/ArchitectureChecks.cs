@@ -7,6 +7,33 @@ namespace Sovereign.View;
 // flag materials as live buildings and a level surface for grade comparisons.
 public sealed partial class Game
 {
+    private void StageMarket()
+    {
+        SetSpeed(0);
+        _hud!.Root.Hide();
+        _view.ShowSettlementSigns = false;
+        var square = Sim.State.Nations[0].Capital + new Point(-12, 4);
+        foreach (var (kind, offset) in new[]
+        {
+            (BuildingKind.Marketplace, new Point(0, 0)),
+            (BuildingKind.Warehouse, new Point(-6, -1)),
+            (BuildingKind.House, new Point(-3, -6)),
+            (BuildingKind.Farmhouse, new Point(3, -5)),
+            (BuildingKind.House, new Point(6, 1))
+        })
+        {
+            int id = Sim.State.NextId++;
+            Sim.State.Buildings[id] = new Building
+            {
+                Id = id, Nation = 0, Kind = kind, Progress = 1, Position = square + offset,
+                Health = _rules.Buildings[kind].Health
+            };
+        }
+        Camera.Focus(square + new Point(0, -1.6f), true);
+        Camera.Zoom(11.5f);
+        Camera.Animate(1, Vector2.Zero, 0);
+    }
+
     private void StagePasture()
     {
         SetSpeed(0);
@@ -97,7 +124,7 @@ public sealed partial class Game
                     strip.Begin(Mesh.PrimitiveType.Triangles);
                     for (int i = -2; i < 2; i++)
                         RoadView.PaveLink(strip, new Point(x + i * 2, z), new Point(x + (i + 1) * 2, z), level, null);
-                    board.AddChild(new MeshInstance3D { Mesh = strip.Commit(), MaterialOverride = Art.VertexPaint() });
+                    board.AddChild(new MeshInstance3D { Mesh = strip.Commit(), MaterialOverride = RoadView.Paving() });
                 }
                 else
                 {

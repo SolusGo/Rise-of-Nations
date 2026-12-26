@@ -67,6 +67,7 @@ internal sealed class WorldView
         Nations = new NationVisuals(sim.State.Nations);
         Land = new Landscape(root, sim, Nations);
         Land.Create();
+        Land.AnimateWithWind((ShaderMaterial)_windows.MaterialOverride);
         Density = new PopulationDensityView(root, sim);
         _roads = new RoadView(root, Land, sim);
         _overlays = new SettlementOverlays(root, Land, sim, camera);
@@ -450,22 +451,45 @@ internal sealed class WorldView
         Point forward = span * (1 / length);
         Point side = new(-forward.Y, forward.X);
         float yaw = Mathf.Atan2(forward.X, forward.Y);
-        for (float distance = 2.4f; distance < length - 1.3f; distance += .50f)
+        // Piers follow this berth's actual bank. Bake the unique span once instead of drawing each board.
+        var pier = new BuildingParts();
+        int count = Math.Max(1, Mathf.CeilToInt((length - 3.7f) / .48f));
+        Vector3? left = null, right = null;
+        Color hemp = new("#c5a571");
+        for (int i = 0; i < count; i++)
         {
-            Point at = shore + forward * distance;
-            Vector3 ground = Land.Ground(at);
-            Vector3 deck = ground;
-            deck.Y = Math.Max(.44f, deck.Y + .19f);
-            Art.Box(structure, new(1.7f, .14f, .51f), deck - origin, Art.Wood.Lightened((int)(distance * 2) % 2 == 0 ? .18f : .10f).SrgbToLinear(), yaw);
-            if ((int)(distance * 2) % 4 != 0) continue;
-            float height = deck.Y - ground.Y + .38f;
+            float distance = 2.4f + i * .48f;
+            bool landing = i >= count - 4;
+            float width = landing ? 2.52f : 1.72f;
+            var at = shore + forward * distance;
+            var ground = Land.Ground(at);
+            float top = Math.Max(.49f, ground.Y + .24f);
+            var deck = new Vector3(at.X, top, at.Y) - origin;
+            Art.Box(pier, new(width, .2f, .475f), deck, Art.Wood.Lightened(.18f + (i * 7 % 11) * .012f), yaw);
+            if (i > 0 && i != count - 1 && (i % 4 != 0 || count - 1 - i <= 2)) continue;
             for (int edge = -1; edge <= 1; edge += 2)
             {
-                Point post = at + side * (.68f * edge);
-                var centre = new Vector3(post.X, deck.Y - height / 2 + .30f, post.Y);
-                Art.Box(structure, new(.15f, height, .16f), centre - origin, Art.Wood.Darkened(.19f).SrgbToLinear());
+                var mark = at + side * ((width * .5f - .12f) * edge);
+                float baseHeight = Math.Min(top - .12f, Land.Terrain.Height(mark) - .18f);
+                float postHeight = top + .84f - baseHeight;
+                var cap = new Vector3(mark.X, top + .84f, mark.Y) - origin;
+                Art.Cone(pier, .134f, .102f, postHeight, cap - Vector3.Up * (postHeight * .5f), Art.Wood.Darkened(.16f));
+                Art.Cone(pier, .122f, .118f, .13f, cap - Vector3.Up * .22f, hemp);
+                Art.Cone(pier, .10f, .098f, .04f, cap, Art.Linen);
+                var knot = cap - Vector3.Up * .235f;
+                if ((edge < 0 ? left : right) is Vector3 last)
+                {
+                    var middle = (last + knot) * .5f - Vector3.Up * .21f;
+                    Art.Beam(pier, last, middle, .047f, hemp);
+                    Art.Beam(pier, middle, knot, .047f, hemp);
+                    Art.Beam(pier, last - Vector3.Up * .72f, knot - Vector3.Up * .72f, .156f, Art.Wood.Darkened(.19f));
+                }
+                if (edge < 0) left = knot;
+                else right = knot;
             }
         }
+        pier.Finish([], default);
+        structure.AddChild(pier);
     }
 
     public int[] TracedCitizens { get; set; } = [];
@@ -573,36 +597,73 @@ internal sealed class WorldView
         windows.Begin(Mesh.PrimitiveType.Triangles);
         foreach (var site in _sim.State.Buildings.Values)
         {
-            if (!site.Complete || site.Health <= 0 || !_sim.CanSeeBuilding(_sim.ObservationNation, site) ||
-                site.Kind is BuildingKind.Gate or BuildingKind.Wall or BuildingKind.Road ||
-                site.Kind != BuildingKind.TownHall && _sim.Residents(site.Id) == 0 && _sim.Workers(site.Id) == 0 ||
+            if (!site.Complete || site.Health <= 0 || site.Kind is BuildingKind.Wall or BuildingKind.Road ||
+                !_sites.TryGetValue(site.Id, out var view) || !_sim.CanSeeBuilding(_sim.ObservationNation, site)) continue;
+            var placement = view.Root.Transform;
+            var origin = placement.Origin;
+            if (site.Kind == BuildingKind.TownHall)
+            {
+                var theme = site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture;
+                float height = (theme == ArchitectureTheme.Nordic ? 8.25f : 6.93f) - .58f;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var pane = origin + new Vector3(side * .39f, height, 1.68f);
+                    Quad(pane, Vector3.Right * .176f, Vector3.Up * .383f, 0);
+                    Quad(pane + Vector3.Back * .038f, Vector3.Right * .74f, Vector3.Up * .85f, 1);
+                    Lamp(placement, Art.HallLamp, side);
+                }
+            }
+            if (site.Kind is BuildingKind.Gate or BuildingKind.Marketplace)
+            {
+                var lamp = site.Kind == BuildingKind.Gate ? Art.GateLamp : Art.MarketLamp;
+                Lamp(placement, lamp, 1);
+                Lamp(placement, lamp, -1);
+                continue;
+            }
+            if (site.Kind == BuildingKind.Watchtower) Lamp(placement, Art.TowerLamp, 1);
+            if (site.Kind != BuildingKind.TownHall && _sim.Residents(site.Id) == 0 && _sim.Workers(site.Id) == 0 ||
                 _sim.BuildingFootprint(site.Kind, site.Position) is not Footprint plan) continue;
-            var origin = Land.Ground(site.Position, .07f);
             var (x, y, z) = site.Kind switch
             {
                 BuildingKind.TownHall => (2.42f, 2.47f, 2.71f),
                 BuildingKind.Watchtower => (.78f, 5.66f, 1.35f),
                 BuildingKind.House => (.88f, 1.13f, 1.568f),
+                BuildingKind.Farmhouse => (.89f, 1.36f, 1.68f),
                 _ => (plan.HalfExtents.X * .52f, 1.31f, plan.HalfExtents.Y - .13f)
             };
-            foreach (int side in new[] { -1, 1 })
+            for (int side = -1; side <= 1; side += 2)
             {
-                if (side == 1 && site.Kind == BuildingKind.House) continue;
+                if (side == 1 && site.Kind is BuildingKind.House or BuildingKind.Farmhouse) continue;
                 var at = origin + new Vector3(side * x, y, z);
                 float size = site.Kind == BuildingKind.TownHall ? 1.51f : 1;
                 Quad(at, Vector3.Right * .235f * size, Vector3.Up * .294f * size, 0);
                 Quad(at + Vector3.Back * .09f, Vector3.Right * size, Vector3.Up * size, 1);
             }
             var front = _sim.BuildingEntrance(site);
-            float radius = site.Kind == BuildingKind.TownHall ? 4.6f : 2.36f;
-            Quad(Land.Ground(front, .20f), Vector3.Right * radius, Vector3.Back * radius, 2);
+            Pool(front, site.Kind == BuildingKind.TownHall ? 3.48f : 2.36f);
+        }
+        void Lamp(Transform3D placement, Vector3 local, int side)
+        {
+            var at = placement * (local * new Vector3(side, 1, 1));
+            Quad(at, Vector3.Right * 1.55f, Vector3.Up * 1.55f, 3);
+            Pool(new Point(at.X, at.Z), 2.65f);
+        }
+        void Pool(Point centre, float radius)
+        {
+            // Follow sloping approaches and keep light visible over raised paving.
+            var offset = new Point(radius, 0);
+            var across = new Point(0, radius);
+            float dx = (Land.Terrain.Height(centre + offset) - Land.Terrain.Height(centre - offset)) * .5f;
+            float dz = (Land.Terrain.Height(centre + across) - Land.Terrain.Height(centre - across)) * .5f;
+            float height = Land.RoadLift(centre) > .05f ? .39f : .15f;
+            Quad(Land.Ground(centre, height), new(radius, dx, 0), new(0, dz, radius), 2);
         }
         void Quad(Vector3 at, Vector3 x, Vector3 y, int mode)
         {
             void Corner(int u, int v)
             {
                 windows.SetUV(new Vector2(u, v));
-                windows.SetUV2(new Vector2(mode, 0));
+                windows.SetUV2(new Vector2(mode, mode == 3 ? x.X : 0));
                 windows.AddVertex(at + x * u + y * v);
             }
             Corner(-1,-1); Corner(1,-1); Corner(1,1);

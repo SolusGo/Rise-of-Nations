@@ -47,6 +47,7 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         foreach (var material in _weather) material.SetShaderParameter("season_time", _windTime);
     }
     public bool Night { get; private set; }
+    internal void AnimateWithWind(ShaderMaterial material) => _weather.Add(material);
 
     private sealed record GroundCover(Groves Mesh, List<Transform3D> Poses, SpatialIndex<int> ByPosition, bool Permanent)
     {
@@ -191,8 +192,8 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         float sunset = day * (1 - Mathf.SmoothStep(.06f, .56f, height));
         _sun.LightColor = new Color("#b6cceb").Lerp(new Color("#fff3dc"), day).Lerp(new Color("#ffa267"), sunset);
         _sky.FogLightColor = new Color("#41517c").Lerp(new Color("#a4c2cb"), day).Lerp(new Color("#efb48d"), sunset);
-        _sky.AmbientLightColor = new Color("#99baf1").Lerp(new Color("#bfd9ee"), day);
-        _sky.AmbientLightEnergy = Mathf.Lerp(.63f, .69f, day);
+        _sky.AmbientLightColor = new Color("#9abff2").Lerp(new Color("#bfd9ee"), day);
+        _sky.AmbientLightEnergy = Mathf.Lerp(.77f, .69f, day);
         _sky.BackgroundColor = new Color("#122632").Lerp(new Color("#183e50"), day);
     }
 
@@ -340,17 +341,23 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                     float depth = texture(depth_field, p / span + .5).r * 12. - 2.;
                     float shallows = 1.0 - smoothstep(.3, 6.6, depth + .17 * wave);
                     float bar = 1. - smoothstep(.0,1.75,depth + .43*swell.g);
-                    float breaker = .5 + .5 * cos(depth*7.7 + ripple + t * 2.3 + wave + 4.*froth.r);
-                    float foam = (1. - smoothstep(.08,1.9,depth)) *
-                        smoothstep(.58,1.,breaker + .51*(froth.g-.36)) * (.18 + .41*wind.g);
-                    foam += (1.-smoothstep(-.03,.23,depth))*smoothstep(.08,.56,froth.g)*.45;
+                    // Broken crests follow the seabed. A fine band of receding foam stays near wet sand.
+                    float surge = depth + .14*wave + .29*(swell.r-.5) + .31*(froth.r-.5);
+                    float breaker = .5 + .5 * cos(surge * 7.3 + t * 2.18 + .56*ripple);
+                    float lace = smoothstep(.26,.7,.59*froth.g + .41*wind.g);
+                    float foam = (1. - smoothstep(.1,1.8,depth)) *
+                        smoothstep(.65,1.,breaker + .33*(froth.g-.5)) * (.23 + .63*lace);
+                    foam += (1.-smoothstep(-.14,.33,surge))*(.28 + lace*.64);
                     float sparkle = smoothstep(.77, .91, wind.g*.58 + swell.g*.28 + .15*froth.g + .094*wave);
-                    vec3 sea = mix(vec3(.019,.088,.174),vec3(.052,.321,.345),shallows);
-                    sea = mix(sea,vec3(.29,.54,.414),bar);
+                    vec3 sea = mix(vec3(.016,.070,.155),vec3(.033,.231,.268),shallows);
+                    sea = mix(sea,vec3(.235,.39,.313),bar);
                     sea *= .68 + .28 * swell.r + .24 * wind.r + .17 * wind.g;
-                    ALBEDO = sea + vec3(.011,.021,.029)*wave + vec3(.74,.94,1.)*(foam + sparkle*.47);
+                    float lattice = smoothstep(.77,.98,abs(sin(5.1*wind.g + 6.8*froth.r + ripple*.28)));
+                    sea += vec3(.032,.061,.054)*lattice*shallows;
+                    vec3 water = sea + vec3(.009,.015,.019)*wave + vec3(.54,.74,.83)*sparkle*.47;
+                    ALBEDO = mix(water, vec3(.74,.862,.799), min(.86,foam));
                     ROUGHNESS = .265 + .112*swell.r;
-                    SPECULAR = .68;
+                    SPECULAR = .52;
                     NORMAL_MAP = vec3(.50 + .11 * sin(p.x*.62 + p.y*.43 + t) + .085 * (wind.g-.5),
                         .50 + .10 * ripple + .16 * (swell.g-.5),1.);
                 }
@@ -504,13 +511,13 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
             distant: Art.Shape("cone", new Vector3(1.12f, .05f, 3.36f)));
         Scatter(broadleaf, Crown(false), new Color("#818f46"), wind: .11f, trees: broadleafIds,
             distant: Art.Shape("stone", Vector3.One));
-        Scatter(stone, Outcrop(false), Colors.White, permanent: true);
-        Scatter(ore, Outcrop(true), Colors.White, permanent: true);
+        Scatter(stone, Outcrop(false), Colors.White, permanent: true, finish: MineralFinish(false));
+        Scatter(ore, Outcrop(true), Colors.White, permanent: true, finish: MineralFinish(true));
         Scatter(scrub, Crown(true), new Color("#7d9349"), clearForRoad: true, wind: .045f,
             distant: Art.Shape("stone", Vector3.One));
         Scatter(berries, BerryClusters(), new Color("#bd4330"), wind: .045f, permanent: true);
         Scatter(grass, Tuft(false), new Color("#a8b861"), false, true, .13f);
-        Scatter(dryGrass, Tuft(true), new Color("#d3bc63"), false, true, .13f);
+        Scatter(dryGrass, Tuft(true), Colors.White, false, true, .13f);
     }
 
     private static Mesh BerryClusters()
@@ -588,11 +595,13 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
             var tip = foot + along * (.07f + .12f * rng.NextSingle()) +
                 Vector3.Up * (.21f + .22f * rng.NextSingle());
             var shade = Colors.White.Darkened(.28f * rng.NextSingle());
-            Art.Triangle(mesh, foot - right, foot + right, tip, shade);
+            Art.Triangle(mesh, foot - right, foot + right, tip, flowers ? new Color("#859642") * shade : shade);
             if (!flowers || i % 3 != 0) continue;
-            var cross = along * .033f;
-            Art.Triangle(mesh, tip - right, tip - cross, tip + right, Colors.White);
-            Art.Triangle(mesh, tip + right, tip + cross, tip - right, Colors.White);
+            var cross = along * .077f;
+            var petals = right.Normalized() * .057f;
+            var colour = i % 2 == 0 ? new Color("#e9b941") : new Color("#eddbbc");
+            Art.Triangle(mesh, tip - petals, tip - cross, tip + petals, colour);
+            Art.Triangle(mesh, tip + petals, tip + cross, tip - petals, colour);
         }
         return mesh.Commit();
     }
@@ -660,9 +669,9 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
     }
 
     private void Scatter(List<Transform3D> instances, Mesh mesh, Color color, bool shadows = true, bool clearForRoad = false,
-        float wind = 0, List<int>? trees = null, bool permanent = false, Mesh? distant = null)
+        float wind = 0, List<int>? trees = null, bool permanent = false, Mesh? distant = null, Material? finish = null)
     {
-        Material material = wind > 0 ? Leaves(color, wind) : mesh is ArrayMesh ? Art.VertexPaint() : Art.Paint(color);
+        Material material = finish ?? (wind > 0 ? Leaves(color, wind) : mesh is ArrayMesh ? Art.VertexPaint() : Art.Paint(color));
         var batch = new Groves(root, instances, mesh, material, shadows);
         if (distant is not null) _foliageLod.Add((batch, mesh, distant));
         if (trees is not null)

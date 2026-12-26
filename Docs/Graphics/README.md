@@ -4,6 +4,20 @@ These scenes come from the Windows game. Buildings, ships, terrain and uniforms 
 
 ![Aurelia in daylight, with its belfry, fortified gate, farm and woodland](town.png)
 
+## Marking a housing area
+
+Select **Housing area** and drag across the map. The four white corners show the exact footprint. The fill stays visible over trees and roofs, and the house icons show potential plots. The count above the outline estimates beds. Materials, terrain and access can change what residents build.
+
+![A 24 × 17 metre draft over a grove, the town hall and eight potential house sites](housing.png)
+
+## Market day
+
+Canvas shades mark the three counters. At night, lanterns light the stalls, town hall, gates and watchtowers. Zoom in on a house to see the shutters and flower box.
+
+![Stalls with striped awnings, produce, street lights, houses and a storehouse](market.png)
+
+Open **Menu → Sound mix** to adjust ambience, effects, voices and music. The background shifts as you move the camera. Compare a busy settlement during daylight with a quiet stretch of coast after dark.
+
 ## From the same camera
 
 Both views use the same settlement, seed 2412, time of day, zoom and 1440 × 900 window. Look at the field to the right of the town hall, the wall between the watchtower and gate, and the edge of the woods.
@@ -41,6 +55,8 @@ Run these commands in PowerShell from the repository root after publishing the W
 ```powershell
 $game = '.\.tools\supply\SOVEREIGN.console.exe'
 $folder = (New-Item -ItemType Directory -Force -Path .tools\gallery).FullName
+& $game --audio-driver Dummy --resolution 1440x900 -- --render-check --district-drag "--output=$folder\housing.png"
+& $game --audio-driver Dummy --resolution 1440x900 -- --render-check --market "--output=$folder\market.png"
 & $game --audio-driver Dummy --resolution 1440x900 -- --render-check --settlement "--output=$folder\settlement.png"
 & $game --audio-driver Dummy --resolution 1440x900 -- --render-check --settlement --showcase "--output=$folder\town.png"
 & $game --audio-driver Dummy --resolution 1440x900 -- --render-check --settlement --night --showcase "--output=$folder\moon.png"
@@ -50,4 +66,4 @@ foreach ($scene in 'march','combat-detail','work-detail','pasture') {
 }
 ```
 
-The motion option also writes a WebP beside the first frame. The other comparison scenes are `--opening`, `--opening --fog`, `--themes`, `--grades` and `--unit-detail`. The [launch instructions](../../README.md) cover playing directly from source.
+The district scene accepts `--reverse`, `--tiny` and `--rotated`. Use `--sound-mix` to inspect the volume menu, or add `--night` to the market scene to see its lamps. The motion option also writes a WebP beside the first frame. The other comparison scenes are `--opening`, `--opening --fog`, `--themes`, `--grades` and `--unit-detail`. The [launch instructions](../../README.md) cover playing directly from source.

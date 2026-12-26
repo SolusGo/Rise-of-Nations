@@ -2,7 +2,7 @@
 
 SOVEREIGN is an original real-time nation-building strategy game for Windows. Govern Aurelia or design your own nation on a continuous, seeded island. Citizens walk to work, haul materials, build homes, raise families, and enter military service. Construction and military presence change territorial control as the campaign runs.
 
-[See the updated towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
+[See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
 ## Build and run on Windows
 
@@ -97,7 +97,7 @@ In **Automation**, choose a settlement and enable **Only construction and repair
 
 While dragging, the bed estimate uses sampled plots. The crew and material check applies to the first plot. Select a zone and use **Move zone to camera centre** to keep its shape and settings.
 
-**Housing (F2)** is next to construction and in Civic. Drag at least 8 × 8 m in either direction. Green patches estimate possible house sites. Builders still need access and materials. Escape or right-click cancels a draft. Select a saved zone to rename it, redraw its boundaries, focus, pause, limit houses or choose compact spacing. Clear removes the designation and keeps paid work. **Build now** requests one paid house even when the town has spare beds. Enable automatic housing separately. Towns target two spare beds by default. Zoned towns need permission to build outside the zones.
+**Housing (F2)** is next to construction and in Civic. Drag at least 8 × 8 m in either direction. The solid rectangle follows the drag above buildings and trees. The label shows the dimensions and estimated beds. House icons mark possible plots. Mint means the preview found a plot. Amber means the rectangle can be saved but the sample found no plots. Red means the drag cannot be saved. Saved zones have dashed outlines. [See an example](Docs/Graphics/housing.png). Builders still need access and materials. Escape or right-click cancels a draft. Select a saved zone to rename it, redraw its boundaries, focus, pause, limit houses or choose compact spacing. Clear removes the designation and keeps paid work. **Build now** requests one paid house even when the town has spare beds. Enable automatic housing separately. Towns target two spare beds by default. Zoned towns need permission to build outside the zones.
 
 **Companies (K)** lets selected soldiers join a named unit with **Add selected**. Manage the company to change its composition, save a reusable template and assign a barracks. Set the reserves and daily gold budget before enabling **Maintain strength**. Training and travelling recruits count toward the target. Lowering a target leaves serving soldiers enlisted. Disband releases membership. Demobilisation returns soldiers to civilian life.
 

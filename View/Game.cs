@@ -2229,6 +2229,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
             if (args.Contains("--settlement")) StageSettlement();
             if (args.Contains("--pasture")) StagePasture();
+            if (args.Contains("--market")) StageMarket();
             if (args.Contains("--district-drag")) StageHousingDrag(args);
             if (args.Contains("--sound-mix")) ShowSoundMix();
             if (OS.GetCmdlineUserArgs().Contains("--town-report"))

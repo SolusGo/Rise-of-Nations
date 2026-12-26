@@ -192,18 +192,18 @@ internal static partial class Art
             case BuildingKind.Warehouse:
                 Shed(model, 4.2f, 3.6f, 2.65f, pale.Darkened(.16f), roof, theme);
                 for (int i = 0; i < 3; i++)
-                    Box(model, new(0.7f, 0.7f, 0.73f), new(i * 0.77f - 1.35f, 0.42f, 2.4f), Wood);
-                Flag(model, flag, new(2.04f, .2f, -.68f));
+                    Box(model, new(0.7f, 0.7f, 0.73f), new(i % 2 * .74f - 1.64f, .39f + i / 2 * .71f, 2.22f), Wood);
+                Flag(model, flag, new(1.91f, 2.75f, -.68f));
                 break;
             case BuildingKind.Marketplace:
-                Box(model, new(4.7f, 0.24f, 3.6f), new(0, 0.1f, 0), Linen);
+                Box(model, new(4.7f, .51f, 3.6f), new(0, -.025f, 0), Linen);
                 for (int i = -1; i <= 1; i++)
                 {
-                    Box(model, new(1.05f, 1.03f, 1.4f), new(i * 1.52f, 0.72f, 0.33f), Wood);
-                    Box(model, new(0.17f, 2.13f, 0.18f), new(i * 1.52f, 1.25f, -0.38f), Wood);
-                    Roof(model, 1.4f, 2.2f, 0.53f, new(i * 1.52f, 2.35f, 0), i == 0 ? banner : pale);
+                    Box(model, new(1.05f, .86f, 1.42f), new(i * 1.52f, .65f, .55f), Wood);
+                    Box(model, new(.17f, 2.72f, .18f), new(i * 1.52f, 1.565f, -1.12f), Wood);
+                    MarketStall(model, i, banner, pale, roof);
                 }
-                Flag(model, flag, new(-2.04f, 0, -1.13f));
+                Flag(model, flag, new(-2.04f, 2.88f, -1.13f));
                 break;
             case BuildingKind.Barracks:
                 Shed(model, 4.75f, 3.65f, 2.45f, pale.Darkened(.18f), roof, theme);
@@ -212,7 +212,7 @@ internal static partial class Art
                     Box(model, new(.65f, 1.28f, .11f), new(side * 1.3f, 1.26f, 1.91f), banner);
                     Box(model, new(.89f, .09f, .16f), new(side * 1.3f, 1.91f, 1.92f), Wood);
                 }
-                Flag(model, flag, new(2.42f, 0, -1.2f));
+                Flag(model, flag, new(2.24f, 2.57f, -1.2f));
                 Box(model, new(1.3f, 0.1f, 1.55f), new(1.45f, 0.13f, 2.26f), Stone);
                 break;
             case BuildingKind.Watchtower:
@@ -234,10 +234,10 @@ internal static partial class Art
                 break;
             case BuildingKind.Farmhouse:
                 Shed(model, 3.8f, 3.0f, 2.24f, new Color("#c5a675"), new Color("#766043"), theme);
-                Box(model, new Vector3(1.15f, .6f, .85f), new(1.38f, .34f, 1.57f), Wood);
-                for (int i = 0; i < 4; i++)
-                    Cone(model, .33f, .26f, .42f, new(-1.4f + i * .46f, .29f, 1.77f), new Color("#b99b62"));
-                Flag(model, flag, new(-1.83f, 1.4f, -.5f));
+                Box(model, new Vector3(1.13f, .56f, .82f), new(1.31f, .32f, 1.56f), Wood);
+                for (int i = 0; i < 3; i++)
+                    Cone(model, .25f, .258f, .51f, new(-1.4f + i * .45f, .26f, 1.97f), new Color("#b99b62"));
+                Flag(model, flag, new(-1.66f, 2.40f, -.5f));
                 break;
             case BuildingKind.MeetingHouse:
                 Shed(model, 4.25f, 3.50f, 2.4f, Linen, roof, theme);
@@ -452,6 +452,7 @@ internal static partial class Art
                 break;
         }
         ArchitectureDetails(model, kind, level, theme, banner, pale, roof);
+        StreetDetails(model, kind, banner);
         model.Finish(cache, key);
         if (kind == BuildingKind.Farm && model.GetNodeOrNull<Node3D>("Crops") is BuildingParts field)
             // The wheat has identical vertices on every plot, across themes and nations.
