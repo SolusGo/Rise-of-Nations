@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.183 · Daily market and housing checks
+
+- Maintenance, trade, meals and housing now share one list of each nation's buildings during the daily review. Ownership, orders and inventory are rechecked each day.
+- In paired trials this reduced the daily economy stage by 18% nationally and 16% locally. Overall simulation time fell about 1–2%. Long frames remain under investigation.
+
 ## 0.11.182 · Safer harbour approaches and faster rescue
 
 - AI nations check the view from a harbour approach before calling soldiers to the docks. They can plan around a headland and reconsider the crossing if a patrol cuts them off.

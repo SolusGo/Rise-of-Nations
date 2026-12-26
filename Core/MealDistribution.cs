@@ -37,14 +37,14 @@ public sealed partial class Simulation
     // Give each home a first share, then try to redistribute unclaimed food.
     // The fraction is only a spending limit. Every meal still needs actual
     // stock and a route from that home to a store within local reach.
-    private Dictionary<int, float> ServeLocalMeals(Nation nation, Citizen[] population, float size)
+    private Dictionary<int, float> ServeLocalMeals(Nation nation, Citizen[] population, float size, IEnumerable<Building>? sites = null)
     {
         var groups = population.Where(c => !EatsProvisions(c)).ToLookup(MealLocation);
         int diners = groups.Sum(group => group.Count());
         var portions = new Dictionary<int, float>(groups.Count);
         if (diners == 0) return portions;
         var stores = new MealStores();
-        foreach (var site in State.Buildings.Values)
+        foreach (var site in (sites ?? State.Buildings.Values))
         {
             if (site.Nation != nation.Id) continue;
             if (LocalStock(site, Resource.Food) > .001f && DepotCapacity(site, Resource.Food) > 0)

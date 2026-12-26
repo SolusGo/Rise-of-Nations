@@ -293,24 +293,28 @@ public sealed partial class Simulation
         return false;
     }
 
-    // Ownership changes outside civilian work. Group the ID-ordered sites
-    // once on first use in this slice. Keep live references so a completed
-    // store or a previous delivery can change the next worker's options.
+    // Reuse storage only. Civilian work and daily bookkeeping each start
+    // their own ID-ordered pass. A change of owner need not change the count.
     private bool _inCivilianWork;
     private int _deliverySiteCount;
-    private readonly List<List<Building>> _deliverySites = [];
+    private readonly List<List<Building>> _ownedSites = [];
+
+    private void GroupOwnedSites()
+    {
+        foreach (var sites in _ownedSites) sites.Clear();
+        while (_ownedSites.Count < State.Nations.Count) _ownedSites.Add([]);
+        foreach (var site in State.Buildings.Values) _ownedSites[site.Nation].Add(site);
+    }
+
     private IEnumerable<Building> DeliverySites(int nation)
     {
         if (!_inCivilianWork) return State.Buildings.Values.Where(site => site.Nation == nation);
         if (_deliverySiteCount != State.Buildings.Count)
         {
-            foreach (var sites in _deliverySites) sites.Clear();
-            while (_deliverySites.Count < State.Nations.Count) _deliverySites.Add([]);
-            foreach (var site in State.Buildings.Values)
-                _deliverySites[site.Nation].Add(site);
+            GroupOwnedSites();
             _deliverySiteCount = State.Buildings.Count;
         }
-        return _deliverySites[nation];
+        return _ownedSites[nation];
     }
 
     private void Deliver(Citizen c)
@@ -419,6 +423,7 @@ public sealed partial class Simulation
     {
         State.LastDay = Day;
         var commitments = WartimeCommitments();
+        GroupOwnedSites();
         foreach (var town in State.Settlements.Values) town.Accounts?.CloseDay();
         var nearbyIndustry = State.Buildings.Values.Where(b => b.Factory is { Pollution: > .01f }).ToArray();
         var householdExposure = new Dictionary<int, float>();
@@ -436,7 +441,8 @@ public sealed partial class Simulation
             if (!nation.Computer) nation.LastHarvest = nation.HarvestToday;
             nation.HarvestToday = 0;
             var policy = Policy(nation.Id);
-            MaintainStructures(nation);
+            var sites = _ownedSites[nation.Id];
+            MaintainStructures(nation, sites);
             var population = census[nation.Id].ToArray();
             ReviewHouseholds(population, claimed);
             if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Maintenance and households", daily);
@@ -450,7 +456,7 @@ public sealed partial class Simulation
             }
             nation.Money.BudgetDay = Day;
             foreach (var person in population) person.LastBudget = default;
-            ReviewRetail(nation, population);
+            ReviewRetail(nation, population, sites);
             if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Retail", daily);
             bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);
             float sizeOfMeal = Rules.Meal * (rationed ? .86f : 1);
@@ -460,7 +466,7 @@ public sealed partial class Simulation
             Dictionary<int, float>? localMeals = null;
             if (HasLocalInventories)
             {
-                localMeals = ServeLocalMeals(nation, population, sizeOfMeal);
+                localMeals = ServeLocalMeals(nation, population, sizeOfMeal, sites);
                 ShareFieldMeals(nation, population, sizeOfMeal, localMeals);
                 PayShopkeepers(nation, population);
                 availableFood = population.Length == 0 ? 1 : population.Average(c => EatsProvisions(c)
@@ -607,11 +613,11 @@ public sealed partial class Simulation
                 Record(HistoricalEventKind.FoodSupply, nation.Id, nation.Id, nation.Name, firstShort ?? nation.Capital,
                     cause, value: availableFood);
             }
-            UpdatePopulation(nation, population, availableFood);
+            UpdatePopulation(nation, population, availableFood, sites);
             if (HasMonetaryEconomy)
             {
                 nation.Money.LastUpkeep = servicePaid;
-                ReviewMoney(nation, population, availableFood);
+                ReviewMoney(nation, population, availableFood, sites);
             }
             if (commitments?.GetValueOrDefault(nation.Id) is { } fronts) CloseWarAccounts(nation, fronts, servicePaid);
             if (ProfileTicks is not null) ProfileTicks.Detail("Daily.Population and money", daily);

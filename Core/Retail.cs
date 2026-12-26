@@ -150,10 +150,10 @@ public sealed partial class Simulation
         return price - remaining;
     }
 
-    private void ReviewRetail(Nation faction, Citizen[] population)
+    private void ReviewRetail(Nation faction, Citizen[] population, IEnumerable<Building>? sites = null)
     {
         if (!HasLocalInventories) return;
-        var shops = State.Buildings.Values.Where(b => b.Nation == faction.Id && b.Kind == BuildingKind.Marketplace &&
+        var shops = (sites ?? State.Buildings.Values).Where(b => b.Nation == faction.Id && b.Kind == BuildingKind.Marketplace &&
             b.Complete && b.Health > 0 && (b.Retail is not null || b.LastStaffedDay > 0 && b.LastStaffedDay >= Day - 1)).ToArray();
         foreach (var site in shops)
         {

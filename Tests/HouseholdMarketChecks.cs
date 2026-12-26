@@ -5,6 +5,7 @@ public sealed partial class Simulation
     internal static void VerifyHouseholdMarkets(Balance rules)
     {
         VerifyHouseholdBooks(rules);
+        VerifyDailySites(rules);
         VerifyHousingSearch(rules);
         VerifyCommuterVacancies(rules);
         var sim = New(rules, 42, world: new WorldSettings(LocalStores: true, MonetaryEconomy: true));
@@ -183,6 +184,44 @@ public sealed partial class Simulation
                 throw new InvalidOperationException("The applicant failed to reach the booked bed after a mid-trip reload.");
         }
         Console.WriteLine("Housing searches preserve workers, savings, reservations and arrival in both inventory modes.");
+    }
+
+    private static void VerifyDailySites(Balance rules)
+    {
+        foreach (bool local in new[] { false, true })
+        {
+            var sim = New(rules, 42, world: new WorldSettings(LocalStores: local, MonetaryEconomy: local));
+            var house = sim.AddBuilding(0, BuildingKind.House, sim.State.Nations[0].Capital + new Point(8, 0), 1);
+            house.Level = 4;
+            var shop = sim.AddBuilding(0, BuildingKind.Marketplace, house.Position + new Point(7, 0), .4f);
+            sim.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay);
+            sim.NewDay();
+            if (sim._ownedSites[0].Count < 3 || shop.Retail is not null)
+                throw new InvalidOperationException("An unfinished shop participated in trade.");
+
+            // Same number of sites, new owner, completed market and empty treasury.
+            house.Nation = shop.Nation = 1;
+            shop.Progress = 1;
+            shop.LastStaffedDay = sim.Day;
+            sim.State.Nations[1].SetTreasury(0);
+            float health = house.Health;
+            sim.State.Tick *= 2;
+            sim.RefreshAssignments();
+            var copy = Load(rules, sim.Save());
+            foreach (var run in new[] { sim, copy })
+            {
+                run.NewDay();
+                foreach (var nation in run.State.Nations)
+                    if (!run._ownedSites[nation.Id].SequenceEqual(run.State.Buildings.Values.Where(b => b.Nation == nation.Id)))
+                        throw new InvalidOperationException("Daily sites retained a former owner or changed order.");
+                if (run.State.Buildings[house.Id].Health >= health || (run.State.Buildings[shop.Id].Retail is not null) != local)
+                    throw new InvalidOperationException($"Daily maintenance or trade mismatch. Local {local}, loaded {run == copy}, " +
+                        $"health {health} to {run.State.Buildings[house.Id].Health}, shop {run.State.Buildings[shop.Id].Retail != null}, " +
+                        $"upkeep {run.LevelOf(run.State.Buildings[house.Id])?.Maintenance}, day {run.Day}, staffed {run.State.Buildings[shop.Id].LastStaffedDay}.");
+            }
+            if (sim.Save() != copy.Save()) throw new InvalidOperationException("Daily sites diverged after a transfer and reload.");
+        }
+        Console.WriteLine("Daily sites verified ownership transfers, maintenance, trade and reload in both store modes.");
     }
 
     private static void VerifyHouseholdBooks(Balance rules)

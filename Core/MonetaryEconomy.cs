@@ -150,10 +150,10 @@ public sealed partial class Simulation
         exports.DomesticRevenue += gold * seller.Money.UnitsPerGold;
     }
 
-    private void ReviewMoney(Nation faction, Citizen[] people, float dinnerCoverage)
+    private void ReviewMoney(Nation faction, Citizen[] people, float dinnerCoverage, List<Building> sites)
     {
         var account = faction.Money;
-        var retail = State.Buildings.Values.Where(site => site.Nation == faction.Id && site.Complete && site.Health > 0 && site.Retail is not null)
+        var retail = sites.Where(site => site.Nation == faction.Id && site.Complete && site.Health > 0 && site.Retail is not null)
             .Select(site => site.Retail!).ToArray();
         float textileUnits = retail.Sum(shop => shop.Sold);
         float grainPrice = account.GrainVolume > .001f ? account.GrainRevenue / account.GrainVolume : 0;

@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.183 · Daily site lists
+
+P4. Rebuild ownership groups before each daily pass. Read live stocks and budgets. Rebuild the same list storage on demand for civilian deliveries. The tests include a townhouse transferring to a nation with no treasury and a newly completed marketplace with and without local stores.
+
+All 12 Release suites, published campaign logs, 38 crisis reloads, Debug, staged and installed Windows smoke passed. [Paired measurements](PERFORMANCE.md) include the initial checkpoint pair and three fresh timing pairs. The two initial saves matched byte for byte. The median daily economy stage improved, with slightly worse local p95 and a 152 ms maximum day boundary. These performance checks did not advance the main archives.
+
+Use the .181 commands. In the next ten days of the unchanged national save, 108103 walked another 51.8 m with just 0.6 m net progress and no rest. Inspect the residents of house 5986 next to this path.
+
 ## 0.11.182 · Approaching a port under fog
 
 A / M7.2. Of ten failed approaches on .181, six ships encountered patrols and four stopped behind terrain at the ordinary berth. A route must now lead to a plausible sightline before assembly. Charted alternate approaches use the same terrain calculation as live ship sight. A fresh sighting remains compulsory. After the one allowed diversion, the AI may decline a landing with at least as many visible threats as troops and more than one line of fire per soldier on average. A casualty or soldier at half health triggers extraction. The one-second and four-second reviews are mutually exclusive. Recovered soldiers retain their IDs and wounds.

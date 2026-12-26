@@ -1,5 +1,20 @@
 # Administration update measurements
 
+## 0.11.183 · Building ownership during the daily economy
+
+Huge seed 2412 with 20 AI nations. National start at year 1,053 with 6,837 people. Independent local start at day 1,228 with 6,351. Each Release process used `--campaign --resume <run> --warmup-days 2 --days 6 --profile --all-ticks` (672 measured ticks). Use the inputs listed under .181 in the tracker. The initial baseline preceded implementation. A host interruption separated the initial checkpoint pair, so timings below are from three fresh uninterrupted pairs, run serially in order .183/.182, .182/.183, .183/.182. No simultaneous test workloads, save comparison or checkpoint writing during timing.
+
+| Stores | Build | Daily economy ms, 6 days per run | Simulation s | p95 tick ms | Worst day ms, median / maximum | Allocated MB | Peak managed MB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| National | .182 | 52.205 / 50.462 / 53.006 | 3.193 / 3.120 / 3.235 | 10.92 | 80.80 / 81.49 | 310.79 | 344.50 |
+| National | .183 | 42.432 / 42.903 / 45.138 | 3.072 / 3.144 / 3.168 | 10.63 | 77.68 / 82.68 | 309.69 | 344.07 |
+| Local | .182 | 127.960 / 124.048 / 124.771 | 3.915 / 3.863 / 3.938 | 12.52 | 125.89 / 128.35 | 402.48 | 56.01 |
+| Local | .183 | 103.996 / 106.500 / 104.233 | 3.859 / 3.873 / 3.980 | 12.81 | 127.67 / 151.77 | 402.37 | 55.93 |
+
+Medians for tick and memory figures. Median daily economy cost fell 17.8% nationally and 16.5% locally. Total simulation time fell 1.5% and 1.1%. Local p95 and the worst day regressed. No pending replans at peak or finish. No frame-rate claim from these headless tests.
+
+The checkpoint pair added `--checkpoint <new directory> --checkpoint-every 6 --checkpoint-slots 3`. Both versions produced identical compressed bytes at national day 25,281 and local day 1,236. SHA-256 prefixes were `4495505e6e35676d` and `0cac82ce25c0f1f7`. The pair was slower overall on .183 (3.120 vs 2.545 seconds nationally, 3.945 vs 3.324 locally). All four pairs agreed on daily nation data, events, deaths, standings, diplomacy, voyages and wars.
+
 ## 0.11.180 · Workforce review
 
 Seed 2412, Huge, 20 AI nations. National stores resumed from year 1,051. Local stores resumed from day 1,204. The first baseline preceded the optimisation. Three pairs ran serially in fresh Release processes with `--campaign --resume <run> --warmup-days 2 --days 6 --profile --all-ticks`. Order .179/.180, .180/.179, .179/.180. The first pair also saved on the last day. There were 84 workforce reviews over each measured 672 ticks.

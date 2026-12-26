@@ -6,6 +6,10 @@ A stationary transport surveys the nearest hostile port or its mission target. O
 
 Before mustering, `RaidRoute` tests the normal berth and up to four navigable alternatives on charted water. It uses the transport's sight radius and the same terrain rays as a live survey. Choosing an anchorage changes no exploration bits. At sea, a sighted patrol may trigger the same single diversion as a defended landing. A landing under more than one line of fire per soldier is abandoned if visible threats match or exceed the party and a better route is unavailable. Between normal four-second reviews the AI checks injured parties each second. Recovery still requires a crew, no blockade and a clear boat crossing. The attack remains under player control for manual orders.
 
+## Daily bookkeeping
+
+The simulation groups building references by owner at the beginning of each daily economy pass. Maintenance, market sales, local meals, births and currency reporting read the same sites in building ID order. All see live stocks, prices, staffing and damage. The civilian delivery pass reuses the list storage and rebuilds the groups on first use. Ownership can change between passes even when the building count stays fixed.
+
 ## Administration and command
 
 `OpenServiceLane` checks one staggered planning review in four. A delayed nearby carrier can trigger at most two route attempts to move one idle guard to an unoccupied post on home ground. It avoids roads, entrances, manual assignments, active operations, raids and company troops. A loaded freight order delayed eight days may also ask a defender who finished an automatic move to step away from the barracks.

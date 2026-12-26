@@ -108,9 +108,9 @@ public sealed partial class Simulation
         Sound?.Invoke(GameCue.Construction, site.Position, site.Nation);
     }
 
-    private void MaintainStructures(Nation nation)
+    private void MaintainStructures(Nation nation, List<Building> sites)
     {
-        foreach (var site in State.Buildings.Values)
+        foreach (var site in sites)
         {
             if (site.Nation != nation.Id || !site.Complete || site.Health <= 0) continue;
             bool monument = IsMonument(site.Kind);

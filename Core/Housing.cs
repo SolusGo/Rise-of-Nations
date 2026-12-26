@@ -314,7 +314,7 @@ public sealed partial class Simulation
         return false;
     }
 
-    private void UpdatePopulation(Nation nation, Citizen[] people, float foodCoverage)
+    private void UpdatePopulation(Nation nation, Citizen[] people, float foodCoverage, IEnumerable<Building>? sites = null)
     {
         var living = people.Where(c => c.Health > 0).ToArray();
         int count = living.Length, limit = Beds(nation.Id);
@@ -347,7 +347,7 @@ public sealed partial class Simulation
         if (nation.BirthProgress < 1)
             return;
         var reserved = ReservedBedsByHome();
-        var home = State.Buildings.Values.FirstOrDefault(b => b.Nation == nation.Id && b.Complete &&
+        var home = (sites ?? State.Buildings.Values).FirstOrDefault(b => b.Nation == nation.Id && b.Complete &&
             b.Health > 0 && Capacity(b) > Residents(b.Id) + reserved.GetValueOrDefault(b.Id) && (!State.World.SeparateShores ||
                 parents.Any(c => c.Embarked == 0 && SameShore(c.Position, b.Position))));
         if (home is not null && State.World.SeparateShores)
