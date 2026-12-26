@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.121 · Clearer routes to food
+
+- Soldiers automatically returning for rations look for queues along their first 12 metres of travel. They can round the other side of a building and reach the same pickup spot.
+- In the Halcyon replay, both new recruits ate on time and stayed in service. The lowest meal coverage across the 20 nations rose from 99.04% to 99.61%. Overdue journeys fell from 105 to 91.
+
 ## 0.11.120 · Field rations for independent soldiers
 
 - Choose **Find food** in Overview or **Independent soldiers** in Companies to check a soldier without a company. The low-rations movement warning also offers this option for selected soldiers.

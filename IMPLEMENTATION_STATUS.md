@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.121 · Halcyon ration queues
+
+Q3 and P3. Both recruits reached the far side of the farmhouse on day 684. On day 691 each still served and carried 1.3 food. Checking only the pickup points missed a queue in the middle of the lane. The detour now checks the first 12 metres and tests the actual corners with a temporary obstruction, while retaining the destination. The Release administration suite passed the empty street, queue, collision and stock tests.
+
+All twelve daily reloads matched the uninterrupted run byte for byte. Continue the local run at `.tools/bypassReload691/run-607706d09f004d949031de931e7c96d3`. The 12-day replay ended with 5,605 residents versus 5,606, no desertions versus two, 91 overdue travellers versus 105, one nearby food load (6641) in both and no pending routes. Check the local meal dip in nation 15 on day 682.
+
+In the six-day national control from 1,017, 87 idle civilians still had destinations at the exact town hall service positions for their IDs. Their last rest was between days 24,000 and 24,042. Three block worker 103491. Compare the unmodified day-24,415 result at `.tools/retiredBaseline/run-b3ad7d8f09394ec9a0cbbff1e0740728` against a fresh continuation from 0.11.120. Protect human holds, deliberate movement orders and reserved roles.
+
 ## 0.11.120 · Independent soldiers and year 1,017
 
 Q3 and Q5. Independent supply orders are available in Companies, Overview and the movement warning. Tests verified cancelled and explicit orders, real stock, reserved workers, joining recruits, changing threats, pooled meals, debits on arrival and a mid-march reload. Godot `--render-check --ration-check` exercised the warning and both menus at 1024×600 and 1280×720. The 500-company overview and existing carrier escort checks passed.

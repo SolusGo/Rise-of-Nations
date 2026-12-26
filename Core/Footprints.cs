@@ -96,7 +96,12 @@ public sealed partial class Simulation
         var best = Navigation.Route(from, to, Paving, barrier);
         if (best.Count != 0 || from.DistanceTo(to) > LocalReach || !Terrain.Walkable(to) ||
             barrier.Blocks(to) || !barrier.CrossesBuilding(from, to)) return best;
+        return CornerRoute(from, to, barrier);
+    }
 
+    private List<Point> CornerRoute(Point from, Point to, RouteObstacles barrier)
+    {
+        List<Point> best = [];
         float cost = float.PositiveInfinity;
         Span<Point> corners = stackalloc Point[4];
         foreach (var site in _sites.Around(Point.Lerp(from, to, .5f), from.DistanceTo(to) * .5f + 8))

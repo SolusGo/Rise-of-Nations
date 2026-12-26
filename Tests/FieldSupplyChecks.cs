@@ -15,6 +15,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyFurnishings(rules);
         Simulation.VerifyProjectCarriers(rules);
         Simulation.VerifyRationApproach(rules);
+        Simulation.VerifyRationQueue(rules);
         Simulation.VerifyReservoirSupply(rules);
         Simulation.VerifyRecruitMeals(rules);
         Simulation.VerifyPersonalSupply(rules);
@@ -403,6 +404,39 @@ namespace Sovereign.Core
                 Math.Abs(game.State.Nations[0].Amount(Resource.Food) - 1) > .001f)
                 throw new InvalidOperationException("Reservoir frontage must issue exactly one real pack.");
             Console.WriteLine("All public entrances clear their footprints. Reservoir pickup and stock reconciliation passed.");
+        }
+
+        internal static void VerifyRationQueue(Balance rules)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
+            game.State.Tick = 12L * rules.TickRate * (int)rules.SecondsPerDay;
+            var centre = game.State.Nations[0].Capital + new Point(0, 18);
+            var store = game.AddBuilding(0, BuildingKind.Farmhouse, centre, 1);
+            var guard = game.State.Citizens.Values.First(c => c.Nation == 0);
+            guard.Unit = UnitKind.Infantry;
+            guard.Position = centre + new Point(1, -4);
+            var bend = centre + new Point(2.8f, -2);
+            var goal = centre + new Point(2.72f, 4.95f);
+            game.FollowRoute(guard, goal, [bend, goal]);
+            game.AvoidRationQueue(guard);
+            if (!guard.Path.SequenceEqual([bend, goal])) throw new InvalidOperationException("Detoured around an empty street.");
+            for (int i = 0; i < 6; i++)
+            {
+                var person = new Citizen { Id = 100 + i, Nation = 0, RestedDay = 1, TrafficWait = 12,
+                    Position = centre + new Point(2.5f + i % 2 * .55f, -.55f + i / 2 * .55f), Path = [goal] };
+                game._steps.Add(person);
+            }
+            game.AvoidRationQueue(guard);
+            if (guard.Path[0].X >= centre.X || guard.Destination != goal || guard.Path[^1] != goal ||
+                guard.Rations != 0 || game.BuildingEntrance(store).DistanceTo(goal) > RationReach - ArrivalRadius)
+                throw new InvalidOperationException("A packed lane should divert the recruit around the other side of the store.");
+            Point previous = guard.Position;
+            foreach (var node in guard.Path)
+            {
+                if (!game.Navigation.Clear(previous, node, game.TravelBarrier(0)))
+                    throw new InvalidOperationException("The detour crossed a wall.");
+                previous = node;
+            }
         }
 
         internal static void VerifyRationApproach(Balance rules)

@@ -100,6 +100,7 @@ public sealed partial class Simulation
                 goal = door;
             if (soldier.ReturningToSafety && soldier.Moving && soldier.OrderPoint == goal && soldier.TrafficWait < 16) return;
             if (Command(soldier.Nation, [soldier.Id], Order.Move, goal, Formation.Column, preserveQueue: true) == 0) continue;
+            AvoidRationQueue(soldier);
             if (!soldier.ReturningToSafety) soldier.PreRetreatStance = soldier.Stance;
             soldier.ReturningToSafety = true;
             soldier.Stance = SoldierStance.Passive;
@@ -108,6 +109,30 @@ public sealed partial class Simulation
     }
 
     private const float RationReach = 4.5f;
+
+    // A packed lane can sit between two clear waypoints. Look through
+    // the first bends before entering it, while there is space to turn.
+    private void AvoidRationQueue(Citizen soldier)
+    {
+        Point start = soldier.Position;
+        float distance = 0, sample = 3;
+        for (int i = soldier.Waypoint; i < soldier.Path.Count && sample <= 12; i++)
+        {
+            Point end = soldier.Path[i];
+            float length = start.DistanceTo(end);
+            for (; sample <= 12 && sample <= distance + length; sample += 1.5f)
+            {
+                Point ahead = Point.Lerp(start, end, (sample - distance) / length);
+                if (!_steps.Congested(soldier.Nation, ahead, Day)) continue;
+                var jam = new Footprint(ahead, new Point(2, 2));
+                if (!jam.Contains(soldier.Destination) && !jam.Contains(soldier.Position))
+                    RouteAround(soldier, TravelBarrier(soldier.Nation), jam, limitDetour: true, tryCorners: true);
+                return;
+            }
+            distance += length;
+            start = end;
+        }
+    }
 
     // A clear doorway may still have a gridlocked approach. Near the store,
     // compare eight possible pickup points within the normal 4.5 m reach.

@@ -385,13 +385,16 @@ public sealed partial class Simulation
             RouteAround(person, TravelBarrier(person.Nation), jam, limitDetour: true);
     }
 
-    private bool RouteAround(Citizen person, RouteObstacles obstacle, Footprint jam, bool limitDetour = false)
+    private bool RouteAround(Citizen person, RouteObstacles obstacle, Footprint jam, bool limitDetour = false,
+        bool tryCorners = false)
     {
         var around = new RouteObstacles(p => jam.Contains(p) || obstacle.Blocks(p),
             (a, b) => jam.Intersects(a, b) || obstacle.CrossesBuilding(a, b), obstacle.HasRamparts);
         // The temporary obstacle belongs to this search alone. Do not cache
         // these edges, spend a movement step or alter a failed route.
-        var path = Navigation.Route(person.Position, person.Destination, around, 96);
+        var path = tryCorners && person.Position.DistanceTo(person.Destination) <= LocalReach
+            ? CornerRoute(person.Position, person.Destination, around) : null;
+        if (path is null or { Count: 0 }) path = Navigation.Route(person.Position, person.Destination, around, 96);
         if (path.Count == 0) return false;
         Point first = path[0] - person.Position;
         if (first.Length < .001f || !RoomToStep(person, person.Position + first * Math.Min(1, .44f / first.Length))) return false;
