@@ -133,7 +133,7 @@ internal sealed class UnitView
     private readonly HashSet<Point> _toolPositions = [];
     public bool HasToolContact(Point point) => _toolPositions.Contains(point);
     internal event Action<Vector3>? Footfall;
-    internal event Action<GameCue, Point, int>? Impact;
+    internal event Action<GameCue, Point, int, bool>? Impact;
     internal int DrawnCount => _drawnCitizens.Count;
     internal int UploadedBytes => _single.Sum(batch => batch.UploadedBytes) + _limb.UploadedBytes + _hand.UploadedBytes + _boot.UploadedBytes;
     internal double PoseMilliseconds { get; private set; }
@@ -637,7 +637,7 @@ internal sealed class UnitView
                 pose.Contact = handle * (food ? new Vector3(.18f, .27f, 0) : new Vector3(build ? -.16f : .20f, .57f, 0));
                 pose.Material = build ? GameCue.Hammer : wood ? GameCue.Wood : food ? GameCue.Food : GameCue.Stone;
                 pose.ChipAge = 0;
-                Impact?.Invoke(pose.Material, pose.Position, citizen.Nation);
+                Impact?.Invoke(pose.Material, pose.Position, citizen.Nation, product == Resource.Iron);
             }
         }
         else if (citizen.Unit == UnitKind.Archer)

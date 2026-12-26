@@ -77,7 +77,8 @@ public sealed partial class Game : Node
         ReadDisplaySettings(smoke || renderCheck || frameBenchmark || housingCheck);
         ReadCampaignLibrary(smoke || frameBenchmark);
         _presetPath = ProjectSettings.GlobalizePath(smoke ? $"user://nation-presets-smoke-{Guid.NewGuid():N}.json" : PresetFile);
-        _music = new GameMusic(this);
+        if (!smoke && !housingCheck && !renderCheck && !frameBenchmark) ReadMix();
+        _music = new GameMusic(this, _mix.Music);
         Mount(Simulation.New(_rules, DefaultSeed), false);
         ShowFront();
         if (!smoke && !renderCheck && !housingCheck && !frameBenchmark &&
@@ -158,11 +159,11 @@ public sealed partial class Game : Node
         ClearSelection();
         if (live)
         {
-            var audio = new GameAudio(_world, _view.Land);
+            var audio = new GameAudio(_world, _view.Land, Sim, _mix);
             _audio = audio;
             _view.Units.Footfall += audio.Footfall;
             _view.Combat.Sound += audio.Battle;
-            _view.Units.Impact += (cue, point, nation) => audio.Play(cue, point, nation);
+            _view.Units.Impact += (cue, point, nation, iron) => audio.Play(cue, point, nation, iron);
             audio.Follow(Camera);
             audio.SetMuted(_soundMuted);
             Sim.Sound += (cue, point, nation) =>
@@ -206,7 +207,7 @@ public sealed partial class Game : Node
             else Camera.Focus(tracked.Position);
         }
         Camera.Animate(dt, pan, rotation);
-        _audio?.Follow(Camera);
+        _audio?.Follow(Camera, dt);
         if (active && Speed != 0)
         {
             bool unlimited = Speed < 0;
@@ -365,6 +366,7 @@ public sealed partial class Game : Node
         // Release may arrive over a panel even when the original press was on terrain.
         if (DragBlocked(release.Position))
         {
+            if (_housingStart.HasValue) _audio?.Survey(SurveyCue.Cancel);
             _housingStart = null;
             ResetInfrastructure();
             GetViewport().SetInputAsHandled();
@@ -399,6 +401,7 @@ public sealed partial class Game : Node
                     ResetInfrastructure();
                     AttackArmed = false;
                     PatrolArmed = false;
+                    if (DrawingHousing) _audio?.Survey(SurveyCue.Cancel);
                     DrawingHousing = false;
                     _housingStart = null;
                     _coastalLanding = 0;
@@ -472,6 +475,7 @@ public sealed partial class Game : Node
             {
                 _housingPointer = click.Position;
                 _housingStart = Camera.PickGround(click.Position);
+                _audio?.Survey(_housingStart.HasValue ? SurveyCue.Pin : SurveyCue.Cancel);
                 HousingDraft = null;
             }
             else if (_housingStart is Point start && Camera.PickGround(click.Position) is Point end)
@@ -482,13 +486,19 @@ public sealed partial class Game : Node
                     _selectedHousingDistrict = _editHousingDistrict != 0 ? _editHousingDistrict : Sim.State.NextHousingDistrictId - 1;
                     var zone = Sim.State.Nations[0].HousingDistricts[_selectedHousingDistrict];
                     _view.HousingMap.Confirm(zone.Bounds);
+                    _audio?.Survey(SurveyCue.Save);
                     _hud?.Log(Sim.HousingAccessProblem(0, zone) ?? (Sim.State.Nations[0].ConstructionAutomation
                         ? "Zone saved. Open Housing to review demand and builders." : "Housing zone saved. Enable Auto housing to let residents build."));
                     if (!Sim.State.Nations[0].ConstructionAutomation) OfferHousingAutomation();
                 }
-                else _hud?.Log("Drag a housing zone at least 8 × 8 metres inside the map.");
+                else
+                {
+                    _audio?.Survey(SurveyCue.Cancel);
+                    _hud?.Log("Drag a housing zone at least 8 × 8 metres inside the map.");
+                }
                 _housingStart = null;
             }
+            else if (_housingStart.HasValue) _audio?.Survey(SurveyCue.Cancel);
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -641,6 +651,7 @@ public sealed partial class Game : Node
             if (showFailure) _hud?.Log(reason);
             return false;
         }
+        _audio?.Survey(SurveyCue.Place);
         if (kind != BuildingKind.Road)
         {
             Person = 0;
@@ -901,6 +912,7 @@ public sealed partial class Game : Node
     {
         if (Spectating) return;
         DrawingHousing = !DrawingHousing;
+        _audio?.Survey(DrawingHousing ? SurveyCue.Open : SurveyCue.Cancel);
         _editHousingDistrict = 0;
         Placement = null;
         AttackArmed = false;
@@ -1230,7 +1242,9 @@ public sealed partial class Game : Node
         Ui.Button(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         Ui.Button(settings, "Visual settings", VisualSettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         if (Sim.State.World.Seasons) Ui.Button(settings, "Weather", () => ShowWeather());
-        Ui.Button(body, "Performance", ShowPerformance);
+        var controls = Ui.Row(body, 8);
+        Ui.Button(controls, "Performance", ShowPerformance).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        Ui.Button(controls, "Sound mix", ShowSoundMix).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         MusicButton(body);
         Ui.Button(body, _soundMuted ? "Unmute sound effects" : "Mute sound effects", () =>
         {
@@ -1267,6 +1281,11 @@ public sealed partial class Game : Node
 
     private void CloseOverlay()
     {
+        if (_testingMix)
+        {
+            _testingMix = false;
+            Listen(_mix);
+        }
         if (_preview is { } previous)
         {
             _preview = null;
@@ -1478,7 +1497,8 @@ public sealed partial class Game : Node
             Press(_hud.Root, "Menu");
             if (_overlay is null || !Political || Speed != 4)
                 throw new InvalidOperationException("Campaign interface did not update.");
-            Press(_overlay, "Mute sound effects");
+            VerifySoundMix();
+            Press(_overlay!, "Mute sound effects");
             if (_audio!.Acknowledge() || _audio.CitizenReply(worker.Id, Reply.Move))
                 throw new InvalidOperationException("Muted sound played.");
             Press(_overlay!, "Unmute sound effects");
@@ -2210,6 +2230,7 @@ public sealed partial class Game : Node
             if (args.Contains("--settlement")) StageSettlement();
             if (args.Contains("--pasture")) StagePasture();
             if (args.Contains("--district-drag")) StageHousingDrag(args);
+            if (args.Contains("--sound-mix")) ShowSoundMix();
             if (OS.GetCmdlineUserArgs().Contains("--town-report"))
             {
                 StageSettlement();
@@ -2833,7 +2854,7 @@ public sealed partial class Game : Node
         var units = _view.Units;
         var contacts = new HashSet<GameCue>();
         int steps = 0;
-        units.Impact += (cue, _, _) => contacts.Add(cue);
+        units.Impact += (cue, _, _, _) => contacts.Add(cue);
         units.Footfall += _ => steps++;
         for (int i = 0; i < 36; i++)
         {

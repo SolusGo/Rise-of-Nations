@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.196 · Sounds of the settlement
+
+- Added 33 effects and ambience recordings. Boots land differently on roads and open ground. Detailed workers split logs, break stone, chip iron, cut crops and hammer timber in time with their tools. Deliveries and finished buildings have distinct cues.
+- Swords, shields, mail, knives, bows and arrow impacts have additional takes. Nearby sounds vary independently. Background sound softens during spoken replies.
+- Move from a meadow through town to the coast to hear the mix change. Night brings insects in place of birds and daytime village activity.
+- Paper opens when you pick Housing area. Listen for the corner pin, the seal on a saved district and a softer cancellation. Placing buildings has its own cue.
+- **Menu → Sound mix** has separate levels for effects, ambience, voices and music. Preview the mix, cancel or save it for future sessions. Existing mute controls remain available.
+
 ## 0.11.195 · A clearer housing rectangle
 
 - Drag in either direction to draw a bright, filled rectangle with four marked corners above trees and roofs. The floating label shows the size and estimated beds. Individual house icons mark sample sites.

@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.196 · Effects and environmental sound
+
+The library gained 30 short mono cues and three stereo loops. All 33 were generated and mixed for SOVEREIGN at 24 kHz, including layers from existing effects. Audio choices run only in the view. The combat and work animations retain their contact markers and share the bounded spatial player pool. The listener samples known water and visible buildings every 380 ms, fades four beds and leaves the simulation random stream untouched. Levels live in `user://sound-levels.json` outside campaign saves.
+
+**Verified.** All twelve Release simulation suites passed. Godot imported the assets and the Debug build compiled without warnings. The windowed Windows smoke test passed with real mixer output including the new save, reload, cancel and channel isolation checks in a disposable profile. `--render-check --sound-mix` captures the new menu. All 33 WAV files passed PCM format and peak checks. The stereo loop seams measured below each recording’s mean adjacent-sample difference.
+
+**Next.** Finish the scenery work and publish the combined Windows build. The gameplay checkpoints and follow-up under 0.11.193 are unchanged.
+
 ## 0.11.195 · Housing placement clarity
 
 The map canvas projects the four ground corners with the active strategy camera. It is below the controls and ignores pointer events. The preview and commit share the same bounds check. The shading and house icons use the existing plot sample. Counts are estimates. No housing or save format changes.
