@@ -49,6 +49,28 @@ public sealed partial class Simulation
         {
             if (!ok) throw new InvalidOperationException(label);
         }
+        var local = New(rules, 42, world: new WorldSettings(Seasons: true));
+        local.ProfileTicks = new SimulationProfile();
+        var door = local.State.Nations[0].Capital + new Point(6, 10);
+        var home = door - new Point(12, 0);
+        bool Reachable() => local.StoreReachable(0, home, door, LocalReach);
+        Check(Reachable() && Reachable() && local.ProfileTicks.StoreAccessHits == 1, "A dry meal route should be reused.");
+        local.ReuseRoutes = false;
+        Check(Reachable() && local.ProfileTicks.StoreAccessHits == 1, "A comparison run must measure the actual route.");
+        local.ReuseRoutes = true;
+        local.State.Weather.Add(1, new WeatherIncident(1, 0, WeatherHazard.Flood, local.Day, local.Day + 1, local.Day + 2,
+            door, .25f, 0));
+        local.State.Tick += (long)(rules.TickRate * rules.SecondsPerDay);
+        Check(!Reachable() && local.ProfileTicks.StoreAccessHits == 1, "Meal access ignored a flooded doorstep.");
+        local.State.Tick += (long)(rules.TickRate * rules.SecondsPerDay);
+        Check(Reachable(), "Receding water should restore access.");
+        local.AddBuilding(0, BuildingKind.House, door, 1);
+        Check(!Reachable(), "New construction blocked the old path.");
+        local.AddBuilding(0, BuildingKind.Gate, home + new Point(6, 0), 1);
+        long beforeGate = local.ProfileTicks.StoreAccessHits;
+        Check(!Reachable() && !Reachable() && local.ProfileTicks.StoreAccessHits == beforeGate,
+            "Do not reuse permission across gate changes.");
+        Check(Load(rules, local.Save())._localAccess.Count == 0, "A save must not carry old meal access.");
         foreach (bool seasons in new[] { false, true })
         {
             var game = New(rules, 42, world: new WorldSettings(Diplomacy: true, Seasons: seasons));

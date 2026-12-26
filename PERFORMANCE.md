@@ -1,5 +1,18 @@
 # Administration update measurements
 
+## 0.11.164 · Traffic, local store access and daily meals
+
+Two headless Release pairs with the same seed 2412, Huge, 20 nations, 12 days, all 1,344 ticks profiled in each process. National starts at year 1,038, local at day 1,048. Ran .163 then .164, then reversed the order. The table gives both measurements in run order within each version. Simulation seconds exclude checkpoint I/O.
+
+| Branch / version | Allocated MB | Simulation s | Tick p95 ms | Worst day ms | Meals total ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| National .163 | 1843 / 1843 | 8.93 / 10.78 | 18.80 / 23.10 | 166 / 230 | <1 / <1 |
+| National .164 | 1768 / 1768 | 8.82 / 8.90 | 19.12 / 19.19 | 169 / 165 | <1 / <1 |
+| Local .163 | 1212 / 1208 | 11.25 / 12.45 | 26.05 / 24.51 | 449 / 335 | 289 / 256 |
+| Local .164 | 1005 / 1005 | 10.65 / 12.38 | 23.90 / 26.33 | 326 / 361 | 160 / 173 |
+
+All four final compressed files per branch matched byte for byte. Both local trials reused 10,662 access results. Allocations fell by about 4% nationally and 17% locally. Total time varied and some tails worsened, including the second local worst day. Large frame stalls remain open.
+
 ## 0.11.163 · One minute in each of two mature campaigns
 
 Windows Release, Godot 4.4.1 Compatibility on RX 5700 XT, Ultra, 1920×1080 exclusive fullscreen, native scale. Requested 4×, combined simulation and presentation, moving camera, selection, no housing pause. Each campaign ran in a fresh process after all simulation tests completed. Three seconds of warm-up followed by 60 seconds of measurement. Different population, towns and enabled systems make this a capacity check. Use the earlier matched pairs for comparisons between builds. GPU duration unavailable.

@@ -181,6 +181,8 @@ internal static class AdministrationChecks
             Position = new((id % 40 - 20) * .39f + (id % 7 == 0 ? 256 : 0), (id / 40 - 20) * .47f)
         }).ToArray();
         foreach (var person in people) grid.Add(person);
+        grid.FinishCensus();
+        var originals = people.Select(person => person.Position).ToArray();
         int hint = int.MaxValue;
         foreach (var person in people)
         {
@@ -198,7 +200,19 @@ internal static class AdministrationChecks
             person.Position = next;
             grid.Moved(person, from);
         }
+        var starts = new SpatialIndex<Citizen>(3);
+        grid.IndexOrigins(starts);
+        grid.IndexOrigins(starts);
+        foreach (var bucket in people.GroupBy(p => (MathF.Floor(originals[p.Id - 1].X / 3), MathF.Floor(originals[p.Id - 1].Y / 3))))
+            Check(starts.At(originals[bucket.First().Id - 1]).SequenceEqual(bucket),
+                "Two construction sites must see one copy of each original occupant in census order");
         grid.Clear();
+        for (int i = 0; i < 5000; i++)
+            grid.Add(new Citizen { Id = i + 1, Position = new(i % 100, i / 100) });
+        grid.FinishCensus();
+        grid.Clear();
+        grid.FinishCensus();
+        Check(grid.RoomToStep(new Citizen(), new(99, 49)), "Dense census survived a population drop");
         foreach (var person in people) Check(grid.RoomToStep(new Citizen { Nation = person.Nation }, person.Position),
             "Previously occupied cell survived a new tick");
         var walker = new Citizen { Id = 8, Position = new(0, 0) };

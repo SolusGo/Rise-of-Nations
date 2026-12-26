@@ -160,9 +160,35 @@ public sealed partial class Simulation
             if (StoreReachable(nation, from, candidate.Entry, range)) yield return candidate.Store;
     }
 
+    // The last leg and courtyard fallback can be much more expensive than
+    // a cached path. Only remember access for the fixed local walking range.
+    // Stock, prices and reservations must always be checked separately.
+    private readonly Dictionary<(int Nation, Point From, Point Door), bool> _localAccess = [];
+    private int _localAccessRevision = -1;
+
     private bool StoreReachable(int nation, Point from, Point entry, float range)
     {
         if (from.DistanceTo(entry) > range) return false;
+        if (range != LocalReach || !ReuseRoutes || TravelBarrier(nation).HasRamparts)
+            return MeasureStoreAccess(nation, from, entry, range);
+        if (_localAccessRevision != State.RoadRevision)
+        {
+            _localAccess.Clear();
+            _localAccessRevision = State.RoadRevision;
+        }
+        var key = (nation, from, entry);
+        if (_localAccess.TryGetValue(key, out bool known))
+        {
+            if (ProfileTicks is not null) ProfileTicks.StoreAccessHits++;
+            return known;
+        }
+        bool accessible = MeasureStoreAccess(nation, from, entry, range);
+        if (_localAccess.Count < RouteCapacity) _localAccess.Add(key, accessible);
+        return accessible;
+    }
+
+    private bool MeasureStoreAccess(int nation, Point from, Point entry, float range)
+    {
         var path = TravelRoute(from, entry, nation, nameof(StoresNear));
         if (path.Count > 0 && TravelCost(from, path) <= range) return true;
         // Only a short, range-limited purchase needs a second opinion.

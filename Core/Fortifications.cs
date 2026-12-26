@@ -124,12 +124,16 @@ public sealed partial class Simulation
         RefreshFootprints();
         CheckFortifications();
         if (!_travelBlocks.TryGetValue(nation, out var pointBlocked))
-            _travelBlocks[nation] = pointBlocked = p => InBuilding(p) || State.World.Seasons && FloodAt(p) ||
-                _barrierCount > 0 && BlockedAt(nation, p);
+            _travelBlocks[nation] = pointBlocked = CreatePointTest(nation);
         if (State.World.Seasons && _floodDay != Day) FloodAt(default);
         return new RouteObstacles(pointBlocked, _travelCrossesBuilding ??= CrossesBuilding, _barrierCount > 0 || _floods.Length > 0)
             { StaticRevision = State.RoadRevision, Nation = nation };
     }
+
+    // Capture the nation only on a cache miss. The test still reads the
+    // live footprints, gates and weather on every step.
+    private Func<Point, bool> CreatePointTest(int nation) => p => InBuilding(p) ||
+        State.World.Seasons && FloodAt(p) || _barrierCount > 0 && BlockedAt(nation, p);
 
     private readonly Dictionary<int, Func<Point, bool>> _travelBlocks = [];
     private Func<Point, Point, bool>? _travelCrossesBuilding;

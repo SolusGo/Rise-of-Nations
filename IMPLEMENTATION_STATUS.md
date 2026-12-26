@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.164 · Store access and year 1,039
+
+P3–P5. The traffic census stores each original position alongside the movement grid and reuses its citizen references for simultaneous construction. Gate checks create a closure once per nation. The bounded store cache holds local walking access only while the road revision is unchanged and no rampart or flood is present. See [matched replays](PERFORMANCE.md). Added coverage for flood, gate, new footprint, reload, population drop and original bucket order.
+
+All 12 Release checks passed. Seed 42 matched both day-160 logs, including 38 daily comparisons. Debug, staged and installed Windows smoke passed. Both inputs matched their .163 hashes. Daily reloads matched all 24 national days and 12 local days. Fresh libraries loaded both checkpoints exactly. No pending replans at either endpoint. The national branch served all meals, recorded 77 enlistments and ended with 146 overdue travellers. Local coverage dipped to 99.62% with 50 overdue at the end. Carrier 1436 changed depots but kept the same load near the original position. Local archive SHA-256 `194FB4996B685C6002641F72829BD59623553AD7C7996A24EF440ED398CF89CD`.
+
+**Continue here.** Follow 1436, 6600 and 7778. Fix national overcrowding removing residents without a real destination, then address household accounts spanning many homes. Compare force levels with supply and wages and continue the open work below.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1039/run-a9a37da3082942299448c916dcbb350b --days 24 --compare --profile --all-ticks --trace-citizens 105532,105521,105580,107558,106702,107353,107061,109592,110070 --checkpoint .tools/through1040 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1040.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1048/run-44aa82008b3e4677b90fa1a7d2b4583a --days 12 --compare --profile --all-ticks --trace-citizens 1264,1533,1378,3800,1436,6600,7778 --checkpoint .tools/after1060 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1060.json
+```
+
 ## 0.11.163 · Barracks access, year 1,038 and local day 1,048
 
 Q2 / P3 / M9.3. An AI barracks can redirect one unassigned guard when the first paid recruit is stuck at its entrance. Check the destination, queue, assignment, actual blockage and local threats first. After a short sidestep, a saved day of first obstruction allows another review after two days. The ordinary training distance, duration and payment rules still apply. No change to manual orders. The new field defaults to zero in version 24.
@@ -872,7 +885,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,038 years with 20 AI nations. | Sustained field logistics, household formation, local pricing, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,039 years with 20 AI nations. | Sustained field logistics, household formation, local pricing, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

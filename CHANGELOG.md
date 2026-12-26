@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.164 · Faster food distribution
+
+- Homes can reuse the result of a trip to a nearby food store. New buildings, floodwater and gate permissions still affect access. The game checks prices, reservations and stock for each purchase.
+- The two [matched tests](PERFORMANCE.md) spent 32–45% less time on local meal distribution. Saved campaigns were identical in each comparison.
+- [Year 1,039](Docs/Endurance/README.md) ended with 6,851 people and 20 sovereign nations. The separate local campaign reached day 1,060.
+
 ## 0.11.163 · Open the barracks entrance
 
 - An idle AI defender can make room for the first recruit blocked at a barracks. A few steps around the crowd no longer erase the entire wait. Recruits still need to walk to the door and finish training.

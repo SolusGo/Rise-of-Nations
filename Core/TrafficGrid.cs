@@ -21,7 +21,8 @@ internal sealed class TrafficGrid
     private readonly List<int> _occupied = [];
     private readonly record struct Link(Citizen Person, int Next);
     private Link[] _links = new Link[256];
-    private int _count;
+    private readonly List<Point> _origins = [];
+    private int _count, _previousCount;
 
     private static int Cell(int x, int y) => (x & (Side - 1)) | ((y & (Side - 1)) * Side);
     private static int Cell(Point p) => Cell((int)MathF.Floor(p.X), (int)MathF.Floor(p.Y));
@@ -29,14 +30,39 @@ internal sealed class TrafficGrid
 
     internal void Clear()
     {
-        foreach (int cell in _occupied) _heads[cell] = 0;
+        if (_occupied.Count >= 4096) Array.Clear(_heads);
+        else foreach (int cell in _occupied) _heads[cell] = 0;
         Array.Clear(_slow);
         _occupied.Clear();
-        Array.Clear(_links, 1, _count);
+        _origins.Clear();
+        // Reuse the prefix overwritten by the next census. Only release
+        // references past its end, including the previous movement links.
+        _previousCount = Math.Max(_previousCount, _count);
         _count = 0;
     }
 
     internal void Add(Citizen person)
+    {
+        _origins.Add(person.Position);
+        LinkCell(person);
+    }
+
+    internal void FinishCensus()
+    {
+        if (_count < _previousCount) Array.Clear(_links, _count + 1, _previousCount - _count);
+        _previousCount = 0;
+    }
+
+    internal void IndexOrigins(SpatialIndex<Citizen> index)
+    {
+        // Census links precede all subsequent cell changes. Keep the old
+        // positions and original ID order even if someone has since moved.
+        for (int i = 0; i < _origins.Count; i++)
+            index.Add(_origins[i], _links[i + 1].Person);
+        _origins.Clear();
+    }
+
+    private void LinkCell(Citizen person)
     {
         int cell = Cell(person.Position);
         // A walker can gain a tick of wait before the next query. Include
@@ -54,7 +80,7 @@ internal sealed class TrafficGrid
     // live position, so it cannot obstruct anyone at the vacated location.
     internal void Moved(Citizen person, Point from)
     {
-        if (Cell(from) != Cell(person.Position)) Add(person);
+        if (Cell(from) != Cell(person.Position)) LinkCell(person);
     }
 
     // Look for a stationary queue, not a group walking together. A live

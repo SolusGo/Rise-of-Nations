@@ -5,7 +5,6 @@ public sealed partial class Simulation
     private const int ReplansPerTick = 12;
     private const float ArrivalRadius = .64f;
     private readonly SpatialIndex<Citizen> _traffic;
-    private readonly List<(Point Position, Citizen Person)> _startingPositions = [];
     private readonly TrafficGrid _steps = new();
     private readonly List<Citizen>[] _movementPriority = Enumerable.Range(0, 121).Select(_ => new List<Citizen>()).ToArray();
     private readonly List<Citizen> _unusualMovementPriority = [];
@@ -37,7 +36,6 @@ public sealed partial class Simulation
     {
         long start = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         _traffic.Clear();
-        _startingPositions.Clear();
         _steps.Clear();
         _requests.Clear();
         _granted.Clear();
@@ -49,7 +47,6 @@ public sealed partial class Simulation
         {
             if (person.Id % batch == current) _civilianSlice.Add(person);
             if (person.Health <= 0 || person.Embarked != 0) continue;
-            _startingPositions.Add((person.Position, person));
             _steps.Add(person);
             if (!person.Moving)
             {
@@ -71,6 +68,7 @@ public sealed partial class Simulation
             else _unusualMovementPriority.Add(person);
         }
 
+        _steps.FinishCensus();
         if (ProfileTicks is not null) start = ProfileTicks.Record(TickStage.TrafficIndex, start);
         foreach (var request in _requests.UnorderedItems) _granted.Add(request.Element);
         PendingReplans = 0;

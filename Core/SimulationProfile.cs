@@ -15,6 +15,7 @@ public sealed class SimulationProfile
     public long RouteRequests { get; internal set; }
     public long RouteHits { get; internal set; }
     public long CatchmentHits { get; internal set; }
+    public long StoreAccessHits { get; internal set; }
     public long RouteFailures { get; internal set; }
     public readonly record struct RouteTiming(long Requests, long Failed, double TotalMs, double WorstMs);
     public SortedDictionary<string, RouteTiming> RouteSources { get; } = new(StringComparer.Ordinal);
