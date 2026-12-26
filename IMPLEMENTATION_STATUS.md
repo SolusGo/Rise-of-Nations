@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.167 · Market prices and year 1,042
+
+M4.2–M4.3 / D3. Daily quotes use unreserved quantities, recent demand, estimated labour and the measured loaded portion of completed worker freight. Price targets move 20% per review and have base bounds. Freight begun before the new optional pickup timestamp does not add an estimated fee. Paid staff commissions use the existing treasury and individual budget accounts. The [game guide](README.md) explains the rules. No schema bump.
+
+**Verification.** Tested affordable orders at empty markets, a restored supply, rejected and accepted freight, price ceilings, split payments, no double commission, detached snapshots and reload. Matched controls from day 1,084 still showed three soldiers holding old bookings. The new runs released all three and kept the soldiers on guard. They had no new home assigned at day 1,096. The 101 local markets reported 32.672 gold of staff commissions that day, matching individual receipts. No grain freight arrived in this comparison. The first national trial found house 6181 full. Added reservation checks for births and island settlers, and interruption handling. In the verified year 109625 was resting at house 4608 with no hunger. The largest accounts now had 35 members in each campaign.
+
+All 12 Release suites, day-160 victory including 38 daily comparisons and both logs, Debug and both exported Windows smoke checks passed. All 24 national and 12 local reload comparisons matched, with full meals, no repeat loads and 168 and 62 overdue journeys. Both archives passed fresh library checks. Local archive SHA-256 `B250B6C75A1AEB0F1496952D3364C4EBBAFEE65B6826EA1181EEE796A49E3331`.
+
+**Continue here.** Let the player trace a shortage and let the AI fill grain orders with actual surplus freight. Check deferred journeys, supply costs and late-game strategy.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1042/run-53b5518ca5b64d1bae5b5662ddae4c84 --days 24 --compare --profile --all-ticks --trace-citizens 105801,107511,107946,105859,109223,109625 --checkpoint .tools/through1043 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1043.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1084/run-163d403dfeb7401ba491f9adaebfdf1e --days 12 --compare --profile --all-ticks --trace-citizens 1767,230,1317,2650,2959,550,831,2174 --checkpoint .tools/after1096 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1096.json
+```
+
 ## 0.11.166 · Household formation and year 1,041
 
 M4.2 / M6.1 / M6.3. Grouping is by existing account, nation and settled home. A family's founder or first surviving adult keeps its ID. The new account takes an unused citizen ID after a three-day residence check and a return home. A missing legacy ID represents an individual in budgets, voting, town counts and regional allegiance. No old campaign is rewritten on inspection.
@@ -911,7 +926,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,041 years with 20 AI nations. | Sustained field logistics, evacuation follow-up, local pricing, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,042 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 
@@ -1466,7 +1481,7 @@ The completed Huge run is `.tools/living-world-release-f69df5c853f84006a2469b559
 | M3.2 Companies | M1.1, M3.1 | Partial. Companies, rank, command, queues, patrol, stance, rally and demobilisation. Standalone scenarios pass. | Automatic replenishment and supply have passed focused and soak checks. Worker escorts and focus targets passed controlled tests. Add siege equipment and verify long escort journeys under attack. |
 | M3.3 Military AI | M3.1, M3.2 | Partial. Dynamic recruitment budgeting and seven doctrines. Observed-target planning runs with the recon mode. | Verify doctrine scenarios and large forces, add defence, siege and withdrawal, and retire classic recurring raids. |
 | M4.1 Local stock | M1.1, M2.1 | Experimental inventories, physical builder supply and worker freight. Prepaid work and freight conservation tests pass. | Add carts, multiple stops, interception, salvage and automatic balancing. |
-| M4.2 Markets | M4.1 | Partial. Households have separate budgets and buy physical textiles at staffed local markets. The price follows recent demand and stock. | Grain and cloth pricing and a dedicated economy panel are in place. Extend domestic cross-town commerce and household demand. |
+| M4.2 Markets | M4.1 | Households form separate accounts. Local sellers track funded requests and fulfilled sales, smooth grain and textile prices with stock, labour and freight costs, and distribute commissions. | Extend physical distribution and resource tracing. Check recovery after a shortage. |
 | M4.3 Migration | M2.1, M4.2 | Both stock systems keep residents alive during housing searches, reserve beds and support mid-trip reload. | Provisions, cross-border bookings and return on passage closure are tested. Continue family integration and interrupted trips on multiple islands. |
 | M4.4 Supply | M3.2, M4.1 | Partial. Personal rations, depot collection, worker resupply, hunger and supply-dependent morale. A convoy fixture passed mid-trip reload and returned unused rations on demobilisation. | Automatic company deliveries and replacement are covered. Add ammunition, wagon transport and planned supply areas. |
 | M5.1 Relations | M3.1, M4 | Known factions, directed diplomatic memory, aid, raids, occupation, combat deaths, alliances and fading grievances. | Study border incidents, broader trade dependence and default rollout. |

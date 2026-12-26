@@ -3,12 +3,17 @@ namespace Sovereign.Core;
 // Receipts belong to the people who paid. Two adults can contribute to a
 // purchase without duplicating its cost on each family member's account.
 public readonly record struct DailyBudget(int Nation, float Gross, float Tax, float Unpaid,
-    float Grain, float Clothes, float Furnishings, bool ShortMeal);
+    float Grain, float Clothes, float Furnishings, bool ShortMeal)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float Commission { get; init; }
+}
 
 public sealed record HouseholdReport(Citizen[] Members, float Savings, float Gross, float Tax, float Unpaid,
     float Grain, float Clothes, float Furnishings, int ShortMeals, int ClothingDue)
 {
-    public float TakeHome => Gross - Tax;
+    public float Commission { get; init; }
+    public float TakeHome => Gross - Tax + Commission;
     public float Purchases => Grain + Clothes + Furnishings;
 }
 
@@ -23,7 +28,7 @@ public sealed partial class Simulation
         bool current = State.Nations[nation].Money.BudgetDay == Day;
         foreach (var group in State.Citizens.Values.Where(p => p.Nation == nation && p.Health > 0).GroupBy(HouseholdAccount))
         {
-            float savings = 0, gross = 0, tax = 0, unpaid = 0, grain = 0, clothes = 0, furnishings = 0;
+            float savings = 0, gross = 0, commission = 0, tax = 0, unpaid = 0, grain = 0, clothes = 0, furnishings = 0;
             int shortMeals = 0, clothingDue = 0;
             foreach (var person in group)
             {
@@ -33,6 +38,7 @@ public sealed partial class Simulation
                 var budget = person.LastBudget;
                 if (!current || budget.Nation != nation) continue;
                 gross += budget.Gross;
+                commission += budget.Commission;
                 tax += budget.Tax;
                 unpaid += budget.Unpaid;
                 grain += budget.Grain;
@@ -40,7 +46,7 @@ public sealed partial class Simulation
                 furnishings += budget.Furnishings;
                 if (budget.ShortMeal) shortMeals++;
             }
-            reports.Add(new(group.ToArray(), savings, gross, tax, unpaid, grain, clothes, furnishings, shortMeals, clothingDue));
+            reports.Add(new(group.ToArray(), savings, gross, tax, unpaid, grain, clothes, furnishings, shortMeals, clothingDue) { Commission = commission });
         }
         return reports.ToArray();
     }

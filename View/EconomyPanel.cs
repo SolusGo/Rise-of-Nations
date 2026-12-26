@@ -76,6 +76,15 @@ public sealed partial class Game
             string Price(float? price) => price is float p ? $"{p * rate:0.##}" : "no sales";
             if (Sim.HasLocalInventories)
                 Ui.Text(figures, $"Observed unit prices at current rates · Grain {Price(money.GrainPrice)} · Textiles {Price(money.TextilePrice)}", 14);
+            if (Sim.HasLocalInventories)
+            {
+                var counters = Sim.State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Complete &&
+                    b.Health > 0 && b.Retail?.Conditions is not null).Select(b => b.Retail!.Conditions!).ToArray();
+                NationText.Paragraph(figures, $"Unfilled orders   ·   Grain {counters.Sum(m => m.GrainWanted):0.#}   ·   " +
+                    $"Textiles {counters.Sum(m => m.ClothWanted):0.#}   ·   Sales commissions {counters.Sum(m => m.Commission) * rate:0.00}", 14);
+                NationText.Paragraph(figures, $"Staff at the counter share {Simulation.SalesCommission:P0} of completed sales. " +
+                    "Local prices adjust gradually to available stock, funded orders, labour and freight time.", 13);
+            }
             NationText.Paragraph(figures, "The basket uses 80% grain and 20% textiles. Grain shortages can raise grain prices on their own. " +
                 "Currency issuance puts pressure on both goods and on wages. Trade settles in common gold. Imports and low treasury reserves can weaken the domestic currency.", 13);
         }

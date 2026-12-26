@@ -17,7 +17,9 @@ public sealed partial class Simulation
             bool travelling = false;
             foreach (var member in family)
             {
-                travelling |= member.Migration is not null;
+                // A domestic move affects one resident. A crossing is
+                // booked for the whole family, including its dependants.
+                travelling |= member.Migration is { UsesProvisions: true } or { AdmittedNation: not null };
                 if (member.Adult && (anchor is null || member.Id == account)) anchor = member;
             }
             if (family.Key.Individual || travelling || anchor is null || family.Count() < 2)
@@ -32,7 +34,7 @@ public sealed partial class Simulation
             Dictionary<int, List<Citizen>>? settled = null;
             foreach (var adult in family)
             {
-                if (!adult.Adult || adult == anchor || adult.Home == anchor.Home || adult.Home == 0 ||
+                if (!adult.Adult || adult.Migration is not null || adult == anchor || adult.Home == anchor.Home || adult.Home == 0 ||
                     adult.SeekingHomeSince > 0 || adult.Embarked != 0 || adult.IslandCamp != 0 || adult.Court is not null ||
                     !State.Buildings.TryGetValue(adult.Home, out var dwelling) || dwelling.Nation != adult.Nation ||
                     dwelling.Kind != BuildingKind.House || !dwelling.Complete || dwelling.Health <= 0 ||

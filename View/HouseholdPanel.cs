@@ -125,7 +125,8 @@ public sealed partial class Game
         NationText.Paragraph(details, $"Large families and parents with dependants can form separate households after {Simulation.HouseholdDays} days in another house and a visit home. Children stay on their parent's account.", 14);
         if (current)
         {
-            NationText.Paragraph(details, $"Gross wages {book.Gross:N2}   −   Tax {book.Tax:N2}   =   Take-home pay {book.TakeHome:N2}", 16, Ui.Paper);
+            string bonus = book.Commission > 0 ? $"   +   Commission {book.Commission:N2}" : "";
+            NationText.Paragraph(details, $"Gross wages {book.Gross:N2}   −   Tax {book.Tax:N2}{bonus}   =   Take-home pay {book.TakeHome:N2}", 16, Ui.Paper);
             if (book.Unpaid > .0001f) NationText.Paragraph(details, $"Unpaid wages {book.Unpaid:N2}. Check the national treasury.", 15, Ui.Red);
             NationText.Paragraph(details, $"Grain {book.Grain:N2}   ·   Clothing {book.Clothes:N2}   ·   Furnishings {book.Furnishings:N2}", 15);
             float balance = book.TakeHome - book.Purchases;

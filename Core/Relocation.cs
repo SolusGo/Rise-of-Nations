@@ -102,7 +102,7 @@ public sealed partial class Simulation
                 if (shopping == 0 || nearby.Kind != BuildingKind.Marketplace || nearby.LastStaffedDay <= 0 ||
                     nearby.LastStaffedDay < Day - 1) continue;
                 float food = FactoryStock(nearby, Resource.Food);
-                if (food > .001f) shopping = Math.Min(shopping, GrainAsk(nation, food));
+                if (food > .001f) shopping = Math.Min(shopping, GrainAsk(nation, food, nearby.Retail));
             }
             cost += shopping - (kin ? 12 : 0) - (work ? 6 : 0);
             if (best is null || cost < bestCost || cost == bestCost && home.Id < best.Id) (best, bestCost) = (home, cost);
@@ -133,8 +133,22 @@ public sealed partial class Simulation
         return true;
     }
 
+    private bool DelayedMove(Citizen person) =>
+        person.Migration is { Destination: > 0 } move && person.Activity == Activity.Migrating &&
+        Day - move.BeganDay >= 4 && person.WorkOrder == WorkerOrder.Automatic && !person.Reserved &&
+        person.Unit is null && person.Embarked == 0 && person.Cargo == 0 &&
+        person.PendingTasks is not { Count: > 0 } && person.Supply is null && person.Freight is null &&
+        (move.AdmittedNation is not int host || ShelterOpen(person.Nation, host)) &&
+        State.Buildings.TryGetValue(move.Destination, out var site) && site.Complete && site.Health > 0 &&
+        site.Nation == (move.AdmittedNation ?? person.Nation) && person.Destination == HomePosition(site, person.Id);
+
     private bool ShelterOpen(int origin, int host) => !MayFight(origin, host) &&
         LiveTreaties(origin, host, TreatyKind.MilitaryAccess).Any(t => t.Proposer == origin);
+
+    private bool AvailableResidence(Citizen person, ResidenceMove move,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Building? home) =>
+        State.Buildings.TryGetValue(move.Destination, out home) && home.Nation == (move.AdmittedNation ?? person.Nation) &&
+        home.Complete && home.Health > 0 && Capacity(home) > Residents(home.Id);
 
     private void ContinueRelocation(Citizen person)
     {
@@ -146,14 +160,20 @@ public sealed partial class Simulation
             moving.AdmittedNation = null;
             moving.Destination = moving.FormerHome;
         }
-        if (!State.Buildings.TryGetValue(moving.Destination, out var home) || home.Nation != (moving.AdmittedNation ?? origin) ||
-            !home.Complete || home.Health <= 0 || Capacity(home) <= Residents(home.Id) || person.RouteFailures >= 3)
+        if (!AvailableResidence(person, moving, out var home) || person.RouteFailures >= 3)
         {
             moving.AdmittedNation = null;
             var replacement = FindResidence(person, person.Position, moving.Destination);
             if (replacement is null)
             {
-                moving.Destination = 0;
+                // A failed domestic move should not keep a worker out of
+                // the labour force. Cross-border travellers retain their packs.
+                if (!moving.UsesProvisions && person.Adult)
+                {
+                    person.SeekingHomeSince = Math.Max(1, moving.BeganDay);
+                    person.Migration = null;
+                }
+                else moving.Destination = 0;
                 person.NextAction = Time + Rules.SecondsPerDay * .5f;
                 person.Activity = Activity.Idle;
                 return;

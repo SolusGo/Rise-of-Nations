@@ -318,9 +318,10 @@ public sealed partial class Simulation
         }
         if (house is { Complete: true })
         {
+            int reserved = ReservedBedsByHome().GetValueOrDefault(house.Id);
             foreach (var settler in crew)
             {
-                if (Residents(house.Id) >= Capacity(house)) break;
+                if (Residents(house.Id) + reserved >= Capacity(house)) break;
                 settler.Home = house.Id;
                 settler.IslandCamp = 0;
                 _residents[house.Id] = Residents(house.Id) + 1;

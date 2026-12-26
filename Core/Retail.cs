@@ -2,6 +2,8 @@ namespace Sovereign.Core;
 
 public sealed class RetailMarket
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MarketConditions? Conditions { get; set; }
     public float TextilePrice { get; set; } = 2.2f;
     public float Sold { get; set; }
     public float Revenue { get; set; }
@@ -78,8 +80,9 @@ public sealed partial class Simulation
         return result == 0 ? id.CompareTo(otherId) : result;
     }
 
-    public static float GrainAsk(Nation nation, float unreservedStock) =>
-        (unreservedStock < 3 ? 1.85f : 1.5f) * nation.Money.PricePressure;
+    public static float GrainAsk(Nation nation, float unreservedStock, RetailMarket? shop = null) =>
+        (shop?.Conditions is { GrainPrice: > 0 } market ? market.GrainPrice :
+            unreservedStock < 3 ? 1.85f : 1.5f) * nation.Money.PricePressure;
 
     public float TextileAsk(Nation nation, RetailMarket market) =>
         market.TextilePrice * (HasMonetaryEconomy ? nation.Money.PricePressure : 1);
@@ -111,16 +114,7 @@ public sealed partial class Simulation
             b.Complete && b.Health > 0 && (b.Retail is not null || b.LastStaffedDay > 0 && b.LastStaffedDay >= Day - 1)).ToArray();
         foreach (var site in shops)
         {
-            site.Retail ??= new RetailMarket();
-            var shop = site.Retail;
-            float stock = LocalStock(site, Resource.Textiles);
-            if (shop.Customers > 0 || stock > 0)
-            {
-                float target = 1.25f + Math.Min(shop.Customers, 30) * .10f + (stock < 3 ? 1.65f : 0) - Math.Min(stock, 35) * .018f;
-                shop.TextilePrice = Math.Clamp(shop.TextilePrice * .80f + target * .20f, .7f, 5);
-            }
-            shop.Sold = shop.Revenue = shop.TapestryRevenue = 0;
-            shop.Customers = 0;
+            UpdateMarketPrices(site, site.Retail ??= new RetailMarket());
         }
         if (!shops.Any(m => m.LastStaffedDay > 0 && m.LastStaffedDay >= Day - 1)) return;
         var offers = new List<(Building Site, float Price, float Distance)>(shops.Length);
@@ -136,23 +130,27 @@ public sealed partial class Simulation
             Point home = State.Buildings.TryGetValue(buyer.Home, out var house) ? BuildingEntrance(house) : buyer.Position;
             float amount = due.Length * .20f;
             float budget = buyers.Sum(c => c.Wealth);
-            Building? nearest = null;
-            float closest = float.PositiveInfinity;
+            Building? unfilled = null;
             offers.Clear();
             foreach (var site in shops)
             {
                 if (site.LastStaffedDay <= 0 || site.LastStaffedDay < Day - 1) continue;
                 float distance = site.Position.DistanceTo(home);
                 if (distance > 30) continue;
-                if (distance < closest) (nearest, closest) = (site, distance);
                 float quote = amount * TextileAsk(faction, site.Retail!);
-                if (quote <= budget && FactoryStock(site, Resource.Textiles) >= amount)
+                if (quote <= budget)
                     offers.Add((site, quote, distance));
             }
             offers.Sort(static (a, b) => CompareOffers(a.Price, a.Distance, a.Site.Id, b.Price, b.Distance, b.Site.Id));
             foreach (var (store, quote, _) in offers)
             {
-                if (TravelRoute(home, BuildingEntrance(store), faction.Id).Count == 0) continue;
+                bool available = FactoryStock(store, Resource.Textiles) >= amount;
+                if (!available && unfilled is not null || TravelRoute(home, BuildingEntrance(store), faction.Id).Count == 0) continue;
+                if (!available)
+                {
+                    unfilled = store;
+                    continue;
+                }
                 float price = CollectPayment(buyers, quote, Resource.Textiles);
                 store.Inventory![(int)Resource.Textiles] -= amount;
                 faction.Spend(Resource.Textiles, amount);
@@ -160,11 +158,16 @@ public sealed partial class Simulation
                 store.Retail!.Sold += amount;
                 store.Retail.Revenue += price;
                 foreach (var resident in due) resident.LastClothedDay = Day;
-                nearest = store;
+                store.Retail.Customers++;
+                unfilled = null;
                 break;
             }
-            // Unmet demand is counted once at the nearest staffed shop.
-            if (nearest is not null) nearest.Retail!.Customers++;
+            // Count a funded request once, only if no seller fulfilled it.
+            if (unfilled is not null)
+            {
+                unfilled.Retail!.Customers++;
+                unfilled.Retail.Conditions!.ClothWanted += amount;
+            }
         }
         FurnishHomes(faction, population, shops);
     }

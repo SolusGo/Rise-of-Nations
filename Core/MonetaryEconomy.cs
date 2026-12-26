@@ -205,13 +205,13 @@ public sealed partial class Simulation
         if (buyers.Length == 0) return 0;
         var offers = stores.Grain;
         offers.Clear();
-        foreach (var (site, door) in stores.Sources)
+        foreach (var (site, door) in stores.Markets)
         {
             if (site.Kind != BuildingKind.Marketplace || site.LastStaffedDay <= 0 || site.LastStaffedDay < Day - 1) continue;
             float distance = site.Position.DistanceTo(home);
             if (distance > 24) continue;
             float stock = FactoryStock(site, Resource.Food);
-            if (stock > .001f) offers.Add((site, door, GrainAsk(faction, stock), distance));
+            offers.Add((site, door, GrainAsk(faction, stock, site.Retail), distance));
         }
         offers.Sort(static (a, b) => CompareOffers(a.Price, a.Distance, a.Site.Id, b.Price, b.Distance, b.Site.Id));
         float purchased = 0;
@@ -228,7 +228,22 @@ public sealed partial class Simulation
             faction.Store(Resource.Gold, cost, float.PositiveInfinity);
             faction.Money.GrainVolume += bought;
             faction.Money.GrainRevenue += cost;
+            var conditions = (market.Retail ??= new()).Conditions ??= new();
+            conditions.GrainSold += bought;
+            conditions.GrainRevenue += cost;
             purchased += bought;
+        }
+        if (amount - purchased > .0001f && offers.Count > 0)
+        {
+            float cash = buyers.Sum(b => b.Wealth);
+            if (cash > .0001f)
+                foreach (var offer in offers)
+                {
+                    if (offer.Price <= 0 || TravelRoute(home, offer.Door, faction.Id).Count == 0) continue;
+                    var quote = (offer.Site.Retail ??= new()).Conditions ??= new();
+                    quote.GrainWanted += Math.Min(amount - purchased, cash / offer.Price);
+                    break;
+                }
         }
         return purchased;
     }

@@ -256,6 +256,15 @@ public sealed partial class Simulation
         var reserved = new Dictionary<int, int>();
         var workersByNation = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c =>
         {
+            // Earlier campaigns could enlist a traveller without releasing
+            // the old bed. Only active troops and paid trainees are affected.
+            // Keep the current service order, path, rations and citizenship.
+            if (c.Migration is not null && c.Embarked == 0 &&
+                (c.Unit is not null || c.Reserved && c.Activity == Activity.Training))
+            {
+                c.Migration = null;
+                c.SeekingHomeSince = 0;
+            }
             CountReservation(c, reserved);
             return c.Nation;
         });

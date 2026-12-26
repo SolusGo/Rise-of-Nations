@@ -11,6 +11,7 @@ public sealed class FreightOrder
     public float Target { get; set; }
     public bool Loaded { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int LoadedDay { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long LoadedTick { get; set; }
     public float Delivered { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RetailDelivery { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExportContract { get; set; }
@@ -101,6 +102,7 @@ public sealed partial class Simulation
                 return;
             }
             float delivery = AcceptDelivery(worker, target);
+            RecordMarketFreight(target, order, delivery, worker.Cargo);
             RecordTownDelivery(source.Id, target, order.Material, delivery, worker.Nation);
             order.Delivered += delivery;
             worker.Cargo -= delivery;
@@ -112,6 +114,7 @@ public sealed partial class Simulation
             }
             order.Loaded = false;
             order.LoadedDay = 0;
+            order.LoadedTick = 0;
             worker.Cargo = 0;
             worker.CargoAlreadyCounted = false;
             worker.NextAction = Time + .5f;
@@ -152,6 +155,7 @@ public sealed partial class Simulation
         worker.CargoAlreadyCounted = true;
         order.Loaded = true;
         order.LoadedDay = Day;
+        order.LoadedTick = Tick;
         WorkedAs(worker, "Freight carrier", source.Id);
         worker.Activity = Activity.Hauling;
         if (order.Material == Resource.Food && State.Buildings.TryGetValue(order.Destination, out var receiver))

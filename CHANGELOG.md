@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.167 · Local prices, shopkeepers and booked beds
+
+- Staffed markets register affordable orders they could not fill. Grain and textile prices adjust over several days to local supply, demand, labour and completed freight costs. Check **Economy**, the market inspector and household accounts.
+- Staff working at the counter share 3% of completed sales. The money comes from the sale receipts. Free meals and unfunded requests pay no commission.
+- Newborns and island settlers respect booked beds. A lost booking sends a resident looking again. Old military reservations are released on the next workforce review.
+- [Year 1,042](Docs/Endurance/README.md) and local day 1,096 both served full meals. Resident 109625 reached a replacement house after a long delay.
+
 ## 0.11.166 · Establish a separate household
 
 - In a large family, adults who settle in another house can form a new household. Parents with dependants can do the same in a smaller family. A three-day settling period and a visit home are required. Children stay on their parent’s account. No savings, jobs, beds or family ties change hands.

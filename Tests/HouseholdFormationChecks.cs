@@ -16,6 +16,9 @@ public sealed partial class Simulation
             var child = sim.AddCitizen(0, root.Position, 6, founder);
             child.Home = root.Home;
             child.Wealth = 0;
+            var mover = sim.AddCitizen(0, root.Position, 25);
+            mover.Household = root.Household;
+            mover.Migration = new ResidenceMove { BeganDay = sim.Day, Destination = home.Id, Reason = "Overcrowding" };
             var other = sim.State.Citizens.Values.First(c => c.Nation == 0 && c.Parent == 0 && c != root);
             other.Home = home.Id;
             other.Family = founder.Family;
@@ -44,7 +47,7 @@ public sealed partial class Simulation
                 var dependent = game.State.Citizens[child.Id];
                 if (adult.Household != founder.Id || dependent.Household != founder.Id || adult.Parent != root.Id ||
                     dependent.Parent != founder.Id || dependent.Home != root.Home || dependent.Position != root.Position ||
-                    adult.Wealth != 7 || dependent.Wealth != 0 || game.State.Citizens[other.Id].Household != original ||
+                    game.State.Citizens[mover.Id].Household != root.Id || adult.Wealth != 7 || dependent.Wealth != 0 || game.State.Citizens[other.Id].Household != original ||
                     game.State.History.Count(e => e.Kind == HistoricalEventKind.HouseholdFounded) != 1)
                     throw new InvalidOperationException("Formation changed kinship, cash, positions or an unrelated co-tenant.");
             }
@@ -64,6 +67,22 @@ public sealed partial class Simulation
                     throw new InvalidOperationException("A parent must be able to buy just the child's clothes.");
             }
 
+            var service = Load(rules, sim.Save());
+            var soldier = service.State.Citizens[mover.Id];
+            var marchingTo = soldier.Position + new Point(5, 0);
+            soldier.Unit = UnitKind.Infantry;
+            soldier.Activity = Activity.Marching;
+            soldier.Order = Order.Move;
+            soldier.ManualMilitaryOrder = true;
+            soldier.Rations = 1;
+            service.FollowRoute(soldier, marchingTo, [marchingTo]);
+            if (service.ReservedBedsByHome().GetValueOrDefault(home.Id) != 1)
+                throw new InvalidOperationException("Inspecting the archive should retain its original reservation.");
+            service.AssignJobsAndHomes();
+            if (soldier.Migration is not null || !soldier.ManualMilitaryOrder || soldier.Rations != 1 ||
+                soldier.Unit != UnitKind.Infantry || soldier.Destination != marchingTo || !soldier.Moving ||
+                service.ReservedBedsByHome().ContainsKey(home.Id))
+                throw new InvalidOperationException("An obsolete reservation changed a serving soldier or kept a bed.");
             float estate = root.Wealth = 3;
             float previous = founder.Wealth;
             sim.ArchiveCitizen(root);

@@ -19,7 +19,7 @@ public sealed partial class Simulation
             site.Inventory = new float[Nation.ResourceCount];
             site.LastStaffedDay = sim.Day;
             site.Retail = new RetailMarket();
-            sources.Sources.Add((site, sim.BuildingEntrance(site)));
+            sources.Markets.Add((site, sim.BuildingEntrance(site)));
         }
         var adults = citizens.Take(2).ToArray();
         nation.Money.BudgetDay = sim.Day;
@@ -118,6 +118,23 @@ public sealed partial class Simulation
                     throw new InvalidOperationException("A vacancy should be reserved once for the waiting resident.");
             }
             if (game.Save() != restored.Save()) throw new InvalidOperationException("Housing decisions diverged after reload.");
+            var lost = Load(rules, game.Save());
+            var displaced = lost.State.Citizens[applicant.Id];
+            lost.State.Buildings[home.Id].Health = 0;
+            lost.Civilian(displaced, lost.Step);
+            if (displaced.Moving || displaced.Migration is not null || displaced.SeekingHomeSince == 0 ||
+                displaced.Wealth != 4 || displaced.WorkOrder != WorkerOrder.Automatic)
+                throw new InvalidOperationException("A lost reservation must end the old route without costing a person or their savings.");
+            var birth = Load(rules, game.Save());
+            var owner = birth.State.Nations[0];
+            owner.BirthProgress = 1;
+            var parents = birth.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+            foreach (var parent in parents) { parent.Age = 25; parent.Happiness = 90; }
+            int newborn = birth.State.NextId;
+            birth.UpdatePopulation(owner, parents, 1);
+            if (!birth.State.Citizens.TryGetValue(newborn, out var baby) || baby.Home == home.Id ||
+                birth.ReservedBedsByHome().GetValueOrDefault(home.Id) != 1)
+                throw new InvalidOperationException("Birth used a bed already promised to a traveller.");
             var traveling = Load(rules, game.Save());
             for (int i = 0; i < rules.TickRate * 22; i++) { game.Advance(); traveling.Advance(); }
             if (applicant.Home != home.Id || applicant.Migration is not null || game.Save() != traveling.Save())

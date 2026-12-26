@@ -49,9 +49,11 @@ public sealed partial class Simulation
         if (c.Moving && c.WorkOrder == WorkerOrder.Freight && c.Freight is { TreatyId: > 0 } shipment &&
             !CommercialRouteOpen(c, shipment, out _, out _, out _))
             UnassignFreight(c, "The export route closed in transit");
-        // Withdraw a household as soon as its legal passage ends. Waiting
-        // for arrival first could strand people at a newly closed border.
-        if (c.Migration is { AdmittedNation: int host } && !ShelterOpen(c.Nation, host))
+        // A lost bed or revoked passage can invalidate an entire journey.
+        // Stop following the old path even if the destination is unreachable.
+        if (c.Migration is { Destination: > 0 } booking &&
+            (booking.AdmittedNation is int host && !ShelterOpen(c.Nation, host) ||
+                c.Moving && !AvailableResidence(c, booking, out _)))
         {
             c.Path.Clear();
             c.Waypoint = 0;
@@ -458,6 +460,7 @@ public sealed partial class Simulation
             {
                 localMeals = ServeLocalMeals(nation, population, sizeOfMeal);
                 ShareFieldMeals(nation, population, sizeOfMeal, localMeals);
+                PayShopkeepers(nation, population);
                 availableFood = population.Length == 0 ? 1 : population.Average(c => EatsProvisions(c)
                     ? Math.Min(1, c.Rations / MealDue(c, sizeOfMeal)) : localMeals[MealLocation(c)]);
             }

@@ -346,8 +346,9 @@ public sealed partial class Simulation
             ResearchFactor(nation.Id, NationEffect.Growth) / Rules.BirthIntervalDays;
         if (nation.BirthProgress < 1)
             return;
+        var reserved = ReservedBedsByHome();
         var home = State.Buildings.Values.FirstOrDefault(b => b.Nation == nation.Id && b.Complete &&
-            b.Health > 0 && Capacity(b) > Residents(b.Id) && (!State.World.SeparateShores ||
+            b.Health > 0 && Capacity(b) > Residents(b.Id) + reserved.GetValueOrDefault(b.Id) && (!State.World.SeparateShores ||
                 parents.Any(c => c.Embarked == 0 && SameShore(c.Position, b.Position))));
         if (home is not null && State.World.SeparateShores)
             parents = parents.Where(c => c.Embarked == 0 && SameShore(c.Position, home.Position)).ToArray();
@@ -356,6 +357,7 @@ public sealed partial class Simulation
         Point location = home is null ? parent.Position : Entrance(home, State.NextId);
         var child = AddCitizen(nation.Id, location, 0, parent);
         child.Home = home?.Id ?? 0;
+        if (home is not null) _residents[home.Id] = Residents(home.Id) + 1;
         Record(HistoricalEventKind.Birth, nation.Id, child.Id, child.PersonalName, location, "Birth into the household", parent.Id);
         nation.LastBirthDay = Day;
         nation.BirthProgress -= 1;

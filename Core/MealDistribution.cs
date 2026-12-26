@@ -9,6 +9,7 @@ public sealed partial class Simulation
     private sealed class MealStores
     {
         public readonly List<(Building Site, Point Door)> Sources = [];
+        public readonly List<(Building Site, Point Door)> Markets = [];
         public readonly List<(Building Site, Point Door, float Distance)> Nearby = [];
         public readonly List<(Building Site, Point Door, float Price, float Distance)> Grain = [];
     }
@@ -44,9 +45,15 @@ public sealed partial class Simulation
         if (diners == 0) return portions;
         var stores = new MealStores();
         foreach (var site in State.Buildings.Values)
-            if (site.Nation == nation.Id && LocalStock(site, Resource.Food) > .001f &&
-                DepotCapacity(site, Resource.Food) > 0)
+        {
+            if (site.Nation != nation.Id) continue;
+            if (LocalStock(site, Resource.Food) > .001f && DepotCapacity(site, Resource.Food) > 0)
                 stores.Sources.Add((site, BuildingEntrance(site)));
+            // Empty shops can receive an order, never a sale.
+            if (HasMonetaryEconomy && site.Kind == BuildingKind.Marketplace && site.Health > 0 && site.Complete &&
+                site.LastStaffedDay > 0 && site.LastStaffedDay >= Day - 1)
+                stores.Markets.Add((site, BuildingEntrance(site)));
+        }
         float protectedStock = 0;
         foreach (var person in population)
             if (person.Supply is { Material: Resource.Food, Collected: false } order)
