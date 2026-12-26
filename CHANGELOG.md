@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.153 · Protectorates, vassalage and independence
+
+- Open **Nations → Embassy → Offer agreement**. Offer to defend a neighbour or select **Ask this country to protect us**. Both sides can negotiate the duration. A vassal pays daily tribute and cannot grant military access to third parties. A protectorate controls military access and pays no tribute.
+- A protector joins the defence when a subject is attacked. A conflicting pact can prevent intervention, end the guarantee and damage trust. A government change preserves the agreement. Trade and research remain available.
+- A subject can **Seek independence**. Its protector can grant release, restore autonomy or explicitly declare war to contest it. An unanswered petition takes effect within four days. **Vassal peace** ends a war only if both original parties sign.
+- Computer nations consider guarantees for vulnerable partners. Under fog they need a current military report. Discontent, hardship and unpaid tribute can prompt a petition. [View the Embassy controls](Docs/protection-embassy.png).
+
 ## 0.11.152 · Quicker peaceful turns and year 1,032
 
 - Peacetime soldiers still follow orders, patrol, explore and recover from fatigue. Only armies with legal enemies need to search for combat targets. Neutral watchtowers skip the same search.

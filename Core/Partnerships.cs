@@ -1,12 +1,13 @@
 namespace Sovereign.Core;
 
-public enum PartnershipAim { Union, MutualDefence, Research, TradeRoute, TradingPartner, Neighbour }
+public enum PartnershipAim { Union, MutualDefence, Research, TradeRoute, TradingPartner, Neighbour, Guarantee }
 
 public sealed partial class Simulation
 {
     public static string PartnershipPurpose(PartnershipAim aim) => aim switch
     {
         PartnershipAim.Union => "Our delegates support a common charter. Both countries must ratify it.",
+        PartnershipAim.Guarantee => "We can cover your defence while you rebuild your forces.",
         PartnershipAim.MutualDefence => "We trust your government and seek a defensive partner.",
         PartnershipAim.Research => "We have an active research project and want to share expertise.",
         PartnershipAim.TradeRoute => "We want your merchants to be able to deliver goods to our stores.",
@@ -83,6 +84,22 @@ public sealed partial class Simulation
         if (union)
             foreach (var (other, _, _, _) in contacts)
                 if (Ratified(FederationVote(id, other)) && Offer(other, TreatyKind.Federation, PartnershipAim.Union)) return;
+        // A proven partner with few troops can be offered a guarantee.
+        // Under fog, absence of visible troops is not evidence of weakness.
+        if (goal is StrategicGoal.Deterrence or StrategicGoal.RegionalDominance &&
+            !Committed(TreatyKind.Protectorate) && ProtectionOf(id) is null &&
+            nation.MealCoverage >= .99f && nation.Amount(Resource.Gold) >= Rules.Conflict.GoldReserve * 2 &&
+            State.Citizens.Values.Count(c => c.Nation == id && c.Health > 0 && c.Unit is not null && c.Embarked == 0) >= 8)
+            foreach (var (other, _, _, _) in contacts)
+            {
+                var ties = Attitude(id, other);
+                if (ties.Trust < 32 || !ProvenPact(id, other, ties) ||
+                    KnownCapital(id, other) is not { } seat || Day - seat.SeenDay > Rules.Conflict.IntelligenceDays ||
+                    seat.Position.DistanceTo(nation.Capital) > Rules.Conflict.MineRange) continue;
+                bool vulnerable = HasReconnaissance ? CurrentMilitaryReport(id, other) is { Upper: < 4 } :
+                    State.Citizens.Values.Count(c => c.Nation == other && c.Health > 0 && c.Unit is not null) < 4;
+                if (vulnerable && Offer(other, TreatyKind.Protectorate, PartnershipAim.Guarantee)) return;
+            }
         if (defence)
             foreach (var (other, _, _, _) in contacts)
                 if (Attitude(id, other).Trust > 24 && Offer(other, TreatyKind.DefensiveAlliance, PartnershipAim.MutualDefence)) return;

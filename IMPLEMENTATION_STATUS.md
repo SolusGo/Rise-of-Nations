@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.153 · Treaties of protection
+
+M5.2–M5.3 / B3–B4. Append two treaty kinds. The legal proposer is always the protector, including subject requests and counters. Validate both signatures against the current hierarchy, conflicting defence or tribute commitments and the exact war. Reject chains, cycles, duplicate guarantees and stale settlements. The existing tribute ledger handles one debit per day and arrears. An autonomy grant cancels arrears, restores control over military passage and keeps the defence guarantee. A subject cannot declare war or make independent defence and federation commitments. A petition resolves within four days unless withdrawn or contested through DeclareWar. AI protectors prefer compromise or release. Direction and notice fields default to zero in older saves.
+
+Controlled checks passed for AI partnership offers and replies, defence and failed guarantees, blocked policy, treasury exhaustion, succession, counteroffers, duplicate responses, concessions, withdrawal, independence, war settlement and reload. Administration, Living World, foundations, late campaign and Debug smoke passed. Godot submitted and withdrew a petition through the Embassy. Checked [protector](Docs/protection-embassy.png) at 1280×720 and subject at 1152×648 using a staged treaty on day 99. The 160-day campaign matched the published run including all 38 crisis reloads. These diplomatic fixtures do not establish how often the agreements arise naturally.
+
+Year 1,033 began in `.tools/through1033/run-cdbe56ac2fad4cca87de815b650dd4fc` using .153. Confirm its final audit and compare before continuing from the slot. The last verified archives and resume commands are under .152. Next inspect the meal and route failure of 7291 on local days 975–976, then review the remaining [scope](#current-scope-and-next-checks).
+
 ## 0.11.152 · National year 1,032 and local day 976
 
 P3–P4. Rebuild the set of active combatants each combat pass and group sites in ID order only when a civilian requests a delivery check. No saved caches. Administration, foundations, Living World, late campaign, Debug build and Godot smoke passed. [Matched measurements](PERFORMANCE.md) include six identical saves and a day transition regression requiring a warm comparison.

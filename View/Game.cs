@@ -1691,7 +1691,12 @@ public sealed partial class Game : Node
         if (Sim.State.DiplomaticOffers.Values.Single(offer => offer.Kind == TreatyKind.WhitePeace).SettlementTerms is not { Demilitarise: true })
             throw new InvalidOperationException("The Embassy did not send the selected peace terms.");
         CloseOverlay();
-        GD.Print("Embassy smoke verified counteroffers, freight access, emergency grain and settlement peace offers.");
+        Mount(Simulation.New(_rules, 42, world: WorldSettings.Standard with { Diplomacy = true }), true);
+        StageProtectionCheck(1, true);
+        Press(_overlay!, "Withdraw petition");
+        if (Sim.ProtectionOf(0)?.IndependenceDay != 0) throw new InvalidOperationException("Petition withdrawal failed.");
+        CloseOverlay();
+        GD.Print("Embassy smoke verified counteroffers, freight access, emergency grain, settlement peace, vassalage and independence.");
     }
 
     private async Task VerifyMixer(string failure)
@@ -1939,7 +1944,9 @@ public sealed partial class Game : Node
             else if (args.Contains("--embassy"))
             {
                 int partner = OptionId("--partner=");
-                if (args.Contains("--counter-check"))
+                if (args.Contains("--protection-check"))
+                    StageProtectionCheck(partner, args.Contains("--request-protection"));
+                else if (args.Contains("--counter-check"))
                 {
                     var bid = Sim.ProposeTreaty(partner, 0, TreatyKind.Tribute, 16, 3);
                     if (bid.Offer is null) throw new InvalidOperationException(bid.Problem);

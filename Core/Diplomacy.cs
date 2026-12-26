@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Sovereign.Core;
 
-public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation, ResearchPact, IronSupply, GrainSupply, FreightAccess, Reintegration, GrainRelief }
+public enum TreatyKind { NonAggression, MilitaryAccess, DefensiveAlliance, Tribute, WhitePeace, Federation, ResearchPact, IronSupply, GrainSupply, FreightAccess, Reintegration, GrainRelief, Protectorate, Vassalage }
 public enum OfferState { Pending, Accepted, Rejected, Withdrawn, Expired, Countered }
 public sealed record SettlementPeaceTerms(int Town, bool Demilitarise, bool ProtectLocalFood, int? CedingNation = null)
 {
@@ -23,8 +23,10 @@ public sealed class TreatyOffer
     // who must sign, never who grants passage, pays or delivers goods.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int CounterOf { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RenewalOf { get; set; }
-    [JsonIgnore] public int Awaiting => CounterOf == 0 ? Receiver : Proposer;
-    [JsonIgnore] public int SentBy => CounterOf == 0 ? Proposer : Receiver;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SettlesWar { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RequestedProtection { get; set; }
+    [JsonIgnore] public int Awaiting => (CounterOf == 0) != RequestedProtection ? Receiver : Proposer;
+    [JsonIgnore] public int SentBy => Awaiting == Receiver ? Proposer : Receiver;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public PartnershipAim? Aim { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExtraGrainLots { get; set; }
     public int Id { get; set; }
@@ -40,6 +42,8 @@ public sealed class TreatyOffer
 
 public sealed class Treaty
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public float Discontent { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int IndependenceDay { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExtraGrainLots { get; set; }
     public int Id { get; set; }
     public int Proposer { get; set; }
@@ -98,6 +102,8 @@ public sealed partial class Simulation
         TreatyKind.GrainSupply => "Grain supply agreement",
         TreatyKind.FreightAccess => "Freight access",
         TreatyKind.Reintegration => "Reintegration charter",
+        TreatyKind.Protectorate => "Protectorate",
+        TreatyKind.Vassalage => "Vassalage",
         TreatyKind.GrainRelief => "Emergency grain relief",
         TreatyKind.WhitePeace => "White peace", _ => kind.ToString()
     };
@@ -172,6 +178,7 @@ public sealed partial class Simulation
     // proposing a new defence agreement and actually calling allies.
     private bool CanAnswerDefence(int attacker, int defender, int ally) =>
         ally != attacker && ally != defender && !MayFight(defender, ally) && !ShareWarSide(attacker, ally) &&
+        ProtectionOf(ally) is null && ProtectionOf(attacker)?.Proposer != ally &&
         !ActiveAgreements(attacker, ally).Any(t =>
             t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation) &&
         Population(ally) > 0;
@@ -184,6 +191,11 @@ public sealed partial class Simulation
         if (Population(nation) == 0 || Population(target) == 0) return "Both sides need a living population";
         if (MayFight(nation, target)) return "Your nations are already at war";
         if (ShareWarSide(nation, target)) return "Your nations have active commitments on the same side of a war";
+        if (ProtectionOf(nation) is not null) return "A protected nation must regain independence before declaring war.";
+        var guarantee = ProtectionOf(target);
+        bool contest = guarantee?.Proposer == nation;
+        if (contest && (!acceptPactBreach || guarantee!.IndependenceDay <= Day))
+            return "You cannot attack a protected country. Release it or respond to an independence petition.";
         var pact = ActiveAgreements(nation, target).Where(t =>
             t.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation).ToArray();
         if (pact.Length > 0 && !acceptPactBreach) return "Declaring war would break a non-aggression pact";
@@ -198,16 +210,23 @@ public sealed partial class Simulation
             if (LiveTreaties(target, ally.Id, TreatyKind.DefensiveAlliance).Any() && CanAnswerDefence(nation, target, ally.Id))
                 war.Defenders.Add(ally.Id);
         }
+        if (guarantee is not null && !contest)
+        {
+            if (CanAnswerDefence(nation, target, guarantee.Proposer))
+                war.Defenders.Add(guarantee.Proposer);
+            else EndProtection(guarantee, "The protector failed to answer a defensive call.", breach: true);
+        }
         State.Wars.Add(war.Id, war);
         foreach (var agreement in State.Treaties.Values.Where(t => t.Ended is null &&
             OnOppositeSides(war, t.Proposer, t.Receiver)))
             agreement.Ended = Day;
         State.RoadRevision++;
-        ChangeRelation(target, nation, pact.Length == 0 ? -18 : -38, pact.Length == 0 ? 22 : 38,
-            pact.Length == 0 ? "Declared war" : "Broke a pact and declared war", fear: 8, breach: pact.Length > 0);
+        bool breach = pact.Length > 0 || contest;
+        ChangeRelation(target, nation, breach ? -38 : -18, breach ? 38 : 22,
+            breach ? "Broke a pact and declared war" : "Declared war", fear: 8, breach: breach);
         foreach (int ally in war.Defenders)
             if (ally != target) ChangeRelation(target, ally, 12, -4, "Answered a defensive call");
-        RecordDiplomacy(nation, target, war.Id, pact.Length == 0 ? $"War declared. {war.Goal}" : $"Pact broken. {war.Goal}");
+        RecordDiplomacy(nation, target, war.Id, breach ? $"Pact broken. {war.Goal}" : $"War declared. {war.Goal}");
         return null;
     }
 
@@ -216,21 +235,27 @@ public sealed partial class Simulation
         SubmitTreaty(proposer, receiver, kind, duration, tribute, settlementTerms, grainLots, null, null);
 
     private (TreatyOffer? Offer, string? Problem) SubmitTreaty(int proposer, int receiver, TreatyKind kind, int duration,
-        float tribute, SettlementPeaceTerms? settlementTerms, int grainLots, TreatyOffer? previous, Treaty? renewal)
+        float tribute, SettlementPeaceTerms? settlementTerms, int grainLots, TreatyOffer? previous, Treaty? renewal,
+        bool requestedProtection = false)
     {
+        requestedProtection = previous?.RequestedProtection ?? requestedProtection;
+        if (requestedProtection && !IsProtection(kind)) return (null, "Choose a form of protection.");
         if (grainLots is < 1 or > 7 || grainLots > 1 &&
             (HasLocalInventories || kind != TreatyKind.GrainSupply || tribute < 4 * grainLots))
             return (null, "Bulk grain requires national stores and at least four gold per six food");
-        if (!HasDiplomacy || !ValidParties(proposer, receiver) || !KnowsNation(proposer, receiver) ||
+        if (!HasDiplomacy || !ValidParties(proposer, receiver) ||
+            !(requestedProtection ? KnowsNation(receiver, proposer) : KnowsNation(proposer, receiver)) ||
             !Enum.IsDefined(kind) || kind == TreatyKind.GrainRelief || duration is < 1 or > 120 || !float.IsFinite(tribute) || tribute is < 0 or > 30 ||
-            (kind == TreatyKind.Tribute || IsSupplyTreaty(kind)) && tribute <= 0)
+            (kind is TreatyKind.Tribute or TreatyKind.Vassalage || IsSupplyTreaty(kind)) && tribute <= 0)
             return (null, "The parties or terms are invalid");
         if (Population(proposer) == 0 || Population(receiver) == 0) return (null, "Both parties need a living population");
         if (IsSupplyTreaty(kind) && HasLocalInventories && !CommercialPassage(receiver, proposer))
             return (null, "The seller needs an active access agreement into the buyer's territory");
         if (settlementTerms is not null && (kind != TreatyKind.WhitePeace || !ValidSettlementTerms(proposer, receiver, settlementTerms)))
             return (null, "The settlement clauses need a known inhabited town belonging to one of the original parties");
-        if (MayFight(proposer, receiver) != (kind == TreatyKind.WhitePeace))
+        if (ProtectionProblem(proposer, receiver, kind, out int settlementWar) is string restriction) return (null, restriction);
+        if (previous is not null && previous.SettlesWar != settlementWar) return (null, "The original conflict has changed.");
+        if (MayFight(proposer, receiver) != (kind == TreatyKind.WhitePeace || settlementWar != 0))
             return (null, kind == TreatyKind.WhitePeace ? "There is no war to resolve" : "Sign peace before proposing this agreement");
         if (kind == TreatyKind.Federation && (duration < 24 || FederationMembers(proposer).Contains(receiver)))
             return (null, "A charter needs at least 24 days and two separate federations or nations");
@@ -242,15 +267,18 @@ public sealed partial class Simulation
                 (kind is not (TreatyKind.MilitaryAccess or TreatyKind.FreightAccess) || t.Proposer == proposer)))
             return (null, "The agreement already exists or awaits a reply");
         var offer = new TreatyOffer { Id = State.NextDiplomaticId++, Proposer = proposer, Receiver = receiver, Kind = kind,
-            Duration = duration, Tribute = kind is TreatyKind.Tribute or TreatyKind.WhitePeace || IsSupplyTreaty(kind) ? tribute : 0,
+            Duration = duration, SettlesWar = settlementWar, RequestedProtection = requestedProtection,
+            Tribute = kind is TreatyKind.Tribute or TreatyKind.Vassalage or TreatyKind.WhitePeace || IsSupplyTreaty(kind) ? tribute : 0,
             UntilDay = Math.Min(Day + 4, renewal?.Expires ?? int.MaxValue), SettlementTerms = settlementTerms,
             ExtraGrainLots = grainLots - 1, RenewalOf = renewal?.Id ?? 0, CounterOf = previous?.Id ?? 0, Aim = previous?.Aim };
         State.DiplomaticOffers.Add(offer.Id, offer);
         if (previous is not null)
         {
             previous.Status = OfferState.Countered;
-            RecordDiplomacy(receiver, proposer, offer.Id, $"{TreatyName(kind)} counteroffer for {duration} days");
+            RecordDiplomacy(offer.SentBy, offer.Awaiting, offer.Id, $"{TreatyName(kind)} counteroffer for {duration} days");
         }
+        else if (requestedProtection)
+            Tell(proposer, $"{State.Nations[receiver].Name} has requested {TreatyName(kind).ToLowerInvariant()}.");
         else if (renewal is not null)
             Tell(receiver, $"{State.Nations[proposer].Name} proposed extending {TreatyName(kind).ToLowerInvariant()} by {duration} days.");
         else if (settlementTerms is not { Surrender: true })
@@ -263,7 +291,7 @@ public sealed partial class Simulation
         if (!State.DiplomaticOffers.TryGetValue(id, out var offer) || offer.Awaiting != nation ||
             offer.Status != OfferState.Pending || offer.UntilDay <= Day)
             return "The offer has expired or is unavailable";
-        if (Population(offer.Proposer) == 0 || Population(nation) == 0)
+        if (Population(offer.Proposer) == 0 || Population(offer.Receiver) == 0)
         {
             offer.Status = OfferState.Expired;
             return "A party no longer has a living population";
@@ -279,7 +307,8 @@ public sealed partial class Simulation
         // The signature above is from the responder. Execute the original
         // contract direction, including votes and one-time peace payments.
         nation = offer.Receiver;
-        if (MayFight(offer.Proposer, nation) != (offer.Kind == TreatyKind.WhitePeace))
+        if (!CurrentProtectionOffer(offer)) return "The diplomatic obligations or war have changed. Review the terms.";
+        if (MayFight(offer.Proposer, nation) != (offer.Kind == TreatyKind.WhitePeace || offer.SettlesWar != 0))
             return "The terms are incompatible with current relations";
         if (IsSupplyTreaty(offer.Kind) && HasLocalInventories && !CommercialPassage(offer.Receiver, offer.Proposer))
             return "The seller's access agreement has expired";
@@ -325,6 +354,7 @@ public sealed partial class Simulation
             }
             foreach (var war in wars) ConcludeWar(war);
         }
+        if (offer.SettlesWar != 0) ConcludeWar(State.Wars[offer.SettlesWar]);
         offer.Status = OfferState.Accepted;
         var agreement = new Treaty
         {
@@ -393,6 +423,12 @@ public sealed partial class Simulation
     {
         if (!State.Treaties.TryGetValue(id, out var agreement) || agreement.Ended is not null ||
             nation != agreement.Proposer && nation != agreement.Receiver) return false;
+        if (IsProtection(agreement.Kind))
+        {
+            if (nation != agreement.Proposer || agreement.Expires <= Day) return false;
+            EndProtection(agreement, "The protector granted release.");
+            return true;
+        }
         agreement.Ended = Day;
         int other = nation == agreement.Proposer ? agreement.Receiver : agreement.Proposer;
         ChangeRelation(other, nation, -12, 10, $"{TreatyName(agreement.Kind)} revoked");
@@ -407,6 +443,7 @@ public sealed partial class Simulation
             return ReintegrationProblem(offer.Proposer, offer.Receiver) is null &&
                 Ratified(FederationVote(offer.Proposer, offer.Receiver)) && Ratified(FederationVote(offer.Receiver, offer.Proposer)) ? 100 : 0;
         var relation = Attitude(offer.Receiver, offer.Proposer);
+        if (IsProtection(offer.Kind)) return ProtectionWillingness(offer, relation);
         if (IsSupplyTreaty(offer.Kind))
         {
             bool saleable = offer.Kind == TreatyKind.IronSupply ? State.Nations[offer.Receiver].Amount(Resource.Iron) >= 6 :
@@ -473,7 +510,7 @@ public sealed partial class Simulation
         foreach (var offer in RecentOffers.Where(o => o.Status == OfferState.Pending).ToArray())
         {
             if (Day >= offer.UntilDay || !populated.Contains(offer.Proposer) || !populated.Contains(offer.Receiver) ||
-                offer.RenewalOf != 0 && !CurrentRenewal(offer, out _) ||
+                offer.RenewalOf != 0 && !CurrentRenewal(offer, out _) || !CurrentProtectionOffer(offer) ||
                 offer.Kind == TreatyKind.WhitePeace && !MayFight(offer.Proposer, offer.Receiver) ||
                 offer.SettlementTerms is { Surrender: true } demand && !ValidSettlementTerms(offer.Proposer, offer.Receiver, demand))
                 offer.Status = OfferState.Expired;
@@ -506,12 +543,18 @@ public sealed partial class Simulation
                 continue;
             }
             if (treaty.LastPaidDay == Day) continue;
+            if (IsProtection(treaty.Kind))
+            {
+                treaty.LastPaidDay = Day;
+                ReviewProtection(treaty);
+                if (treaty.Ended is not null || treaty.Kind != TreatyKind.Vassalage) continue;
+            }
             if (IsSupplyTreaty(treaty.Kind))
             {
                 SettleSupply(treaty);
                 continue;
             }
-            if (treaty.Kind != TreatyKind.Tribute) continue;
+            if (treaty.Kind is not (TreatyKind.Tribute or TreatyKind.Vassalage)) continue;
             treaty.LastPaidDay = Day;
             var payer = State.Nations[treaty.Receiver];
             var receiver = State.Nations[treaty.Proposer];
@@ -702,6 +745,17 @@ public sealed partial class Simulation
                         objective.Nation != war.Defender || Day - objective.SeenDay > Rules.Conflict.IntelligenceDays);
                 if (state.Computer && (lostFleet || objectiveGone)) RecallBlockade(war);
                 bool seekExit = nation == war.Declarer && (lostFleet || objectiveGone || war.ObjectiveHeldDays >= DaysToHoldObjective);
+                // Only the occupier of a visible capital can seek imposed
+                // tribute here. The other government still has to sign.
+                if (state.Computer && exhaustion < 30 && Day >= war.NextPeaceOfferDay && Day >= war.Since + 4 &&
+                    state.Strategy?.Goal == StrategicGoal.RegionalDominance &&
+                    State.Settlements.Values.Any(t => t.Capital && t.Nation == partner &&
+                        VisibilityAt(nation, t.Center) == Sight.Visible && Occupant(t) == nation) &&
+                    ProposeTreaty(nation, partner, TreatyKind.Vassalage, 24, 2).Offer is not null)
+                {
+                    war.NextPeaceOfferDay = Day + 5;
+                    return;
+                }
                 if (state.Computer && Day >= war.NextPeaceOfferDay && (exhaustion >= 45 || state.MealCoverage < .88f || seekExit) &&
                     ProposeTreaty(nation, partner, TreatyKind.WhitePeace, 20).Offer is not null)
                     war.NextPeaceOfferDay = Day + 5;

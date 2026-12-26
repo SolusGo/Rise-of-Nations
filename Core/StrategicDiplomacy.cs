@@ -86,6 +86,13 @@ public sealed partial class Simulation
             var demand = nation.Demand;
             if (!nation.Computer || demand is null && Day % 3 != nation.Id % 3) continue;
             int id = nation.Id;
+            if (ProtectionOf(id) is not null)
+            {
+                nation.Demand = null;
+                _conflictAssessments[id] = new(null, null, 0, 0, FoodDays(id, Population(id)), nation.Amount(Resource.Gold),
+                    "External security is delegated to our protector");
+                continue;
+            }
             float gold = nation.Amount(Resource.Gold);
             float food = FoodDays(id, Population(id));
             float own = troops[id].Sum(Strength);
@@ -147,14 +154,15 @@ public sealed partial class Simulation
                 continue;
             }
             if (ActiveAgreements(id, target).Any(treaty =>
-                treaty.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation or TreatyKind.DefensiveAlliance))
+                IsProtection(treaty.Kind) || treaty.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation or TreatyKind.DefensiveAlliance))
             {
                 if (demand is not null) CloseDemand("Mine demand withdrawn under an active treaty.");
                 Assess("Protected by an existing pact or ceasefire");
                 continue;
             }
 
-            var allies = TreatyCandidates.Where(treaty => treaty.Kind == TreatyKind.DefensiveAlliance &&
+            var allies = TreatyCandidates.Where(treaty => (treaty.Kind == TreatyKind.DefensiveAlliance ||
+                    IsProtection(treaty.Kind) && treaty.Receiver == target) &&
                     treaty.Ended is null && Day < treaty.Expires && (treaty.Proposer == target || treaty.Receiver == target))
                 .Select(treaty => treaty.Proposer == target ? treaty.Receiver : treaty.Proposer)
                 .Where(ally => CanAnswerDefence(id, target, ally)).Distinct().Order().ToArray();
