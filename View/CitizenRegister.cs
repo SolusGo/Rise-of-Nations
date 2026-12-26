@@ -9,13 +9,38 @@ public sealed partial class Game
         HistoricalEventKind.Promotion or HistoricalEventKind.Command or HistoricalEventKind.MilitaryService or
         HistoricalEventKind.Honour or HistoricalEventKind.Demobilisation;
 
-    private void StageDepartureCheck()
+    private void StageDepartureCheck(bool previewOnly)
     {
         var game = Simulation.New(_rules, 42, world: new WorldSettings(Diplomacy: true, LocalStores: true, LivingPopulation: true));
         foreach (var nation in game.State.Nations) nation.Computer = false;
+        Mount(game, true);
+        SetSpeed(0);
+        string noPass = game.Save();
+        ShowEmbassy(1);
+        Press(_overlay!, "Resettle household");
+        Press(_overlay!, "Review access terms");
+        Press(_overlay!, "Cancel");
+        if (game.Save() != noPass) throw new InvalidOperationException("Reviewing terms sent an offer.");
         var access = game.ProposeTreaty(0, 1, TreatyKind.MilitaryAccess).Offer;
-        if (access is null || game.AnswerTreaty(1, access.Id, true) is not null || game.ShelterHousehold(0, 1) is not null)
-            throw new InvalidOperationException("Could not begin the shelter journey.");
+        if (access is null || game.AnswerTreaty(1, access.Id, true) is not null)
+            throw new InvalidOperationException("Could not arrange passage.");
+        string initial = game.Save();
+        ShowEmbassy(1);
+        Press(_overlay!, "Resettle household");
+        Press(_overlay!, "Next household");
+        Press(_overlay!, "Household details");
+        Press(_overlay!, "Back");
+        if (game.Save() != initial || !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>()
+            .Any(l => l.Text.StartsWith("Household 2 of "))) throw new InvalidOperationException("Shelter selection was lost.");
+        if (previewOnly)
+        {
+            GD.Print("Resettlement verified household navigation, accounts and unchanged state.");
+            return;
+        }
+        Press(_overlay!, "Cancel");
+        if (game.Save() != initial) throw new InvalidOperationException("Previewing a household changed the campaign.");
+        Press(_overlay!, "Resettle household");
+        Press(_overlay!, "Confirm move");
         var emigrant = game.State.Citizens.Values.First(c => c.Migration?.AdmittedNation == 1);
         var relatives = game.State.Citizens.Values.Where(c => c.Nation == 0 && c.Migration is null &&
             c.Id != game.State.Nations[0].Leader?.Citizen).Take(2).ToArray();

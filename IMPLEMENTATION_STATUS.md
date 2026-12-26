@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.217 · Household resettlement review
+
+**Administration Q5, Living World D3 and M4.3.** In `View/Embassy.cs`, **Resettle household** now opens a review of the travellers, jobs, hunger, savings and food needed. Players can review access terms or open household accounts without committing to travel. `Core/LivingPopulation.cs` uses a shared eligibility and route check for previews and departures. The confirmation checks the exact membership, food, access, free beds and paths again. Automatic requests still choose the eligible household with the highest mean hunger. No new save fields.
+
+**Verification.** Release `--living-world`, `--administration`, `--foundations` and `--late-campaign` passed. The tests cover held workers, changed membership, lost beds, revoked access, depleted provisions, selection of a second household and repeated confirmation. Debug `--departure-check` at 1280×720 covered access terms, cancellation, confirmation and family history. Debug, staged and installed Windows smoke tests passed. The installed `--shelter-check` at 1440×900 verified access review, navigation to household accounts and unchanged campaign state.
+
+**Continue here.** Keep Administration, Living World and the original milestones first. Dedicated profiling and endurance runs are on hold. For D3 and M4, check `Core/Relocation.cs` and `Core/LivingPopulation.cs` for households displaced by war. Compare available safe destinations by housing, family ties, food, employment and access. Cover blocked routes and household continuity in `Tests/LivingWorldChecks.cs`. For Q5, follow up with a town report explaining migration and loyalty over time. The year 1,066 and day 1,494 continuation sources below remain unchanged.
+
 ## 0.11.216 · Family histories across borders
 
 **M6.3–M6.4, Living World D3 and Q5.** The citizen register tracks current arrivals and former residents. When a household reaches a home abroad, the original nation retains a biography for each traveller. The receiving nation records the arrival. If a citizen returns, the register shows the live biography again. Death and succession continue to use the separate death register. Archived relatives now link to actual beneficiaries. Culture, second culture, affiliation and birthplace are saved at departure and death in Living communities. The optional fields keep version 24 compatible. Earlier saves have no retrospective departure records.
@@ -8,7 +16,7 @@
 
 **Verification.** Release `--living-world`, `--administration`, `--foundations` and `--late-campaign` passed. Debug `--render-check --departure-check` passed at 1280×720 with the emigrant filter, family tree, inheritance, return to the filtered register, foreign privacy and read-only state. Fresh campaign libraries loaded the exact year 1,066 and local day 1,494 archives. Neither campaign was advanced. Debug, staged and installed Windows smoke tests passed. The installed Windows build passed the Workforce, Community life and departure screen checks at 1280×720.
 
-**Next gameplay work.** Prioritise Administration, Living World and the original milestones. Start with **Resettle household** in `View/Embassy.cs` and `Core/LivingPopulation.cs`. Let the player inspect the eligible household, provisioning cost, access and receiving beds before committing. Recheck conditions on confirmation. Follow up with refugee destination choices and a town report explaining migration and loyalty over time. Include tests for blocked routes, family continuity and peaceful integration. Keep the older profiling and endurance instructions below on hold.
+**Follow-up.** The household review is covered in 0.11.217. The next work on refugees and loyalty is described above.
 
 ## 0.11.215 · Household and market language learning
 

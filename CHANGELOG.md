@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.217 · Review household moves
+
+- **Embassy → Resettle household** lets you choose which eligible family will leave. Review their names, jobs, hunger, savings, food cost and housing before confirming.
+- Check household accounts and return to your selection. If the host has yet to grant passage, review military access terms without sending an offer.
+- A new order, closed route, change in the family, lost bed or missing food can block the move. Nobody else leaves in their place. Cancelling leaves jobs, stores and homes unchanged.
+
 ## 0.11.216 · Family histories across borders
 
 - In **Chronicle → Citizen register**, filter by **Emigrated** or **Immigrated**. A household that turns back keeps its live records. A completed move preserves the family's last local information without revealing private changes abroad.

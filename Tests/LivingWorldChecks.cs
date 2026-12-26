@@ -836,7 +836,38 @@ internal static class LivingWorldChecks
         home.HousingCapacity = 8;
         Sign(world, 0, 1, TreatyKind.MilitaryAccess);
         var moved = world.State.Citizens.Values.Select(person => person.Id).ToArray();
-        Check(world.ShelterHousehold(0, 1) is null, "A real household starts moving after passage and a housing reservation");
+        string before = world.Save();
+        var preview = world.PreviewShelter(0, 1);
+        var alternative = world.PreviewShelter(0, 1, 1);
+        Check(preview.Problem is null && alternative.Problem is null && alternative.Household != preview.Household &&
+            preview.Food == world.RationCapacity * preview.Travellers.Length && world.Save() == before,
+            "Reviewing eligible households cannot spend food, book beds or release workers");
+        foreach (string change in new[] { "hold", "membership", "room", "access", "supplies" })
+        {
+            var stale = Simulation.Load(rules, before);
+            if (change == "hold") stale.State.Citizens[preview.Travellers[0]].WorkOrder = WorkerOrder.Hold;
+            if (change == "membership") stale.State.Citizens[alternative.Travellers[0]].Household = preview.Household;
+            if (change == "room")
+                foreach (var site in stale.State.Buildings.Values.Where(b => b.Nation == 1)) site.Health = 0;
+            if (change == "access") stale.State.Treaties.Values.Single(t => t.Kind == TreatyKind.MilitaryAccess).Ended = stale.Day;
+            if (change == "supplies")
+            {
+                foreach (var site in stale.State.Buildings.Values.Where(b => b.Nation == 0 && b.Inventory is not null))
+                    site.Inventory![(int)Resource.Food] = 0;
+                stale.State.Nations[0].LegacyReserve[(int)Resource.Food] = 0;
+            }
+            string atClick = stale.Save();
+            Check(stale.ShelterHousehold(0, 1, preview) is not null && stale.Save() == atClick,
+                $"Confirmation must reject changed {change} without moving a replacement family or consuming food");
+        }
+        var chosen = Simulation.Load(rules, before);
+        float openingFood = chosen.State.Nations[0].Amount(Resource.Food);
+        Check(chosen.ShelterHousehold(0, 1, alternative) is null &&
+            chosen.State.Citizens.Values.Where(c => c.Migration is not null).Select(c => c.Id).SequenceEqual(alternative.Travellers) &&
+            Math.Abs(openingFood - chosen.State.Nations[0].Amount(Resource.Food) - alternative.Food) < .001f &&
+            chosen.ShelterHousehold(0, 1, alternative) is not null,
+            "Only the chosen household leaves and packs the quoted amount once");
+        Check(world.ShelterHousehold(0, 1, preview) is null, "A real household starts moving after passage and a housing reservation");
         var migrants = world.State.Citizens.Values.Where(person => person.Migration?.AdmittedNation == 1).Select(person => person.Id).ToArray();
         Check(migrants.Length > 0 && migrants.All(id => world.State.Citizens[id].Home == 0 &&
             world.State.Citizens[id].Rations == world.RationCapacity), "Travellers hold the food removed from origin depots");

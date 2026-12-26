@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Sovereign.Core;
 
 public enum Culture { Vale, Estuary, Highland, Heath, Fen, Orchard }
@@ -5,6 +7,9 @@ public enum Belief { Unaffiliated, HearthCircle, TideObservance, LanternSociety 
 public enum CommunityProgramme { OpenForum, LanguageClasses, SharedMeals, GuestSpeakers }
 public sealed record CommunitySession(int Nation, int Day, CommunityProgramme Programme, Culture Language,
     Belief? Speaker, int Learners, int Served, float Support);
+
+public sealed record ShelterPreview(int Origin, int Destination, int Household, ImmutableArray<int> Travellers,
+    float Food, int Index, int Choices, string? Problem = null, bool NeedsPassage = false);
 
 public sealed record LanguageStudy(int Citizen, float Progress, float DailyGain, int Mentor, string? Blocker);
 public sealed record CommunityOutlook(Culture? Language, CommunityProgramme Programme, bool Hosted, bool Teaching,
@@ -173,26 +178,49 @@ public sealed partial class Simulation
         }
     }
 
-    public string? ShelterHousehold(int origin, int destination)
+    // Only the confirmation summary crosses into the player interface. The host's
+    // building, location, routes and exact stocks stay private.
+    private sealed record ShelterJourney(Citizen[] Family, Building Home, List<Point>[] Paths);
+
+    public ShelterPreview PreviewShelter(int origin, int destination, int index = 0) =>
+        PlanShelter(origin, destination, index, null).Summary;
+
+    private (ShelterPreview Summary, ShelterJourney? Journey) PlanShelter(int origin, int destination,
+        int index, ShelterPreview? accepted)
     {
+        (ShelterPreview, ShelterJourney?) Blocked(string reason, bool needsPassage = false) =>
+            (new(origin, destination, 0, [], 0, 0, 0, reason, needsPassage), null);
+        const string changed = "The household or its travel needs changed. Review the travellers again.";
         if (!State.World.LivingPopulation || !HasLocalInventories || !HasDiplomacy || !ValidParties(origin, destination) ||
-            !KnowsNation(origin, destination) || MayFight(origin, destination) ||
-            !LiveTreaties(origin, destination, TreatyKind.MilitaryAccess).Any(treaty => treaty.Proposer == origin))
-            return "A local-inventory campaign needs a peaceful passage agreement for cross-border shelter";
-        var receiving = State.Nations[destination];
+            !KnowsNation(origin, destination) || MayFight(origin, destination))
+            return Blocked("Cross-border shelter requires peace, living communities, local stores and diplomacy.");
+        if (!ShelterOpen(origin, destination))
+            return Blocked("The host must grant us military access for civilian passage. Review the terms before sending an offer.", true);
         if (FoodDays(destination, Population(destination)) < 4)
-            return "The receiving nation does not have food reserves for more residents";
-        var household = State.Citizens.Values.Where(person => person.Nation == origin && person.Health > 0 && person.Household != 0)
+            return Blocked("The receiving nation does not have food reserves for more residents");
+        var households = State.Citizens.Values.Where(person => person.Nation == origin && person.Health > 0 && person.Household != 0)
             .GroupBy(person => person.Household).Where(group => group.Any(person => person.Adult) && group.All(FreeToRelocate))
-            .OrderByDescending(group => group.Average(person => person.Hunger)).ThenBy(group => group.Key).FirstOrDefault();
-        if (household is null) return "No household can travel together";
-        var family = household.ToArray();
+            .OrderByDescending(group => group.Average(person => person.Hunger)).ThenBy(group => group.Key).ToArray();
+        if (accepted is not null)
+        {
+            if (accepted.Origin != origin || accepted.Destination != destination || accepted.Problem is not null)
+                return Blocked(changed);
+            index = Array.FindIndex(households, group => group.Key == accepted.Household);
+            if (index < 0) return Blocked(changed);
+        }
+        if (households.Length == 0) return Blocked("No household can travel together");
+        index = Math.Clamp(index, 0, households.Length - 1);
+        var family = households[index].ToArray();
+        var summary = new ShelterPreview(origin, destination, households[index].Key, [.. family.Select(p => p.Id)],
+            family.Length * RationCapacity, index, households.Length);
+        if (accepted is not null && (accepted.Food != summary.Food || accepted.Travellers.IsDefault ||
+            !accepted.Travellers.SequenceEqual(summary.Travellers))) return Blocked(changed);
         var reserved = ReservedBedsByHome();
         var homes = State.Buildings.Values.Where(site => site.Nation == destination && site.Complete && site.Health > 0 &&
                 SettlementOf(site)?.OccupyingNation is null &&
                 Capacity(site) - Residents(site.Id) - reserved.GetValueOrDefault(site.Id) >= family.Length)
             .OrderBy(site => site.Position.DistanceTo(family[0].Position)).ThenBy(site => site.Id).ToArray();
-        if (homes.Length == 0) return "No receiving home has room for the complete household";
+        if (homes.Length == 0) return (summary with { Problem = "No receiving home has room for the complete household" }, null);
         var paths = new List<Point>[family.Length];
         Building? home = null;
         foreach (var candidate in homes)
@@ -209,12 +237,19 @@ public sealed partial class Simulation
             home = candidate;
             break;
         }
-        if (home is null) return "The household cannot travel to any receiving home";
-        float provisions = family.Length * RationCapacity;
-        Point source = family[0].Position;
-        if (!CanPayNearby(origin, new Dictionary<Resource, float> { [Resource.Food] = provisions }, source))
-            return "The household needs four days of food to travel";
-        float packed = SpendNear(origin, Resource.Food, provisions, source);
+        if (home is null) return (summary with { Problem = "The household cannot travel to any receiving home" }, null);
+        if (!CanPayNearby(origin, new() { [Resource.Food] = summary.Food }, family[0].Position))
+            return (summary with { Problem = "The household needs four days of food to travel" }, null);
+        return (summary, new(family, home, paths));
+    }
+
+    public string? ShelterHousehold(int origin, int destination, ShelterPreview? accepted = null)
+    {
+        var (summary, journey) = PlanShelter(origin, destination, 0, accepted);
+        if (journey is null) return summary.Problem;
+        var (family, home, paths) = journey;
+        var receiving = State.Nations[destination];
+        float packed = SpendNear(origin, Resource.Food, summary.Food, family[0].Position);
         State.Nations[origin].UsedToday[(int)Resource.Food] -= packed;
         for (int i = 0; i < family.Length; i++)
         {

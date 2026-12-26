@@ -191,11 +191,60 @@ public sealed partial class Game
             if (Sim.ProtectionOf(0) is null && Sim.ProtectionOf(nation)?.Proposer != 0)
                 MenuButton(actions, "Declare war", () => ConfirmWar(nation));
         }
-        if (Sim.State.World.LivingPopulation && Sim.HasLocalInventories && !Sim.MayFight(0, nation))
-            MenuButton(actions, "Resettle household", () => ShowEmbassy(nation,
-                Sim.ShelterHousehold(0, nation) ?? "The household departed with four days of food."));
+        if (!Spectating && Sim.State.World.LivingPopulation && Sim.HasLocalInventories && !Sim.MayFight(0, nation))
+            MenuButton(actions, "Resettle household", () => ShowShelterPreview(nation));
         MenuButton(actions, "Intelligence", () => ShowIntelligence(nation));
         MenuButton(actions, "Back", () => { CloseOverlay(); ShowNations(); });
+    }
+
+    private void ShowShelterPreview(int nation, int selection = 0)
+    {
+        if (Spectating || !Sim.HasDiplomacy || !Sim.KnowsNation(0, nation) || nation == 0) return;
+        var plan = Sim.PreviewShelter(0, nation, selection);
+        var body = CampaignPanel("Resettle household", 418, 260);
+        var header = Ui.Row(body, 9);
+        NationFlags.Add(header, new Vector2(44, 29), _view.Nations.Flag(0));
+        Ui.Text(header, "→", 17, Ui.Muted);
+        NationFlags.Add(header, new Vector2(44, 29), _view.Nations.Flag(nation));
+        var host = Ui.Text(header, Sim.State.Nations[nation].Name, 18, Ui.Gold, true);
+        host.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        host.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        if (plan.Choices > 0)
+        {
+            Ui.Text(header, $"Household {plan.Index + 1} of {plan.Choices}", 14);
+            var choose = Ui.Row(body, 7);
+            MenuButton(choose, "Previous", () => ShowShelterPreview(nation, plan.Index - 1)).Disabled = plan.Index == 0;
+            MenuButton(choose, "Next household", () => ShowShelterPreview(nation, plan.Index + 1)).Disabled = plan.Index + 1 == plan.Choices;
+            Ui.Text(choose, "Highest average hunger first", 14, Ui.Muted);
+        }
+        var rows = AdministrationRows(body);
+        if (plan.Travellers.Length > 0)
+        {
+            int people = plan.Travellers.Length;
+            Ui.Text(rows, $"{people} {(people == 1 ? "traveller" : "travellers")}   ·   {plan.Food:0.##} food for four days", 16, Ui.Gold);
+            foreach (int id in plan.Travellers)
+            {
+                var person = Sim.State.Citizens[id];
+                NationText.Paragraph(rows, $"{person.PersonalName}  ·  #{id}  ·  Age {person.Age:0.#}  ·  {Sim.Occupation(person)}  ·  Hunger {person.Hunger:0}%  ·  {person.Wealth:0.##} gold saved", 15);
+            }
+        }
+        if (plan.Problem is { } problem)
+            NationText.Paragraph(rows, problem, 15, Ui.Red);
+        else
+        {
+            NationText.Paragraph(rows, "Passage is open. Everyone has a route to a bed in the same home. Food is available for the journey.", 15, Ui.Gold);
+            NationText.Paragraph(rows, "Confirming packs the food and releases these residents from their jobs. They keep their savings and become citizens of the host nation on arrival. If passage closes en route, they seek a home here again.", 14, Ui.Muted);
+        }
+        var actions = Ui.Row(body, 8);
+        MenuButton(actions, "Cancel", () => ShowEmbassy(nation));
+        if (plan.Travellers.Length > 0)
+            MenuButton(actions, "Household details", () => ShowHouseholds(0, () => ShowShelterPreview(nation, plan.Index),
+                $"#{plan.Travellers[0]}"));
+        if (plan.NeedsPassage)
+            MenuButton(actions, "Review access terms", () => ShowOfferTerms(nation, TreatyKind.MilitaryAccess), true);
+        if (plan.Problem is null)
+            MenuButton(actions, "Confirm move", () => ShowEmbassy(nation, Sim.ShelterHousehold(0, nation, plan) ??
+                "The household departed with four days of food."), true);
     }
 
     private static string PaymentSchedule(TreatyKind kind) => kind == TreatyKind.WhitePeace ? "at signing" :
