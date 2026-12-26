@@ -30,6 +30,7 @@ public sealed record BorderDemand(int Target, int Mine, int Started, int Deadlin
     DemandPurpose Purpose = DemandPurpose.IronAccess)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int PressuredTown { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int PassageTown { get; init; }
 }
 public sealed record ConflictAssessment(int? Target, int? Mine, float OwnStrength, float Opposition,
     float FoodDays, float Treasury, string Decision, string Alternatives = "");
@@ -91,6 +92,19 @@ public sealed partial class Simulation
         }
     }
 
+    private Settlement? IsolatedTown(int owner, int townId = 0)
+    {
+        foreach (var town in State.Settlements.Values)
+        {
+            if (town.Nation != owner || townId != 0 && town.Id != townId || town.Capital ||
+                town.Residents <= 0 || town.AbandonedDay is not null || town.CapitalAccess ||
+                Occupant(town) is not null || State.World.SeparateShores &&
+                !SameShore(town.Center, State.Nations[owner].Capital)) continue;
+            if (!HasCapitalRoute(town)) return town;
+        }
+        return null;
+    }
+
     private void ReviewStrategicWars()
     {
         var rules = Rules.Conflict;
@@ -114,6 +128,7 @@ public sealed partial class Simulation
             float opposition = 0;
             var purpose = demand?.Purpose ?? DemandPurpose.IronAccess;
             KnownStructure? mine;
+            Settlement? isolated = null;
             string alternatives = "";
             var pressure = (demand is null && troops[id].Count() >= 4 || purpose == DemandPurpose.WithdrawPatrol)
                 ? FrontierDispute(id, troops, demand, ref frontier) : null;
@@ -170,10 +185,10 @@ public sealed partial class Simulation
                         town.Residents > 0 && !town.CapitalAccess))
                 {
                     var lost = State.Treaties.Values.Where(treaty => treaty.Proposer == id && treaty.Kind == TreatyKind.MilitaryAccess &&
-                            treaty.Ended is int ended && ended > Day - 12 && ended < Day &&
-                            !LiveTreaties(id, treaty.Receiver, TreatyKind.MilitaryAccess).Any(other => other.Proposer == id))
+                            treaty.Ended is int ended && ended > Day - 12 && !GatePassCurrent(treaty) &&
+                            !MayUseGate(id, treaty.Receiver))
                         .OrderByDescending(treaty => treaty.Ended).ThenBy(treaty => treaty.Id).FirstOrDefault();
-                    if (lost is not null)
+                    if (lost is not null && (isolated = IsolatedTown(id)) is not null)
                     {
                         mine = KnownForeignStructures(id).Where(site => site.Nation == lost.Receiver &&
                                 site.Kind is BuildingKind.Gate or BuildingKind.Watchtower && site.Complete &&
@@ -211,6 +226,21 @@ public sealed partial class Simulation
                 if (demand is not null) CloseDemand("Passage restored by agreement.");
                 Assess("Renewed passage avoids a war");
                 continue;
+            }
+            if (purpose == DemandPurpose.RestorePassage)
+            {
+                // Old demands did not store a town. Bind a surviving case
+                // once, so another town cannot inherit its deadline.
+                isolated ??= IsolatedTown(id, demand?.PassageTown ?? 0);
+                if (isolated is null || MayUseGate(id, target))
+                {
+                    if (demand is not null) CloseDemand("Passage demand lifted. The original isolation no longer applies.");
+                    Assess("No confirmed settlement still requires this passage");
+                    continue;
+                }
+                if (demand is { PassageTown: 0 })
+                    demand = nation.Demand = demand with { PassageTown = isolated.Id };
+                alternatives = $"{isolated.Name} has no route to the capital. Renewing passage or restoring the route avoids war.";
             }
             if (ActiveAgreements(id, target).Any(treaty =>
                 IsProtection(treaty.Kind) || treaty.Kind is TreatyKind.NonAggression or TreatyKind.WhitePeace or TreatyKind.Federation or TreatyKind.DefensiveAlliance))
@@ -257,9 +287,9 @@ public sealed partial class Simulation
                 string reason = pressure is not null ? $"Withdraw troops from the territory around {pressure.Town.Name}" :
                     expedition is not null ? "Negotiate iron deliveries or face a port blockade" :
                     purpose == DemandPurpose.IronAccess ? $"Secure access to the iron mine held by {State.Nations[target].Name}" :
-                    $"Restore passage to an isolated settlement after {State.Nations[target].Name} ended access";
+                    $"Restore passage to {isolated!.Name} after {State.Nations[target].Name} ended access";
                 nation.Demand = new BorderDemand(target, mine.Id, Day, Day + rules.DemandDays, reason, purpose)
-                    { PressuredTown = pressure?.Town.Id ?? 0 };
+                    { PressuredTown = pressure?.Town.Id ?? 0, PassageTown = isolated?.Id ?? 0 };
                 if (HasReconnaissance && State.Citizens.Values.FirstOrDefault(person => CanOrder(person, id) &&
                     person.Workplace == 0 && person.Cargo == 0) is Citizen agent &&
                     gold >= rules.GoldReserve + projectedWages + IntelligenceCost)

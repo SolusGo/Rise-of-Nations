@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.209 · A way home before war
+
+- Governments name the isolated town when requesting military access. They respect withdrawal grace and check the town's route to the capital again before escalating. Restoring a route or renewing the treaty can end the dispute. A different settlement cannot inherit a new demand's deadline.
+- An embassy demand can now locate your gate, watchtower or iron mine. Inspecting a building leaves its orders and gate permissions alone.
+- [Year 1,065](Docs/Endurance/README.md) reached 7,036 people. All 20 nations retained sovereignty and served full meals in both the national campaign and the separate local campaign through day 1,432.
+
 ## 0.11.208 · Faster food access checks
 
 - Food relief can reuse a route checked during meal service when one depot still has enough unreserved food. Courtyard searches skip routes that could never reach the store in range, even at the fastest road speed.

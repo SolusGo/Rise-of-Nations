@@ -1815,6 +1815,19 @@ public sealed partial class Game : Node
         CloseOverlay();
         Mount(Simulation.New(_rules, 42, world: WorldSettings.Standard with { Diplomacy = true }), true);
         var frontier = Sim.State.Settlements.Values.Single(t => t.Capital && t.Nation == 1);
+        if (!Sim.Place(0, BuildingKind.Gate, Sim.State.Nations[0].Capital + new Point(0, 11), out string gateError))
+            throw new InvalidOperationException(gateError);
+        var passageGate = Sim.State.Buildings.Values.Last();
+        passageGate.Progress = 1;
+        Sim.State.RoadRevision++;
+        Sim.State.Nations[1].Demand = new BorderDemand(0, passageGate.Id, Sim.Day, Sim.Day + 4,
+            "Restore passage to Riverside", DemandPurpose.RestorePassage);
+        ShowEmbassy(1);
+        Press(_overlay!, "Locate gate");
+        if (Site != passageGate.Id || passageGate.GateClosed || Sim.MayUseGate(1, 0))
+            throw new InvalidOperationException("Locating a disputed gate changed its access or selected another building.");
+        GD.Print("Embassy passage demand selected the gate without granting access.");
+
         Sim.State.Nations[1].Demand = new BorderDemand(0, frontier.AnchorBuilding, Sim.Day, Sim.Day + 4,
             $"Withdraw troops from {frontier.Name}", DemandPurpose.WithdrawPatrol) { PressuredTown = frontier.Id };
         var patrol = Sim.State.Citizens.Values.Where(p => p.Nation == 0).Take(3).ToArray();

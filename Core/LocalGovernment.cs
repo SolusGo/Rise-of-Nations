@@ -157,15 +157,21 @@ public sealed partial class Simulation
         Record(HistoricalEventKind.Speciality, town.Nation, town.Id, town.Name, town.Center, $"{previous} to {SpecialityName(best)}");
     }
 
+    // Loyalty samples the connection every three days. A diplomatic
+    // deadline needs a live check before it can turn into a war.
+    private bool HasCapitalRoute(Settlement town)
+    {
+        var nation = State.Nations[town.Nation];
+        Point capital = AccessiblePoint(town.Nation, nation.Capital, 6.2f, town.Center);
+        Point centre = AccessiblePoint(town.Nation, town.Center, 6.2f, nation.Capital);
+        return TravelRoute(centre, capital, town.Nation).Count > 0;
+    }
+
     private void UpdateLoyalty(Settlement town, Building[] sites)
     {
         var nation = State.Nations[town.Nation];
         if (!town.Capital && (Day % 3 == town.Id % 3 || town.FoundedDay == Day))
-        {
-            Point capital = AccessiblePoint(town.Nation, nation.Capital, 6.2f, town.Center);
-            Point centre = AccessiblePoint(town.Nation, town.Center, 6.2f, nation.Capital);
-            town.CapitalAccess = TravelRoute(centre, capital, town.Nation).Count > 0;
-        }
+            town.CapitalAccess = HasCapitalRoute(town);
         int combatDeaths = 0;
         for (int i = State.History.Count - 1; i >= 0 && State.History[i].Day >= Day - 4; i--)
         {

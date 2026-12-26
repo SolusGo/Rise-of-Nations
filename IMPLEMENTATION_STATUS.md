@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.209 · A way home before war
+
+**Passage.** A settlement normally reviews its link to the capital every three days. When a foreign gate pass has expired, the AI now respects the four-day exit period and verifies that a town is actually cut off before issuing a demand. It records the town and checks the route during negotiations. An old demand with no stored town binds to the first still-eligible town when reviewed. No new field is written on unrelated demands. The embassy can locate the player's own disputed structure without changing permission.
+
+**Checks.** The Living World suite ran nine outcomes in each combination of local and national stores with fog on and off. An expired pass blocked the only gate. With a still-valid reason, the AI declared war at the deadline. It withdrew on renewal, loss of residents, abandonment, transfer or when an opening elsewhere in the wall restored the route with the gate intact. A replacement town did not inherit the deadline. Older saves were tested both blocked and restored. Reloaded and uninterrupted decisions matched. All 13 Release suites and the Debug, staged and installed Windows smoke tests passed, including selecting a disputed gate. The day 160 player campaign retained its 262.4 score, 38 exact daily comparisons and original artifacts.
+
+**Local continuation.** All 12 daily reloads and a fresh campaign library matched through day 1,432. Six births and two old-age deaths brought the population to 6,399. All nations ate full meals. The audit found 91 overdue travellers, no repeated loaded journeys and no queued replans. The 80 fresh strategic reviews found no active dispute. Compressed SHA-256 `4573979373D26536BA09F53C048426D96496656251681B3871F0684C1B7D74FB`.
+
+**National continuation.** [Year 1,065](Docs/Endurance/README.md) passed 24 daily comparisons and a new campaign library round trip. There were 173 births, 115 old-age deaths and 11 structure improvements. All 20 nations retained sovereignty, had full meals and ended with a combined 7,036 residents. The audit found 131 overdue journeys, no queued replans, continuous marches or persistent loads. All 160 strategic reviews found no active dispute. The walled-town test is controlled evidence. No new natural conflict occurred here.
+
+**Continue here.** Both runs used `.tools/p209b/SimulationChecks.dll`. Use the following commands for year 1,066 and day 1,444. Keep the official branches separate from timing tests. Investigate the long commutes, the development of frontier interests and the [remaining scope](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1065/run-8d48b1ff4c6d414d9adc901728f61a41 --days 24 --compare --profile --all-ticks --trace-citizens 109420,109143,108125,108946,109656,109714,111298,111440,107807,109912 --checkpoint .tools/through1066 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1066.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1420/run-2e7b22c5ec8842cd9c9d94a3203a296f --days 12 --compare --profile --all-ticks --trace-citizens 4657,4246,2820,4655,6977,6294,6659,4885,3502,3527 --checkpoint .tools/after1432 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1432.json
+```
+
 ## 0.11.208 · Daily food access
 
 **Performance.** Two baseline trials preceded the optimisation. A separate profile found 565 courtyard searches in eight measured days. The relief review now uses an already confirmed reachable source only when that source alone can cover the home from current unreserved food. Combined stores retain their summation order. A lower bound using the actual road sampling arithmetic skips unaffordable courtyard edges. Alternate pricing before the visibility check made no consistent improvement and was discarded.
@@ -1527,7 +1544,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,064 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,065 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

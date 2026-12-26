@@ -24,6 +24,17 @@ public sealed partial class Game
         if (other.Demand is BorderDemand { Target: 0 } demand)
         {
             NationText.Paragraph(records, $"{demand.Reason}. Reply before {new CampaignDate(demand.Deadline)}.", 15, Ui.Gold);
+            if (demand.Purpose == DemandPurpose.RestorePassage)
+                NationText.Paragraph(records, $"Grant {other.Name} military access through your gates, or restore a route to their capital before the deadline.", 14);
+            if (demand.Purpose is DemandPurpose.RestorePassage or DemandPurpose.IronAccess &&
+                Sim.State.Buildings.TryGetValue(demand.Mine, out var objective) && objective.Nation == 0 &&
+                objective.Health > 0 && objective.Kind is BuildingKind.Gate or BuildingKind.Watchtower or BuildingKind.IronMine)
+                MenuButton(Ui.Row(records, 6), $"Locate {Sim.Rules.Buildings[objective.Kind].Name.ToLowerInvariant()}", () =>
+                {
+                    if (objective.Nation != 0 || objective.Health <= 0) return;
+                    CloseOverlay();
+                    FocusSite(objective.Id);
+                });
             if (demand.Purpose == DemandPurpose.WithdrawPatrol)
             {
                 int count = Sim.FrontierPatrol(0, nation).Length;
