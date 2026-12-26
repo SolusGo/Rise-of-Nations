@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.143 · Choosing diplomatic partners
+
+- Computer governments consider known contacts, relationships, delivered goods, recent location reports and their own plans. A refusal or an existing agreement can lead to an offer to someone else.
+- The embassy explains the purpose of new overtures. Governments can seek a defensive guarantee, propose joint study for a funded project or open a freight route for deliveries to their own stores.
+- The [new campaign replay](Docs/Campaign/README.md) shows both rivals gaining diplomatic points. [Year 1,028](Docs/Endurance/README.md) completed with all 24 daily reloads matching.
+
 ## 0.11.142 · Faster movement through crowds
 
 - Blocked walkers check their last obstruction first. If it has moved, they search the live crowd again. They can reuse a short terrain check when the exact step and map are unchanged.

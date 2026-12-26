@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.143 · Diplomatic choices and year 1,028
+
+B3 / M5.2. Every ninth day an eligible AI reviews known living contacts. It checks trust, grievances, recent breaches, strategic partner, delivered cargo and the location of recent observed structures. It can seek ratification at home, defence, commercial passage, study or a non-aggression pact through the usual offer and acceptance path. The other country retains its own decision. Respect pending offers, cooldowns and the direction of freight access. Explanations are optional on older saves. Tests include hidden rivals, a refused first choice, a second partner, funded study, freight direction, pending duplicates and reload.
+
+National day 24,673 has 6,834 residents, 128 overdue journeys, full meals, twelve accepted non-aggression offers, two accepted guarantees and one pending guarantee. There was no new war. Local day 868 has 6,100 residents, 61 overdue and a low of 99.34% meal coverage on day 858. Nine new partner offers were accepted including three commercial corridors. Neither endpoint had pending replans, repeated or nearby cargo. All 24 and 12 reload comparisons matched, now 216 national and 135 local from year 1,019 and day 733. Fresh libraries reopened both archives exactly.
+
+Administration, Living World, access, Frontier and foundations passed. The player campaign has unchanged day and command choices with two different diplomatic IDs and 18 updated food readings from day 143. Both rivals now score six diplomacy points. Two runs reproduced the new daily, commands, chronicle and day-160 save byte for byte, each with 38 reload comparisons. The [replay](Docs/Campaign/README.md) includes the updated embassy and scoreboard.
+
+Continue with household purchasing and local meal checks. Keep studying strategic conflict without introducing a war quota. Use the independent sources below.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1028/run-8b79fa9b463f469888b6384bd28f0728 --days 24 --compare --profile --all-ticks --trace-citizens 106656,105596,105794,104794 --checkpoint .tools/through1029 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1029.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after856/run-e89aca13706949199c713006b9d80fc5 --days 12 --compare --profile --all-ticks --trace-citizens 729,1460,3445,1436 --checkpoint .tools/after868 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after868.json
+```
+
 ## 0.11.142 · Dense traffic without changing movement decisions
 
 P3. An obstruction hint names a temporary grid slot. Recheck the live occupant, nation, health, separation and direction each time. Fall back to the full query after movement, roster change or a different lane. Cache a clear static stride only for the identical origin, endpoint and travel revision. Bypass dynamic walls and floods. The hints contain no object references and never enter a save.
@@ -575,7 +590,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, an integrated player victory, council voting groups, relief coalitions and 1,026 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, longer-lived political alliances, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history and 1,028 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

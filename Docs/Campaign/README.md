@@ -1,10 +1,10 @@
 # Tess Moor and the founding of Mossfield
 
-Aurelia won on day 160 with 259.7 points, ahead of Verdant League at 235.1 and Crimson March at 133.6. The country had 86 residents in two settlements, 465 food and 1,377 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
+Aurelia won on day 160 with 259.7 points, ahead of Verdant League at 241.1 and Crimson March at 139.5. The country had 86 residents in two settlements, 472 food and 1,378 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
 
 ## Replay the campaign
 
-The 0.11.138 replay changes two food readings. Earlier access to a shared entrance altered the order of deliveries. On day 159 the stores hold about 5.12 more food. At day 160 they differ by less than 0.0001. The orders, other daily measurements, victory and score are unchanged.
+In 0.11.143 the two computer rivals signed their first non-aggression pact following a day-37 offer. Both finished with six points from diplomacy. The scripted choices stayed the same. The treaty and peace offer now have different identifiers, and the first change to food appears on day 143. Two independent runs matched daily measurements, commands, chronicle and final save byte for byte.
 
 Run this from the repository root with .NET 8. Use an empty output directory. Rerunning writes the same filenames.
 

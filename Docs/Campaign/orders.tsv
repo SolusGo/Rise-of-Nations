@@ -29,7 +29,7 @@ Day	Tick	Order
 52	5712	Place Farmhouse at -26.62166, -57.65581
 54	5936	Offer five gold per shipment of grain for 90 days
 57	6272	Place Farm at -28.742489, -49.376274
-57	6272	Prefer sea for treaty #10
+57	6272	Prefer sea for treaty #7
 60	6608	Place House at -32.109352, -56.001514
 62	6832	Staff Farm #143 with 1 to 2
 62	6832	Lock and reopen #143 to apply the cap to existing staff
@@ -49,6 +49,6 @@ Day	Tick	Order
 103	11424	Declare war on Crimson March
 103	11424	Attack move in column towards the Crimson March capital
 107	11872	Return in column to (6,3) relative to the capital
-112	12432	Accept peace offer #27
+112	12432	Accept peace offer #14
 114	12656	Suspend staffing on farms
 124	13776	Raise each farm limit to four and reopen farm staffing

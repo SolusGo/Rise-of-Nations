@@ -46,6 +46,8 @@ public sealed partial class Game
                 MenuButton(line, "Decline", () => ShowEmbassy(nation, Sim.AnswerTreaty(0, offer.Id, false) ?? "Offer declined."));
             }
             else MenuButton(line, "Withdraw", () => ShowEmbassy(nation, Sim.WithdrawOffer(0, offer.Id) ? "Offer withdrawn." : "Offer unavailable."));
+            if (offer.Aim is { } aim)
+                NationText.Paragraph(records, Simulation.PartnershipPurpose(aim), 14, Ui.Gold);
             if (Simulation.IsSupplyTreaty(offer.Kind))
                 NationText.Paragraph(records, $"The buyer pays {offer.Tribute:0.#} gold for a delivery of " +
                     (offer.Kind == TreatyKind.IronSupply ? "3 iron." :

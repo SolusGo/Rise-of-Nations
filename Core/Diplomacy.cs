@@ -19,6 +19,7 @@ public sealed class Relation
 
 public sealed class TreatyOffer
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public PartnershipAim? Aim { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExtraGrainLots { get; set; }
     public int Id { get; set; }
     public int Proposer { get; set; }
@@ -499,23 +500,7 @@ public sealed partial class Simulation
         }
         ReviewFoodImports(State.Nations, populated);
         foreach (var nation in State.Nations.Where(n => n.Computer && populated.Contains(n.Id) && n.Demand is null && Day >= 4 && Day % 9 == n.Id % 9))
-        {
-            var contact = State.Nations.Where(n => n.Id != nation.Id && populated.Contains(n.Id) && KnowsNation(nation.Id, n.Id))
-                .OrderBy(n => n.Capital.DistanceTo(nation.Capital)).ThenBy(n => n.Id).FirstOrDefault();
-            if (contact is null) continue;
-            if (State.World.Victory == VictoryMode.DiplomaticUnion && !MayFight(nation.Id, contact.Id) &&
-                Ratified(FederationVote(nation.Id, contact.Id)) &&
-                Ratified(FederationVote(contact.Id, nation.Id)))
-                ProposeTreaty(nation.Id, contact.Id, TreatyKind.Federation, 60);
-            else if (nation.Strategy is { Goal: StrategicGoal.AllianceBuilding, Partner: int partner } &&
-                populated.Contains(partner) && !MayFight(nation.Id, partner) && Attitude(nation.Id, partner).Trust > 24 &&
-                !RecentOffers.Any(o => o.Kind == TreatyKind.DefensiveAlliance &&
-                    SameParties(nation.Id, partner, o.Proposer, o.Receiver) && Day < o.UntilDay + 8))
-                ProposeTreaty(nation.Id, partner, TreatyKind.DefensiveAlliance, 24);
-            else if (!MayFight(nation.Id, contact.Id) && nation.Amount(Resource.Gold) > 15 &&
-                Attitude(nation.Id, contact.Id).Grievance < 18)
-                ProposeTreaty(nation.Id, contact.Id, TreatyKind.NonAggression, 24);
-        }
+            SeekPartnership(nation, populated);
     }
 
     private bool ValidSettlementTerms(int proposer, int receiver, SettlementPeaceTerms terms) =>

@@ -34,7 +34,7 @@ public sealed partial class Simulation
             return previous;
 
         var partner = State.Nations.Where(other => other.Id != nation.Id && KnowsNation(nation.Id, other.Id) &&
-                !MayFight(nation.Id, other.Id) && Attitude(nation.Id, other.Id).Grievance < 18)
+                !MayFight(nation.Id, other.Id) && WillApproach(nation.Id, other.Id))
             .OrderByDescending(other => Attitude(nation.Id, other.Id).Trust)
             .ThenBy(other => other.Id).FirstOrDefault();
         var occupied = State.Settlements.Values.FirstOrDefault(town => town.Nation == nation.Id && Occupant(town) is not null);
