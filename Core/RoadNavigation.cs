@@ -9,10 +9,55 @@ public sealed partial class Navigation
         var normal = Route(from, target, blocked);
         if (roads.Count == 0 || !_terrain.Walkable(from) || !_terrain.Walkable(target) || blocked?.Blocks(target) == true)
             return normal;
+        if (normal.Count == 0 && NoRoadApproach(from, target, roads, blocked)) return normal;
+        // Unpaved length bounds the time budget from above. In outlying
+        // districts avoid sampling every metre when no road can compete.
+        if (normal.Count > 0)
+        {
+            float length = 0;
+            Point last = from;
+            foreach (var point in normal)
+            {
+                length += last.DistanceTo(point);
+                last = point;
+            }
+            if (!roads.MightImprove(from, target, length + .01f)) return normal;
+        }
         float budget = normal.Count > 0 ? roads.TripCost(from, normal) : float.PositiveInfinity;
         return roads.MightImprove(from, target, budget)
             ? FindFastRoute(from, target, roads, budget, blocked) ?? normal
             : normal;
+    }
+
+    // An unreachable door would otherwise search the entire map with
+    // infinite cost. Follow the incoming edges used by FindFastRoute.
+    // Stop as soon as a ramp, start or a larger component is possible.
+    private bool NoRoadApproach(Point from, Point target, RoadNetwork roads, RouteObstacles? blocked)
+    {
+        if (from.DistanceTo(target) <= RampRadius || roads.Near(target, RampRadius).Any()) return false;
+        Span<int> seen = stackalloc int[32];
+        int count = 0;
+        foreach (int cell in NearbyTerrain(target, RampRadius))
+        {
+            if (!Clear(Position(cell), target, blocked)) continue;
+            if (count == seen.Length) return false;
+            seen[count++] = cell;
+        }
+        for (int i = 0; i < count; i++)
+        {
+            int cell = seen[i], x = cell % Size, y = cell / Size;
+            Point at = Position(cell);
+            if (from.DistanceTo(at) <= RampRadius || roads.Near(at, RampRadius).Any()) return false;
+            foreach (var (dx, dy) in Offsets)
+            {
+                if (!Open(x - dx, y - dy) || !Open(x - dx, y) || !Open(x, y - dy)) continue;
+                int other = (y - dy) * Size + x - dx;
+                if (seen[..count].Contains(other) || !Clear(Position(other), at, blocked)) continue;
+                if (count == seen.Length) return false;
+                seen[count++] = other;
+            }
+        }
+        return true;
     }
 
     private List<Point>? FindFastRoute(Point from, Point target, RoadNetwork roads, float budget, RouteObstacles? blocked)

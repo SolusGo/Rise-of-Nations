@@ -211,7 +211,8 @@ public sealed partial class Simulation
         if (!IsRouteSegment(site.Kind))
             Record(HistoricalEventKind.StructureCompleted, site.Nation, site.Id, rule.Name, site.Position, "Construction", worker.Id);
         if (site.FoundingPort) EstablishCoastalTown(site);
-        if (ChangesTravel(site)) State.RoadRevision++;
+        if (site.Kind == BuildingKind.Road) OpenPaving(site);
+        else if (ChangesTravel(site)) State.RoadRevision++;
         ClearCompletedFootprint(site);
         CountCapacity(site);
         _assigned.Remove(site.Id);

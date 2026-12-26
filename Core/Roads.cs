@@ -12,6 +12,42 @@ public sealed partial class Simulation
     private readonly Dictionary<(Point From, Point To, int Nation), Point[]> _recentRoutes = [];
     private int _recentRouteRevision = -1;
 
+    // New paving changes travel time without blocking an existing walk.
+    // A diversion via the new surface must beat the remaining walk even
+    // at the fastest configured speed. Include door links and their width.
+    private void OpenPaving(Building road)
+    {
+        int old = State.RoadRevision++;
+        float fastest = 1 + Math.Max(Rules.Buildings[BuildingKind.Road].SpeedBonus,
+            Rules.BuildingLevels.GetValueOrDefault(BuildingKind.Road)?.Max(level => level.RoadBonus) ?? 0);
+        float reach = Rules.Buildings.Values.Max(b => b.Radius) + Rules.Buildings[BuildingKind.Road].Radius +
+            EntranceApproach + RoadNetwork.Width;
+        bool Remote(Point from, Point to, float cost) =>
+            from.DistanceTo(road.Position) + to.DistanceTo(road.Position) > fastest * cost + 2 * reach;
+
+        foreach (var person in State.Citizens.Values)
+        {
+            if (!person.Moving || person.RouteRoadRevision != old || person.RouteDeferredAt != 0) continue;
+            Point last = person.Position;
+            float remaining = 0;
+            for (int i = person.Waypoint; i < person.Path.Count; i++)
+            {
+                remaining += last.DistanceTo(person.Path[i]);
+                last = person.Path[i];
+            }
+            remaining += last.DistanceTo(person.Destination);
+            if (Remote(person.Position, person.Destination, remaining)) person.RouteRoadRevision = State.RoadRevision;
+        }
+
+        // A change in the network-wide search heuristic can affect tie
+        // breaking anywhere. Keep the full invalidation in that case.
+        if (_catchmentRevision != old || _cachedRoadRevision != old || _roadNetwork is null ||
+            _roadNetwork.Speed < 1 + RoadBonus(road)) return;
+        foreach (var (key, cost) in _catchmentCosts)
+            if (!Remote(key.From, key.To, cost)) _catchmentCosts.Remove(key);
+        _catchmentRevision = State.RoadRevision;
+    }
+
     private RoadNetwork Paving
     {
         get

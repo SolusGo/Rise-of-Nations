@@ -165,7 +165,11 @@ public sealed partial class Simulation
             DirectTroops(nation, buildings, people);
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Forces", mark);
             if (Day % 3 == nation.Id % 3) PlanMonument(nation, buildings, people.Length, strategy);
-            ProfileTicks?.Decision("Monuments", mark);
+            if (ProfileTicks is not null) mark = ProfileTicks.Decision("Monuments", mark);
+            if (Day % 12 == nation.Id % 12 && Tick % (long)(Rules.TickRate * Rules.SecondsPerDay) < 4 * Rules.TickRate &&
+                !foodPressure && !wagePressure && !State.Buildings.Values.Any(b => b.Nation == nation.Id && !b.Complete))
+                ReviewStreets(nation, buildings, people, strategy);
+            ProfileTicks?.Decision("Streets", mark);
         }
     }
 

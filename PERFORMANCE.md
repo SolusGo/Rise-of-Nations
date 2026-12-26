@@ -1,5 +1,24 @@
 # Administration update measurements
 
+## 0.11.112 · AI streets and route updates
+
+Each Release runner measured all 1,344 ticks of the same 12 days with `--profile --all-ticks`, a single compressed checkpoint at the end and no concurrent benchmark. National stores began on day 24,319 with 6,804 people. Local stores began on day 619 with 5,257. These are single headless trials per variant on Windows, .NET 8.0.15, without warm-up. The simulation column excludes checkpoint reads, writes, reports and reload comparisons. Use the 0.11.111 continuation paths in IMPLEMENTATION_STATUS.md.
+
+| Stores and policy | Completed segments | Median ms | p95 ms | p99 ms | Worst day transition ms | Simulation s | Allocated MiB | Routes | Peak queue | Final queue |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| National, before AI streets | 0 | 3.73 | 18.53 | 53.62 | 228.13 | 8.72 | 1,667 | 42,766 | 0 | 0 |
+| National, global route updates | 49 | 6.37 | 21.52 | 135.91 | 224.85 | 13.84 | 2,593 | 117,860 | 1,737 | 1,282 |
+| National, local route updates | 42 | 5.04 | 19.61 | 62.51 | 186.03 | 10.66 | 2,016 | 53,741 | 42 | 0 |
+| National, final | 42 | 4.78 | 18.75 | 60.43 | 178.74 | 10.19 | 1,968 | 53,741 | 42 | 0 |
+| Local, before AI streets | 0 | 3.87 | 33.47 | 96.88 | 286.41 | 14.26 | 2,954 | 68,048 | 1,773 | 0 |
+| Local, global route updates | 20 | 4.21 | 35.04 | 108.80 | 288.97 | 14.80 | 3,302 | 71,305 | 1,763 | 173 |
+| Local, local route updates | 21 | 4.21 | 36.26 | 107.07 | 292.95 | 14.89 | 3,307 | 67,272 | 1,472 | 0 |
+| Local, final | 21 | 4.12 | 36.55 | 103.93 | 276.55 | 14.85 | 3,245 | 67,272 | 1,472 | 0 |
+
+Local updates changed which travellers reconsidered their routes, changing construction and employment. The final optimisation used a dense central road index and rejected uncompetitive detours before sampling the path. Both final saves matched the preceding local-update version and the separate daily reload trial byte for byte. Final populations ranged from 6,803 to 6,810 and 5,257 to 5,321.
+
+New streets still cost time versus the original zero-road runs. The final national run had 167 overdue travellers versus 169. The local run had 121 versus 106, and its minimum national meal coverage was 94.58% versus 97.42%. Thirteen residents of nation 7 missed food on day 624. That nation had no completed roads. These runs cannot isolate the cause of the missed meals.
+
 ## 0.11.106 · Replaying the year after 1,011
 
 Huge Classic Island, diplomacy, national inventory, seed 2412, 20 AI nations. Each new Release process started with the same 6,806 residents on day 24,265 and measured all 2,688 ticks through day 24,289. The 0.11.105 changes affect coastal campaigns and were also present in the first baseline. The comparison command was `--campaign --resume <year-1011-directory> --days 24 --profile --all-ticks --checkpoint <new-directory> --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output <report.json>`. Simulation seconds exclude loading, checkpoint writing and audit work.

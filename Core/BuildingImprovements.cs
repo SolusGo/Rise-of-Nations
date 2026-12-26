@@ -95,7 +95,7 @@ public sealed partial class Simulation
         if (project.Kind == ImprovementKind.Upgrade)
         {
             site.Level++;
-            if (site.Kind == BuildingKind.Road) State.RoadRevision++;
+            if (site.Kind == BuildingKind.Road) OpenPaving(site);
             else RefreshAssignments();
         }
         site.Improvement = null;

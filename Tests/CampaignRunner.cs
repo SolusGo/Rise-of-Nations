@@ -297,7 +297,8 @@ internal static class CampaignRunner
             nation.Id, nation.Name, nation.Computer, population = people.Length, standing = game.Standing(nation.Id),
             nation.MealCoverage, foodDays = game.FoodDays(nation.Id, people.Length),
             workers = eligible, employed = people.Count(p => p.Workplace != 0 || p.WorkOrder == WorkerOrder.Gather),
-            completedSites = sites.Length, staffedBarracks = sites.Count(b => b.Kind == BuildingKind.Barracks && game.Workers(b.Id) > 0),
+            completedSites = sites.Length, completedRoads = sites.Count(b => b.Kind == BuildingKind.Road),
+            staffedBarracks = sites.Count(b => b.Kind == BuildingKind.Barracks && game.Workers(b.Id) > 0),
             treasury = nation.Amount(Resource.Gold), soldiers = people.Count(p => p.Unit is not null), queued = sites.Sum(b => b.Queue.Count)
         };
     }

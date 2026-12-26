@@ -11,6 +11,7 @@ public sealed partial class Simulation
         {
             VerifyResearchFactors(rules, local);
             VerifyCivicPlanning(rules, local);
+            VerifyStreets(rules, local);
             var game = New(rules, 42, world: new WorldSettings(LocalStores: local, Diplomacy: true));
             var nation = game.State.Nations[0];
             var origin = nation.Capital;
@@ -48,6 +49,73 @@ public sealed partial class Simulation
             }
         }
         Console.WriteLine($"Verified {trials} planning and preview comparisons, both inventories, civic investment and changing research staff.");
+    }
+
+    private static void VerifyStreets(Balance rules, bool local)
+    {
+        var game = New(rules, 42, world: new WorldSettings(LocalStores: local, Diplomacy: true), allComputer: true);
+        var owner = game.State.Nations[0];
+        var hall = game.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var store = game.AddBuilding(0, BuildingKind.Warehouse, hall.Position + new Point(10, 2.5f), 1);
+        for (int i = game.Population(0); i < 75; i++)
+            game.AddCitizen(0, hall.Position + Point.Polar(i * 2.4f, 12), 25);
+        game.RefreshPeople();
+        game.RefreshAssignments();
+        owner.Research.Completed.Add("surveying");
+        owner.Stock[(int)Resource.Gold] = 500;
+        owner.Stock[(int)Resource.Food] = 600;
+        if (local) hall.Inventory![(int)Resource.Food] = 600;
+        var trade = new StrategicPlan(StrategicGoal.Trade, 1, 5, 1, null, "", "", 5, 24);
+        void Review(Simulation run, StrategicPlan strategy) => run.ReviewStreets(run.State.Nations[0],
+            run.State.Buildings.Values.Where(b => b.Nation == 0).ToArray(),
+            run.State.Citizens.Values.Where(c => c.Nation == 0).ToArray(), strategy);
+        Building[] Roads(Simulation run) => run.State.Buildings.Values.Where(b => b.Kind == BuildingKind.Road).ToArray();
+        owner.Computer = false;
+        Review(game, trade);
+        owner.Computer = true;
+        Review(game, trade with { Goal = StrategicGoal.Survival });
+        owner.MealCoverage = .8f;
+        Review(game, trade);
+        owner.MealCoverage = 1;
+        owner.Stock[(int)Resource.Gold] = 20;
+        Review(game, trade);
+        owner.Stock[(int)Resource.Gold] = 500;
+        if (Roads(game).Length > 0) throw new InvalidOperationException("Roads bypassed player control or emergency reserves.");
+        float stone = owner.Amount(Resource.Stone);
+        var clone = Load(rules, game.Save());
+        Review(game, trade);
+        Review(game, trade);
+        Review(clone, trade);
+        var roads = Roads(game);
+        if (roads.Length is < 3 or > 6 || game.Save() != clone.Save() ||
+            roads.Any(r => r.Complete || !game.CanAutoStaff(r)) || game.RoadRoute(roads[0]).Count() != roads.Length ||
+            owner.Amount(Resource.Stone) != stone - (local ? 0 : roads.Length * rules.Buildings[BuildingKind.Road].Cost[Resource.Stone]))
+            throw new InvalidOperationException($"Street planning, costs or reload failed for {roads.Length} segments, local {local}.");
+
+        var workers = game.State.Citizens.Values.Where(p => p.Nation == 0).Take(2).ToArray();
+        var distant = game.State.Citizens.Values.First(p => p.Nation == 1);
+        foreach (var c in workers.Append(distant))
+        {
+            c.Destination = c.Position + new Point(1, 0);
+            c.Path = [c.Destination];
+            c.RouteRoadRevision = game.State.RoadRevision;
+        }
+        workers[0].Position = game.RoadApron(hall);
+        workers[0].Destination = game.RoadApron(store);
+        workers[0].Path = [workers[0].Destination];
+        workers[1].RouteRoadRevision--;
+        foreach (var segment in roads)
+        {
+            segment.Progress = 1;
+            game.OpenPaving(segment);
+        }
+        var from = game.RoadApron(hall);
+        var to = game.RoadApron(store);
+        if (game.EntranceLinks().Count(e => e.Building.Id == hall.Id || e.Building.Id == store.Id) != 2 ||
+            game.TravelCost(from, [to]) >= from.DistanceTo(to) ||
+            distant.RouteRoadRevision != game.State.RoadRevision || workers.Any(w => w.RouteRoadRevision == game.State.RoadRevision))
+            throw new InvalidOperationException("Road opening must connect both doors, benefit travel and preserve unresolved requests.");
+        Console.WriteLine($"Connected {roads.Length} AI road segments with local stores {local}. Distant route and replay passed.");
     }
 
     private static void VerifyLateArchive(Balance rules)

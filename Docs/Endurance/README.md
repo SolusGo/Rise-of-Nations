@@ -17,6 +17,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,011 | 24,265 | 2,717,568 | 6,806 | 98,452 | 801,878 | 2,427 |
 | 1,012 | 24,289 | 2,720,256 | 6,807 | 98,689 | 803,529 | 2,429 |
 | 1,013 | 24,313 | 2,722,944 | 6,802 | 98,939 | 805,220 | 2,432 |
+| 1,014 | 24,337 | 2,725,632 | 6,809 | 99,168 | 806,833 | 2,434 |
+
+Year 1,014 ran in three legs of six, twelve and six days. All 24 daily reloads matched. The first leg used the new guard and entrance rules. AI street planning began in the second leg. The year ended with 60 completed road segments, no pending route checks and 164 overdue travellers. Worker 104989 last rested on day 24,336.
 
 Year 1,013 ran in two legs of six and eighteen days on 0.11.109. Every daily reload matched. The last leg recorded 184 births, 190 deaths and 217 overdue journeys at the end. All occupied nations had full meals. The local launcher `.tools/supply/Explore Year 1013.cmd` opens the day-24,313 save. The Windows atlas displayed 6,804 people and 54 settlements on day 24,311.
 

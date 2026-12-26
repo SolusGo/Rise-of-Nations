@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.112 · AI street construction and year 1,014
+
+- Established AI towns can survey short streets connecting entrances. Planners consider commute patterns, local jobs, national goals, supplies, nearby threats and spare builders. Workers have to build each segment.
+- Opening or improving a road leaves distant journeys alone when the new route cannot be faster. Both 12-day trials finished without a queue of pending route checks. See [matched measurements](PERFORMANCE.md).
+- The continuing campaign reached 1,014 complete years, 6,809 residents and 60 finished road segments. The headless runner reports road counts by nation.
+
 ## 0.11.111 · Easier access to crowded homes
 
 - Residents delayed on the way home can rest at their own accessible front door when their usual spot is blocked. This preserves their position, cargo and manual orders.

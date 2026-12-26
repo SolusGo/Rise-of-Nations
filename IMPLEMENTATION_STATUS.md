@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.112 · Municipal streets and year 1,014
+
+M1, P3–P6 and Living World B–C. In the first 12 days of AI street building ten nations completed 42 segments on the main branch and five completed 21 with local stores. See [the measured cost and remaining delays](PERFORMANCE.md). All 12 Release checks passed, as did the exact day-160 logs, Debug and exported Windows smoke. The final export ran without the previous editor warning after setting LOCALAPPDATA and APPDATA to the local tools folder. The 1280×720 atlas displayed 6,804 people on day 24,331. Launch the live day-24,337 save with `.tools/supply/Explore Year 1014.cmd`.
+
+Both 12-day runs matched their uninterrupted controls and all daily reloads. The last six national days also matched. Start from the following directories with a rebuilt Release runner. Keep prior snapshots intact.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/anvil1014/run-4acb00d11a314af88458a012afcbce8a --days 24 --compare --checkpoint .tools/after1014 --checkpoint-every 24 --checkpoint-slots 3 --output .tools/after1014.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/streetVerifyLocal/run-c4ea39a7837e4b45b679572430d14e4c --days 12 --compare --trace-citizens 1479,2917 --checkpoint .tools/after631 --checkpoint-every 12 --checkpoint-slots 3 --output .tools/after631.json
+```
+
+Worker 2917 rested on day 628. Worker 1479 remains in traffic at farmhouse 165. For meal diagnosis, replay the day-619 branch from 0.11.111. Nation 7 had 13 local short meals on day 624. Nation 14 had seven short field packs on day 623. Check reachable depots, payroll and civilian reserves separately. Further scope remains in [Current scope and next checks](#current-scope-and-next-checks).
+
 ## 0.11.111 · Shared doors and guard clearance
 
 M1 and Living World B. Starting at 24,313, residents 104952, 103531, 102639 and 106414 all reached rest by day 24,314 after missing every night on the earlier build. Overdue journeys ended at 96 versus 113, with no nearby held loads versus two. On day 619 the local branch had 110 overdue versus 136 and 18 nearby held loads versus 19. Worker 3127 rested on day 616. Both six-day runs matched every daily reload, and their compressed files matched independent uninterrupted runs. Release administration passed guard, player, company, cargo and arrival checks. The published 160-day campaign matched both logs.
@@ -272,7 +285,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,012 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,014 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

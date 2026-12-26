@@ -39,7 +39,7 @@ public sealed partial class Simulation
 
 public sealed partial class Navigation
 {
-    internal void VerifyIsolatedTargets(Point centre)
+    internal void VerifyIsolatedTargets(Point centre, RoadNetwork roads)
     {
         var reference = new Navigation(_terrain) { CheckIsolatedTargets = false, ShareCorridors = false };
         // An enclosed destination with one-way edges. Direct travel and the grid
@@ -55,6 +55,9 @@ public sealed partial class Navigation
         // Open a narrow entrance in the north. Several paths now take a detour.
         var breach = new RouteObstacles(_ => false, (a, b) => sealedRing.CrossesBuilding(a, b) &&
             (a.Y > target.Y - 6 || Math.Abs(a.X - target.X) > .5f), false) { StaticRevision = 6 };
+        if (!NoRoadApproach(from, target, roads, sealedRing) || NoRoadApproach(from, target, roads, breach) ||
+            NoRoadApproach(target, from, roads, sealedRing))
+            throw new InvalidOperationException("The road search must distinguish a sealed destination from an open approach.");
         int calls = 0;
         for (int i = 0; i < 64; i++)
         {
