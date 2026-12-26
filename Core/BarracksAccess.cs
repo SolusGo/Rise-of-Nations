@@ -97,8 +97,13 @@ public sealed partial class Simulation
     private bool OpenHomewardLane(Nation nation, Building[] sites, Citizen[] people)
     {
         if (!nation.Computer) return false;
-        var waiting = people.Where(c => c.Activity == Activity.GoingHome && c.Moving && c.Cargo == 0 &&
-                c.TrafficWait >= 8 && Day - c.RestedDay >= CampaignDate.DaysPerYear && LatePedestrian(c))
+        bool DelayedFreight(Citizen c) => HasLocalInventories && c.WorkOrder == WorkerOrder.Freight &&
+            c.Unit is null && c.Embarked == 0 && !c.Reserved && c.Activity == Activity.Hauling && c.Cargo > 0 &&
+            c.Freight is { Loaded: true, LoadedDay: > 0 } load && c.CargoKind == load.Material &&
+            Day - load.LoadedDay >= CampaignDate.DaysPerYear;
+        var waiting = people.Where(c => c.Moving && c.TrafficWait >= 3 &&
+                (c.Activity == Activity.GoingHome && c.Cargo == 0 &&
+                    Day - c.RestedDay >= CampaignDate.DaysPerYear && LatePedestrian(c) || DelayedFreight(c)))
             .OrderBy(c => c.RestedDay).ThenBy(c => c.Id).Take(3);
         foreach (var walker in waiting)
         {
@@ -118,20 +123,30 @@ public sealed partial class Simulation
                     break;
                 }
             }
-            if (yard is null && walker.TrafficWait >= 24)
+            bool freight = DelayedFreight(walker);
+            if (yard is null && freight)
+                yard = sites.FirstOrDefault(b => b.Kind == BuildingKind.House && b.Complete && b.Health > 0 &&
+                    b.Nation == nation.Id && b.Position.DistanceTo(walker.Position) < 5);
+            if (yard is null)
                 yard = sites.FirstOrDefault(b => b.Complete && b.Health > 0 && b.Nation == nation.Id &&
-                    (b.Kind == BuildingKind.Barracks || Rules.Buildings[b.Kind].Jobs > 0) && b.Position.DistanceTo(walker.Position) < 6);
+                    (b.Kind == BuildingKind.Barracks || walker.TrafficWait >= 24 && Rules.Buildings[b.Kind].Jobs > 0) &&
+                    b.Position.DistanceTo(walker.Position) < 6);
             if (yard is null || FindEnemy(nation.Id, yard.Position, 30, true) is not null) continue;
             var nearby = people.Where(c => c.Health > 0 && c.Embarked == 0 &&
                 (c.Position.DistanceTo(walker.Position) < 8 || c.Moving && c.Destination.DistanceTo(walker.Position) < 8)).ToArray();
-            var neighbours = nearby.Where(c => c.Position.DistanceTo(walker.Position) <= 3 &&
+            bool crowdedYard = yard.Kind == BuildingKind.Barracks &&
+                nearby.Count(c => c.Unit is not null && c.Position.DistanceTo(yard.Position) < 6) >= 8;
+            if (!crowdedYard && !freight && walker.TrafficWait < (yard.Kind == BuildingKind.Barracks ? 24 : 8)) continue;
+            var neighbours = nearby.Where(c => c.Position.DistanceTo(walker.Position) <= (crowdedYard ? 5 : 3) &&
                     (passing ? c.Home == yard.Id && InWalkingLane(walker, c) && IdleNeighbour(c, nation) :
                      c.Order is Order.Hold or Order.Move && FreeDefender(c, nation) && (!UsesFieldRations(c) || FieldDays(c) >= 1) ||
-                     yard.Id == walker.Home && IdleNeighbour(c, nation)))
+                     (yard.Id == walker.Home || freight) && IdleNeighbour(c, nation)))
                 .OrderBy(c => (c.Position - walker.Position).LengthSquared).ThenBy(c => c.Id).ToArray();
             if (neighbours.Length == 0 || neighbours[0].Position.DistanceTo(walker.Position) > 1.1f) continue;
             var barrier = TravelBarrier(nation.Id);
-            foreach (var neighbour in neighbours.Take(16))
+            // Where a whole garrison fills the doorway, search outward
+            // from the trapped pedestrian for a defender with room to move.
+            foreach (var neighbour in neighbours.Take(crowdedYard ? 32 : 16))
             {
                 var offset = neighbour.Position - walker.Position;
                 float facing = MathF.Atan2(offset.Y, offset.X);

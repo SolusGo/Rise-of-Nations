@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.189 · Clearing a route through a garrison
+
+Q2 / P3 / M1. Once every four planning reviews, one nearby AI resident or uncommitted guard can take an ordinary collision-checked step. With at least eight soldiers within six metres of a barracks, the search may check 32 people out to five metres if a blocker is within 1.1 metres. A year-old freight order is eligible near housing too. A lone post keeps the existing 24-step fallback. Opponents, protected orders, unprovisioned guards and roads still constrain the move.
+
+**Verification.** All 12 Release suites, both updated story logs, 38 crisis reloads, Debug, staging and installed Windows smoke passed. Tests cover the ordinary post threshold, crowded garrison with seven manually posted soldiers, a loaded textile carrier, nearby residents with pending tasks, human control and identical reload. On ten-day probes of .187 the .188 AI left 108477 heading home, 109055 heading home and 4573 carrying 12 textiles. The new build let all three rest by days 25,349, 25,352 and 1,283 respectively.
+
+**Endurance.** Both fresh library imports and 36 daily reload comparisons passed. Day 25,369 had 6,839 residents, 1,066 soldiers, 85 births and 84 old-age deaths. Full meals. All five tracked civilians rested. There were 138 overdue travellers and no nearby persistent cargo. Two independent marchers, 108910 and 109042, walked 115 and 98 metres but advanced no more than 0.2 metres over 24 days. Investigate the crowd beside barracks 687. National day 25,369 is the next baseline. Local day 1,288 had 6,357 residents, four births, one old-age death and 70 overdue travellers. Halcyon served 99.62% on day 1,279. Both food carrier 2350 and textile carrier 4573 cleared their old loads. Worker 1133 was harvesting repeatedly. Check 1264 with 0.924 food near the previous position. Both worlds had zero pending replans. Local SHA-256 `C7E476DFC8BD8599489F2D1D01F909262BB9DDBA84721425BF111AEAA34CBE87`.
+
+**Continue here.** Reproduce the two delayed postings, inspect late journeys, and pursue the [remaining work](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1057/run-0907df34c21545049735733025e9e941 --days 24 --compare --profile --all-ticks --trace-citizens 109139,111225,111423,106551,107743,108910,109042,109772 --checkpoint .tools/through1058 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1058.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1276/run-306eed500e4342d3a4a2adc27edca87c --days 12 --compare --profile --all-ticks --trace-citizens 1133,3502,1436,5026,5436,1264 --checkpoint .tools/after1288 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1288.json
+```
+
 ## 0.11.188 · Housing materials and long-term economic recovery
 
 Q1 / A1 / M2. Once a day, after a year of overcrowding, a computer nation may fill a vacant quarry or lumber camp if it lacks the next house's stone or wood. Food, wage pressure and staffing limits take precedence. Check the actual resource and delivery routes, leave manual and queued orders alone and keep the leader, builders and cargo carriers at their jobs. No free materials or changes to save data.
@@ -1236,7 +1251,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,056 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,057 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

@@ -29,6 +29,23 @@ public sealed partial class Simulation
             if (guard.Moving || guard.Order != Order.Hold || walker.Destination != home)
                 throw new InvalidOperationException("Premature guard movement or lost civilian order.");
         }
+        // A full apron can justify earlier action for a year-old queue.
+        // Only the nearby guard can move. The others have explicit orders.
+        var packed = Load(rules, sim.Save());
+        var group = new List<Citizen> { packed.State.Citizens[walker.Id], packed.State.Citizens[guard.Id] };
+        group[0].TrafficWait = 3;
+        for (int i = 0; i < 7; i++)
+        {
+            var posted = packed.AddCitizen(0, yard.Position + new Point(-3, i - 3), 30);
+            posted.Unit = UnitKind.Infantry;
+            posted.Activity = Activity.Guarding;
+            posted.ManualMilitaryOrder = true;
+            group.Add(posted);
+        }
+        if (!packed.OpenHomewardLane(packed.State.Nations[0], [packed.State.Buildings[yard.Id]], group.ToArray()) ||
+            !group[1].Moving || group.Skip(2).Any(c => c.Moving) || group[0].Destination != home)
+            throw new InvalidOperationException("A crowded garrison must clear a route without changing manual posts.");
+
         // Ordinary service orders have a separate threshold of three.
         // Only test the short-distance fallback at the 24-step boundary.
         if (sim.OpenHomewardLane(nation, [yard], crew))
@@ -280,8 +297,53 @@ public sealed partial class Simulation
         Console.WriteLine($"Verified passage past a different household, saved orders and reload. Local stores {local}.");
     }
 
+    private static void VerifyDelayedFreightLane(Balance rules)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: true), allComputer: true);
+        var nation = sim.State.Nations[0];
+        var people = sim.State.Citizens.Values.Where(c => c.Nation == 0 && c.Id != nation.Leader?.Citizen).ToArray();
+        var (carrier, neighbour) = (people[0], people[1]);
+        var hall = sim.State.Buildings[neighbour.Home];
+        var door = sim.BuildingEntrance(hall);
+        var market = sim.AddBuilding(0, BuildingKind.Marketplace, door + new Point(-11, 0), 1);
+        sim.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay * 30);
+        sim.State.LastDay = sim.Day;
+        carrier.WorkOrder = WorkerOrder.Freight;
+        carrier.Activity = Activity.Hauling;
+        carrier.Position = door + new Point(2.35f, .3f);
+        var destination = sim.Entrance(market, carrier.Id);
+        sim.FollowRoute(carrier, destination, [door, destination]);
+        carrier.CargoKind = Resource.Textiles;
+        carrier.Cargo = 10;
+        carrier.CargoAlreadyCounted = true;
+        carrier.Freight = new FreightOrder { Loaded = true, Material = Resource.Textiles, Origin = hall.Id,
+            Destination = market.Id, Target = 30, LoadedDay = sim.Day - CampaignDate.DaysPerYear + 1 };
+        carrier.TrafficWait = 3;
+        neighbour.Position = carrier.Position + new Point(-.55f, 0);
+        neighbour.Activity = Activity.Idle;
+        sim.RefreshAssignments();
+        bool Yield() => sim.OpenHomewardLane(nation, [hall, market], [carrier, neighbour]);
+        if (Yield()) throw new InvalidOperationException("An ordinary freight trip displaced a neighbour.");
+        carrier.Freight.LoadedDay--;
+        nation.Computer = false;
+        if (Yield()) throw new InvalidOperationException("AI lane assistance changed a human order.");
+        nation.Computer = true;
+        neighbour.PendingTasks = [new WorkerTask(door)];
+        if (Yield()) throw new InvalidOperationException("Freight displaced a queued worker.");
+        neighbour.PendingTasks = null;
+        var replay = Load(rules, sim.Save());
+        if (!Yield() || !replay.OpenHomewardLane(replay.State.Nations[0],
+                [replay.State.Buildings[hall.Id], replay.State.Buildings[market.Id]],
+                [replay.State.Citizens[carrier.Id], replay.State.Citizens[neighbour.Id]]) ||
+            !neighbour.Moving || carrier.Cargo != 10 || carrier.Freight is not { Loaded: true, Delivered: 0 } ||
+            carrier.Destination != destination || sim.Save() != replay.Save())
+            throw new InvalidOperationException("Freight clearance changed a load, payment or saved route.");
+        Console.WriteLine("Freight lane, order protections and loaded replay passed.");
+    }
+
     internal static void VerifyGarrisonPosts(Balance rules)
     {
+        VerifyDelayedFreightLane(rules);
         foreach (bool local in new[] { false, true })
         {
             VerifyFinalApproach(rules, local);

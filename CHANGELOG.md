@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.189 · Passage through crowded neighbourhoods and year 1,057
+
+- Guards at a crowded barracks can step aside sooner for a resident who has missed a year of rest. Idle neighbours can also make room for a carrier stuck with the same freight for a year. They still need a clear, safe step. Company orders and player commands remain in place.
+- The 20-nation campaign has reached year 1,057. All five tracked civilian commuters rested. In the local campaign the delayed textile carrier finished the trip and rested.
+
 ## 0.11.188 · Reopen idle quarries and lumber camps
 
 - A computer government facing a year of overcrowding can send one spare worker to an empty quarry or lumber camp if it lacks the material for another house. The worker still has to reach the resource, harvest it and deliver it.
