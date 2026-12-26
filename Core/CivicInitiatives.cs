@@ -43,6 +43,19 @@ public sealed partial class Simulation
             b.Progress > 0 && Workers(b.Id) > 0) && Offer(CivicPolicy.PublicWorks,
                 $"Housing crews reported {nation.CrowdedDays} days over capacity.")) return;
 
+        if (State.World.LivingPopulation && nation.CrowdedDays == 0 && State.Citizens.Values.Any(p =>
+            p.Health > 0 && p.Adult && p.ReceptionGrantDay == 0 && p.Migration is { FleeingTown: > 0, Returning: false } trip &&
+            (trip.AdmittedNation ?? p.Nation) == id) &&
+            Offer(CivicPolicy.RefugeeReception, "Families displaced by a siege are travelling here.")) return;
+
+        if (State.Buildings.Values.Any(b => b.Nation == id && b.Factory is { Pollution: > 3, LastWorkedDay: > 0 } f &&
+                f.LastWorkedDay >= Day - 1 && Workers(b.Id) > 0) &&
+            Offer(CivicPolicy.WorkerProtection, "Staff at a polluting factory requested safer working conditions.")) return;
+
+        if (Day >= CampaignDate.DaysPerYear && nation.Tax >= .08f && nation.Money.LastPayroll > 0 &&
+            nation.Amount(Resource.Gold) >= Math.Max(500, 24 * (nation.Money.LastPayroll + nation.Money.LastUpkeep)) &&
+            Offer(CivicPolicy.WageRelief, "Reserves can cover a year of the current payroll and upkeep.")) return;
+
         var research = nation.Research;
         if (research.Paused || research.Queue.Count == 0) return;
         string project = research.Queue[0];

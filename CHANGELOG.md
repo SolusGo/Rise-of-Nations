@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.236 · Tax relief, industrial safeguards and refugee reception
+
+- Three new proposals appear in the National council. The agenda scrolls on smaller screens. Each bill needs a sponsor, a winning vote and money at decision time.
+- Wage tax relief halves the tax collected for ten days. You can still move the slider. The latest posted rate applies when relief ends.
+- Industrial safeguards raise the pay of workers at active factories by 15% and halve their exposure to pollution. Nearby homes still need cleaner air.
+- Refugee reception offers a one-time grant of two base wages to a displaced adult on arrival. It protects the next payroll and defence reserve.
+
 ## 0.11.235 · Community interpreters and further language study
 
 - Settlers who move again can learn another local language while keeping their origin, adopted identity and previous languages.

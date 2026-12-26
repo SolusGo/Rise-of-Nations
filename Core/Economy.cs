@@ -433,10 +433,13 @@ public sealed partial class Simulation
         c.Activity = Activity.Hauling;
     }
 
+    private bool ActiveFactoryWorker(Citizen person) =>
+        State.Buildings.TryGetValue(person.Workplace, out var worksite) && worksite.Nation == person.Nation &&
+        worksite.Factory is { LastWorkedDay: > 0 } factory && factory.LastWorkedDay >= Day - 1;
+
     private float WageDue(Nation nation, Citizen person) =>
         Rules.DailyWage * (HasMonetaryEconomy ? nation.Money.PricePressure : 1) *
-        (State.Buildings.TryGetValue(person.Workplace, out var worksite) &&
-        worksite.Factory is { LastWorkedDay: > 0 } factory && factory.LastWorkedDay >= Day - 1 ? 1.22f : 1);
+        (ActiveFactoryWorker(person) ? 1.22f * (PolicyActive(nation.Id, CivicPolicy.WorkerProtection) ? 1.15f : 1) : 1);
 
     private void NewDay()
     {
@@ -477,6 +480,8 @@ public sealed partial class Simulation
             ReviewRetail(nation, population, sites);
             if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Retail", daily);
             bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);
+            float wageTax = EffectiveWageTax(nation.Id);
+            bool safeguards = PolicyActive(nation.Id, CivicPolicy.WorkerProtection);
             float sizeOfMeal = Rules.Meal * (rationed ? .86f : 1);
             float congestion = Math.Max(0, population.Length - Beds(nation.Id)) / (float)Math.Max(1, Beds(nation.Id));
             float availableFood = population.Length == 0 ? 1 : Math.Clamp(nation.Amount(Resource.Food) /
@@ -544,7 +549,7 @@ public sealed partial class Simulation
                 }
                 c.Hunger = Math.Clamp(c.Hunger + 22 - meal * (rationed ? 29 : 34), 0, 100);
                 float target = 79 + policy.Adjustment(NationEffect.Happiness) - c.Hunger * 0.65f -
-                    (c.Home == 0 ? 21 : 0) - nation.Tax * 42 * policy.Factor(NationEffect.TaxDiscontent) - (rationed ? 6 : 0);
+                    (c.Home == 0 ? 21 : 0) - wageTax * 42 * policy.Factor(NationEffect.TaxDiscontent) - (rationed ? 6 : 0);
                 float exposure = 0;
                 if (nearbyIndustry.Length > 0 && !householdExposure.TryGetValue(c.Home, out exposure))
                 {
@@ -552,6 +557,7 @@ public sealed partial class Simulation
                         householdExposure[c.Home] = exposure = IndustrialExposure(nearbyIndustry, home.Position);
                     else exposure = IndustrialExposure(nearbyIndustry, c.Position);
                 }
+                if (safeguards && ActiveFactoryWorker(c)) exposure *= .5f;
                 target -= Math.Min(20, exposure * 2.2f);
                 if (c.LastClothedDay > 0 && Day - c.LastClothedDay <= 4) target += 4;
                 if (HasLocalInventories && c.Home != 0 && c.Embarked == 0 &&
@@ -584,7 +590,7 @@ public sealed partial class Simulation
                     float gross = Math.Min(nation.Amount(Resource.Gold), wage);
                     if (gross + .0001f < wage)
                         (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, Occupation(c), wage - gross, false));
-                    float tax = gross * nation.Tax;
+                    float tax = gross * wageTax;
                     c.LastBudget = c.LastBudget with { Nation = c.Nation, Gross = gross, Tax = tax, Unpaid = Math.Max(0, wage - gross) };
                     RecordTownWages(c, wage, gross, tax);
                     nation.Money.LastPayroll += gross;

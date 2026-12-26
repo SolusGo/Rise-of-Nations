@@ -101,7 +101,7 @@ public sealed partial class Simulation
             float target = Math.Max(0, 60 - morale) * .65f + lowWages + rations + tax;
             dispute.Pressure += (Math.Clamp(target, 0, 100) - dispute.Pressure) * .4f;
             dispute.PressureDays = dispute.Pressure >= 38 ? dispute.PressureDays + 1 : 0;
-            dispute.Grievance = $"Rations {faction.MealCoverage:P0} · happiness {morale:0}% · wage tax {faction.Tax:P0}" +
+            dispute.Grievance = $"Rations {faction.MealCoverage:P0} · happiness {morale:0}% · wage tax {EffectiveWageTax(faction.Id):P0}" +
                 (lowWages > 0 ? " · treasury short of wages" : "");
 
             switch (dispute.Stage)

@@ -423,7 +423,8 @@ internal sealed class Hud
             $"{people.Count(c => c.Workplace != 0 || c.WorkOrder == WorkerOrder.Gather)} employed · {people.Count(c => c.Unit is not null)} military";
         int minute = (int)(sim.Calendar % 1 * 1440);
         _calendar.Text = $"Y {sim.Date.Year} · D {sim.Date.DayOfYear:00}   {minute / 60:00}:{minute % 60:00}";
-        _tax.Text = $"{nation.Tax:P0}";
+        _tax.Text = sim.PolicyActive(nation.Id, CivicPolicy.WageRelief)
+            ? $"{nation.Tax:P0} → {sim.EffectiveWageTax(nation.Id):P1}" : $"{nation.Tax:P0}";
         foreach (var (speed, button) in _speeds) button.SetPressedNoSignal(speed == _game.Speed);
         foreach (var (type, button) in _build)
         {

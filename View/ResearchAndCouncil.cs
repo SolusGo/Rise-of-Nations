@@ -201,8 +201,11 @@ public sealed partial class Game
 
         var content = Ui.Row(body, 20);
         content.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-        var agenda = Ui.Column(content, 8);
-        agenda.CustomMinimumSize = new Vector2(266, 0);
+        var list = new ScrollContainer { CustomMinimumSize = new Vector2(282, 0),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
+        content.AddChild(list);
+        var agenda = Ui.Column(list, 8);
+        agenda.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         Ui.Text(agenda, "LEGISLATIVE AGENDA", 13, Ui.Muted);
         foreach (var (key, item) in Sim.Rules.CivicPolicies.OrderBy(pair => pair.Key))
         {
@@ -215,7 +218,8 @@ public sealed partial class Game
             };
             var tab = MenuButton(agenda, $"{item.Name}\n{state}", () => CouncilAgenda(key), key == policy);
             tab.Alignment = HorizontalAlignment.Left;
-            tab.CustomMinimumSize = new Vector2(0, 61);
+            tab.CustomMinimumSize = new Vector2(0, 55);
+            if (key == policy) list.CallDeferred(ScrollContainer.MethodName.EnsureControlVisible, tab);
             tab.AddThemeFontSizeOverride("font_size", 15);
         }
 
@@ -230,6 +234,12 @@ public sealed partial class Game
             Ui.Text(detail, value, size, colour).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Ui.Text(detail, rule.Name, 23, Ui.Gold, true);
         Line(rule.Description);
+        var restriction = Sim.PolicyEligibility(0, policy);
+        if (!decided && !pending && restriction != null) Line(restriction, Ui.Red);
+        if (policy == CivicPolicy.WageRelief)
+            Line($"Posted tax {nation.Tax:P0}   ·   During relief {nation.Tax * .5f:P1}   ·   Saving on the last payroll {nation.Money.LastPayroll * nation.Tax * .5f:0.##} gold", Ui.Gold);
+        if (policy == CivicPolicy.RefugeeReception)
+            Line($"Grant per adult   ·   {2 * Sim.Rules.DailyWage:0.##} gold at arrival", Ui.Gold);
         if (!decided && Simulation.CurrentElection(nation) is { EnactedDay: 0 } term &&
             term.WinningCandidate().Priority == policy && (!pending || term.Matches(motion!)))
             Line(term.Coalition ? "Election pledge   ·   Endorsing groups gain 5 support points." :
@@ -342,7 +352,7 @@ public sealed partial class Game
             {
                 var (_, problem) = Sim.ProposePolicy(0, policy);
                 CouncilAgenda(policy, false, problem ?? "Submitted for a vote");
-            }, true);
+            }, true).Disabled = restriction != null;
         }
     }
 

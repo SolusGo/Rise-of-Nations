@@ -273,6 +273,22 @@ public sealed partial class Simulation
                 moving.Returning ? $"Returned home after taking shelter in {State.Nations[origin].Name}" :
                 moving.FleeingTown > 0 ? $"Found refuge after fleeing the siege in {State.Nations[origin].Name}" :
                     $"Arrived from {State.Nations[origin].Name} under a shelter agreement", origin);
+        if (moving.FleeingTown > 0 && !moving.Returning && person.Adult && person.ReceptionGrantDay == 0 &&
+            PolicyActive(person.Nation, CivicPolicy.RefugeeReception))
+        {
+            var host = State.Nations[person.Nation];
+            float grant = Rules.DailyWage * 2;
+            bool paid = CanFundInitiative(host, grant);
+            if (paid)
+            {
+                host.Spend(Resource.Gold, grant);
+                person.Wealth += grant;
+                person.ReceptionGrantDay = Day;
+            }
+            Record(HistoricalEventKind.CivicPolicy, host.Id, person.Id, person.PersonalName, home.Position,
+                paid ? $"Received {grant:0.##} gold on arrival under refugee reception" :
+                    "Arrival grant withheld to protect wages and the defence reserve", home.Id);
+        }
         if (moving.Reason == "Overcrowding")
             Tell(person.Nation, $"{person.PersonalName} found a new home after overcrowding.");
     }

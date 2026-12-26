@@ -128,7 +128,7 @@ public sealed partial class Game
             double circulation = nation.Treasury + Sim.State.Citizens.Values
                 .Where(person => person.Nation == nation.Id && person.Health > 0).Sum(person => person.Wealth);
             Ui.Text(figures, $"Exchange {rate:0.00} domestic units per settlement gold · Money supply {circulation * rate:0.##}", 14);
-            Ui.Text(figures, $"Daily wage reference {wage:0.##} · Wage tax {nation.Tax:P0}", 14);
+            Ui.Text(figures, $"Daily wage reference {wage:0.##} · Wage tax {Sim.EffectiveWageTax(nation.Id):P1}", 14);
             NationText.Paragraph(figures, $"Last day at current rates · Payroll {money.LastPayroll * rate:0.##} · Tax collected {money.LastTax * rate:0.##} · Military upkeep {money.LastUpkeep * rate:0.##}", 14);
             NationText.Paragraph(figures, $"Outside market earnings last day {money.LastMarketIncome:0.##} gold · Current rate {Sim.MarketRate(nation):P0}. " +
                 $"The rate falls above 75% of the {Sim.MarketReserve(nation):N0} gold reserve and stops at 100%. Sales, taxes and exports continue.", 14);

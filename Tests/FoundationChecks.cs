@@ -97,6 +97,7 @@ internal static class FoundationChecks
         OccupationChecks(marketRules);
         CouncilAndResearch(marketRules);
         VerifyCouncilVotes(Balance.Read(balanceText, nationText));
+        Simulation.VerifySocialPolicies(Balance.Read(balanceText, nationText));
         SharedResearch(marketRules);
         BattleAndInheritance(marketRules);
         RecordedLineage(marketRules);

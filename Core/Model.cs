@@ -324,6 +324,7 @@ public sealed class Citizen
     public Belief Belief { get; set; }
     public int Parent { get; set; }
     public int Household { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ReceptionGrantDay { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public HouseholdTrial HouseholdTrial { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SeekingHomeSince { get; set; }
     public int MaturesOn { get; set; }

@@ -75,6 +75,26 @@ public sealed partial class Simulation
                     weights[(int)VoteReason.Occupation] = interest is PoliticalInterest.Scholarship or
                         PoliticalInterest.Commerce or PoliticalInterest.Industry ? 15 : -5;
                     break;
+                case CivicPolicy.WageRelief:
+                    score = 51;
+                    weights[(int)VoteReason.Tax] = nation.Tax <= 0 ? -25 :
+                        Math.Min(15, nation.Tax * 65) * (voter.Workplace != 0 || voter.WorkOrder == WorkerOrder.Gather ? 1 : .45f);
+                    weights[(int)VoteReason.Occupation] = interest is PoliticalInterest.Labour or PoliticalInterest.Industry ? 8 : -3;
+                    if (arrears?.Count > 0) weights[(int)VoteReason.Pay] = -18;
+                    break;
+                case CivicPolicy.WorkerProtection:
+                    score = 52;
+                    weights[(int)VoteReason.Occupation] = interest == PoliticalInterest.Industry ? 20 :
+                        interest == PoliticalInterest.Labour ? 10 : interest is PoliticalInterest.Commerce or PoliticalInterest.Property ? -10 : 0;
+                    if (arrears?.Count > 0) weights[(int)VoteReason.Pay] = -18;
+                    break;
+                case CivicPolicy.RefugeeReception:
+                    score = 55;
+                    weights[(int)VoteReason.Relief] = voter.Refuge != null ? 22 :
+                        interest is PoliticalInterest.Clergy or PoliticalInterest.Labour ? 8 : -4;
+                    if (nation.CrowdedDays > 0 || voter.Home == 0) weights[(int)VoteReason.Housing] = -14;
+                    if (nation.MealCoverage < .9f) weights[(int)VoteReason.Shortages] = -19;
+                    break;
                 case CivicPolicy.CleanAir:
                     score = 53;
                     weights[(int)VoteReason.Occupation] = interest is PoliticalInterest.Labour or PoliticalInterest.Regional ? 12 : -7;
@@ -86,7 +106,7 @@ public sealed partial class Simulation
             if (policy is CivicPolicy.Education or CivicPolicy.PublicWorks or CivicPolicy.CleanAir)
             {
                 if (voter.Workplace != 0 || voter.Unit is not null)
-                    weights[(int)VoteReason.Tax] = -Math.Clamp((nation.Tax - .20f) * 60, 0, 15);
+                    weights[(int)VoteReason.Tax] = -Math.Clamp((EffectiveWageTax(nation.Id) - .20f) * 60, 0, 15);
                 if (arrears?.Contains(voter.Id) == true || voter.UnpaidServiceDays > 0)
                     weights[(int)VoteReason.Pay] = -16;
             }
@@ -95,7 +115,7 @@ public sealed partial class Simulation
             weights[(int)VoteReason.Preference] = RandomInt(voter.Id + motion.Id * 277, 17) - 8;
             if (endorsed && election!.BackedBy(interest)) weights[(int)VoteReason.Coalition] = 5;
             if (motion.Relief is { } aid)
-                weights[(int)VoteReason.Relief] = NeedsRelief(voter, aid.Grant) ? 16 :
+                weights[(int)VoteReason.Relief] += NeedsRelief(voter, aid.Grant) ? 16 :
                     interest is PoliticalInterest.Property or PoliticalInterest.Commerce ? -5 : 0;
             foreach (float weight in weights) score += weight;
             bool yes = score >= 53;

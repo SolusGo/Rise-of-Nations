@@ -1186,7 +1186,7 @@ public sealed partial class Game : Node
             if (policy.SignaturePair)
                 NationText.Paragraph(column, $"Signature pair active · {NationText.Pair(policy.Government)}", 13, Ui.Green);
             NationText.EffectList(column, policy);
-            Ui.Text(column, $"Wage tax {nation.Tax:0%}  ·  up to {policy.Government.MaxTax:0%}", 13, Ui.Muted);
+            Ui.Text(column, $"Wage tax {Sim.EffectiveWageTax(nation.Id):0.#%}  ·  up to {policy.Government.MaxTax:0%}", 13, Ui.Muted);
             Ui.Button(column, "Locate capital", () =>
             {
                 if (Sim.KnownCapital(Sim.ObservationNation, nation.Id) is not KnownStructure knownCapital) return;
@@ -2264,6 +2264,14 @@ public sealed partial class Game : Node
                     Press(_overlay!, "Review enlistment");
                 }
                 GD.Print($"Election {result.Term}, {result.Turnout} votes, {result.Candidates.Length} candidates.");
+            }
+            else if (args.Contains("--tax-check"))
+            {
+                ShowCouncil();
+                Press(_overlay!, "Wage tax relief", false);
+                Press(_overlay!, "Propose for", false);
+                if (Sim.State.Motions.Values.Last(m => m.Nation == 0).Policy != CivicPolicy.WageRelief)
+                    throw new InvalidOperationException("Wage relief proposal missing.");
             }
             else if (args.Contains("--council-check"))
             {

@@ -50,7 +50,7 @@ public sealed partial class Simulation
         }
         foreach (var site in sites)
             foreach (var training in site.Queue) upkeep += Rules.Units[training.Kind].Upkeep;
-        return wages * (1 - nation.Tax) + 2 * upkeep * Policy(nation.Id).Factor(NationEffect.Upkeep);
+        return wages * (1 - EffectiveWageTax(nation.Id)) + 2 * upkeep * Policy(nation.Id).Factor(NationEffect.Upkeep);
     }
 
     internal void ReviewServicePay(Nation nation, Citizen[] people)

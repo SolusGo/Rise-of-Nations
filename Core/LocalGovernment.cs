@@ -185,7 +185,7 @@ public sealed partial class Simulation
         float coverage = State.World.LivingPopulation && HasLocalInventories && meals.Meals > 0
             ? (float)(meals.Served / meals.Meals) : nation.MealCoverage;
         town.LoyaltyFactors["Meal shortages"] = (coverage - 1) * 24;
-        town.LoyaltyFactors["Wage tax"] = -nation.Tax * 23;
+        town.LoyaltyFactors["Wage tax"] = -EffectiveWageTax(nation.Id) * 23;
         if (town.Accounts is { WagesDue: > 0 } wages && wages.WagesDue - wages.WagesPaid > .001f)
             town.LoyaltyFactors["Unpaid wages"] = -10 * (1 - wages.WagesPaid / wages.WagesDue);
         else town.LoyaltyFactors.Remove("Unpaid wages");

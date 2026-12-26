@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.236 · Tax relief, industrial safeguards and refugee reception
+
+**M3, M6.2, M8.1, Living World B2 and D3.** Three laws share the council, interest, debate and expiry systems. Effective tax reaches household budgets, labour disputes, town loyalty, service reserves and the HUD. AI proposals require funding, actual work or incoming families, a favourable vote and no higher-priority crisis. Wage relief also needs a mature economy with a year of payroll and upkeep available. Arrival grants debit the host when a displaced adult actually moves in. Paid dates survive reload.
+
+**Verified.** Clean Debug and release builds. Social policy, foundations, Living World, Administration and late campaign passed. The focused fixture exercises all three votes, treasury cost, paid wages, the slider during an active measure, a protected reserve, duplicate movement, expiry, AI proposals and replay. Godot submitted wage tax relief through a day-one campaign at 1280×720. Seed 42 reached day 160 with 88 residents and 38 matching crisis comparisons. Continue with service terms and demobilisation.
+
 ## 0.11.235 · Community interpreters and further language study
 
 **Living World D3 and M6.3.** Volunteers must be present, well fed, happy and speak both languages. Each may help one student per gathering. The household mentor is excluded from that student's interpreter choices. AI classes use the same rules, including for third-language learners. Progress in a completed language cannot grant a different language on arrival. Archived language lists are immutable and older saves omit the optional data.

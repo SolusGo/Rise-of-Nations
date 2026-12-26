@@ -22,7 +22,10 @@
     "PublicWorks": {"Name": "Public works appropriation", "Description": "Funded tools increase construction labour speed by 16%. Workers must still deliver resources and perform the work.", "Cost": 24, "Duration": 10},
     "LocalRepresentation": {"Name": "Local representation", "Description": "Public assemblies add 7 points to the target loyalty of inhabited settlements.", "Cost": 20, "Duration": 12},
     "Education": {"Name": "Education funding", "Description": "Fund scholars' supplies to improve staffed research by 20% while the policy lasts.", "Cost": 22, "Duration": 12},
-    "CleanAir": {"Name": "Clean air standards", "Description": "Fund cleaner chimneys and filtration. New industrial pollution is reduced by 55%.", "Cost": 38, "Duration": 12}
+    "CleanAir": {"Name": "Clean air standards", "Description": "Fund cleaner chimneys and filtration. New industrial pollution is reduced by 55%.", "Cost": 38, "Duration": 12},
+    "WageRelief": {"Name": "Wage tax relief", "Description": "Workers pay half the posted wage tax until the measure expires. The treasury receives less from every wage. Your tax setting stays in place.", "Cost": 12, "Duration": 10},
+    "WorkerProtection": {"Name": "Industrial safeguards", "Description": "Working factories pay a 15% wage premium on top of the industrial wage. Their workers suffer half the usual pollution exposure. Nearby households still need clean air.", "Cost": 28, "Duration": 12},
+    "RefugeeReception": {"Name": "Refugee reception", "Description": "Adults fleeing a siege receive two days of base wages on reaching a home here, once per person. A grant requires spare treasury funds after the payroll and defence reserve.", "Cost": 15, "Duration": 12}
   },
   "Technologies": {
     "crop-selection": {"Name":"Seed selection","Field":"Agriculture","Requires":[],"Cost":{"Gold":14,"Food":10},"Work":17,"Facility":1,"Effects":{"Food":0.10}},

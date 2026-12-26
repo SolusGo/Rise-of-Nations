@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum CivicPolicy { Rationing, PublicWorks, LocalRepresentation, Education, CleanAir }
+public enum CivicPolicy { Rationing, PublicWorks, LocalRepresentation, Education, CleanAir, WageRelief, WorkerProtection, RefugeeReception }
 public enum PoliticalInterest { Labour, Commerce, Scholarship, Officers, Clergy, Property, Regional, Industry }
 public enum MotionStatus { Pending, Enacted, Rejected, Unfunded, Lapsed }
 
@@ -51,11 +51,23 @@ public sealed partial class Simulation
         return PoliticalInterest.Labour;
     }
 
+    public float EffectiveWageTax(int nation) =>
+        State.Nations[nation].Tax * (PolicyActive(nation, CivicPolicy.WageRelief) ? .5f : 1);
+
     public bool PolicyActive(int nation, CivicPolicy policy) => State.Nations[nation].PolicyExpiry.GetValueOrDefault(policy) > Day;
+
+    public string? PolicyEligibility(int nation, CivicPolicy policy) => policy switch
+    {
+        CivicPolicy.RefugeeReception when !State.World.LivingPopulation || !HasDiplomacy =>
+            "Reception requires living populations and diplomacy.",
+        CivicPolicy.WageRelief when State.Nations[nation].Tax <= 0 => "There is no wage tax to reduce.",
+        _ => null
+    };
 
     public (CouncilMotion? Motion, string? Problem) ProposePolicy(int nation, CivicPolicy policy)
     {
         if (!Rules.CivicPolicies.ContainsKey(policy)) return (null, "This proposal is unavailable");
+        if (PolicyEligibility(nation, policy) is string reason) return (null, reason);
         if (State.Nations[nation].Leader is not Office leader || !State.Citizens.TryGetValue(leader.Citizen, out var sponsor) || sponsor.Health <= 0)
             return (null, "A serving leader must sponsor the proposal");
         if (PolicyActive(nation, policy) || State.Motions.Values.Any(m => m.Nation == nation && m.Policy == policy && m.Status == MotionStatus.Pending))
