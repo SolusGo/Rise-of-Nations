@@ -104,7 +104,7 @@ public sealed partial class Simulation
         reload.ResolveCombat();
         Require(sim.Save() == reload.Save(), "Interception diverged after reload.");
         var raid = sim.State.History.Single(e => e.Kind == HistoricalEventKind.Raid && e.Subject == raider.Id);
-        Require(raid.Related == carrier.Id && raid.Witnesses!.SequenceEqual(new[] { 1, 0 }) && raid.Value == 1 &&
+        Require(raid.Related == carrier.Id && raid.Witnesses is [1, 0] && raid.Value == 1 &&
             carrier.Health == health && carrier.Cargo == loaded - 1 && raider.Rations == sim.RationCapacity &&
             carrier.CargoAlreadyCounted && carrier.Resupply is null && force.FailedDeliveries == 1 &&
             force.FoodSeized == 1 && force.DeliveredSinceReview == 0, "Interception must be a single recorded transfer.");

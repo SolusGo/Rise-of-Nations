@@ -357,6 +357,13 @@ internal static class AdministrationChecks
         var slots = new CampaignSaves(directory);
         string originalState = sim.Save();
         var captured = slots.Capture(sim, Guid.NewGuid(), "Administration", SaveSlotKind.Automatic, 0, null);
+        Check(!ReferenceEquals(sim.State.History, captured.World.History) && sim.State.History.Count > 0 &&
+            ReferenceEquals(sim.State.History[0], captured.World.History[0]),
+            "Capture must own its event list while sharing immutable entries.");
+        var last = sim.State.History[^1];
+        sim.State.History[^1] = last with { Witnesses = [97] };
+        Check(captured.World.History[^1] == last, "Replacing live witness records changed the captured event.");
+        sim.State.History[^1] = last;
         var write = Task.Run(() => slots.Write(captured));
         RunTicks(sim, 56);
         var saved = slots.Load(rules, write.GetAwaiter().GetResult().Id).World;

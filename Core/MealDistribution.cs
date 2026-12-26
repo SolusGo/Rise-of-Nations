@@ -4,6 +4,33 @@ public sealed partial class Simulation
 {
     private readonly record struct MealDraw(Point Home, Building Store, float Quantity);
 
+    // During one nation's meal pass food can only leave the stores. Cache
+    // the possible sources and their doors, never the available quantities.
+    private sealed class MealStores
+    {
+        public readonly List<(Building Site, Point Door)> Sources = [];
+        public readonly List<(Building Site, Point Door, float Distance)> Nearby = [];
+    }
+
+    private IEnumerable<Building> MealStoresNear(int nation, Point home, MealStores stores)
+    {
+        var candidates = stores.Nearby;
+        candidates.Clear();
+        foreach (var (site, door) in stores.Sources)
+        {
+            if (LocalStock(site, Resource.Food) <= .001f) continue;
+            float distance = home.DistanceTo(door);
+            if (distance <= LocalReach) candidates.Add((site, door, distance));
+        }
+        candidates.Sort(static (a, b) =>
+        {
+            int order = a.Distance.CompareTo(b.Distance);
+            return order != 0 ? order : a.Site.Id.CompareTo(b.Site.Id);
+        });
+        foreach (var candidate in candidates)
+            if (StoreReachable(nation, home, candidate.Door, LocalReach)) yield return candidate.Site;
+    }
+
     // A shortage used to exhaust shared depots in citizen enumeration order.
     // Give each home a first share, then try to redistribute unclaimed food.
     // The fraction is only a spending limit. Every meal still needs actual
@@ -14,6 +41,11 @@ public sealed partial class Simulation
         int diners = groups.Sum(group => group.Count());
         var portions = new Dictionary<int, float>(groups.Count);
         if (diners == 0) return portions;
+        var stores = new MealStores();
+        foreach (var site in State.Buildings.Values)
+            if (site.Nation == nation.Id && LocalStock(site, Resource.Food) > .001f &&
+                DepotCapacity(site, Resource.Food) > 0)
+                stores.Sources.Add((site, BuildingEntrance(site)));
         float protectedStock = 0;
         foreach (var person in population)
             if (person.Supply is { Material: Resource.Food, Collected: false } order)
@@ -28,9 +60,9 @@ public sealed partial class Simulation
                 AccessiblePoint(nation.Id, nation.Capital, 6, nation.Capital + new Point(0, 5));
             float need = home.Count() * size;
             float purchased = HasMonetaryEconomy ? home.GroupBy(person => person.Household).Sum(household =>
-                PurchaseGrain(nation, household, source, household.Count() * size * .30f)) : 0;
+                PurchaseGrain(nation, household, source, household.Count() * size * .30f, stores)) : 0;
             float remaining = need * share - purchased;
-            float given = purchased + (remaining > 0 ? SpendNear(nation.Id, Resource.Food, remaining, source, draws) : 0);
+            float given = purchased + (remaining > 0 ? SpendNear(nation.Id, Resource.Food, remaining, source, stores, draws) : 0);
             portions[home.Key] = given / need;
             if (given < need - .001f)
                 (pending ??= []).Add((home.Key, source, need, given));
@@ -40,8 +72,8 @@ public sealed partial class Simulation
             {
                 if (nation.Amount(Resource.Food) < .001f) break;
                 float extra = draws is null
-                    ? SpendNear(nation.Id, Resource.Food, home.Need - home.Given, home.Source)
-                    : ReassignMeals(nation.Id, home.Source, home.Need - home.Given, draws);
+                    ? SpendNear(nation.Id, Resource.Food, home.Need - home.Given, home.Source, stores)
+                    : ReassignMeals(nation.Id, home.Source, home.Need - home.Given, stores, draws);
                 portions[home.Home] = (home.Given + extra) / home.Need;
             }
         return portions;
@@ -51,7 +83,7 @@ public sealed partial class Simulation
     // central household that has other options. Before serving, exchange
     // their allocations only as far as we can actually replace the food.
     // Purchases and field packs are separate from the public meal draws.
-    private float ReassignMeals(int nation, Point home, float missing, List<MealDraw> draws)
+    private float ReassignMeals(int nation, Point home, float missing, MealStores stores, List<MealDraw> draws)
     {
         float supplied = 0;
         var reachable = new Dictionary<int, bool>();
@@ -62,7 +94,7 @@ public sealed partial class Simulation
             if (!reachable.TryGetValue(draw.Store.Id, out bool access))
                 reachable[draw.Store.Id] = access = StoreReachable(nation, home, BuildingEntrance(draw.Store), LocalReach);
             if (!access) continue;
-            float replacement = SpendNear(nation, Resource.Food, Math.Min(draw.Quantity, missing - supplied), draw.Home);
+            float replacement = SpendNear(nation, Resource.Food, Math.Min(draw.Quantity, missing - supplied), draw.Home, stores);
             if (replacement <= 0) continue;
             draws[i] = draw with { Quantity = draw.Quantity - replacement };
             supplied += replacement;

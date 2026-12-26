@@ -1,5 +1,29 @@
 # Administration update measurements
 
+## 0.11.119 · Chronicle capture and meal processing
+
+Six fresh Release processes ran the year-1,016 archive check in the order old, new, new, old, old, new. The old version copied every event and its witness array. The revised version shares only immutable entries, copying the list and keeping all mutable game data detached. All six files matched the source after loading. Each capture includes initialising the copier, which the interactive game prepares before play.
+
+| Year 1,016 slot check | Previous median (range), ms | Revised median (range), ms |
+| --- | ---: | ---: |
+| Capture | 362 (360–375) | 191 (184–197) |
+| Write | 2,277 (2,117–2,291) | 2,201 (2,198–2,265) |
+| Cold list | 52 (49–55) | 50 (49–53) |
+| Load | 2,631 (2,629–2,646) | 2,765 (2,748–2,770) |
+
+Loading took about 5% longer. The test replaced a live entry after capture and advanced the simulation during a background save. The captured state remained exact. A 191 ms capture can still be noticeable.
+
+For meals, six separate processes profiled all 1,344 ticks from local day 667 through day 679 with the same settings, order of trials and no warm-up. Both versions used immutable history. All runs made 70,362 route requests and produced identical compressed saves. Advance the 0.11.117 day-667 branch with `--days 12 --profile --all-ticks --trace-citizens 1479` and a new output and checkpoint destination per run.
+
+| Local food trial | Previous median (range) | Revised median (range) |
+| --- | ---: | ---: |
+| Meal processing, total ms | 578 (541–596) | 246 (244–257) |
+| Worst day transition, ms | 387 (378–391) | 298 (294–326) |
+| Simulation, seconds | 12.40 (12.20–12.42) | 12.04 (11.84–12.49) |
+| Allocated, MiB | 2,484 (2,484–2,485) | 2,466 (2,466–2,466) |
+
+The lookup is rebuilt per nation after maintenance and retail. It retains doors and building references for a single meal service. No stock balances, prices, customer claims or routes carry over to another household.
+
 ## 0.11.118 · Large campaign saves
 
 The game could import year 1,015 but failed to save it. Nesting the entire world as one 266,793,434-character value exceeded the JSON writer's limit. Format 2 keeps slot metadata separate and serialises the world through gzip. The new library verifies both parts before displaying a slot. The content schema is unchanged. To reproduce the player slot check on a current canonical checkpoint, run the following command from this checkout.

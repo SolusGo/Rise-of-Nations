@@ -186,17 +186,26 @@ public sealed partial class Simulation
         IssueEmergencyCurrency(faction.Id);
     }
 
-    private float PurchaseGrain(Nation faction, IEnumerable<Citizen> household, Point home, float amount)
+    private float PurchaseGrain(Nation faction, IEnumerable<Citizen> household, Point home, float amount, MealStores stores)
     {
         if (amount <= 0) return 0;
         var buyer = household.Where(person => person.Adult && person.Wealth > .10f)
             .OrderByDescending(person => person.Wealth).ThenBy(person => person.Id).FirstOrDefault();
         if (buyer is null) return 0;
-        var market = _sites.Around(home, 24).Where(site => site.Nation == faction.Id && site.Kind == BuildingKind.Marketplace &&
-            site.Complete && site.Health > 0 && site.LastStaffedDay > 0 && site.LastStaffedDay >= Day - 1 &&
-            site.Position.DistanceTo(home) <= 24 && FactoryStock(site, Resource.Food) > .001f)
-            .OrderBy(site => site.Position.DistanceTo(home)).ThenBy(site => site.Id).FirstOrDefault();
-        if (market is null || TravelRoute(home, BuildingEntrance(market), faction.Id).Count == 0) return 0;
+        Building? market = null;
+        Point entrance = default;
+        float best = 24;
+        foreach (var (site, door) in stores.Sources)
+        {
+            if (site.Kind != BuildingKind.Marketplace || site.LastStaffedDay <= 0 || site.LastStaffedDay < Day - 1) continue;
+            float distance = site.Position.DistanceTo(home);
+            if (distance > best || distance == best && market is not null && site.Id > market.Id ||
+                FactoryStock(site, Resource.Food) <= .001f) continue;
+            market = site;
+            best = distance;
+            entrance = door;
+        }
+        if (market is null || TravelRoute(home, entrance, faction.Id).Count == 0) return 0;
         float stock = FactoryStock(market, Resource.Food);
         float price = (stock < 3 ? 1.85f : 1.5f) * faction.Money.PricePressure;
         float bought = Math.Min(amount, Math.Min(stock, buyer.Wealth / price));

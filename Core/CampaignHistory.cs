@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Sovereign.Core;
 
 public readonly record struct CampaignDate(int ElapsedDay)
@@ -18,7 +20,7 @@ public enum HistoricalEventKind
 }
 
 public sealed record HistoricalEvent(long Tick, int Day, HistoricalEventKind Kind, int Nation, int Subject,
-    string Name, Point Position, string Cause, int Related = 0, float Value = 0, int[]? Witnesses = null);
+    string Name, Point Position, string Cause, int Related = 0, float Value = 0, ImmutableArray<int>? Witnesses = null);
 
 public sealed partial class Simulation
 {
@@ -66,5 +68,5 @@ public sealed partial class Simulation
     private void Record(HistoricalEventKind kind, int nation, int subject, string name, Point position, string cause,
         int related = 0, float value = 0, int[]? witnesses = null) =>
         State.History.Add(new HistoricalEvent(Tick, Day, kind, nation, subject, name, position, cause,
-            related, value, witnesses ?? [nation]));
+            related, value, witnesses is null ? [nation] : [.. witnesses]));
 }

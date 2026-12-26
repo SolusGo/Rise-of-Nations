@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.119 · Quicker meals and save capture
+
+- Each nation now gathers stocked food depots once per meal service. Every purchase and ration still checks live stock, reservations and access. Median meal processing time fell by 57% in the [12-day trials](PERFORMANCE.md).
+- Saves reuse immutable chronicle entries while keeping independent lists. At year 1,016, median capture time in a fresh process fell from 362 to 191 ms. Existing campaign records remain readable.
+- The [endurance campaign](Docs/Endurance/README.md#beyond-the-first-millennium) reached 1,016 years with 6,808 residents and 117 road segments.
+
 ## 0.11.118 · Saving long campaigns
 
 - Fixed a failure when saving a very large world. The year-1,015 campaign now quicksaves in 40.1 MB and reopens with the entire history intact.

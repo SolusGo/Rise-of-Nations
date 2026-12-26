@@ -212,7 +212,8 @@ public sealed partial class Simulation
         return (float)total;
     }
 
-    private float SpendNear(int nation, Resource material, float amount, Point from, List<MealDraw>? draws = null)
+    private float SpendNear(int nation, Resource material, float amount, Point from,
+        MealStores? meals = null, List<MealDraw>? draws = null)
     {
         var faction = State.Nations[nation];
         if (!HasLocalInventories || material == Resource.Gold)
@@ -222,7 +223,8 @@ public sealed partial class Simulation
             return paid;
         }
         float left = amount;
-        foreach (var depot in StoresNear(nation, material, from, LocalReach))
+        var candidates = meals is null ? StoresNear(nation, material, from, LocalReach) : MealStoresNear(nation, from, meals);
+        foreach (var depot in candidates)
         {
             float taken = Math.Min(left, Math.Max(0, LocalStock(depot, material) - ReservedAt(depot.Id, material)));
             if (taken <= 0) continue;

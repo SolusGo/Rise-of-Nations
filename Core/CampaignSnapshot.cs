@@ -20,9 +20,14 @@ internal static class CampaignSnapshot
         return Expression.Lambda(body, source);
     }
 
+    // A chronicle entry has init-only fields and owns immutable witness
+    // IDs. Recheck every field when building the copier so adding a mutable
+    // property in future cannot silently share it with the writer.
     private static bool Immutable(Type type) => type == typeof(string) || type.IsPrimitive || type.IsEnum ||
-        type.IsValueType && type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
-            .All(field => Immutable(field.FieldType));
+        type == typeof(System.Collections.Immutable.ImmutableArray<int>) ||
+        (type.IsValueType || type == typeof(HistoricalEvent)) &&
+        type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+            .All(field => (type.IsValueType || field.IsInitOnly) && Immutable(field.FieldType));
 
     private static Expression Copy(Expression source, HashSet<Type> parents)
     {
@@ -40,7 +45,9 @@ internal static class CampaignSnapshot
         {
             Type definition = type.GetGenericTypeDefinition();
             Type[] args = type.GetGenericArguments();
-            if (definition == typeof(SortedSet<>) && Immutable(args[0]))
+            if (definition == typeof(List<>) && Immutable(args[0]))
+                copy = Expression.New(type.GetConstructor([typeof(IEnumerable<>).MakeGenericType(args[0])])!, source);
+            else if (definition == typeof(SortedSet<>) && Immutable(args[0]))
                 copy = Expression.Call(typeof(CampaignSnapshot), nameof(CopySet), args, source);
             else
             {

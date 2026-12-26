@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.119 · Year 1,016 and local day 679
+
+P3–P6. [Matched trials](PERFORMANCE.md) cut median chronicle capture from 362 to 191 ms and twelve days of household meal processing from 578 to 246 ms. All six library saves matched the original year 1,016 after reopening. The six meal trials and a seventh daily reload trial ended in byte-identical checkpoints. All twelve Release suites passed. Both published day-160 campaign logs matched, including 38 daily crisis comparisons.
+
+The national run reached day 24,385 in two legs of six and eighteen days. All daily reloads matched. All meals were served, 6,808 people survived, 180 journeys were overdue and no routes were pending. The launcher and verified anniversary copy are in `.tools/supply`. Follow 103491 heading home, last rested on day 24,281.
+
+The local run reached 5,555 residents, two new settlements, 103 overdue journeys and no pending routes. Nation 15 had the lowest meal coverage at 99.60% on day 674. Worker 1479 rested on day 669. Follow 5448, last rested on day 560, and the two nearby loads of food carried by 3502 and 6641. Neither load had stopped at a repeated position. Keep the existing archives and use fresh destinations.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/afterSolstice1016/run-a0d060b4b82d4d2d8f97d12412bc956e --days 24 --compare --trace-citizens 103491 --checkpoint .tools/through1017 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1017.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/mealFinal679/run-7c105d79694346e89029c2f5764dc857 --days 12 --compare --trace-citizens 5448,3502,6641 --checkpoint .tools/after679 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after679.json
+```
+
 ## 0.11.118 · Compressed campaign library and daily replay memory
 
 P5 and M9. Reproduced the year-1,015 save failure before implementing the second slot format. Both archive checks loaded exactly the same world through a fresh library. [Measurements and commands](PERFORMANCE.md) cover capture time, save sizes and memory. Format 1 stays readable. Large new slots need 0.11.118 or later. The world schema has not changed. Foundations passed compressed rename, metadata, backup across formats, corruption, header truncation and legacy loading. The interruption suite passed partial, flushed, published and simulated full-disk failures in both formats.
@@ -341,7 +354,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,015 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,016 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

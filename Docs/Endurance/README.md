@@ -19,6 +19,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,013 | 24,313 | 2,722,944 | 6,802 | 98,939 | 805,220 | 2,432 |
 | 1,014 | 24,337 | 2,725,632 | 6,809 | 99,168 | 806,833 | 2,434 |
 | 1,015 | 24,361 | 2,728,320 | 6,809 | 99,387 | 808,372 | 2,437 |
+| 1,016 | 24,385 | 2,731,008 | 6,808 | 99,625 | 809,918 | 2,439 |
+
+Year 1,016 ran in two legs of six and eighteen days. All daily reloads matched. There were 237 births and 238 deaths. The road network reached 117 completed segments. Meals remained full and the route queue drained, but 180 travellers were overdue. The Windows launcher `.tools/supply/Explore Year 1016.cmd` opens the verified anniversary.
 
 Year 1,015 used six days on 0.11.114 and eighteen on 0.11.115. All 24 daily reloads matched. The last leg recorded 162 births and 162 deaths. Every nation served full meals. The road network reached 100 completed segments and the route queue drained. The travel audit still identified 177 overdue journeys. The local launcher is `.tools/supply/Explore Year 1015.cmd`.
 
