@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.11.219 · Town life and loyalty
+
+**In progress.** Q5, D3 and M2.2. Connect local meals and loyalty, track completed moves separately from waiting travellers, and expose recent town history without sharing private records.
+
 ## 0.11.218 · Shelter during a siege
 
 **Q5, D3 and M4.3.** Towns under siege can evacuate a household using the same rules for player and computer nations. `Core/Refugees.cs` checks local homes before recognised passage partners, including the actual routes, free beds and food. Local stores are required for foreign shelter. `View/EvacuationPanel.cs` links Overview, town details and accounts. Departure and admission are separate. A household unable to return waits for safe housing. The optional origin town field preserves earlier saves.

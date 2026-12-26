@@ -25,6 +25,8 @@ public sealed class Settlement
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public TownAccounts? Accounts { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public TownLife? Life { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public DistrictLink? District { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool KeepSeparate { get; set; }
@@ -202,6 +204,7 @@ public sealed partial class Simulation
     private void ChangeResidence(Citizen person, Building closer)
     {
         _residents[person.Home] = Math.Max(0, Residents(person.Home) - 1);
+        RecordTownMove(person.Nation, HomeTown(person.Home), closer, false);
         person.Home = closer.Id;
         _residents[closer.Id] = Residents(closer.Id) + 1;
     }

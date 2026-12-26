@@ -274,7 +274,7 @@ public sealed partial class Simulation
             person.Home = 0;
             person.SeekingHomeSince = 0;
             person.Migration = new ResidenceMove { FormerHome = former, Destination = home.Id, BeganDay = Day,
-                Reason = reason, AdmittedNation = origin == destination ? null : destination,
+                OriginTown = HomeTown(former), Reason = reason, AdmittedNation = origin == destination ? null : destination,
                 FleeingTown = siege?.Id ?? 0, UsesProvisions = food > 0 };
             if (food > 0) person.Rations = RationCapacity;
             _residents[former] = Math.Max(0, Residents(former) - 1);

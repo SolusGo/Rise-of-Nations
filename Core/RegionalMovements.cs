@@ -338,6 +338,7 @@ public sealed partial class Simulation
         foreach (var town in towns)
         {
             town.Nation = successor;
+            town.Life = null;
             if (town.District is { Joined: false }) town.District = null;
             town.Challenge = null;
             if (town.Governor is Office governor && !people.Contains(governor.Citizen))

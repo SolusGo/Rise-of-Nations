@@ -183,7 +183,11 @@ public sealed partial class Game
         }
         if (!Spectating && town.Nation == 0 && Sim.State.World.LivingPopulation && Sim.UnderSiege(town))
             MenuButton(details, "Civilian evacuation", () => ShowEvacuation(town), true);
-        if (Sim.State.World.LivingPopulation) MenuButton(details, "Community life", () => ShowCommunityLearning(town));
+        if (Sim.State.World.LivingPopulation)
+        {
+            MenuButton(details, "Residents and loyalty", () => ShowTownLife(town));
+            MenuButton(details, "Community life", () => ShowCommunityLearning(town));
+        }
         var report = Sim.InspectTown(town);
         NationText.Paragraph(details, $"{town.Tier} · {town.Residents} residents · {report.Households} households · {town.ResidentsEmployed} working", 16);
         string scope = Sim.HasLocalInventories ? "Local food" : "National food";

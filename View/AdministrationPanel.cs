@@ -97,6 +97,15 @@ public sealed partial class Game
         if (Sim.State.World.LivingPopulation)
             foreach (var town in Sim.State.Settlements.Values.Where(t => t.Nation == 0 && Sim.UnderSiege(t)))
                 entries.Add(($"{town.Name} · Under siege · Review civilian evacuation", 3, "Evacuate", () => ShowEvacuation(town)));
+        if (Sim.State.World.LivingPopulation)
+            foreach (var town in Sim.State.Settlements.Values.Where(t => t.Nation == 0 && t.AbandonedDay is null &&
+                t.Life is { Nation: 0, Days.Count: > 0 }))
+            {
+                var last = town.Life!.Days[^1];
+                if (last.ShortMeals > 0 || last.Loyalty < 45)
+                    entries.Add(($"{town.Name} · {last.ShortMeals} short meals · {last.Loyalty:0.#}% loyalty · {last.Concern}",
+                        last.ShortMeals > 0 ? 2 : 1, "Town history", () => ShowTownLife(town)));
+            }
         entries.Add(($"Last completed day · meals served {nation.MealCoverage:P0} · {deaths.Length} recorded deaths in the campaign",
             nation.MealCoverage < .99f ? 2 : 0, "Towns", ShowSettlements));
         string harvest = nation.LastHarvest is float foodGathered ? $"{foodGathered:0.#} last day" : "First report pending";

@@ -52,10 +52,10 @@ public sealed partial class Simulation
             town.Wealth = residents.Sum(p => p.Wealth);
             ReviewGovernor(town, residents);
             UpdateSpeciality(town, localSites, hired, residents);
-            UpdateLoyalty(town, localSites);
+            UpdateLoyalty(town, localSites, residents);
             if (State.Nations[town.Nation].Computer && town.Governor is not null)
             {
-                var priority = State.Nations[town.Nation].MealCoverage < 1 ? LocalPriority.Food : town.Speciality switch
+                var priority = town.LoyaltyFactors["Meal shortages"] < 0 ? LocalPriority.Food : town.Speciality switch
                 {
                     SettlementSpeciality.Trade => LocalPriority.Trade,
                     SettlementSpeciality.Military => LocalPriority.Defence,
@@ -167,7 +167,7 @@ public sealed partial class Simulation
         return TravelRoute(centre, capital, town.Nation).Count > 0;
     }
 
-    private void UpdateLoyalty(Settlement town, Building[] sites)
+    private void UpdateLoyalty(Settlement town, Building[] sites, Citizen[] residents)
     {
         var nation = State.Nations[town.Nation];
         if (!town.Capital && (Day % 3 == town.Id % 3 || town.FoundedDay == Day))
@@ -181,7 +181,10 @@ public sealed partial class Simulation
                 combatDeaths++;
         }
         town.LoyaltyFactors["Happiness"] = (town.Happiness - 60) * .38f;
-        town.LoyaltyFactors["Meal shortages"] = (nation.MealCoverage - 1) * 24;
+        var meals = _townMeals.GetValueOrDefault(town.Id);
+        float coverage = State.World.LivingPopulation && HasLocalInventories && meals.Meals > 0
+            ? (float)(meals.Served / meals.Meals) : nation.MealCoverage;
+        town.LoyaltyFactors["Meal shortages"] = (coverage - 1) * 24;
         town.LoyaltyFactors["Wage tax"] = -nation.Tax * 23;
         if (town.Accounts is { WagesDue: > 0 } wages && wages.WagesDue - wages.WagesPaid > .001f)
             town.LoyaltyFactors["Unpaid wages"] = -10 * (1 - wages.WagesPaid / wages.WagesDue);
@@ -202,6 +205,7 @@ public sealed partial class Simulation
         else town.LoyaltyFactors.Remove("Hall of Records");
         float target = Math.Clamp(65 + town.LoyaltyFactors.Values.Sum(), 0, 100);
         town.Loyalty += (target - town.Loyalty) * .24f;
+        RecordTownReview(town, residents, target);
         if (town.Loyalty < 45 && Day - town.LastLoyaltyNotice >= 7 && town.Residents > 0)
         {
             string concern = town.LoyaltyFactors.MinBy(p => p.Value).Key.ToLowerInvariant();

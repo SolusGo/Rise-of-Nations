@@ -443,6 +443,7 @@ public sealed partial class Simulation
         State.LastDay = Day;
         var commitments = WartimeCommitments();
         GroupOwnedSites();
+        _townMeals.Clear();
         foreach (var town in State.Settlements.Values) town.Accounts?.CloseDay();
         var nearbyIndustry = State.Buildings.Values.Where(b => b.Factory is { Pollution: > .01f }).ToArray();
         var householdExposure = new Dictionary<int, float>();
@@ -533,6 +534,7 @@ public sealed partial class Simulation
                     meal = eaten / due;
                     if (UsesFieldRations(c)) ReviewFieldMeal(c, meal);
                 }
+                RecordTownMeal(c, meal);
                 if (meal < .99f)
                 {
                     c.LastBudget = c.LastBudget with { Nation = c.Nation, ShortMeal = true };

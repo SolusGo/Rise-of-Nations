@@ -4,6 +4,7 @@ internal static class LivingWorldChecks
 {
     internal static void Run(string balance, string nations)
     {
+        Simulation.VerifyTownLife(Balance.Read(balance, nations));
         Simulation.VerifyRefugees(Balance.Read(balance, nations));
         Simulation.VerifyDefenceReports(Balance.Read(balance, nations));
         Simulation.VerifyIronPartners(Balance.Read(balance, nations));

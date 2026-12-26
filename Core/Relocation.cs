@@ -10,6 +10,8 @@ public sealed class ResidenceMove
     public bool UsesProvisions { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int FleeingTown { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int OriginTown { get; set; }
 }
 
 public sealed partial class Simulation
@@ -128,7 +130,8 @@ public sealed partial class Simulation
         person.GatherTarget = null;
         person.SeekingHomeSince = 0;
         person.Home = 0;
-        person.Migration = new ResidenceMove { FormerHome = former, Destination = home.Id, BeganDay = Day, Reason = reason };
+        person.Migration = new ResidenceMove { FormerHome = former, Destination = home.Id, BeganDay = Day, Reason = reason,
+            OriginTown = State.World.LivingPopulation ? HomeTown(former) : 0 };
         _residents[former] = Math.Max(0, Residents(former) - 1);
         FollowRoute(person, entry, route);
         person.Activity = Activity.Migrating;
@@ -232,6 +235,7 @@ public sealed partial class Simulation
             RecordDeparture(person, home.Nation);
             person.Nation = home.Nation;
         }
+        RecordTownMove(origin, moving.OriginTown > 0 ? moving.OriginTown : HomeTown(moving.FormerHome), home, moving.FleeingTown > 0);
         person.Home = home.Id;
         person.Migration = null;
         person.Activity = Activity.Resting;
