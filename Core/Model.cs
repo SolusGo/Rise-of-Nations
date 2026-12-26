@@ -317,6 +317,8 @@ public sealed class Citizen
     public int? BirthNation { get; set; }
     public Culture Culture { get; set; }
     public Culture? CommunityCulture { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Culture[]? FurtherLanguages { get; set; }
+    public bool Speaks(Culture language) => Culture == language || CommunityCulture == language || FurtherLanguages?.Contains(language) == true;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Culture? LearningLanguage { get; set; }
     public float Integration { get; set; }
     public Belief Belief { get; set; }

@@ -11,7 +11,7 @@ public sealed record CommunitySession(int Nation, int Day, CommunityProgramme Pr
 public sealed record ShelterPreview(int Origin, int Destination, int Household, ImmutableArray<int> Travellers,
     float Food, int Index, int Choices, string? Problem = null, bool NeedsPassage = false);
 
-public sealed record LanguageStudy(int Citizen, float Progress, float DailyGain, int Mentor, string? Blocker);
+public sealed record LanguageStudy(int Citizen, float Progress, float DailyGain, int Mentor, string? Blocker, int Interpreter = 0);
 public sealed record CommunityOutlook(Culture? Language, CommunityProgramme Programme, bool Hosted, bool Teaching,
     bool MarketExchange, int Present, int Plural, LanguageStudy[] Students);
 
@@ -74,16 +74,21 @@ public sealed partial class Simulation
         if (residents.Length < 3) return new(null, town.Programme, hosted, teaching, exchange, residents.Length, plural, []);
         var language = residents.GroupBy(person => person.CommunityCulture ?? person.Culture)
             .OrderByDescending(group => group.Count()).ThenBy(group => group.Key).First().Key;
-        var students = residents.Where(c => c.Culture != language && c.CommunityCulture is null).ToArray();
+        var students = residents.Where(c => !c.Speaks(language)).ToArray();
         var programme = town.Programme;
         if (hosted && State.Nations[town.Nation].Computer)
             programme = residents.Any(person => person.Hunger >= 28) ? CommunityProgramme.SharedMeals :
                 students.Length > 0 ? CommunityProgramme.LanguageClasses :
                 Day % 3 == 0 ? CommunityProgramme.GuestSpeakers : CommunityProgramme.OpenForum;
         if (students.Length == 0) return new(language, programme, hosted, teaching, exchange, residents.Length, plural, []);
-        var mentors = residents.Where(c => c.Adult && c.Household > 0 && c.Hunger <= 32 && c.Happiness >= 53 &&
-                (c.Culture == language || c.CommunityCulture == language))
+        var speakers = residents.Where(c => c.Adult && c.Hunger <= 32 && c.Happiness >= 53 && c.Speaks(language)).ToArray();
+        var mentors = speakers.Where(c => c.Household > 0)
             .GroupBy(c => (c.Home, c.Household)).ToDictionary(g => g.Key, g => g.Min(c => c.Id));
+        // One volunteer helps one learner at the daily class. The home mentor
+        // remains independent and cannot be counted again for the same pupil.
+        var interpreters = hosted && programme == CommunityProgramme.LanguageClasses
+            ? speakers.Where(c => c.CommunityCulture.HasValue && c.Unit == null && !c.Reserved)
+                .OrderBy(c => c.Id).ToList() : [];
         var plans = new LanguageStudy[students.Length];
         for (int i = 0; i < students.Length; i++)
         {
@@ -93,11 +98,24 @@ public sealed partial class Simulation
                 student.Happiness < 53 ? "Needs at least 53% happiness" :
                 student.Workplace == 0 && !hosted && !teaching && mentor == 0 && !exchange
                     ? "Needs a job, household mentor or active local service" : null;
+            int interpreter = 0;
+            if (blocked == null && interpreters.Count > 0)
+            {
+                int match = interpreters.FindIndex(c => c.Id != mentor && (c.Speaks(student.Culture) ||
+                    student.CommunityCulture is { } second && c.Speaks(second) ||
+                    student.FurtherLanguages?.Any(c.Speaks) == true));
+                if (match >= 0)
+                {
+                    interpreter = interpreters[match].Id;
+                    interpreters.RemoveAt(match);
+                }
+            }
             float gain = blocked is not null ? 0 : (hosted ? .052f : .03f) + (teaching ? .015f : 0) +
                 (hosted && programme == CommunityProgramme.LanguageClasses ? .028f : 0) +
-                (mentor != 0 ? .02f : 0) + (exchange ? .012f : 0);
-            float progress = student.LearningLanguage is { } previous && previous != language ? 0 : student.Integration;
-            plans[i] = new(student.Id, progress, gain, mentor, blocked);
+                (mentor != 0 ? .02f : 0) + (exchange ? .012f : 0) + (interpreter != 0 ? .02f : 0);
+            float progress = student.LearningLanguage is { } previous ? previous == language ? student.Integration : 0 :
+                student.CommunityCulture.HasValue ? 0 : student.Integration;
+            plans[i] = new(student.Id, progress, gain, mentor, blocked, interpreter);
         }
         return new(language, programme, hosted, teaching, exchange, residents.Length, plural, plans);
     }
@@ -134,10 +152,16 @@ public sealed partial class Simulation
                         resident.Integration = Math.Min(1, plan.Progress + plan.DailyGain);
                         if (resident.Integration >= 1)
                         {
-                            resident.CommunityCulture = language;
+                            bool adoption = resident.CommunityCulture == null;
+                            if (adoption) resident.CommunityCulture = language;
+                            else resident.FurtherLanguages = [.. resident.FurtherLanguages ?? [], language];
                             resident.LearningLanguage = null;
+                            string result = adoption
+                                ? $"Adopted a local {language} identity while keeping their {resident.Culture} origins"
+                                : $"Learned {language} while retaining their {resident.Culture} and {resident.CommunityCulture} identities";
+                            if (plan.Interpreter != 0) result += $" with help from {State.Citizens[plan.Interpreter].PersonalName}";
                             Record(HistoricalEventKind.Community, resident.Nation, resident.Id, resident.PersonalName, town.Center,
-                                $"Adopted a local {language} identity while keeping their {resident.Culture} origins", town.Id);
+                                result, town.Id);
                         }
                     }
                 }

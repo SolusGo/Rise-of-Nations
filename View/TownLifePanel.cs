@@ -87,17 +87,19 @@ public sealed partial class Game
                 var start = report.Days[0];
                 NationText.Paragraph(rows, $"At {new CampaignDate(start.Day)}   ·   {start.BornAbroad} born abroad   ·   {start.Multilingual} with two cultures", 14, Ui.Muted);
             }
-            Ui.Text(rows, "Cultural identities", 17, Ui.Gold, true);
+            Ui.Text(rows, "Cultural identities and languages", 17, Ui.Gold, true);
             foreach (var culture in Enum.GetValues<Culture>())
             {
                 int origin = population.Origins[(int)culture], second = population.SecondCultures[(int)culture];
-                if (origin + second > 0) Ui.Text(rows, $"{culture}    {origin} by origin  ·  {second} by adoption", 15);
+                int further = population.FurtherSpeakers[(int)culture];
+                if (origin + second + further > 0)
+                    NationText.Paragraph(rows, $"{culture}    {origin} by origin  ·  {second} by adoption  ·  {further} further speakers", 15);
             }
             Ui.Text(rows, "Affiliations", 17, Ui.Gold, true);
             foreach (var belief in Enum.GetValues<Belief>())
                 if (population.Affiliations[(int)belief] is > 0 and var count)
                     Ui.Text(rows, $"{Simulation.BeliefName(belief)}    {count}", 15);
-            NationText.Paragraph(rows, "Residents can adopt a second identity. Cultural background and belief carry no loyalty penalty.", 14, Ui.Muted);
+            NationText.Paragraph(rows, "Residents keep their identities and can learn further languages. A multilingual resident can appear in several rows. Background and belief carry no loyalty penalty.", 14, Ui.Muted);
         }
         var actions = Ui.Row(body);
         MenuButton(actions, "Town details", () => ShowTownDetails(town));

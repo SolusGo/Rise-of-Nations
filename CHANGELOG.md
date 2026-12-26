@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.235 · Community interpreters and further language study
+
+- Settlers who move again can learn another local language while keeping their origin, adopted identity and previous languages.
+- **Town details → Community life** identifies interpreters at staffed language classes. A bilingual volunteer can help one other learner each day. Household mentoring still works separately.
+- The local and national census, life stories, private chronicle and archived records show what residents have learned.
+
 ## 0.11.234 · Replacements by role
 
 - Companies can train an available replacement while another role is waiting for resources. For example, missing iron will no longer hold up archers.

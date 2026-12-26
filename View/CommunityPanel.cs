@@ -31,6 +31,8 @@ public sealed partial class Game
             NationText.Paragraph(rows, Sim.Occupant(town) is not null ? "Gatherings are suspended during occupation." :
                 hall is null ? "Build a meeting house to host language classes." :
                 hall.Complete ? "An attendant needs to be on duty for the daily gathering." : "Finish building the meeting house to hold classes.", 14, Ui.Gold);
+        if (report.Students.Length > 0 && report.Hosted)
+            NationText.Paragraph(rows, "In language classes, each bilingual volunteer can interpret for one learner who shares another language. Residents keep previous languages when they move.", 14, Ui.Muted);
         if (report.Students.Length > 0)
             Ui.Text(rows, "Learning progress   ·   Estimates assume conditions stay the same", 14, Ui.Muted);
         foreach (var student in report.Students.OrderBy(s => s.Blocker == null).ThenByDescending(s => s.Progress).ThenBy(s => s.Citizen))
@@ -44,6 +46,7 @@ public sealed partial class Game
             label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             string help = student.Mentor > 0 ? $"   ·   Mentor {Sim.State.Citizens[student.Mentor].PersonalName}" : "";
+            if (student.Interpreter > 0) help += $"   ·   Interpreter {Sim.State.Citizens[student.Interpreter].PersonalName}";
             int days = student.DailyGain > 0 ? Math.Max(1, (int)Math.Ceiling((1 - student.Progress) / student.DailyGain)) : 0;
             string note = student.Blocker ?? $"+{student.DailyGain * 100:0.#} points per day   ·   About {days} {(days == 1 ? "day" : "days")}{help}";
             NationText.Paragraph(details, note, 14, student.Blocker == null ? Ui.Green : Ui.Gold);
@@ -55,7 +58,7 @@ public sealed partial class Game
             MenuButton(row, "Biography", () => ShowBiography(person.Id));
         }
         if (report.Language != null && report.Students.Length == 0)
-            NationText.Paragraph(rows, "All nearby residents already share the local language or have a second cultural identity.", 14, Ui.Green);
+            NationText.Paragraph(rows, "All nearby residents already speak the local language.", 14, Ui.Green);
         var actions = Ui.Row(body);
         if (!Spectating && town.Nation == 0 && Sim.Occupant(town) is null)
         {
@@ -90,6 +93,9 @@ public sealed partial class Game
             people[i].Position = sim.BuildingEntrance(hall);
             people[i].Culture = i < 3 ? Culture.Vale : Culture.Heath;
         }
+        people[1].Culture = Culture.Heath;
+        people[1].CommunityCulture = Culture.Vale;
+        people[1].Happiness = 80;
         people[0].Workplace = hall.Id;
         people[0].Activity = Activity.Working;
         people[3].Household = people[0].Household;
@@ -106,7 +112,8 @@ public sealed partial class Game
             throw new InvalidOperationException("Invalid community preview.");
         Press(_overlay!, "Schedule classes");
         var after = Sim.InspectCommunity(0, town.Id)!;
-        if (after.Students.Single(s => s.Mentor > 0).DailyGain <= first.Students.Single(s => s.Mentor > 0).DailyGain)
+        if (after.Students.Count(s => s.Interpreter == people[1].Id) != 1 ||
+            after.Students.Single(s => s.Mentor > 0).DailyGain <= first.Students.Single(s => s.Mentor > 0).DailyGain)
             throw new InvalidOperationException("Classes did not change the forecast.");
         GD.Print("Community life verified town navigation, mentors, hunger, read-only preview and class scheduling.");
     }

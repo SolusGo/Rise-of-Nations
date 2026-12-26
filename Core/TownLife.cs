@@ -16,7 +16,7 @@ public sealed class TownLife
 public sealed record TownOutlook(TownDay[] Days, int NewArrivals, int NewDepartures, int NewRefugees,
     int[] Travellers, int[] Waiting);
 public sealed record CommunityCensus(int Population, int BornAbroad, int Multilingual, int Unhoused,
-    int Travelling, int[] Origins, int[] SecondCultures, int[] Affiliations);
+    int Travelling, int[] Origins, int[] SecondCultures, int[] Affiliations, int[] FurtherSpeakers);
 
 public sealed partial class Simulation
 {
@@ -89,7 +89,7 @@ public sealed partial class Simulation
     {
         if (!State.World.LivingPopulation || viewer >= 0 && viewer != nation || (uint)nation >= State.Nations.Count ||
             town is int t && State.Settlements.GetValueOrDefault(t)?.Nation != nation) return null;
-        int[] origins = new int[Enum.GetValues<Culture>().Length], secondary = new int[origins.Length],
+        int[] origins = new int[Enum.GetValues<Culture>().Length], secondary = new int[origins.Length], further = new int[origins.Length],
             beliefs = new int[Enum.GetValues<Belief>().Length];
         int total = 0, immigrant = 0, plural = 0, unhoused = 0, moving = 0;
         foreach (var person in State.Citizens.Values)
@@ -100,9 +100,11 @@ public sealed partial class Simulation
             if (person.Migration is not null) moving++;
             else if (person.Home == 0) unhoused++;
             if (person.CommunityCulture is { } local) { plural++; secondary[(int)local]++; }
+            if (person.FurtherLanguages is { } languages)
+                foreach (var language in languages) further[(int)language]++;
             origins[(int)person.Culture]++;
             beliefs[(int)person.Belief]++;
         }
-        return new(total, immigrant, plural, unhoused, moving, origins, secondary, beliefs);
+        return new(total, immigrant, plural, unhoused, moving, origins, secondary, beliefs, further);
     }
 }

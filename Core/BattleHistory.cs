@@ -31,8 +31,11 @@ public sealed class Engagement
 
 public readonly record struct CitizenIdentity(int? BirthNation, Culture Culture, Culture? CommunityCulture, Belief Belief)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<Culture> FurtherLanguages { get; init; }
     public static CitizenIdentity From(Citizen person) =>
-        new(person.BirthNation, person.Culture, person.CommunityCulture, person.Belief);
+        new(person.BirthNation, person.Culture, person.CommunityCulture, person.Belief)
+        { FurtherLanguages = person.FurtherLanguages?.ToImmutableArray() ?? default };
 }
 
 public sealed record ArchivedCitizen(int Id, int Nation, string Name, string Family, int Parent, int Household, float Age,

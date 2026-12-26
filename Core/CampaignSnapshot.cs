@@ -25,6 +25,7 @@ internal static class CampaignSnapshot
     // cannot silently share it with the writer.
     private static bool Immutable(Type type) => type == typeof(string) || type.IsPrimitive || type.IsEnum ||
         type == typeof(System.Collections.Immutable.ImmutableArray<int>) ||
+        type == typeof(System.Collections.Immutable.ImmutableArray<Culture>) ||
         (type.IsValueType || type == typeof(HistoricalEvent) || type == typeof(ArchivedCitizen) ||
          type == typeof(NationAtDate) || type == typeof(TownAtDate) || type == typeof(NationStatistics) ||
          type == typeof(LivingStatistics)) &&

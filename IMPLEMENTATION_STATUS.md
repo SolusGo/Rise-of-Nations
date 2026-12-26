@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.235 · Community interpreters and further language study
+
+**Living World D3 and M6.3.** Volunteers must be present, well fed, happy and speak both languages. Each may help one student per gathering. The household mentor is excluded from that student's interpreter choices. AI classes use the same rules, including for third-language learners. Progress in a completed language cannot grant a different language on arrival. Archived language lists are immutable and older saves omit the optional data.
+
+**Verified.** Fixed a rejected mutable archive field found during the startup and snapshot tests. Both builds then passed. Living World, Administration, foundations, late campaign and all six frontier branches passed. Cases include switching communities, a competing pupil, a reserved instructor, reload during study, home and national headcounts and private reporting. At 1280×720 Godot selected classes and verified a named interpreter and improved forecast. Continue with the mature economy and public policy.
+
 ## 0.11.234 · Replacements by role
 
 **Q2, Q4 and M4.** The per-role report and explicit request use the same eligibility rules as Maintain strength. A review queues at most one new recruit per company and can skip a blocked role. An explicit one-off request also works when automation is paused, respects the configured limits and leaves the switch alone. Automated enlistment skips civilians with queued work or ongoing missions.

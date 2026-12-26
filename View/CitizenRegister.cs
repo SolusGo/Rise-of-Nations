@@ -267,6 +267,8 @@ public sealed partial class Game
                 string origin = record.BirthNation is int birth && (uint)birth < Sim.State.Nations.Count &&
                     Sim.KnowsNation(viewer, birth) ? $"   ·   Born in {Sim.State.Nations[birth].Name}" : "";
                 NationText.Paragraph(details, $"{when}   ·   {cultures}   ·   {Simulation.BeliefName(record.Belief)}{origin}", 15, Ui.Gold);
+                if (record.FurtherLanguages is { IsDefaultOrEmpty: false } known)
+                    NationText.Paragraph(details, $"Also speaks {string.Join(", ", known)}", 14, Ui.Green);
                 if (person?.LearningLanguage is { } language)
                     NationText.Paragraph(details, $"Learning {language}   ·   {person.Integration * 100:0.#}%", 14, Ui.Muted);
             }

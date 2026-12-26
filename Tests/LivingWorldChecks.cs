@@ -1353,6 +1353,47 @@ internal static class LivingWorldChecks
             pupil.CommunityCulture == Culture.Vale && pupil.Culture == Culture.Orchard &&
             control.State.Citizens[pupil.Id].CommunityCulture is null,
             $"Staffed classes preserve origins. Meeting {town.LastGathering}, class {pupil.Integration}, forum {control.State.Citizens[pupil.Id].Integration}");
+        var languages = Simulation.Load(rules, world.Save());
+        var classList = people.Select(c => languages.State.Citizens[c.Id]).ToArray();
+        var newcomer = classList[1];
+        var helper = classList[2];
+        foreach (var member in classList)
+        {
+            member.Household = member.Id;
+            if (member != newcomer) member.Culture = Culture.Heath;
+        }
+        helper.Culture = Culture.Vale;
+        helper.CommunityCulture = Culture.Heath;
+        classList[3].Culture = Culture.Vale;
+        var unmodified = languages.Save();
+        var classPlan = languages.InspectCommunity(0, town.Id)!;
+        var study = classPlan.Students.Single(s => s.Citizen == newcomer.Id);
+        Check(languages.Save() == unmodified && study.Interpreter == helper.Id && study.Progress == 0 &&
+            classPlan.Students.Count(s => s.Interpreter != 0) == 1 &&
+            classPlan.Students.Single(s => s.Interpreter == 0).DailyGain < study.DailyGain,
+            "A bilingual volunteer can help one student. Prior language progress cannot be reused");
+        helper.Reserved = true;
+        Check(languages.InspectCommunity(0, town.Id)!.Students.All(s => s.Interpreter == 0), "Reserved recruits cannot interpret");
+        helper.Reserved = false;
+        int steps = 0;
+        while (steps++ < 5) languages.ReviewCommunities();
+        Check(newcomer.Integration is > 0 and < 1 && newcomer.LearningLanguage == Culture.Heath && !newcomer.Speaks(Culture.Heath),
+            "The third language needs its own study");
+        var lessons = Simulation.Load(rules, languages.Save());
+        for (int i = 0; i < 12; i++)
+        {
+            languages.ReviewCommunities();
+            lessons.ReviewCommunities();
+        }
+        var census = languages.Census(0, 0, town.Id)!;
+        Check(languages.Save() == lessons.Save() && newcomer.Speaks(Culture.Orchard) && newcomer.Speaks(Culture.Vale) &&
+            newcomer.Speaks(Culture.Heath) && newcomer.FurtherLanguages!.Length == 1 &&
+            CitizenIdentity.From(newcomer).FurtherLanguages.Single() == Culture.Heath &&
+            census.FurtherSpeakers[(int)Culture.Heath] == 1 && census.Population == classList.Length &&
+            languages.Census(0, 0)!.FurtherSpeakers.SequenceEqual(census.FurtherSpeakers) &&
+            languages.Census(1, 0) == null && languages.InspectCommunity(0, town.Id)!.Students.Length == 0,
+            "Further study, census, privacy and prior languages after replay");
+        Console.WriteLine("Further languages, household mentors and one interpreter per learner passed.");
         world.SetCommunityProgramme(0, town.Id, CommunityProgramme.GuestSpeakers);
         var speakers = new HashSet<Belief>();
         int daily = (int)(rules.TickRate * rules.SecondsPerDay);
