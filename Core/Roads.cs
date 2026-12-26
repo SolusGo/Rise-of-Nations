@@ -7,9 +7,12 @@ public sealed partial class Simulation
     private const float EntranceApproach = 4.8f;
     private RoadNetwork? _roadNetwork;
     private int _cachedRoadRevision = -1;
-    // Optional exact-path experiment. Only reuse routes without dynamic gates or flood hazards.
-    internal bool MeasureRouteReuse { get; set; }
+    // Save exact trips between work sites and homes. Evict one old trip
+    // at a time, so crossing the limit cannot flush a whole town at once.
+    internal bool ReuseRoutes { get; set; } = true;
+    private const int RouteCapacity = 16384;
     private readonly Dictionary<(Point From, Point To, int Nation), Point[]> _recentRoutes = [];
+    private readonly Queue<(Point From, Point To, int Nation)> _routeOrder = [];
     private int _recentRouteRevision = -1;
 
     private float PavingReach => Rules.Buildings.Values.Max(b => b.Radius) +
@@ -192,21 +195,27 @@ public sealed partial class Simulation
     private List<Point> FindTravelRoute(Point from, Point to, int nation)
     {
         var obstacles = TravelBarrier(nation);
-        if (MeasureRouteReuse && !obstacles.HasRamparts)
+        if (ReuseRoutes && !obstacles.HasRamparts)
         {
             if (_recentRouteRevision != State.RoadRevision)
             {
                 _recentRoutes.Clear();
+                _routeOrder.Clear();
                 _recentRouteRevision = State.RoadRevision;
             }
-            if (_recentRoutes.TryGetValue((from, to, nation), out var path))
+            var key = (from, to, nation);
+            if (_recentRoutes.TryGetValue(key, out var path))
             {
                 if (ProfileTicks is not null) ProfileTicks.RouteHits++;
                 return [..path];
             }
             var computed = LandRoute(from, to, obstacles);
-            if (_recentRoutes.Count >= 2048) _recentRoutes.Clear();
-            if (computed.Count <= 64) _recentRoutes[(from, to, nation)] = computed.ToArray();
+            if (computed.Count <= 32)
+            {
+                if (_routeOrder.Count == RouteCapacity) _recentRoutes.Remove(_routeOrder.Dequeue());
+                _recentRoutes.Add(key, computed.ToArray());
+                _routeOrder.Enqueue(key);
+            }
             return computed;
         }
         var route = LandRoute(from, to, obstacles);

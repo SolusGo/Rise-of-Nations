@@ -15,7 +15,7 @@ internal static class CampaignRunner
             string key = args[i].TrimStart('-');
             if (key is "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
                 or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated"
-                or "crossing" or "route-cache" or "no-corridors" or "audit-checkpoints" or "compress-checkpoints" or "plain-checkpoints")
+                or "crossing" or "route-cache" or "no-route-cache" or "no-corridors" or "audit-checkpoints" or "compress-checkpoints" or "plain-checkpoints")
                 options.Add(key, "true");
             else if (parameters.Contains(key) && i + 1 < args.Length) options.Add(key, args[++i]);
             else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
@@ -71,6 +71,9 @@ internal static class CampaignRunner
         }
 
         int warmup = Number("warmup-days", 0);
+        if (options.ContainsKey("route-cache") && options.ContainsKey("no-route-cache"))
+            throw new ArgumentException("Choose only one route-cache setting.");
+        game.ReuseRoutes = !options.ContainsKey("no-route-cache");
         game.Navigation.ShareCorridors = !options.ContainsKey("no-corridors");
         if (warmup < 0) throw new ArgumentException("Warm-up days cannot be negative.");
         int firstMeasuredDay = checked(game.Day + warmup);
@@ -86,7 +89,6 @@ internal static class CampaignRunner
             throw new ArgumentException("Specify a --checkpoint directory for --audit-checkpoints.");
         while (game.Day < firstMeasuredDay) game.Advance();
         if (options.ContainsKey("profile")) game.ProfileTicks = new SimulationProfile();
-        game.MeasureRouteReuse = options.ContainsKey("route-cache");
 
         Console.WriteLine($"Campaign seed {game.State.Seed}, {game.State.World.Size}, {game.State.Nations.Count} nations, {days} measured days.");
         int startDay = game.Day;

@@ -2,8 +2,49 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    private static void VerifyRouteReuse(Balance rules)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(Seasons: true));
+        var centre = sim.State.Nations[0].Capital;
+        var start = centre + new Point(-6, 10);
+        var end = centre + new Point(6, 10);
+        sim.ProfileTicks = new SimulationProfile();
+        var first = sim.TravelRoute(start, end);
+        if (first.Count == 0) throw new InvalidOperationException("Expected an open trip.");
+        Point[] expected = first.ToArray();
+        first.Clear();
+        if (!sim.TravelRoute(start, end).SequenceEqual(expected) || sim.ProfileTicks.RouteHits != 1)
+            throw new InvalidOperationException("Editing a citizen path changed the shared trip.");
+        sim.TravelRoute(start, end, 1);
+        sim.TravelRoute(end, start);
+        if (sim.ProfileTicks.RouteHits != 1)
+            throw new InvalidOperationException("Reused somebody else's permission or the reverse trip.");
+        sim.State.Weather.Add(1, new WeatherIncident(1, 0, WeatherHazard.Flood, sim.Day, sim.Day + 1, sim.Day + 2,
+            end, .25f, 0));
+        sim.State.Tick += (long)(rules.TickRate * rules.SecondsPerDay);
+        if (sim.TravelRoute(start, end).Count != 0 || sim.ProfileTicks.RouteHits != 1)
+            throw new InvalidOperationException("A dry route entered a flood.");
+        sim.State.Tick += (long)(rules.TickRate * rules.SecondsPerDay);
+        sim.AddBuilding(0, BuildingKind.House, end, 1);
+        if (sim.TravelRoute(start, end).Count != 0 || sim.ProfileTicks.RouteHits != 1)
+            throw new InvalidOperationException("A route ended inside a new building.");
+        sim.AddBuilding(0, BuildingKind.Gate, centre + new Point(0, 10), 1);
+        sim.TravelRoute(start, end);
+        sim.TravelRoute(start, end);
+        if (sim.ProfileTicks.RouteHits != 1) throw new InvalidOperationException("Gate queries must remain dynamic.");
+        var clean = Load(rules, sim.Save());
+        if (clean._recentRoutes.Count != 0) throw new InvalidOperationException("The save retained disposable routes.");
+        var bounded = New(rules, 42);
+        for (int i = 0; i < RouteCapacity + 3; i++)
+            bounded.TravelRoute(new Point(i, 0), new Point(9999, 9999));
+        if (bounded._recentRoutes.Count != RouteCapacity || bounded._routeOrder.Count != RouteCapacity ||
+            bounded._routeOrder.Peek().From.X != 3)
+            throw new InvalidOperationException("Eviction should drop one route at a time, oldest first.");
+    }
+
     internal static void VerifyCatchmentReuse(Balance rules)
     {
+        VerifyRouteReuse(rules);
         static void Check(bool ok, string label)
         {
             if (!ok) throw new InvalidOperationException(label);

@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.140 · Bounded paths on the two mature saves
+
+P3. Compared .139 with the previous opt-in probe and a rolling set of 16,384 paths of up to 32 waypoints. The latter is now used for dry paths without ramparts. Direction, exact endpoints, nation and topology must match. The cache is disposable, per simulation, and a hit copies the waypoint array. The runner supports --no-route-cache for controls. The switch now applies before warm-up. Test cases cover edits to a returned path, reverse travel, permissions, flooding, new footprints, gates, cold loads and eviction.
+
+Release administration, route study and Living World passed. Both 160-day logs and all 38 comparisons matched. [Performance results](PERFORMANCE.md) include ten byte-checked six-day runs and a short 50k pair. The latter reported no cache hits. Movement consumed over 90% of simulation time there. Investigate dense separation and crowd indexing. The six-day measurements are independent branches. Keep .138's year 1,027 and local day 856 as continuation sources.
+
 ## 0.11.139 · Succession safeguards and voluntary service
 
 M6.1. The hereditary successor comes from the normal succession ranking, including recorded ancestors and the fallback dynasty. Ordinary enlistment, company reinforcements, ship construction and crew replacements exclude that person. Confirmation revalidates the office, heir, named volunteer, orders, site and ordinary training requirements. No new save fields. The service panel warns of death and shows current succession and normal costs.

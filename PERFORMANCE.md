@@ -1,5 +1,26 @@
 # Administration update measurements
 
+## 0.11.140 · Exact routes on two mature worlds
+
+Windows Release headless, Huge, seed 2412, 20 AI. Serial fresh processes resumed day 24,649 (national) or 856 (local) for six days with --profile --all-ticks and an audited archive. Each row covers 672 ticks and excludes save time. Run order was control, original .139 opt-in probe, rolling cache twice, control. Within each world all five compressed archives matched. The same requests occurred on all builds, 23,169 national and 36,923 local.
+
+| World | Cache | Hits | Civilian work ms | p95 tick ms | p99 tick ms | Simulation seconds |
+|---|---|---:|---:|---:|---:|---:|
+| National | Off | 0 | 2,086 | 23.95 | 63.48 | 5.80 |
+| National | Old probe | 133 | 2,038 | 25.88 | 64.68 | 5.82 |
+| National | Rolling A | 9,701 | 1,824 | 26.71 | 63.67 | 5.57 |
+| National | Rolling B | 9,701 | 1,904 | 28.68 | 67.43 | 5.99 |
+| National | Off | 0 | 2,162 | 26.11 | 64.27 | 6.21 |
+| Local | Off | 0 | 2,664 | 37.41 | 103.40 | 8.60 |
+| Local | Old probe | 3,320 | 2,423 | 33.40 | 87.01 | 7.77 |
+| Local | Rolling A | 10,643 | 2,517 | 34.07 | 100.03 | 8.31 |
+| Local | Rolling B | 10,643 | 2,922 | 43.02 | 111.32 | 10.01 |
+| Local | Off | 0 | 3,041 | 43.61 | 123.88 | 10.14 |
+
+Mean simulation time fell 3.7% nationally and 2.2% locally. National p95 increased. Elapsed times varied enough that the strongest evidence is the work avoided and 20–27 MB lower allocations per run. Use --no-route-cache to compare with search on every trip. The earlier probe cleared all 2,048 entries when full.
+
+A 50,000-person pair on the same seed with one warm-up day and five measured days finished at 50,046 in both runs. Both used the default during warm-up, then disabled or enabled reuse during measurement. No trips repeated in the 3,073 requests. Simulation time was 38.18 / 41.75 s, p95 90.34 / 111.83 ms, movement 35.07 / 38.41 s. This pair regressed and dense movement remains a priority.
+
 ## 0.11.136 · Matched seasonal and high-population trials
 
 Windows Release, headless, seed 2412, Huge, 20 AI nations, profiling every tick. Local runs resumed the day-832 archive from 0.11.135 for 12 days (1,344 ticks) in old, new, new, old order. Each included one audited checkpoint. The stress pair started with 50,000 citizens, warmed up one day and measured five (560 ticks). All runs were serial. Times are milliseconds except the last column. Preparation is included in the combined settlement column.

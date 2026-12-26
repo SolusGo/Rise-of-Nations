@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.140 · Reusing familiar routes
+
+- Travellers can reuse a path between the same two points with the same national permissions. Each person gets an independent path. Roads and construction invalidate the old routes. Gates, walls and moving floods bypass reuse.
+- In the two mature campaigns this saved 9,701 and 10,643 searches over six days. Both archives matched the uncached runs exactly. The crowded 50,000-citizen start saw no reuse and ran slower. [Full results](PERFORMANCE.md)
+
 ## 0.11.139 · Serving leaders and succession
 
 - Hereditary governments identify their next adult successor using the same family records and rules that transfer power. Routine barracks and crew selection protect both the heir and leader.
