@@ -7,6 +7,7 @@ public sealed partial class Simulation
         VerifyLateArchive(rules);
         VerifyLocalChanges(rules);
         VerifyCivicInitiatives(rules);
+        VerifyPetitions(rules);
         VerifyLeagueAgenda(rules);
         int trials = 0;
         foreach (bool local in new[] { false, true })
@@ -145,6 +146,110 @@ public sealed partial class Simulation
         if (game.State.Motions.Values.Single().Policy != CivicPolicy.Education)
             throw new InvalidOperationException("Fund a long, staffed research project with majority support.");
         Console.WriteLine("AI housing, representation, research, franchise, reserve protection, changed funding and reload passed.");
+    }
+
+    private static void VerifyPetitions(Balance rules)
+    {
+        var profiles = rules.Nations.CampaignProfiles(3, 42);
+        profiles[0] = profiles[0] with { Government = Government.Commonwealth, Traits = [] };
+        var game = New(rules, 42, profiles);
+        var owner = game.State.Nations[0];
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        owner.SetTreasury(500);
+        foreach (var c in people) { c.Wealth = 0; c.Happiness = 85; c.Hunger = 0; }
+        var bill = game.ProposePolicy(0, CivicPolicy.Rationing).Motion!;
+        if (game.PreviewRelief(0, bill.Id) is not null)
+            throw new InvalidOperationException("A single interest cannot file a joint petition.");
+        people[0].Unit = UnitKind.Infantry;
+        var child = game.AddCitizen(0, owner.Capital, 10);
+        child.Wealth = 0;
+        string before = game.Save();
+        var offer = game.PreviewRelief(0, bill.Id)!.Value;
+        if (game.Save() != before || offer.Petition.Groups.Length != 2 || offer.Petition.Signatures != people.Length ||
+            offer.Forecast.Yes != people.Length || offer.Forecast.Yes <= game.PollCouncil(bill).Yes ||
+            !offer.Forecast.Reasons.Any(r => r.Reason == VoteReason.Relief && r.For > 0) || game.AcceptRelief(1, bill.Id))
+            throw new InvalidOperationException("Preview must respect age, nation, existing voters and treasury.");
+        owner.SetTreasury(rules.CivicPolicies[bill.Policy].Cost);
+        if (game.AcceptRelief(0, bill.Id)) throw new InvalidOperationException("A coalition cannot pledge money it lacks.");
+        owner.SetTreasury(500);
+        if (!game.AcceptRelief(0, bill.Id) || game.AcceptRelief(0, bill.Id) || owner.Treasury != 500 ||
+            game.PollCouncil(bill).Yes != offer.Forecast.Yes || bill.Opening!.Yes == offer.Forecast.Yes)
+            throw new InvalidOperationException("The concession should move support once without rewriting the opening vote.");
+        var next = game.ProposePolicy(0, CivicPolicy.Education).Motion!;
+        if (game.AcceptRelief(0, next.Id)) throw new InvalidOperationException("Cannot promise overlapping grants.");
+        game.State.Motions.Remove(next.Id);
+        var copy = CampaignSnapshot.Capture(game.State);
+        if (ReferenceEquals(copy.Motions[bill.Id].Relief!.Groups, bill.Relief!.Groups))
+            throw new InvalidOperationException("Petition signature totals leaked into the writer snapshot.");
+        people[1].Wealth = 2 * rules.DailyWage;
+        string folder = Directory.CreateTempSubdirectory("sovereign-relief-").FullName;
+        Simulation reload;
+        try
+        {
+            var slot = new CampaignSaves(folder).Write(game, Guid.NewGuid(), "Council debate", SaveSlotKind.Quick);
+            reload = new CampaignSaves(folder).Load(rules, slot.Id).World;
+            if (reload.Save() != game.Save()) throw new InvalidOperationException("The saved petition changed on load.");
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+        void Decide(Simulation sim)
+        {
+            int day = sim.State.Motions.Values.Single(m => m.Status == MotionStatus.Pending).DecisionDay;
+            sim.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay * (day - 1));
+            sim.ReviewCouncil();
+        }
+        var rejected = Load(rules, game.Save());
+        foreach (var voter in rejected.State.Citizens.Values.Where(c => c.Nation == 0)) voter.Happiness = 0;
+        rejected.State.Nations[0].SetTreasury(0);
+        Decide(rejected);
+        if (rejected.State.Motions[bill.Id].Status != MotionStatus.Rejected ||
+            rejected.State.Citizens[people[0].Id].Wealth != 0)
+            throw new InvalidOperationException("A failed vote made a payment.");
+        Decide(game);
+        Decide(reload);
+        float cost = rules.CivicPolicies[bill.Policy].Cost + (people.Length - 1) * rules.DailyWage;
+        if (game.Save() != reload.Save() || bill.Status != MotionStatus.Enacted ||
+            Math.Abs(owner.Treasury - (500 - cost)) > .0001 || child.Wealth != 0 ||
+            people[1].Wealth != 2 * rules.DailyWage || people.Where(c => c != people[1]).Any(c => c.Wealth != rules.DailyWage) ||
+            bill.Relief.EligibleAtDecision != people.Length - 1 || game.AcceptRelief(0, bill.Id))
+            throw new InvalidOperationException("Relief must follow current means and transfer exactly once across reload.");
+        string paid = game.Save();
+        game.ReviewCouncil();
+        if (game.Save() != paid) throw new InvalidOperationException("Review paid a second time.");
+
+        // A publicly funded school is unpopular with these households.
+        // The AI can reach a majority only by funding the full package.
+        var ai = New(rules, 42, profiles);
+        owner = ai.State.Nations[0];
+        owner.Computer = true;
+        owner.SetTreasury(500);
+        owner.Strategy = new(StrategicGoal.Research, 1, 10, 1, null, "School", "Train", 5, 24);
+        people = ai.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        owner.Stock[(int)Resource.Food] = people.Length * rules.Meal * 30;
+        foreach (var c in people) { c.Happiness = 35; c.Wealth = 0; }
+        people[0].Workplace = ai.AddBuilding(0, BuildingKind.School, owner.Capital + new Point(10, 0), 1).Id;
+        people[0].Activity = Activity.Working;
+        owner.Research.Completed.Add("civil-register");
+        owner.Research.Queue.Add("civic-training");
+        owner.Research.Funded.Add("civic-training");
+        ai.ReviewCivicInitiatives(owner, people.Length);
+        var education = ai.State.Motions.Values.SingleOrDefault();
+        if (education?.Relief is null || education.Opening!.Yes > education.Opening.No ||
+            ai.PollCouncil(education).Yes <= ai.PollCouncil(education).No)
+            throw new InvalidOperationException("The AI missed a viable education and relief coalition.");
+        owner.SetTreasury(ai.CouncilCost(education) + 1);
+        Decide(ai);
+        if (education.Status != MotionStatus.Unfunded || people.Any(c => c.Wealth != 0))
+            throw new InvalidOperationException("AI relief may not draw on protected reserves.");
+        profiles[0] = profiles[0] with { Government = Government.Monarchy };
+        var monarchy = New(rules, 42, profiles);
+        people = monarchy.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        foreach (var c in people) c.Wealth = 0;
+        people[0].Unit = UnitKind.Infantry;
+        var royal = monarchy.ProposePolicy(0, CivicPolicy.Education).Motion!;
+        if (monarchy.PreviewRelief(0, royal.Id) is not { } royalOffer ||
+            royalOffer.Petition.Signatures != people.Length || royalOffer.Forecast.Yes + royalOffer.Forecast.No != 1)
+            throw new InvalidOperationException("Signatures cannot expand the royal franchise.");
+        Console.WriteLine("Joint petitions, support changes, cash transfers, AI reserves, rejection and saved concessions passed.");
     }
 
     private static void VerifyLocalChanges(Balance rules)

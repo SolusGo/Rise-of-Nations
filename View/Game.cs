@@ -1898,6 +1898,13 @@ public sealed partial class Game : Node
                 Press(_overlay!, "Propose for", false);
                 if (Sim.State.Motions.Values.Last(m => m.Nation == 0).Opening is null)
                     throw new InvalidOperationException("Missing opening vote on the new motion.");
+                if (args.Contains("--petition-check"))
+                {
+                    Press(_overlay!, "Pledge relief", false);
+                    if (Sim.State.Motions.Values.Last(m => m.Nation == 0).Relief is not { } aid)
+                        throw new InvalidOperationException("No relief pledge was recorded.");
+                    GD.Print($"Petition accepted from {aid.Groups.Length} groups with {aid.Signatures} signatures.");
+                }
                 int tomorrow = Sim.Day + 1;
                 while (Sim.Day < tomorrow) Sim.Advance();
                 ShowCouncil();

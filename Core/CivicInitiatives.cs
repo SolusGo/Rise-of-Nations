@@ -56,10 +56,18 @@ public sealed partial class Simulation
             if (!Rules.CivicPolicies.TryGetValue(policy, out var law) || PolicyActive(id, policy) ||
                 !CanFundInitiative(nation, law.Cost)) return false;
             var poll = PreviewCouncil(id, policy);
-            if (poll.Yes <= poll.No) return false;
+            ReliefPetition? petition = null;
+            if (poll.Yes <= poll.No)
+            {
+                if (NegotiateRelief(id, policy, State.NextMotionId) is not { } offer ||
+                    offer.Forecast.Yes <= offer.Forecast.No ||
+                    !CanFundInitiative(nation, law.Cost + offer.AdditionalCost)) return false;
+                petition = offer.Petition;
+            }
             var (motion, _) = ProposePolicy(id, policy);
             if (motion is null) return false;
             motion.Initiative = purpose;
+            motion.Relief = petition;
             return true;
         }
     }

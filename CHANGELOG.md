@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.134 · Joint petitions and year 1,025
+
+- Open **V → a pending bill** to see a [joint relief petition](Docs/council-petition.png) when residents from two or more groups have low savings. Compare the extra cost and likely vote before accepting. The council reassesses eligibility on voting day. A failed or unfunded bill pays nothing.
+- AI governments can negotiate for a majority on a discretionary bill while protecting payroll, military upkeep and reserves. Petition signatures never change who can vote.
+- [Year 1,025](Docs/Endurance/README.md#beyond-the-first-millennium) ended with 6,827 residents and full meals. All 144 national and 96 local daily comparisons since the year-1,019 and day-733 checkpoints matched. The local campaign reached 6,014 residents on day 829.
+
 ## 0.11.133 · Watchtower routes and year 1,024
 
 - Completing a freestanding watchtower keeps distant routes intact in busy towns. Walls, gates and potentially linked towers still trigger full checks. In a [12-day replay](PERFORMANCE.md), peak waiting fell from 1,410 to 31. Total time barely changed and 13 more journeys ended overdue.

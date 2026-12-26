@@ -4,7 +4,8 @@ namespace Sovereign.Core;
 
 public enum VoteReason
 {
-    Occupation, Hunger, Shortages, Prices, Housing, LocalVoice, Tax, Pay, Service, Pollution, Happiness, Treasury, Preference
+    Occupation, Hunger, Shortages, Prices, Housing, LocalVoice, Tax, Pay, Service, Pollution, Happiness, Treasury, Preference,
+    Relief
 }
 
 public readonly record struct CouncilGroup(PoliticalInterest Interest, int Yes, int No);
@@ -31,7 +32,7 @@ public sealed partial class Simulation
         if (motion.Decision is { } result) return result;
         var nation = State.Nations[motion.Nation];
         var policy = motion.Policy;
-        bool shortfall = Rules.CivicPolicies[policy].Cost > nation.Amount(Resource.Gold);
+        bool shortfall = CouncilCost(motion) > nation.Amount(Resource.Gold);
         var groups = new CouncilGroup[CouncilInterests.Length];
         var effects = new SwingVotes[VoteReasons.Length];
         Span<float> weights = stackalloc float[VoteReasons.Length];
@@ -90,6 +91,9 @@ public sealed partial class Simulation
             weights[(int)VoteReason.Happiness] = (voter.Happiness - 60) * .20f;
             weights[(int)VoteReason.Treasury] = shortfall ? -30 : 0;
             weights[(int)VoteReason.Preference] = RandomInt(voter.Id + motion.Id * 277, 17) - 8;
+            if (motion.Relief is { } aid)
+                weights[(int)VoteReason.Relief] = NeedsRelief(voter, aid.Grant) ? 16 :
+                    interest is PoliticalInterest.Property or PoliticalInterest.Commerce ? -5 : 0;
             foreach (float weight in weights) score += weight;
             bool yes = score >= 53;
             ref var group = ref groups[(int)interest];

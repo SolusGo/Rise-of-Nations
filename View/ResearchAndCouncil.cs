@@ -252,6 +252,34 @@ public sealed partial class Game
         else
         {
             if (!decided) Line(ElectorateDescription(government.Succession), Ui.Muted, 14);
+            string Signatures(ReliefPetition proposal) => string.Join("   ·   ",
+                proposal.Groups.Select(g => $"{InterestName(g.Interest)}  {g.Signatures}"));
+            if ((pending || decided) && motion?.Relief is { } relief)
+            {
+                Ui.Text(detail, $"RELIEF PLEDGED   ·   {new CampaignDate(relief.Day)}", 13, Ui.Gold);
+                Line(Signatures(relief), Ui.Paper, 14);
+                int recipients = Sim.ReliefRecipients(motion);
+                Line(pending
+                    ? $"On passage, each adult with less than {2 * relief.Grant:0.##} gold gets {relief.Grant:0.##}. " +
+                      $"Today {recipients} qualify. The council checks savings again on voting day."
+                    : motion.Status is MotionStatus.Enacted or MotionStatus.Lapsed
+                        ? $"{recipients} adults received {recipients * relief.Grant:0.##} gold in total."
+                        : "No relief was paid.", Ui.Muted, 14);
+            }
+            else if (pending && Sim.PreviewRelief(0, motion!.Id) is { } offer)
+            {
+                var petition = offer.Petition;
+                Ui.Text(detail, $"JOINT PETITION   ·   {petition.Signatures} signatures", 13, Ui.Gold);
+                Line(Signatures(petition), Ui.Paper, 14);
+                Line($"If the bill passes, give {petition.Grant:0.##} gold to each adult with less than " +
+                    $"{2 * petition.Grant:0.##} gold on voting day. The cost may change as people earn or spend.", Ui.Muted, 14);
+                var terms = Ui.Row(detail, 10);
+                var accept = MenuButton(terms, $"Pledge relief   +{offer.AdditionalCost:0.##} gold", () =>
+                    CouncilAgenda(policy, false, Sim.AcceptRelief(0, motion.Id) ? null : "Petition unavailable"));
+                accept.Disabled = nation.Amount(Resource.Gold) < rule.Cost + offer.AdditionalCost;
+                Ui.Text(terms, $"With relief   {offer.Forecast.Yes} for, {offer.Forecast.No} against", 14, Ui.Paper);
+                if (accept.Disabled) Line("The treasury cannot cover both the bill and relief.", Ui.Red, 14);
+            }
             var table = new GridContainer { Columns = opening is null ? 3 : 4 };
             table.AddThemeConstantOverride("h_separation", 24);
             table.AddThemeConstantOverride("v_separation", 3);
@@ -270,14 +298,7 @@ public sealed partial class Game
             foreach (var interest in groups)
             {
                 var group = poll.Groups.FirstOrDefault(g => g.Interest == interest);
-                Cell(interest switch
-                {
-                    PoliticalInterest.Industry => "Industrial workers",
-                    PoliticalInterest.Property => "Property holders",
-                    PoliticalInterest.Officers => "Armed forces",
-                    PoliticalInterest.Regional => "Regional residents",
-                    _ => interest.ToString()
-                }, Ui.Paper, true);
+                Cell(InterestName(interest), Ui.Paper, true);
                 Cell(group.Yes.ToString(), Ui.Green);
                 Cell(group.No.ToString(), Ui.Red);
                 if (opening is not null)
@@ -307,7 +328,7 @@ public sealed partial class Game
             MenuButton(actions, history ? "New proposal" : "Last decision", () => CouncilAgenda(policy, !history));
         if (pending || decided)
             Ui.Text(actions, message ?? (active ? $"In force until {new CampaignDate(motion!.EndDay)}" :
-                pending ? $"{rule.Cost:0} gold if enacted" : "Recorded decision"), 15, Ui.Gold);
+                pending ? $"{Sim.CouncilCost(motion!):0.##} gold if enacted" : "Recorded decision"), 15, Ui.Gold);
         else
         {
             Ui.Text(actions, message ?? (nation.Amount(Resource.Gold) < rule.Cost ? "Funding shortfall" :
@@ -319,6 +340,15 @@ public sealed partial class Game
             }, true);
         }
     }
+
+    private static string InterestName(PoliticalInterest interest) => interest switch
+    {
+        PoliticalInterest.Industry => "Industrial workers",
+        PoliticalInterest.Property => "Property holders",
+        PoliticalInterest.Officers => "Armed forces",
+        PoliticalInterest.Regional => "Regional residents",
+        _ => interest.ToString()
+    };
 
     private static string ElectorateDescription(SuccessionMode process) => process switch
     {
@@ -339,6 +369,6 @@ public sealed partial class Game
         VoteReason.LocalVoice => "Regional grievances", VoteReason.Tax => "Wage tax",
         VoteReason.Pay => "Unpaid wages", VoteReason.Service => "Short field rations",
         VoteReason.Pollution => "Pollution near home", VoteReason.Treasury => "Insufficient funding",
-        VoteReason.Preference => "Personal preference", _ => reason.ToString()
+        VoteReason.Preference => "Personal preference", VoteReason.Relief => "Relief pledge", _ => reason.ToString()
     };
 }

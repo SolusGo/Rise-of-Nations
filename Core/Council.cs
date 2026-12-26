@@ -23,6 +23,8 @@ public sealed class CouncilMotion
     public CouncilPoll? Decision { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Initiative { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ReliefPetition? Relief { get; set; }
 }
 
 public sealed partial class Simulation
@@ -108,18 +110,29 @@ public sealed partial class Simulation
             (motion.Yes, motion.No) = (motion.Decision.Yes, motion.Decision.No);
             var faction = State.Nations[motion.Nation];
             var rule = Rules.CivicPolicies[motion.Policy];
+            // Recheck the means test before the first payment. Deaths,
+            // migration and a payday can change the cost during debate.
+            if (motion.Relief is { } relief) relief.EligibleAtDecision = ReliefRecipients(motion);
+            float cost = rule.Cost + (motion.Relief is { } grant ? grant.EligibleAtDecision * grant.Grant : 0);
             if (motion.Yes <= motion.No) motion.Status = MotionStatus.Rejected;
-            else if (faction.Amount(Resource.Gold) < rule.Cost ||
-                motion.Initiative is not null && !CanFundInitiative(faction, rule.Cost))
+            else if (faction.Amount(Resource.Gold) < cost ||
+                motion.Initiative is not null && !CanFundInitiative(faction, cost))
                 motion.Status = MotionStatus.Unfunded;
             else
             {
-                faction.Spend(Resource.Gold, rule.Cost);
+                faction.Spend(Resource.Gold, cost);
+                if (motion.Relief is { } aid)
+                    foreach (var person in State.Citizens.Values)
+                        if (person.Nation == motion.Nation && NeedsRelief(person, aid.Grant)) person.Wealth += aid.Grant;
                 motion.Status = MotionStatus.Enacted;
                 motion.EndDay = Day + rule.Duration;
                 faction.PolicyExpiry[motion.Policy] = motion.EndDay;
             }
             string cause = $"{motion.Status} by {motion.Yes} to {motion.No}";
+            if (motion.Relief is { } petition)
+                cause += motion.Status == MotionStatus.Enacted
+                    ? $". Relief reached {petition.EligibleAtDecision} adults after {petition.Signatures} signatures"
+                    : $". Relief petition with {petition.Signatures} signatures lapsed without payment";
             if (motion.Initiative is { } reason)
                 cause += motion.Status == MotionStatus.Unfunded ? $". Reserves protected. {reason}" : $". {reason}";
             Record(HistoricalEventKind.CivicPolicy, motion.Nation, motion.Id, rule.Name, faction.Capital, cause, motion.Sponsor);
