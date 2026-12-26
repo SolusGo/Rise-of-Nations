@@ -85,6 +85,8 @@ Workers and soldiers compare predicted travel time on normal ground and complete
 
 ## Administration and command
 
+**Overview → Workforce** shows individual assignments. Choose **View people** on an occupation or **View assigned workers** in Staffing for a specific crew. Enter a name, town, job, workplace or exact citizen number such as `#12`. **Select free workers** selects all available matches on the map. **Return to automation** asks for confirmation and releases only finished holds across the matching pages. It leaves cargo, reservations, journeys and queued orders alone. Staffing policies, reserves and the global pause still apply.
+
 A computer nation can move idle recruits away from the barracks door when a carrier has been waiting for days. The guard stays near the barracks. Your own troops keep their assigned orders.
 
 A treaty that cedes a town keeps local deliveries going elsewhere. Workers joining the other nation retain carried goods and leave their previous jobs. If the handover changes a convoy's depot or company, review the new assignment in Companies.

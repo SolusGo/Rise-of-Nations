@@ -52,6 +52,7 @@ public sealed partial class Game
         var body = CampaignPanel("National overview", 410, 263);
         var actions = Ui.Row(body, 6);
         MenuButton(actions, "Automation", ShowAutomation, true);
+        MenuButton(actions, "Workforce", () => ShowWorkforce());
         MenuButton(actions, "Housing", ShowHousing);
         MenuButton(actions, "Companies", ShowCompanies);
         MenuButton(actions, "Chronicle", ShowChronicle);
@@ -140,7 +141,8 @@ public sealed partial class Game
                 $"{Sim.LocalStock(site, Resource.Food):0.#} food stored locally", 0, "Locate", () => Locate(site)));
         }
         foreach (var occupation in people.GroupBy(Sim.Occupation).OrderByDescending(group => group.Count()))
-            entries.Add(($"{occupation.Key} · {occupation.Count()}", 0, "", null));
+            entries.Add(($"{occupation.Key} · {occupation.Count()}", 0, "View people",
+                () => ShowWorkforce(occupation: occupation.Key)));
         foreach (var group in deaths.GroupBy(entry => entry.Cause))
             entries.Add(($"{group.Key} · {group.Count()} recorded deaths · latest {group.Last().Name}", 0, "Biography", () => ShowBiography(group.Last().Subject)));
         void Refresh(bool filter = true)
@@ -239,6 +241,7 @@ public sealed partial class Game
         });
         var search = new LineEdit { PlaceholderText = "Find a task, site or town", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         header.AddChild(search);
+        MenuButton(header, "Workforce", () => ShowWorkforce());
         var district = FreightPicker(body, "Settlement");
         district.Name = "AutomationTown";
         district.AddItem("All towns and national settings", 0);
@@ -377,6 +380,7 @@ public sealed partial class Game
         var body = AdministrationRows(CampaignPanel($"{rule.Name} #{site.Id}", 320, 245));
         int limit = site.Complete ? rule.Jobs : rule.Builders;
         Ui.Text(body, $"{Sim.Workers(site.Id)} assigned · {limit} positions · limits apply to new assignments", 14, Ui.Muted);
+        MenuButton(body, "View assigned workers", () => ShowWorkforce(worksite: site.Id));
         if (limit > 0)
         {
             var min = AddLimit(body, "Minimum staffing", Math.Min(site.MinimumWorkers, Sim.StaffingLimit(site)), limit, value => site.MinimumWorkers = value, true);

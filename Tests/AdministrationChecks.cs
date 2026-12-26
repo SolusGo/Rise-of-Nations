@@ -337,6 +337,7 @@ internal static class AdministrationChecks
         VerifySoakLog(rules);
         LossReports(rules);
         Workforce(rules);
+        HeldWorkers(rules);
         Simulation.VerifyHousingMaterials(rules);
         foreach (bool local in new[] { false, true })
         {
@@ -977,6 +978,30 @@ internal static class AdministrationChecks
             $"{freight:0.##} freight · {deliveries} ration delivery ticks · peak {peakRequests} replans / {oldest} ticks oldest · " +
             $"{peakVacancies} peak unfilled positions · {peakMemory / 1048576} MiB peak daily managed sample.");
         Check(homes > 0 && deliveries > 0 && freight > 0, "Workers must complete real housing, freight and field supply");
+    }
+
+    private static void HeldWorkers(Balance rules)
+    {
+        var sim = Simulation.New(rules, 42);
+        var local = sim.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+        var foreign = sim.State.Citizens.Values.First(p => p.Nation == 1);
+        foreach (var person in local.Append(foreign)) person.WorkOrder = WorkerOrder.Hold;
+        local[1].PendingTasks = [new WorkerTask(sim.State.Nations[0].Capital)];
+        local[2].Cargo = 5;
+        local[3].Reserved = true;
+        local[4].Path = [sim.State.Nations[0].Capital];
+        sim.SetAdministrationPause(0, true);
+        var ids = local.Select(c => c.Id).Append(local[0].Id).Append(foreign.Id).Append(-1).ToArray();
+        string before = sim.Save();
+        var replay = Simulation.Load(rules, before);
+        Check(sim.ResumeHeldWorkers(0, ids.Skip(1).Take(4)) == 0 && sim.Save() == before, "Protected orders changed.");
+        foreach (var game in new[] { sim, replay })
+            Check(game.ResumeHeldWorkers(0, ids) == 1 && game.ResumeHeldWorkers(0, ids) == 0,
+                "Only stationary, empty, uncommitted holds may resume once.");
+        Check(local[0].WorkOrder == WorkerOrder.Automatic && local.Skip(1).Append(foreign).All(c => c.WorkOrder == WorkerOrder.Hold) &&
+            local[1].PendingTasks?.Count == 1 && local[2].Cargo == 5 && local[4].Moving &&
+            sim.State.Nations[0].Administration.Paused && sim.Save() == replay.Save(), "Filtered release, pause or reload mismatch.");
+        Console.WriteLine("Held workers verified orders, cargo, ownership, reservations, movement, pause and replay.");
     }
 
     private static void Workforce(Balance rules)

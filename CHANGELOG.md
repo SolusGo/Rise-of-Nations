@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.214 · Workforce roster
+
+- Open **Workforce** from Overview or Automation, or choose **View people** beside an occupation. The Staffing panel lists the crew at a specific site.
+- Search names, citizen IDs, jobs, workplaces and towns. Filter by held workers, free workers, cargo or queued orders. Select every matching free worker on the map without interrupting jobs.
+- Return finished holds to automation in one confirmed action. Loaded workers, active routes, recruits and pending orders stay protected. Paused automation stays paused.
+
 ## 0.11.213 · Unloading crops at busy depots
 
 - After eight days without rest, an AI farmer blocked at a depot can unload at the adjacent spot in the same row if the way is clear. They keep their cargo until they reach the same depot. Player orders are unchanged.

@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.214 · Workforce management
+
+**Current focus.** Administration Q1–Q6, Living World and the original milestones take priority. Dedicated optimisation and endurance runs are paused. Retain the two verified 0.11.213 continuation sources below.
+
+**Q4–Q5.** The Workforce roster links occupation reports, Automation, workplace staffing and individual biographies. Map selection respects the current filters. Batch release rechecks IDs on confirmation and keeps moving workers, active assignments, reservations, cargo, pending orders and foreign citizens out. No save schema changes.
+
+**Verification.** Release `--administration` passed with repeated selection, pause, cargo and reload coverage. The Debug `--render-check --workforce-check` test passed at 1280×720 and the captured panel was inspected. It exercises search, cancellation, confirmation and selection on the map. The scenario uses staged orders.
+
 ## 0.11.213 · Farm deliveries in crowded towns
 
 **Finding.** A 50,000-resident test starts with 42,000 food per capital and only 900 base storage. Automatic harvesting waits for space by design. A [separate test](PERFORMANCE.md) with more storage revealed a second obstruction. Workers could reach a valid service position and still queue to reach their own. An overdue AI food carrier can now use an adjacent clear position in the same row within the ordinary unloading distance. The change keeps receipts and travel separate. Neither starting resources nor storage changed in the game.

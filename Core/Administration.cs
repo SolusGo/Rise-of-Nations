@@ -154,6 +154,24 @@ public sealed partial class Simulation
             UnassignFreight(worker, "Automatic supply disabled");
     }
 
+    // A Hold can still be a march, a loaded delivery or part of a queue.
+    // The roster only offers workers who have really finished their orders.
+    public bool CanResumeWork(int nation, Citizen worker) =>
+        !State.Nations[nation].Computer && CanOrder(worker, nation) &&
+        worker.WorkOrder == WorkerOrder.Hold && worker.Activity == Activity.Idle && !worker.Moving &&
+        worker.Workplace == 0 && worker.Cargo == 0 && worker.PendingTasks is not { Count: > 0 } &&
+        worker.Supply is null && worker.Resupply is null && worker.Freight is null && worker.Court is null &&
+        worker.Migration is null && worker.IslandCamp == 0 && worker.AgentMission == 0 &&
+        worker.RescuedFrom == 0 && worker.StrikeUntilDay <= Day;
+
+    public int ResumeHeldWorkers(int nation, IEnumerable<int> selection)
+    {
+        int[] ready = selection.Distinct().Where(id => State.Citizens.TryGetValue(id, out var worker) &&
+            CanResumeWork(nation, worker)).ToArray();
+        if (ready.Length > 0) ReleaseWorkers(nation, ready);
+        return ready.Length;
+    }
+
     public int AssignIdleCrew(Building site)
     {
         var workers = AvailableHousingBuilders(site.Nation, 0).OrderBy(c => c.Position.DistanceTo(site.Position))

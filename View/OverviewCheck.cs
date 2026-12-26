@@ -5,6 +5,35 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private void StageWorkforceCheck()
+    {
+        var game = Simulation.New(_rules, 42);
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        people[0].WorkOrder = people[1].WorkOrder = people[2].WorkOrder = WorkerOrder.Hold;
+        people[2].PendingTasks = [new WorkerTask(game.State.Nations[0].Capital)];
+        people[3].Cargo = 4;
+        Mount(game, true);
+        SetSpeed(0);
+        var before = game.Save();
+        ShowOverview();
+        Press(_overlay!, "Workforce");
+        var search = _overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().Single();
+        search.Text = $"#{people[0].Id}";
+        search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
+        Press(_overlay!, "Return to automation (1)");
+        Press(_overlay!, "Cancel");
+        if (game.Save() != before) throw new InvalidOperationException("Workforce preview changed orders.");
+        Press(_overlay!, "Return to automation (1)");
+        Press(_overlay!, "Confirm");
+        if (people[1].WorkOrder != WorkerOrder.Hold || people[2].PendingTasks?.Count != 1 || people[3].Cargo != 4)
+            throw new InvalidOperationException("The workforce action affected a hidden or busy worker.");
+        Press(_overlay!, "Select free workers (1)");
+        if (!Workers.SetEquals([people[0].Id])) throw new InvalidOperationException("The roster selected a hidden worker.");
+        ShowAutomation();
+        Press(_overlay!, "Workforce");
+        GD.Print("Workforce verified filtered selection, cancel, return to automation, queues and protected cargo.");
+    }
+
     private void StagePersonalSupplyCheck()
     {
         var game = Simulation.New(_rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
