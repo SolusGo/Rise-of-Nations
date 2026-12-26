@@ -29,6 +29,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,023 | 24,553 | 2,749,824 | 6,832 | 100,854 | 817,971 | 2,456 |
 | 1,024 | 24,577 | 2,752,512 | 6,831 | 100,993 | 818,863 | 2,458 |
 | 1,025 | 24,601 | 2,755,200 | 6,827 | 101,143 | 819,747 | 2,461 |
+| 1,026 | 24,625 | 2,757,888 | 6,830 | 101,265 | 820,564 | 2,463 |
+
+Year 1,026 finished on 0.11.135. The first three days and the remaining 21 days matched their daily reloads. In the final 21 days there were 112 births and 109 deaths. All 20 nations finished with full meals, 165 completed road segments and no pending route checks. There were 127 overdue trips. Open `.tools/supply/Explore Year 1026.cmd` on the test machine. The compressed source and launch copy both have SHA-256 `5C8E7FD4CB15904F905D968D9B23E7AC5ECD86DFA9E3E16DA14FA27D527DABEF`.
 
 Year 1,025 ran on 0.11.134. All 24 daily reloads matched. The 20 nations served full meals and recorded 146 births and 150 deaths. The campaign ended with 161 completed road segments, 117 overdue journeys and no pending route checks. The local launcher is `.tools/supply/Explore Year 1025.cmd`. This completes six more years and 144 daily comparisons since the year-1,019 archive. There were no new wars in the final year.
 

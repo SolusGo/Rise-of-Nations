@@ -1,5 +1,20 @@
 # Administration update measurements
 
+## 0.11.136 · Matched seasonal and high-population trials
+
+Windows Release, headless, seed 2412, Huge, 20 AI nations, profiling every tick. Local runs resumed the day-832 archive from 0.11.135 for 12 days (1,344 ticks) in old, new, new, old order. Each included one audited checkpoint. The stress pair started with 50,000 citizens, warmed up one day and measured five (560 ticks). All runs were serial. Times are milliseconds except the last column. Preparation is included in the combined settlement column.
+
+| Campaign | Build | Labour total | Settlement links + preparation | p99 tick | Worst day change | Simulation seconds |
+|---|---|---:|---:|---:|---:|---:|
+| Local 1 | .135 | 91 | 524 + 0 | 95.84 | 345.08 | 13.80 |
+| Local 1 | .136 | 18 | 127 + 273 | 81.10 | 249.51 | 13.74 |
+| Local 2 | .136 | 19 | 126 + 252 | 80.97 | 389.01 | 13.69 |
+| Local 2 | .135 | 83 | 596 + 0 | 93.07 | 487.42 | 13.80 |
+| 50k | .135 | 266 | 143 + 0 | 124.82 | 234.83 | 33.66 |
+| 50k | .136 | 14 | 143 + 0 | 117.68 | 169.79 | 33.68 |
+
+The four local day-844 saves matched the independently replayed original byte for byte. Each revised run reused 11,328 prepared catchment entries. Both stress trials ended at 50,046 residents. Labour review and day changes improved. The stress pair is a short sample, total runtime was essentially unchanged and long frames remain. The wider rendering and sustained-load targets remain open.
+
 ## 0.11.135 · Last approach to a crowded home
 
 Three days per Release process, 336 fixed ticks, seed 2412, identical traces and audited checkpoints from national day 24,601 and local day 829. Both new runs matched independent reload runs byte for byte. The local control also matched. The national change allowed a resident who had missed 46 days of rest to reach home and return to work.

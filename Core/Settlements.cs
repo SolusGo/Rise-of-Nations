@@ -254,9 +254,14 @@ public sealed partial class Simulation
     private int _nextLink;
     internal bool PrepareSettlementRoutes { get; set; } = true;
 
+    // Seasons alter crops and sailing, but only an active flood changes
+    // land routes. Skip early work on the eve of a flood as well.
+    private bool FloodAffectsLinks(int throughDay) => State.World.Seasons &&
+        State.Weather.Values.Any(w => w.Kind == WeatherHazard.Flood && w.Starts <= throughDay && Day < w.Ends);
+
     private bool PrepareSettlementLinks()
     {
-        if (!PrepareSettlementRoutes || State.Buildings.Count < 512 || State.World.Seasons ||
+        if (!PrepareSettlementRoutes || State.Buildings.Count < 512 ||
             State.Nations.Count > 64 || _pendingLinks is null && State.RoadRevision == _catchmentRevision)
             return false;
         if (_pendingLinks is null || State.RoadRevision != _catchmentRevision)
@@ -264,6 +269,7 @@ public sealed partial class Simulation
             // Let normal traffic populate shared edges before preparing a
             // cold review. Unfinished candidates are handled on the day.
             if ((double)Day * Rules.TickRate * Rules.SecondsPerDay - Tick > PreparationWindow) return false;
+            if (FloodAffectsLinks(Day + 1)) return false;
             _pendingLinks = State.Buildings.Values.ToArray();
             _nextLink = 0;
         }
@@ -285,13 +291,18 @@ public sealed partial class Simulation
         // Passage can expire after treaty grace without a topology change.
         // Include every current permission in the key, and bypass moving floods.
         CheckFortifications();
-        bool reuse = State.Nations.Count <= 64 && !State.World.Seasons;
+        bool reuse = State.Nations.Count <= 64 && !FloodAffectsLinks(Day);
         Span<ulong> access = stackalloc ulong[64];
         access.Clear();
         if (reuse && _barrierCount > 0 && HasDiplomacy)
-            foreach (var traveller in State.Nations)
-                foreach (var owner in State.Nations)
-                    if (MayUseGate(traveller.Id, owner.Id)) access[traveller.Id] |= 1UL << owner.Id;
+        {
+            // Read the archive once, including cancelled passes in their
+            // withdrawal grace period. A war overrides even an unexpired pass.
+            foreach (var traveller in State.Nations) access[traveller.Id] = 1UL << traveller.Id;
+            foreach (var pass in State.Treaties.Values)
+                if (GatePassCurrent(pass) && !MayFight(pass.Proposer, pass.Receiver))
+                    access[pass.Proposer] |= 1UL << pass.Receiver;
+        }
         var byNation = State.Settlements.Values.Where(town => town.AbandonedDay is null).ToLookup(town => town.Nation);
         // The settlements are ordered by ID. Insert after ties to preserve the
         // distance/ID ordering without sorting an array for each site.

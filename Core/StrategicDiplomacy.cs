@@ -94,10 +94,10 @@ public sealed partial class Simulation
             KnownStructure? mine;
             if (demand is null)
             {
-                mine = KnownForeignStructures(id)
+                mine = nation.Amount(Resource.Iron) >= rules.IronReserve ? null : KnownForeignStructures(id)
                     .Where(site => site.Kind == BuildingKind.IronMine && site.Complete && KnowsNation(id, site.Nation) &&
                         Day - site.SeenDay <= rules.IntelligenceDays && site.Position.DistanceTo(nation.Capital) <= rules.MineRange)
-                    .Where(site => !MayFight(id, site.Nation) && nation.Amount(Resource.Iron) < rules.IronReserve)
+                    .Where(site => !MayFight(id, site.Nation))
                     .OrderBy(site => site.Position.DistanceTo(nation.Capital)).ThenBy(site => site.Id).FirstOrDefault();
                 if (mine is null && State.Settlements.Values.Any(town => town.Nation == id && !town.Capital &&
                         town.Residents > 0 && !town.CapitalAccess))

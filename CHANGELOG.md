@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.136 · Smoother days in growing towns
+
+- Towns now share one daily check of employed residents when reviewing petitions. On the 50,000-citizen test this reduced labour review time from 266 to 14 ms over five days.
+- Settlements can prepare routes during dry weather in seasonal campaigns. Floods, gate permissions, withdrawal grace and hostilities still affect access. Well-supplied nations skip a redundant search for foreign iron.
+- All four matched runs of the physical-stores campaign produced identical saves. The slowest 1% of ticks began around 81 ms, down from 93–96 ms. Total simulation time changed little. [Measurements](PERFORMANCE.md)
+- Preserved the [year 1,026 archive](Docs/Endurance/README.md) with 6,830 residents across 20 nations.
+
 ## 0.11.135 · Getting home through a crowded street
 
 - After a year without rest, a resident stuck near home can now walk to the shared entrance when the approach is clear. Cargo, military duties, queued orders and manual instructions keep priority.

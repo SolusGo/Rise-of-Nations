@@ -17,11 +17,24 @@ public sealed class LabourDispute
 
 public sealed partial class Simulation
 {
-    private IEnumerable<Citizen> DisputeWorkers(Settlement town) => State.Citizens.Values.Where(person => person.Nation == town.Nation &&
-        person.Health > 0 && person.Adult && person.Age < Rules.RetirementAge && person.Unit is null && !person.Reserved && person.Embarked == 0 &&
-        person.Id != State.Nations[town.Nation].Leader?.Citizen && person.Id != town.Governor?.Citizen &&
-        (person.Workplace != 0 || person.WorkOrder == WorkerOrder.Gather) && State.Buildings.TryGetValue(person.Home, out var residence) &&
-        residence.Settlement == town.Id);
+    private Dictionary<int, List<Citizen>> DisputeWorkers()
+    {
+        // Home, employment and eligibility are fixed during this pass.
+        // Preserve citizen order and read happiness and hunger at review time.
+        var groups = new Dictionary<int, List<Citizen>>();
+        foreach (var person in State.Citizens.Values)
+        {
+            if (person.Health <= 0 || !person.Adult || person.Age >= Rules.RetirementAge || person.Unit is not null ||
+                person.Reserved || person.Embarked != 0 || person.Workplace == 0 && person.WorkOrder != WorkerOrder.Gather ||
+                !State.Buildings.TryGetValue(person.Home, out var home) ||
+                !State.Settlements.TryGetValue(home.Settlement, out var town) || town.Nation != person.Nation ||
+                town.AbandonedDay is not null || town.Residents < 4 || person.Id == town.Governor?.Citizen ||
+                person.Id == State.Nations[town.Nation].Leader?.Citizen) continue;
+            if (!groups.TryGetValue(town.Id, out var workers)) groups[town.Id] = workers = [];
+            workers.Add(person);
+        }
+        return groups;
+    }
 
     public float ReliefCost(Settlement town) => Math.Max(8, town.Labour.Signers.Length * 2);
 
@@ -73,15 +86,16 @@ public sealed partial class Simulation
 
     private void ReviewLabourDisputes()
     {
+        var groups = DisputeWorkers();
         foreach (var town in State.Settlements.Values.Where(t => t.AbandonedDay is null && t.Residents >= 4))
         {
-            var workers = DisputeWorkers(town).ToArray();
+            var workers = groups.GetValueOrDefault(town.Id) ?? [];
             var dispute = town.Labour;
-            if (workers.Length < 3 && dispute.Stage == LabourStage.Quiet) continue;
+            if (workers.Count < 3 && dispute.Stage == LabourStage.Quiet) continue;
             var faction = State.Nations[town.Nation];
             float morale = workers.Select(c => c.Happiness).DefaultIfEmpty(70).Average();
             float hunger = workers.Select(c => c.Hunger).DefaultIfEmpty(0).Average();
-            float lowWages = faction.Amount(Resource.Gold) < workers.Length * Rules.DailyWage ? 18 : 0;
+            float lowWages = faction.Amount(Resource.Gold) < workers.Count * Rules.DailyWage ? 18 : 0;
             float rations = (1 - faction.MealCoverage) * 32 + hunger * .35f;
             float tax = Math.Max(0, faction.Tax - .15f) * 50;
             float target = Math.Max(0, 60 - morale) * .65f + lowWages + rations + tax;
@@ -92,12 +106,12 @@ public sealed partial class Simulation
 
             switch (dispute.Stage)
             {
-                case LabourStage.Quiet when dispute.PressureDays >= 3 && workers.Length >= 3:
-                    dispute.Signers = workers.OrderBy(c => c.Happiness).ThenBy(c => c.Id).Take(Math.Max(3, workers.Length * 2 / 3))
+                case LabourStage.Quiet when dispute.PressureDays >= 3 && workers.Count >= 3:
+                    dispute.Signers = workers.OrderBy(c => c.Happiness).ThenBy(c => c.Id).Take(Math.Max(3, workers.Count * 2 / 3))
                         .Select(c => c.Id).ToArray();
                     MoveDispute(town, LabourStage.Petition, $"{dispute.Signers.Length} workers petitioned for relief. {dispute.Grievance}");
                     break;
-                case LabourStage.Petition when dispute.Pressure < 23 || workers.Length < 3:
+                case LabourStage.Petition when dispute.Pressure < 23 || workers.Count < 3:
                     MoveDispute(town, LabourStage.Settled, "Petition withdrawn as pressure fell");
                     break;
                 case LabourStage.Petition when Day - dispute.SinceDay >= 3 && dispute.Pressure >= 45:
@@ -111,7 +125,7 @@ public sealed partial class Simulation
                     }
                     MoveDispute(town, LabourStage.Strike, "Workers stopped work after their petition went unanswered");
                     break;
-                case LabourStage.Strike when Day - dispute.SinceDay >= 4 || workers.Length < 3:
+                case LabourStage.Strike when Day - dispute.SinceDay >= 4 || workers.Count < 3:
                     MoveDispute(town, LabourStage.Settled, "Workers returned after the stoppage");
                     break;
                 case LabourStage.Settled when Day - dispute.SinceDay >= 5:
@@ -124,7 +138,7 @@ public sealed partial class Simulation
             if (!town.Capital && town.FoodCharterDay == 0 && town.Governor is not null && active && rations >= 18)
             {
                 var supporters = workers.Where(person => dispute.Signers.Contains(person.Id)).ToArray();
-                float support = (float)supporters.Length / Math.Max(1, workers.Length);
+                float support = (float)supporters.Length / Math.Max(1, workers.Count);
                 if (support >= .55f)
                 {
                     var leader = supporters.OrderByDescending(person => person.Age).ThenBy(person => person.Id).First();

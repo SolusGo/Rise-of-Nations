@@ -138,9 +138,12 @@ public sealed partial class Simulation
         }
     }
 
+    private bool GatePassCurrent(Treaty pass) => pass.Kind == TreatyKind.MilitaryAccess &&
+        Day < (pass.Ended ?? pass.Expires) + 4;
+
     public bool MayUseGate(int traveller, int owner) => traveller == owner || HasDiplomacy &&
-        !MayFight(traveller, owner) && State.Treaties.Values.Any(agreement => agreement.Kind == TreatyKind.MilitaryAccess &&
-            agreement.Proposer == traveller && agreement.Receiver == owner && Day < (agreement.Ended ?? agreement.Expires) + 4);
+        !MayFight(traveller, owner) && State.Treaties.Values.Any(agreement =>
+            agreement.Proposer == traveller && agreement.Receiver == owner && GatePassCurrent(agreement));
 
     public IEnumerable<Treaty> Agreements(int nation, int with) =>
         State.Treaties.Values.Where(t => SameParties(nation, with, t.Proposer, t.Receiver));

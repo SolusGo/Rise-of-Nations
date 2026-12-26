@@ -1,5 +1,16 @@
 # SOVEREIGN implementation status
 
+## 0.11.136 · Seasonal route preparation and year 1,026
+
+P3 / P6. Group employed residents by home once per day in citizen order, compute access masks from live passes, allow dry seasonal travel preparation and skip foreign mine searches when reserves suffice. Flood onset, recovery and passage checks are covered. Release administration and Living World checks passed. The 160-day story reproduced both published logs and all 38 reload comparisons. Fresh libraries restored the complete national and local saves.
+
+The unmodified 0.11.135 run reached day 24,625 and local day 844 with 21 and 12 new matching daily reloads respectively. The cumulative counts from year 1,019 and local day 733 are 168 and 111. All 20 nations ate full meals in the national branch. It ended with 127 overdue travellers and no recurring cargo. The local campaign reached 6,048 residents with 53 overdue, one nearby load and no repeats. All four [matched measurements](PERFORMANCE.md) reproduced its exact archive. Citizen 105596 rested, worked, then queued again. Check the minimum wait at the shared entrance and follow 105134 and 105794. The [remaining scope](#current-scope-and-next-checks) includes sustained load, political continuity and economic and diplomatic behaviour. Resume the branches separately.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1026/run-ea32b0cb481647778c2ff9a3ee4aeb8f --days 24 --compare --profile --all-ticks --trace-citizens 105596,105134,105794 --checkpoint .tools/through1027 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1027.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after832/run-031a33beca734767b8326567919c6f74 --days 12 --compare --profile --all-ticks --trace-citizens 1460,3445,1436 --checkpoint .tools/after844 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after844.json
+```
+
 ## 0.11.135 · Shared entrances and continuation from day 24,604
 
 P3. Citizen 105596 was still queued at the edge of Town Hall 79 on day 24,604 in the control. In the revised run she took a clear approach at tick 2,755,204, reached the shared entrance six ticks later and rested on day 24,601. She kept job 980 and hauled a load on day 24,603. The new fallback requires an automatic home trip, an unobstructed walk to the same building, at least a year since last rest, less than three metres to the usual spot and no cargo, outstanding reroute or conflicting job. Both inventories passed the focused tests. [Matched measurements](PERFORMANCE.md) cover the same two three-day workloads.
@@ -517,7 +528,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, an integrated player victory, council voting groups, relief coalitions and 1,025 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, longer-lived political alliances, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, an integrated player victory, council voting groups, relief coalitions and 1,026 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, longer-lived political alliances, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 
