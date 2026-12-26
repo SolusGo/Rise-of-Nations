@@ -183,7 +183,10 @@ internal sealed class NationDesigner
         _government = Picker(governmentRow, []);
         _government.Name = "GovernmentPicker";
         _government.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        _government.GetPopup().MaxSize = new Vector2I(0, 450);
+        // Godot clamps both dimensions when MaxSize is set, including a zero width.
+        var menu = _government.GetPopup();
+        menu.MinSize = new Vector2I(260, 0);
+        menu.MaxSize = new Vector2I(450, 450);
         _randomGovernment = Ui.Button(governmentRow, "Roll", () =>
             ChooseGovernment(Random.Shared.Next(_government.ItemCount)), "Choose a random government from the results");
         _governmentGroup.ItemSelected += _ => RefreshGovernmentPicker();

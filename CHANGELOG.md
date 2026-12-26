@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.199 · Government dropdown
+
+- Fixed the government list appearing as a thin vertical line in the nation designer. You can scroll through all 144 governments or filter the list and choose a result with the mouse or keyboard.
+
 ## 0.11.198 · Governments and signature traits
 
 - Choose from [144 governments in 14 categories](Docs/Governments.md), up from 36. Lead a Medical College, Thieves' Guild, Dragon Court, Naval Arsenal, Game Studio or one of 103 other new governments.

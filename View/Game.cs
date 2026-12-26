@@ -1333,11 +1333,12 @@ public sealed partial class Game : Node
             var group = (OptionButton)_overlay.FindChild("GovernmentGroupPicker", true, false);
             if (government.ItemCount != _rules.Nations.Governments.Count || government.GetItemIndex((int)Government.Theocracy) < 0)
                 throw new InvalidOperationException("The government selector did not show the full roster.");
+            await VerifyGovernmentPopup(government);
             VerifyGovernmentPicker();
             ChooseOption(group, Enumerable.Range(0, group.ItemCount).Single(i => group.GetItemText(i) == "Business"));
             if (government.GetItemIndex((int)Government.Restaurant) < 0 || government.GetItemIndex((int)Government.FootballClub) >= 0)
                 throw new InvalidOperationException("The government category did not filter the selector.");
-            ChooseOption(government, government.GetItemIndex((int)Government.CarBrand));
+            await VerifyGovernmentPopup(government, Government.CarBrand);
             Press(_overlay, "Assembly Lines");
             ChooseOption(group, Enumerable.Range(0, group.ItemCount).Single(i => group.GetItemText(i) == "Frontier"));
             ChooseOption(government, government.GetItemIndex((int)Government.PirateRepublic));
@@ -1944,6 +1945,49 @@ public sealed partial class Game : Node
         }
     }
 
+    private async System.Threading.Tasks.Task<PopupMenu> OpenGovernmentPopup(OptionButton picker)
+    {
+        // Exercise the actual popup. A populated but collapsed list still passes item-count checks.
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        picker.ShowPopup();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        var popup = picker.GetPopup();
+        GD.Print($"Government popup {popup.Size}, control {picker.Size}, {picker.ItemCount} items.");
+        if (!popup.Visible || popup.Size.X < picker.Size.X || popup.Size.Y < picker.Size.Y * 3)
+            throw new InvalidOperationException($"Government popup collapsed to {popup.Size} for a {picker.Size} picker.");
+        return popup;
+    }
+
+    private async System.Threading.Tasks.Task VerifyGovernmentPopup(OptionButton picker, Government? click = null)
+    {
+        var popup = await OpenGovernmentPopup(picker);
+        int index = click is Government id ? picker.GetItemIndex((int)id) : popup.ItemCount - 1;
+        if (index < 0) throw new InvalidOperationException($"Missing government {click}.");
+        int target = popup.GetItemId(index);
+        if (click.HasValue)
+        {
+            // The short, filtered list fits in full. Click the centre of the requested row.
+            var at = (Vector2)popup.Position + new Vector2(popup.Size.X / 2f, popup.Size.Y * (index + .5f) / popup.ItemCount);
+            GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
+            foreach (bool down in new[] { true, false })
+                GetViewport().PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at,
+                    ButtonIndex = MouseButton.Left, Pressed = down }, true);
+        }
+        else
+        {
+            popup.SetFocusedItem(index);
+            popup.ScrollToItem(index);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            GetViewport().PushInput(new InputEventKey { Keycode = Key.Enter, Pressed = true });
+            GetViewport().PushInput(new InputEventKey { Keycode = Key.Enter, Pressed = false });
+        }
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (popup.Visible || picker.GetSelectedId() != target ||
+            !picker.TooltipText.StartsWith(_rules.Nations.Governments[(Government)target].Name + "\n", StringComparison.Ordinal))
+            throw new InvalidOperationException($"Government popup selected {picker.Text} instead of {(Government)target}.");
+        GD.Print($"Government popup selected {picker.Text}.");
+    }
+
     private void VerifyGovernmentPicker()
     {
         var root = _overlay!;
@@ -2246,7 +2290,9 @@ public sealed partial class Game : Node
             }
             ShowDesigner();
             if (huge) _designer!.PreviewFullRoster();
-            if (OS.GetCmdlineUserArgs().Contains("--signature-check")) VerifyGovernmentPicker();
+            if (args.Contains("--signature-check")) VerifyGovernmentPicker();
+            if (args.Contains("--government-popup"))
+                await OpenGovernmentPopup((OptionButton)_overlay!.FindChild("GovernmentPicker", true, false));
             if (OS.GetCmdlineUserArgs().Contains("--architectural-preview")) _designer!.ShowArchitecture();
         }
         else if (!menu)

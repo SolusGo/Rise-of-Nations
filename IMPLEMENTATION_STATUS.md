@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.199 · Government dropdown
+
+The Nation Designer loaded all 144 governments but an explicit zero maximum width left the popup just 1 × 450. It now opens at 260 × 450 for the full list, with a scrollbar. Smaller selections use less height.
+
+**Verified.** The updated `--smoke` check opens the popup and checks its size, scrolls to the final entry, selects Writers' Republic with Enter and clicks Car Brand in the filtered Business list. It checks that each choice closes the popup and updates the government details. Both selections passed in Debug, the staged Windows build and the installed game at `.tools/supply/SOVEREIGN.exe`. Render checks at 1440 × 900 and 1280 × 720 showed the full list and the Fantasy filter, including the 20-nation layout at 110% scale for the full list at 720p. To inspect the open menu, use `--render-check --designer --government-popup` and add `--signature-check` for the filtered version. No simulation or save format changes.
+
 ## 0.11.198 · Governments and signature traits
 
 The [government guide](Docs/Governments.md) lists all 144 choices, four signatures per government, leader rules and pair bonuses. The original government and trait identifiers remain in place. Profiles store the same two trait IDs as before. The catalog resolves signatures, shared traditions and the pair effect on load. Restore also handles old regime changes that carried a founding signature into a different government.
