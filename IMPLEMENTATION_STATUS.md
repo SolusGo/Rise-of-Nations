@@ -1,8 +1,16 @@
 # SOVEREIGN implementation status
 
+## 0.11.222 · Freight routes and escorts
+
+**Q3, Q5 and M4.1.** Player route plans in `Core/FreightRoutes.cs` are optional. Each stop represents one pickup and delivery. Priority applies within a driver's plan. Orders rotate on unloading, subtract inbound freight from demand and recheck active depots before each trip. Loaded drivers keep their paid cargo on cancellation or conquest. Travel estimates cover the current leg at current road and hauling speeds before traffic delays. Only visible military units trigger the threat indicator.
+
+**Verification.** Release `--freight-routes`, `--administration`, `--foundations`, `--living-world` and `--late-campaign` passed. Tests cover priority, material filters, reserve, duplicate and invalid orders, occupation, death, trip completion, save continuation and privacy. Reviewed Debug `--freight-check`, `--traffic-check` and `--freight-map-check` at 1280×720, including a completed wood shipment followed by stone.
+
+**Next.** Add a confirmed wartime supply denial order and its domestic and diplomatic consequences. Continue Living World integration, keeping optimisation and endurance runs paused.
+
 ## 0.11.221 · Horse carts and supply teams
 
-**Q3, M2.4 and M4.1.** Local freight and company food use a citizen, a paid trip and real inventory. A cart carries 28 plus shipping bonuses, a pack 10 plus bonuses. Gold is spent at pickup and covers upkeep. Automated teams keep at least 75 gold and company teams protect their recruiting reserve. Existing routes default to packs for human players. Military equipment and international trade retain their dedicated loading rules. Model fields default off, omitted from older saves.
+**Q3, M2.5 and M4.1.** Local freight and company food use a citizen, a paid trip and real inventory. A cart carries 28 plus shipping bonuses, a pack 10 plus bonuses. Gold is spent at pickup and covers upkeep. Automated teams keep at least 75 gold and company teams protect their recruiting reserve. Existing routes default to packs for human players. Military equipment and international trade retain their dedicated loading rules. Model fields default off, omitted from older saves.
 
 **Verification.** Release `--freight-routes` and `--administration` cover simultaneous loads, capacity and reserve, a death including the driver's estate, actual arrival, byte-identical resume, low funds and company orders. `--foundations`, `--living-world` and `--late-campaign` passed on the same simulation code. Debug `--cart-check` and `--freight-check` rendered at 1280×720.
 

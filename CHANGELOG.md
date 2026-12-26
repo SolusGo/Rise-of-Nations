@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.222 · Freight routes and escorts
+
+- Give a worker up to six recurring shipments with a resource, reserve, target and priority for each. Urgent deliveries run first. Equal priorities take turns. Carriers skip empty sources, inaccessible stops and full receivers.
+- Open Freight → Active routes to check traffic, guards, the last five deliveries and expected time to the next depot. Select soldiers first to assign an escort, or trace a driver on the map to see their route and visible threats.
+- End a loaded route after its last delivery. Ownership changes preserve goods already picked up.
+
 ## 0.11.221 · Horse carts and supply teams
 
 - In a local inventory campaign, select workers and open Freight to allow hired horse carts. One driver moves up to 28 units before research bonuses. A team costs 2 gold, including fodder, only when the load exceeds pack capacity.

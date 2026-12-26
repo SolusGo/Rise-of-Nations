@@ -14,6 +14,10 @@ public sealed class FreightOrder
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int LoadedDay { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long LoadedTick { get; set; }
     public float Delivered { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FreightStop[]? Stops { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FreightReceipt[]? Receipts { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int NextStop { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool FinishTrip { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RetailDelivery { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExportContract { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int YardDeliveryUntil { get; set; }
@@ -32,6 +36,12 @@ public sealed partial class Simulation
             DepotCapacity(receiver, material) <= 0 || target <= 0 ||
             TravelRoute(BuildingEntrance(source), BuildingEntrance(receiver), nation).Count == 0)
             return 0;
+        var stop = new FreightStop(origin, destination, material, Math.Max(0, reserve), Math.Min(target, DepotCapacity(receiver, material)));
+        return AssignFreightCrew(nation, ids, stop, hireCarts, null);
+    }
+
+    private int AssignFreightCrew(int nation, IEnumerable<int> ids, FreightStop first, bool hireCarts, FreightStop[]? route)
+    {
         int assigned = 0;
         foreach (int id in ids.Distinct())
         {
@@ -40,8 +50,8 @@ public sealed partial class Simulation
             Release(worker);
             worker.WorkOrder = WorkerOrder.Freight;
             worker.GatherTarget = null;
-            worker.Freight = new FreightOrder { Origin = origin, Destination = destination, Material = material,
-                HireCarts = hireCarts, Reserve = Math.Max(0, reserve), Target = Math.Min(target, DepotCapacity(receiver, material)) };
+            worker.Freight = new FreightOrder { Origin = first.Origin, Destination = first.Destination, Material = first.Material,
+                HireCarts = hireCarts, Reserve = first.Reserve, Target = first.Target, Stops = route };
             assigned++;
         }
         if (assigned > 0) RefreshAssignments();
@@ -101,6 +111,7 @@ public sealed partial class Simulation
             CarryCommercialCargo(worker, order);
             return;
         }
+        if (!ChooseFreightStop(worker, order)) return;
         if (!State.Buildings.TryGetValue(order.Origin, out var source) || source.Nation != worker.Nation || source.Health <= 0 ||
             !State.Buildings.TryGetValue(order.Destination, out var target) || target.Nation != worker.Nation || target.Health <= 0)
         {
@@ -136,6 +147,7 @@ public sealed partial class Simulation
             float delivery = AcceptDelivery(worker, target);
             RecordMarketFreight(target, order, delivery, worker.Cargo);
             RecordTownDelivery(source.Id, target, order.Material, delivery, worker.Nation);
+            RecordFreightTrip(worker, order, delivery);
             order.Delivered += delivery;
             worker.Cargo -= delivery;
             if (delivery > 0) Sound?.Invoke(GameCue.Delivery, target.Position, worker.Nation);
@@ -151,14 +163,11 @@ public sealed partial class Simulation
             worker.Cargo = 0;
             worker.CargoAlreadyCounted = false;
             worker.NextAction = Time + .5f;
+            if (order.FinishTrip) EndFreightRoute(worker.Nation, worker.Id);
             return;
         }
 
-        float incoming = State.Citizens.Values.Where(p => p.Health > 0 && p.Freight is { Loaded: true } other &&
-            other.Destination == target.Id && other.Material == order.Material).Sum(p => p.Cargo);
-        float missing = order.Target - LocalStock(target, order.Material) - incoming;
-        float available = LocalStock(source, order.Material) - order.Reserve - ReservedAt(source.Id, order.Material);
-        float shipment = Math.Min(available, missing);
+        float shipment = FreightDemand(source, target, order.Material, order.Reserve, order.Target);
         if (shipment <= .05f)
         {
             if (order.ExportContract != 0 || order.RetailDelivery || order.ReliefSupply || order.YardDeliveryUntil > 0)

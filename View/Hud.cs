@@ -790,8 +790,22 @@ internal sealed class Hud
         }
         else if (_game.Workers.Count > 0 && _game.Soldiers.Count == 0)
         {
-            _title.Text = "Work crew";
-            _summary.Text = $"{_game.Workers.Count} workers selected\n\nRight-click a site to build.\nRight-click deposits, farms or ruins to gather.\nRight-click open ground to move.";
+            if (_game.Workers.Count == 1 && sim.State.Citizens.GetValueOrDefault(_game.Workers.First()) is { Freight: { } route } driver &&
+                sim.InspectFreight(0, driver.Id) is { } trip)
+            {
+                _title.Text = driver.CartInUse ? "Horse cart" : "Freight carrier";
+                var last = route.Receipts?.FirstOrDefault();
+                string progress = driver.Moving ? $"≈ {trip.Seconds:0.#} s to {(route.Loaded ? "delivery" : "pickup")}" : "At stop or waiting";
+                _summary.Text = $"{driver.PersonalName}\n{route.Material}   #{route.Origin} → #{route.Destination}\n" +
+                    $"Load {driver.Cargo:0.#}   ·   Delivered {route.Delivered:0.#}\n{progress}   ·   {trip.Traffic} on leg\n" +
+                    $"{(trip.Threat ? "Threat sighted" : "No threat in sight")}   ·   Guards {trip.Guards}" +
+                    (last is null ? "" : $"\nLast trip   {last.Quantity:0.#} {last.Material} in {last.Seconds:0.#} s");
+            }
+            else
+            {
+                _title.Text = "Work crew";
+                _summary.Text = $"Selected workers  ·  {_game.Workers.Count}\n\nRight-click a site to build.\nRight-click deposits, farms or ruins to gather.\nRight-click open ground to move.";
+            }
         }
         else
         {

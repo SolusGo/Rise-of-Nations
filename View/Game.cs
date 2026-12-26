@@ -2423,7 +2423,8 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
             if (args.Contains("--workforce-check")) StageWorkforceCheck();
             if (args.Contains("--town-life-check")) StageTownLifeCheck();
-            if (args.Contains("--cart-check") || args.Contains("--freight-check")) StageCartCheck(args.Contains("--freight-check"));
+            if (args.Contains("--cart-check") || args.Contains("--freight-check") || args.Contains("--traffic-check") || args.Contains("--freight-map-check"))
+                StageCartCheck(args.Contains("--freight-check"), args.Contains("--traffic-check"), args.Contains("--freight-map-check"));
             if (args.Contains("--evacuation-check")) StageEvacuationCheck();
             if (args.Contains("--community-check")) StageCommunityCheck();
             if (args.Contains("--departure-check") || args.Contains("--shelter-check"))
@@ -2556,7 +2557,7 @@ public sealed partial class Game : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
-    private void StageCartCheck(bool panel)
+    private void StageCartCheck(bool panel, bool traffic, bool map)
     {
         var game = Simulation.New(_rules, 42, world: new WorldSettings(LocalStores: true));
         foreach (var country in game.State.Nations) country.Computer = false;
@@ -2569,18 +2570,26 @@ public sealed partial class Game : Node
         game.State.RoadRevision++;
         if (!panel)
         {
-            if (game.AssignFreight(0, [driver.Id], depot.Id, receiver.Id, Sovereign.Core.Resource.Wood, 5, 50, true) != 1)
+            if (game.AssignFreightRoute(0, [driver.Id], [
+                new FreightStop(depot.Id, receiver.Id, Sovereign.Core.Resource.Wood, 5, 28, 2),
+                new FreightStop(depot.Id, receiver.Id, Sovereign.Core.Resource.Stone, 5, 30)], true) != 1)
                 throw new InvalidOperationException("Cart assignment failed.");
             for (int i = 0; i < _rules.TickRate * 25 && !(driver.CartInUse && driver.Position.DistanceTo(depot.Position) > 9); i++)
                 game.Advance();
-            if (!driver.CartInUse) throw new InvalidOperationException("Cart did not depart.");
+            if (traffic || map)
+                for (int i = 0; i < _rules.TickRate * 50 && !(driver.Freight?.Receipts is not null && driver.CartInUse && driver.Moving); i++)
+                    game.Advance();
+            if (!driver.CartInUse || (traffic || map) && driver.Freight?.Receipts is null)
+                throw new InvalidOperationException("Cart did not depart.");
         }
         Mount(game, true);
         SetSpeed(0);
         Workers.Add(driver.Id);
         Camera.Focus(driver.Position, true);
-        Camera.Zoom(20);
+        Camera.Zoom(map ? 5 : 20);
         if (panel) ShowFreight();
+        if (traffic) ShowFreightTraffic();
+        if (map) TraceOrders([driver]);
     }
 
     private void StageFieldSupply()

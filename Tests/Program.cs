@@ -142,8 +142,10 @@ if (args.Contains("--administration-soak"))
 
 if (args.Contains("--freight-routes"))
 {
-    Simulation.VerifyFreightCarts(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    var freightRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    Simulation.VerifyFreightCarts(freightRules);
+    Simulation.VerifyFreightRoutes(freightRules);
     return;
 }
 

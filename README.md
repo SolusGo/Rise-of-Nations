@@ -298,6 +298,8 @@ With **Local stores**, computer nations can reuse an idle cargo ship when an isl
 
 **Hire horse carts.** In a local inventory campaign select workers and open Freight, or open Companies → Supply for a company. A cart moves up to 28 units before research. A pack moves 10. Hire costs 2 gold at pickup only for loads above pack capacity. Company deliveries protect their treasury reserve. Carts travel faster along roads and slower across open ground. Guard exposed routes.
 
+**Freight → Active routes.** Add up to six shipments to a circuit. Pick a resource, priority, source reserve and target for each. Select armed troops before opening the route list to guard a driver. Trace on map shows the active path, reported threats, traffic and last trip. End after delivery keeps the load on its way.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

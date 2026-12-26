@@ -324,6 +324,7 @@ internal static class AdministrationChecks
         Simulation.VerifyConvoySecurity(rules);
         Simulation.VerifyFieldEquipment(rules);
         Simulation.VerifyFreightCarts(rules);
+        Simulation.VerifyFreightRoutes(rules);
         Simulation.VerifySiegeSupply(rules);
         Simulation.VerifyPlanner(rules);
         BarracksLane(rules);
