@@ -168,6 +168,14 @@ if (args.Contains("--capital-recovery"))
     return;
 }
 
+if (args is ["--review-borders", string worldFile])
+{
+    var borderRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    Simulation.ReviewArchivedBorders(borderRules, worldFile);
+    return;
+}
+
 if (args.Contains("--observe-coalitions"))
 {
     Simulation.ObserveCoalitions(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

@@ -1,5 +1,31 @@
 # SOVEREIGN implementation status
 
+## 0.11.243 · Diplomatic restraint in established worlds
+
+**Current release.** 0.11.228–242 are in the installed Windows game at `.tools/supply/SOVEREIGN.exe`. 0.11.243 adds checks and findings only. Administration Q1–Q6, Living World A–F and the nine original milestones have outstanding acceptance work. Optimisation and checkpoint progression remain paused.
+
+**Living World B3–B4/F1 and M5.** Six Huge 20-nation, 120-day AI games, seeds 42, 2412 and 7193 under reconnaissance, with pooled or local/living settings, produced 53 wars and six defensive coalitions. None declared during days 95–120. Of 1,038 regular reviews during that interval, 1,001 lacked a current dispute supported by local evidence, 19 could cover their iron needs from domestic production, seven had purchased iron, nine involved negotiations or pending responses and two declined on reserves, force quality or allies. The count covers living governments on the regular three-day rotation. It excludes additional intervening reviews of pending demands.
+
+**Historical evidence.** `--review-borders` loads a disposable world and uses the normal assessment on the current day without advancing the clock. All 20 governments in each archive had the configured iron reserve and at least four armed troops. Neither had a confirmed incursion or a cut-off settlement. All seven governments due for review in each reported no current dispute. Day 1,494 had 43 active agreements and the latest war ended on day 103. Day 25,585 had 15 agreements and the latest war ended on day 94. Both files retained their original hashes. These observations explain the current restraint. They cannot explain every intervening day. The game has no requirement to declare a war.
+
+**Verified.** Clean Release runner, `--coalition-wars`, `--late-campaign`, `--observe-coalitions` and both archive reviews. For the Windows smoke checks, saved-game comparisons and the latest gameplay changes, see 0.11.242 below. For the recorded player campaign, see [Mossfield](Docs/Campaign/README.md).
+
+**Continue here.** Build the runner and compare the same evidence before changing incentives. From the repository root run the following commands.
+
+```powershell
+dotnet build Tests/SimulationChecks.csproj -c Release -o .tools/checks243
+$checks = ".tools/checks243/SimulationChecks.dll"
+dotnet $checks --observe-coalitions
+foreach ($world in @("through1494","through1066")) {
+    $archive = Get-ChildItem ".tools/$world/run-*/slot-1.json.gz" -File
+    foreach ($save in $archive) { dotnet $checks --review-borders $save.FullName }
+}
+```
+
+1. In `Core/StrategicDiplomacy.cs` and `Tests/CoalitionChecks.cs`, investigate a mature dispute involving loss of access to a staffed trading port or an occupied ally. Compare lawful access, relief, mediation, treaty restraint and an unresolved case before extending military decisions. Check fog and reloads. Preserve peaceful outcomes when there is no material dispute.
+2. For Q2–Q5, exercise repeated player overrides through a mobile blockade longer than the existing siege test. Check reserved workers, company replacement limits, rations and route warnings in the same game. Verify remappable speed and group controls on a physical non-US keyboard when available.
+3. Follow a settlement through a change of industry and governor, voluntary foreign railway investment and a later generation of resettled families. See [the scope table](#current-scope-and-next-checks) and [roadmap](ROADMAP.md). Keep performance work and the historical checkpoints paused.
+
 ## 0.11.242 · International rail service
 
 **Q4–Q5, Living World B/E and M3/M7.** International freight now waits for unloading confirmation, reserves space against other incoming trains and carts and honours a one-day unloading window. Payments and receipts happen only at successful handover. Failed dispatch does not spend fuel. No additional saved properties. The current Windows build is installed at `.tools/supply/SOVEREIGN.exe`.
@@ -8,7 +34,7 @@
 
 **Verification.** Debug, Release, staging and installed smoke passed. Repeated foundations, late campaign, Living World, Administration, coalitions, family crossings, flood relief and company routes. All 12 story files still matched the prior run, as did 48 daily manual-order reloads. The day 1,494 and 25,585 archives reopened exactly in clean libraries. The installed game passed export closure and reopening at 1280×720 (`--rail --export-rail-check`), the domestic timetable at 1440×900, family journeys at 1920×1080 and a separate peace at 2560×1080. Captures used dummy audio. No physical keyboard layout or listening check.
 
-**Next.** Separate the old world's quiet borders from the causes of restraint in fresh campaigns. Preserve voluntary diplomacy. Continue the open gameplay checks in [Current scope](#current-scope-and-next-checks). Optimisation and long checkpoint advancement remain paused.
+**Follow-up.** See 0.11.243 for the separate observations of fresh campaigns and historical saves. Preserve voluntary diplomacy. Continue the open gameplay checks in [Current scope](#current-scope-and-next-checks). Optimisation and long checkpoint advancement remain paused.
 
 ## 0.11.241 · Passengers during a territorial transfer
 
@@ -57,7 +83,7 @@ dotnet $checks --frontier-replay .tools/frontier-next
 & ./.tools/supply/SOVEREIGN.console.exe --audio-driver Dummy --resolution 2560x1080 -- --render-check --capture-size=2560x1080 --restore-seat-check "--output=$PWD/.tools/seat-next.png"
 ```
 
-**Continue here.** First follow a live rail and port closure during one household relocation, including a transfer of the destination town. Check each person's location and rations, depot reservations and actual manifests before and after reloading. See the latest coalition observations above. Keep voluntary peace and avoid forcing a truce to get a count. Then verify sustained cross-border rail service, later-generation integration and the historic diplomatic plateau on independent seeds. Test speed and control-group shortcuts on a physical non-US layout when available. Keep the archived worlds separate and performance work paused.
+**Follow-up.** See 0.11.240–243 for coalitions, family travel through a transfer, repeated international rail service and independent diplomatic observations.
 
 ## 0.11.238 · Emergency grain through floods
 
@@ -1863,7 +1889,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Plot-by-plot access, paid manual placement, staffing, role-specific replacements, alert controls, military route previews and detours, ammunition, escorted freight and a 24-day siege. | Physical non-US keyboard testing and repeated manual orders during long blockades. |
 | Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
 | Living World A–F | Physical trade, flooded relief, political transitions, recognition, evacuation and return by sea, multilingual households, island settlements, capital recovery and defensive coalitions in six unscripted campaigns under fog. | No separate AI truce arose in the six latest starts. Port and rail closures during cession now pass in controlled branches. Test extended integration across governments and examine the mature economy. |
-| Master milestones M1–M9 | Two identical five-citizen campaigns through victory, maritime grain, industrial rail, household budgets, field supply, siege, surrender, exile, political succession, a larger council agenda, service contracts and 1,066 years with 20 AI nations. | The 22-day international supply test now includes two closures. Check multi-year investment in new lines and investigate the historic absence of new wars after day 94 without imposing a war quota. |
+| Master milestones M1–M9 | Two identical five-citizen campaigns through victory, maritime grain, industrial rail, household budgets, field supply, siege, surrender, exile, political succession, a larger council agenda, service contracts and 1,066 years with 20 AI nations. | The 22-day international supply test now includes two closures. Check multi-year investment in new lines and the response to disruption of mature trading relationships. See 0.11.243 for the quiet-border comparison. |
 
 ### Reopen the original 1,000-year checkpoint
 

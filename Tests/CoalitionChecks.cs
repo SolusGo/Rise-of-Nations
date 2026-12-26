@@ -2,11 +2,60 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    // Load a disposable world. Run only the strategic review due on its
+    // current day, without ticking, writing it back or changing AI criteria.
+    internal static void ReviewArchivedBorders(Balance rules, string file)
+    {
+        var sim = LoadCheckpoint(rules, file);
+        var state = sim.State;
+        long tick = sim.Tick;
+        var ai = state.Nations.Where(n => n.Computer && sim.Population(n.Id) > 0).ToArray();
+        if (!sim.HasDiplomacy)
+        {
+            Console.WriteLine($"Day {sim.Day} · diplomacy is disabled for this campaign.");
+            return;
+        }
+        int lastWar = state.Wars.Values.Select(w => w.Ended ?? w.Since).DefaultIfEmpty().Max();
+        int pacts = state.Treaties.Values.Count(t => t.Ended == null && t.Expires > sim.Day);
+        int iron = ai.Count(n => n.Amount(Resource.Iron) >= rules.Conflict.IronReserve);
+        var patrols = state.Citizens.Values.Where(ArmedPatrol).ToLookup(p => p.Nation);
+        int troops = ai.Count(n => patrols[n.Id].Count() >= 4);
+        Territory? territory = null;
+        int incursions = 0, isolated = 0, access = 0;
+        foreach (var n in ai)
+        {
+            if (sim.FrontierDispute(n.Id, patrols, null, ref territory) != null) incursions++;
+            if (sim.IsolatedTown(n.Id) == null) continue;
+            isolated++;
+            if (state.Treaties.Values.Any(t => t.Proposer == n.Id && t.Kind == TreatyKind.MilitaryAccess &&
+                    t.Ended is int end && end > sim.Day - 12 && !sim.GatePassCurrent(t) && !sim.MayUseGate(n.Id, t.Receiver)))
+                access++;
+        }
+        int food = ai.Count(n => sim.FoodDays(n.Id, sim.Population(n.Id)) >= rules.Conflict.FoodReserveDays);
+        int active = state.Wars.Values.Count(w => w.Ended == null);
+        Console.WriteLine($"Day {sim.Day}, {ai.Length} living governments under AI control, {active} active wars, latest war start or end {lastWar}, " +
+            $"{pacts} current treaties, {iron} at iron reserve, {food} at food reserve, {troops} with four armed troops.");
+        Console.WriteLine($"Current pressure · {incursions} governments with confirmed border incursions, " +
+            $"{isolated} with a cut-off town, {access} with both a cut-off town and recent loss of access.");
+        var due = ai.Where(n => n.Demand != null || n.Id % 3 == sim.Day % 3).ToArray();
+        sim.ReviewStrategicWars();
+        if (sim.Tick != tick || due.Any(n => sim.WarAssessment(n.Id) == null))
+            throw new InvalidOperationException("Missing assessment or unexpected clock change.");
+        ReportBorderDecisions(due.Select(n => sim.WarAssessment(n.Id)!.Decision));
+    }
+
+    private static void ReportBorderDecisions(IEnumerable<string> assessments)
+    {
+        foreach (var group in assessments.GroupBy(s => s).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal))
+            Console.WriteLine($"    {group.Count()} · {group.Key}");
+    }
+
     // Start from normal five-citizen nations without issuing orders or seeding
     // contacts. Count outcomes, not a prescribed war for a particular seed.
     internal static void ObserveCoalitions(Balance rules)
     {
-        int alliances = 0, interventions = 0;
+        int alliances = 0, interventions = 0, lateWars = 0;
+        List<string> laterDecisions = [];
         foreach (bool local in new[] { false, true })
         foreach (int seed in new[] { 42, 2412, 7193 })
         {
@@ -20,6 +69,11 @@ public sealed partial class Simulation
             for (int day = 1; day <= 120; day++)
             {
                 while (sim.Day == day) sim.Advance();
+                if (sim.Day is > 94 and <= 120)
+                    foreach (var n in sim.State.Nations)
+                        if (n.Computer && n.Id % 3 == sim.Day % 3 && sim.Population(n.Id) > 0 &&
+                            sim.WarAssessment(n.Id) is { } assessment)
+                            laterDecisions.Add(assessment.Decision);
                 foreach (var pact in sim.State.Treaties.Values)
                     if (pact.Kind == TreatyKind.DefensiveAlliance && pacts.Add(pact.Id)) signed++;
                 foreach (var war in sim.State.Wars.Values)
@@ -56,10 +110,16 @@ public sealed partial class Simulation
             if (snapshots.Count > 0)
                 Console.WriteLine("  Active ally snapshots at day boundaries · " +
                     string.Join(", ", snapshots.OrderBy(x => x.Key).Select(x => $"{x.Key} {x.Value}")));
+            var later = sim.State.Wars.Values.Where(w => w.Since is > 94 and <= 120).ToArray();
+            Console.WriteLine($"  Declarations on days 95–120 · {later.Length}" +
+                (later.Length == 0 ? "" : $" · days {string.Join(", ", later.Select(w => w.Since))}"));
+            lateWars += later.Length;
             alliances += signed;
             interventions += calls;
         }
         Console.WriteLine($"Observed {alliances} signatures and {interventions} multi-defender wars.");
+        Console.WriteLine($"Days 95–120 · {lateWars} declarations, {laterDecisions.Count} regular strategic assessments");
+        ReportBorderDecisions(laterDecisions);
     }
 
     internal static void VerifyCoalitionWars(Balance rules)

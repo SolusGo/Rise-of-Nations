@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.243 · Diplomatic restraint in established worlds
+
+- Added a campaign check for quiet borders. Run `--review-borders path-to-save` with the simulation checks to read a disposable copy of a campaign and see known border pressure, reserves, isolated towns and the decisions due that day. The saved clock and file remain unchanged.
+- The six autonomous campaigns now report declarations and regular AI assessments for days 95–120 separately. The investigation found no new declarations in that window. Diplomacy rules stay unchanged.
+
 ## 0.11.242 · International rail service
 
 - Export trains confirm that both crews are on duty and allow for incoming freight before taking fuel. If a crew goes on break or the receiving depot fills after departure, the train waits for up to one day. A closed line or revoked permit still sends unpaid cargo home.
