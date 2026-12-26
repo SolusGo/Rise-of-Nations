@@ -14,6 +14,7 @@ public sealed class Relation
     public float Trust { get; set; }
     public float Grievance { get; set; }
     public float Fear { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public DiplomaticMemory? Memory { get; set; }
 }
 
 public sealed class TreatyOffer
@@ -189,7 +190,10 @@ public sealed partial class Simulation
             OnOppositeSides(war, t.Proposer, t.Receiver)))
             agreement.Ended = Day;
         State.RoadRevision++;
-        ChangeRelation(target, nation, pact.Length == 0 ? -18 : -38, pact.Length == 0 ? 22 : 38);
+        ChangeRelation(target, nation, pact.Length == 0 ? -18 : -38, pact.Length == 0 ? 22 : 38,
+            pact.Length == 0 ? "Declared war" : "Broke a pact and declared war", fear: 8, breach: pact.Length > 0);
+        foreach (int ally in war.Defenders)
+            if (ally != target) ChangeRelation(target, ally, 12, -4, "Answered a defensive call");
         RecordDiplomacy(nation, target, war.Id, pact.Length == 0 ? $"War declared. {war.Goal}" : $"Pact broken. {war.Goal}");
         return null;
     }
@@ -241,7 +245,7 @@ public sealed partial class Simulation
         if (!accept)
         {
             offer.Status = OfferState.Rejected;
-            ChangeRelation(offer.Proposer, nation, -2, 1);
+            ChangeRelation(offer.Proposer, nation, -2, 1, $"{TreatyName(offer.Kind)} declined");
             RecordDiplomacy(nation, offer.Proposer, id, offer.SettlementTerms is { Surrender: true } ?
                 "Surrender demand refused" : $"{TreatyName(offer.Kind)} declined");
             return null;
@@ -318,8 +322,9 @@ public sealed partial class Simulation
                 $"{town.Name} surrendered under negotiated terms" : $"Settlement terms signed for {town.Name}");
         }
         if (agreement.Kind == TreatyKind.MilitaryAccess) State.RoadRevision++;
-        ChangeRelation(offer.Proposer, nation, 8, -2);
-        ChangeRelation(nation, offer.Proposer, 6, -2);
+        string signed = $"{TreatyName(agreement.Kind)} signed";
+        ChangeRelation(offer.Proposer, nation, 8, -2, signed);
+        ChangeRelation(nation, offer.Proposer, 6, -2, signed);
         string payment = offer.Kind == TreatyKind.WhitePeace && offer.Tribute > 0 ? $" with {offer.Tribute:0.#} gold in reparations" : "";
         if (agreement.SettlementTerms is not { Surrender: true })
             RecordDiplomacy(offer.Proposer, nation, id, $"{TreatyName(agreement.Kind)} signed{payment}");
@@ -342,7 +347,7 @@ public sealed partial class Simulation
             return false;
         State.Nations[proposer].Spend(Resource.Gold, gold);
         State.Nations[receiver].Store(Resource.Gold, gold, float.PositiveInfinity);
-        ChangeRelation(receiver, proposer, MathF.Sqrt(gold) * 2, -3);
+        ChangeRelation(receiver, proposer, MathF.Sqrt(gold) * 2, -3, $"Received {gold:0.#} gold in aid");
         RecordDiplomacy(proposer, receiver, State.NextDiplomaticId++, $"{gold:0.#} gold sent as aid");
         return true;
     }
@@ -353,7 +358,7 @@ public sealed partial class Simulation
             nation != agreement.Proposer && nation != agreement.Receiver) return false;
         agreement.Ended = Day;
         int other = nation == agreement.Proposer ? agreement.Receiver : agreement.Proposer;
-        ChangeRelation(other, nation, -12, 10);
+        ChangeRelation(other, nation, -12, 10, $"{TreatyName(agreement.Kind)} revoked");
         RecordDiplomacy(nation, other, id, $"{TreatyName(agreement.Kind)} revoked");
         if (agreement.Kind == TreatyKind.MilitaryAccess) State.RoadRevision++;
         return true;
@@ -419,6 +424,7 @@ public sealed partial class Simulation
     private void ReviewTreaties()
     {
         if (!HasDiplomacy) return;
+        ReviewDiplomaticMemory();
         var populated = State.Citizens.Values.Where(person => person.Health > 0).Select(person => person.Nation).ToHashSet();
         foreach (var war in State.Wars.Values.Where(war => war.Ended is null &&
                      (!populated.Contains(war.Declarer) || !populated.Contains(war.Defender))))
@@ -446,6 +452,12 @@ public sealed partial class Simulation
             if (Day >= treaty.Expires || lostParty)
             {
                 treaty.Ended = Day;
+                if (!lostParty && treaty.Kind is TreatyKind.NonAggression or TreatyKind.DefensiveAlliance)
+                {
+                    string fulfilled = $"{TreatyName(treaty.Kind)} honoured";
+                    ChangeRelation(treaty.Proposer, treaty.Receiver, 2, -1, fulfilled);
+                    ChangeRelation(treaty.Receiver, treaty.Proposer, 2, -1, fulfilled);
+                }
                 if (treaty.Kind == TreatyKind.MilitaryAccess) State.RoadRevision++;
                 RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id, lostParty
                     ? $"{TreatyName(treaty.Kind)} ended after a party lost its last resident" : $"{TreatyName(treaty.Kind)} expired");
@@ -468,7 +480,7 @@ public sealed partial class Simulation
             treaty.Arrears = due - paid;
             if (treaty.Arrears > .001f)
             {
-                ChangeRelation(treaty.Proposer, treaty.Receiver, -3, 2);
+                ChangeRelation(treaty.Proposer, treaty.Receiver, -3, 2, "Tribute in arrears");
                 RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id, $"Tribute arrears {treaty.Arrears:0.##} gold");
             }
         }
@@ -707,15 +719,6 @@ public sealed partial class Simulation
                 if (partner >= 0 && members.Add(partner)) queue.Enqueue(partner);
             }
         return members;
-    }
-
-    private void ChangeRelation(int viewer, int other, float trust, float grievance)
-    {
-        string key = $"{viewer}/{other}";
-        if (!State.Relations.TryGetValue(key, out var attitude))
-            State.Relations.Add(key, attitude = new Relation());
-        attitude.Trust = Math.Clamp(attitude.Trust + trust, -100, 100);
-        attitude.Grievance = Math.Clamp(attitude.Grievance + grievance, 0, 100);
     }
 
     private bool ValidParties(int a, int b) => a >= 0 && b >= 0 && a < State.Nations.Count && b < State.Nations.Count && a != b;

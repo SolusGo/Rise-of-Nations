@@ -1929,7 +1929,11 @@ public sealed partial class Game : Node
                 ShowCouncil();
             }
             else if (args.Contains("--biography")) ShowBiography(person);
-            else if (args.Contains("--embassy")) ShowEmbassy(OptionId("--partner="));
+            else if (args.Contains("--embassy"))
+            {
+                ShowEmbassy(OptionId("--partner="));
+                if (args.Contains("--relations-check")) Press(_overlay!, "Relations");
+            }
             else if (args.Contains("--result")) ShowCampaignResult();
             GD.Print($"Campaign capture day {Sim.Day}, citizen {person}, atlas date {date}.");
         }

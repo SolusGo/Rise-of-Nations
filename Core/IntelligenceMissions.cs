@@ -154,7 +154,7 @@ public sealed partial class Simulation
         int risk = Math.Min(90, 10 + patrols * 4 + towers * 11 + (watch ? 30 : 0));
         if (RandomInt(unchecked(1297292791 + mission.Id * 11057 + mission.ReadyDay * 571), 100) < risk)
         {
-            ChangeRelation(mission.Target, mission.Nation, -12, 14);
+            ChangeRelation(mission.Target, mission.Nation, -12, 14, "Detected an intelligence agent");
             if (host.Computer && host.Amount(Resource.Gold) >= Rules.Conflict.GoldReserve + CounterWatchCost &&
                 !FoodPressure(host, Population(host.Id))) FundCounterWatch(host.Id);
             RecordDiplomacy(mission.Target, mission.Nation, mission.Id, "A foreign intelligence agent was detected");

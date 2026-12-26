@@ -385,7 +385,12 @@ public sealed partial class Simulation
                     {
                         if (foe.Unit is null && HasLocalInventories && SeizeRations(c, foe)) continue;
                         foe.Health -= damage;
-                        if (foe.Health <= 0) foe.DeathCause = "Combat";
+                        if (foe.Health <= 0)
+                        {
+                            foe.DeathCause = "Combat";
+                            if (HasDiplomacy && foe.Unit is null)
+                                ChangeRelation(foe.Nation, c.Nation, -4, 6, "Civilian killed in combat");
+                        }
                     }
                     if (structure is not null)
                     {
@@ -438,7 +443,12 @@ public sealed partial class Simulation
             if (target is null || !ShotClear(tower.Position, target.Position, 5))
                 continue;
             target.Health -= rule.Damage * Policy(tower.Nation).Factor(NationEffect.Damage) * LocalFactor(tower, NationEffect.Damage);
-            if (target.Health <= 0) target.DeathCause = "Watchtower fire";
+            if (target.Health <= 0)
+            {
+                target.DeathCause = "Watchtower fire";
+                if (HasDiplomacy && target.Unit is null)
+                    ChangeRelation(target.Nation, tower.Nation, -4, 6, "Civilian killed by a watchtower");
+            }
             RecordCombat(tower.Nation, null, tower.Position, target.Nation, target.Position, target, false);
             tower.NextShot = Time + rule.AttackSeconds;
             Strike?.Invoke(new CombatStrike(0, target.Id, tower.Position, target.Position, tower.Nation, true, 5.8f));

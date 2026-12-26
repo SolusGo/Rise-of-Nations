@@ -125,7 +125,7 @@ public sealed partial class Simulation
             // Replace the initial capitals-only frame with the actual scenario opening.
             game.State.Atlas.Clear();
             game.ArchiveAtlas();
-            game.ChangeRelation(industrial.Id, trading.Id, -12, 18);
+            game.ChangeRelation(industrial.Id, trading.Id, -12, 18, "Disputed hauling levies");
             game.RecordDiplomacy(industrial.Id, trading.Id, mine.Id,
                 "Ironwood Works disputes Gullhaven's old hauling levies, raising the price of a new supply agreement");
             game.Record(HistoricalEventKind.Strategy, trading.Id, mine.Id, trading.Name, mine.Position,

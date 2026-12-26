@@ -137,6 +137,7 @@ public sealed partial class Simulation
             State.Settlements.TryGetValue(destination, out var town))
         {
             treaty.Ended = Day;
+            ChangeRelation(treaty.Proposer, treaty.Receiver, 9, -4, "Emergency food arrived");
             Record(HistoricalEventKind.Relief, treaty.Proposer, town.Id, town.Name, town.Center,
                 $"Received {quantity:0} food in emergency relief from {State.Nations[treaty.Receiver].Name} by {transport}",
                 treaty.Receiver, quantity, [treaty.Proposer, treaty.Receiver]);
@@ -145,6 +146,8 @@ public sealed partial class Simulation
         else if (treaty.LastDeliveryDay == 0 && quantity > 0)
         {
             string route = transport is null ? "" : $" by {transport}";
+            ChangeRelation(treaty.Proposer, treaty.Receiver, 2, -1, $"First {material.ToString().ToLowerInvariant()} shipment arrived");
+            ChangeRelation(treaty.Receiver, treaty.Proposer, 1, 0, "First delivery paid");
             RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id,
                 $"First shipment received{route}. {quantity:0.#} {material.ToString().ToLowerInvariant()} for {treaty.Tribute:0.##} gold ({treaty.Tribute / quantity:0.00} per unit).");
         }

@@ -78,6 +78,7 @@ public sealed partial class Simulation
         attacker.Rations += taken;
         carrier.Cargo -= taken;
         carrier.CargoAlreadyCounted = carrier.Cargo > 0;
+        if (HasDiplomacy) ChangeRelation(carrier.Nation, attacker.Nation, -2, 3, "Raided a food convoy");
         string reason = $"Food convoy intercepted by {State.Nations[attacker.Nation].Name}. Lost {taken:0.##} food";
         Record(HistoricalEventKind.Raid, attacker.Nation, attacker.Id, attacker.PersonalName, carrier.Position,
             $"Seized {taken:0.##} food from {carrier.PersonalName}", carrier.Id, taken, [attacker.Nation, carrier.Nation]);

@@ -14,6 +14,8 @@ public sealed partial class Game
         NationFlags.Add(header, new Vector2(44, 29), _view.Nations.Flag(nation));
         var attitude = Sim.Attitude(nation, 0);
         Ui.Text(header, $"{(Sim.MayFight(0, nation) ? "At war" : "At peace")} · Trust {attitude.Trust:+0;-0;0} · Grievance {attitude.Grievance:0}", 15);
+        Ui.Space(header);
+        MenuButton(header, "Relations", () => ShowRelations(nation));
         if (result is not null) Ui.Text(body, result, 14, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         body.AddChild(scroll);
@@ -239,6 +241,55 @@ public sealed partial class Game
             ShowEmbassy(nation, error ?? "Offer sent. The recipient will consider it as time advances.");
         }, true);
         MenuButton(actions, "Cancel", () => ShowEmbassy(nation));
+    }
+
+    private void ShowRelations(int nation)
+    {
+        if (Spectating || !Sim.HasDiplomacy || (uint)nation >= Sim.State.Nations.Count ||
+            !Sim.KnowsNation(0, nation) || nation == 0) return;
+        var body = CampaignPanel("Diplomatic relations", 487, 280);
+        NationText.Paragraph(body, "Each country keeps its own record. Figures show how much each event changed the current attitude. Older records may predate the first entry.", 15, Ui.Muted);
+        var pair = Ui.Row(body, 18);
+        pair.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        foreach (var (viewer, partner) in new[] { (0, nation), (nation, 0) })
+        {
+            var pane = new ScrollContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+            pair.AddChild(pane);
+            var rows = Ui.Column(pane, 8);
+            rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var header = Ui.Row(rows, 8);
+            NationFlags.Add(header, new Vector2(44, 29), _view.Nations.Flag(viewer));
+            var feelings = Sim.Attitude(viewer, partner);
+            var memory = feelings.Memory;
+            Ui.Text(header, Sim.State.Nations[viewer].Name, 18, Ui.Gold, true);
+            NationText.Paragraph(rows, $"Trust {feelings.Trust:+0.#;-0.#;0}     Grievance {feelings.Grievance:0.#}     Fear {feelings.Fear:0.#}", 16);
+            if (memory?.RecentBreach(Sim.Day) == true)
+                NationText.Paragraph(rows, $"Breach on {new CampaignDate(memory.LastBreachDay)}. The grievance persists for at least three years without reconciliation.", 14, Ui.Red);
+            if (memory is null || memory.Changes.Count == 0)
+            {
+                NationText.Paragraph(rows, "No recorded changes yet.", 15, Ui.Muted);
+                continue;
+            }
+            foreach (var note in memory.Changes.AsEnumerable().Reverse())
+            {
+                var card = Ui.Column(Ui.PanelCard(rows), 4);
+                NationText.Paragraph(card, $"{new CampaignDate(note.Day)}   ·   {note.Event}", 15);
+                var changes = new List<string>();
+                void Add(string title, float value)
+                {
+                    if (value != 0) changes.Add($"{title} {value:+0.##;-0.##;0}");
+                }
+                Add("Trust", note.Trust);
+                Add("Grievance", note.Grievance);
+                Add("Fear", note.Fear);
+                NationText.Paragraph(card, string.Join("     ", changes), 14, Ui.Muted);
+            }
+        }
+        var buttons = Ui.Row(body);
+        MenuButton(buttons, "Embassy", () => ShowEmbassy(nation));
+        Ui.Space(buttons);
+        MenuButton(buttons, "Return to campaign", CloseOverlay);
     }
 
     private void ConfirmWar(int nation)

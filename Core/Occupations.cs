@@ -83,8 +83,11 @@ public sealed partial class Simulation
             }
             if (claiming is not int occupier) continue;
             if (town.OccupationDays < 3 && ++town.OccupationDays == 3)
+            {
+                if (HasDiplomacy) ChangeRelation(town.Nation, occupier, -8, 12, "Occupied a settlement", fear: 4);
                 Record(HistoricalEventKind.Occupation, town.Nation, town.Id, town.Name, town.Center,
                     "Occupation established", occupier, witnesses: [town.Nation, occupier]);
+            }
             if (town.OccupationDays >= 3) SeekSurrender(town, occupier);
         }
     }

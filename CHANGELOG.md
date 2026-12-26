@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.141 · Diplomatic memory
+
+- Nations now remember aid, an ally answering a call, first deliveries, tribute arrears, honouring or breaking pacts, raids, occupation, civilian deaths in land combat and detected agents.
+- Compare both countries’ accounts under **Embassy → [Relations](Docs/embassy-relations.png)**. Dates and actual changes to trust, fear and grievances explain why the two countries can disagree.
+- Attitudes drift toward neutral after long periods without contact or commitments. A pact breach prevents passive recovery for three years. Earlier campaigns retain their existing attitudes.
+
 ## 0.11.140 · Reusing familiar routes
 
 - Travellers can reuse a path between the same two points with the same national permissions. Each person gets an independent path. Roads and construction invalidate the old routes. Gates, walls and moving floods bypass reuse.

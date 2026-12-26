@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.141 · Directed diplomatic memory
+
+M5.1 / Living World B3. Each directed relation retains twelve dated changes with actual clamped deltas, a separate last breach date and last meaningful contact. Repeat events coalesce within a day. Active agreements, hostilities and a recent betrayal prevent passive cooling. Existing undated saves keep their values. The [embassy capture](Docs/embassy-relations.png) shows both sides of the same three events. New checks cover refusal of an illegal declaration, real betrayal, following peace, separate national views, older relations, quiet periods, a bounded timeline, detached capture and deterministic reload.
+
+Release administration, foundations, Living World, access, Frontier and late-campaign checks passed across the feature builds. The day-160 story retained both logs and 38 daily comparisons. The debug view opened on the day-123 save. Continue the separate .138 campaign branches after testing the crowded movement changes. Broader partner selection, frontier incidents and the [remaining scope](#current-scope-and-next-checks) are still open.
+
 ## 0.11.140 · Bounded paths on the two mature saves
 
 P3. Compared .139 with the previous opt-in probe and a rolling set of 16,384 paths of up to 32 waypoints. The latter is now used for dry paths without ramparts. Direction, exact endpoints, nation and topology must match. The cache is disposable, per simulation, and a hit copies the waypoint array. The runner supports --no-route-cache for controls. The switch now applies before warm-up. Test cases cover edits to a returned path, reverse travel, permissions, flooding, new footprints, gates, cold loads and eviction.
@@ -1121,8 +1127,8 @@ The completed Huge run is `.tools/living-world-release-f69df5c853f84006a2469b559
 | M4.2 Markets | M4.1 | Partial. Households have separate budgets and buy physical textiles at staffed local markets. The price follows recent demand and stock. | Grain and cloth pricing and a dedicated economy panel are in place. Extend domestic cross-town commerce and household demand. |
 | M4.3 Migration | M2.1, M4.2 | Local-inventory mode uses retained travellers and housing reservations. Mid-journey reload passes. | Households now travel together across treaty borders with provisions and a reserved home. Test longer-term integration after displacement. |
 | M4.4 Supply | M3.2, M4.1 | Partial. Personal rations, depot collection, worker resupply, hunger and supply-dependent morale. A convoy fixture passed mid-trip reload and returned unused rations on demobilisation. | Automatic company deliveries and replacement are covered. Add ammunition, wagon transport and planned supply areas. |
-| M5.1 Relations | M3.1, M4 | Experimental peace, war permissions, known factions and directed attitudes. | Add border incidents, relationship memory and default rollout. |
-| M5.2 Treaties | M5.1 | Experimental non-aggression, access with grace, defence, tribute, white peace, research partnerships and ratified federation charters. | Commercial agreements now cover road, rail and sea deliveries. Review counteroffers, guarantees and coalition behaviour. |
+| M5.1 Relations | M3.1, M4 | Known factions, directed diplomatic memory, aid, raids, occupation, combat deaths, alliances and fading grievances. | Study border incidents, broader trade dependence and default rollout. |
+| M5.2 Treaties | M5.1 | Non-aggression, access with grace, defence, tribute, white peace, research partnerships, ratified charters and commercial road, rail and sea deliveries. | Review partner selection, counteroffers, guarantees and coalition behaviour. |
 | M5.3 Wars and peace | M4.4, M5.2 | Partial. War goals, defensive calls, white peace, and military occupation by sustained garrisons. | Territorial cession and war exhaustion are playable. Verify capitulation and displaced governments across long wars. |
 | M6.1 Constituencies | M2.2, M5 | Household delegates, occupational voting groups, candidate priorities, two detailed ballots, endorsements, fulfilled pledges, succession protection and deliberate military service. | Measure long-term voting patterns and continued coalition support across changes of office. |
 | M6.2 Decisions and unrest | M6.1, M5.3 | Partial. Council votes, persistent grievances, petitions, labour withdrawal and paid peaceful concessions. The strike and reload fixture passes. | Ballots, coups, regional votes and negotiated independence and reunification are covered. Measure natural political transitions. |

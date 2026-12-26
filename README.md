@@ -217,6 +217,8 @@ To protect a supply run, select armed troops in **Advance** or **Defend** stance
 
 With **local stores** enabled, check **Companies → Supply** for the next meal and the number of soldiers in trouble. Marching and attacks add up to 40% to the next meal. A full meal clears up to two missed meals. After two shortages recovery, movement and combat suffer. Four is critical. A severely hungry soldier outside combat can leave service after six. Find the former soldier in the Chronicle. Returning to service takes at least three days.
 
+Open **Nations → Embassy → [Relations](Docs/embassy-relations.png)** to compare both countries’ views. Each column shows its twelve latest changes to trust, grievance and fear. Aid, shipments and honoured agreements can build trust. An attack, an occupied town or a broken pact can damage it. After a quiet year without active agreements or war, attitudes move one point toward neutral every eight days. Breaking a pact delays this recovery for at least three years.
+
 To demand surrender, hold a visible enemy town through a daily review in a diplomatic war between the original parties. Keep at least three fit, supplied combat troops within 17 m of the centre, with two more than the defenders and a clear approach through the walls. Open **Towns → Details** to review ownership before sending a demand. The other government has four days to reply in the embassy. A refusal leaves the war active. Demands at the same town have an eight-day cooldown.
 
 When a workplace or home is within reach of several towns, the game considers the trip to each nearby centre. Changing a gate or losing passage can change the preferred town.
