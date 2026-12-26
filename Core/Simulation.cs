@@ -270,6 +270,7 @@ public sealed partial class Simulation
         try { AdvanceTick(); }
         finally
         {
+            _inCivilianWork = false;
             _inLocalTick = _projectCarriersCurrent = false;
             _projectCarriers.Clear();
             _storageResearch.Clear();
@@ -342,11 +343,14 @@ public sealed partial class Simulation
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Movement, profile);
         // The traffic pass collected IDs before vessel movement. Read live
         // embarkation and health now, including passengers who just landed.
+        _inCivilianWork = true;
+        _deliverySiteCount = -1;
         foreach (var citizen in _civilianSlice)
         {
             if (citizen.Health > 0 && citizen.Embarked == 0 && citizen.Unit is null && !citizen.Reserved)
                 Civilian(citizen, Step * batch);
         }
+        _inCivilianWork = false;
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.CivilianWork, profile);
 
         if (second)

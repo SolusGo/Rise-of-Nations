@@ -308,13 +308,21 @@ public sealed partial class Simulation
 
     private static float Dot(Point a, Point b) => a.X * b.X + a.Y * b.Y;
 
+    private readonly HashSet<int> _belligerents = [];
+
     private void ResolveCombat()
     {
         Dictionary<int, HashSet<int>>? limited = null;
+        // Combat cannot open a new war during this pass. Keep orders,
+        // fatigue and travel live even when a unit has no legal targets.
+        _belligerents.Clear();
         if (HasDiplomacy)
             foreach (var war in State.Wars.Values)
             {
-                if (war.Ended is not null || war.ObjectiveSite == 0 || !State.Nations[war.Declarer].Computer) continue;
+                if (war.Ended is not null) continue;
+                _belligerents.UnionWith(war.Attackers);
+                _belligerents.UnionWith(war.Defenders);
+                if (war.ObjectiveSite == 0 || !State.Nations[war.Declarer].Computer) continue;
                 limited ??= [];
                 if (!limited.TryGetValue(war.Declarer, out var restricted)) limited[war.Declarer] = restricted = [];
                 restricted.UnionWith(war.Defenders);
@@ -363,13 +371,14 @@ public sealed partial class Simulation
             var rule = Rules.Units[kind];
             float search = c.Order == Order.Hold || c.Stance == SoldierStance.Defend ? rule.Range : Math.Max(12, rule.Range);
             var restricted = limited?.GetValueOrDefault(c.Nation);
-            var foe = focused ? contact : c.Stance == SoldierStance.Passive ? null :
+            bool searchForEnemies = c.Stance != SoldierStance.Passive && (!HasDiplomacy || _belligerents.Contains(c.Nation));
+            var foe = focused ? contact : !searchForEnemies ? null :
                 FindEnemy(c.Nation, c.Position, search, militaryOnly: escorting, restricted: restricted);
             if (foe is { Unit: null } && HasLocalInventories && CarriesConvoyFood(foe))
                 foe = ConvoyScreen(c, foe) ?? foe;
             if (foe is not null && StructureScreens(c.Nation, c.Position, foe.Position))
                 foe = null;
-            var structure = focused ? marked : foe is null && !escorting && c.Stance != SoldierStance.Passive
+            var structure = focused ? marked : foe is null && !escorting && searchForEnemies
                 ? FindHostileSite(c.Nation, c.Position, search, restricted) : null;
             Point? target = foe?.Position ?? structure?.Position;
             float targetRange = rule.Range + (structure is null ? 0 : Rules.Buildings[structure.Kind].Radius * 0.65f);
@@ -440,10 +449,11 @@ public sealed partial class Simulation
                 c.Activity = Activity.Guarding;
         }
 
+        if (HasDiplomacy && _belligerents.Count == 0) return;
         foreach (var tower in State.Buildings.Values)
         {
             if (tower.Kind != BuildingKind.Watchtower || !tower.Complete || tower.Health <= 0 ||
-                Time < tower.NextShot || !OnDuty(tower))
+                Time < tower.NextShot || HasDiplomacy && !_belligerents.Contains(tower.Nation) || !OnDuty(tower))
                 continue;
             var rule = Rules.Buildings[tower.Kind];
             var target = FindEnemy(tower.Nation, tower.Position, rule.Range, true);

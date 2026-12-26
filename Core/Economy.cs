@@ -273,6 +273,26 @@ public sealed partial class Simulation
         return false;
     }
 
+    // Ownership changes outside civilian work. Group the ID-ordered sites
+    // once on first use in this slice. Keep live references so a completed
+    // store or a previous delivery can change the next worker's options.
+    private bool _inCivilianWork;
+    private int _deliverySiteCount;
+    private readonly List<List<Building>> _deliverySites = [];
+    private IEnumerable<Building> DeliverySites(int nation)
+    {
+        if (!_inCivilianWork) return State.Buildings.Values.Where(site => site.Nation == nation);
+        if (_deliverySiteCount != State.Buildings.Count)
+        {
+            foreach (var sites in _deliverySites) sites.Clear();
+            while (_deliverySites.Count < State.Nations.Count) _deliverySites.Add([]);
+            foreach (var site in State.Buildings.Values)
+                _deliverySites[site.Nation].Add(site);
+            _deliverySiteCount = State.Buildings.Count;
+        }
+        return _deliverySites[nation];
+    }
+
     private void Deliver(Citizen c)
     {
         if (c.CargoKind == Resource.Gold)
@@ -297,7 +317,7 @@ public sealed partial class Simulation
             bool Reachable(Building depot) => automatic && HasLocalInventories
                 ? TravelRoute(c.Position, Entrance(depot, c.Id), c.Nation).Count > 0
                 : Navigation.Route(c.Position, Entrance(depot, c.Id), barrier).Count > 0;
-            store = State.Buildings.Values.Where(b => b.Nation == c.Nation && b.Complete && b.Health > 0 &&
+            store = DeliverySites(c.Nation).Where(b => b.Complete && b.Health > 0 &&
                 (!saturated || PlatformRoom(b, c)) &&
                 (HasLocalInventories ? DepotCapacity(b, c.CargoKind) > LocalStock(b, c.CargoKind) :
                     Rules.Buildings[b.Kind].Storage > 0 || Rules.Buildings[b.Kind].DropOff == c.CargoKind))
@@ -307,13 +327,13 @@ public sealed partial class Simulation
             // space was taken can wait on a compatible receiving platform.
             // Prefer any reachable open store, even if it is further away.
             if (store is null && automatic && HasLocalInventories)
-                store = State.Buildings.Values.Where(b => b.Nation == c.Nation && PlatformRoom(b, c) &&
+                store = DeliverySites(c.Nation).Where(b => PlatformRoom(b, c) &&
                         DepotCapacity(b, c.CargoKind) > 0)
                     .OrderBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id)
                     .FirstOrDefault(Reachable);
             if (store is null && alternate)
             {
-                var options = State.Buildings.Values.Where(b => b.Nation == c.Nation &&
+                var options = DeliverySites(c.Nation).Where(b =>
                         DepotCapacity(b, c.CargoKind) > 0 && (PlatformRoom(b, c) ||
                             DepotCapacity(b, c.CargoKind) > LocalStock(b, c.CargoKind)))
                     .OrderBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id).Take(3);

@@ -1,5 +1,24 @@
 # Administration update measurements
 
+## 0.11.152 · Peacetime combat and civilian deliveries
+
+Six fresh Release processes on the same machine, each from the day-964 archive in .151. Six days and 672 samples per run, no warmup. No other campaign or build ran during the measurements. Headless simulation time excludes loading, saving and checkpoint auditing. Allocations are the runner's process measurements in decimal MB. The final uncompressed saves all have SHA-256 `217f5488f18c5aba1365c6f0cddb0408e188f25d9fd5f8666521e652a529b9fc`.
+
+| Build | Simulation s | Tick median ms | Tick p95 ms | Slowest day change ms | Allocated MB | Combat ms | Civilian work ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| .151 A | 7.09 | 4.74 | 30.58 | 275.76 | 1605 | 1167 | 2207 |
+| .151 B | 7.41 | 5.43 | 33.13 | 356.99 | 1605 | 1228 | 2225 |
+| .151 C | 7.46 | 5.28 | 33.64 | 296.10 | 1605 | 1250 | 2287 |
+| .152 A | 6.00 | 5.46 | 23.06 | 367.06 | 688 | 85 | 1791 |
+| .152 B | 5.99 | 5.56 | 23.34 | 329.98 | 687 | 86 | 1817 |
+| .152 C | 6.03 | 5.37 | 24.12 | 351.46 | 688 | 84 | 1821 |
+
+Mean simulation time fell from 7.324 to 6.008 seconds. Average tick p95 fell from 32.45 to 23.51 ms. Median ticks rose from 5.15 to 5.46 ms and the mean of the worst day changes rose from 310 to 349 ms. These are cold runs in a world at peace. They cannot establish warm performance or frame rate. Replay from .151's local checkpoint with the following arguments and a distinct destination per trial.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/relief964/run-2fce2330236543d19bf23f95da4a8d38 --days 6 --profile --all-ticks --checkpoint .tools/deliveryTrial --checkpoint-every 6 --checkpoint-slots 3 --audit-checkpoints --output .tools/deliveryTrial.json
+```
+
 ## 0.11.146 · Live borders on the mature local campaign
 
 Installed Windows Release export on the RX 5700 XT, Godot Compatibility, 1280×720 Ultra. The two .145 and four .146 trials each loaded the original .144 day-880 save with 6,115 residents. The same moving camera, simulated pointer, selection, autosave and 4× request ran for 15 seconds after a three-second warmup. Each process ran separately. The map column is the elapsed time in the world map phase divided by its frame count. Presentation measures the entire scene update. Frame p95 includes gameplay and rendering. The wall-clock start tick varies with warmup.

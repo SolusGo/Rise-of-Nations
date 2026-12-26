@@ -53,7 +53,7 @@ public sealed partial class Simulation
     }
 
     public float LocalStock(Building store, Resource material) =>
-        store.Inventory?.ElementAtOrDefault((int)material) ?? 0;
+        store.Inventory is { } stock && (uint)material < stock.Length ? stock[(int)material] : 0;
 
     // Each store changes by a handful of units at a time. Re-sum once
     // per day so differently rounded additions to the national overview

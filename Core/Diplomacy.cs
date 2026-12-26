@@ -106,8 +106,14 @@ public sealed partial class Simulation
 
     public Relation Attitude(int viewer, int other) => State.Relations.GetValueOrDefault($"{viewer}/{other}") ?? new Relation();
 
-    public bool MayFight(int nation, int other) => nation != other && (!HasDiplomacy ||
-        State.Wars.Values.Any(war => war.Ended is null && OnOppositeSides(war, nation, other)));
+    public bool MayFight(int nation, int other)
+    {
+        if (nation == other) return false;
+        if (!HasDiplomacy) return true;
+        foreach (var war in State.Wars.Values)
+            if (war.Ended is null && OnOppositeSides(war, nation, other)) return true;
+        return false;
+    }
 
     // Keep historical queries on the complete archive. During one tick,
     // ended treaties cannot reopen and resolved offers cannot become pending.

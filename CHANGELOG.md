@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.152 · Quicker peaceful turns and year 1,032
+
+- Peacetime soldiers still follow orders, patrol, explore and recover from fatigue. Only armies with legal enemies need to search for combat targets. Neutral watchtowers skip the same search.
+- Workers share a list of their nation's buildings during each work update. They still check ownership, routes, available space and stock before delivering.
+- Six matched local runs reached the exact same save. Mean simulation time fell 18% and allocated bytes fell 57%. The [measurements](PERFORMANCE.md) also show slower day transitions. The [20-nation campaign](Docs/Endurance/README.md) reached year 1,032.
+
 ## 0.11.151 · Relief instructors, shared field meals and year 1,031
 
 - When a full barracks has no instructor on duty because the whole crew has been stuck for days, a computer nation can send a rested local around the queue. The original instructor continues home. The new instructor has to arrive before training resumes.

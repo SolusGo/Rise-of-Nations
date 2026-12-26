@@ -35,6 +35,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,029 | 24,697 | 2,765,952 | 6,837 | 101,578 | 822,710 | 2,470 |
 | 1,030 | 24,721 | 2,768,640 | 6,837 | 101,656 | 823,339 | 2,473 |
 | 1,031 | 24,745 | 2,771,328 | 6,838 | 101,721 | 823,886 | 2,475 |
+| 1,032 | 24,769 | 2,774,016 | 6,842 | 101,775 | 824,450 | 2,477 |
+
+Year 1,032 ran on 0.11.151. The 24 daily reloads bring the sequence since year 1,019 to 312. All 20 nations had full meals. There were 58 births and 54 deaths, 169 completed roads, 124 overdue journeys and zero pending replans. Ten non-aggression pacts and three defensive alliances remained active. No war began. Each country had a working iron mine and at least 2,956 iron in the preceding archive. No inhabited settlement lacked capital access. The local launcher is `.tools/supply/Explore Year 1032.cmd`. The compressed archive SHA-256 is `EFA88CDFAB955EA15A902BB967ED3A23F0A9265FF3DC464F114AB2F71FBB9E21`.
 
 Year 1,031 ran on 0.11.151. All 24 daily reloads matched, bringing the total since year 1,019 to 288. All 20 nations had full meals throughout the year. There were 66 births and 65 deaths. The final day had 169 completed road segments, 130 overdue journeys and no pending route requests. Twelve non-aggression pacts and three defensive alliances remained active. No new war started. The local launcher is `.tools/supply/Explore Year 1031.cmd`. The compressed archive SHA-256 is `52ACB8C97EC58C75E82007EEC5F216625C35350357CDC6B98FFEC050F137A08E`.
 

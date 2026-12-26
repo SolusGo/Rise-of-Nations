@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.152 · National year 1,032 and local day 976
+
+P3–P4. Rebuild the set of active combatants each combat pass and group sites in ID order only when a civilian requests a delivery check. No saved caches. Administration, foundations, Living World, late campaign, Debug build and Godot smoke passed. [Matched measurements](PERFORMANCE.md) include six identical saves and a day transition regression requiring a warm comparison.
+
+Both continuations ran from the exact .151 archives before optimisation. All 24 national and 12 local reloads matched. Each endpoint reopened exactly in an empty library. National day 24,769 had 6,842 people and 124 overdue. No new war. Every nation in the starting archive had an iron mine and over 2,950 iron. All inhabited settlements had capital access. The last war ended on day 94. The two existing grounds for issuing a demand were absent. Investigate other political choices without manufacturing conflict.
+
+The separate local campaign reached 6,216 people and 58 overdue travellers. No repeated loads, no pending replans. Flag bearer 4483 and infantry 7800 were guarding and fed. Archer 7291 had zero rations and 44 hunger after two short meals on days 975–976 at farmhouse 165. Follow the incoming crowd and relief traffic here. The M5.2 treaty list also needs protectorates and vassalage with defence, tribute and independence checks.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1032/run-c3e8686b8d5b41c5be3284337bd04ab8 --days 24 --compare --profile --all-ticks --trace-citizens 105262,105182,106656,106774,107276 --checkpoint .tools/through1033 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1033.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after964/run-6dc27220fd6544299e47c21d55ce6998 --days 12 --compare --profile --all-ticks --trace-citizens 7291,6982,1279,4483,7800,4911,6676 --checkpoint .tools/after976 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after976.json
+```
+
 ## 0.11.151 · National year 1,031 and local day 964
 
 Q3 / P3 / autonomous military logistics. Once per day a computer nation with local inventories can replace one automatic homebound instructor when every instructor is at least eight days overdue. A reserve worker must have rested recently, have no other assignment and find a real route around the blocked passage. The assignment preserves the original trip. Other automatic jobs and the draft wait for overdue travellers to get home. Training still checks physical attendance. A returning soldier can take a short detour to a clear pickup point. Before daily meal accounting, independent AI soldiers can pass surplus from their packs to a returning neighbour within 4.5 m on a clear line. Donors keep two effort-adjusted meals. No save schema change.

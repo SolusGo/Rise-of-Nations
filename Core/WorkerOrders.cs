@@ -203,9 +203,8 @@ public sealed partial class Simulation
     {
         // Tiny openings in an otherwise full depot should not restart every
         // lumberjack. Give any previous load on its platform first claim.
-        foreach (var depot in State.Buildings.Values)
+        foreach (var depot in DeliverySites(worker.Nation))
         {
-            if (depot.Nation != worker.Nation) continue;
             float room = DepotCapacity(depot, resource) - LocalStock(depot, resource)
                 - (depot.WaitingHarvest?.GetValueOrDefault(resource) ?? 0);
             if (room >= load && SameShore(worker.Position, depot.Position) &&
