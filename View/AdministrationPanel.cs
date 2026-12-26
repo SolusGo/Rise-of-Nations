@@ -94,6 +94,14 @@ public sealed partial class Game
         next = MenuButton(footer, "Next", () => { page++; Refresh(false); });
         MenuButton(footer, "Return to campaign", CloseOverlay);
         var deaths = Sim.KnownHistory(0).Where(e => e.Nation == 0 && e.Kind == HistoricalEventKind.Death).ToArray();
+        var journeys = Sim.HouseholdJourneys(0);
+        if (journeys.Length > 0)
+        {
+            int blocked = journeys.Count(j => j.Problem != null);
+            int low = journeys.Count(j => j.MinimumDays is < 1);
+            entries.Add(($"Household journeys · {journeys.Sum(j => j.Travellers.Length)} travellers · {blocked} households need help · {low} low on food",
+                low > 0 ? 3 : blocked > 0 ? 2 : 0, "Journeys", () => ShowJourneys()));
+        }
         int sheltered = Sim.ShelteredHouseholds(0).Length;
         if (sheltered > 0)
             entries.Add(($"Sheltered households  ·  {sheltered}   Review safe journeys home", 2, "Return home", () => ShowHomecomings()));

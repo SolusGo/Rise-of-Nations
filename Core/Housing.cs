@@ -24,7 +24,10 @@ public sealed class HousingDistrict
 
 public readonly record struct HousingDemand(int Beds, int Residents, int QueuedBeds, int Builders, int Target)
 {
-    public int ProjectedSpare => Beds + QueuedBeds - Residents;
+    public int Reserved { get; init; }
+    public int Incoming { get; init; }
+    public int Departing { get; init; }
+    public int ProjectedSpare => Beds + QueuedBeds - Residents - Incoming + Departing;
 }
 
 public sealed partial class Simulation
@@ -165,12 +168,27 @@ public sealed partial class Simulation
         var buildings = State.Buildings.Values.Where(b => b.Nation == nation && b.Health > 0 &&
             (settlement == 0 || b.Settlement == settlement ||
                 b.Settlement == 0 && HousingTown(nation, b.Position)?.Id == settlement)).ToArray();
-        int residents = State.Citizens.Values.Count(c => c.Nation == nation && c.Health > 0 &&
-            (settlement == 0 || (c.Home != 0 && State.Buildings.TryGetValue(c.Home, out var home) && home.Settlement != 0
-                ? home.Settlement : HousingTown(nation, c.Position)?.Id) == settlement));
+        int residents = 0, incoming = 0, departing = 0, reserved = 0;
+        foreach (var person in State.Citizens.Values)
+        {
+            if (person.Health <= 0) continue;
+            bool here = person.Nation == nation && (settlement == 0 ||
+                (person.Home != 0 && State.Buildings.TryGetValue(person.Home, out var home) && home.Settlement != 0
+                    ? home.Settlement : HousingTown(nation, person.Position)?.Id) == settlement);
+            if (here) residents++;
+            if (person.Migration is not { Destination: > 0 } trip ||
+                !State.Buildings.TryGetValue(trip.Destination, out var next) || !next.Complete || next.Health <= 0 ||
+                next.Nation != (trip.AdmittedNation ?? person.Nation)) continue;
+            bool arriving = next.Nation == nation && (settlement == 0 || next.Settlement == settlement ||
+                next.Settlement == 0 && HousingTown(nation, next.Position)?.Id == settlement);
+            if (arriving) reserved++;
+            if (arriving && !here) incoming++;
+            if (!arriving && here) departing++;
+        }
         return new HousingDemand(buildings.Where(b => b.Complete).Sum(Capacity), residents,
             buildings.Where(b => !b.Complete && b.Kind == BuildingKind.House && (Workers(b.Id) > 0 || CanAutoStaff(b) && StaffingLimit(b) > 0))
-                .Sum(Capacity), AvailableHousingBuilders(nation, settlement).Count(), town?.SpareBedTarget ?? 2);
+                .Sum(Capacity), AvailableHousingBuilders(nation, settlement).Count(), town?.SpareBedTarget ?? 2)
+            { Reserved = reserved, Incoming = incoming, Departing = departing };
     }
 
     public string? HousingAccessProblem(int nation, HousingDistrict district)

@@ -86,6 +86,7 @@ public sealed partial class Game
                 Ui.Text(identity, stranded ? "Bring a fully crewed empty transport within 6 m." :
                     $"{people.Length} travellers · {people.Sum(p => p.Rations):0.##} food left · Avoiding patrols", 14, stranded ? Ui.Red : Ui.Muted);
                 MenuButton(row, "Locate", () => { Camera.Focus(ship.Position); CloseOverlay(); });
+                MenuButton(row, "Journey", () => ShowJourneys(transport: ship.Id));
                 if (!ferry.Recalled)
                     MenuButton(row, waiting ? "Cancel boarding" : "Recall family", () =>
                     {

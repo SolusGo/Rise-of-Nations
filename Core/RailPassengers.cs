@@ -36,7 +36,8 @@ public sealed partial class Simulation
         {
             if (train.Passengers.Length >= CoachCapacity) break;
             if (!State.Citizens.TryGetValue(id, out var person) || person.Health <= 0 || person.Nation != nation ||
-                person.Embarked != 0 || person.Reserved || person.AgentMission != 0 || person.Cargo > .001f ||
+                person.Embarked != 0 || person.Reserved || person.AgentMission != 0 || person.Migration is { Transport: > 0 } ||
+                person.Cargo > .001f ||
                 person.Activity == Activity.Fighting || person.Position.DistanceTo(entry) > 7 ||
                 person.Workplace == station.Id && Workers(station.Id) <= 1 ||
                 person.Unit is not null && HasDiplomacy && Demilitarised(nation, destination)) continue;

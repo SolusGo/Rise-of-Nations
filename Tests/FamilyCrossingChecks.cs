@@ -84,6 +84,14 @@ public sealed partial class Simulation
             game.ReservedBedsByHome().GetValueOrDefault(home) == 2 && adult.Nation == 0, "Travellers boarded separately.");
         Wait(game, () => ship.Position.DistanceTo(source.Position) > 18, "Stuck near berth.");
         string mid = game.Save();
+        var hostNeeds = game.HousingNeeds(1, target.Settlement);
+        var outgoing = game.HousingNeeds(0, 0);
+        var manifests = game.HouseholdJourneys(0);
+        Check(hostNeeds is { Incoming: 2, Reserved: 2 } &&
+            hostNeeds.ProjectedSpare == hostNeeds.Beds + hostNeeds.QueuedBeds - hostNeeds.Residents - 2 &&
+            outgoing is { Departing: 2, Reserved: 0 } && manifests is [{ Beds: 2, Problem: null }] &&
+            manifests[0].Travellers.SequenceEqual(plan.People) && !manifests[0].Destination.Contains('#') &&
+            game.HouseholdJourneys(1).Length == 0 && game.Save() == mid, "Forecast, anonymous holds or read-only manifests.");
         var recalled = Load(rules, mid);
         var boat = recalled.State.Vessels[ship.Id];
         Check(recalled.RecallFamily(0, boat.Id) && boat.Passengers.Length == 2 && !recalled.RecallFamily(0, boat.Id), "Recall at sea");
@@ -95,6 +103,7 @@ public sealed partial class Simulation
         Wait(barred, () => barred.State.Vessels[ship.Id].Ferry == null, "Invalid treaty stranded family.");
         Check(barred.State.Citizens[adult.Id].Nation == 0 && barred.ReservedBedsByHome().GetValueOrDefault(home) == 0,
             "Expired passage failed to free the destination.");
+        Check(barred.HousingNeeds(1, target.Settlement).Incoming == 0, "Withdrawn reservation still affects housing.");
         var seized = Load(rules, mid);
         seized.State.Buildings[target.Id].Nation = 2;
         Wait(seized, () => seized.State.Vessels[ship.Id].Ferry is null, "Captured port prevented recall.");
@@ -106,6 +115,39 @@ public sealed partial class Simulation
         for (int i = 0; i < rules.TickRate * 2; i++) lostPort.Advance();
         Check(lostPort.State.Vessels[ship.Id] is { Moving: false, Ferry.Recalled: true, Passengers.Length: 2 },
             "Closed ports should hold the family aboard.");
+        Check(lostPort.HouseholdJourneys(0) is [{ Problem: "Waiting offshore", Beds: 0 }], "Closed port missing from alerts.");
+        var emergency = Load(rules, lostPort.Save());
+        var cargo = new Vessel { Id = emergency.State.NextId++, Nation = 0, Kind = VesselKind.CargoShip,
+            Health = 175, Position = emergency.Berth(source.Position)!.Value, HomePort = source.Id };
+        emergency.State.Vessels.Add(cargo.Id, cargo);
+        var skipper = emergency.AddCitizen(0, cargo.Position, 26);
+        skipper.Embarked = cargo.Id;
+        cargo.Crew = [skipper.Id];
+        var dock = emergency.State.Buildings[source.Id];
+        dock.Progress = 1;
+        dock.Inventory ??= new float[Nation.ResourceCount];
+        dock.Inventory[(int)Resource.Food] += 3;
+        emergency.State.Nations[0].Stock[(int)Resource.Food] += 3;
+        float stock = emergency.State.Nations[0].Amount(Resource.Food);
+        Check(emergency.TransferShipCargo(0, cargo.Id, dock.Id, Resource.Food, 1, true) == 1 &&
+            emergency.FamilyRelief(0, ship.Id) == default, "Distant supply ship should not transfer.");
+        var first = emergency.State.Citizens[adult.Id];
+        var second = emergency.State.Citizens[child.Id];
+        first.Rations = .2f;
+        second.Rations = 0;
+        var stranded = emergency.State.Vessels[ship.Id];
+        cargo.Position = stranded.Position;
+        var relief = emergency.FamilyRelief(0, ship.Id);
+        Check(relief == new ReliefTransfer(cargo.Id, 1) && !emergency.RefillFamily(1, ship.Id, relief), "Owner and quantity");
+        cargo.Hold[(int)Resource.Food] = .5f;
+        Check(!emergency.RefillFamily(0, ship.Id, relief) && second.Rations == 0, "Stale relief order");
+        cargo.Hold[(int)Resource.Food] = 1;
+        var resumed = Load(rules, emergency.Save());
+        Check(emergency.RefillFamily(0, ship.Id, relief) && resumed.RefillFamily(0, ship.Id, relief) &&
+            !emergency.RefillFamily(0, ship.Id, relief) && emergency.Save() == resumed.Save() &&
+            Math.Abs(first.Rations - .6f) < .001f && Math.Abs(second.Rations - .6f) < .001f &&
+            cargo.Hold[(int)Resource.Food] == 0 && Math.Abs(emergency.State.Nations[0].Amount(Resource.Food) - stock + 1) < .001f,
+            "Sharing relief after reload must conserve food and charge only the original pickup.");
         lostPort.State.Buildings[source.Id].Progress = 1;
         Wait(lostPort, () => lostPort.State.Vessels[ship.Id].Ferry is null, "Reopened home port ignored.");
         foreach (bool sunk in new[] { false, true })

@@ -2426,7 +2426,7 @@ public sealed partial class Game : Node
             if (args.Contains("--cart-check") || args.Contains("--freight-check") || args.Contains("--traffic-check") || args.Contains("--freight-map-check"))
                 StageCartCheck(args.Contains("--freight-check"), args.Contains("--traffic-check"), args.Contains("--freight-map-check"));
             if (args.Contains("--evacuation-check")) StageEvacuationCheck();
-            if (args.Contains("--family-sailing-check")) StageFamilySailingCheck();
+            if (args.Contains("--family-sailing-check") || args.Contains("--journey-check")) StageFamilySailingCheck();
             if (args.Contains("--denial-check")) StageSupplyDenialCheck();
             if (args.Contains("--homecoming-check")) StageHomecomingCheck();
             if (args.Contains("--closing-check")) StageClosingCheck();

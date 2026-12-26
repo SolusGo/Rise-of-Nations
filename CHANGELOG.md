@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.229 · Households in transit
+
+- **Overview → Journeys** groups travellers by household, shows their destination, reserved beds and the lowest food supply, and puts trips needing help first. Locate people on foot, by train or aboard a ship.
+- **Housing** counts incoming and departing residents when planning beds. A domestic move within the same town counts once. Incoming foreign reservations show a total without revealing the travellers.
+- Bring a stopped, crewed cargo ship with food within 6 m of a family transport. **Journeys** can transfer food from its hold, sharing scarce provisions among the lowest packs first. Contracted cargo remains protected.
+
 ## 0.11.228 · Evacuation by sea
 
 - Families fleeing a siege or returning home can walk to a dock, board an idle troop transport together and walk to their reserved beds after landing. Longer passages pack more food from real stores. A shared depot cannot count provisions twice.

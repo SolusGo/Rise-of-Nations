@@ -121,7 +121,20 @@ public sealed partial class Game
         if (!active.Moving || active.Passengers.Length != 2) throw new InvalidOperationException("Did not board together.");
         Mount(voyage, true);
         SetSpeed(0);
-        ShowFleet(source.Id);
+        var before = voyage.Save();
+        ShowOverview();
+        Press(_overlay!, "Journeys");
+        Press(_overlay!, "Accounts");
+        Press(_overlay!, "Back");
+        Press(_overlay!, "Fleet");
+        Press(_overlay!, "Journey");
+        if (Sim.Save() != before) throw new InvalidOperationException("Inspecting a voyage changed it.");
+        if (OS.GetCmdlineUserArgs().Contains("--journey-check"))
+        {
+            GD.Print("Verified household journeys, accounts, overview and fleet links.");
+            return;
+        }
+        Press(_overlay!, "Fleet");
         string sailing = voyage.Save();
         Press(_overlay!, "Recall family");
         if (active.Ferry?.Recalled != true) throw new InvalidOperationException("No recall.");

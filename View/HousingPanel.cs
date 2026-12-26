@@ -73,6 +73,13 @@ public sealed partial class Game
         Ui.Text(contents, $"{demand.Beds} beds · {demand.Residents} residents · {demand.QueuedBeds} beds queued", 15);
         Ui.Text(contents, $"{demand.ProjectedSpare} projected spare beds · target {demand.Target} · {demand.Builders} idle builders",
             14, demand.ProjectedSpare < demand.Target ? Ui.Gold : Ui.Muted);
+        if (demand.Reserved != 0 || demand.Departing != 0)
+        {
+            NationText.Paragraph(contents, $"{demand.Reserved} beds reserved · {demand.Incoming} arriving · {demand.Departing} leaving. " +
+                "Projected space includes these moves and staffed construction.", 14, Ui.Gold);
+            if (!Spectating && Sim.HouseholdJourneys(nation).Length > 0)
+                MenuButton(contents, "Household journeys", () => ShowJourneys());
+        }
         var blockers = new List<string>();
         if (owner.Administration.Paused) blockers.Add("Automation is paused in Overview.");
         if (!owner.ConstructionAutomation) blockers.Add("Automatic housing is off.");

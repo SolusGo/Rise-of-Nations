@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.229 · Households in transit
+
+**Q1, Q4–Q5, Living World D3 and M4.1/M7.2.** Housing demand now accounts for movers. `Core/HouseholdJourneys.cs` groups active journeys and shows the shortest remaining provision cover. Relief at sea rechecks the sender, manifest, cargo, distance and clear water. A reservation for a ship blocks conflicting manual rail boarding.
+
+**Verified.** Release and Debug built cleanly. `--family-crossings` exercised cross-border bed counts, cancellation, foreign privacy, blocked port warnings, unequal packs, partial transfer, distance, changed cargo, conservation and save replay. `--living-world`, `--administration`, `--foundations` and `--late-campaign` passed. The staged 1280×720 `--journey-check` passed Overview, accounts, return and Fleet links without changing the simulation. The graphical harness used silent audio.
+
+**Next.** Make defensive calls and the consequences of intervention clear to every participant in fog. Check the effects of two allies, conflicts of interest and a separately negotiated peace. Optimisation stays paused.
+
 ## 0.11.228 · Evacuation by sea
 
 **Q4–Q5, Living World D3 and M7.2.** `Core/FamilyCrossings.cs` links siege evacuation and return to the existing crew, navigation, assault, rescue, vision, food and residence systems. Ship and bed reservations survive saves as optional fields. Existing land journeys remain available. The shared pickup ledger accounts for provisions before evaluating available food at the destination.
