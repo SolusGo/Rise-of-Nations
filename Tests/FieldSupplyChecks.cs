@@ -588,7 +588,39 @@ namespace Sovereign.Core
             if (separated[cottage.Id] != 0 || separated[hall.Id] <= .6f || Math.Abs(hall.Inventory[food] - 1) > .001f)
                 throw new InvalidOperationException("Redistribute leftovers without feeding across an inaccessible route.");
             Console.WriteLine("Shared shortage, reserved stock and disconnected households passed.");
+            VerifySharedDepot(rules);
             VerifyCourtyardMeals(rules);
+        }
+
+        private static void VerifySharedDepot(Balance rules)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
+            var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
+            var outer = game.AddBuilding(0, BuildingKind.House, hall.Position + new Point(-20, 0), 1);
+            var store = game.AddBuilding(0, BuildingKind.Warehouse, hall.Position + new Point(20, 0), 1);
+            var people = game.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+            people[^1].Home = outer.Id;
+            int food = (int)Resource.Food;
+            float central = rules.Meal * (people.Length - 1);
+            hall.Inventory![food] = central;
+            store.Inventory = new float[Nation.ResourceCount];
+            store.Inventory[food] = 1 + rules.Meal;
+            game.State.Nations[0].Stock[food] = central + store.Inventory[food];
+            var replay = Load(rules, game.Save());
+            foreach (var run in new[] { game, replay })
+            {
+                var residents = run.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+                residents[0].Supply = new SupplyAssignment { Material = Resource.Food, Source = store.Id, Quantity = 1 };
+                var nation = run.State.Nations[0];
+                var shares = run.ServeLocalMeals(nation, residents, rules.Meal);
+                if (shares.Count != 2 || shares.Values.Any(portion => Math.Abs(portion - 1) > .001f) ||
+                    Math.Abs(nation.Stock[food] - 1) > .001f ||
+                    Math.Abs(run.State.Buildings[store.Id].Inventory![food] - 1) > .001f ||
+                    run.State.Buildings[hall.Id].Inventory![food] > .001f)
+                    throw new InvalidOperationException("Share the central depot without taking reserved food or debiting a meal twice.");
+            }
+            if (game.Save() != replay.Save()) throw new InvalidOperationException("Meal exchange changed across a reload.");
+            Console.WriteLine("Two overlapping food catchments shared the only accessible depot and preserved reserved stock.");
         }
 
         private static void VerifyCourtyardMeals(Balance rules)

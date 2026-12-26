@@ -157,21 +157,20 @@ public sealed partial class Simulation
             .Select(b => (Store: b, Entry: BuildingEntrance(b))).Where(b => b.Entry.DistanceTo(from) <= range)
             .OrderBy(b => b.Entry.DistanceTo(from)).ThenBy(b => b.Store.Id);
         foreach (var candidate in stores)
-        {
-            var path = TravelRoute(from, candidate.Entry, nation);
-            if (path.Count > 0 && TravelCost(from, path) <= range)
-            {
-                yield return candidate.Store;
-                continue;
-            }
-            // Only a short, range-limited purchase needs a second opinion.
-            // A longer grid route is still fine for workers crossing town.
-            if (range != LocalReach) continue;
-            var barrier = TravelBarrier(nation);
-            if (Terrain.Walkable(candidate.Entry) && !barrier.Blocks(candidate.Entry) &&
-                barrier.CrossesBuilding(from, candidate.Entry) && CourtyardAccess(from, candidate.Entry, barrier))
-                yield return candidate.Store;
-        }
+            if (StoreReachable(nation, from, candidate.Entry, range)) yield return candidate.Store;
+    }
+
+    private bool StoreReachable(int nation, Point from, Point entry, float range)
+    {
+        if (from.DistanceTo(entry) > range) return false;
+        var path = TravelRoute(from, entry, nation, nameof(StoresNear));
+        if (path.Count > 0 && TravelCost(from, path) <= range) return true;
+        // Only a short, range-limited purchase needs a second opinion.
+        // A longer grid route is still fine for workers crossing town.
+        if (range != LocalReach) return false;
+        var barrier = TravelBarrier(nation);
+        return Terrain.Walkable(entry) && !barrier.Blocks(entry) &&
+            barrier.CrossesBuilding(from, entry) && CourtyardAccess(from, entry, barrier);
     }
 
     public IEnumerable<(Building Depot, float Available)> ProjectSources(Building site, Resource material)
@@ -213,7 +212,7 @@ public sealed partial class Simulation
         return (float)total;
     }
 
-    private float SpendNear(int nation, Resource material, float amount, Point from)
+    private float SpendNear(int nation, Resource material, float amount, Point from, List<MealDraw>? draws = null)
     {
         var faction = State.Nations[nation];
         if (!HasLocalInventories || material == Resource.Gold)
@@ -227,6 +226,7 @@ public sealed partial class Simulation
         {
             float taken = Math.Min(left, Math.Max(0, LocalStock(depot, material) - ReservedAt(depot.Id, material)));
             if (taken <= 0) continue;
+            draws?.Add(new MealDraw(from, depot, taken));
             depot.Inventory![(int)material] -= taken;
             faction.Spend(material, taken);
             left -= taken;

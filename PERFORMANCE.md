@@ -1,5 +1,11 @@
 # Administration update measurements
 
+## 0.11.113 · Access to local food
+
+Two runs from day 619 compared the 0.11.112 street build and the revised meal distribution through day 631. On day 624 Juniper Vale had over 1,800 food, but the central households had exhausted the only stores some others could reach. Reassigning public meals where another store could supply the first household brought coverage there from 227 of 240 residents to 240 of 240. Across all 240 daily national observations the minimum rose from 94.58% to 99.52%, and the count below 99% fell from eight to zero.
+
+The new run ended with 5,327 residents versus 5,321. Nearby held loads fell from nine to eight, while overdue journeys rose from 121 to 125. These results measure the outcome of the simulation, including changes to population and employment. They do not establish a speed improvement.
+
 ## 0.11.112 · AI streets and route updates
 
 Each Release runner measured all 1,344 ticks of the same 12 days with `--profile --all-ticks`, a single compressed checkpoint at the end and no concurrent benchmark. National stores began on day 24,319 with 6,804 people. Local stores began on day 619 with 5,257. These are single headless trials per variant on Windows, .NET 8.0.15, without warm-up. The simulation column excludes checkpoint reads, writes, reports and reload comparisons. Use the 0.11.111 continuation paths in IMPLEMENTATION_STATUS.md.

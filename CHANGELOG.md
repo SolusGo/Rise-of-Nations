@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.113 · Sharing food between neighbourhoods
+
+- When an outlying home relies on one depot, a household closer to town can draw its meal from another reachable store. Both households need access to the shared depot. Reserved supplies, private purchases and field packs stay separate.
+- All 240 residents of Juniper Vale ate on day 624, including the 13 who previously missed meals. The lowest daily meal coverage across 20 nations over 12 days rose from 94.58% to 99.52%.
+- Updated the [Mossfield campaign](Docs/Campaign/README.md) with the new results and screenshots. The same orders led to 86 residents and a day-160 victory.
+
 ## 0.11.112 · AI street construction and year 1,014
 
 - Established AI towns can survey short streets connecting entrances. Planners consider commute patterns, local jobs, national goals, supplies, nearby threats and spare builders. Workers have to build each segment.

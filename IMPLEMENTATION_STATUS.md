@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.113 · Local depot access and day 643
+
+Q3, M1 and Living World B. The revised household allocation served all of Juniper Vale on day 624. See [the comparison](PERFORMANCE.md) for food and travel outcomes. The day-631 checkpoint matched a separate uninterrupted run byte for byte. Both 12-day legs matched all daily reloads. Day 643 ended with 5,390 residents, 133 overdue travellers, six nearby loads, one repeated cargo position and no pending route checks. Minimum national meal coverage in the second leg was 99.36%. National stores remain at year 1,014.
+
+All 12 Release suites, Debug and exported Windows smoke passed. The [Mossfield replay](Docs/Campaign/README.md) changed on day 118 with identical orders. Two independent runs matched the chronicle, daily report, commands and day-160 save. All 38 daily reloads from the crisis matched. The report and three affected screenshots have been refreshed.
+
+### Resume after 0.11.113
+
+Use separate new output directories for each trial. Keep the original saves. Worker 2917 rested on day 640. Trace worker 1479 near farmhouse 165, last rested on day 321. Compare access, queues and yield behaviour there before changing collision rules. For the earlier ration shortfall, replay day 619 from `.tools/porchAfterLocal/run-8ac7844fe79d4ab08201751445ebf1d7` and inspect nation 14's field packs on day 623 separately from household stock. See [current scope](#current-scope-and-next-checks) for remaining work.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/anvil1014/run-4acb00d11a314af88458a012afcbce8a --days 24 --compare --checkpoint .tools/after1014 --checkpoint-every 24 --checkpoint-slots 3 --output .tools/after1014.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/shared643/run-f0f9c15c5a544e169a9a3f58d4a687d6 --days 12 --compare --trace-citizens 1479,2917 --checkpoint .tools/after643 --checkpoint-every 12 --checkpoint-slots 3 --output .tools/after643.json
+```
+
 ## 0.11.112 · Municipal streets and year 1,014
 
 M1, P3–P6 and Living World B–C. In the first 12 days of AI street building ten nations completed 42 segments on the main branch and five completed 21 with local stores. See [the measured cost and remaining delays](PERFORMANCE.md). All 12 Release checks passed, as did the exact day-160 logs, Debug and exported Windows smoke. The final export ran without the previous editor warning after setting LOCALAPPDATA and APPDATA to the local tools folder. The 1280×720 atlas displayed 6,804 people on day 24,331. Launch the live day-24,337 save with `.tools/supply/Explore Year 1014.cmd`.
