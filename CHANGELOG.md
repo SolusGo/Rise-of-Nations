@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.149 · Counteroffers, renewals and year 1,030
+
+- Choose **Nations → Embassy → Counter** to revise a proposed duration or payment. A live summary shows what you would pay or receive. The other government can accept or decline. Sending a counteroffer replaces the original terms.
+- Computer sellers and tribute payers can suggest affordable alternatives. Eligible agreements can be extended before expiry without losing deliveries, payment dates or arrears.
+- The [20-nation campaign](Docs/Endurance/README.md) reached 1,030 complete years and 6,837 people. All 24 daily reload checks passed.
+
 ## 0.11.148 · Clearing the corner for rations
 
 - When a soldier or trainee stops around the corner from a food depot, they can take a short step onto open ground before making a longer trip. The pickup must have clear access, even if the walk ends slightly short.

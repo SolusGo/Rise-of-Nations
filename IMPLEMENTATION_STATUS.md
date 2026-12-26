@@ -1,5 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.149 · Bilateral negotiations and year 1,030
+
+M5.2 / B3–B4. A single binding counteroffer preserves the original legal direction and settlement clauses. A revised grain or iron price, tribute amount, peace payment or duration requires the original proposer's signature. Sending a revision invalidates its parent. Four-day deadlines are bounded by the existing expiry on extensions. An accepted extension changes only the expiry on the same contract. AI sellers or tribute payers near the acceptance threshold can quote another price. A buyer rechecks need and available cash. The new fields are optional for older offers.
+
+The twelve Release suites, Debug and staged and installed Windows smoke checks passed. Verified rejection of invalid, expired and repeated signatures, directed freight, revocation, renewal, AI pricing and one-time reparations. The rendered [counteroffer](Docs/embassy-counteroffer.png) uses an injected tribute offer on the day-99 player save. The revised offer was checked at 1152×648 and the editor at 1280×720. The housing, display and observer checks passed. The full 160-day replay matched all published tables, its chronicle and final state.
+
+The [year-1,030 archive](Docs/Endurance/README.md) and local day-940 archive both reopened exactly from new libraries. The national campaign had 78 births and 78 deaths, 6,837 people, 119 overdue trips, zero pending replans and all 24 daily comparisons matched. Citizen 108379 rested on day 24,719. Local day 940 had 6,188 people, 76 overdue trips, zero stationary cargo and twelve matching comparisons. Recruit 7291 enlisted on day 936. Nation 3 had 99.5327% meal coverage on day 937. Archer 7889 finished training at Barracks 363, just beyond the depot search radius. Replay from the day-928 source under .148 to investigate that approach. Further work is under [Current scope and next checks](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1030/run-37832a01e4914d5dbd696f6579c1bb25 --days 24 --compare --profile --all-ticks --trace-citizens 104598,105596,105794,108379 --checkpoint .tools/through1031 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1031.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after928/run-99d48f98173846728da1b596f5f866e0 --days 12 --compare --profile --all-ticks --trace-citizens 739,7889,7838,7291,2307 --checkpoint .tools/after940 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after940.json
+```
+
 ## 0.11.148 · Ration approaches and local day 928
 
 Q3. A congested approach can stop within 0.64 m of the destination with the depot hidden by a wall. Try a physical step up to three metres with both the final and short arrival points checked against terrain, the crowd and the door. The existing range, stock debit, reservations and one-day training deadline still apply. The regression fixture checks stock at both sides of a farmhouse corner.
@@ -648,7 +661,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, recruit supply and 1,029 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, recruit supply and 1,030 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

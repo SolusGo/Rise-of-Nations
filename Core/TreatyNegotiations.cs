@@ -1,0 +1,84 @@
+namespace Sovereign.Core;
+
+public sealed partial class Simulation
+{
+    private static bool Renewable(Treaty treaty) => treaty.Kind is TreatyKind.NonAggression or TreatyKind.MilitaryAccess or
+        TreatyKind.FreightAccess or TreatyKind.DefensiveAlliance or TreatyKind.ResearchPact or TreatyKind.Tribute ||
+        IsSupplyTreaty(treaty.Kind) && treaty.Kind != TreatyKind.GrainRelief;
+
+    public bool CanRenew(int nation, Treaty treaty) => nation == treaty.Proposer && Renewable(treaty) &&
+        treaty.Ended is null && treaty.Expires - Day is >= 2 and <= 7 &&
+        !RecentOffers.Any(o => o.RenewalOf == treaty.Id && o.Status == OfferState.Pending);
+
+    public (TreatyOffer? Offer, string? Problem) RenewTreaty(int nation, int id, int days)
+    {
+        if (!State.Treaties.TryGetValue(id, out var treaty) || !CanRenew(nation, treaty) || days < 4)
+            return (null, "Apply for an extension of at least four days when two to seven days remain");
+        return SubmitTreaty(treaty.Proposer, treaty.Receiver, treaty.Kind, days, treaty.Tribute, null,
+            treaty.ExtraGrainLots + 1, null, treaty);
+    }
+
+    private bool CurrentRenewal(TreatyOffer offer, out Treaty treaty) =>
+        State.Treaties.TryGetValue(offer.RenewalOf, out treaty!) && treaty.Ended is null && treaty.Expires > Day &&
+        Renewable(treaty) && treaty.Kind == offer.Kind && treaty.Proposer == offer.Proposer && treaty.Receiver == offer.Receiver &&
+        treaty.Tribute == offer.Tribute && treaty.ExtraGrainLots == offer.ExtraGrainLots;
+
+    public bool CanCounter(int nation, TreatyOffer offer) => offer.Receiver == nation && offer.Status == OfferState.Pending &&
+        offer.CounterOf == 0 && offer.UntilDay > Day && offer.SettlementTerms is not { Surrender: true } &&
+        offer.Kind is not (TreatyKind.Reintegration or TreatyKind.GrainRelief) &&
+        (offer.RenewalOf == 0 || CurrentRenewal(offer, out _));
+
+    public (TreatyOffer? Offer, string? Problem) CounterTreaty(int nation, int id, int days, float gold)
+    {
+        if (!State.DiplomaticOffers.TryGetValue(id, out var original) || !CanCounter(nation, original))
+            return (null, "This offer cannot be revised");
+        if (days == original.Duration && gold == original.Tribute)
+            return (null, "Change the duration or payment before submitting a counteroffer");
+        if (gold != original.Tribute && (original.RenewalOf != 0 ||
+            original.Kind is not (TreatyKind.WhitePeace or TreatyKind.Tribute) && !IsSupplyTreaty(original.Kind)))
+            return (null, "This offer only allows a change in duration");
+        if (original.RenewalOf != 0 && days < 4) return (null, "An extension needs at least four days");
+        return SubmitTreaty(original.Proposer, original.Receiver, original.Kind, days, gold, original.SettlementTerms,
+            original.ExtraGrainLots + 1, original, original.RenewalOf == 0 ? null : State.Treaties[original.RenewalOf]);
+    }
+
+    // A single conditional response avoids an endless exchange of AI offers.
+    // Quote the smallest change that the supplier or tribute payer will sign.
+    private bool NegotiatePrice(TreatyOffer offer)
+    {
+        bool supply = IsSupplyTreaty(offer.Kind);
+        if ((!supply && offer.Kind != TreatyKind.Tribute) || offer.RenewalOf != 0 || !CanCounter(offer.Receiver, offer) ||
+            TreatyWillingness(offer) < 30) return false;
+        int step = supply ? 1 + offer.ExtraGrainLots : -1;
+        var proposal = new TreatyOffer { Kind = offer.Kind, Proposer = offer.Proposer, Receiver = offer.Receiver,
+            Duration = offer.Duration, ExtraGrainLots = offer.ExtraGrainLots };
+        for (int i = 1; i <= 3; i++)
+        {
+            proposal.Tribute = offer.Tribute + i * step;
+            if (proposal.Tribute is <= 0 or > 30) break;
+            if (TreatyWillingness(proposal) >= 50)
+                return CounterTreaty(offer.Receiver, offer.Id, offer.Duration, proposal.Tribute).Offer is not null;
+        }
+        return false;
+    }
+
+    private bool AcceptCounter(TreatyOffer offer)
+    {
+        if (!State.DiplomaticOffers.TryGetValue(offer.CounterOf, out var original) || original.Status != OfferState.Countered ||
+            original.Kind != offer.Kind || original.Proposer != offer.Proposer || original.Receiver != offer.Receiver ||
+            offer.Duration > original.Duration + Math.Max(4, original.Duration / 2)) return false;
+        var party = State.Nations[offer.Proposer];
+        if (IsSupplyTreaty(offer.Kind))
+        {
+            bool shortage = offer.Kind == TreatyKind.IronSupply ? party.Amount(Resource.Iron) < 6 :
+                FoodDays(party.Id, Population(party.Id)) < 7;
+            return party.Amount(Resource.Gold) >= offer.Tribute && offer.Tribute <= original.Tribute +
+                (shortage ? 2 : 1) * (1 + offer.ExtraGrainLots);
+        }
+        if (offer.Kind == TreatyKind.Tribute) return offer.Tribute >= original.Tribute * .75f;
+        if (offer.Kind == TreatyKind.WhitePeace)
+            return offer.Tribute <= original.Tribute && party.Amount(Resource.Gold) >= offer.Tribute;
+        if (offer.Kind == TreatyKind.Federation) return Ratified(FederationVote(offer.Proposer, offer.Receiver));
+        return !MayFight(offer.Proposer, offer.Receiver);
+    }
+}

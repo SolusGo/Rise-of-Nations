@@ -1663,8 +1663,15 @@ public sealed partial class Game : Node
         if (Sim.AnswerTreaty(1, freight.Id, true) is not null || !Sim.CommercialPassage(1, 0) || Sim.MayUseGate(1, 0))
             throw new InvalidOperationException("The Embassy did not establish commercial passage independently of military access.");
         var reciprocal = Sim.ProposeTreaty(1, 0, TreatyKind.FreightAccess).Offer;
-        if (reciprocal is null || Sim.AnswerTreaty(0, reciprocal.Id, true) is not null)
-            throw new InvalidOperationException("The relief fixture needs the recipient's freight access.");
+        if (reciprocal is null) throw new InvalidOperationException("Missing reciprocal freight proposal.");
+        ShowEmbassy(1);
+        Press(_overlay!, "Counter");
+        _overlay!.FindChildren("*", "SpinBox", true, false).OfType<SpinBox>().Single().Value = 12;
+        Press(_overlay!, "Send counteroffer");
+        var counter = Sim.State.DiplomaticOffers.Values.Single(t => t.CounterOf == reciprocal.Id);
+        if (counter.Duration != 12 || counter.Awaiting != 1 || Sim.AnswerTreaty(1, counter.Id, true) is not null ||
+            !Sim.CommercialPassage(0, 1) || Sim.MayUseGate(0, 1))
+            throw new InvalidOperationException("The counteroffer must preserve the direction of commercial passage.");
         ShowEmbassy(1);
         Press(_overlay!, "Send emergency grain to ", exact: false);
         if (!Sim.State.Treaties.Values.Any(treaty => treaty.Kind == TreatyKind.GrainRelief && treaty.ReliefSettlement.HasValue))
@@ -1684,7 +1691,7 @@ public sealed partial class Game : Node
         if (Sim.State.DiplomaticOffers.Values.Single(offer => offer.Kind == TreatyKind.WhitePeace).SettlementTerms is not { Demilitarise: true })
             throw new InvalidOperationException("The Embassy did not send the selected peace terms.");
         CloseOverlay();
-        GD.Print("Embassy smoke verified freight access, emergency grain and settlement peace offers.");
+        GD.Print("Embassy smoke verified counteroffers, freight access, emergency grain and settlement peace offers.");
     }
 
     private async Task VerifyMixer(string failure)
@@ -1931,7 +1938,25 @@ public sealed partial class Game : Node
             else if (args.Contains("--biography")) ShowBiography(person);
             else if (args.Contains("--embassy"))
             {
-                ShowEmbassy(OptionId("--partner="));
+                int partner = OptionId("--partner=");
+                if (args.Contains("--counter-check"))
+                {
+                    var bid = Sim.ProposeTreaty(partner, 0, TreatyKind.Tribute, 16, 3);
+                    if (bid.Offer is null) throw new InvalidOperationException(bid.Problem);
+                    ShowEmbassy(partner);
+                    Press(_overlay!, "Counter");
+                    var terms = _overlay!.FindChildren("*", "SpinBox", true, false).OfType<SpinBox>().ToArray();
+                    terms[0].Value = 12;
+                    terms[1].Value = 1.5;
+                    if (args.Contains("--counter-sent"))
+                    {
+                        Press(_overlay!, "Send counteroffer");
+                        var counter = Sim.State.DiplomaticOffers.Values.Single(o => o.CounterOf == bid.Offer.Id);
+                        if (counter.Duration != 12 || counter.Tribute != 1.5f || counter.Awaiting != partner)
+                            throw new InvalidOperationException("Unexpected revised tribute terms.");
+                    }
+                }
+                else ShowEmbassy(partner);
                 if (args.Contains("--relations-check")) Press(_overlay!, "Relations");
             }
             else if (args.Contains("--result")) ShowCampaignResult();

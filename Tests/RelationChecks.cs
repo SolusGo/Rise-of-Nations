@@ -5,6 +5,7 @@ public sealed partial class Simulation
     private static void VerifyDiplomaticMemory(Balance rules)
     {
         VerifyPartnerships(rules);
+        VerifyNegotiations(rules);
         var game = New(rules, 42, world: new WorldSettings(Diplomacy: true));
         game.State.Relations["2/1"] = new Relation { Trust = 30 };
         if (!game.SendAid(0, 1, 9) || game.Attitude(1, 0).Trust != 6 || game.Attitude(0, 1).Memory is not null)

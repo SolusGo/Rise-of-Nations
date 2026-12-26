@@ -36,28 +36,44 @@ public sealed partial class Game
         foreach (var offer in Sim.State.DiplomaticOffers.Values.Where(o => o.Status == OfferState.Pending &&
                      (o.Proposer == 0 && o.Receiver == nation || o.Receiver == 0 && o.Proposer == nation)))
         {
-            var line = Ui.Row(records, 6);
             string title = offer.SettlementTerms is { Surrender: true } ? "Surrender demand" : Simulation.TreatyName(offer.Kind);
-            Ui.Text(line, $"{title} · {(offer.Receiver == 0 ? "Received" : "Sent")} · Reply before {new CampaignDate(offer.UntilDay)}", 14)
+            string type = (offer.RenewalOf != 0, offer.CounterOf != 0) switch
+            {
+                (true, true) => "revised extension",
+                (true, false) => "extension",
+                (false, true) => "counteroffer",
+                _ => "proposal"
+            };
+            NationText.Paragraph(records, $"{title} · {type} · {offer.Duration} days", 15, Ui.Gold);
+            if (offer.CounterOf != 0 && Sim.State.DiplomaticOffers.TryGetValue(offer.CounterOf, out var prior))
+                NationText.Paragraph(records, $"Original terms · {prior.Duration} days" +
+                    (prior.Tribute != offer.Tribute ? $" · {prior.Tribute:0.##} gold {PaymentSchedule(prior.Kind)}" : ""), 13, Ui.Muted);
+            var line = Ui.Row(records, 6);
+            Ui.Text(line, $"{(offer.Awaiting == 0 ? "Received" : "Sent")} · Reply before {new CampaignDate(offer.UntilDay)}", 14)
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            if (offer.Receiver == 0)
+            if (offer.Awaiting == 0)
             {
                 MenuButton(line, "Accept", () => ShowEmbassy(nation, Sim.AnswerTreaty(0, offer.Id, true) ?? "Agreement signed."), true);
+                if (Sim.CanCounter(0, offer)) MenuButton(line, "Counter", () => ShowCounter(nation, offer));
                 MenuButton(line, "Decline", () => ShowEmbassy(nation, Sim.AnswerTreaty(0, offer.Id, false) ?? "Offer declined."));
             }
             else MenuButton(line, "Withdraw", () => ShowEmbassy(nation, Sim.WithdrawOffer(0, offer.Id) ? "Offer withdrawn." : "Offer unavailable."));
             if (offer.Aim is { } aim)
                 NationText.Paragraph(records, Simulation.PartnershipPurpose(aim), 14, Ui.Gold);
             if (Simulation.IsSupplyTreaty(offer.Kind))
-                NationText.Paragraph(records, $"The buyer pays {offer.Tribute:0.#} gold for a delivery of " +
+                NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} pays {offer.Tribute:0.##} gold for a delivery of " +
                     (offer.Kind == TreatyKind.IronSupply ? "3 iron." :
                         $"{6 * (1 + offer.ExtraGrainLots)} food while the seller has a surplus."), 13);
+            if (offer.Kind == TreatyKind.Tribute)
+                NationText.Paragraph(records, $"{Sim.State.Nations[offer.Receiver].Name} pays {offer.Tribute:0.##} gold per day.", 13);
             if (offer.Kind == TreatyKind.FreightAccess)
                 NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} permits the recipient's supply deliveries by road or sea.", 13);
+            if (offer.Kind == TreatyKind.MilitaryAccess)
+                NationText.Paragraph(records, $"{Sim.State.Nations[offer.Receiver].Name} opens its gates to {Sim.State.Nations[offer.Proposer].Name}.", 13);
             if (offer.Kind == TreatyKind.Reintegration)
                 NationText.Paragraph(records, "Each state must approve by 60%. The returning state transfers its residents, holdings and obligations.", 13);
             if (offer.Kind == TreatyKind.WhitePeace && offer.Tribute > 0)
-                NationText.Paragraph(records, $"The proposer pays {offer.Tribute:0.#} gold when the agreement is signed.", 13);
+                NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} pays {offer.Tribute:0.##} gold when the agreement is signed.", 13);
             if (offer.SettlementTerms is SettlementPeaceTerms conditions)
             {
                 NationText.Paragraph(records, DescribeSettlementTerms(conditions), conditions.Surrender ? 15 : 13);
@@ -87,6 +103,9 @@ public sealed partial class Game
             Ui.Text(line, $"{title} · Until {new CampaignDate(agreement.Expires)}{payment}", 14)
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             MenuButton(line, "Revoke", () => ShowEmbassy(nation, Sim.RevokeTreaty(0, agreement.Id) ? "Agreement revoked." : "Agreement unavailable."));
+            if (Sim.CanRenew(0, agreement))
+                MenuButton(line, "Offer 16 more days", () =>
+                    ShowEmbassy(nation, Sim.RenewTreaty(0, agreement.Id, 16).Problem ?? "Extension proposed on the existing terms."));
             if (Sim.HasLocalInventories && agreement.Kind is TreatyKind.GrainSupply or TreatyKind.IronSupply)
             {
                 var transport = Ui.Row(records, 8);
@@ -122,6 +141,59 @@ public sealed partial class Game
                 Sim.ShelterHousehold(0, nation) ?? "The household departed with four days of food."));
         MenuButton(actions, "Intelligence", () => ShowIntelligence(nation));
         MenuButton(actions, "Back", () => { CloseOverlay(); ShowNations(); });
+    }
+
+    private static string PaymentSchedule(TreatyKind kind) => kind == TreatyKind.WhitePeace ? "at signing" :
+        kind == TreatyKind.Tribute ? "per day" : "per delivery";
+
+    private void ShowCounter(int nation, TreatyOffer offer)
+    {
+        var body = CampaignPanel("Counteroffer", 362, 190);
+        string title = Simulation.TreatyName(offer.Kind) + (offer.RenewalOf != 0 ? " extension" : "");
+        NationText.Paragraph(body, $"{title} · {Sim.State.Nations[nation].Name} proposed {offer.Duration} days.", 16, Ui.Gold);
+        var days = OptionNumber(body, "Days", 120, offer.Duration);
+        days.MinValue = offer.Kind == TreatyKind.Federation ? 24 : offer.RenewalOf != 0 ? 4 : 1;
+        SpinBox? amount = null;
+        if (offer.Kind is TreatyKind.WhitePeace or TreatyKind.Tribute || Simulation.IsSupplyTreaty(offer.Kind))
+        {
+            string payer = Sim.State.Nations[offer.Kind == TreatyKind.Tribute ? offer.Receiver : offer.Proposer].Name;
+            string when = PaymentSchedule(offer.Kind);
+            NationText.Paragraph(body, $"{payer} pays {offer.Tribute:0.##} gold {when} under the original terms.", 14);
+            if (offer.RenewalOf == 0)
+            {
+                amount = OptionNumber(body, "Revised gold payment", 30, 1);
+                amount.MinValue = offer.Kind == TreatyKind.WhitePeace ? 0 : offer.ExtraGrainLots > 0 ? (1 + offer.ExtraGrainLots) * 4 : .01;
+                amount.Step = .01;
+                amount.Value = offer.Tribute;
+            }
+        }
+        if (offer.SettlementTerms is { } terms) NationText.Paragraph(body, DescribeSettlementTerms(terms), 13);
+        var summary = Ui.Text(body, "", 16, Ui.Gold);
+        summary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        NationText.Paragraph(body, "All other terms stay the same. Sending replaces the original offer and gives the other side the final decision.", 14, Ui.Muted);
+        body.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+        var row = Ui.Row(body);
+        MenuButton(row, "Back", () => ShowEmbassy(nation));
+        Ui.Space(row);
+        var send = MenuButton(row, "Send counteroffer", () =>
+            ShowEmbassy(nation, Sim.CounterTreaty(0, offer.Id, (int)days.Value, (float)(amount?.Value ?? offer.Tribute)).Problem ??
+                "Counteroffer sent. Awaiting their decision."), true);
+        void RefreshTerms(double _)
+        {
+            double gold = amount?.Value ?? offer.Tribute;
+            send.Disabled = days.Value == offer.Duration && (float)gold == offer.Tribute;
+            summary.Text = send.Disabled ? "Change the terms to make a counteroffer." : offer.Kind switch
+            {
+                TreatyKind.Tribute => $"{gold:0.##} gold per day for {days.Value} days · up to {gold * days.Value:0.##} gold",
+                TreatyKind.WhitePeace => $"{gold:0.##} gold at signing · {days.Value} days of peace",
+                TreatyKind.GrainSupply => $"{gold:0.##} gold for each delivery of {6 * (1 + offer.ExtraGrainLots)} food · {days.Value} days",
+                TreatyKind.IronSupply => $"{gold:0.##} gold for each delivery of 3 iron · {days.Value} days",
+                _ => $"{title} · {days.Value} days"
+            };
+        }
+        days.ValueChanged += RefreshTerms;
+        if (amount is not null) amount.ValueChanged += RefreshTerms;
+        RefreshTerms(0);
     }
 
     private string DescribeSettlementTerms(SettlementPeaceTerms terms)
