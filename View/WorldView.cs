@@ -69,7 +69,7 @@ internal sealed class WorldView
         Land.Create();
         Density = new PopulationDensityView(root, sim);
         _roads = new RoadView(root, Land, sim);
-        _overlays = new SettlementOverlays(root, Land, sim);
+        _overlays = new SettlementOverlays(root, Land, sim, camera);
         _units = new UnitView(root, sim, Land, Nations);
         _walls = new UnitView.Batch(root, Art.Shape("box", Vector3.One));
         _roofs = new UnitView.Batch(root, Art.Shape("plain", Vector3.One));
@@ -104,7 +104,7 @@ internal sealed class WorldView
         BuildingKind? kind, bool valid, GatherSource? hover, HousingZone? housing = null, IReadOnlyList<Point>? line = null,
         Point? anchor = null, Point? gap = null, bool constantDaylight = false, bool reducedEffects = false,
         bool showHousing = false, int selectedDistrict = 0, bool shadows = true, int unitDetail = 2, bool profile = false,
-        int buildingDetail = 2, int animationRange = 100, int shadowQuality = 2, bool dynamicLod = true, bool strategic = false)
+        int buildingDetail = 2, int animationRange = 100, int shadowQuality = 2, bool dynamicLod = true, bool strategic = false, bool housingBlocked = false)
     {
         long clock = profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         float screenHeight = _camera.GetViewport().GetVisibleRect().Size.Y;
@@ -140,7 +140,7 @@ internal sealed class WorldView
         clock = Mark("Lighting", clock);
         _units.Render(dt, speed, _camera, unitDetail, profile, reducedEffects, animationRange, dynamicLod);
         clock = Mark("Citizens", clock);
-        _overlays.Housing(housing, showHousing, selectedDistrict);
+        _overlays.Housing(housing, showHousing, selectedDistrict, housingBlocked);
         Land.ShowBorders(political);
         if (ShowSettlementSigns) _settlements.Update(metresPerPixel, strategic || metresPerPixel > .18f);
         clock = Mark("Map", clock);
@@ -157,6 +157,7 @@ internal sealed class WorldView
 
     public Vector3 PersonPoint(Citizen citizen) => Land.Ground(_units.At(citizen), 1.16f);
     public string HousingPreview => _overlays.PreviewMessage;
+    internal HousingOverlay HousingMap => _overlays.HousingMap;
 
     // The simulation chooses what is active once per tick. Moving parts
     // interpolate on render frames, without feeding a pose back to the game.

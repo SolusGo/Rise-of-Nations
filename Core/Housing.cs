@@ -29,12 +29,15 @@ public readonly record struct HousingDemand(int Beds, int Residents, int QueuedB
 
 public sealed partial class Simulation
 {
+    public bool ValidHousingBounds(HousingZone zone) => OnMap(zone.Min) && OnMap(zone.Max) &&
+        zone.Max.X - zone.Min.X >= 8 && zone.Max.Y - zone.Min.Y >= 8;
+
     // Include the same edge cells as the planner. Limit the live logistics probe
     // to a single sample so dragging a large zone cannot start dozens of routes.
     public (List<Point> Plots, string Message) PreviewHousing(int nation, HousingZone zone, bool compact = false)
     {
         float width = zone.Max.X - zone.Min.X, depth = zone.Max.Y - zone.Min.Y;
-        if (!OnMap(zone.Min) || !OnMap(zone.Max) || width < 8 || depth < 8)
+        if (!ValidHousingBounds(zone))
             return ([], "Minimum 8 × 8 m inside the map");
         var rule = Rules.Buildings[BuildingKind.House];
         float edge = rule.Radius + (compact ? 0 : .5f);
@@ -98,7 +101,7 @@ public sealed partial class Simulation
     {
         var zone = new HousingZone(new Point(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y)),
             new Point(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)));
-        if (!OnMap(zone.Min) || !OnMap(zone.Max) || zone.Max.X - zone.Min.X < 8 || zone.Max.Y - zone.Min.Y < 8)
+        if (!ValidHousingBounds(zone))
             return false;
         var profile = State.Nations[nation];
         if (districtId == 0)

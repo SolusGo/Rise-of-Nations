@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.195 · Housing placement clarity
+
+The map canvas projects the four ground corners with the active strategy camera. It is below the controls and ignores pointer events. The preview and commit share the same bounds check. The shading and house icons use the existing plot sample. Counts are estimates. No housing or save format changes.
+
+**Checks.** Debug built cleanly. The Windows viewport test passed at 1440 × 900 with 85%, 100% and 110% interface scales across national and local inventories. It checks forward and reverse drafts, undersized drags, release over the HUD, the exact saved bounds and reload. The five performance presets still produced identical campaigns. The render checks use `--render-check --district-drag` with optional `--reverse`, `--tiny` and `--rotated`.
+
+**Next.** Complete the requested environmental graphics and effects mix, publish the combined Windows build, then repeat the viewport and performance checks. Gameplay investigation remains paused at the two checkpoints under 0.11.193.
+
 ## 0.11.194 · Graphics and animation
 
 The player requested a visual pass before continuing the year 1,059 investigation. This is a presentation change. No simulation rules, saved fields, nations, government definitions, custom presets or campaign data changed. The zoom adjustment runs on new player starts only. The [gallery](Docs/Graphics/README.md) contains reproducible camera and motion checks.

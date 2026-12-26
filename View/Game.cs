@@ -24,6 +24,7 @@ public sealed partial class Game : Node
     private bool _dragCamera;
     private bool _dragSelection;
     private Point? _housingStart;
+    private Vector2 _housingPointer;
     private Point? _lastRoad;
     private Vector2 _mouseStart;
     private double _accumulator;
@@ -139,6 +140,7 @@ public sealed partial class Game : Node
         _accumulator = 0;
         ResetInfrastructure();
         _housingStart = null;
+        HousingDraft = null;
         DrawingHousing = false;
         _editHousingDistrict = _selectedHousingDistrict = 0;
         _readAlerts.Clear();
@@ -303,9 +305,16 @@ public sealed partial class Game : Node
             HoveredConstruction = Sim.At(hover) is { Nation: 0 } site && Simulation.NeedsConstruction(site) ? site : null;
             if (HoveredConstruction is null && Sim.VisibilityAt(Sim.ObservationNation, hover) == Sight.Visible) HoveredResource = Sim.GatherAt(hover, 0);
         }
-        HousingDraft = _housingStart is Point start && Camera.PickGround(GetViewport().GetMousePosition()) is Point end
-            ? new HousingZone(new Point(Math.Min(start.X, end.X), Math.Min(start.Y, end.Y)),
-                new Point(Math.Max(start.X, end.X), Math.Max(start.Y, end.Y))) : null;
+        bool housingBlocked = false;
+        if (_housingStart is Point start && DrawingHousing)
+        {
+            Point? point = Camera.PickGround(_housingPointer);
+            housingBlocked = point is null || DragBlocked(_housingPointer);
+            if (point is Point end)
+                HousingDraft = new HousingZone(new(Math.Min(start.X, end.X), Math.Min(start.Y, end.Y)),
+                    new(Math.Max(start.X, end.X), Math.Max(start.Y, end.Y)));
+        }
+        else HousingDraft = null;
         PlacementPoint = preview;
         long presentationStart = frameStart == 0 ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         _view.Land.SetGroundCover(_performance.Foliage);
@@ -317,7 +326,7 @@ public sealed partial class Game : Node
             shadows: _performance.Shadows, unitDetail: _performance.UnitDetail, profile: _benchmarkTicks is not null,
             buildingDetail: _performance.BuildingDetail, animationRange: _performance.AnimationRange,
             shadowQuality: _performance.ShadowQuality, dynamicLod: !_performance.FixedDetail,
-            strategic: Spectating && _performance.Preset == "Strategic spectator");
+            strategic: Spectating && _performance.Preset == "Strategic spectator", housingBlocked: housingBlocked);
         _view.Density.Update(DensityMode);
         if (presentationStart != 0)
             _benchmarkPresentation?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(presentationStart).TotalMilliseconds);
@@ -337,16 +346,24 @@ public sealed partial class Game : Node
         }
     }
 
+    private bool DragBlocked(Vector2 cursor)
+    {
+        var viewport = GetViewport();
+        return WorldInputBlocked || !viewport.GetVisibleRect().HasPoint(cursor) ||
+            viewport.GuiGetHoveredControl() is { } control && control.GetGlobalRect().HasPoint(cursor);
+    }
+
     public override void _Input(InputEvent input)
     {
         if (_inputDelay is not null && _firstInput == 0) _firstInput = System.Diagnostics.Stopwatch.GetTimestamp();
+        // Capture motion before GUI routing, including movements onto a panel.
+        if (_housingStart.HasValue && input is InputEventMouseMotion drag)
+            _housingPointer = drag.Position;
         if ((_housingStart is null && _lastRoad is null) ||
             input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release)
             return;
         // Release may arrive over a panel even when the original press was on terrain.
-        var hovered = GetViewport().GuiGetHoveredControl();
-        if (WorldInputBlocked || !GetViewport().GetVisibleRect().HasPoint(release.Position) ||
-            hovered is not null && hovered.GetGlobalRect().HasPoint(release.Position))
+        if (DragBlocked(release.Position))
         {
             _housingStart = null;
             ResetInfrastructure();
@@ -453,7 +470,9 @@ public sealed partial class Game : Node
             }
             else if (click.Pressed)
             {
+                _housingPointer = click.Position;
                 _housingStart = Camera.PickGround(click.Position);
+                HousingDraft = null;
             }
             else if (_housingStart is Point start && Camera.PickGround(click.Position) is Point end)
             {
@@ -462,6 +481,7 @@ public sealed partial class Game : Node
                     DrawingHousing = false;
                     _selectedHousingDistrict = _editHousingDistrict != 0 ? _editHousingDistrict : Sim.State.NextHousingDistrictId - 1;
                     var zone = Sim.State.Nations[0].HousingDistricts[_selectedHousingDistrict];
+                    _view.HousingMap.Confirm(zone.Bounds);
                     _hud?.Log(Sim.HousingAccessProblem(0, zone) ?? (Sim.State.Nations[0].ConstructionAutomation
                         ? "Zone saved. Open Housing to review demand and builders." : "Housing zone saved. Enable Auto housing to let residents build."));
                     if (!Sim.State.Nations[0].ConstructionAutomation) OfferHousingAutomation();
@@ -2189,6 +2209,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
             if (args.Contains("--settlement")) StageSettlement();
             if (args.Contains("--pasture")) StagePasture();
+            if (args.Contains("--district-drag")) StageHousingDrag(args);
             if (OS.GetCmdlineUserArgs().Contains("--town-report"))
             {
                 StageSettlement();

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.195 · A clearer housing rectangle
+
+- Drag in either direction to draw a bright, filled rectangle with four marked corners above trees and roofs. The floating label shows the size and estimated beds. Individual house icons mark sample sites.
+- Mint shows potential plots, amber means the boundary fits but the sample found no plots, and red marks a blocked release or a zone smaller than 8 × 8 metres. Previously saved outlines use dashes.
+- The pointer position used during a drag now comes from the input events. Saving a district briefly confirms the exact footprint. Releasing over a panel still cancels the drag.
+
 ## 0.11.194 · Towns, countryside and character animation
 
 - Walk through a [before and after gallery](Docs/Graphics/README.md) with short clips captured in SOVEREIGN. New player campaigns open three zoom steps closer to the capital. Existing saves and spectator starts keep their camera setup.

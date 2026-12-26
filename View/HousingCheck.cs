@@ -5,6 +5,24 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private void StageHousingDrag(string[] args)
+    {
+        SetSpeed(0);
+        Point center = Sim.State.Nations[0].Capital;
+        Camera.Focus(center + new Point(-9, -4), true);
+        Camera.Zoom(4);
+        Camera.Animate(1, Vector2.Zero, args.Contains("--rotated") ? .67f : 0);
+        ToggleHousingArea();
+        Point a = center + new Point(-20, -12);
+        Point b = center + (args.Contains("--tiny") ? new Point(-14, -8) : new Point(4, 5));
+        Vector2 from = Camera.UnprojectPosition(_view.Land.Ground(a));
+        Vector2 to = Camera.UnprojectPosition(_view.Land.Ground(b));
+        if (args.Contains("--reverse")) (from, to) = (to, from);
+        GetViewport().PushInput(new InputEventMouseMotion { Position = from, GlobalPosition = from }, true);
+        GetViewport().PushInput(new InputEventMouseButton { Position = from, GlobalPosition = from, ButtonIndex = MouseButton.Left, Pressed = true }, true);
+        GetViewport().PushInput(new InputEventMouseMotion { Position = to, GlobalPosition = to }, true);
+    }
+
     private async void HousingCheck()
     {
         try
@@ -40,26 +58,47 @@ public sealed partial class Game
                     if (_housingStart is null) throw new InvalidOperationException($"Housing lost the drag origin after viewport frame {step}.");
                     MovePointer(start.Lerp(end, step / 4f));
                 }
+                await NextFrame();
+                await NextFrame();
+                var map = _view.HousingMap;
+                if (!map.Visible || map.Draft is not HousingZone shown || !map.CanSave ||
+                    shown.Min.DistanceTo(capital + new Point(-20,-13)) > .08f ||
+                    shown.Max.DistanceTo(capital + new Point(-9,-2)) > .08f)
+                    throw new InvalidOperationException($"Draft must follow the pointer at {scale}% scale. {map.Draft} {map.Message}");
                 Button(end, false);
                 await NextFrame();
                 if (Sim.State.Nations[0].HousingArea is not HousingZone zone || DrawingHousing)
                     throw new InvalidOperationException("The viewport drag did not commit the housing area.");
+                if (shown != zone) throw new InvalidOperationException("Saved housing bounds differ from the preview.");
                 Camera.Focus(capital + new Point(30, 0), true);
                 await NextFrame();
                 Camera.Focus(capital, true);
                 if (Simulation.Load(_rules, Sim.Save()).State.Nations[0].HousingArea != zone)
                     throw new InvalidOperationException("The designated area did not survive reload.");
                 await ClickControl("Housing area");
-                MovePointer(start);
-                Button(start, true);
+                MovePointer(end);
+                Button(end, true);
+                MovePointer(end.Lerp(start,.27f));
                 await NextFrame();
+                await NextFrame();
+                if (map.CanSave || map.Draft is null || map.Plots > 0)
+                    throw new InvalidOperationException("An undersized housing zone was marked as ready.");
+                MovePointer(start);
+                await NextFrame();
+                await NextFrame();
+                if (map.Draft != zone || !map.CanSave)
+                    throw new InvalidOperationException("Reversing the drag changed the footprint.");
                 var header = _hud!.Root.FindChildren("*", "Button", true, false).OfType<Button>()
                     .Single(button => button.IsVisibleInTree() && button.Text.StartsWith("Auto housing:", StringComparison.Ordinal));
                 var overPanel = header.GetGlobalRect().GetCenter();
                 MovePointer(overPanel);
                 await NextFrame();
+                await NextFrame();
+                if (map.CanSave) throw new InvalidOperationException("Draft still savable over HUD.");
                 Button(overPanel, false);
                 await NextFrame();
+                await NextFrame();
+                if (map.Draft is not null) throw new InvalidOperationException("Draft outline remained after cancel.");
                 if (_housingStart is not null || Sim.State.Nations[0].HousingDistricts.Count != 1)
                     throw new InvalidOperationException($"HUD release left draft {_housingStart} and {Sim.State.Nations[0].HousingDistricts.Count} zones.");
                 await ClickControl("Auto housing:");
