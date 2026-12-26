@@ -7,6 +7,10 @@ public sealed record CourtJourney(int Host, int Seat, bool Returning, bool Arriv
 
 public sealed partial class Simulation
 {
+    private bool CourtPact(int nation, int host) => !MayFight(nation, host) &&
+        (LiveTreaties(nation, host, TreatyKind.DefensiveAlliance).Any() ||
+         LiveTreaties(nation, host, TreatyKind.Federation).Any() || ProtectionOf(nation)?.Proposer == host);
+
     private void ReviewExile(Nation nation, bool functioning)
     {
         var previous = nation.Exile;
@@ -24,8 +28,7 @@ public sealed partial class Simulation
         // Retain a valid host. If the pact expires, seek a different consenting
         // ally with a functioning seat. Exile never creates a new treaty.
         var partner = State.Nations.Where(n => n.Id != nation.Id && n.AbsorbedBy is null && n.Leader is not null &&
-                !MayFight(nation.Id, n.Id) && (LiveTreaties(nation.Id, n.Id, TreatyKind.DefensiveAlliance).Any() ||
-                    LiveTreaties(nation.Id, n.Id, TreatyKind.Federation).Any()) &&
+                CourtPact(nation.Id, n.Id) &&
                 State.Settlements.Values.Any(t => t.Nation == n.Id && t.Capital && t.AbandonedDay is null &&
                     t.Residents > 0 && Occupant(t) is null) &&
                 State.Buildings.Values.Any(site => site.Nation == n.Id && site.Complete && site.Health > 0 &&
@@ -62,9 +65,14 @@ public sealed partial class Simulation
         Tell(mission.Host, message);
         nation.Exile = null;
         if (!State.Citizens.TryGetValue(mission.Holder, out var holder) || holder.Court?.Host != mission.Host) return;
+        var home = restored ? CourtSeat(nation) : null;
+        if (holder.Embarked != 0 && CourtTransport(holder) is { } boat)
+        {
+            RecallPassage(boat, holder, mission.Host, home?.Id ?? 0);
+            return;
+        }
         Release(holder);
-        if (restored && holder.Health > 0 && holder.Nation == nation.Id && nation.AbsorbedBy is null &&
-            CourtSeat(nation) is Building home)
+        if (holder.Health > 0 && holder.Nation == nation.Id && nation.AbsorbedBy is null && home is not null)
         {
             holder.WorkOrder = WorkerOrder.Hold;
             holder.Court = new(mission.Host, home.Id, true);

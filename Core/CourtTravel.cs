@@ -17,18 +17,24 @@ public sealed partial class Simulation
             leader.Migration is not null || leader.Supply is not null || leader.AgentMission != 0 ||
             leader.PendingTasks is { Count: > 0 } || leader.IslandCamp != 0 || leader.StrikeUntilDay > Day)
             return "The leader must be an available civilian with no cargo, mission or manual orders.";
-        if (MayFight(nation, mission.Host) ||
-            !(LiveTreaties(nation, mission.Host, TreatyKind.DefensiveAlliance).Any() ||
-              LiveTreaties(nation, mission.Host, TreatyKind.Federation).Any()) ||
+        if (!CourtPact(nation, mission.Host) ||
             CourtSeat(State.Nations[mission.Host]) is not Building seat ||
             SettlementOf(seat) is not { AbandonedDay: null, Residents: > 0 } town || Occupant(town) is not null)
             return "The host needs a valid pact and a safe government seat.";
         Point destination = Entrance(seat, leader.Id);
         var route = TravelRoute(leader.Position, destination, nation);
-        if (route.Count == 0) return "There is no open land route to the host.";
+        var trip = new CourtJourney(mission.Host, seat.Id, false);
+        if (route.Count == 0)
+        {
+            if (SameShore(leader.Position, destination)) return "There is no open land route to the host.";
+            if (!BookPassage(leader, trip, seat))
+                return "Scout a safe allied port and dock an empty crewed troop transport at a reachable home port.";
+            RefreshAssignments();
+            return null;
+        }
         Release(leader);
         leader.WorkOrder = WorkerOrder.Hold;
-        leader.Court = new(mission.Host, seat.Id, false);
+        leader.Court = trip;
         leader.Activity = Activity.GoingToWork;
         FollowRoute(leader, destination, route);
         RefreshAssignments();
@@ -48,7 +54,17 @@ public sealed partial class Simulation
         }
         leader.Activity = Activity.Resting;
         if (trip.Arrived) return;
+        if (CourtTransport(leader) is { } ship)
+        {
+            BoardPassage(ship, leader, trip);
+            return;
+        }
         Point door = Entrance(seat, leader.Id);
+        if (!SameShore(leader.Position, door))
+        {
+            if (!BookPassage(leader, trip, seat)) leader.NextAction = Time + 2;
+            return;
+        }
         if (leader.Position.DistanceTo(door) > .84f)
         {
             if (Travel(leader, door)) leader.Activity = Activity.GoingToWork;

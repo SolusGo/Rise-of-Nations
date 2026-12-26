@@ -219,6 +219,7 @@ public sealed partial class Simulation
 
     private void Release(Citizen c)
     {
+        if (c.Court is not null && CourtTransport(c) is { } ship) ship.Passage = null;
         LeaveWorkplace(c);
         ClearJob(c);
     }

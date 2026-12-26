@@ -37,6 +37,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,031 | 24,745 | 2,771,328 | 6,838 | 101,721 | 823,886 | 2,475 |
 | 1,032 | 24,769 | 2,774,016 | 6,842 | 101,775 | 824,450 | 2,477 |
 | 1,033 | 24,793 | 2,776,704 | 6,840 | 101,820 | 825,009 | 2,480 |
+| 1,034 | 24,817 | 2,779,392 | 6,843 | 101,860 | 825,555 | 2,482 |
+
+Year 1,034 ran on the 0.11.155 passage build. The 24 comparisons matched, extending the sequence to 360 days from year 1,019. All 20 nations had full meals, with 43 births, 40 deaths, 169 roads, 133 overdue travellers, no pending replans and no stationary or nearby loads. Eleven non-aggression pacts and three defensive alliances remained. No new war. Use `.tools/supply/Explore Year 1034.cmd`. Compressed SHA-256 `5D5BFD2834FC8B1BB9BF2438DEFE1EABBD535A0D8EAB2FA7DA0BAEB00AE02DB5`.
 
 Year 1,033 ran on 0.11.153. All 24 daily comparisons matched for 336 consecutive days since year 1,019. There were 43 births, 45 deaths, 169 completed roads, 117 overdue journeys, zero pending replans and zero repeated or nearby loads. Ten non-aggression pacts and three defensive alliances remained active. No new war or protectorate appeared. The checkpoint reopened in a fresh library. Use `.tools/supply/Explore Year 1033.cmd`. Compressed SHA-256 `12B17BBF919BB55EFB7A6684A23F4F6058BC3027D73F0B71CBD73F57496979CB`.
 

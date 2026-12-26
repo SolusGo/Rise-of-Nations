@@ -82,8 +82,14 @@ public sealed partial class Game
                     var destination = Sim.State.Nations[trip.Host].Name;
                     string action = trip.Returning ? "returning to the restored seat" :
                         trip.Arrived ? $"in residence in {destination}" : $"travelling to {destination}";
+                    if (Sim.CourtTransport(leader) is { } boat)
+                        action = leader.Embarked == 0 ? $"walking to transport #{boat.Id}" :
+                            !boat.Moving ? $"waiting for a safe berth aboard #{boat.Id}" :
+                            trip.Returning ? $"sailing home aboard #{boat.Id}" : $"sailing to {destination} aboard #{boat.Id}";
+                    else if (trip.Returning && !leader.Moving && leader.NextAction > Sim.Time)
+                        action = "awaiting an empty crewed transport at the host port";
                     Ui.Text(text, $"{leader.PersonalName} · {action}", 14, Ui.Gold);
-                    if (!Spectating && nation.Id == 0)
+                    if (!Spectating && nation.Id == 0 && leader.Embarked == 0)
                         MenuButton(text, "End journey", () =>
                         {
                             Sim.ReleaseWorkers(0, [leader.Id]);

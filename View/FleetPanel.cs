@@ -73,6 +73,14 @@ public sealed partial class Game
             Ui.Text(identity, $"{hull.Name} #{ship.Id}", 18, Ui.Gold, true);
             Ui.Text(identity, $"{ship.Health:0} integrity · {ship.Crew.Length} crew · {ship.Passengers.Length}/{hull.Seats} passengers", 13);
             Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{hull.Cargo:0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
+            if (ship.Passage is { } passage && Sim.State.Citizens.TryGetValue(passage.Leader, out var leader))
+            {
+                string status = leader.Embarked == 0 ? $"Boarding at port #{passage.Origin}" :
+                    ship.Moving ? $"Sailing to port #{passage.Destination}" : "Waiting for a safe berth";
+                Ui.Text(identity, $"{leader.PersonalName} · {status} · Avoiding patrols", 14, Ui.Gold);
+                MenuButton(row, "Locate", () => { Camera.Focus(ship.Position); CloseOverlay(); });
+                continue;
+            }
             if (ship.Kind is VesselKind.CargoShip or VesselKind.TroopTransport)
                 MenuButton(identity, ship.AvoidPatrols ? "Avoid patrols on" : "Avoid patrols off", () =>
                 {

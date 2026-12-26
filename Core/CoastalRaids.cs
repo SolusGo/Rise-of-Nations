@@ -22,7 +22,7 @@ public sealed partial class Simulation
     private bool ReadyTransport(int nation, int id, out Vessel ship)
     {
         ship = State.Vessels.GetValueOrDefault(id)!;
-        return ship is { Kind: VesselKind.TroopTransport, Health: > 0, Moving: false, Commerce: null } &&
+        return ship is { Kind: VesselKind.TroopTransport, Health: > 0, Moving: false, Commerce: null, Passage: null } &&
             ship.Nation == nation && HasCrew(ship) && !NavalBlockade(nation, ship.Position);
     }
 

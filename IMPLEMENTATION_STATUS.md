@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.155 · Physical overseas refuge, year 1,034 and local day 1,000
+
+M7.2 / M9 / B. New optional Vessel.Passage holds the passenger and two port IDs. Standard citizen, crew and passenger records remain authoritative. Land travel keeps priority. Only known foreign docks can be selected. Ship orders, cargo, raids and passenger transfers respect the reservation. A cancelled journey leaves recognition in force. Both human and autonomous governments can use a protector as host.
+
+Island Realms seed 42 fixture tested unknown and charted docks, loaded and short-crewed ships, AI departure, manual cancellation, recall in transit, loss of both ports, reopening, sinking, rescue and the full walk–sail–walk round trip. Mid-crossing save reproduced the same final state. The setup supplied the treaty, ports and vessel. Natural occurrence remains to verify. Administration, Living World, foundations, late campaign, Debug, Godot smoke and day-160 story comparison passed. No schema increment.
+
+- [Year 1,034](Docs/Endurance/README.md) reached day 24,817 with 6,843 people, 133 overdue travellers and 24 matching comparisons. Local day 1,000 had 6,236 people, 64 overdue, one nearby load and 12 matching comparisons. Both started on the passage build before an extra check while waiting to board. Both final files reopened exactly with the final build in fresh libraries.
+- Freight 7081 carrying six food for treaty 1011 moved only 0.09 m between day 988 and 1,000 near Farmhouse **198** and Barracks 262. Citizen 315 is at the other queue near 165. Barracks 611 still has two recruits. Investigate without crediting unfulfilled shipments.
+- Next profile housing reservation scans in weather evacuation. Warm .154 attributed about 170 ms of one tick to weather during two wildfire warnings. Preserve identical outcomes. Then inspect stale freight and the [remaining checks](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1034/run-e9133af694d84a55bb41c7d28c684fe3 --days 24 --compare --profile --all-ticks --trace-citizens 106088,106331,106812,106556,105152 --checkpoint .tools/through1035 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1035.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after988/run-5e23ff83af5e4eea83f6e4243d089d85 --days 12 --compare --profile --all-ticks --trace-citizens 315,7081,3774,7291,7785,7637 --checkpoint .tools/after1000 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1000.json
+```
+
 ## 0.11.154 · Year 1,033 and local day 988
 
 Q3 / P4. Only uncredited, automatic harvest cargo within 1.25 m over a clear path can cover a missing ration. Tests check eligibility, reserves, exact food removed and subsequent delivery across reload. Administration, Living World, Debug smoke and a 160-day story replay passed. Daily data, orders, chronicle and final save match .151. See [warm trials](PERFORMANCE.md).
@@ -728,7 +743,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply and 1,033 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile and 1,034 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

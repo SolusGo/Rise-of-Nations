@@ -58,7 +58,8 @@ public sealed partial class Simulation
         var country = State.Nations[ship.Nation];
         var plan = country.Expedition;
         bool charter = country.Computer && plan?.Ship == ship.Id && (plan.Sailed || plan.Returning);
-        if (!ship.Moving || !ship.AvoidPatrols && !(country.Computer && ship.Commerce is not null) && !charter && !SurveyingWaters(ship)) return;
+        if (!ship.Moving || !ship.AvoidPatrols && ship.Passage is null &&
+            !(country.Computer && ship.Commerce is not null) && !charter && !SurveyingWaters(ship)) return;
         var passage = SafePassage(ship.Nation);
         if (passage is null) return;
 

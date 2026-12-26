@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.155 · Governments can cross the sea
+
+- A recognised government can seek refuge with a protector, defensive ally or federation partner. **Evacuate leader** uses land when possible. For an island crossing, chart the host port and station an empty troop transport with its full crew at a home harbour. The same option is available to autonomous governments.
+- The leader walks to the quay, sails as a passenger and walks to the host seat. Look for the ship in **Fleet** and the leader's progress in the campaign results. You can cancel on foot. Keep a transport at the allied quay for the journey home.
+- Restoration or loss of refuge at sea sends the ship back to a safe domestic port. Passengers wait aboard if every quay closes. The crew steers around sighted patrols and survivors need real rescue vessels.
+- All 20 nations ate fully in [year 1,034](Docs/Endurance/README.md) and the separate twelve-day test ending on day 1,000.
+
 ## 0.11.154 · Food at the farm gate
 
 - Independent AI troops about to miss a meal can take the missing portion of a fresh harvest from an adjacent automatic farmer at a friendly depot. Civilians eat first. The farm must have a two-day reserve and the farmer keeps at least one meal for delivery. Manual orders, company supplies and treaty shipments stay protected.

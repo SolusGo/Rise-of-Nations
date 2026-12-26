@@ -13,7 +13,7 @@ public sealed partial class Simulation
     public int StaffFromPassengers(int nation, int id)
     {
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 ||
-            ExpeditionShip(ship)) return 0;
+            ship.Passage is not null || ExpeditionShip(ship)) return 0;
         int needed = Rules.Vessels[ship.Kind].Crew - LivingCrew(ship).Length;
         if (needed <= 0) return 0;
         int heir = PresumptiveHeir(nation)?.Id ?? 0;

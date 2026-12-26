@@ -38,7 +38,8 @@ public sealed partial class Simulation
                     p.Health > 0 && p.Embarked == 0 && CanSeeCitizen(id, p) && p.Position.DistanceTo(b.Position) <= 22) < size &&
                 Berth(b.Position) is Point end && ConvoyRoute(id, origin, end).Count > 0);
         if (target is null) return;
-        var ship = State.Vessels.Values.FirstOrDefault(v => v.Nation == id && v.Kind == VesselKind.TroopTransport && v.Health > 0);
+        var ship = State.Vessels.Values.FirstOrDefault(v => v.Nation == id && v.Kind == VesselKind.TroopTransport &&
+            v.Health > 0 && v.Passage is null);
         if (ship is null)
         {
             var cost = Rules.Vessels[VesselKind.TroopTransport].Cost;

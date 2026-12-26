@@ -51,7 +51,7 @@ public sealed partial class Simulation
     private void LandSurvivors(Vessel ship)
     {
         if (ship.Moving || SurvivorsAboard(ship) == 0) return;
-        bool mayDivert = State.Nations[ship.Nation].Computer && ship.Escort is null && ship.Commerce is null &&
+        bool mayDivert = State.Nations[ship.Nation].Computer && ship.Escort is null && ship.Commerce is null && ship.Passage is null &&
             !ship.Patrolling && !State.Wars.Values.Any(w => w.Ended is null && w.BlockadeShip == ship.Id);
         foreach (var port in State.Buildings.Values.Where(b => b.Nation == ship.Nation &&
                      b.Health > 0 && b.Complete && IsPort(b.Kind))

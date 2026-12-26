@@ -6,6 +6,7 @@ internal static class LivingWorldChecks
     {
         Simulation.VerifyDefenceReports(Balance.Read(balance, nations));
         Simulation.VerifyProtection(Balance.Read(balance, nations));
+        Simulation.VerifyOverseasCourt(Balance.Read(balance, nations));
         ExileAndReturn(Balance.Read(balance, nations));
         ServicePay(Balance.Read(balance, nations));
         RecoveredGuard(Balance.Read(balance, nations));
