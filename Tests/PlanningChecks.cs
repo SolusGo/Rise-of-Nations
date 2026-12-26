@@ -9,6 +9,7 @@ public sealed partial class Simulation
         VerifyCivicInitiatives(rules);
         VerifyPetitions(rules);
         VerifyElections(rules);
+        VerifyServiceOaths(rules);
         VerifyLeagueAgenda(rules);
         int trials = 0;
         foreach (bool local in new[] { false, true })

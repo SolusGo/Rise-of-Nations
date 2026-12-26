@@ -1899,6 +1899,15 @@ public sealed partial class Game : Node
                     throw new InvalidOperationException("No current national ballot.");
                 Press(_overlay!, "Review policy");
                 Press(_overlay!, "Leadership");
+                if (args.Contains("--service-check"))
+                {
+                    string before = Sim.Save();
+                    Press(_overlay!, "Military service");
+                    Press(_overlay!, "Review enlistment");
+                    Press(_overlay!, "Cancel enlistment");
+                    if (before != Sim.Save()) throw new InvalidOperationException("Preview changed the game.");
+                    Press(_overlay!, "Review enlistment");
+                }
                 GD.Print($"Election {result.Term}, {result.Turnout} votes, {result.Candidates.Length} candidates.");
             }
             else if (args.Contains("--council-check"))

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.139 · Serving leaders and succession
+
+- Hereditary governments identify their next adult successor using the same family records and rules that transfer power. Routine barracks and crew selection protect both the heir and leader.
+- **Council → Leadership → Military service** offers deliberate enlistment. Pick a person, barracks and role. Review training cost, upkeep, risk and succession before confirming.
+- Volunteers walk to the barracks, train and serve as the same citizens. They can inherit during service. Cancelling the review costs nothing.
+
 ## 0.11.138 · A shorter wait at the last turn home
 
 - Residents blocked close to their own front door can use the shared entrance after eight days without rest. They still walk the route. Manual orders, solid obstacles and cargo take priority.

@@ -47,6 +47,17 @@ public sealed partial class Simulation
             previous is null ? "Installed as founding sovereign." : "Recognised as a new dynasty.");
     }
 
+    // Use the same living adults, archived ancestors and tie breaks as
+    // succession. A cached name would go stale at a death or migration.
+    public Citizen? PresumptiveHeir(int nation)
+    {
+        if ((uint)nation >= State.Nations.Count || State.Nations[nation].Leader is not Office office ||
+            Policy(nation).Government.Succession != SuccessionMode.Hereditary) return null;
+        var eligible = State.Citizens.Values.Where(c => c.Nation == nation && c.Health > 0 &&
+            c.Adult && c.Id != office.Citizen).ToArray();
+        return eligible.Length > 0 ? SelectHeir(office, eligible).Item1 : null;
+    }
+
     private void LeaveOffice(Nation nation, Office? office, string reason, Settlement? town = null)
     {
         if (office is null) return;

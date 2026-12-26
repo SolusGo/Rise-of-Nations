@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.139 · Succession safeguards and voluntary service
+
+M6.1. The hereditary successor comes from the normal succession ranking, including recorded ancestors and the fallback dynasty. Ordinary enlistment, company reinforcements, ship construction and crew replacements exclude that person. Confirmation revalidates the office, heir, named volunteer, orders, site and ordinary training requirements. No new save fields. The service panel warns of death and shows current succession and normal costs.
+
+All twelve Release suites passed. Both inventory modes covered a stale confirmation, held citizen, invalid substitution, volunteered ruler, training save and actual transmission of office to the serving heir. The [Windows debug capture](Docs/council-service.png) exercised review, cancellation without state changes, then review again. The day-160 replay matched the updated .138 daily and order logs with all 38 daily comparisons. The current campaign sources remain year 1,027 and local day 856 in .138. Next measure repeated trips on those exact saves, then investigate diplomatic partner choice and household access to food.
+
 ## 0.11.138 · Year 1,027 and local day 856
 
 P3. Remove a second year-long gate after the ordinary late-walker checks. The fallback requires eight days since rest, eight blocked attempts, a nearby assigned spot and a clear walk to the same completed building. Release administration checks covered the exact thresholds, routes and reload in both inventory modes.
@@ -1112,7 +1118,7 @@ The completed Huge run is `.tools/living-world-release-f69df5c853f84006a2469b559
 | M5.1 Relations | M3.1, M4 | Experimental peace, war permissions, known factions and directed attitudes. | Add border incidents, relationship memory and default rollout. |
 | M5.2 Treaties | M5.1 | Experimental non-aggression, access with grace, defence, tribute, white peace, research partnerships and ratified federation charters. | Commercial agreements now cover road, rail and sea deliveries. Review counteroffers, guarantees and coalition behaviour. |
 | M5.3 Wars and peace | M4.4, M5.2 | Partial. War goals, defensive calls, white peace, and military occupation by sustained garrisons. | Territorial cession and war exhaustion are playable. Verify capitulation and displaced governments across long wars. |
-| M6.1 Constituencies | M2.2, M5 | Household delegates, occupational voting groups, candidate priorities, two detailed ballots, endorsements and fulfilled pledges. | Protect the heir, provide deliberate service with warnings and measure long-term voting patterns. |
+| M6.1 Constituencies | M2.2, M5 | Household delegates, occupational voting groups, candidate priorities, two detailed ballots, endorsements, fulfilled pledges, succession protection and deliberate military service. | Measure long-term voting patterns and continued coalition support across changes of office. |
 | M6.2 Decisions and unrest | M6.1, M5.3 | Partial. Council votes, persistent grievances, petitions, labour withdrawal and paid peaceful concessions. The strike and reload fixture passes. | Ballots, coups, regional votes and negotiated independence and reunification are covered. Measure natural political transitions. |
 | M6.3 Biography | M2.1, M4.3, M6.1 | Partial. Searchable citizens, known relatives, service records, final engagements, archived citizens and conserved inheritance. | Add occupation history, honours, emigration and a fuller family tree. |
 | M6.4 Chronicle | M3 through M6.3 | Partial. Named engagements, saved casualty counts and command links, ten-day territorial snapshots and comparisons by viewpoint. | Add campaign objectives, withdrawal attribution, state changes and long-archive seek benchmarks. |

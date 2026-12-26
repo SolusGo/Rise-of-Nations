@@ -49,6 +49,7 @@ public sealed partial class Game
         var actions = Ui.Row(body, 10);
         MenuButton(actions, "Return to campaign", CloseOverlay);
         Ui.Space(actions);
+        if (office is not null) MenuButton(actions, "Military service", () => ShowOfficerService());
         MenuButton(actions, "Council", () => ShowCouncil());
 
         if (selected < 0)
@@ -60,6 +61,12 @@ public sealed partial class Game
             {
                 Line(succession, $"Term {office.Sequence} began on {new CampaignDate(office.SinceDay)}.");
                 Line(succession, office.Reason);
+                if (Sim.PresumptiveHeir(0) is { } heir)
+                {
+                    var line = Ui.Row(succession, 10);
+                    Ui.Text(line, $"Next in line   ·   {heir.PersonalName}", 16, Ui.Gold);
+                    MenuButton(line, "Biography", () => ShowBiography(heir.Id));
+                }
             }
             Ui.Text(succession, "COUNCIL", 14, Ui.Gold);
             Line(succession, ElectorateDescription(government.Succession));

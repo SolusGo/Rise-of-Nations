@@ -16,9 +16,10 @@ public sealed partial class Simulation
             ExpeditionShip(ship)) return 0;
         int needed = Rules.Vessels[ship.Kind].Crew - LivingCrew(ship).Length;
         if (needed <= 0) return 0;
+        int heir = PresumptiveHeir(nation)?.Id ?? 0;
         var volunteers = ship.Passengers.Distinct().Where(p => State.Citizens.TryGetValue(p, out var c) &&
             c.Nation == nation && c.Embarked == id && c.Health > 0 && c.Adult && c.Age < Rules.RetirementAge &&
-            c.Unit is null && c.RescuedFrom == 0 && !c.Reserved && State.Nations[nation].Leader?.Citizen != p)
+            c.Unit is null && c.RescuedFrom == 0 && !c.Reserved && State.Nations[nation].Leader?.Citizen != p && p != heir)
             .Take(needed).ToArray();
         if (volunteers.Length == 0) return 0;
         ship.Passengers = ship.Passengers.Except(volunteers).ToArray();

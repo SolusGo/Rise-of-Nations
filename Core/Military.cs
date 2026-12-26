@@ -33,6 +33,27 @@ public sealed partial class Simulation
     }
 
     public string? Recruit(int nation, int site, UnitKind kind, int company = 0, bool enlist = false)
+        => QueueRecruit(nation, site, kind, company, enlist, 0);
+
+    // Only the explicit service confirmation can enlist an office holder or heir.
+    // Revalidate the people named in the warning before charging the nation.
+    public string? ConfirmService(int nation, int site, UnitKind kind, int citizen, Office leader, int heir)
+    {
+        if ((uint)nation >= State.Nations.Count || State.Nations[nation].Computer || leader is null ||
+            State.Nations[nation].Leader != leader ||
+            (PresumptiveHeir(nation)?.Id ?? 0) != heir || citizen == 0 ||
+            citizen != leader.Citizen && citizen != heir)
+            return "The succession has changed. Review the current leadership.";
+        if (!Rules.Units.ContainsKey(kind) || !State.Citizens.TryGetValue(citizen, out var person) ||
+            !CanOrder(person, nation) || person.Court is not null || person.AgentMission != 0 ||
+            person.Supply is not null || person.Resupply is not null || person.Freight is not null ||
+            person.PendingTasks is { Count: > 0 } || person.Migration is not null || person.IslandCamp != 0 ||
+            person.WorkOrder != WorkerOrder.Automatic || person.Cargo > 0 || person.RescuedFrom != 0)
+            return "Service requires an available civilian with no cargo, mission or manual orders.";
+        return QueueRecruit(nation, site, kind, 0, false, citizen);
+    }
+
+    private string? QueueRecruit(int nation, int site, UnitKind kind, int company, bool enlist, int volunteer)
     {
         if (company != 0 && ActiveCompany(nation, company) is null) return "Company unavailable";
         if (!State.Buildings.TryGetValue(site, out var barracks) || barracks.Nation != nation ||
@@ -48,17 +69,26 @@ public sealed partial class Simulation
         var rule = Rules.Units[kind];
         if (!CanPayNearby(nation, rule.Cost, BuildingEntrance(barracks)))
             return HasLocalInventories ? "Supplies for recruitment are missing nearby" : "Insufficient resources for recruitment";
+        int protectedHeir = volunteer == 0 ? PresumptiveHeir(nation)?.Id ?? 0 : 0;
         var candidate = State.Citizens.Values.Where(c => c.Nation == nation && c.Adult && c.Age < Rules.RetirementAge &&
             c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site && c.StrikeUntilDay <= Day && c.ReenlistAfter <= Day &&
-            c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 && c.Id != faction.Leader?.Citizen && SameShore(c.Position, barracks.Position) &&
+            c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 &&
+            (volunteer != 0 ? c.Id == volunteer : c.Id != faction.Leader?.Citizen && c.Id != protectedHeir) &&
+            SameShore(c.Position, barracks.Position) &&
             (company == 0 && !enlist || c.Workplace == 0 && c.Activity == Activity.Idle && !c.Moving))
             .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(barracks.Position)).FirstOrDefault();
         if (candidate is null)
-            return "No eligible civilian recruits";
+            return volunteer == 0 ? "No eligible civilian recruits" : "This person cannot train at that barracks now.";
 
         Point door = Entrance(barracks, candidate.Id);
-        if (!Travel(candidate, door))
-            return "No route to the barracks";
+        if (volunteer != 0)
+        {
+            // A refused oath leaves both the old trip and the treasury intact.
+            var path = TravelRoute(candidate.Position, door, nation);
+            if (path.Count == 0) return "No route to the barracks";
+            FollowRoute(candidate, door, path);
+        }
+        else if (!Travel(candidate, door)) return "No route to the barracks";
         foreach (var (resource, amount) in rule.Cost)
             SpendNear(nation, resource, amount, BuildingEntrance(barracks));
         LeaveWorkplace(candidate);

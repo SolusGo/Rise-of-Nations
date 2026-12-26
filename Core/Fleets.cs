@@ -62,7 +62,8 @@ public sealed partial class Simulation
         if (site.VesselWork is not null) return "The slipway is occupied";
         if (Workers(site.Id) == 0) return "The port needs workers";
         if (!CanPayNearby(nation, hull.Cost, BuildingEntrance(site))) return "The port needs materials and funding";
-        var crew = State.Citizens.Values.Where(p => CanOrder(p, nation) && p.Id != State.Nations[nation].Leader?.Citizen &&
+        int heir = PresumptiveHeir(nation)?.Id ?? 0;
+        var crew = State.Citizens.Values.Where(p => CanOrder(p, nation) && p.Id != State.Nations[nation].Leader?.Citizen && p.Id != heir &&
                 p.Workplace != port && p.Cargo <= .001f && p.WorkOrder == WorkerOrder.Automatic && SameShore(p.Position, site.Position) &&
                 p.PendingTasks is not { Count: > 0 } && p.Migration is null && p.Resupply is null && p.Supply is null &&
                 p.Freight is null && p.StrikeUntilDay <= Day &&
