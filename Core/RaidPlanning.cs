@@ -36,7 +36,7 @@ public sealed partial class Simulation
             .OrderBy(b => b.Position.DistanceTo(origin)).ThenBy(b => b.Id).FirstOrDefault(b =>
                 _people.Around(b.Position, 22).Count(p => p.Nation == b.Nation && p.Unit is not null &&
                     p.Health > 0 && p.Embarked == 0 && CanSeeCitizen(id, p) && p.Position.DistanceTo(b.Position) <= 22) < size &&
-                Berth(b.Position) is Point end && ConvoyRoute(id, origin, end).Count > 0);
+                RaidRoute(id, origin, b) is not null);
         if (target is null) return;
         var ship = State.Vessels.Values.FirstOrDefault(v => v.Nation == id && v.Kind == VesselKind.TroopTransport &&
             v.Health > 0 && v.Passage is null);
@@ -58,6 +58,61 @@ public sealed partial class Simulation
         nation.PlanningNote = $"Muster {size} soldiers for a coastal raid on port #{target.Id}";
         Record(HistoricalEventKind.Voyage, id, ship.Id, Rules.Vessels[ship.Kind].Name, yard.Position,
             nation.PlanningNote, target.Id, size);
+    }
+
+    // A trading berth behind a headland may hide the shore. Only use the
+    // remembered target position and charted alternative anchorages. The
+    // assault still requires a current sighting on arrival.
+    private List<Point>? RaidRoute(int nation, Point start, KnownStructure target, bool diverted = false)
+    {
+        if (Berth(target.Position) is not Point berth) return null;
+        bool InSight(Point water) => _recon is null || _recon.HarbourSightline(water, target.Position);
+        if (!diverted && InSight(berth) && ConvoyRoute(nation, start, berth) is { Count: > 0 } direct) return direct;
+        Point offset = berth - target.Position;
+        float bearing = MathF.Atan2(offset.Y, offset.X);
+        var passage = SafePassage(nation);
+        int attempts = 0;
+        for (int turn = 0; turn <= 12; turn++)
+        {
+            float angle = bearing + (turn % 2 == 0 ? 1 : -1) * ((turn + 1) / 2) * .28f;
+            for (int radius = 12; radius <= 16; radius += 2)
+            {
+                Point option = target.Position + Point.Polar(angle, radius);
+                if (start.DistanceTo(option) < 1 || !Water.Open(option) ||
+                    VisibilityAt(nation, option) == Sight.Unexplored || !InSight(option) ||
+                    passage is not null && !passage(option, option)) continue;
+                if (++attempts > 4) return null;
+                var route = Water.Route(start, option, passage);
+                if (route.Count > 0) return route;
+            }
+        }
+        return null;
+    }
+
+    private bool ApproachRaidPort(Vessel ship, KnownStructure target, bool diverted)
+    {
+        if (RaidRoute(ship.Nation, ship.Position, target, diverted) is not { } route) return false;
+        ship.Path = route;
+        ship.Waypoint = 0;
+        return true;
+    }
+
+    // A strategic review can be four seconds away. Check for casualties
+    // each second during an assault so a squad can still get out together.
+    private void ReviewBeachCasualties()
+    {
+        if (State.Vessels.Count == 0) return;
+        foreach (var nation in State.Nations)
+        {
+            if (!nation.Computer || nation.Raid is not { Stage: RaidStage.Assault } raid) continue;
+            foreach (int id in raid.Troops)
+            {
+                if (State.Citizens.TryGetValue(id, out var soldier) && soldier.Nation == nation.Id &&
+                    soldier.Unit is UnitKind unit && soldier.Health > Rules.Units[unit].Health * .5f) continue;
+                ReviewRaid(nation, raid, Population(nation.Id));
+                break;
+            }
+        }
     }
 
     private void ReviewRaid(Nation nation, CoastalRaid raid, int population)
@@ -98,8 +153,7 @@ public sealed partial class Simulation
             var ashore = troops.Where(p => p.Embarked == 0).ToArray();
             if (ashore.Length == 0) { Return("Evacuation complete"); return; }
             if (elapsed >= 3) { Return($"Withdrawal under fire, {ashore.Length} cut off ashore"); return; }
-            foreach (var p in ashore.Where(p => p.Order != Order.Move || !p.Moving))
-                Command(id, [p.Id], Order.Move, raid.Beach, Formation.Column);
+            RecallSurvivors();
             return;
         }
 
@@ -111,8 +165,12 @@ public sealed partial class Simulation
             troops.Length <= raid.Troops.Length / 2 || troops.Any(p => HasLocalInventories && FieldDays(p) < 1.5f);
         if (raid.Stage == RaidStage.Assault)
         {
-            if (!danger && elapsed < 2 && troops.Any(p => p.Order == Order.Focus)) return;
-            Change(RaidStage.Evacuation, "Withdrawing to the transport");
+            bool casualties = troops.Length < raid.Troops.Length ||
+                troops.Any(p => p.Health <= Rules.Units[p.Unit!.Value].Health * .5f);
+            if (!danger && !casualties && elapsed < 2 && troops.Any(p => p.Order == Order.Focus)) return;
+            Change(RaidStage.Evacuation, casualties ? "Evacuating the wounded from the beach" : "Withdrawing to the transport");
+            RecoverTroops(id, ship.Id, raid.Troops);
+            RecallSurvivors();
             return;
         }
         if (danger || elapsed > Rules.Conflict.MaxSailingDays)
@@ -122,17 +180,32 @@ public sealed partial class Simulation
         }
         if (raid.Stage == RaidStage.Assembly)
         {
-            if (Docked(ship, raid.Origin) is not { } yard || target is null || Berth(target.Position) is not Point destination)
+            if (Docked(ship, raid.Origin) is not { } yard || target is null)
             { Return("Departure port or landing unavailable"); return; }
             if (troops.Any(p => p.Position.DistanceTo(BuildingEntrance(yard)) > 7)) return;
             if (Embark(id, ship.Id, raid.Origin, raid.Troops) != troops.Length ||
-                OrderEscort(id, raid.Escort, ship.Id) is not null || !SetCourse(ship, destination, true))
+                OrderEscort(id, raid.Escort, ship.Id) is not null || !ApproachRaidPort(ship, target, false))
             { Return("Could not safely launch the convoy"); return; }
             ship.AvoidPatrols = true;
             Change(RaidStage.Crossing, "Escorted raiding party sailed");
             return;
         }
         if (ship.Moving) return;
+        if (target is not null && (ship.Position.DistanceTo(target.Position) > 17 ||
+            VisibilityAt(id, target.Position) != Sight.Visible))
+        {
+            if (!raid.TriedAlternate && ReadyTransport(id, ship.Id, out _) && ApproachRaidPort(ship, target, true))
+            {
+                raid.TriedAlternate = true;
+                nation.PlanningNote = "Approaching the harbour from charted water";
+                Record(HistoricalEventKind.Voyage, id, ship.Id, "Coastal raid", ship.Position, nation.PlanningNote, raid.Target);
+                return;
+            }
+            nation.FailedRaidSite = raid.Target;
+            Return(ship.Position.DistanceTo(target.Position) > 17 ? "No safe route past the patrol" :
+                "Lost sight of the enemy harbour");
+            return;
+        }
         if (TryLanding(id, ship.Id, raid.Target, raid) is string problem)
         {
             nation.FailedRaidSite = raid.Target;
@@ -142,6 +215,12 @@ public sealed partial class Simulation
         if (ship.Moving) return; // The party is still aboard on the alternate approach.
         Change(RaidStage.Assault, "Attacking the enemy harbour");
 
+        void RecallSurvivors()
+        {
+            foreach (var p in troops)
+                if (p.Embarked == 0 && (p.Order != Order.Move || !p.Moving || p.OrderPoint != raid.Beach))
+                    Command(id, [p.Id], Order.Move, raid.Beach, Formation.Column);
+        }
         void Change(RaidStage stage, string reason)
         {
             raid.Stage = stage;

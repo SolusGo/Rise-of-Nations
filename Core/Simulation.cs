@@ -361,6 +361,7 @@ public sealed partial class Simulation
             ResolveMonumentRaces();
             RemoveCasualties();
             CloseBattles();
+            if (Tick % (Rules.TickRate * 4) != 0) ReviewBeachCasualties();
             AdvanceTraining();
             if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Training and casualties", service);
             ResupplyAtDepots();

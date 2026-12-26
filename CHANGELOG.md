@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.182 · Safer harbour approaches and faster rescue
+
+- AI nations check the view from a harbour approach before calling soldiers to the docks. They can plan around a headland and reconsider the crossing if a patrol cuts them off.
+- A raiding party can withdraw from concentrated fire before landing. After landing, the AI checks casualties every second. It starts picking up survivors as soon as it orders a withdrawal.
+- Manual raids still follow your orders. Fog, patrols, beach access, rations and rescue limits still apply.
+
 ## 0.11.181 · Room to land
 
 - Troops now disembark together on separate patches of accessible shoreline. If there is too little room, the party stays aboard.

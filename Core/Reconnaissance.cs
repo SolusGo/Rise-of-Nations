@@ -149,7 +149,7 @@ public sealed partial class Simulation
             if (cell < 0) continue;
             _contactCells.Add((ship.Nation, cell));
             bool scout = ship.Kind == VesselKind.CoastalScout;
-            AddObserver(ship.Nation, cell, scout ? Rules.Vision.ScoutRadius : Rules.Vision.SoldierRadius, 2.4f, scout);
+            AddObserver(ship.Nation, cell, scout ? Rules.Vision.ScoutRadius : Rules.Vision.SoldierRadius, ReconGrid.VesselEye, scout);
         }
         _surveySites.Clear();
         foreach (var building in State.Buildings.Values)
@@ -211,6 +211,7 @@ public sealed partial class Simulation
 
 internal sealed class ReconGrid
 {
+    internal const float VesselEye = 2.4f;
     private readonly Terrain _terrain;
     private readonly VisionRules _rules;
     private readonly bool[][] _visible, _detected;
@@ -301,6 +302,34 @@ internal sealed class ReconGrid
 
     private Point Center(int cell) => new((cell % Size + .5f) * Step - _terrain.Half, (cell / Size + .5f) * Step - _terrain.Half);
 
+    // Test one line from a charted anchorage without drawing any new
+    // cells or inspecting the live port, garrison or surrounding units.
+    internal bool HarbourSightline(Point water, Point shore)
+    {
+        int origin = Cell(water), target = Cell(shore);
+        if (origin < 0 || target < 0) return false;
+        int radius = Math.Max(1, (int)MathF.Round(_rules.SoldierRadius / Step));
+        int dx = origin % Size - target % Size, dy = origin / Size - target / Size;
+        return dx * dx + dy * dy <= radius * radius &&
+            ClearRay(new SightObserver(origin, radius, VesselEye, false), Center(origin), _heights[origin] + VesselEye, target);
+    }
+
+    private bool ClearRay(SightObserver observer, Point start, float eye, int cell)
+    {
+        Point end = Center(cell);
+        float target = _heights[cell] + 1.05f;
+        int samples = (int)MathF.Ceiling(start.DistanceTo(end) / Step);
+        for (int sample = 1; sample < samples; sample++)
+        {
+            float fraction = sample / (float)samples;
+            int along = Cell(Point.Lerp(start, end, fraction));
+            if (along == observer.Cell || along == cell) continue;
+            float canopy = _forest[along] && !observer.Scout ? .85f : 0;
+            if (_heights[along] + canopy > eye + (target - eye) * fraction + .15f) return false;
+        }
+        return true;
+    }
+
     private int[] Trace(SightObserver observer)
     {
         Traces++;
@@ -313,21 +342,7 @@ internal sealed class ReconGrid
         {
             if ((px - x) * (px - x) + (py - y) * (py - y) > radius * radius) continue;
             int cell = py * Size + px;
-            Point end = Center(cell);
-            float target = _heights[cell] + 1.05f;
-            int samples = (int)MathF.Ceiling(start.DistanceTo(end) / Step);
-            bool blocked = false;
-            for (int sample = 1; sample < samples; sample++)
-            {
-                float fraction = sample / (float)samples;
-                int along = Cell(Point.Lerp(start, end, fraction));
-                if (along == observer.Cell || along == cell) continue;
-                float canopy = _forest[along] && !observer.Scout ? .85f : 0;
-                if (_heights[along] + canopy <= eye + (target - eye) * fraction + .15f) continue;
-                blocked = true;
-                break;
-            }
-            if (!blocked) result.Add(cell);
+            if (ClearRay(observer, start, eye, cell)) result.Add(cell);
         }
         return result.ToArray();
     }

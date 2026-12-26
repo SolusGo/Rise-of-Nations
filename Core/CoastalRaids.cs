@@ -197,6 +197,8 @@ public sealed partial class Simulation
             return null;
         }
         if (landing is null) return "No clear beach for the full landing party. Try another approach.";
+        if (mission is not null && survey.Threats.Count >= troops.Length && landing.Exposure > troops.Length)
+            return "Withdrew after sighting concentrated fire on the beach";
         var beach = landing.Positions[0];
         for (int i = 0; i < troops.Length; i++)
         {

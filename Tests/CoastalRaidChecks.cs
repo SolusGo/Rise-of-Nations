@@ -5,6 +5,7 @@ public sealed partial class Simulation
     internal static void VerifyCoastalSurvey(Balance rules)
     {
         var settings = new WorldSettings(Geography: Geography.IslandRealms, LocalStores: true, Reconnaissance: true);
+        VerifyChartedApproach(rules, settings);
         var sim = New(rules, 42, world: settings, allComputer: true);
         sim.PatrolFixture(0, VesselKind.CoastalScout, default);
         var contact = sim.PatrolFixture(1, VesselKind.CoastalScout, new Point(0, 39));
@@ -64,6 +65,57 @@ public sealed partial class Simulation
         throw new InvalidOperationException($"No completed fogged naval mission with local freight. Carrier {carrier}, yard {yard}.");
     }
 
+    private static void VerifyChartedApproach(Balance rules, WorldSettings settings)
+    {
+        // The seed 2 campaign's trade berth lies behind a headland.
+        var sim = New(rules, 2, world: settings, allComputer: true);
+        var port = sim.AddBuilding(1, BuildingKind.Dock, new Point(-108.72781f, -67.86304f), 1);
+        var berth = sim.Berth(port.Position)!.Value;
+        var scout = sim.AddCitizen(0, port.Position, 24);
+        scout.Unit = UnitKind.Scout;
+        sim.Survey();
+        scout.Position = sim.State.Nations[0].Capital;
+        var transport = sim.PatrolFixture(0, VesselKind.TroopTransport, berth);
+        sim.Survey();
+        if (sim.KnownForeignStructure(0, port.Id) is not { } known ||
+            sim.VisibilityAt(0, port.Position) != Sight.Remembered || sim._recon!.HarbourSightline(berth, port.Position))
+            throw new InvalidOperationException("The shore must be remembered but hidden from the standard berth.");
+        string before = sim.Save();
+        var route = sim.RaidRoute(0, transport.Position, known);
+        if (route is null || before != sim.Save() || sim.VisibilityAt(0, route[^1]) == Sight.Unexplored)
+            throw new InvalidOperationException("Sailing plan failed or revealed unexplored terrain.");
+        port.Health = 0;
+        if (sim.RaidRoute(0, transport.Position, known) is not { } second || !route.SequenceEqual(second))
+            throw new InvalidOperationException("A hidden port's destruction changed the remembered approach.");
+        port.Health = rules.Buildings[port.Kind].Health;
+        transport.Position = route[^1];
+        sim.Survey();
+        if (!sim.CanSeeBuilding(0, port) || sim.RaidPort(transport, port.Id) != port)
+            throw new InvalidOperationException("Arriving at the alternative anchorage did not reveal the harbour.");
+        Console.WriteLine("Verified charted approach around a headland without revealing hidden port changes.");
+    }
+
+    private void VerifyBeachRecall(int owner)
+    {
+        var nation = State.Nations[owner];
+        var raid = nation.Raid!;
+        var transport = State.Vessels[raid.Ship];
+        var soldiers = transport.Passengers.ToArray();
+        if (LandRaid(owner, transport.Id, raid.Target) is not null)
+            throw new InvalidOperationException("Landing failed during medical recall check.");
+        raid.Stage = RaidStage.Assault;
+        raid.Since = Day;
+        var hurt = State.Citizens[soldiers[0]];
+        hurt.Health = Rules.Units[hurt.Unit!.Value].Health * .5f;
+        var replay = Load(Rules, Save());
+        ReviewBeachCasualties();
+        replay.ReviewBeachCasualties();
+        if (raid.Stage != RaidStage.Evacuation || !soldiers.Order().SequenceEqual(transport.Passengers.Order()) ||
+            soldiers.Any(id => State.Citizens[id].Embarked != transport.Id) || replay.Save() != Save())
+            throw new InvalidOperationException("An injured party failed to evacuate immediately and consistently.");
+        Console.WriteLine("Verified immediate recall and evacuation of a wounded landing party across reload.");
+    }
+
     private void VerifyGuardedLanding(int owner)
     {
         var raid = State.Nations[owner].Raid!;
@@ -94,6 +146,14 @@ public sealed partial class Simulation
         string before = Save();
         if (LandingReport(owner, boat.Id) is null || LandingReport(raid.Enemy, boat.Id) is not null || before != Save())
             throw new InvalidOperationException("Fleet report changed orders or disclosed a foreign ship.");
+        var pinned = Load(Rules, before);
+        var spent = pinned.State.Nations[owner].Raid!;
+        spent.TriedAlternate = true;
+        for (int n = 0; n < passengers.Length; n++)
+            pinned.AddCitizen(raid.Enemy, guard.Position, 27).Unit = UnitKind.Archer;
+        if (pinned.TryLanding(owner, boat.Id, port.Id, spent) != "Withdrew after sighting concentrated fire on the beach" ||
+            !passengers.SequenceEqual(pinned.State.Vessels[boat.Id].Passengers))
+            throw new InvalidOperationException("Outnumbered troops went ashore under concentrated fire.");
         var result = TryLanding(owner, boat.Id, port.Id, raid);
         if (result is not null || !raid.TriedAlternate || !boat.Moving || !passengers.SequenceEqual(boat.Passengers) ||
             passengers.Any(i => State.Citizens[i].Embarked != boat.Id))
@@ -152,7 +212,9 @@ public sealed partial class Simulation
                 if (mirror?.Save() != sim.Save() || ship.Passengers.Length > 0 || sim.Docked(ship, ship.HomePort) is null ||
                     !tested || !Enum.GetValues<RaidStage>().All(stages.Contains) ||
                     !sim.State.History.Any(e => e.Subject == transport && e.Cause == "Troops evacuated from shore"))
-                    throw new InvalidOperationException("Coastal raid ended without a consistent evacuation and return.");
+                    throw new InvalidOperationException($"Coastal raid ended on day {sim.Day} after {string.Join(", ", stages)}. " +
+                        $"Passengers {ship.Passengers.Length}, replay {mirror?.Save() == sim.Save()}, " +
+                        $"events {string.Join(" / ", sim.State.History.Where(e => e.Subject == transport).TakeLast(8).Select(e => e.Cause))}.");
                 Console.WriteLine($"Day {sim.Day} verified autonomous muster, crossing, assault, pickup and return, with a reload at each phase.");
                 return;
             }
@@ -168,6 +230,7 @@ public sealed partial class Simulation
             if (vessel.Moving) continue;
             // Test the same real manifest without changing the live replay.
             Load(rules, sim.Save()).VerifyGuardedLanding(owner);
+            Load(rules, sim.Save()).VerifyBeachRecall(owner);
             var branch = Load(rules, sim.Save());
             var boat = branch.State.Vessels[transport];
             int count = boat.Passengers.Length;

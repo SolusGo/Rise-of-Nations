@@ -1,5 +1,15 @@
 # SOVEREIGN implementation status
 
+## 0.11.182 · Approaching a port under fog
+
+A / M7.2. Of ten failed approaches on .181, six ships encountered patrols and four stopped behind terrain at the ordinary berth. A route must now lead to a plausible sightline before assembly. Charted alternate approaches use the same terrain calculation as live ship sight. A fresh sighting remains compulsory. After the one allowed diversion, the AI may decline a landing with at least as many visible threats as troops and more than one line of fire per soldier on average. A casualty or soldier at half health triggers extraction. The one-second and four-second reviews are mutually exclusive. Recovered soldiers retain their IDs and wounds.
+
+**Checks.** All 12 Release suites, Debug, staged and installed Windows smoke, the two published logs and the 38 daily crisis comparisons passed. Added shoreline tests for a hidden change in port health, an obscured berth on seed 2, concentrated fire and immediate rescue across reload. Verified every phase of the normal raid and return.
+
+**Island starts.** Repeated .181’s five 210-day runs with `--compare`. All 1,050 daily reload checks passed. Seed 2 landed and brought all three back, after losing all three in the intermediate build without prompt rescue. Seeds 42 and 58 also landed. Seed 19 launched no raid. On 2412, two patrols and two unsuitable beaches still prevented assaults. Total combat deaths went from four to two and losses at sea from nine to eight. Seed 58 alone gained a sea death. None used the optional second approach in ordinary play. These five starts are a limited sample.
+
+Keep the year-1,053 and local day-1,228 commands below. Measure the daily economy, trace the long walk of worker 108103 and continue [open checks](#current-scope-and-next-checks).
+
 ## 0.11.181 · Landing parties and year 1,053
 
 A / M7.2. The AI can approach a second beach after seeing defenders. Reuse the existing saved attempt flag and record the manoeuvre. A player keeps direct control of the hull. Current visibility gates the risk calculation. No changes to presets or save schema.
