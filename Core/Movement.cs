@@ -196,6 +196,18 @@ public sealed partial class Simulation
         bool advanced = false;
         while (remaining > .00001f && c.Moving)
         {
+            // A sidestep around traffic can cross the actual post long before
+            // the remaining detour ends. Use the normal arrival radius and
+            // line of travel, never treating the far side of a wall as arrival.
+            if (c.Waypoint + 1 < c.Path.Count && c.Unit is not null && c.Order == Order.Move &&
+                c.Objective is null && !c.ManualMilitaryOrder && c.GuardDestination == 0 &&
+                c.Company == 0 && c.Orders.Count == 0 && c.OrderPoint == c.Destination &&
+                (c.Position - c.Destination).LengthSquared <= ArrivalRadius * ArrivalRadius &&
+                Navigation.Clear(c.Position, c.Destination, obstacle))
+            {
+                c.Waypoint = c.Path.Count;
+                break;
+            }
             Point waypoint = c.Path[c.Waypoint];
             Point direction = waypoint - c.Position;
             float distance = direction.Length;
@@ -330,13 +342,15 @@ public sealed partial class Simulation
 
     private bool RoomToStep(Citizen traveler, Point next) => _steps.RoomToStep(traveler, next);
 
+    private const float SharedDoorReach = 1.6f;
+
     private bool AtSharedDoor(Citizen c, Building home)
     {
         if (c.Cargo > 0 || !home.Complete || home.Health <= 0 || home.Nation != c.Nation ||
             !LatePedestrian(c) || c.Position.DistanceTo(home.Position) > 6) return false;
         var door = BuildingEntrance(home);
         var barrier = TravelBarrier(c.Nation);
-        return c.Position.DistanceTo(door) <= 1.6f && !barrier.Blocks(c.Position) &&
+        return c.Position.DistanceTo(door) <= SharedDoorReach && !barrier.Blocks(c.Position) &&
             !barrier.Blocks(door) && Navigation.Clear(c.Position, door, barrier);
     }
 
@@ -345,19 +359,31 @@ public sealed partial class Simulation
         person.Supply is null && person.Court is null && person.IslandCamp == 0 && person.Embarked == 0 &&
         person.Migration is null && !person.Reserved && person.PendingTasks is not { Count: > 0 };
 
-    // At the last bend a neighbour can occupy the resident's personal
-    // spot indefinitely. LeaveQueue already requires 8 days without rest
-    // and 8 blocked attempts. Do not wait another 16 days at this last bend.
-    private bool TrySharedEntrance(Citizen person, RouteObstacles obstacle)
+    // A crowded personal spot can be on the far side of the building.
+    // First try the ordinary clear approach. After a year without rest also
+    // allow an open space at the door or a route around the building.
+    private bool TrySharedEntrance(Citizen person, Point heading, RouteObstacles obstacle)
     {
-        if (person.Activity != Activity.GoingHome || person.Cargo > 0 ||
-            person.RouteDeferredAt != 0 || person.RouteRoadRevision != State.RoadRevision ||
-            !State.Buildings.TryGetValue(person.Home, out var home) || home.Nation != person.Nation ||
-            !home.Complete || home.Health <= 0 || person.Destination != HomePosition(home, person.Id)) return false;
-        var door = BuildingEntrance(home);
-        if (person.Destination == door || obstacle.Blocks(person.Position) || obstacle.Blocks(door) ||
-            !Navigation.Clear(person.Position, door, obstacle)) return false;
-        FollowRoute(person, door, [door]);
+        if (person.Activity != Activity.GoingHome || person.Cargo > 0 || person.RouteDeferredAt != 0 ||
+            person.RouteRoadRevision != State.RoadRevision || !State.Buildings.TryGetValue(person.Home, out var home) ||
+            home.Nation != person.Nation || !home.Complete || home.Health <= 0) return false;
+        Point door = BuildingEntrance(home);
+        bool delayed = Day - person.RestedDay >= CampaignDate.DaysPerYear;
+        bool nearDoor = delayed && person.Position.DistanceTo(door) <= 4;
+        if (!nearDoor && person.Position.DistanceTo(person.Destination) >= 3 ||
+            obstacle.Blocks(door) || obstacle.Blocks(person.Position)) return false;
+        if (nearDoor && WalkAroundCrowd(person, heading, obstacle, pickupDoor: door, reach: SharedDoorReach))
+            return true;
+        if (person.Destination == door || person.Destination != HomePosition(home, person.Id)) return false;
+        if (Navigation.Clear(person.Position, door, obstacle))
+        {
+            FollowRoute(person, door, [door]);
+            return true;
+        }
+        if (!delayed) return false;
+        var path = TravelRoute(person.Position, door, person.Nation);
+        if (path.Count == 0 || path.Count > 32) return false;
+        FollowRoute(person, door, path);
         return true;
     }
 
@@ -384,9 +410,9 @@ public sealed partial class Simulation
         if ((!HasLocalInventories && !stranded) || person.Unit is not null ||
             (person.WorkOrder != WorkerOrder.Automatic && !shipment) ||
             person.Supply is { Collected: false } && !collecting || person.Migration is not null || person.Reserved) return false;
+        if (stranded && TrySharedEntrance(person, heading, obstacle)) return true;
         bool near = person.Position.DistanceTo(person.Destination) < 3;
-        if (near && (!stranded || person.Activity != Activity.GoingToWork))
-            return stranded && TrySharedEntrance(person, obstacle);
+        if (near && (!stranded || person.Activity != Activity.GoingToWork)) return false;
         if ((collecting || shipment && person.Freight is { LoadedDay: > 0 } trip && Day - trip.LoadedDay >= 8) &&
             WalkAroundCrowd(person, heading, obstacle, clearExit: true)) return true;
         // Someone who never finishes the morning walk cannot reach the
@@ -470,7 +496,7 @@ public sealed partial class Simulation
     // stationary guard and a facade may have to step back before going
     // around them, even if the next map waypoint is a long way off.
     private bool WalkAroundCrowd(Citizen person, Point forward, RouteObstacles obstacle, int? rejoinAt = null,
-        bool clearExit = false, Point? pickupDoor = null, bool bypassOrigin = false)
+        bool clearExit = false, Point? pickupDoor = null, bool bypassOrigin = false, float reach = RationReach)
     {
         const int radius = 10, side = 2 * radius + 1, size = side * side, origin = size / 2;
         const float stride = .25f;
@@ -518,8 +544,8 @@ public sealed partial class Simulation
         {
             int index = queue[read];
             Point here = At(index);
-            // A different open space at the same counter is a valid end
-            // to a ration walk. Other detours must rejoin their route.
+            // A door can be reached at any open spot inside its interaction
+            // radius. Other detours must rejoin their route.
             List<Point>? onward = null;
             bool exit;
             if (bypassOrigin)
@@ -528,7 +554,7 @@ public sealed partial class Simulation
                 exit = onward is not null;
             }
             else if (pickupDoor is Point door)
-                exit = read > 0 && here.DistanceTo(door) <= RationReach && Navigation.Clear(here, door, obstacle);
+                exit = read > 0 && here.DistanceTo(door) <= reach && Navigation.Clear(here, door, obstacle);
             else
                 exit = (clearExit || rejoinAt.HasValue ? read > 0 : index / side >= radius + 5) &&
                     (!clearExit || ExitOpen(here)) && Navigation.Clear(here, target, obstacle);

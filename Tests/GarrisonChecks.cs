@@ -152,10 +152,94 @@ public sealed partial class Simulation
             throw new InvalidOperationException("An exhausted instructor needs a real route home without losing the post.");
     }
 
+    private static void VerifyFinalApproach(Balance rules, bool local)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
+        var country = sim.State.Nations[0];
+        var crew = sim.State.Citizens.Values.Where(c => c.Nation == 0 && c.Id != country.Leader?.Citizen).ToArray();
+        var walker = crew[0];
+        var neighbour = crew[1];
+        var guard = crew[2];
+        var home = sim.State.Buildings[walker.Home];
+        Point door = sim.BuildingEntrance(home);
+        sim.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay * 30);
+        sim.State.LastDay = sim.Day;
+
+        // A long detour can pass through the final post en route to the
+        // next bend. Do not alter a player's route or a company formation.
+        guard.Unit = UnitKind.Archer;
+        guard.Order = Order.Move;
+        guard.Activity = Activity.Marching;
+        var at = door + new Point(8, 3);
+        guard.OrderPoint = at + new Point(.55f, 0);
+        void PassPost()
+        {
+            guard.Position = at;
+            sim.FollowRoute(guard, guard.OrderPoint, [at + new Point(0, 2), guard.OrderPoint]);
+            sim.Move(guard, sim.Step);
+        }
+        guard.ManualMilitaryOrder = true;
+        PassPost();
+        if (!guard.Moving) throw new InvalidOperationException("Altered a manual detour.");
+        guard.ManualMilitaryOrder = false;
+        guard.Company = 1;
+        PassPost();
+        if (!guard.Moving) throw new InvalidOperationException("Altered a formation.");
+        guard.Company = 0;
+        PassPost();
+        if (guard.Moving || guard.Position != at || guard.Position.DistanceTo(guard.OrderPoint) > ArrivalRadius)
+            throw new InvalidOperationException("Walked away from an already reached post.");
+
+        walker.RestedDay = sim.Day - CampaignDate.DaysPerYear;
+        walker.Activity = Activity.GoingHome;
+        walker.Position = door + new Point(2.35f, .3f);
+        sim.FollowRoute(walker, door, [door]);
+        walker.TrafficWait = 12;
+        neighbour.Position = walker.Position + new Point(-.55f, 0);
+        neighbour.Workplace = 0;
+        neighbour.Activity = Activity.Idle;
+        var start = neighbour.Position;
+        bool Yield() => sim.OpenHomewardLane(country, [home], [walker, neighbour]);
+        neighbour.PendingTasks = [new WorkerTask(door)];
+        if (Yield()) throw new InvalidOperationException("A queued order was interrupted.");
+        neighbour.PendingTasks = null;
+        neighbour.WorkOrder = WorkerOrder.Hold;
+        if (Yield()) throw new InvalidOperationException("A manual hold was interrupted.");
+        neighbour.WorkOrder = WorkerOrder.Automatic;
+        neighbour.Cargo = 1;
+        if (Yield()) throw new InvalidOperationException("A carrier was interrupted.");
+        neighbour.Cargo = 0;
+        if (!Yield() || neighbour.Position != start || !neighbour.Moving || neighbour.Destination.DistanceTo(start) > 1.51f ||
+            walker.Destination != door || walker.RestedDay == sim.Day)
+            throw new InvalidOperationException("A free neighbour must take an ordinary step aside.");
+        var copy = Load(rules, sim.Save());
+        foreach (var game in new[] { sim, copy })
+        {
+            var resident = game.State.Citizens[walker.Id];
+            var other = game.State.Citizens[neighbour.Id];
+            game._steps.Add(resident);
+            game._steps.Add(other);
+            for (int i = 0; i < 12 && other.Moving; i++) game.AdvanceTraveler(other);
+            var barrier = game.TravelBarrier(0);
+            if (other.Moving || other.Position == start || !game.TrySharedEntrance(resident, new Point(-1, 0), barrier) ||
+                resident.Destination == door || resident.Destination.DistanceTo(door) > SharedDoorReach ||
+                resident.RestedDay == game.Day || !resident.Moving)
+                throw new InvalidOperationException("Missing a physical path to a free spot by the door.");
+            for (int i = 0; i < 12 && resident.Moving; i++) game.AdvanceTraveler(resident);
+            game.Civilian(resident, game.Step);
+            if (resident.RestedDay != game.Day || resident.Position.DistanceTo(door) > SharedDoorReach ||
+                resident.Position.DistanceTo(other.Position) < .45f)
+                throw new InvalidOperationException("Resident must walk to an open spot before resting.");
+        }
+        if (sim.Save() != copy.Save()) throw new InvalidOperationException("Changed the final approach on reload.");
+        Console.WriteLine($"Crowded home, idle neighbour, order protections and guard arrival passed. Local stores {local}.");
+    }
+
     internal static void VerifyGarrisonPosts(Balance rules)
     {
         foreach (bool local in new[] { false, true })
         {
+            VerifyFinalApproach(rules, local);
             VerifyLateInstructor(rules, local);
             VerifyGuardYield(rules, local);
             VerifyOccupiedPosts(rules, local);

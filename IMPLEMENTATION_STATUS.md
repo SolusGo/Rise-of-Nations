@@ -1,5 +1,20 @@
 # SOVEREIGN implementation status
 
+## 0.11.178 · Crowded home approaches and year 1,051
+
+Q4 / P3 / Living World C. Compared six days from year 1,050 and local day 1,192 before and after the changes. Six of ten monitored commuters reached home under .177, all ten under .178. The .177 archer 107081 passed within 0.516 metres of the post but continued the detour. Under .178 the archer arrived on day 25,205 and was guarding at the checkpoint. Worker 106455 rested on day 25,205 for the first time since day 25,092. Workers 162 and 456 rested on days 1,192 and 1,195. These are selected journeys. Further delays occurred, including a later trip for 108415.
+
+The additional search uses the original shared entrance distance, live spacing and walkable routes. A long wait near a working building can call an independent guard. An idle adult without a job can yield near the returnee’s home. The existing staggered AI review moves at most one. Tests cover both inventories, queues, manual holds, company orders, cargo, walking and reload.
+
+**Verification.** Passed all 12 Release suites, Debug, staged and installed Windows smoke. Repeated the scripted day-160 scenario with unchanged player commands. Both new runs matched on daily totals, chronicle, orders and final bytes with 38 daily crisis comparisons each. The first daily change from .177 was day 138. The Windows result still shows 263.3, 246.0 and 129.5 points. Updated the campaign account, report and day-123 and day-160 captures.
+
+**Endurance.** All 36 daily comparisons and both fresh library checks passed with full meals and no repeated cargo locations or pending replans. Year 1,051 has 6,833 residents, 110 births, 116 deaths from old age and 143 overdue journeys. Day 1,204 has 6,351 residents, four births, one death from old age and 57 overdue trips. Local archive SHA-256 `FF83116D215D1EB18EF4168C5BC0C414FB8303FE338428F56374EBEE33EA81A3`. Continue with B4 wartime costs, the independent campaigns and the [open checks](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1051/run-e95b282786264de7901ea7c58bfdc5d5 --days 24 --compare --profile --all-ticks --trace-citizens 108415,106504,111499,105955,107162,107081 --checkpoint .tools/through1052 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1052.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1192/run-60bf042136de44cea0a8c9d17e13df63 --days 12 --compare --profile --all-ticks --trace-citizens 4989,2788,5140,2236,3497 --checkpoint .tools/after1204 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1204.json
+```
+
 ## 0.11.177 · Frontier disputes and year 1,050
 
 Living World B3 / M5. The default threshold is three armed troops on the claimant’s land within 20 metres of a populated town, supported by a known military post within 60 metres. The four-day deadline, intelligence age, strength, reserve, route, truce and coalition checks apply. Automatic withdrawal uses available guards and normal movement. A refusal can lead to a single validated declaration aimed at the named post. Relief permits a peace offer. Existing save fields keep their meanings.
@@ -1074,7 +1089,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,050 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,051 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

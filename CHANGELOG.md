@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.178 · Clearing crowded entrances
+
+- Residents who have spent a year trying to get home can walk around the building or find a free spot by the shared door. In computer nations, an idle neighbour or an independent guard can step aside. People still have to walk there.
+- An independent guard who reaches an assigned post during a detour can now stop there. Manual orders and company formations keep their paths.
+- All ten tracked commuters made it home during the first six days of the comparison. Continued to year 1,051 and local day 1,204. Updated the [day-160 campaign guide](Docs/Campaign/README.md) with the revised delivery times, stock totals and screenshots.
+
 ## 0.11.177 · Frontier warnings and year 1,050
 
 - A nation can now warn a neighbour about an armed patrol near a populated town. It needs evidence of a nearby military post and must keep the threat in sight. An agreement or a withdrawal can prevent a war.

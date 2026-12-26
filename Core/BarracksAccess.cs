@@ -72,59 +72,78 @@ public sealed partial class Simulation
         }
     }
 
-    // An outer guard can have an open shoulder but no straight path to a
-    // permanent post. Move one person at a time, from the edge of the crowd
-    // inward. A worker still needs an ordinary walk home after a lane opens.
+    private bool IdleNeighbour(Citizen c, Nation nation) =>
+        c.Nation == nation.Id && c.Unit is null && c.Adult && c.Activity == Activity.Idle &&
+        !c.Moving && !c.Reserved && c.Embarked == 0 && c.Home > 0 && c.Workplace == 0 &&
+        c.WorkOrder == WorkerOrder.Automatic && c.Cargo == 0 && c.PendingTasks is not { Count: > 0 } &&
+        c.Court is null && c.Migration is null && c.IslandCamp == 0 && c.RescuedFrom == 0 &&
+        c.AgentMission == 0 && c.Supply is null && c.Freight is null && c.Resupply is null &&
+        c.StrikeUntilDay <= Day && c.Id != nation.Leader?.Citizen;
+
+    // Let one free neighbour step out of the way at a time. The returning
+    // worker still has to physically reach the house before resting.
     private bool OpenHomewardLane(Nation nation, Building[] sites, Citizen[] people)
     {
         var waiting = people.Where(c => c.Activity == Activity.GoingHome && c.Moving && c.Cargo == 0 &&
-                c.TrafficWait >= 24 && Day - c.RestedDay >= CampaignDate.DaysPerYear && LatePedestrian(c))
+                c.TrafficWait >= 8 && Day - c.RestedDay >= CampaignDate.DaysPerYear && LatePedestrian(c))
             .OrderBy(c => c.RestedDay).ThenBy(c => c.Id).Take(3);
         foreach (var walker in waiting)
         {
-            var yard = sites.FirstOrDefault(b => b.Kind == BuildingKind.Barracks && b.Complete && b.Health > 0 &&
+            var yard = sites.FirstOrDefault(b => b.Id == walker.Home && b.Complete && b.Health > 0 &&
                 b.Nation == nation.Id && b.Position.DistanceTo(walker.Position) < 6);
+            if (yard is null && walker.TrafficWait >= 24)
+                yard = sites.FirstOrDefault(b => b.Complete && b.Health > 0 && b.Nation == nation.Id &&
+                    (b.Kind == BuildingKind.Barracks || Rules.Buildings[b.Kind].Jobs > 0) && b.Position.DistanceTo(walker.Position) < 6);
             if (yard is null || FindEnemy(nation.Id, yard.Position, 30, true) is not null) continue;
             var nearby = people.Where(c => c.Health > 0 && c.Embarked == 0 &&
                 (c.Position.DistanceTo(walker.Position) < 8 || c.Moving && c.Destination.DistanceTo(walker.Position) < 8)).ToArray();
-            var guards = nearby.Where(c => c.Order is Order.Hold or Order.Move && FreeDefender(c, nation) &&
-                    c.Position.DistanceTo(walker.Position) <= 3 && (!UsesFieldRations(c) || FieldDays(c) >= 1))
+            var neighbours = nearby.Where(c => c.Position.DistanceTo(walker.Position) <= 3 &&
+                    (c.Order is Order.Hold or Order.Move && FreeDefender(c, nation) && (!UsesFieldRations(c) || FieldDays(c) >= 1) ||
+                     yard.Id == walker.Home && IdleNeighbour(c, nation)))
                 .OrderBy(c => (c.Position - walker.Position).LengthSquared).ThenBy(c => c.Id).ToArray();
-            if (guards.Length == 0 || guards[0].Position.DistanceTo(walker.Position) > 1.1f) continue;
+            if (neighbours.Length == 0 || neighbours[0].Position.DistanceTo(walker.Position) > 1.1f) continue;
             var barrier = TravelBarrier(nation.Id);
-            foreach (var guard in guards.Take(16))
+            foreach (var neighbour in neighbours.Take(16))
             {
-                var offset = guard.Position - walker.Position;
+                var offset = neighbour.Position - walker.Position;
                 float facing = MathF.Atan2(offset.Y, offset.X);
+                float clearance = neighbour.Unit is null ? .5f : .85f;
+                float minimum = neighbour.Unit is null ? Math.Max(.9f, offset.Length + .4f) : Math.Max(1.4f, offset.Length + .5f);
+                ReadOnlySpan<float> options = neighbour.Unit is null ? [1.5f, .8f, .55f] : [2.75f, 1.5f];
                 for (int i = 0; i < 12; i++)
                 {
                     float angle = facing + ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1) * .35f;
                     var heading = Point.Polar(angle, 1);
-                    foreach (float length in (ReadOnlySpan<float>)[2.75f, 1.5f])
+                    foreach (float length in options)
                     {
-                        Point post = guard.Position + heading * length;
-                        if (post.DistanceTo(walker.Position) < Math.Max(1.4f, offset.Length + .5f) ||
+                        Point post = neighbour.Position + heading * length;
+                        if (post.DistanceTo(walker.Position) < minimum ||
                             post.DistanceTo(yard.Position) > 9 || !Terrain.Walkable(post) || barrier.Blocks(post) ||
                             Paving.SpeedAt(post) > 1 || Borders.OwnerAt(post) != nation.Id ||
                             HasDiplomacy && Demilitarised(nation.Id, post)) continue;
                         bool obstructed = false;
                         foreach (var other in nearby)
                         {
-                            if (other.Id == guard.Id) continue;
-                            Point relative = other.Position - guard.Position;
+                            if (other.Id == neighbour.Id) continue;
+                            Point relative = other.Position - neighbour.Position;
                             float along = Dot(relative, heading);
                             if (along > 0 && (relative - heading * Math.Min(length, along)).LengthSquared < .45f * .45f ||
-                                other.Position.DistanceTo(post) < .85f || other.Moving && other.Destination.DistanceTo(post) < .85f)
+                                other.Position.DistanceTo(post) < clearance || other.Moving && other.Destination.DistanceTo(post) < clearance)
                             {
                                 obstructed = true;
                                 break;
                             }
                         }
-                        if (obstructed || !Navigation.Clear(guard.Position, post, barrier) ||
+                        if (obstructed || !Navigation.Clear(neighbour.Position, post, barrier) ||
                             sites.Any(s => s.Complete && s.Kind is not (BuildingKind.Road or BuildingKind.Wall) &&
                                 BuildingEntrance(s).DistanceTo(post) < 1.3f)) continue;
-                        if (Command(nation.Id, [guard.Id], Order.Move, post, Formation.Line) == 0) continue;
-                        if (guard.Destination == post) FollowRoute(guard, post, [post]);
+                        if (neighbour.Unit is null)
+                            FollowRoute(neighbour, post, [post]);
+                        else
+                        {
+                            if (Command(nation.Id, [neighbour.Id], Order.Move, post, Formation.Line) == 0) continue;
+                            if (neighbour.Destination == post) FollowRoute(neighbour, post, [post]);
+                        }
                         return true;
                     }
                 }

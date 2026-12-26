@@ -1,10 +1,10 @@
 # Tess Moor and the founding of Mossfield
 
-Aurelia won on day 160 with 263.3 points, ahead of Verdant League at 246.0 and Crimson March at 129.5. The country had 88 residents in two settlements, 491 food and 1,429 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
+Aurelia won on day 160 with 263.3 points, ahead of Verdant League at 246.0 and Crimson March at 129.5. The country had 88 residents in two settlements, 499 food and 1,432 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
 
 ## Replay the campaign
 
-Version 0.11.173 used the same player orders as 0.11.172. The new rules for supplying independent AI recruits changed the first daily total on day 133, when another grain shipment reached Aurelia by sea. Crimson March obtained commercial passage from Verdant League on day 141. They agreed to trade iron on day 144 and had delivered twelve units by day 157. The final scores stayed the same. Two independent runs of the new rules matched daily measurements, commands, chronicle and the final save byte for byte.
+Version 0.11.178 used the same player orders as 0.11.177. The first change to the daily report was a small food gain on day 138. The eleventh sea delivery arrived during day 140 and appeared in the day-141 report. Crimson March received commercial passage from Verdant League on day 141. They agreed to trade iron on day 144 and had delivered twelve units by day 159. All three final scores stayed the same. Two independent runs matched daily measurements, commands, chronicle and the final save byte for byte.
 
 Run this from the repository root with .NET 8. Use an empty output directory. Rerunning writes the same filenames.
 
