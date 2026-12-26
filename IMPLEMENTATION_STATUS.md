@@ -1,5 +1,16 @@
 # SOVEREIGN implementation status
 
+## 0.11.127 · Year 1,020 and working routes
+
+M1, P3 and M9. National day 24,481 is under `.tools/through1020/run-9e17ba07ae2740219df9a9662172d21f`. The identical `.tools/supply/Year-1020.json.gz` has SHA-256 `DFB14C77AC297CCAB858E9C5ABED04922BBD63541CF8320C9FBC54B03C06E524`. All 24 daily comparisons matched. Rian Vale (104435) got home on day 24,458 and last rested on day 24,480. A crowd had concealed a blocked leg. The six-day trial had 120 overdue trips versus 127 before. At the anniversary 137 were overdue. Inspect 105212 near home 85 next.
+
+Local day 745 is under `.tools/after733/run-35afc949711b45cbb21b91a9af3b3d80`. All 12 daily comparisons matched and the final archive matched the independent uninterrupted trial byte for byte. Carrier 4825 returned 5.6806 food on day 734. Worker 5448 reached hall 25 for five stone on day 744 and left the load at project 6240. All three other tracked workers rested. Overdue trips fell from 94 in the earlier run to 84. One nearby load remains with 1583. Check whether 5448 gets home. The administration and foundations suites, both story logs and all 38 crisis comparisons passed. Profile the worst day during meal distribution and repeat with matching state checks.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1020/run-9e17ba07ae2740219df9a9662172d21f --days 24 --compare --profile --all-ticks --trace-citizens 105212,104435 --checkpoint .tools/through1021 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1021.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after733/run-35afc949711b45cbb21b91a9af3b3d80 --days 12 --compare --profile --all-ticks --trace-citizens 1583,5448,4825 --checkpoint .tools/after745 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after745.json
+```
+
 ## 0.11.126 · Regional route checks
 
 P3. Resumed the national year-1,019 and local day-733 checkpoints in separate output folders. Measured both with 0.11.125 before changing routing. See [matched trials](PERFORMANCE.md). Current single-pass outputs are .tools/quay126.json and .tools/house126.json. Keep using the original day-733 and day-24,457 archives below until the next paired run.
@@ -413,7 +424,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,019 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,020 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

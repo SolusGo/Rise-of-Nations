@@ -274,6 +274,17 @@ public sealed partial class Simulation
                     c.TrafficWait = Math.Min(c.TrafficWait + 1, 120);
                     if (c.TrafficWait >= 8 && (Tick + c.Id) % 8 == 0)
                     {
+                        // A side step can leave a long leg cutting a corner.
+                        // When the very first step is also occupied the usual
+                        // terrain check never sees the obstruction farther on.
+                        // Ask the normal queue for a fresh route from here.
+                        if (late && c.TrafficWait >= 24 && (Tick + c.Id) % 32 == 0 &&
+                            c.RouteRoadRevision == State.RoadRevision &&
+                            !Navigation.Clear(c.Position, waypoint, obstacle))
+                        {
+                            c.RouteRoadRevision--;
+                            return;
+                        }
                         // Long detours cannot open a lane if even the first step is boxed in.
                         // Stagger yielding and leave the rest of this tick to the oncoming queue.
                         if ((Tick + c.Id) % 32 == 0 && (late || c.TrafficWait >= 32 ||
@@ -336,10 +347,18 @@ public sealed partial class Simulation
         // many people fit between houses. Give severely overdue pedestrians
         // the same way out of a queue, without touching explicit orders.
         bool stranded = LatePedestrian(person) && person.TrafficWait >= 8;
+        bool collecting = HasLocalInventories && person.Supply is { Collected: false } pickup &&
+            person.WorkOrder == WorkerOrder.Automatic && person.Cargo == 0 && person.Activity == Activity.Hauling &&
+            person.PendingTasks is not { Count: > 0 } && person.Workplace == pickup.Site &&
+            person.RestedDay > 0 && Day - person.RestedDay >= 8 &&
+            State.Buildings.TryGetValue(pickup.Source, out var source) && source.Complete &&
+            source.Health > 0 && source.Nation == person.Nation &&
+            person.Destination.DistanceTo(Entrance(source, person.Id)) < .55f;
         if ((!HasLocalInventories && !stranded) || person.Unit is not null ||
             (person.WorkOrder != WorkerOrder.Automatic && !shipment) ||
-            person.Supply is { Collected: false } || person.Migration is not null || person.Reserved ||
+            person.Supply is { Collected: false } && !collecting || person.Migration is not null || person.Reserved ||
             person.Position.DistanceTo(person.Destination) < 3) return false;
+        if (collecting && WalkAroundCrowd(person, heading, obstacle, clearExit: true)) return true;
         // Someone who never finishes the morning walk cannot reach the
         // normal evening decision. Let an empty-handed commuter go home
         // after repeated missed nights. Leave their job and real load alone.

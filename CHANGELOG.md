@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.127 · Clear farmhouse entrances and year 1,020
+
+- Idle AI guards can move off a busy farmhouse entrance for overdue carriers. The food still travels with the worker. Guards on orders, in companies or facing a threat keep their posts.
+- Builders can walk around queues to collect reserved materials. A crowd hiding an obstructed path can now prompt an overdue commuter to ask for a new route.
+- [Year 1,020](Docs/Endurance/README.md#beyond-the-first-millennium) passed 24 daily reload checks. All 20 nations served full meals. The local game includes an Explore Year 1020 launcher.
+
 ## 0.11.126 · Local changes and long journeys
 
 - When traffic would overflow one round of route planning, completing an ordinary building now sends only affected journeys back through the queue. New road links and floods allow for possible shortcuts. Fortifications still trigger a full access check.

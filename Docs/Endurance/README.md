@@ -23,6 +23,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,017 | 24,409 | 2,733,696 | 6,806 | 99,852 | 811,330 | 2,441 |
 | 1,018 | 24,433 | 2,736,384 | 6,810 | 100,056 | 812,716 | 2,444 |
 | 1,019 | 24,457 | 2,739,072 | 6,823 | 100,251 | 813,965 | 2,446 |
+| 1,020 | 24,481 | 2,741,760 | 6,823 | 100,429 | 815,117 | 2,449 |
+
+Year 1,020 ran on 0.11.127. All 24 daily reloads matched. The population held steady with 178 births and 178 deaths. The 20 nations served full meals throughout. The world had 145 completed road segments, 137 overdue journeys and no pending route checks. Rian Vale finally reached home on day 24,458 and returned to work. Open this anniversary locally with `.tools/supply/Explore Year 1020.cmd`.
 
 Year 1,019 ran on 0.11.124. All 24 daily reloads matched. The 20 nations served full meals, with 208 births, 195 deaths, 139 completed road segments, 147 overdue journeys and no pending route checks. The last five of the 87 former helpers returned to automatic duties and rested. The local launcher `.tools/supply/Explore Year 1019.cmd` opens the verified anniversary.
 

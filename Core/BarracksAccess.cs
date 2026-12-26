@@ -39,7 +39,7 @@ public sealed partial class Simulation
             if (yard is null && HasLocalInventories && (carrier.TrafficWait >= 24 || overdue) &&
                 carrier.WorkOrder == WorkerOrder.Automatic && Day - carrier.RestedDay >= 8)
                 yard = sites.FirstOrDefault(s => s.Complete && s.Health > 0 &&
-                    s.Kind is BuildingKind.Warehouse or BuildingKind.TownHall &&
+                    s.Kind is BuildingKind.Warehouse or BuildingKind.TownHall or BuildingKind.Farmhouse &&
                     (BuildingEntrance(s).DistanceTo(carrier.Position) <= 3 || AtFrontage(s, carrier.Position)));
             if (yard is not null && ClearPost(carrier, yard, 3)) return;
         }
@@ -61,7 +61,7 @@ public sealed partial class Simulation
         // around the door misses workers and guards in the outer rows.
         bool AtFrontage(Building site, Point position)
         {
-            if (site.Kind is not (BuildingKind.TownHall or BuildingKind.Warehouse) ||
+            if (site.Kind is not (BuildingKind.TownHall or BuildingKind.Warehouse or BuildingKind.Farmhouse) ||
                 BuildingFootprint(site.Kind, site.Position) is not Footprint area) return false;
             Point offset = position - site.Position;
             return Math.Abs(offset.X) <= area.HalfExtents.X + ArrivalRadius && offset.Y >= area.HalfExtents.Y &&

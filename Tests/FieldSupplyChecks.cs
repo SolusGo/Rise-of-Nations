@@ -672,6 +672,8 @@ namespace Sovereign.Core
                 !shipment.Loaded || carrier.Cargo != 4 || owner.Treasury != treasury)
                 throw new InvalidOperationException("AI freight may only change its approach to the contracted depot.");
             VerifyServiceLane(rules);
+            VerifyServiceLane(rules, true);
+            VerifyObstructedTrip(rules);
             VerifyCornerStride(rules);
             VerifyLateCommute(rules);
             Console.WriteLine("Opposing traffic, crowded doors, protected manual orders and loaded freight detours passed.");
@@ -760,18 +762,73 @@ namespace Sovereign.Core
                 throw new InvalidOperationException("The same corner caused a repeated replan.");
         }
 
-        private static void VerifyServiceLane(Balance rules)
+        private static void VerifyObstructedTrip(Balance rules)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: true), allComputer: true);
+            var hall = game.State.Buildings.Values.First();
+            var worker = game.State.Citizens.Values.First(c => c.Nation == hall.Nation);
+            var blocker = game.State.Citizens.Values.First(c => c.Nation == hall.Nation && c != worker);
+            Point from = hall.Position + new Point(0, 12);
+            Point beyond = hall.Position - new Point(0, 10);
+            worker.Position = from;
+            worker.Activity = Activity.GoingHome;
+            worker.RestedDay = 1;
+            game.State.Tick = 64L * rules.TickRate * 4 - worker.Id;
+            game.FollowRoute(worker, beyond, [beyond]);
+            worker.TrafficWait = 31;
+            blocker.Position = from - new Point(0, .5f);
+            game._steps.Add(blocker);
+            game.Move(worker, game.Step);
+            if (worker.RouteRoadRevision == game.State.RoadRevision || worker.Position != from ||
+                worker.Destination != beyond || worker.RestedDay != 1)
+                throw new InvalidOperationException("The crowd hid a building on the rest of the leg.");
+            var replay = Load(rules, game.Save());
+            game.Advance();
+            replay.Advance();
+            if (game.Save() != replay.Save() || worker.RouteRoadRevision != game.State.RoadRevision ||
+                !worker.Moving || worker.Position.DistanceTo(from) > rules.WalkingSpeed * game.Step + .001f)
+                throw new InvalidOperationException("A hidden obstruction must use normal replan admission after reload.");
+
+            var site = game.AddBuilding(0, BuildingKind.House, hall.Position + new Point(8, 9), 0);
+            var door = game.Entrance(hall, worker.Id);
+            worker.Position = from;
+            worker.Workplace = site.Id;
+            worker.Activity = Activity.Hauling;
+            worker.Supply = new SupplyAssignment { Source = hall.Id, Site = site.Id, Material = Resource.Stone, Quantity = 5 };
+            game.FollowRoute(worker, door, [door]);
+            worker.TrafficWait = 35;
+            float stock = game.LocalStock(hall, Resource.Stone);
+            Point heading = (door - from) * (1 / door.DistanceTo(from));
+            var barrier = game.TravelBarrier(0);
+            worker.WorkOrder = WorkerOrder.Build;
+            if (game.LeaveQueue(worker, heading, barrier))
+                throw new InvalidOperationException("Manual construction must keep its route.");
+            worker.WorkOrder = WorkerOrder.Automatic;
+            if (!game.LeaveQueue(worker, heading, barrier) || worker.Path.Count < 2 ||
+                worker.Path[^1] != door || worker.Position != from || worker.Cargo != 0 ||
+                worker.Supply is not { Collected: false, Quantity: 5 } || worker.Supply.Site != site.Id ||
+                worker.Supply.Source != hall.Id || game.LocalStock(hall, Resource.Stone) != stock)
+                throw new InvalidOperationException("An alternate approach must preserve the entire stone reservation.");
+            worker.Position = door;
+            worker.Path.Clear();
+            game.BringSupplies(worker, site);
+            if (!worker.Supply.Collected || worker.Cargo != 5 || game.LocalStock(hall, Resource.Stone) != stock - 5)
+                throw new InvalidOperationException("Collect reserved stone once at the source.");
+        }
+
+        private static void VerifyServiceLane(Balance rules, bool farm = false)
         {
             // In the dense day-529 campaign an uncounted stone load was
             // weaving between five idle defenders at a town hall for weeks.
             var sim = New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true), allComputer: true);
             var nation = sim.State.Nations[0];
             var hall = sim.State.Buildings.Values.Single(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+            if (farm) hall = sim.AddBuilding(0, BuildingKind.Farmhouse, hall.Position + new Point(10, 0), 1);
             var people = sim.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
             var carrier = people[0];
             var door = sim.BuildingEntrance(hall);
             sim.State.Tick = rules.TickRate * 16L * 12;
-            carrier.CargoKind = Resource.Stone;
+            carrier.CargoKind = farm ? Resource.Food : Resource.Stone;
             carrier.Cargo = 2.7f;
             carrier.Storehouse = hall.Id;
             carrier.Position = door;
@@ -804,6 +861,7 @@ namespace Sovereign.Core
             if (!people[4].Moving || people.Take(4).Any(c => c.Moving) || people[4].Position.DistanceTo(door) > 3 ||
                 people[4].Destination.DistanceTo(door) < 4 || carrier.Cargo != 2.7f || carrier.Storehouse != hall.Id)
                 throw new InvalidOperationException("Only one free AI guard should leave a congested depot by its own route.");
+            if (farm) return;
             var guardAtEdge = people[4];
             guardAtEdge.Path.Clear();
             guardAtEdge.Activity = Activity.Guarding;
