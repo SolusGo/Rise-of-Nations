@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.226 · Campaign results and closing events
+
+**M3, M9 and Living World F1.** `Core/CampaignClosing.cs` captures per-nation records only at a new outcome, including the final qualifying day. Events are selected from witnessed history, prioritised by victory type and presented in chronological order. Exports and the result screen share `ResultFor`. Live and archived conditions are separate. Earlier completed campaigns keep their original outcome without fabricated snapshots.
+
+**Verification.** Release `--foundations` recorded a concealed rival victory, a witnessed event, the final qualifying day of a shared diplomatic union, continued play, byte-identical reload and a legacy outcome. `--living-world`, `--administration`, `--late-campaign` and `--freight-routes` passed. The Debug `--closing-check` fixture at 1280×720 opened a report, returned, switched views and confirmed that the campaign was unchanged.
+
+**Next.** Give players departure and priority controls for domestic rail freight with visible reasons for waiting. Keep standalone optimisation and long campaigns paused.
+
 ## 0.11.225 · Domestic evacuation controls
 
 **Q4–Q5, Living World D3 and M4.3.** Added separate national permissions and per-town overrides for departure and return. Local settings survive save/load and do not change unrelated staffing preferences. Reviews report blocked journeys or departures. The player's delegated route search is domestic from the outset. AI-to-AI passage remains separate. Returns wait three days and require 95% meal coverage. Old saves have both controls off.

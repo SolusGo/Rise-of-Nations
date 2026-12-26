@@ -5,6 +5,7 @@ internal static class FoundationChecks
     public static void Run(string balanceText, string nationText)
     {
         var rules = Balance.Read(balanceText, nationText);
+        Simulation.VerifyClosingAccounts(rules);
         rules.StartingCitizens = 30;
         var world = Simulation.New(rules, 42);
         var hall = world.State.Buildings.Values.First(b => b.Nation == 0);
@@ -952,6 +953,8 @@ internal static class FoundationChecks
             union.State.VictoryOutcome is null && union.State.Treaties.Values.Any(t => t.ProposerYes > 0 && t.ReceiverYes > 0),
             $"Federation requires two ratifications and sustained membership rather than an immediate win. {answer} {union.CampaignProgress(0).Status}");
         for (int i = 0; i < rules.TickRate * rules.SecondsPerDay * 20; i++) union.Advance();
+        Check(union.ClosingAccountFor(0, 0)?.Progress is { SustainedDays: 20, RequiredDays: 20 },
+            "The closing report includes the deciding day of a shared diplomatic win");
         Check(union.State.VictoryOutcome is { Mode: VictoryMode.DiplomaticUnion, Winners.Length: 2 },
             "Twenty days of ratified union produce a shared victory");
         Console.WriteLine("Campaign outcome: scenario validation, all-AI observation, recorded metrics, bilateral ratification, endurance and continuation after a reload.");

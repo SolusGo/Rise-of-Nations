@@ -306,6 +306,8 @@ With **Local stores**, computer nations can reuse an idle cargo ship when an isl
 
 **Overview → Automation → search for shelter.** Evacuation and return can run independently within your borders. Choose National, Allow or Block for each town. During a siege the administration can send one household per threatened town per day. After three days it may begin one safe return per nation per day. Both permissions start off.
 
+**Victory → Deciding day.** Once a campaign ends, open the archived result to review standings and key reports from that day. Switch to Live conditions to see the current game. Unrestricted spectators can review all nations.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

@@ -398,8 +398,7 @@ public sealed partial class Game
         var body = CampaignPanel(battle.Name, 415, 233);
         string duration = battle.EndedDay is int day ? $"Ended {new CampaignDate(day)}" : "Fighting continues";
         Ui.Text(body, $"Began {new CampaignDate(battle.StartedDay)} · {duration} · {battle.Attacks} attacks", 15, Ui.Gold);
-        if (Sim.ObservationNation < 0 || Sim.ObservationNation == battle.First.Nation || Sim.ObservationNation == battle.Second.Nation ||
-            Sim.State.VictoryOutcome is not null)
+        if (Sim.ObservationNation < 0 || Sim.ObservationNation == battle.First.Nation || Sim.ObservationNation == battle.Second.Nation)
         {
             var sides = Ui.Row(body, 14);
             foreach (var party in new[] { battle.First, battle.Second })

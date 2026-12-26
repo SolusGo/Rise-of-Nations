@@ -105,5 +105,6 @@ public sealed partial class Simulation
         }
         string reason = winners.Length == 0 ? "No surviving contenders" : winners[0].Status;
         State.VictoryOutcome = new(mode, Tick, Day, winners.Select(p => p.Nation).ToArray(), reason);
+        CaptureClosingAccounts(progress);
     }
 }

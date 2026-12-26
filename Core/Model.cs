@@ -452,6 +452,8 @@ public sealed class GameState
     public SortedDictionary<int, Vessel> Vessels { get; set; } = [];
     public SortedDictionary<int, int> VictoryStreak { get; set; } = [];
     public VictoryOutcome? VictoryOutcome { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ClosingAccount[]? ClosingAccounts { get; set; }
     public SortedDictionary<int, RailLine> Railways { get; set; } = [];
     public SortedDictionary<int, FreightTrain> Trains { get; set; } = [];
     public int NextBattleId { get; set; } = 1;

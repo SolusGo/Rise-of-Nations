@@ -15,19 +15,32 @@ public sealed partial class Game
     internal bool Spectating => _playing && (_observeAfterVictory || Sim.State.Nations.All(n => n.Computer));
     private bool LocalNationEliminated => Sim.Standing(0).Status is NationStatus.Absorbed or NationStatus.Eliminated or NationStatus.Extinct;
 
-    internal void ShowCampaignResult()
+    internal void ShowCampaignResult() => ShowCampaignResult(false);
+
+    private void ShowCampaignResult(bool live)
     {
         if (!_playing) return;
-        var outcome = Sim.State.VictoryOutcome;
+        int observer = Sim.ObservationNation;
+        var outcome = Sim.ResultFor(observer);
+        bool archived = !live && outcome != null && Sim.State.ClosingAccounts is not null;
         string heading = outcome is not null ? "Campaign concluded" : Spectating ? "Spectator controls" :
             LocalNationEliminated ? "Nation eliminated" : "Victory conditions";
         var body = CampaignPanel(heading, 445, 262);
         if (outcome is not null)
         {
-            string winner = outcome.Winners.Length == 0 ? "No nation prevailed" :
-                string.Join(" and ", outcome.Winners.Select(id => Sim.State.Nations[id].Name));
-            Ui.Text(body, $"{winner} · {outcome.Mode} · {new CampaignDate(outcome.Day)}", 19, Ui.Gold, true);
-            Ui.Text(body, outcome.Reason, 14, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            string winner = outcome.Winners.Length == 0 ?
+                (Sim.State.VictoryOutcome!.Winners.Length == 0 ? "No nation prevailed" : "Unidentified victor") :
+                string.Join(" and ", outcome.Winners.Select(id => Sim.ClosingAccountFor(observer, id)?.Name ?? Sim.State.Nations[id].Name));
+            var banner = Ui.Row(body, 6);
+            var title = Ui.Text(banner, $"{winner} · {outcome.Mode} · {new CampaignDate(outcome.Day)}", 19, Ui.Gold, true);
+            title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            if (Sim.State.ClosingAccounts is not null)
+                MenuButton(banner, archived ? "Live conditions" : "Deciding day", () => ShowCampaignResult(!live));
+            NationText.Paragraph(body, outcome.Reason, 14, Ui.Muted);
+            if (!archived)
+                NationText.Paragraph(body, (Sim.State.ClosingAccounts is null ? "No archived totals in this save. " : "") +
+                    $"Live conditions   ·   {Sim.Date}", 14, Ui.Gold);
         }
         else if (!Spectating && LocalNationEliminated)
         {
@@ -47,7 +60,7 @@ public sealed partial class Game
                 Sim.SetObservationNation((int)index - 1);
                 ClearSelection();
                 _followCitizen = 0;
-                ShowCampaignResult();
+                ShowCampaignResult(live);
             };
             var behavior = Ui.Row(body, 9);
             var focus = new CheckButton { Text = "Focus on major events", ButtonPressed = _followEvents };
@@ -61,7 +74,8 @@ public sealed partial class Game
         body.AddChild(scroll);
         var rows = Ui.Column(scroll, 8);
         rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        var known = Sim.State.Nations.Where(n => outcome is not null || Sim.ObservationNation < 0 || n.Id == Sim.ObservationNation);
+        if (archived) ShowClosingAccounts(rows, observer, outcome!);
+        var known = Sim.State.Nations.Where(n => !archived && (observer < 0 || n.Id == observer));
         foreach (var nation in known)
         {
             var progress = Sim.CampaignProgress(nation.Id);
@@ -127,7 +141,7 @@ public sealed partial class Game
             CloseOverlay();
             if (outcome is not null && Speed == 0) SetSpeed(_resumeSpeed);
         }, true);
-        MenuButton(buttons, "Historical atlas", ShowAtlas);
+        MenuButton(buttons, "Historical atlas", () => ShowAtlas(archived ? outcome!.Day : -1));
         MenuButton(buttons, "Statistics", ShowStatistics);
         MenuButton(buttons, "World standings", ShowWorldStandings);
         if (outcome is not null || !Spectating && LocalNationEliminated)
@@ -282,7 +296,7 @@ public sealed partial class Game
                     var data = csv ? "day,nation,population,territory,workforce,wealth,meal_coverage,military,deaths,manufactured,technologies,government,goods_per_person,food_days,wellbeing,iron_traded,ready_forces,active_partners,overall,mean_gold_per_iron,combat_deaths,government_changes,births,starvation_deaths,immigrants,emigrants\n" +
                         string.Join('\n', filtered.Select(row => FormattableString.Invariant($"{row.Day},{row.Stat.Nation},{row.Stat.Population},{row.Stat.Territory},{row.Stat.Workforce},{row.Stat.Wealth},{row.Stat.FoodCoverage},{row.Stat.Military},{row.Stat.DeathsInInterval},{row.Stat.Manufactured},{row.Stat.Technologies},{row.Stat.Government},{row.Stat.Living?.GoodsPerPerson},{row.Stat.Living?.FoodDays},{row.Stat.Living?.Wellbeing},{row.Stat.Living?.IronTraded},{row.Stat.Living?.ReadyForces},{row.Stat.Living?.ActivePartners},{row.Stat.Living?.Overall},{row.Stat.IronUnitPrice},{row.CombatDeaths},{row.GovernmentChanges},{row.Births},{row.StarvationDeaths},{row.Immigrants},{row.Emigrants}"))) :
                         JsonSerializer.Serialize(new { Sim.State.Seed, IntervalDays = Simulation.AtlasIntervalDays,
-                            Nations = included.Select(n => new { n.Id, n.Name }), Result = Sim.State.VictoryOutcome,
+                            Nations = included.Select(n => new { n.Id, n.Name }), Result = Sim.ResultFor(viewer),
                             Series = filtered }, Balance.Json);
                     File.WriteAllText(path, data);
                     summary.Text = "Export saved";

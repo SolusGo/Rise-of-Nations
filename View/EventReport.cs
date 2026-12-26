@@ -28,7 +28,7 @@ public sealed partial class Game
         _ => null
     };
 
-    private void ShowEventReport(HistoricalEvent entry, Action back)
+    private void ShowEventReport(HistoricalEvent entry, Action back, string backLabel = "Back to chronicle")
     {
         int viewer = Sim.ObservationNation;
         if (viewer >= 0 && entry.Nation != viewer && entry.Witnesses?.Contains(viewer) != true) return;
@@ -94,8 +94,8 @@ public sealed partial class Game
             text.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             NationText.Paragraph(text, $"{new CampaignDate(report.Day)}   ·   {EventLabel(report.Kind)}   ·   {report.Name}", 14, Ui.Gold);
             NationText.Paragraph(text, report.Cause, 14, Ui.Paper);
-            MenuButton(row, "Read", () => ShowEventReport(report, back));
+            MenuButton(row, "Read", () => ShowEventReport(report, back, backLabel));
         }
-        MenuButton(body, "Back to chronicle", back, true);
+        MenuButton(body, backLabel, back, true);
     }
 }

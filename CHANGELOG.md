@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.226 · Campaign results and closing events
+
+- Campaign endings now keep each nation's score, survival status, population, qualifying streak and up to four witnessed events at the deciding tick. Open a report or the historical atlas directly from the end screen.
+- Use Live conditions and Deciding day to compare the ongoing game with the result after continuing. Older campaigns without an archived result clearly label their live figures.
+- Restricted observers and statistics exports no longer receive rival private victory figures. Ending a game no longer unlocks unrelated battle details.
+
 ## 0.11.225 · Domestic evacuation controls
 
 - Search for “shelter” in Overview → Automation. Enable evacuation and return independently, then let each town follow the national setting, allow a task or block it. Both default off for players.
