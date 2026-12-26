@@ -220,5 +220,23 @@ public sealed partial class Simulation
         if (restored.State.Nations[0].Strategy != plan || restored.State.Buildings[hall.Id].Improvement?.Kind != ImprovementKind.Upgrade ||
             restored.State.Citizens[people[0].Id].Workplace != hall.Id)
             throw new InvalidOperationException("The construction order did not survive a reload.");
+        var builder = restored.State.Citizens[people[0].Id];
+        var project = restored.State.Buildings[hall.Id];
+        restored.WorkOnImprovement(builder, project, project.Improvement!, project.Improvement!.Seconds * 2);
+        if (builder.WorkOrder != WorkerOrder.Automatic || builder.Workplace != 0 || builder.AutomaticRepair)
+            throw new InvalidOperationException("An automatic upgrade left its builder on hold.");
+        var legacy = people[1];
+        legacy.LastTrade = "Builder";
+        legacy.WorkOrder = WorkerOrder.Hold;
+        legacy.Activity = Activity.Idle;
+        legacy.Destination = legacy.Position = game.WorkPosition(hall, legacy);
+        game.WorkOnImprovement(people[0], hall, hall.Improvement!, hall.Improvement!.Seconds * 2);
+        nation.Computer = false;
+        game.RecoverCivicCrew(nation, sites, people);
+        if (legacy.WorkOrder != WorkerOrder.Hold) throw new InvalidOperationException("Replaced a player order.");
+        nation.Computer = true;
+        game.RecoverCivicCrew(nation, sites, people);
+        if (legacy.WorkOrder != WorkerOrder.Automatic || people.Skip(2).Any(p => p.WorkOrder != WorkerOrder.Hold))
+            throw new InvalidOperationException("Failed to distinguish the old municipal crew from other holds.");
     }
 }

@@ -404,6 +404,27 @@ namespace Sovereign.Core
             }
             if (carrier.Moving || carrier.Position.DistanceTo(destination) > .01f || carrier.Cargo != 4)
                 throw new InvalidOperationException("A bypass must rejoin the original route.");
+            // An overdue carrier can alternate between grid routes if their
+            // first bends are blocked. Require a clear exit from the detour.
+            var oldTick = sim.State.Tick;
+            sim.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay * CampaignDate.DaysPerYear);
+            carrier.RestedDay = 1;
+            carrier.Position = start;
+            sim.FollowRoute(carrier, destination, Enumerable.Range(1, 8).Select(i => start + heading * (i * 1.5f)).ToList());
+            carrier.TrafficWait = 10;
+            if (!sim.LeaveQueue(carrier, heading, barrier) || carrier.Path.Count > 32 ||
+                carrier.Path[^1] != destination || carrier.Position != start)
+                throw new InvalidOperationException("Long-route detour failed to preserve the destination.");
+            for (int i = 0; i < 100 && carrier.Moving; i++)
+            {
+                sim.Move(carrier, .1f);
+                if (carrier.Position.DistanceTo(waiting.Position) < .45f)
+                    throw new InvalidOperationException("A long-route bypass walked through another citizen.");
+            }
+            if (carrier.Moving || carrier.Position.DistanceTo(destination) > .01f || carrier.Cargo != 4)
+                throw new InvalidOperationException("An overdue walker oscillated at the first occupied turn.");
+            sim.State.Tick = oldTick;
+
             carrier.Position = start;
             carrier.Storehouse = carrier.Home;
             carrier.Activity = Activity.Hauling;

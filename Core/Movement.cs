@@ -328,6 +328,11 @@ public sealed partial class Simulation
                 return true;
             }
         }
+        // A new map route can alternate between two equally blocked exits.
+        // For exceptionally late walkers, find an actual gap before asking
+        // the coarse grid to send them back the other way.
+        if (stranded && person.Path.Count - person.Waypoint > 6 && Day - person.RestedDay >= CampaignDate.DaysPerYear &&
+            WalkAroundCrowd(person, heading, obstacle, clearExit: true)) return true;
         if (person.Home != 0 && Day - person.RestedDay >= 8 && person.Path.Count - person.Waypoint is > 0 and <= 6 &&
             person.Position.DistanceTo(person.Path[person.Waypoint]) > 3 && WalkAroundCrowd(person, heading, obstacle))
             return true;
@@ -347,15 +352,27 @@ public sealed partial class Simulation
     // Map cells can be several metres apart. A worker pinned between a
     // stationary guard and a facade may have to step back before going
     // around them, even if the next map waypoint is a long way off.
-    private bool WalkAroundCrowd(Citizen person, Point forward, RouteObstacles obstacle, int? rejoinAt = null)
+    private bool WalkAroundCrowd(Citizen person, Point forward, RouteObstacles obstacle, int? rejoinAt = null, bool clearExit = false)
     {
         const int radius = 10, side = 2 * radius + 1, size = side * side, origin = size / 2;
         const float stride = .25f;
         int join = rejoinAt ?? person.Waypoint;
         Point start = person.Position, target = person.Path[join];
+        if (clearExit && (start.DistanceTo(target) < 3 || !RoomToStep(person, target)) && join + 1 < person.Path.Count)
+            target = person.Path[++join];
         Point right = new(-forward.Y, forward.X);
         Point At(int i) => start + right * (stride * (i % side - radius)) +
             forward * (stride * (i / side - radius));
+        bool ExitOpen(Point here)
+        {
+            Point delta = target - here;
+            float length = delta.Length;
+            if (length < .01f) return true;
+            int samples = Math.Min(10, (int)MathF.Ceiling(length / stride));
+            for (int i = 1; i <= samples; i++)
+                if (!RoomToStep(person, here + delta * Math.Min(1, i * stride / length))) return false;
+            return true;
+        }
         Span<int> queue = stackalloc int[size];
         Span<int> parent = stackalloc int[size];
         parent.Fill(-1);
@@ -367,13 +384,14 @@ public sealed partial class Simulation
         {
             int index = queue[read];
             Point here = At(index);
-            if ((rejoinAt.HasValue ? read > 0 : index / side >= radius + 5) && Navigation.Clear(here, target, obstacle))
+            if ((clearExit || rejoinAt.HasValue ? read > 0 : index / side >= radius + 5) &&
+                (!clearExit || ExitOpen(here)) && Navigation.Clear(here, target, obstacle))
             {
                 var path = new List<Point>();
                 for (int i = index; i != origin; i = parent[i])
                 {
                     // Repeated detours must not grow a saved route indefinitely.
-                    if (rejoinAt.HasValue && path.Count + person.Path.Count - join >= 32) return false;
+                    if ((clearExit || rejoinAt.HasValue) && path.Count + person.Path.Count - join >= 32) return false;
                     path.Add(At(i));
                 }
                 path.Reverse();

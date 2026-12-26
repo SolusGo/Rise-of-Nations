@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.109 · Clearing town hall entrances
+
+- AI maintenance and upgrade crews return to ordinary jobs after construction. Older AI towns can recognise former builders left waiting at their exact town hall work positions. Player-issued holds remain in place.
+- Workers on long, severely delayed walks check that there is room beyond a detour before turning back toward the same crowd.
+- In matched six-day continuations, overdue journeys fell from 214 to 192 with national stores and from 209 to 199 with local stores. All twelve daily save comparisons across the two runs matched.
+
 ## 0.11.108 · Year 1,012 and individual journey reports
 
 - Continued the original 20-nation campaign through day 24,289. All 24 daily reloads matched. See [the atlas and census](Docs/Endurance/README.md#beyond-the-first-millennium).

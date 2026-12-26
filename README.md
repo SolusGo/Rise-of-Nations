@@ -127,6 +127,8 @@ In the pause menu, **Keyboard shortcuts** remaps camera, combat, panels and spee
 
 ## Living World
 
+Computer-controlled towns release their improvement crews when the project ends. In older campaigns, an idle former builder left waiting at a town hall work position can return to the workforce over the next six days. Player construction and hold orders keep their existing behaviour.
+
 To inspect a specific journey, use the campaign runner with **--trace-citizens 104320,102969** and **--output report.json**. Use citizen IDs from your starting save. The runner writes one row per tick while each citizen is present, in a separate **report.json.journeys.tsv** file. Choose a fresh filename for each test.
 
 With **Local stores**, a staffed marketplace can finish one tapestry per day from 2.5 surplus textiles. A nearby home needs recently clothed, fed residents and an adult who can still afford four daily wages after paying. A tapestry lasts 24 days and adds two points to target happiness for residents at home in the country. The market and house inspection panels report the sale and remaining days.

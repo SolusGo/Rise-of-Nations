@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.109 · Clearing town hall entrances
+
+M1, P3 and M9. The local Windows build in `.tools/supply` opens the verified year-1,012 archive using `Explore Year 1012.cmd`. The most recent continuation is **day 24,295**, six days further, with 6,808 citizens. On 0.11.108, workers 102969, 103816 and 104320 all missed rest through this six-day comparison. On this release, all three rested by day 24,291. Overdue journeys fell from 214 to 192 and nearby held loads from two to zero. The local-store branch reached day 607 with 5,185 citizens. Overdue trips fell from 209 to 199 and nearby held loads from 43 to 33. These are matched comparisons with the old code on the same end dates.
+
+Both continuations matched all six daily reloads. All twelve Release checks passed, including the amended administration test for long-route collision clearance. The published campaign orders and daily totals matched. Debug and Windows smoke, 1280×720 fleet controls and the exported historical atlas passed. The game still has open work in [Current scope and next checks](#current-scope-and-next-checks).
+
+### Resume after 0.11.109
+
+Use the local Release runner and the two separate branches below. The first command finishes the next 18 days through year 1,013. The second follows worker 2336 going home and carrier 3127, still holding 6.53 wood near depot 2262's approach after last resting on day 536. Worker 3617 rested on days 601 and 603. The revised town workforce changed the local results for 2336. Inspect the two-way crowd beside town hall 49 and farmhouse 165. Preserve manual orders, supplies, contract terms and collision checks.
+
+```powershell
+dotnet .tools/avenueFinal/checked/SimulationChecks.dll --campaign --resume .tools/returntrip/checks/run-5ec0070be4ec424388391a5fecb6f797 --days 18 --compare --checkpoint .tools/next1013 --checkpoint-every 18 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/next1013.json
+dotnet .tools/avenueFinal/checked/SimulationChecks.dll --campaign --resume .tools/autumn/checks/run-113edff41f0c478ea83218c3ec080349 --days 6 --compare --trace-citizens 2336,3127 --checkpoint .tools/next613 --checkpoint-every 6 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/next613.json
+```
+
+The local runner and campaign files are excluded from Git. Rebuild the runner after edits. Check drive space before archiving more runs. The full checkpoint paths, tests and unresolved diagnostics are retained here.
+
 ## 0.11.108 · Year 1,012 and individual journey reports
 
 P5, P6 and M9. [Year 1,012](Docs/Endurance/README.md#beyond-the-first-millennium) completed on 0.11.107 with all 24 daily save comparisons matching. Day 24,289 at tick 2,720,256 has 6,807 residents, 803,529 events, 98,689 biographies and 2,429 atlas frames. The Windows export loaded the compressed checkpoint and displayed the correct day-24,281 atlas snapshot. Launch locally with `.tools/supply/Explore Year 1012.cmd`. The original 1,011-year checkpoint is unchanged.
@@ -258,8 +275,8 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 ### Next checks
 
 1. Recheck the strategic plateau once the new construction programme ends. Inspect historic diplomacy and known expansion opportunities. All wars in this seed were over by day 94. Compare several seeds with the same configuration and no imposed war quotas.
-2. Continue with `--campaign --resume .tools/nightshift/checks/run-d1f1525ee85d4a62a0b59c0ea0cc7dd1 --days 24 --compare --checkpoint .tools/rest-followup --checkpoint-every 24 --checkpoint-slots 3 --compress-checkpoints --audit-checkpoints --output .tools/rest-followup.json`. Inspect workers 538, 2336, 3127, 3617 and 4656 around the affected depots. Check oldestTravellers separately. Extend price and meal observations beyond the opening decades.
-3. Repeat the large world trial in [PERFORMANCE.md](PERFORMANCE.md). Profile visibility, civilian work and the remaining long day transitions using `--profile --all-ticks`. The latest Windows export is in `.tools/supply` and the Release runner is in `.tools/envoys/checked`.
+2. [Resume from day 607](#resume-after-011109) to inspect workers 2336 and 3127 around the affected depots. Check oldestTravellers separately. Extend price and meal observations beyond the opening decades.
+3. Repeat the large world trial in [PERFORMANCE.md](PERFORMANCE.md). Profile visibility, civilian work and the remaining long day transitions using `--profile --all-ticks`. The latest Windows export is in `.tools/supply` and the Release runner is in `.tools/avenueFinal/checked`.
 4. Continue the remaining scope in the table above, especially coastal intelligence, long-term integration and recovery. Rerun `--campaign-story .tools/replay-next` after balance or AI changes and refresh the published account if its numbers change.
 
 ## 0.11.61 · Governments in exile
