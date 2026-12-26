@@ -521,6 +521,12 @@ public sealed partial class Simulation
                 if (EatsProvisions(c))
                 {
                     float due = MealDue(c, sizeOfMeal);
+                    if (c.Migration is { FleeingTown: > 0, UsesProvisions: true } && c.Rations < due && c.Embarked == 0)
+                    {
+                        float extra = SpendNear(c.Nation, Resource.Food, due - c.Rations, c.Position);
+                        nation.UsedToday[(int)Resource.Food] -= extra;
+                        c.Rations += extra;
+                    }
                     float eaten = Math.Min(c.Rations, due);
                     c.Rations -= eaten;
                     nation.UsedToday[(int)Resource.Food] += eaten;

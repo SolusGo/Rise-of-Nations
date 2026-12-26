@@ -169,8 +169,11 @@ public sealed partial class Simulation
             }
         }
         if (!HasLocalInventories || !HasDiplomacy) return;
-        foreach (var nation in State.Nations.Where(nation => nation.Computer && nation.MealCoverage < .9f && Day % 3 == nation.Id % 3))
+        foreach (var nation in State.Nations.Where(nation => nation.Computer && !nation.Administration.Paused && nation.MealCoverage < .9f && Day % 3 == nation.Id % 3))
         {
+            // During a siege the evacuation review has already checked safety,
+            // dependants and domestic options. Hunger cannot bypass that decision.
+            if (State.Settlements.Values.Any(t => t.Nation == nation.Id && UnderSiege(t))) continue;
             foreach (int partner in State.Treaties.Values.Where(treaty => treaty.Kind == TreatyKind.MilitaryAccess &&
                          treaty.Proposer == nation.Id && treaty.Ended is null && Day < treaty.Expires)
                          .Select(treaty => treaty.Receiver).Distinct().Order())
@@ -247,10 +250,21 @@ public sealed partial class Simulation
     {
         var (summary, journey) = PlanShelter(origin, destination, 0, accepted);
         if (journey is null) return summary.Problem;
+        StartJourney(origin, journey, summary.Food);
+        return null;
+    }
+
+    private void StartJourney(int origin, ShelterJourney journey, float food, Settlement? siege = null)
+    {
         var (family, home, paths) = journey;
+        int destination = home.Nation;
         var receiving = State.Nations[destination];
-        float packed = SpendNear(origin, Resource.Food, summary.Food, family[0].Position);
-        State.Nations[origin].UsedToday[(int)Resource.Food] -= packed;
+        if (food > 0)
+        {
+            float packed = SpendNear(origin, Resource.Food, food, family[0].Position);
+            State.Nations[origin].UsedToday[(int)Resource.Food] -= packed;
+        }
+        string reason = siege is null ? "Cross-border shelter" : $"Fleeing the siege of {siege.Name}";
         for (int i = 0; i < family.Length; i++)
         {
             var person = family[i];
@@ -260,14 +274,16 @@ public sealed partial class Simulation
             person.Home = 0;
             person.SeekingHomeSince = 0;
             person.Migration = new ResidenceMove { FormerHome = former, Destination = home.Id, BeganDay = Day,
-                Reason = "Cross-border shelter", AdmittedNation = destination, UsesProvisions = true };
-            person.Rations = RationCapacity;
+                Reason = reason, AdmittedNation = origin == destination ? null : destination,
+                FleeingTown = siege?.Id ?? 0, UsesProvisions = food > 0 };
+            if (food > 0) person.Rations = RationCapacity;
             _residents[former] = Math.Max(0, Residents(former) - 1);
             FollowRoute(person, HomePosition(home, person.Id), paths[i]);
             person.Activity = Activity.Migrating;
             Record(HistoricalEventKind.Relocation, origin, person.Id, person.PersonalName, person.Position,
-                $"Set out for shelter in {receiving.Name}", home.Id, witnesses: [origin, destination]);
+                siege is null ? $"Set out for shelter in {receiving.Name}" : reason, home.Id,
+                witnesses: siege is null ? [origin, destination] : null);
         }
-        return null;
+        if (siege is not null) Tell(origin, $"A household is evacuating {siege.Name}.");
     }
 }

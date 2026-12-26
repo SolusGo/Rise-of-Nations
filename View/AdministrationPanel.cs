@@ -94,6 +94,9 @@ public sealed partial class Game
         next = MenuButton(footer, "Next", () => { page++; Refresh(false); });
         MenuButton(footer, "Return to campaign", CloseOverlay);
         var deaths = Sim.KnownHistory(0).Where(e => e.Nation == 0 && e.Kind == HistoricalEventKind.Death).ToArray();
+        if (Sim.State.World.LivingPopulation)
+            foreach (var town in Sim.State.Settlements.Values.Where(t => t.Nation == 0 && Sim.UnderSiege(t)))
+                entries.Add(($"{town.Name} · Under siege · Review civilian evacuation", 3, "Evacuate", () => ShowEvacuation(town)));
         entries.Add(($"Last completed day · meals served {nation.MealCoverage:P0} · {deaths.Length} recorded deaths in the campaign",
             nation.MealCoverage < .99f ? 2 : 0, "Towns", ShowSettlements));
         string harvest = nation.LastHarvest is float foodGathered ? $"{foodGathered:0.#} last day" : "First report pending";

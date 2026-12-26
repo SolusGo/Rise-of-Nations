@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.218 · Shelter during a siege
+
+**Q5, D3 and M4.3.** Towns under siege can evacuate a household using the same rules for player and computer nations. `Core/Refugees.cs` checks local homes before recognised passage partners, including the actual routes, free beds and food. Local stores are required for foreign shelter. `View/EvacuationPanel.cs` links Overview, town details and accounts. Departure and admission are separate. A household unable to return waits for safe housing. The optional origin town field preserves earlier saves.
+
+**Verification.** Release `--living-world` and `--administration` plus the Debug 1280×720 `--evacuation-check`. Seed 42 covers a parent and child, a visible enemy at the destination, closed passage, return after the siege, pause, manual holds, saved reservations and reload. The graphical scenario stages siege pressure. Routing checks visible threats at planning time. No overseas civilian escape is provided yet.
+
+**Next.** Give players a recent town history of actual moves, shortages and loyalty. Continue with field logistics. Keep standalone optimisation and long checkpoint runs paused.
+
 ## 0.11.217 · Household resettlement review
 
 **Administration Q5, Living World D3 and M4.3.** In `View/Embassy.cs`, **Resettle household** now opens a review of the travellers, jobs, hunger, savings and food needed. Players can review access terms or open household accounts without committing to travel. `Core/LivingPopulation.cs` uses a shared eligibility and route check for previews and departures. The confirmation checks the exact membership, food, access, free beds and paths again. Automatic requests still choose the eligible household with the highest mean hunger. No new save fields.

@@ -274,7 +274,10 @@ public sealed partial class Game
             {
                 if (person.Migration is { } move)
                 {
-                    string destination = move.Destination > 0 ? $"Heading to home #{move.Destination}" : "Looking for another route or bed";
+                    string destination = move.AdmittedNation is int host && Sim.KnowsNation(viewer, host)
+                        ? $"Heading to {Sim.State.Nations[host].Name}"
+                        : move.Destination > 0 && move.AdmittedNation is null ? $"Heading to home #{move.Destination}"
+                        : "Looking for another route or bed";
                     NationText.Paragraph(details, $"{move.Reason}   ·   {destination}   ·   Left {new CampaignDate(move.BeganDay)}", 15, Ui.Gold);
                 }
                 else if (person.SeekingHomeSince > 0)

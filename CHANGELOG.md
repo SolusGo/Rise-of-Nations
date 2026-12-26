@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.218 · Shelter during a siege
+
+- Open **Overview → Evacuate** or **Town details → Civilian evacuation** to review households, available shelter and travel provisions. Families with children appear first. AI governments can arrange departures for their own residents.
+- Refugees prefer a reachable home in their own country. Routes avoid visible attackers. Food, beds, work, relatives and the cost of travel help decide where to go.
+- Travellers wait for their family before settling. If the border closes, they can look for a safe home together. Displaced households retain their identities and can draw emergency meals from nearby stores.
+
 ## 0.11.217 · Review household moves
 
 - **Embassy → Resettle household** lets you choose which eligible family will leave. Review their names, jobs, hunger, savings, food cost and housing before confirming.

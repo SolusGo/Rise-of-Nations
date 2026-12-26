@@ -8,6 +8,8 @@ public sealed class ResidenceMove
     public string Reason { get; set; } = "";
     public int? AdmittedNation { get; set; }
     public bool UsesProvisions { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int FleeingTown { get; set; }
 }
 
 public sealed partial class Simulation
@@ -148,12 +150,20 @@ public sealed partial class Simulation
     private bool AvailableResidence(Citizen person, ResidenceMove move,
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Building? home) =>
         State.Buildings.TryGetValue(move.Destination, out home) && home.Nation == (move.AdmittedNation ?? person.Nation) &&
-        home.Complete && home.Health > 0 && Capacity(home) > Residents(home.Id);
+        home.Complete && home.Health > 0 && Capacity(home) > Residents(home.Id) &&
+        (move.FleeingTown == 0 || SettlementOf(home) is not { } target || !UnderSiege(target));
 
     private void ContinueRelocation(Citizen person)
     {
         var moving = person.Migration!;
         int origin = person.Nation;
+        if (moving.FleeingTown > 0 && State.Settlements.TryGetValue(moving.FleeingTown, out var siege) &&
+            (moving.AdmittedNation is int host && !ShelterOpen(origin, host) ||
+                !AvailableResidence(person, moving, out _) || person.RouteFailures >= 3))
+        {
+            RedirectRefugees(person, moving, siege);
+            return;
+        }
         if (moving.AdmittedNation is int receiving && !ShelterOpen(origin, receiving))
         {
             moving.Reason = "Returning after passage closed";
@@ -189,6 +199,34 @@ public sealed partial class Simulation
             if (!Travel(person, at)) person.NextAction = Time + 2;
             return;
         }
+        if (moving.FleeingTown > 0)
+        {
+            var family = TravellingFamily(person, moving);
+            if (Capacity(home) - Residents(home.Id) < family.Length &&
+                State.Settlements.TryGetValue(moving.FleeingTown, out var town))
+            {
+                RedirectRefugees(person, moving, town);
+                return;
+            }
+            if (family.Any(p => p.Embarked != 0 || p.Position.DistanceTo(HomePosition(home, p.Id)) > .8f))
+            {
+                person.NextAction = Time + .5f;
+                return;
+            }
+            foreach (var traveller in family) FinishRelocation(traveller, home, traveller.Migration!);
+            return;
+        }
+        FinishRelocation(person, home, moving);
+    }
+
+    private void FinishRelocation(Citizen person, Building home, ResidenceMove moving)
+    {
+        int origin = person.Nation;
+        if (moving.FleeingTown > 0)
+        {
+            person.Path.Clear();
+            person.Waypoint = 0;
+        }
         if (moving.AdmittedNation.HasValue && origin != home.Nation)
         {
             RecordDeparture(person, home.Nation);
@@ -211,7 +249,8 @@ public sealed partial class Simulation
                 moving.Reason, home.Id, moving.FormerHome);
         else
             Record(HistoricalEventKind.Immigration, person.Nation, person.Id, person.PersonalName, person.Position,
-                $"Arrived from {State.Nations[origin].Name} under a shelter agreement", origin);
+                moving.FleeingTown > 0 ? $"Found refuge after fleeing the siege in {State.Nations[origin].Name}" :
+                    $"Arrived from {State.Nations[origin].Name} under a shelter agreement", origin);
         if (moving.Reason == "Overcrowding")
             Tell(person.Nation, $"{person.PersonalName} found a new home after overcrowding.");
     }

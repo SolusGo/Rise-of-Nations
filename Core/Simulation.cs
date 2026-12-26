@@ -310,6 +310,7 @@ public sealed partial class Simulation
             ReviewSettlements();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.SettlementLinks, profile);
             ReviewOccupations();
+            ReviewEvacuations();
             ReviewDisplacedSeats();
             ReviewLabourDisputes();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Labour, profile);

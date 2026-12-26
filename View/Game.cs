@@ -2422,6 +2422,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--supply-view")) StageFieldSupply();
             if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
             if (args.Contains("--workforce-check")) StageWorkforceCheck();
+            if (args.Contains("--evacuation-check")) StageEvacuationCheck();
             if (args.Contains("--community-check")) StageCommunityCheck();
             if (args.Contains("--departure-check") || args.Contains("--shelter-check"))
                 StageDepartureCheck(args.Contains("--shelter-check"));
