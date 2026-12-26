@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.180 · Combined workforce review
+
+P4 / Living World C. RefreshAssignments optionally prepares per-nation lists and a building ID set. The scheduled pass clears them on every review. Ordinary refreshes leave legacy migrations alone. Tests cover cross-border reservations, a newly completed building changing hands, service cleanup, original iteration order, a removed house, a casualty and reload in both stock modes.
+
+**Verification.** See the [matched measurements](PERFORMANCE.md). The 12 Release trials, including a baseline before implementation, showed less work and about 24 MB lower median allocations per six-day run. The national total was slower in these trials. Full 24- and 12-day replays matched the .179 compressed endpoints at year 1,052 and local day 1,216. This repeat does not advance the campaign. Passed all 12 Release suites, both published campaign logs, 38 crisis comparisons and the Debug, staged and installed Windows smoke tests.
+
+Use the .179 commands below. Next address distinct landing positions and approaches to guarded ports under fog, then continue [the remaining work](#current-scope-and-next-checks).
+
 ## 0.11.179 · War accounts and year 1,052
 
 B4 / M5.3. The opening daily rate includes market income and, under the currency rules, recorded exports. Below-reference receipts measure a shortfall. They cannot prove the cause. Daily weariness adds service paid relative to reserves, missed pay as a share of upkeep and the share of lost receipts. Default weights are 1, 1.5 and 1. Cap the sum at three, split across fronts and average alongside the other members of the side. Unchanged costs for deaths, campaign duration, hunger and low treasury still apply. Old closed wars remain untouched.

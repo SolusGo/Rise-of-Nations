@@ -289,7 +289,6 @@ public sealed partial class Simulation
         bool second = Tick % Rules.TickRate == 0;
         if (second)
         {
-            RefreshAssignments();
             AssignJobsAndHomes();
             foreach (var field in State.Buildings.Values.Where(b => Rules.Buildings[b.Kind].Crops > 0 && b.Complete && b.Health > 0))
                 field.CropStock = Math.Min(Rules.Buildings[BuildingKind.Farm].Crops, field.CropStock + Rules.CropRegrowth *
@@ -478,14 +477,16 @@ public sealed partial class Simulation
                 _people.Add(citizen.Position, citizen);
     }
 
-    private void CountCapacity(Building site)
+    private int CountCapacity(Building site)
     {
-        _beds[site.Nation] += Capacity(site);
+        int beds = Capacity(site);
+        _beds[site.Nation] += beds;
         _storage[site.Nation] += Rules.Buildings[site.Kind].Storage + (LevelOf(site)?.Storage ?? 0);
         _foodStorage[site.Nation] += Rules.Buildings[site.Kind].FoodStorage;
+        return beds;
     }
 
-    private void RefreshAssignments()
+    private void RefreshAssignments(WorkforceReview? review = null)
     {
         _assigned.Clear();
         _improvementCrews.Clear();
@@ -495,14 +496,18 @@ public sealed partial class Simulation
         Array.Clear(_foodStorage);
         foreach (var site in State.Buildings.Values)
         {
-            if (!site.Complete || site.Health <= 0)
-                continue;
-            CountCapacity(site);
+            // The old membership check included buildings awaiting removal.
+            review?.SiteIds.Add(site.Id);
+            if (site.Health <= 0) continue;
+            review?.Nations[site.Nation].Sites.Add(site);
+            if (site.Complete && CountCapacity(site) > 0)
+                review?.Nations[site.Nation].Homes.Add(site);
         }
         foreach (var citizen in State.Citizens.Values)
         {
             if (citizen.Health <= 0)
                 continue;
+            review?.Include(citizen);
             if (citizen.Workplace != 0 && citizen.Unit is null && !citizen.Reserved)
                 CountWorker(citizen);
             if (citizen.Home != 0)

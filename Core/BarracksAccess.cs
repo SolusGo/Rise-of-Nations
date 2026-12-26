@@ -30,7 +30,7 @@ public sealed partial class Simulation
     // A full roster can hide an empty training yard. Once a day, let a
     // rested local replace one homebound instructor if the entire crew
     // is stuck. No job changes until a route around the queue is found.
-    private void RelieveTrainers(Nation nation, IEnumerable<Building> sites, Citizen[] citizens)
+    private void RelieveTrainers(Nation nation, IEnumerable<Building> sites, IEnumerable<Citizen> citizens)
     {
         if (!nation.Computer || !HasLocalInventories || nation.Administration.Paused) return;
         foreach (var yard in sites)

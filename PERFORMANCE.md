@@ -1,5 +1,20 @@
 # Administration update measurements
 
+## 0.11.180 · Workforce review
+
+Seed 2412, Huge, 20 AI nations. National stores resumed from year 1,051. Local stores resumed from day 1,204. The first baseline preceded the optimisation. Three pairs ran serially in fresh Release processes with `--campaign --resume <run> --warmup-days 2 --days 6 --profile --all-ticks`. Order .179/.180, .180/.179, .179/.180. The first pair also saved on the last day. There were 84 workforce reviews over each measured 672 ticks.
+
+| Stores | Build | Workforce ms across 84 reviews, all three runs | Simulation s, all three runs | p95 tick ms | Worst day ms (median / maximum) | Allocated MB | Peak managed MB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| National | .179 | 239.70 / 218.23 / 227.10 | 2.665 / 2.586 / 2.579 | 9.30 | 67.71 / 68.29 | 332.34 | 342.84 |
+| National | .180 | 150.08 / 144.08 / 140.32 | 2.662 / 2.685 / 2.608 | 9.60 | 72.63 / 72.95 | 307.61 | 342.33 |
+| Local | .179 | 178.21 / 201.12 / 188.06 | 3.234 / 3.506 / 3.355 | 12.24 | 91.53 / 99.31 | 431.25 | 58.76 |
+| Local | .180 | 110.19 / 104.56 / 109.28 | 3.196 / 3.148 / 3.163 | 11.43 | 82.58 / 98.17 | 406.90 | 57.54 |
+
+Tick and memory columns are medians. The median review cost fell 36.6% nationally and 41.9% locally. Median allocations fell by about 24 MB per trial. The first run of each pair of builds includes checkpoint allocations. Overall national simulation time increased about 3%, with movement and civilian work taking longer. Local simulation took about 6% less time. Frame rates were outside this test. The slowest day still took 98 ms.
+
+All trials had zero pending replans at peak and finish. Each pair matched daily nation data, standings, wars, deaths, events and diplomacy. Each first pair produced byte-identical compressed checkpoints. Replaying all 24 national and 12 local days also reproduced the archived year 1,052 and day 1,216 SHA-256 values.
+
 ## 0.11.176 · Daily review cost
 
 Seed 2412, Huge, 20 AI nations. Started the national runs at year 1,048 and the independent local runs on day 1,168. Each trial used a new Release process, two warm-up days and six measured days (672 ticks) with `--days 6 --warmup-days 2 --profile --all-ticks`. Ran serially in order .175/.176, .176/.175, .175/.176 for each campaign. The first pair also wrote a checkpoint on the sixth measured day. The initial baseline preceded implementation. The treaty column includes organisations. Other columns are medians of three runs, including the median of each run's worst tick.

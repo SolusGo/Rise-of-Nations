@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.180 · Fewer workforce scans
+
+- Staffing and housing now reuse the same pass that counts residents, beds, work crews and available buildings. The review keeps citizen order and cross-border bed reservations.
+- In [matched 20-nation tests](PERFORMANCE.md), workforce review time fell 37% nationally and 42% locally. Total simulation time rose about 3% nationally and fell about 6% locally. Both full campaign replays reproduced the previous saves byte for byte.
+
 ## 0.11.179 · The cost of war
 
 - Open an opponent’s **Embassy** to see your military payments, missed upkeep, commercial income shortfall and contribution to war weariness. Financial pressure can bring peace talks forward. Overlapping wars divide one set of costs.

@@ -251,36 +251,67 @@ public sealed partial class Simulation
         c.AutomaticRepair = false;
     }
 
+    // Only the scheduled review repairs old service reservations and assigns
+    // workers. Refreshing counters for an inspector or a load remains read-only.
+    private sealed class WorkforceReview
+    {
+        internal sealed class Roster
+        {
+            public readonly List<Citizen> People = [];
+            public readonly List<Building> Sites = [];
+            public readonly List<Building> Homes = [];
+        }
+
+        public readonly List<Roster> Nations = [];
+        public readonly HashSet<int> SiteIds = [];
+        public readonly Dictionary<int, int> Reserved = [];
+
+        public void Begin(int count)
+        {
+            while (Nations.Count < count) Nations.Add(new Roster());
+            foreach (var roster in Nations)
+            {
+                roster.People.Clear();
+                roster.Sites.Clear();
+                roster.Homes.Clear();
+            }
+            SiteIds.Clear();
+            Reserved.Clear();
+        }
+
+        public void Include(Citizen person)
+        {
+            if (person.Migration is not null && person.Embarked == 0 &&
+                (person.Unit is not null || person.Reserved && person.Activity == Activity.Training))
+            {
+                person.Migration = null;
+                person.SeekingHomeSince = 0;
+            }
+            CountReservation(person, Reserved);
+            Nations[person.Nation].People.Add(person);
+        }
+    }
+
+    private readonly WorkforceReview _workforce = new();
+
     private void AssignJobsAndHomes()
     {
-        var reserved = new Dictionary<int, int>();
-        var workersByNation = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c =>
-        {
-            // Earlier campaigns could enlist a traveller without releasing
-            // the old bed. Only active troops and paid trainees are affected.
-            // Keep the current service order, path, rations and citizenship.
-            if (c.Migration is not null && c.Embarked == 0 &&
-                (c.Unit is not null || c.Reserved && c.Activity == Activity.Training))
-            {
-                c.Migration = null;
-                c.SeekingHomeSince = 0;
-            }
-            CountReservation(c, reserved);
-            return c.Nation;
-        });
-        var buildingsByNation = State.Buildings.Values.Where(b => b.Health > 0).ToLookup(b => b.Nation);
+        _workforce.Begin(State.Nations.Count);
+        RefreshAssignments(_workforce);
+        var reserved = _workforce.Reserved;
         foreach (var nation in State.Nations)
         {
-            var sites = buildingsByNation[nation.Id];
-            var homes = sites.Where(b => b.Complete && Capacity(b) > 0).ToArray();
-            var citizens = workersByNation[nation.Id].ToArray();
+            var roster = _workforce.Nations[nation.Id];
+            var sites = roster.Sites;
+            var homes = roster.Homes;
+            var citizens = roster.People;
             var policy = nation.Administration;
             int available = nation.Computer || policy.FreeWorkers + policy.DedicatedBuilders == 0 ? int.MaxValue :
                 citizens.Count(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic && c.Workplace == 0 && c.Cargo == 0);
-            bool foodPressure = nation.Computer && FoodPressure(nation, citizens.Length);
-            bool wagePressure = nation.Computer && citizens.Length >= 12 &&
-                nation.Amount(Resource.Gold) < citizens.Length * Rules.DailyWage * 3 &&
-                nation.Production[(int)Resource.Gold] < citizens.Length * Rules.DailyWage;
+            bool foodPressure = nation.Computer && FoodPressure(nation, citizens.Count);
+            bool wagePressure = nation.Computer && citizens.Count >= 12 &&
+                nation.Amount(Resource.Gold) < citizens.Count * Rules.DailyWage * 3 &&
+                nation.Production[(int)Resource.Gold] < citizens.Count * Rules.DailyWage;
             bool urgentFood = foodPressure || !nation.Computer && policy.EmergencyFood && nation.MealCoverage < .99f;
             List<Building> RankJobs(IEnumerable<Building> openings) => openings
                 .OrderByDescending(b => urgentFood && FoodWork(b))
@@ -305,7 +336,7 @@ public sealed partial class Simulation
                         continue;
                     c.IslandCamp = 0;
                 }
-                if (c.SeekingHomeSince == 0 && (c.Home == 0 || !State.Buildings.ContainsKey(c.Home)))
+                if (c.SeekingHomeSince == 0 && (c.Home == 0 || !_workforce.SiteIds.Contains(c.Home)))
                 {
                     Building? home = null;
                     float nearest = float.PositiveInfinity;
@@ -324,7 +355,7 @@ public sealed partial class Simulation
 
                 if (!CanOrder(c, nation.Id) || c.WorkOrder != WorkerOrder.Automatic)
                     continue;
-                if ((c.Workplace != 0 && State.Buildings.ContainsKey(c.Workplace)) || c.Cargo > 0 || jobs.Count == 0)
+                if ((c.Workplace != 0 && _workforce.SiteIds.Contains(c.Workplace)) || c.Cargo > 0 || jobs.Count == 0)
                     continue;
                 if (ReturningForRest(nation, c)) continue;
                 if (available <= policy.FreeWorkers) continue;
@@ -345,7 +376,7 @@ public sealed partial class Simulation
             if (provision is not null)
             {
                 bool urgentHarvest = nation.Computer && FoodWork(provision) && provision.Complete &&
-                    FoodDays(nation.Id, citizens.Length) < 3 && nation.Amount(Resource.Gold) > citizens.Length * Rules.DailyWage * 5;
+                    FoodDays(nation.Id, citizens.Count) < 3 && nation.Amount(Resource.Gold) > citizens.Count * Rules.DailyWage * 5;
                 var worker = citizens.Where(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic &&
                         c.Cargo <= .001f && c.Migration is null && c.StrikeUntilDay <= Day && SameShore(c.Position, provision.Position) &&
                         State.Buildings.TryGetValue(c.Workplace, out var current) && !FoodWork(current) &&

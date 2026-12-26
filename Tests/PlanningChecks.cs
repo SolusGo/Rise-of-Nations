@@ -32,6 +32,62 @@ public sealed partial class Simulation
         Console.WriteLine("Policy census verified passengers, casualties, daily scope and reload.");
     }
 
+    private static void VerifyWorkforceRoster(Balance rules, bool local)
+    {
+        var game = New(rules, 42, world: new WorldSettings(LocalStores: local));
+        var hall = game.State.Buildings.Values.Single(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var house = game.AddBuilding(0, BuildingKind.House, hall.Position + new Point(12, 0), 1);
+        house.HousingCapacity = 1;
+        var project = game.AddBuilding(0, BuildingKind.House, hall.Position + new Point(-12, 0), .2f);
+        var visitor = game.State.Citizens.Values.First(c => c.Nation == 1);
+        visitor.Migration = new ResidenceMove { Destination = house.Id, AdmittedNation = 0 };
+        var resident = game.State.Citizens.Values.First(c => c.Nation == 0);
+        resident.Home = 0;
+        resident.WorkOrder = WorkerOrder.Hold;
+        resident.Position = house.Position + new Point(0, 3);
+
+        // Count cross-border reservations before matching even the first nation.
+        game.AssignJobsAndHomes();
+        if (resident.Home != hall.Id || game.Beds(0) != game.Capacity(hall) + 1 ||
+            !game._workforce.Nations[0].Sites.Contains(project) || game._workforce.Nations[0].Homes.Contains(project))
+            throw new InvalidOperationException("Missing reservation or unfinished housing entered the bed count.");
+        resident.Home = 0;
+        visitor.Unit = UnitKind.Scout;
+        visitor.SeekingHomeSince = 1;
+        project.Progress = 1;
+        project.Nation = 2;
+        var saved = game.Save();
+        game.RefreshAssignments();
+        if (game.Save() != saved || visitor.Migration is null)
+            throw new InvalidOperationException("An ordinary counter refresh modified a legacy reservation.");
+        var copy = Load(rules, saved);
+        foreach (var run in new[] { game, copy })
+        {
+            run.AssignJobsAndHomes();
+            var soldier = run.State.Citizens[visitor.Id];
+            if (soldier.Migration is not null || soldier.SeekingHomeSince != 0 || run._workforce.Reserved.Count != 0 ||
+                run.State.Citizens[resident.Id].Home != house.Id || run.Residents(house.Id) != 1)
+                throw new InvalidOperationException("A released bed was not offered during the scheduled review.");
+            foreach (var nation in run.State.Nations)
+            {
+                var roster = run._workforce.Nations[nation.Id];
+                var sites = run.State.Buildings.Values.Where(b => b.Nation == nation.Id && b.Health > 0);
+                if (!roster.Sites.SequenceEqual(sites) ||
+                    !roster.Homes.SequenceEqual(sites.Where(b => b.Complete && run.Capacity(b) > 0)) ||
+                    !roster.People.SequenceEqual(run.State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0)))
+                    throw new InvalidOperationException("Lost the original workforce order after the ownership change.");
+            }
+            run.State.Buildings.Remove(house.Id);
+            soldier.Health = 0;
+            run.AssignJobsAndHomes();
+            if (run._workforce.SiteIds.Contains(house.Id) || run.State.Citizens[resident.Id].Home != hall.Id ||
+                run._workforce.Nations[1].People.Contains(soldier))
+                throw new InvalidOperationException("Demolished building or casualty remained in workforce records.");
+        }
+        if (game.Save() != copy.Save()) throw new InvalidOperationException("Workforce changed across a reload.");
+        Console.WriteLine($"Workforce verified vacancies, reservations, transfer, removal, roster order and reload. Local stores {local}.");
+    }
+
     internal static void VerifyPlanner(Balance rules)
     {
         VerifyPolicyBoundary(rules);
@@ -46,6 +102,7 @@ public sealed partial class Simulation
         int trials = 0;
         foreach (bool local in new[] { false, true })
         {
+            VerifyWorkforceRoster(rules, local);
             VerifyResearchFactors(rules, local);
             VerifyCivicPlanning(rules, local);
             VerifyStreets(rules, local);
