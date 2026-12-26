@@ -211,8 +211,11 @@ public sealed partial class Simulation
             float speed = baseSpeed * roads.SpeedAt(c.Position + direction * (sample * .5f));
             float traveled = Math.Min(sample, remaining * speed);
             Point next = c.Position + direction * traveled;
-            if (!Navigation.Clear(c.Position, next, obstacle) &&
-                !(obstacle.Blocks(c.Position) && Navigation.Clear(c.Position, waypoint, obstacle)))
+            ref var hints = ref c.StepHints;
+            bool clear = c.TrafficWait > 0 && !obstacle.HasRamparts && hints.Clear &&
+                hints.Revision == State.RoadRevision && hints.From == c.Position && hints.Next == next;
+            if (!clear) clear = Navigation.Clear(c.Position, next, obstacle);
+            if (!clear && !(obstacle.Blocks(c.Position) && Navigation.Clear(c.Position, waypoint, obstacle)))
             {
                 // A long leg may clear a corner while its rounded first
                 // stride clips it. Replanning gives the same leg forever.
@@ -229,8 +232,13 @@ public sealed partial class Simulation
                 return;
             }
 
-            if (!RoomToStep(c, next))
+            if (!_steps.RoomToStep(c, next, ref hints.Straight))
             {
+                // Reuse only a proven static segment. Traffic is always live.
+                hints.Clear = clear && !obstacle.HasRamparts;
+                hints.Revision = State.RoadRevision;
+                hints.From = c.Position;
+                hints.Next = next;
                 // A crowd or a replaced route can leave the hauler already in
                 // unloading range while its next bend leads away from the door.
                 if (c.TrafficWait >= 8 && c.Activity == Activity.Hauling && c.Cargo > 0 &&
@@ -262,7 +270,8 @@ public sealed partial class Simulation
                 for (int sign = 1; sign >= -1; sign -= 2)
                 {
                     var lane = c.Position + direction * (traveled * .58f) + side * (sign * traveled * .78f);
-                    if (!RoomToStep(c, lane) || !Navigation.Clear(c.Position, lane, obstacle) ||
+                    ref int previous = ref (sign == 1 ? ref hints.Right : ref hints.Left);
+                    if (!_steps.RoomToStep(c, lane, ref previous) || !Navigation.Clear(c.Position, lane, obstacle) ||
                         !Navigation.Clear(lane, waypoint, obstacle))
                         continue;
                     c.Position = lane;

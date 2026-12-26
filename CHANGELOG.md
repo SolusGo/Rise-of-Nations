@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.142 · Faster movement through crowds
+
+- Blocked walkers check their last obstruction first. If it has moved, they search the live crowd again. They can reuse a short terrain check when the exact step and map are unchanged.
+- The five-day 50,000-citizen stress test ran about 41% faster on average. All four runs produced byte-identical archives. Mature campaigns saw smaller improvements. [Measurements](PERFORMANCE.md)
+
 ## 0.11.141 · Diplomatic memory
 
 - Nations now remember aid, an ally answering a call, first deliveries, tribute arrears, honouring or breaking pacts, raids, occupation, civilian deaths in land combat and detected agents.

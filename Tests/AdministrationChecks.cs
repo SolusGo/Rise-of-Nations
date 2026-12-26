@@ -156,6 +156,7 @@ internal static class AdministrationChecks
             Position = new((id % 40 - 20) * .39f + (id % 7 == 0 ? 256 : 0), (id / 40 - 20) * .47f)
         }).ToArray();
         foreach (var person in people) grid.Add(person);
+        int hint = int.MaxValue;
         foreach (var person in people)
         {
             var from = person.Position;
@@ -167,12 +168,27 @@ internal static class AdministrationChecks
                 return gap < .45f * .45f && gap <= (other.Position - from).LengthSquared + .0001f;
             });
             Check(grid.RoomToStep(person, next) == room, $"Live spacing for traveler {person.Id}");
+            Check(grid.RoomToStep(person, next, ref hint) == room &&
+                grid.RoomToStep(person, next, ref hint) == room, $"Stale and repeated obstruction for {person.Id}");
             person.Position = next;
             grid.Moved(person, from);
         }
         grid.Clear();
         foreach (var person in people) Check(grid.RoomToStep(new Citizen { Nation = person.Nation }, person.Position),
             "Previously occupied cell survived a new tick");
+        var walker = new Citizen { Id = 8, Position = new(0, 0) };
+        var blocker = new Citizen { Id = 5, Position = new(1, 0) };
+        grid.Add(walker);
+        grid.Add(blocker);
+        Check(!grid.RoomToStep(walker, blocker.Position, ref hint) && hint > 0, "A live blocker must be checked");
+        grid.Clear();
+        grid.Add(blocker);
+        grid.Add(walker);
+        Check(!grid.RoomToStep(walker, blocker.Position, ref hint), "Changed roster order concealed a blocker");
+        var old = blocker.Position;
+        blocker.Position = new(2, 0);
+        grid.Moved(blocker, old);
+        Check(grid.RoomToStep(walker, old, ref hint), "A departed blocker must release the lane");
         Console.WriteLine("Live movement matches a full scan across negative coordinates and wrapped cells.");
     }
 

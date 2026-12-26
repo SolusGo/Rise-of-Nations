@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.142 · Dense traffic without changing movement decisions
+
+P3. An obstruction hint names a temporary grid slot. Recheck the live occupant, nation, health, separation and direction each time. Fall back to the full query after movement, roster change or a different lane. Cache a clear static stride only for the identical origin, endpoint and travel revision. Bypass dynamic walls and floods. The hints contain no object references and never enter a save.
+
+The 50k fixture spent over 90% of simulation time on movement. Mean elapsed simulation time dropped from 40.85 to 24.24 seconds. Both mature controls and all four stress saves matched their revised counterparts byte for byte. Administration verified wrapped cells, changing occupants and a released lane against full scans. Route study and the 160-day story passed, including 38 reloads and both published logs. [Timings](PERFORMANCE.md) show continuing p99 and day stalls. Continue .138’s day 24,649 and local 856 after diplomatic partner work.
+
 ## 0.11.141 · Directed diplomatic memory
 
 M5.1 / Living World B3. Each directed relation retains twelve dated changes with actual clamped deltas, a separate last breach date and last meaningful contact. Repeat events coalesce within a day. Active agreements, hostilities and a recent betrayal prevent passive cooling. Existing undated saves keep their values. The [embassy capture](Docs/embassy-relations.png) shows both sides of the same three events. New checks cover refusal of an illegal declaration, real betrayal, following peace, separate national views, older relations, quiet periods, a bounded timeline, detached capture and deterministic reload.

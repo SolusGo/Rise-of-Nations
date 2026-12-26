@@ -1,5 +1,20 @@
 # Administration update measurements
 
+## 0.11.142 · Repeated obstructions at 50,000 citizens
+
+Windows Release headless, Huge, 20 AI, seed 2412, profile every tick. Fresh processes started with 50,000 citizens, warmed up for one day and ran five measured days (560 ticks) with one audited checkpoint. All four ended at day 7 with 50,046 residents and an identical compressed save. No changes to the movement schedule, separation radius, travel speed or simulation detail. Allocations are managed bytes during measurement in decimal MB.
+
+| Build in run order | Movement s | Simulation s | p95 tick ms | p99 tick ms | Worst day ms | Allocated MB |
+|---|---:|---:|---:|---:|---:|---:|
+| .141 | 40.33 | 43.75 | 109.45 | 172.85 | 219.00 | 2,238 |
+| .142 | 21.42 | 24.43 | 64.53 | 98.06 | 160.40 | 1,575 |
+| .142 | 21.08 | 24.05 | 61.35 | 94.81 | 161.13 | 1,575 |
+| .141 | 34.80 | 37.95 | 90.52 | 133.49 | 199.69 | 2,238 |
+
+Mean simulation time fell 40.7% and movement time 43.4%. This artificial setup has 2,500 people per starting hall, including thousands waiting in tightly packed queues. It is a severe test of movement, not a normal city or a rendering measurement.
+
+Matched six-day mature tests on the same two archives as .140 also produced identical compressed saves for each pair. National simulation time changed from 6.03 to 5.86 seconds, movement 1.86 to 1.66 s, p95 25.82 to 25.02 ms and p99 71.61 to 70.52 ms. Local time changed from 8.29 to 8.27 seconds, movement 1.68 to 1.64 s, p95 35.71 to 35.53 ms and p99 94.44 to 99.40 ms. These smaller differences warrant more trials.
+
 ## 0.11.140 · Exact routes on two mature worlds
 
 Windows Release headless, Huge, seed 2412, 20 AI. Serial fresh processes resumed day 24,649 (national) or 856 (local) for six days with --profile --all-ticks and an audited archive. Each row covers 672 ticks and excludes save time. Run order was control, original .139 opt-in probe, rolling cache twice, control. Within each world all five compressed archives matched. The same requests occurred on all builds, 23,169 national and 36,923 local.

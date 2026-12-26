@@ -1,5 +1,15 @@
 namespace Sovereign.Core;
 
+// Local hints, never part of campaign state. Occupants change index as soon
+// as the roster changes. A hint must pass the whole live test on every use.
+internal struct StepHints
+{
+    internal int Straight, Right, Left;
+    internal int Revision;
+    internal Point From, Next;
+    internal bool Clear;
+}
+
 // A proximity test has no ordering requirement. Wrap the one-metre cells to
 // bound memory even for huge maps, and resolve collisions by exact distance.
 internal sealed class TrafficGrid
@@ -71,18 +81,31 @@ internal sealed class TrafficGrid
 
     internal bool RoomToStep(Citizen traveler, Point next)
     {
+        int unused = 0;
+        return RoomToStep(traveler, next, ref unused);
+    }
+
+    private static bool Obstructs(Citizen other, Citizen traveler, Point next)
+    {
+        if (other.Id == traveler.Id || other.Nation != traveler.Nation || other.Health <= 0) return false;
+        float gap = (other.Position - next).LengthSquared;
+        return gap < Spacing * Spacing && gap <= (other.Position - traveler.Position).LengthSquared + .0001f;
+    }
+
+    internal bool RoomToStep(Citizen traveler, Point next, ref int hint)
+    {
+        if (hint > 0 && hint <= _count && Obstructs(_links[hint].Person, traveler, next)) return false;
         int x0 = (int)MathF.Floor(next.X - Spacing), x1 = (int)MathF.Floor(next.X + Spacing);
         int y0 = (int)MathF.Floor(next.Y - Spacing), y1 = (int)MathF.Floor(next.Y + Spacing);
         for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++)
         for (int i = _heads[Cell(x, y)]; i != 0; i = _links[i].Next)
         {
-            var other = _links[i].Person;
-            if (other.Id == traveler.Id || other.Nation != traveler.Nation || other.Health <= 0) continue;
-            float gap = (other.Position - next).LengthSquared;
-            if (gap < Spacing * Spacing && gap <= (other.Position - traveler.Position).LengthSquared + .0001f)
-                return false;
+            if (!Obstructs(_links[i].Person, traveler, next)) continue;
+            hint = i;
+            return false;
         }
+        hint = 0;
         return true;
     }
 }
