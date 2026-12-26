@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.200 · Clearing crowded guard posts
+
+- Independent AI guards caught between homes or workshops can take a clear route around the crowd. A free sentry can step aside when its neighbour has no way out. Carriers, recruits and workers retain priority.
+- All six guards stuck in the comparison runs reached guard duty. The [national campaign](Docs/Endurance/README.md) reached year 1,060. The local supply campaign reached day 1,336. Every nation served full meals in both runs.
+
 ## 0.11.199 · Government dropdown
 
 - Fixed the government list appearing as a thin vertical line in the nation designer. You can scroll through all 144 governments or filter the list and choose a result with the mouse or keyboard.

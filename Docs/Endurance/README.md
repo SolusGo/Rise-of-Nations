@@ -63,6 +63,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,057 | 25,369 | 2,841,216 | 6,839 | 103,473 | 845,626 | 2,537 |
 | 1,058 | 25,393 | 2,843,904 | 6,844 | 103,544 | 846,394 | 2,540 |
 | 1,059 | 25,417 | 2,846,592 | 6,838 | 103,622 | 847,185 | 2,542 |
+| 1,060 | 25,441 | 2,849,280 | 6,843 | 103,685 | 848,068 | 2,545 |
+
+Year 1,060 ran on 0.11.200. All 24 daily comparisons passed. All 20 nations remained sovereign and served full meals. The three soldiers stuck on the previous year's marches reached their posts within three days. The 60,816,216-byte archive matched a fresh 42,101,530-byte library save. Compressed SHA-256 `B38AA09DB387E4828A034558E8D87593EBE3AA16E478EA803AAD338307DCE8F1`.
 
 Year 1,059 ran on 0.11.193. All 24 daily reload comparisons passed, with all 20 countries sovereign and full meal coverage. The 60,745,187-byte checkpoint reloaded unchanged through a fresh 42,051,363-byte library save. Compressed SHA-256 `105EAC76934329B235A2BD631AA23E8A6FD0C82C744417421758EC8C14C932DF`.
 

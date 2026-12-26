@@ -143,52 +143,59 @@ public sealed partial class Simulation
                      (yard.Id == walker.Home || freight) && IdleNeighbour(c, nation)))
                 .OrderBy(c => (c.Position - walker.Position).LengthSquared).ThenBy(c => c.Id).ToArray();
             if (neighbours.Length == 0 || neighbours[0].Position.DistanceTo(walker.Position) > 1.1f) continue;
-            var barrier = TravelBarrier(nation.Id);
-            // Where a whole garrison fills the doorway, search outward
-            // from the trapped pedestrian for a defender with room to move.
-            foreach (var neighbour in neighbours.Take(crowdedYard ? 32 : 16))
+            if (YieldFromLane(nation, sites, walker, yard, nearby, neighbours, crowdedYard)) return true;
+        }
+        return false;
+    }
+
+    private bool YieldFromLane(Nation nation, Building[] sites, Citizen walker, Building yard,
+        Citizen[] nearby, Citizen[] neighbours, bool crowdedYard)
+    {
+        var barrier = TravelBarrier(nation.Id);
+        // Where a whole garrison fills the doorway, search outward
+        // from the trapped pedestrian for a defender with room to move.
+        foreach (var neighbour in neighbours.Take(crowdedYard ? 32 : 16))
+        {
+            var offset = neighbour.Position - walker.Position;
+            float facing = MathF.Atan2(offset.Y, offset.X);
+            float clearance = neighbour.Unit is null ? .5f : .85f;
+            float minimum = neighbour.Unit is null ? Math.Max(.9f, offset.Length + .4f) : Math.Max(1.4f, offset.Length + .5f);
+            ReadOnlySpan<float> options = neighbour.Unit is null ? [1.5f, .8f, .55f] : [2.75f, 1.5f];
+            for (int i = 0; i < 12; i++)
             {
-                var offset = neighbour.Position - walker.Position;
-                float facing = MathF.Atan2(offset.Y, offset.X);
-                float clearance = neighbour.Unit is null ? .5f : .85f;
-                float minimum = neighbour.Unit is null ? Math.Max(.9f, offset.Length + .4f) : Math.Max(1.4f, offset.Length + .5f);
-                ReadOnlySpan<float> options = neighbour.Unit is null ? [1.5f, .8f, .55f] : [2.75f, 1.5f];
-                for (int i = 0; i < 12; i++)
+                float angle = facing + ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1) * .35f;
+                var heading = Point.Polar(angle, 1);
+                foreach (float length in options)
                 {
-                    float angle = facing + ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1) * .35f;
-                    var heading = Point.Polar(angle, 1);
-                    foreach (float length in options)
+                    Point post = neighbour.Position + heading * length;
+                    if (post.DistanceTo(walker.Position) < minimum ||
+                        post.DistanceTo(yard.Position) > 9 || !Terrain.Walkable(post) || barrier.Blocks(post) ||
+                        Paving.SpeedAt(post) > 1 || Borders.OwnerAt(post) != nation.Id ||
+                        HasDiplomacy && Demilitarised(nation.Id, post)) continue;
+                    bool obstructed = false;
+                    foreach (var other in nearby)
                     {
-                        Point post = neighbour.Position + heading * length;
-                        if (post.DistanceTo(walker.Position) < minimum ||
-                            post.DistanceTo(yard.Position) > 9 || !Terrain.Walkable(post) || barrier.Blocks(post) ||
-                            Paving.SpeedAt(post) > 1 || Borders.OwnerAt(post) != nation.Id ||
-                            HasDiplomacy && Demilitarised(nation.Id, post)) continue;
-                        bool obstructed = false;
-                        foreach (var other in nearby)
+                        if (other.Id == neighbour.Id) continue;
+                        Point relative = other.Position - neighbour.Position;
+                        float along = Dot(relative, heading);
+                        if (along > 0 && (relative - heading * Math.Min(length, along)).LengthSquared < .45f * .45f ||
+                            other.Position.DistanceTo(post) < clearance || other.Moving && other.Destination.DistanceTo(post) < clearance)
                         {
-                            if (other.Id == neighbour.Id) continue;
-                            Point relative = other.Position - neighbour.Position;
-                            float along = Dot(relative, heading);
-                            if (along > 0 && (relative - heading * Math.Min(length, along)).LengthSquared < .45f * .45f ||
-                                other.Position.DistanceTo(post) < clearance || other.Moving && other.Destination.DistanceTo(post) < clearance)
-                            {
-                                obstructed = true;
-                                break;
-                            }
+                            obstructed = true;
+                            break;
                         }
-                        if (obstructed || !Navigation.Clear(neighbour.Position, post, barrier) ||
-                            sites.Any(s => s.Complete && s.Kind is not (BuildingKind.Road or BuildingKind.Wall) &&
-                                BuildingEntrance(s).DistanceTo(post) < 1.3f)) continue;
-                        if (neighbour.Unit is null)
-                            FollowRoute(neighbour, post, [post]);
-                        else
-                        {
-                            if (Command(nation.Id, [neighbour.Id], Order.Move, post, Formation.Line) == 0) continue;
-                            if (neighbour.Destination == post) FollowRoute(neighbour, post, [post]);
-                        }
-                        return true;
                     }
+                    if (obstructed || !Navigation.Clear(neighbour.Position, post, barrier) ||
+                        sites.Any(s => s.Complete && s.Kind is not (BuildingKind.Road or BuildingKind.Wall) &&
+                            BuildingEntrance(s).DistanceTo(post) < 1.3f)) continue;
+                    if (neighbour.Unit is null)
+                        FollowRoute(neighbour, post, [post]);
+                    else
+                    {
+                        if (Command(nation.Id, [neighbour.Id], Order.Move, post, Formation.Line) == 0) continue;
+                        if (neighbour.Destination == post) FollowRoute(neighbour, post, [post]);
+                    }
+                    return true;
                 }
             }
         }
@@ -246,29 +253,58 @@ public sealed partial class Simulation
         return false;
     }
 
-    // Independent guards can accumulate bends facing both ways when
-    // opposing lines at a barracks repeatedly sidestep into each other.
-    // Keep the assigned post and try to leave the blocked patch on foot.
+    private bool IndependentPostMarch(Citizen guard)
+    {
+        if (guard.Unit is null || !guard.Moving || guard.RouteRoadRevision != State.RoadRevision ||
+            guard.Activity != Activity.Marching || guard.Order != Order.Move || guard.ManualMilitaryOrder ||
+            guard.Company != 0 || guard.JoiningCompany != 0 || guard.Orders.Count > 0 ||
+            guard.Objective is not null || guard.GuardDestination != 0 || guard.Embarked != 0 ||
+            guard.AwaitingDeployment || guard.DeploymentRally is not null || guard.ReturningToSafety ||
+            guard.Reserved || guard.Destination != guard.OrderPoint || guard.Path[^1] != guard.Destination) return false;
+        var nation = State.Nations[guard.Nation];
+        return nation.Computer && nation.Operation is null && nation.Raid?.Troops.Contains(guard.Id) != true;
+    }
+
+    private bool NearPost(Citizen guard, Building site) =>
+        site.Nation == guard.Nation && site.Complete && site.Health > 0 &&
+        (site.Kind == BuildingKind.Barracks ? site.Position.DistanceTo(guard.Position) <= 10.5f :
+            (site.Kind == BuildingKind.House || Rules.Buildings[site.Kind].Jobs > 0) &&
+            site.Position.DistanceTo(guard.Position) <= 5);
+
+    // A guard can be sent to relieve a queue at a workshop or house as well
+    // as a barracks. Discard obsolete bends only after finding a walkable exit.
     private bool TryPostBypass(Citizen guard, Point heading, RouteObstacles obstacle)
     {
-        if (guard.TrafficWait < 8 || !guard.Moving || guard.RouteRoadRevision != State.RoadRevision ||
-            guard.Unit is null || guard.Activity != Activity.Marching || guard.Order != Order.Move ||
-            guard.ManualMilitaryOrder || guard.Company != 0 || guard.JoiningCompany != 0 ||
-            guard.Orders.Count > 0 || guard.Objective is not null || guard.GuardDestination != 0 ||
-            guard.Embarked != 0 || guard.AwaitingDeployment || guard.DeploymentRally is not null ||
-            guard.ReturningToSafety || guard.Reserved || guard.Destination != guard.OrderPoint ||
-            guard.Path.Count - guard.Waypoint < 2 || guard.Path[^1] != guard.Destination) return false;
-        var nation = State.Nations[guard.Nation];
-        if (!nation.Computer || nation.Operation is not null || nation.Raid?.Troops.Contains(guard.Id) == true ||
-            !_sites.Around(guard.Position, 11).Any(b => b.Nation == guard.Nation && b.Kind == BuildingKind.Barracks &&
-                b.Complete && b.Health > 0 && b.Position.DistanceTo(guard.Position) <= 10.5f)) return false;
-
-        // On a short approach, walk around a single obstruction only if
-        // the way out is clear. Large detours can lead back into the queue.
+        int legs = guard.Path.Count - guard.Waypoint;
+        if (guard.TrafficWait < 8 || legs < 2 || !IndependentPostMarch(guard) ||
+            !_sites.Around(guard.Position, 11).Any(site => NearPost(guard, site))) return false;
+        int goal = guard.Path.Count - 1;
         if (guard.Position.DistanceTo(guard.Destination) < 5)
-            return WalkAroundCrowd(guard, heading, obstacle, guard.Path.Count - 1, clearExit: true);
-        return guard.Path.Count - guard.Waypoint >= 7 &&
-            WalkAroundCrowd(guard, heading, obstacle, guard.Path.Count - 1, bypassOrigin: true);
+            return WalkAroundCrowd(guard, heading, obstacle, goal, clearExit: true);
+        if (legs >= 7 && WalkAroundCrowd(guard, heading, obstacle, goal, bypassOrigin: true)) return true;
+        return WalkAroundCrowd(guard, heading, obstacle, goal, clearExit: true);
+    }
+
+    // A packed ring can leave no legal first step. Once workers, supply
+    // and recruits have had priority, let one free sentry step outwards.
+    private bool OpenPostLane(Nation nation, Building[] sites, Citizen[] people)
+    {
+        var waiting = people.Where(c => c.TrafficWait >= 8 && c.Path.Count - c.Waypoint >= 2 &&
+                IndependentPostMarch(c) && c.Nation == nation.Id)
+            .OrderByDescending(c => c.TrafficWait).ThenBy(c => c.Id).Take(3);
+        foreach (var walker in waiting)
+        {
+            var yard = sites.FirstOrDefault(b => NearPost(walker, b));
+            if (yard is null || FindEnemy(nation.Id, walker.Position, 30, true) is not null) continue;
+            var nearby = people.Where(c => c.Health > 0 && c.Embarked == 0 &&
+                (c.Position.DistanceTo(walker.Position) < 8 || c.Moving && c.Destination.DistanceTo(walker.Position) < 8)).ToArray();
+            var guards = nearby.Where(c => c.Order is Order.Hold or Order.Move && FreeDefender(c, nation) &&
+                    c.Position.DistanceTo(walker.Position) <= 3 && (!UsesFieldRations(c) || FieldDays(c) >= 1))
+                .OrderBy(c => (c.Position - walker.Position).LengthSquared).ThenBy(c => c.Id).ToArray();
+            if (guards.Length > 0 && guards[0].Position.DistanceTo(walker.Position) < .8f &&
+                YieldFromLane(nation, sites, walker, yard, nearby, guards, false)) return true;
+        }
+        return false;
     }
 
     private static bool FreeDefender(Citizen c, Nation nation) =>
@@ -364,6 +400,8 @@ public sealed partial class Simulation
                     AtFrontage(s, walker.Position)));
             if (yard is not null && ClearPost(walker, yard, 1.1f)) return;
         }
+
+        OpenPostLane(nation, sites, people);
 
         // Wide halls have seven service columns in three rows. A circle
         // around the door misses workers and guards in the outer rows.

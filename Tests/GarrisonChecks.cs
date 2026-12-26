@@ -403,6 +403,72 @@ public sealed partial class Simulation
             throw new InvalidOperationException("The guard failed to walk the final steps to the post.");
     }
 
+    private static void VerifyWorkshopMarch(Balance rules, bool local)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
+        var nation = sim.State.Nations[0];
+        var site = sim.AddBuilding(0, BuildingKind.Toolworks, nation.Capital + new Point(10, 0), 1);
+        sim.State.RoadRevision++;
+        var people = sim.State.Citizens.Values.Where(c => c.Nation == 0 && c.Id != nation.Leader!.Citizen).Take(2).ToArray();
+        var (walker, sentry) = (people[0], people[1]);
+        Point start = walker.Position = sim.BuildingEntrance(site) + new Point(0, 1.1f);
+        Point goal = walker.OrderPoint = start + new Point(7, 0);
+        var bend = start - new Point(1, 0);
+        walker.Unit = UnitKind.Archer;
+        walker.Activity = Activity.Marching;
+        walker.Order = Order.Move;
+        sim.FollowRoute(walker, goal, [bend, goal]);
+        walker.TrafficWait = 8;
+        sentry.Position = sentry.OrderPoint = start + new Point(.5f, 0);
+        sentry.Unit = UnitKind.Infantry;
+        sentry.Activity = Activity.Guarding;
+        sentry.Order = Order.Hold;
+        sentry.Rations = rules.Meal * 2;
+        void Protected()
+        {
+            if (sim.OpenPostLane(nation, [site], people) || sentry.Moving || walker.Destination != goal ||
+                !walker.Path.SequenceEqual([bend, goal])) throw new InvalidOperationException("Protected post was disturbed.");
+        }
+        walker.ManualMilitaryOrder = true;
+        Protected();
+        walker.ManualMilitaryOrder = false;
+        sentry.Company = 1;
+        Protected();
+        sentry.Company = 0;
+        sentry.ManualMilitaryOrder = true;
+        Protected();
+        sentry.ManualMilitaryOrder = false;
+        walker.ReturningToSafety = true;
+        Protected();
+        walker.ReturningToSafety = false;
+        walker.TrafficWait = 7;
+        Protected();
+        walker.TrafficWait = 8;
+        if (local)
+        {
+            sentry.Rations = 0;
+            Protected();
+            sentry.Rations = rules.Meal * 2;
+        }
+        var replay = Load(rules, sim.Save());
+        foreach (var copy in new[] { sim, replay })
+        {
+            var team = people.Select(c => copy.State.Citizens[c.Id]).ToArray();
+            var guard = team[1];
+            var from = guard.Position;
+            if (!copy.OpenPostLane(copy.State.Nations[0], [copy.State.Buildings[site.Id]], team) ||
+                !guard.Moving || guard.Position != from || guard.Destination.DistanceTo(start) < 1.4f ||
+                !copy.Navigation.Clear(from, guard.Destination, copy.TravelBarrier(0)) || team[0].Position != start ||
+                team[0].Destination != goal || !team[0].Path.SequenceEqual([bend, goal]))
+                throw new InvalidOperationException("Relief must move only a free sentry along a legal path.");
+            copy._steps.Add(team[0]);
+            if (!copy.TryPostBypass(team[0], new Point(-1, 0), copy.TravelBarrier(0)) ||
+                team[0].Path.Contains(bend) || team[0].Destination != goal || team[0].Path[^1] != goal)
+                throw new InvalidOperationException("An obstructed workshop approach failed to rejoin the original post.");
+        }
+        if (sim.Save() != replay.Save()) throw new InvalidOperationException("Workshop relief diverged on reload.");
+    }
+
     internal static void VerifyGarrisonPosts(Balance rules)
     {
         VerifyDelayedFreightLane(rules);
@@ -413,6 +479,7 @@ public sealed partial class Simulation
             VerifyLateInstructor(rules, local);
             VerifyGuardYield(rules, local);
             VerifyPostBypass(rules, local);
+            VerifyWorkshopMarch(rules, local);
             VerifyOccupiedPosts(rules, local);
             var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
             var nation = sim.State.Nations[0];

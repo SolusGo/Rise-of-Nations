@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.200 · Guard traffic and endurance
+
+**Q2, Q3 and P3.** A rotating retry lets a stalled guard find a clear approach even if previous sidesteps repeatedly reset the wait before its turn. A workshop or house can now request the same relief as a barracks. When movement is blocked on every side, one nearby free defender can yield after the existing worker and resupply checks. The affected guard retains the post. Movement, gates and collision still apply.
+
+**Controlled comparison.** From the two exact starting files under 0.11.193, eight days on 0.11.199 left three national and three local soldiers marching on unchanged routes. All six reached guard duty on this build. The national trips for 105763, 109294 and 110016 ended within 319 ticks and each guard held the original position through day 25,441. Local archer 6242 had made no progress in 896 control ticks. The new route took the archer out of the queue beside the toolworks.
+
+**Verification.** All 13 Release runs passed, including new workshop relief, manual orders, company protection, return trips, limited food and reload cases in both inventory modes. The day-160 player campaign matched the prior orders, daily reports, chronicle and all state files. Debug, staged and installed Windows smoke checks passed.
+
+**Endurance.** Year 1,060 and local day 1,336 completed with 24 and 12 daily comparisons respectively. The national world has 6,843 residents after 68 births and 63 old-age deaths. The local world has 6,365 after two births and one old-age death. Both have full meals, 20 sovereign nations, no pending replans, no uninterrupted marches and no repeated nearby loads. There were still 146 and 80 overdue civilian trips respectively. Both checkpoints matched fresh library round trips. Local SHA-256 `E07225DB04CF2E717E339332A39DF38634C4F3F9D39F9902424E5EA5DFCFA0C1`. The [national archive](Docs/Endurance/README.md) is available through `.tools/supply/Explore Year 1060.cmd`.
+
+**Continue here.** Profile the local meal and retail passes and compare the resulting saves. Check the oldest commuters independently of the cleared guards. No national structures were completed in this year. Inspect the causes of long-running frontier plans and the [other open checks](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1060/run-d064197f6493466c805f3955854ab7ea --days 24 --compare --profile --all-ticks --trace-citizens 107385,109004,107983,111617,107647,108838,108958,108998,111421,106838 --checkpoint .tools/through1061 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1061.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1324/run-8c259d6fb413455d85077f85b524aa33 --days 12 --compare --profile --all-ticks --trace-citizens 4989,6574,1681,6622,1565,2350,5886,2312,7777,3776 --checkpoint .tools/after1336 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1336.json
+```
+
 ## 0.11.199 · Government dropdown
 
 The Nation Designer loaded all 144 governments but an explicit zero maximum width left the popup just 1 × 450. It now opens at 260 × 450 for the full list, with a scrollbar. Smaller selections use less height.
@@ -1362,7 +1379,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,059 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,060 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

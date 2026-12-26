@@ -236,6 +236,8 @@ Large campaigns now prepare some settlement routes between daily reviews. The ca
 
 In Companies → Supply, enable **Auto-resupply** and allow enough carriers for the round trip. Check food in transit before sending extra workers. On long marches a small force may need two carriers even if one can carry a full day's demand. The depot keeps the civilian reserve you choose. Manual carriers still collect the current shortfall.
 
+When sentries crowd a house, workshop or barracks, an independent AI guard can walk around the queue or ask one free defender to step aside. Player orders, company movements and active operations keep their routes.
+
 With local stores enabled, lone AI guards and scouts low on food look for space around a depot entrance. A returning soldier can go around a busy corner when the next stretch is clear. Food leaves the store only when the soldier is in reach with a clear path to the door. Your own orders and company supply settings still take priority.
 
 For detailed AI timing, run a headless campaign with `--profile --all-ticks`. The report’s `performance.decisions` breaks down housing, service, strategic priorities, research, logistics, construction, armed forces and monuments within the overall strategy time.
