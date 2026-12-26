@@ -1,5 +1,37 @@
 # SOVEREIGN implementation status
 
+## 0.11.206 · Returning home
+
+**Home access.** On an overdue trip to a former home, a resident now requests a route to the current home through the normal bounded queue. Manual, recent, loaded and queued journeys keep their orders. A large guard group around a workplace can make way for someone who has missed a year of rest. The civilian still has to walk to the home. The first experiment changed routine journeys and failed the fogged naval test. Limiting the correction to the existing late-pedestrian rule restored the island scenario and the exact [published player campaign](Docs/Campaign/README.md).
+
+**Comparison.** Worker 6574 was last rested on day 1,314. The 12-day control from day 1,396 stayed on the same trip. A corrected address alone was insufficient. The marketplace crowd prevented the worker from departing. With both changes, the worker reached home 6627 on day 1,398 and rested every other day through 1,406. The correction passed manual orders, reserved citizens, regular trips, shared entrances, carried resources, company and reload cases. All 13 Release runs passed, including the fogged naval return on day 244. Debug and both Windows smoke runs passed.
+
+**Local continuation.** The day 1,408 save passed 12 daily comparisons and a fresh library round trip. It has 6,389 residents, seven births, three old-age deaths, 20 sovereign nations, full meals and 74 overdue trips. Two freight loads remained near their starting points. A further 12-day control confirmed worker 6064 delivered 18 food on day 1,412 and 7539 delivered eight textiles on 1,418. SHA-256 `0D5120201BAD6AC5B498EB1218B18522F331CEC0CB939C9F8771B531D04099EE`.
+
+**National continuation.** [Year 1,063](Docs/Endurance/README.md) passed 24 daily save comparisons and an exact campaign library round trip. There were 112 births, 84 old-age deaths, 6,976 residents, 21 home improvements and 20 sovereign nations. Every meal was fully covered. At the end there were no queued replans, continuous marches or repeated loads, with 131 overdue trips left to investigate.
+
+**Continue here.** Use the verified runs below. `.tools/through1063` and `.tools/after1396` were earlier experiments. The official runs used `.tools/p206c/SimulationChecks.dll`. The subsequent profiler in `.tools/p206report` adds conflict review counts. Compare staggered guard relief at busy freight stops against `.tools/base207` from day 1,408. Trace the food delivery near farmhouse 2645 and the textile delivery near market 761. See [remaining work](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/verified1063/run-b347b1fec7a54195b86ec2567152fd57 --days 24 --compare --profile --all-ticks --trace-citizens 107272,108978,111711,111858,107387,111985,108856,112008,107937,111530 --checkpoint .tools/through1064 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1064.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/verified1408/run-325bf5285f264924b67ef915065caaf7 --days 12 --compare --profile --all-ticks --trace-citizens 6064,7539,4246,6803,3925,3502,7354,4070,6553,4966,6962,3275 --checkpoint .tools/after1408 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1408.json
+```
+
+### Peacetime follow-up
+
+All six [opening campaigns](#early-coalitions) continued from day 161 to day 366. All 20 nations in each campaign remained sovereign, with full meals and no new wars in these 205 days. The first 160 days used the 0.11.205 openings. The additional days used 0.11.206. Resume the respective `.tools/d205s<seed><fog|open>/run-…` folder with `--days 205 --checkpoint <new-folder> --checkpoint-every 205 --checkpoint-slots 2 --audit-checkpoints`. Local reports use `.tools/c206s<seed><fog|open>.json`.
+
+| Seed | Fog | People on day 366 | Additional defensive signatures | Structure improvements | Overdue travellers |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 42 | Off | 4,040 | 36 | 32 | 30 |
+| 42 | On | 3,944 | 42 | 32 | 30 |
+| 2412 | Off | 4,069 | 51 | 30 | 36 |
+| 2412 | On | 3,915 | 47 | 28 | 46 |
+| 7193 | Off | 3,913 | 39 | 39 | 32 |
+| 7193 | On | 3,813 | 38 | 38 | 42 |
+
+With `--profile`, the campaign runner now counts fresh decisions in `performance.conflictReviews`, excluding warm-up and repeated days with no review. The diplomacy-off control counted zero. A new 100-day seed 2412 Huge fogged run recorded 710 reviews with 11 declarations after negotiation failed. In both 0.11.204 checkpoints, using one warm-up day and six measured days, all 40 decisions per world found no current dispute backed by local evidence. This does not determine whether more territorial or economic competition would be justified. Investigate the incentives before changing the balance.
+
 ## 0.11.205 · Defence forecasts
 
 **Diplomacy under fog.** War previews now list eligible allies and protectors only after contact. The AI applies the same filter and estimates each partner's strength from visible units or a current mission report, taking the larger estimate. Declaring war still calls every eligible partner. Pact warnings use the same active dates and treaty kinds as the declaration itself.
@@ -1467,7 +1499,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,062 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,063 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

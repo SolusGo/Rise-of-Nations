@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.206 · Getting home after a move
+
+- A worker long overdue for rest can correct an automatic route that still points to a former address. Idle AI guards can also open a way through a packed workplace. Manual orders, company posts and cargo keep their destinations.
+- The [six diplomacy campaigns](IMPLEMENTATION_STATUS.md#peacetime-follow-up) now cover 365 elapsed days each. Campaign profiling counts fresh strategic conflict reviews so the reasons for peace and escalation can be compared.
+- All 20 nations served full meals in [year 1,063](Docs/Endurance/README.md) and in the separate local supply campaign through day 1,408. Both archives passed daily reload comparisons and fresh campaign library checks.
+
 ## 0.11.205 · Defence commitments before war
 
 - **Nations → Embassy → Declare war** now lists known defence partners, their flags and the agreements you would break. Expired terms drop out. With fog enabled, uncontacted allies can still join the defence without being named in advance.

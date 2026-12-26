@@ -53,6 +53,10 @@ public sealed partial class Simulation
                 person.RouteDeferredAt = 0;
                 continue;
             }
+            // A home can change while its resident is already walking.
+            // Check overdue returns once per second, including older saves.
+            if (person.Activity == Activity.GoingHome && Tick % Rules.TickRate == person.Id % Rules.TickRate)
+                CheckHomewardGoal(person);
             if (person.RouteRoadRevision != State.RoadRevision && Eligible(person))
             {
                 bool urgent = person.ManualMilitaryOrder || person.WorkOrder != WorkerOrder.Automatic ||
@@ -88,6 +92,21 @@ public sealed partial class Simulation
                 AdvanceTraveler(person);
         foreach (var person in _unusualMovementPriority)
             if (person.TrafficWait < 0) AdvanceTraveler(person);
+    }
+
+    private void CheckHomewardGoal(Citizen person)
+    {
+        if (!LatePedestrian(person) || person.Cargo > 0 || person.AgentMission != 0 ||
+            person.Freight is not null || person.Resupply is not null || !State.Buildings.TryGetValue(person.Home, out var home) ||
+            home.Nation != person.Nation || !home.Complete || home.Health <= 0) return;
+        // Keep valid personal spaces, doorway detours and shared access.
+        if (person.Destination.DistanceTo(home.Position) <= Rules.Buildings[home.Kind].Radius + 3 ||
+            person.Destination.DistanceTo(BuildingEntrance(home)) <= SharedDoorReach) return;
+        Point destination = HomePosition(home, person.Id);
+        if (destination == person.Destination) return;
+        person.Destination = destination;
+        // Join the existing replan queue, preserving any older request.
+        if (person.RouteRoadRevision == State.RoadRevision) person.RouteRoadRevision--;
     }
 
     private bool Eligible(Citizen person) => person.RouteDeferredAt != 0 || person.TrafficWait > 0 ||

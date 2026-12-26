@@ -97,6 +97,8 @@ internal static class CampaignRunner
         long startTick = game.Tick;
         int startPopulation = game.State.Citizens.Count;
         var results = new List<object>();
+        var conflictCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var lastReview = game.State.Nations.ToDictionary(n => n.Id, n => game.WarAssessment(n.Id));
         var tickSamples = new List<double>();
         var dayBoundaryTicks = new List<double>();
         var dailyTickCosts = new List<double>();
@@ -168,6 +170,17 @@ internal static class CampaignRunner
             replica?.Advance();
             if (day == game.Day) continue;
             dayBoundaryTicks.Add(elapsed);
+            // A government normally reviews disputes every three days.
+            // Count a newly issued assessment once, even when its wording
+            // repeats. Ignore any assessment left over from warm-up.
+            if (game.ProfileTicks is not null && game.HasDiplomacy)
+                foreach (var nation in game.State.Nations)
+                {
+                    var current = game.WarAssessment(nation.Id);
+                    if (current is null || ReferenceEquals(current, lastReview.GetValueOrDefault(nation.Id))) continue;
+                    lastReview[nation.Id] = current;
+                    conflictCounts[current.Decision] = conflictCounts.GetValueOrDefault(current.Decision) + 1;
+                }
 
             if (replica is not null)
             {
@@ -272,7 +285,8 @@ internal static class CampaignRunner
                 routeRequests = game.ProfileTicks?.RouteRequests, routeFailures = game.ProfileTicks?.RouteFailures, routeHits = game.ProfileTicks?.RouteHits,
                 catchmentHits = game.ProfileTicks?.CatchmentHits, storeAccessHits = game.ProfileTicks?.StoreAccessHits,
                 stageTiming = game.ProfileTicks?.Timing(),
-                details = game.ProfileTicks?.Details, decisions = game.ProfileTicks?.Decisions, routeSources = game.ProfileTicks?.RouteSources },
+                details = game.ProfileTicks?.Details, decisions = game.ProfileTicks?.Decisions, routeSources = game.ProfileTicks?.RouteSources,
+                conflictReviews = game.ProfileTicks is null ? null : conflictCounts },
             events = history.GroupBy(e => e.Kind).ToDictionary(g => g.Key, g => g.Count()),
             deaths = history.Where(e => e.Kind == HistoricalEventKind.Death).GroupBy(e => e.Cause).ToDictionary(g => g.Key, g => g.Count()),
             wars = game.State.Wars.Values.ToArray(),

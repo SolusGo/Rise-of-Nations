@@ -2,6 +2,60 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    private static void VerifyHomewardGoal(Balance rules, bool local)
+    {
+        var game = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
+        var person = game.State.Citizens.Values.First(p => p.Nation == 0);
+        var old = game.State.Buildings[person.Home];
+        var house = game.AddBuilding(0, BuildingKind.House, old.Position + new Point(-18, 0), 1);
+        person.Position = old.Position + new Point(0, 10);
+        person.Activity = Activity.GoingHome;
+        person.WorkOrder = WorkerOrder.Automatic;
+        game.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay * 10);
+        person.RestedDay = 1;
+        var start = person.Position;
+        Point former = game.HomePosition(old, person.Id);
+        game.FollowRoute(person, former, [former]);
+        game.ChangeResidence(person, house);
+        var saved = game.Save();
+        var loaded = Load(rules, saved);
+        if (loaded.Save() != saved) throw new InvalidOperationException("Reading an old address rewrote the save.");
+        foreach (var run in new[] { game, loaded })
+        {
+            var walker = run.State.Citizens[person.Id];
+            for (int i = 0; i < rules.TickRate && walker.Destination == former; i++)
+            {
+                run.State.Tick++;
+                run.AdvanceMovement(Math.Min(4, rules.TickRate));
+            }
+            if (walker.Destination != run.HomePosition(run.State.Buildings[house.Id], walker.Id) ||
+                walker.RouteRoadRevision != run.State.RoadRevision || !walker.Moving ||
+                walker.Position.DistanceTo(start) > run.BaseTravelSpeed(walker) + .01f)
+                throw new InvalidOperationException("A new address must use the normal movement and route budget.");
+        }
+        if (game.Save() != loaded.Save()) throw new InvalidOperationException("Home route diverged on load.");
+        foreach (string mode in new[] { "order", "cargo", "queue", "door", "soldier", "reserved", "recent" })
+        {
+            var branch = Load(rules, saved);
+            var walker = branch.State.Citizens[person.Id];
+            switch (mode)
+            {
+                case "order": walker.WorkOrder = WorkerOrder.Hold; break;
+                case "cargo": walker.Cargo = 3; break;
+                case "queue": walker.PendingTasks = [new WorkerTask(start)]; break;
+                case "door": walker.Destination = branch.BuildingEntrance(house); break;
+                case "soldier": walker.Unit = UnitKind.Infantry; break;
+                case "reserved": walker.Reserved = true; break;
+                case "recent": walker.RestedDay = branch.Day - 1; break;
+            }
+            var target = walker.Destination;
+            branch.CheckHomewardGoal(walker);
+            if (walker.Destination != target || walker.RouteRoadRevision != branch.State.RoadRevision)
+                throw new InvalidOperationException($"Address correction overrode a protected {mode}.");
+        }
+        Console.WriteLine($"Changed home, protected routes and reload passed. Local stores {local}.");
+    }
+
     private static void VerifyGuardYield(Balance rules, bool local)
     {
         var sim = New(rules, 42, world: new WorldSettings(LocalStores: local), allComputer: true);
@@ -42,6 +96,14 @@ public sealed partial class Simulation
             posted.ManualMilitaryOrder = true;
             group.Add(posted);
         }
+        var market = Load(rules, packed.Save());
+        var shop = market.State.Buildings[yard.Id];
+        shop.Kind = BuildingKind.Marketplace;
+        market.State.RoadRevision++;
+        var crowd = group.Select(c => market.State.Citizens[c.Id]).ToArray();
+        if (!market.OpenHomewardLane(market.State.Nations[0], [shop], crowd) || !crowd[1].Moving ||
+            crowd.Skip(2).Any(c => c.Moving) || crowd[0].Destination != home)
+            throw new InvalidOperationException("A crowded market did not protect manual posts or let a guard yield.");
         if (!packed.OpenHomewardLane(packed.State.Nations[0], [packed.State.Buildings[yard.Id]], group.ToArray()) ||
             !group[1].Moving || group.Skip(2).Any(c => c.Moving) || group[0].Destination != home)
             throw new InvalidOperationException("A crowded garrison must clear a route without changing manual posts.");
@@ -478,6 +540,7 @@ public sealed partial class Simulation
             VerifyPassingResident(rules, local);
             VerifyLateInstructor(rules, local);
             VerifyGuardYield(rules, local);
+            VerifyHomewardGoal(rules, local);
             VerifyPostBypass(rules, local);
             VerifyWorkshopMarch(rules, local);
             VerifyOccupiedPosts(rules, local);

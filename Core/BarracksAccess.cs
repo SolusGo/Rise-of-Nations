@@ -127,15 +127,19 @@ public sealed partial class Simulation
             if (yard is null && freight)
                 yard = sites.FirstOrDefault(b => b.Kind == BuildingKind.House && b.Complete && b.Health > 0 &&
                     b.Nation == nation.Id && b.Position.DistanceTo(walker.Position) < 5);
+            // A defender crowd can spill from the barracks into a nearby
+            // workplace. Sidesteps can reset the wait every few seconds even
+            // after a year without rest. Keep the higher wait for quiet sites.
+            bool Crowded(Building site) => people.Count(c => c.Unit is not null && c.Health > 0 &&
+                c.Embarked == 0 && c.Position.DistanceTo(site.Position) < 6) >= 8;
             if (yard is null)
                 yard = sites.FirstOrDefault(b => b.Complete && b.Health > 0 && b.Nation == nation.Id &&
-                    (b.Kind == BuildingKind.Barracks || walker.TrafficWait >= 24 && Rules.Buildings[b.Kind].Jobs > 0) &&
-                    b.Position.DistanceTo(walker.Position) < 6);
+                    b.Position.DistanceTo(walker.Position) < 6 && (b.Kind == BuildingKind.Barracks ||
+                        Rules.Buildings[b.Kind].Jobs > 0 && (walker.TrafficWait >= 24 || Crowded(b))));
             if (yard is null || FindEnemy(nation.Id, yard.Position, 30, true) is not null) continue;
             var nearby = people.Where(c => c.Health > 0 && c.Embarked == 0 &&
                 (c.Position.DistanceTo(walker.Position) < 8 || c.Moving && c.Destination.DistanceTo(walker.Position) < 8)).ToArray();
-            bool crowdedYard = yard.Kind == BuildingKind.Barracks &&
-                nearby.Count(c => c.Unit is not null && c.Position.DistanceTo(yard.Position) < 6) >= 8;
+            bool crowdedYard = (yard.Kind == BuildingKind.Barracks || Rules.Buildings[yard.Kind].Jobs > 0) && Crowded(yard);
             if (!crowdedYard && !freight && walker.TrafficWait < (yard.Kind == BuildingKind.Barracks ? 24 : 8)) continue;
             var neighbours = nearby.Where(c => c.Position.DistanceTo(walker.Position) <= (crowdedYard ? 5 : 3) &&
                     (passing ? c.Home == yard.Id && InWalkingLane(walker, c) && IdleNeighbour(c, nation) :
