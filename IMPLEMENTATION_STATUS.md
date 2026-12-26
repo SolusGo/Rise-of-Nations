@@ -1,5 +1,19 @@
 # SOVEREIGN implementation status
 
+## 0.11.154 · Year 1,033 and local day 988
+
+Q3 / P4. Only uncredited, automatic harvest cargo within 1.25 m over a clear path can cover a missing ration. Tests check eligibility, reserves, exact food removed and subsequent delivery across reload. Administration, Living World, Debug smoke and a 160-day story replay passed. Daily data, orders, chronicle and final save match .151. See [warm trials](PERFORMANCE.md).
+
+- [National archive](Docs/Endurance/README.md) through day 24,793 on .153. All 20 nations remain. There were 6,840 people and 117 overdue trips. All 24 daily comparisons and the clean library check passed.
+- A separate replay from day 964 at `.tools/supply976` prevented both missed meals of archer 7291. All 20 nations ate fully in the trial. Keep the original day 976 as the continuation source.
+- The original local timeline continued through day 988. All 12 reloads matched and the archive reopened. Archer 7291 recovered from 44 hunger to zero. Halcyon reached 99.62% coverage on day 983. At the end there were 6,228 residents, 79 overdue journeys, no repeated loads and one nearby load. Check carrier 7081 with six food on treaty 1011 near the congestion at farm 165, and follow citizen 315. Preserve protected freight.
+- Next implement physical passage for displaced leaders and verify the two independent continuations below. Review [remaining work](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1033/run-cdbe56ac2fad4cca87de815b650dd4fc --days 24 --compare --profile --all-ticks --trace-citizens 106885,104662,105927,105923,104356 --checkpoint .tools/through1034 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1034.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after976/run-88a233a917964e97a180f0926a7c6653 --days 12 --compare --profile --all-ticks --trace-citizens 315,7081,7291,6982,7785,7637 --checkpoint .tools/after988 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after988.json
+```
+
 ## 0.11.153 · Treaties of protection
 
 M5.2–M5.3 / B3–B4. Append two treaty kinds. The legal proposer is always the protector, including subject requests and counters. Validate both signatures against the current hierarchy, conflicting defence or tribute commitments and the exact war. Reject chains, cycles, duplicate guarantees and stale settlements. The existing tribute ledger handles one debit per day and arrears. An autonomy grant cancels arrears, restores control over military passage and keeps the defence guarantee. A subject cannot declare war or make independent defence and federation commitments. A petition resolves within four days unless withdrawn or contested through DeclareWar. AI protectors prefer compromise or release. Direction and notice fields default to zero in older saves.
@@ -714,7 +728,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, recruit supply and 1,031 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply and 1,033 years with 20 AI nations. | Sustained field logistics, domestic markets, work on coalitions, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

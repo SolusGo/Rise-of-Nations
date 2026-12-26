@@ -6,6 +6,7 @@ public sealed partial class Simulation
     {
         VerifyApronPickup(rules);
         VerifyFieldSharing(rules);
+        VerifyHarvestRation(rules);
         var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
         var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
         var probe = game.State.Citizens.Values.First(c => c.Nation == 0);
@@ -107,6 +108,63 @@ public sealed partial class Simulation
         if (Math.Abs(recruit.Rations - 1.25f * rules.Meal) > .001f ||
             Math.Abs(hall.Inventory[grain] - 1) > .001f || Math.Abs(farm.Inventory[grain] - 1) > .001f)
             throw new InvalidOperationException("A partial meal blocked a second pickup or depleted the civilian reserve.");
+    }
+
+    private static void VerifyHarvestRation(Balance rules)
+    {
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores: true));
+        var nation = sim.State.Nations[0];
+        nation.Computer = true;
+        var farm = sim.AddBuilding(0, BuildingKind.Farm, nation.Capital + new Point(12, 0), 1);
+        var store = sim.AddBuilding(0, BuildingKind.Farmhouse, nation.Capital + new Point(0, 15), 1);
+        var worker = sim.AddCitizen(0, sim.BuildingEntrance(store) + new Point(1, 1), 24);
+        var soldier = sim.AddCitizen(0, worker.Position + new Point(0, 1), 25);
+        soldier.Unit = UnitKind.Archer;
+        soldier.Rations = .15f;
+        soldier.ReturningToSafety = true;
+        worker.Workplace = farm.Id;
+        worker.Activity = Activity.Hauling;
+        worker.Storehouse = store.Id;
+        worker.CargoKind = Resource.Food;
+        worker.Cargo = 4;
+        float initial = nation.Amount(Resource.Food), production = nation.ProducedToday[(int)Resource.Food];
+        void Review(float coverage = 1) => sim.ShareFieldMeals(nation, [worker, soldier], rules.Meal, new() { [0] = coverage });
+        Review(.98f);
+        worker.CargoAlreadyCounted = true;
+        Review();
+        worker.CargoAlreadyCounted = false;
+        worker.WorkOrder = WorkerOrder.Gather;
+        Review();
+        worker.WorkOrder = WorkerOrder.Automatic;
+        worker.Freight = new FreightOrder { Loaded = true };
+        Review();
+        worker.Freight = null;
+        soldier.Company = 3;
+        Review();
+        soldier.Company = 0;
+        soldier.Position += new Point(0, 2);
+        Review();
+        soldier.Position -= new Point(0, 2);
+        if (worker.Cargo != 4 || soldier.Rations != .15f || nation.Amount(Resource.Food) != initial)
+            throw new InvalidOperationException("The handoff took restricted, distant or civilian food.");
+        Review();
+        Review();
+        float given = rules.Meal - .15f;
+        if (Math.Abs(worker.Cargo - (4 - given)) > .0001f || Math.Abs(soldier.Rations - rules.Meal) > .0001f ||
+            nation.Amount(Resource.Food) != initial || worker.Storehouse != store.Id || worker.Activity != Activity.Hauling)
+            throw new InvalidOperationException("The handoff must only cover the shortfall and preserve the delivery.");
+        var replay = Load(rules, sim.Save());
+        foreach (var game in new[] { sim, replay })
+        {
+            var carrier = game.State.Citizens[worker.Id];
+            var depot = game.State.Buildings[store.Id];
+            carrier.Position = game.Entrance(depot, carrier.Id);
+            game.Deliver(carrier);
+            if (carrier.Cargo != 0 || Math.Abs(game.LocalStock(depot, Resource.Food) + given - 4) > .0001f ||
+                Math.Abs(game.State.Nations[0].ProducedToday[(int)Resource.Food] - production - 4) > .0001f)
+                throw new InvalidOperationException("The carrier or warehouse counted the same food twice.");
+        }
+        if (sim.Save() != replay.Save()) throw new InvalidOperationException("Harvest ration delivery diverged on reload.");
     }
 
     private static void VerifyFieldSharing(Balance rules)

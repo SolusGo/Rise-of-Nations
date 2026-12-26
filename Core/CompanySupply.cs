@@ -10,15 +10,17 @@ public sealed partial class Simulation
     public float RationCapacity => Rules.Meal * 4;
 
     // At roll call a returning soldier can be surrounded by friendly
-    // guards, yet unable to reach the door. Share only what is already
-    // in their packs, before either meal is counted or consumed.
-    private void ShareFieldMeals(Nation nation, Citizen[] population, float meal)
+    // guards, yet unable to reach the door. Check spare field rations
+    // before asking an adjacent harvest worker for food.
+    private void ShareFieldMeals(Nation nation, Citizen[] population, float meal,
+        Dictionary<int, float>? civilianMeals = null)
     {
         if (!nation.Computer || nation.Administration is { Supply: false } or { Paused: true }) return;
         bool Available(Citizen c) => c.Nation == nation.Id && c.Health > 0 && UsesFieldRations(c) &&
             c.Company == 0 && c.JoiningCompany == 0 && c.GuardDestination == 0 && c.DeploymentRally is null &&
             c.Activity != Activity.Fighting && !c.ManualMilitaryOrder && !c.Reserved && c.Orders.Count == 0;
         SpatialIndex<Citizen>? packs = null;
+        SpatialIndex<Citizen>? harvest = null;
         foreach (var soldier in population)
         {
             if (!soldier.ReturningToSafety || !Available(soldier)) continue;
@@ -44,6 +46,34 @@ public sealed partial class Simulation
                 missing -= portion;
                 if (missing <= 0) break;
             }
+            if (missing <= 0 || civilianMeals is null || FoodDays(nation.Id, population.Length) < 2) continue;
+            if (harvest is null)
+            {
+                if (civilianMeals.Values.Any(portion => portion < .999f)) continue;
+                harvest = new(2);
+                foreach (var worker in population)
+                    if (worker.Nation == nation.Id && worker.CargoKind == Resource.Food && worker.Cargo > meal &&
+                        !worker.CargoAlreadyCounted && worker.Activity == Activity.Hauling &&
+                        worker.WorkOrder == WorkerOrder.Automatic && worker.Unit is null && worker.Health > 0 &&
+                        worker.Supply is null && worker.Freight is null && worker.Resupply is null &&
+                        worker.PendingTasks is not { Count: > 0 } && !worker.Reserved && worker.Embarked == 0 &&
+                        State.Buildings.TryGetValue(worker.Workplace, out var field) && field.Nation == nation.Id &&
+                        field.Kind is BuildingKind.Farm or BuildingKind.Pasture &&
+                        State.Buildings.TryGetValue(worker.Storehouse, out var store) && store.Nation == nation.Id &&
+                        DepotCapacity(store, Resource.Food) > 0 && worker.Position.DistanceTo(store.Position) <= 7)
+                        harvest.Add(worker.Position, worker);
+            }
+            // Both people are physically in the delivery queue. A full
+            // meal stays on the cart. Record only the part actually handed
+            // over here, since AcceptDelivery credits the remaining load.
+            var carrier = harvest.Around(soldier.Position, 1.25f)
+                .Where(c => c.Cargo >= meal + missing && c.Position.DistanceTo(soldier.Position) <= 1.25f &&
+                    Navigation.Clear(c.Position, soldier.Position, barrier))
+                .OrderBy(c => c.Position.DistanceTo(soldier.Position)).ThenBy(c => c.Id).FirstOrDefault();
+            if (carrier is null) continue;
+            carrier.Cargo -= missing;
+            soldier.Rations += missing;
+            nation.ProducedToday[(int)Resource.Food] += missing;
         }
     }
 

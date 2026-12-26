@@ -1,5 +1,16 @@
 # Administration update measurements
 
+## 0.11.154 · Matched warm runs on the day 964 save
+
+Three fresh Release processes per build, seed 2412, huge world, 6,210 people. Resume the same day 964 archive listed under .151 in IMPLEMENTATION_STATUS. Use `--warmup-days 3 --days 5 --profile --all-ticks --audit-checkpoints --checkpoint-every 5`. The following means cover 560 measured ticks per run. All six decompressed final saves had SHA-256 `0faec520ab4ce76158552ebc0c0e6e0ff7f663024bb6a784c5c669abf1db17db`.
+
+| Build | Simulation seconds | Median ms | p95 ms | Worst day tick ms | Allocated MB | Civilian work ms | Combat ms | Movement ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| .151 | 4.351 | 3.764 | 18.401 | 233.981 | 1323.590 | 1278.118 | 768.573 | 853.157 |
+| .154 | 3.342 | 3.171 | 12.718 | 228.949 | 555.842 | 976.494 | 43.653 | 847.695 |
+
+Total simulation time fell 23.2% and allocation fell 58.0%. Combat and delivery scans account for most of the gain. Day-boundary spikes remain large. These are headless simulation measurements and give no FPS result.
+
 ## 0.11.152 · Peacetime combat and civilian deliveries
 
 Six fresh Release processes on the same machine, each from the day-964 archive in .151. Six days and 672 samples per run, no warmup. No other campaign or build ran during the measurements. Headless simulation time excludes loading, saving and checkpoint auditing. Allocations are the runner's process measurements in decimal MB. The final uncompressed saves all have SHA-256 `217f5488f18c5aba1365c6f0cddb0408e188f25d9fd5f8666521e652a529b9fc`.

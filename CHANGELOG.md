@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.154 · Food at the farm gate
+
+- Independent AI troops about to miss a meal can take the missing portion of a fresh harvest from an adjacent automatic farmer at a friendly depot. Civilians eat first. The farm must have a two-day reserve and the farmer keeps at least one meal for delivery. Manual orders, company supplies and treaty shipments stay protected.
+- The [year 1,033 archive](Docs/Endurance/README.md) passed all 24 daily reload comparisons. [Warm simulation trials](PERFORMANCE.md) on a 6,210-person save took 23% less time and allocated 58% fewer bytes than 0.11.151. Day changes still need work.
+
 ## 0.11.153 · Protectorates, vassalage and independence
 
 - Open **Nations → Embassy → Offer agreement**. Offer to defend a neighbour or select **Ask this country to protect us**. Both sides can negotiate the duration. A vassal pays daily tribute and cannot grant military access to third parties. A protectorate controls military access and pays no tribute.
