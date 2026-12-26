@@ -21,6 +21,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,015 | 24,361 | 2,728,320 | 6,809 | 99,387 | 808,372 | 2,437 |
 | 1,016 | 24,385 | 2,731,008 | 6,808 | 99,625 | 809,918 | 2,439 |
 | 1,017 | 24,409 | 2,733,696 | 6,806 | 99,852 | 811,330 | 2,441 |
+| 1,018 | 24,433 | 2,736,384 | 6,810 | 100,056 | 812,716 | 2,444 |
+
+Year 1,018 ran on 0.11.122. All 24 daily reloads matched. The 20 nations served full meals and recorded 208 births and 204 deaths. The world had 134 completed road segments, 142 overdue journeys and no pending route checks. Of 87 civilians still waiting at old municipal assignments, 82 returned to automatic duties and got home. The other five were associated with an active upgrade. The local launcher `.tools/supply/Explore Year 1018.cmd` opens the verified anniversary.
 
 Year 1,017 ran on 0.11.119. All 24 daily reloads matched. The 20 nations served full meals and recorded 225 births and 227 deaths. There were 125 completed road segments, 156 overdue journeys and no pending routes. The local launcher `.tools/supply/Explore Year 1017.cmd` opens the day-24,409 save.
 

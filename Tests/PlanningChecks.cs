@@ -306,5 +306,35 @@ public sealed partial class Simulation
         game.RecoverCivicCrew(nation, sites, people);
         if (legacy.WorkOrder != WorkerOrder.Automatic || people.Skip(2).Any(p => p.WorkOrder != WorkerOrder.Hold))
             throw new InvalidOperationException("Failed to distinguish the old municipal crew from other holds.");
+
+        // A finished project released the entire team before some workers
+        // arrived. Occupation alone cannot identify these helpers.
+        var waiting = people.Skip(2).Take(9).ToArray();
+        foreach (var person in waiting)
+        {
+            person.WorkOrder = WorkerOrder.Build;
+            person.Workplace = hall.Id;
+            person.Destination = game.WorkPosition(hall, person);
+            person.Position = hall.Position + new Point(12, 0);
+            person.RestedDay = 1;
+            ClearJob(person);
+        }
+        waiting[1].WorkPoint = waiting[1].Destination;
+        waiting[2].Reserved = true;
+        waiting[3].PendingTasks = [new WorkerTask(hall.Position)];
+        waiting[4].IslandCamp = hall.Id;
+        waiting[5].Destination += new Point(.1f, 0);
+        waiting[6].Court = new(1, hall.Id, false);
+        waiting[7].RestedDay = 2;
+        waiting[8].NextAction = 5;
+        game.State.Tick = (long)rules.TickRate * (int)rules.SecondsPerDay * CampaignDate.DaysPerYear;
+        nation.Computer = false;
+        game.RecoverCivicCrew(nation, sites, people);
+        if (waiting.Any(p => p.WorkOrder != WorkerOrder.Hold))
+            throw new InvalidOperationException("Reclaimed an idle player-controlled worker.");
+        nation.Computer = true;
+        game.RecoverCivicCrew(nation, sites, people);
+        if (waiting[0].WorkOrder != WorkerOrder.Automatic || waiting.Skip(1).Any(p => p.WorkOrder != WorkerOrder.Hold))
+            throw new InvalidOperationException("Recovery must be specific to abandoned municipal assignments.");
     }
 }

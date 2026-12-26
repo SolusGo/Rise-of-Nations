@@ -186,18 +186,24 @@ public sealed partial class Simulation
 
     private void RecoverCivicCrew(Nation nation, Building[] buildings, Citizen[] people)
     {
-        // Older civic projects released their computer-controlled builders
-        // onto Hold at the exact service slot. Only reclaim an idle former
-        // builder still at that slot, never a court, charter or player order.
+        // Older projects put the whole crew on Hold, including helpers
+        // who were still walking and never recorded a shift as a builder.
+        // ClearJob erased their path and timer but left the exact service
+        // destination. Directed walks also set WorkPoint and must stay put.
         if (nation.Computer)
             foreach (var person in people.Where(p => p.WorkOrder == WorkerOrder.Hold && p.Activity == Activity.Idle &&
-                p.LastTrade == "Builder" && p.Workplace == 0 && p.Unit is null && p.Cargo == 0 && !p.Moving && !p.Reserved &&
+                p.WorkPoint == default && p.Workplace == 0 && p.Unit is null && p.Cargo == 0 && !p.Moving && !p.Reserved &&
+                p.Supply is null && p.Resupply is null && p.Freight is null && p.GatherTarget is null &&
                 p.Embarked == 0 && p.Migration is null && p.Court is null && p.IslandCamp == 0 && p.AgentMission == 0 &&
                 p.PendingTasks is not { Count: > 0 } && nation.Expedition?.Settlers.Contains(p.Id) != true))
-                if (buildings.Any(b => b.Kind == BuildingKind.TownHall && b.Complete && b.Improvement is null &&
-                    person.Destination.DistanceTo(WorkPosition(b, person)) < .01f &&
-                    person.Position.DistanceTo(person.Destination) < .85f))
+            {
+                bool arrived = person.LastTrade == "Builder" && person.Position.DistanceTo(person.Destination) < .85f;
+                bool abandoned = person.NextAction == 0 && person.Path.Count == 0 && person.RestedDay > 0 &&
+                    Day - person.RestedDay >= CampaignDate.DaysPerYear;
+                if ((arrived || abandoned) && buildings.Any(b => b.Kind == BuildingKind.TownHall && b.Complete &&
+                    b.Improvement is null && person.Destination.DistanceTo(WorkPosition(b, person)) < .01f))
                     person.WorkOrder = WorkerOrder.Automatic;
+            }
     }
 
     private void MaintainLocalWorks(Nation nation, Building[] buildings, Citizen[] people, StrategicPlan strategy)

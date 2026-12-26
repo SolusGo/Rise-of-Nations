@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.122 · Year 1,018 and municipal crews
+
+M1, Q4 and P6. All 87 old holds persisted in the six-day control. The revised simulation released 82 by day 24,415. All 82 rested by day 24,433. Worker 103491 rested on day 24,418 for the first time in 137 days. Five former helpers are still associated with active town hall 85 in nation 14. The upgrade has zero progress with five assigned builders still walking. Inspect the work positions, especially 105091 already at the hall and 105080 en route. Preserve the crew limit and avoid spending the cost again.
+
+All 24 daily reloads matched. Continue the national run from `.tools/restored1018/run-d7b2c91fba7d42d8a1e81aa7b1668057` in a fresh directory. Worker 104435 is the longest overdue. The Windows launcher and verified anniversary copy are in `.tools/supply`. All twelve Release suites and the day-160 story passed with both published logs unchanged. Debug, staged and installed smoke passed. The installed Windows game exercised the independent soldier menu at 1280×720 and the 500-company overview at 1024×600.
+
+The local run reached day 703 with 5,654 residents and twelve matching daily reloads at `.tools/return703/run-6c93f6b9f61048368cfc5037ca986370`. Rerun from the 0.11.121 branch to investigate infantry 1985, who deserted near occupied farmhouse 169 on day 696. The two Halcyon recruits remained in service. Carrier 5448 has an uncollected stone assignment and 6641 is carrying food close to depot 6521.
+
 ## 0.11.121 · Halcyon ration queues
 
 Q3 and P3. Both recruits reached the far side of the farmhouse on day 684. On day 691 each still served and carried 1.3 food. Checking only the pickup points missed a queue in the middle of the lane. The detour now checks the first 12 metres and tests the actual corners with a temporary obstruction, while retaining the destination. The Release administration suite passed the empty street, queue, collision and stock tests.
@@ -370,7 +378,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,017 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,018 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

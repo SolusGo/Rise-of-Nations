@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.122 · Returning idle builders to work
+
+- AI nations can recover former town hall helpers left on hold before they reached an old project. Human orders, reserved duties and active work sites stay protected.
+- In the [year 1,018 campaign](Docs/Endurance/README.md#beyond-the-first-millennium), 82 workers resumed automatic duties and reached home. A commuter trapped near three of them rested for the first time in 137 days.
+
 ## 0.11.121 · Clearer routes to food
 
 - Soldiers automatically returning for rations look for queues along their first 12 metres of travel. They can round the other side of a building and reach the same pickup spot.
