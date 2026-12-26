@@ -171,6 +171,14 @@ public sealed partial class Simulation
         person.RetryRouteAt = Tick + (1L << person.RouteFailures) * Rules.TickRate / 2 + person.Id % 5;
     }
 
+    private float BaseTravelSpeed(Citizen c)
+    {
+        float speed = c.Unit is UnitKind unit ? Rules.Units[unit].Speed : Rules.WalkingSpeed;
+        if (c.RamBlows > 0) speed *= .78f;
+        if (c.ShortMeals >= 2) speed *= ShortageFactor(c, .88f, .72f);
+        return speed;
+    }
+
     private void Move(Citizen c, float dt)
     {
         if (!c.Moving) return;
@@ -185,9 +193,7 @@ public sealed partial class Simulation
         }
         var roads = Paving;
         var obstacle = TravelBarrier(c.Nation);
-        float baseSpeed = c.Unit is UnitKind unit ? Rules.Units[unit].Speed : Rules.WalkingSpeed;
-        if (c.RamBlows > 0) baseSpeed *= .78f;
-        if (c.ShortMeals >= 2) baseSpeed *= ShortageFactor(c, .88f, .72f);
+        float baseSpeed = BaseTravelSpeed(c);
         float remaining = dt;
         bool advanced = false;
         while (remaining > .00001f && c.Moving)

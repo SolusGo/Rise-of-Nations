@@ -124,6 +124,10 @@ public sealed partial class Game
             entries.Add(($"{force.Name} #{force.Id} · {force.Casualties} casualties{food}", risk > 0 ? 2 : 0, "Company",
                 () => { if (Sim.HasLocalInventories) ShowCompanySupply(force); else ManageCompany(force); }));
         }
+        if (Sim.HasLocalInventories)
+            foreach (var soldier in military.Where(p => Sim.NeedsPersonalSupply(0, p)))
+                entries.Add(($"{soldier.PersonalName} #{soldier.Id} · {Simulation.UnitName(soldier.Unit!.Value)} · " +
+                    $"Low rations · {soldier.ShortMeals} short meals", 2, "Find food", () => ShowPersonalSupply([soldier], ShowOverview)));
         var supplyBySite = Sim.HasLocalInventories ? people.Where(p => p.Supply is not null)
             .ToLookup(p => p.Supply!.Site) : null;
         foreach (var site in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && b.Health > 0))

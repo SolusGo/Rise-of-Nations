@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.120 · Independent soldiers and year 1,017
+
+Q3 and Q5. Independent supply orders are available in Companies, Overview and the movement warning. Tests verified cancelled and explicit orders, real stock, reserved workers, joining recruits, changing threats, pooled meals, debits on arrival and a mid-march reload. Godot `--render-check --ration-check` exercised the warning and both menus at 1024×600 and 1280×720. The 500-company overview and existing carrier escort checks passed.
+
+All 24 national reloads and all 12 local reloads matched. The day-24,409 archive is in `.tools/through1017/run-3b063937afbc4e349065d9bafb5a1970` and the verified copy in `.tools/supply`. Resume there with a new destination. Check commuter 103491, still going home since day 24,281. Worker 3502 rested on day 688. The day-691 local run at `.tools/after679/run-da5963a362ef48b39fec8337b472e97b` ended with 105 overdue workers, one nearby load (6641) and no pending route checks.
+
+The local run recorded two desertions on day 690 and a low of 99.04% meal coverage on day 685. Replay from the 0.11.119 day-679 source with fresh paths, following recruits 3701 and 3891. Both left barracks 611 on day 684 and became trapped behind stocked farmhouse 165. The mid-queue checkpoint is `.tools/newGuard685/run-ba9a8dd5649e475f88b2e9a3985db9e7`. Check paths between junctions and preserve door clearance, travel, movement priority and real inventory.
+
 ## 0.11.119 · Year 1,016 and local day 679
 
 P3–P6. [Matched trials](PERFORMANCE.md) cut median chronicle capture from 362 to 191 ms and twelve days of household meal processing from 578 to 246 ms. All six library saves matched the original year 1,016 after reopening. The six meal trials and a seventh daily reload trial ended in byte-identical checkpoints. All twelve Release suites passed. Both published day-160 campaign logs matched, including 38 daily crisis comparisons.
@@ -354,7 +362,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,016 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,017 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

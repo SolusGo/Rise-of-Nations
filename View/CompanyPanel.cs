@@ -17,8 +17,13 @@ public sealed partial class Game
         var companies = Sim.State.Companies.Values.Where(force => force.Nation == 0 && !force.Archived).ToArray();
         var eligible = Sim.CompanyCandidates(0, Soldiers).ToArray();
         if (Sim.HasLocalInventories)
+        {
             Ui.Text(rows, "Select civilians, then assign them to carry rations to a company. Soldiers also refill when near a food depot.", 14,
                 Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            var hungry = IndependentShortages(Sim.State.Citizens.Values);
+            if (hungry.Length > 0)
+                MenuButton(rows, $"Independent soldiers · {hungry.Length} low on rations", () => ShowPersonalSupply(hungry, ShowCompanies), true);
+        }
         if (companies.Length == 0)
             Ui.Text(rows, "Select soldiers to form your first company.", 15, Ui.Muted);
         foreach (var force in companies)
@@ -248,6 +253,64 @@ public sealed partial class Game
             ShowCompanies();
         }).Disabled = destination?.ItemCount == 0;
         MenuButton(actions, "Back", () => ManageCompany(company));
+    }
+
+    private Citizen[] IndependentShortages(IEnumerable<Citizen> people) => Spectating ? [] :
+        people.Where(p => Sim.NeedsPersonalSupply(0, p)).OrderByDescending(p => p.ShortMeals)
+            .ThenBy(Sim.FieldDays).ThenBy(p => p.Id).ToArray();
+
+    private void ShowPersonalSupply(Citizen[] people, Action back, int index = 0)
+    {
+        if (!_playing || Spectating || !Sim.HasLocalInventories) return;
+        var soldier = people[index];
+        var stops = Sim.PersonalSupplyOptions(0, soldier.Id);
+        var panel = CampaignPanel("Field rations", 342, 124 + 34 * Math.Max(1, stops.Count));
+        var picker = FreightPicker(panel, "Soldier");
+        foreach (var person in people)
+            picker.AddItem($"{person.PersonalName} #{person.Id} · {Simulation.UnitName(person.Unit!.Value)} · {Sim.Readiness(person)}");
+        picker.Select(index);
+        picker.Disabled = people.Length == 1;
+        picker.ItemSelected += choice => ShowPersonalSupply(people, back, (int)choice);
+        var status = Ui.Row(panel, 12);
+        NationFlags.Add(status, new Vector2(48, 30), _view.Nations.Flag(0));
+        Ui.Text(status, $"{soldier.Rations:0.##} food carried  /  {Sim.FieldMeal(soldier):0.##} next meal", 16, Ui.Gold);
+        Ui.Text(status, $"{soldier.ShortMeals} short meals · {soldier.Order} · {soldier.Orders.Count} queued", 14,
+            soldier.ShortMeals >= 2 ? Ui.Red : Ui.Muted);
+        var rows = AdministrationRows(panel);
+        if (stops.Count == 0)
+        {
+            NationText.Paragraph(rows, "No reachable depot can cover the next meal away from visible threats. Check local food and route access.", 15, Ui.Gold);
+            MenuButton(rows, "Review freight", ShowFreight);
+        }
+        else
+        {
+            NationText.Paragraph(rows, "Food is collected on arrival. Stock and travel times may change. A new order replaces this soldier’s current orders and queue.", 14, Ui.Muted);
+            foreach (var stop in stops)
+            {
+                var site = Sim.State.Buildings[stop.Depot];
+                var row = Ui.Row(Ui.PanelCard(rows), 8);
+                var info = Ui.Column(row, 2);
+                info.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                string travel = stop.InReach ? "Within reach" : $"~{stop.Seconds:0.#} s travel";
+                Ui.Text(info, $"{Sim.Rules.Buildings[site.Kind].Name} #{site.Id}", 16, Ui.Paper, true);
+                Ui.Text(info, $"{stop.Available:0.##} food available · {travel}", 14, Ui.Green);
+                MenuButton(row, "Locate depot", () => Locate(site));
+                MenuButton(row, stop.InReach ? "Hold here" : "Send soldier", () =>
+                {
+                    bool sent = Sim.OrderPersonalSupply(0, soldier.Id, site.Id);
+                    CloseOverlay();
+                    AttackArmed = PatrolArmed = _choosingFieldTarget = false;
+                    if (sent) _audio?.SoldierReply(soldier.Unit!.Value, stop.InReach ? MilitaryReply.Hold : MilitaryReply.Move);
+                    _hud?.Log(sent ? $"{soldier.PersonalName} ordered to resupply at depot #{site.Id}." :
+                        "Supply order declined. Check the soldier, route and stock.");
+                    _hud?.Refresh();
+                }, true);
+            }
+        }
+        var footer = Ui.Row(panel, 8);
+        MenuButton(footer, "Locate soldier", () => { CloseOverlay(); Camera.Focus(soldier.Position); });
+        MenuButton(footer, "Back", back);
+        MenuButton(footer, "Return to campaign", CloseOverlay);
     }
 
     private void ShowCompanySupply(Company company)

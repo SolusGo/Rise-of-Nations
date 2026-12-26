@@ -17,6 +17,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyRationApproach(rules);
         Simulation.VerifyReservoirSupply(rules);
         Simulation.VerifyRecruitMeals(rules);
+        Simulation.VerifyPersonalSupply(rules);
         var sim = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
         foreach (var country in sim.State.Nations)
         {
@@ -302,6 +303,74 @@ namespace Sovereign.Core
                 Math.Abs(stock - game.LocalStock(hall, Resource.Food) - recruit.Rations) > .001f)
                 throw new InvalidOperationException("Recruit pickup must preserve stock, stance and replay after loading.");
             Console.WriteLine("Idle recruit collected rations with pause, hold, disabled supply, rally and reload checks.");
+        }
+
+        internal static void VerifyPersonalSupply(Balance rules)
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: false));
+            var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
+            var door = game.BuildingEntrance(hall);
+            var guard = game.State.Citizens.Values.First(c => c.Nation == 0);
+            var worker = game.State.Citizens.Values.First(c => c.Nation == 0 && c != guard);
+            guard.Unit = UnitKind.Infantry;
+            guard.Position = guard.OrderPoint = door + new Point(0, 14);
+            guard.Stance = SoldierStance.Passive;
+            guard.Orders.Add(new(Order.Move, door + new Point(6, 10), Formation.Line));
+            guard.ManualMilitaryOrder = true;
+            guard.RetryRouteAt = 100;
+            game.SetSupplyPermission(0, false);
+            game.RefreshPeople();
+            int id = guard.Id;
+            float stock = game.LocalStock(hall, Resource.Food);
+            string before = game.Save();
+            var choice = game.PersonalSupplyOptions(0, id).Single();
+            if (choice.Depot != hall.Id || choice.Seconds <= 0 || choice.InReach || choice.Available != stock ||
+                game.Save() != before || game.PersonalSupplyOptions(1, id).Count > 0 ||
+                game.OrderPersonalSupply(0, id, game.State.Buildings.Values.First(b => b.Nation != 0).Id))
+                throw new InvalidOperationException("A supply preview changed orders, stock or ownership.");
+            guard.ShortMeals = 4;
+            if (game.PersonalSupplyOptions(0, id).Single().Seconds <= choice.Seconds)
+                throw new InvalidOperationException("The estimate ignored the weakened soldier's speed.");
+            guard.ShortMeals = 0;
+            worker.Supply = new SupplyAssignment { Source = hall.Id, Material = Resource.Food, Quantity = stock };
+            if (game.PersonalSupplyOptions(0, id).Count > 0 || game.OrderPersonalSupply(0, id, hall.Id))
+                throw new InvalidOperationException("A stale panel overrode a construction reservation.");
+            worker.Supply = null;
+            var enemy = game.State.Citizens.Values.First(p => p.Nation != 0);
+            var original = enemy.Position;
+            enemy.Position = door;
+            enemy.Unit = UnitKind.Scout;
+            game.RefreshPeople();
+            if (game.PersonalSupplyOptions(0, id).Count > 0 || game.OrderPersonalSupply(0, id, hall.Id))
+                throw new InvalidOperationException("An occupied depot was recommended.");
+            enemy.Position = original;
+            enemy.Unit = null;
+            game.RefreshPeople();
+            guard.JoiningCompany = 1;
+            if (game.OrderPersonalSupply(0, id, hall.Id)) throw new InvalidOperationException("Diverted a reinforcement.");
+            guard.JoiningCompany = 0;
+            guard.Reserved = true;
+            if (game.OrderPersonalSupply(0, id, hall.Id)) throw new InvalidOperationException("Diverted a reserved soldier.");
+            guard.Reserved = false;
+            if (game.Save() != before || !game.OrderPersonalSupply(0, id, hall.Id) || guard.Orders.Count != 0 ||
+                !guard.Moving || guard.Rations != 0 || game.LocalStock(hall, Resource.Food) != stock)
+                throw new InvalidOperationException("Only a confirmed march may replace orders. A march cannot issue food.");
+            var copy = Load(rules, game.Save());
+            for (int tick = 0; tick < 10 * rules.TickRate; tick++) { game.Advance(); copy.Advance(); }
+            if (game.Save() != copy.Save() || guard.Rations < rules.Meal ||
+                Math.Abs(stock - game.LocalStock(hall, Resource.Food) - guard.Rations) > .001f ||
+                game.PersonalSupplyOptions(0, id).Count != 0 || game.OrderPersonalSupply(0, id, hall.Id))
+                throw new InvalidOperationException("Independent resupply changed the ledger, repeat orders or replay.");
+            guard.Rations = 0;
+            if (!game.PersonalSupplyOptions(0, id).Single().InReach || !game.OrderPersonalSupply(0, id, hall.Id) ||
+                guard.Order != Order.Hold || guard.Rations != 0)
+                throw new InvalidOperationException("A nearby soldier should hold and wait for a physical refill.");
+            var pooled = New(rules, 42, world: new WorldSettings(LocalStores: false));
+            var unit = pooled.State.Citizens.Values.First(c => c.Nation == 0);
+            unit.Unit = UnitKind.Archer;
+            if (pooled.NeedsPersonalSupply(0, unit) || pooled.PersonalSupplyOptions(0, unit.Id).Count > 0)
+                throw new InvalidOperationException("Pooled food produced an individual supply warning.");
+            Console.WriteLine("Independent supply, protected orders, threats, reservations, travel time, refill and replay passed.");
         }
 
         internal static void VerifyReservoirSupply(Balance rules)

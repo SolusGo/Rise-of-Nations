@@ -5,6 +5,47 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private void StagePersonalSupplyCheck()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
+        var guards = game.State.Citizens.Values.Where(p => p.Nation == 0).Take(2).ToArray();
+        var hall = game.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var door = game.BuildingEntrance(hall);
+        for (int i = 0; i < guards.Length; i++)
+        {
+            var person = guards[i];
+            person.Position = person.OrderPoint = door + new Point(i * 2, 14);
+            person.Unit = i == 0 ? UnitKind.Infantry : UnitKind.FlagBearer;
+            person.ShortMeals = 2 - i;
+            person.Rations = i * .2f;
+            person.Orders.Add(new(Order.Move, person.Position + new Point(6, 0), Formation.Line));
+        }
+        Mount(game, true);
+        SetSpeed(0);
+        Soldiers.Add(guards[1].Id);
+        string before = game.Save();
+        OrderAt(door, Order.Move);
+        Press(_overlay!, "Find food for independent soldiers");
+        Press(_overlay!, "Back");
+        Press(_overlay!, "Cancel order");
+        ShowOverview();
+        Press(_overlay!, "Find food");
+        Press(_overlay!, "Back");
+        Press(_overlay!, "Companies");
+        Press(_overlay!, "Independent soldiers · 2 low on rations");
+        var picker = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().Single();
+        if (picker.ItemCount != 2 || !picker.GetItemText(0).Contains($"#{guards[0].Id}") || game.Save() != before)
+            throw new InvalidOperationException("Reviewing independent soldiers changed the march or sorted the wrong soldier first.");
+        picker.EmitSignal(OptionButton.SignalName.ItemSelected, 1L);
+        Press(_overlay!, "Send soldier");
+        if (guards[0].Orders.Count != 1 || guards[1].Orders.Count != 0 || !guards[1].Moving ||
+            guards[1].Rations != .2f || guards[1].Destination != door)
+            throw new InvalidOperationException("The depot button changed another soldier or issued food remotely.");
+        GD.Print("Personal supply verified warning, cancellation, overview, urgency order, soldier selection and confirmed dispatch.");
+        ShowCompanies();
+        Press(_overlay!, "Independent soldiers · 2 low on rations");
+    }
+
     private void StageOverviewCheck()
     {
         var game = Simulation.New(_rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));

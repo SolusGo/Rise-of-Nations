@@ -960,9 +960,13 @@ public sealed partial class Game : Node
         if (!confirmed && Sim.HasLocalInventories && order != Order.Hold && Soldiers.Any(id =>
             Sim.State.Citizens.TryGetValue(id, out var soldier) && Sim.FieldDays(soldier) < 1))
         {
-            var panel = CampaignPanel("Awaiting rations", 240, 115);
+            var hungry = IndependentShortages(Soldiers.Select(Sim.State.Citizens.GetValueOrDefault).OfType<Citizen>());
+            var panel = CampaignPanel("Awaiting rations", 240, hungry.Length > 0 ? 155 : 132);
             Ui.Text(panel, "Some soldiers carry less than one meal. Moving out can leave them without food.", 14, Ui.Gold)
                 .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            if (hungry.Length > 0)
+                MenuButton(panel, "Find food for independent soldiers", () =>
+                    ShowPersonalSupply(hungry, () => OrderAt(where, order, queue, objective: objective)), true);
             MenuButton(panel, "Proceed anyway", () => { CloseOverlay(); OrderAt(where, order, queue, confirmed: true, objective: objective); });
             MenuButton(panel, "Review company supplies", ShowCompanies);
             MenuButton(panel, "Cancel order", CloseOverlay);
@@ -1990,6 +1994,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--surrender-view")) StageSurrender();
             if (OS.GetCmdlineUserArgs().Contains("--supply-view")) StageFieldSupply();
             if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
+            if (OS.GetCmdlineUserArgs().Contains("--ration-check")) StagePersonalSupplyCheck();
             if (OS.GetCmdlineUserArgs().Contains("--construction-demo"))
             {
                 StageSettlement();

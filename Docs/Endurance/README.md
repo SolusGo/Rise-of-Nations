@@ -20,6 +20,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,014 | 24,337 | 2,725,632 | 6,809 | 99,168 | 806,833 | 2,434 |
 | 1,015 | 24,361 | 2,728,320 | 6,809 | 99,387 | 808,372 | 2,437 |
 | 1,016 | 24,385 | 2,731,008 | 6,808 | 99,625 | 809,918 | 2,439 |
+| 1,017 | 24,409 | 2,733,696 | 6,806 | 99,852 | 811,330 | 2,441 |
+
+Year 1,017 ran on 0.11.119. All 24 daily reloads matched. The 20 nations served full meals and recorded 225 births and 227 deaths. There were 125 completed road segments, 156 overdue journeys and no pending routes. The local launcher `.tools/supply/Explore Year 1017.cmd` opens the day-24,409 save.
 
 Year 1,016 ran in two legs of six and eighteen days. All daily reloads matched. There were 237 births and 238 deaths. The road network reached 117 completed segments. Meals remained full and the route queue drained, but 180 travellers were overdue. The Windows launcher `.tools/supply/Explore Year 1016.cmd` opens the verified anniversary.
 

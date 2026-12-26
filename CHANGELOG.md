@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.120 · Field rations for independent soldiers
+
+- Choose **Find food** in Overview or **Independent soldiers** in Companies to check a soldier without a company. The low-rations movement warning also offers this option for selected soldiers.
+- Compare up to three reachable depots by travel time and available food. **Send soldier** replaces only that soldier’s orders. **Hold here** waits for a nearby refill. Orders leave food in the depot until the soldier arrives.
+- The [endurance campaign](Docs/Endurance/README.md#beyond-the-first-millennium) completed 1,017 years. All 24 daily reloads matched.
+
 ## 0.11.119 · Quicker meals and save capture
 
 - Each nation now gathers stocked food depots once per meal service. Every purchase and ration still checks live stock, reservations and access. Median meal processing time fell by 57% in the [12-day trials](PERFORMANCE.md).
