@@ -421,9 +421,11 @@ public sealed partial class Simulation
         return false;
     }
 
+    private const float SupplyReach = .75f;
+
     private bool ReachSupply(Citizen carrier, Point work)
     {
-        if (carrier.Position.DistanceTo(work) <= .75f) return true;
+        if (carrier.Position.DistanceTo(work) <= SupplyReach) return true;
         carrier.Activity = Activity.Hauling;
         if (!Travel(carrier, work)) carrier.NextAction = Time + 2;
         return false;

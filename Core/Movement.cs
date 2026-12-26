@@ -274,6 +274,11 @@ public sealed partial class Simulation
                 hints.Revision = State.RoadRevision;
                 hints.From = c.Position;
                 hints.Next = next;
+                if (c.TrafficWait >= 8 && c.WorkOrder == WorkerOrder.Freight && AtFreightSlot(c))
+                {
+                    c.Waypoint = c.Path.Count;
+                    break;
+                }
                 // A crowd or a replaced route can leave the hauler already in
                 // unloading range while its next bend leads away from the door.
                 if (c.TrafficWait >= 8 && c.Activity == Activity.Hauling && c.Cargo > 0 &&
@@ -441,6 +446,10 @@ public sealed partial class Simulation
         if (stranded && TrySharedEntrance(person, heading, obstacle)) return true;
         bool near = person.Position.DistanceTo(person.Destination) < 3;
         if (near && (!stranded || person.Activity != Activity.GoingToWork)) return false;
+        // A long detour can keep rejoining the same jam outside a depot.
+        // Try walking clear of that patch before rejoining the route.
+        if (shipment && person.Path.Count - person.Waypoint > 6 && DelayedDomesticLoad(person) &&
+            WalkAroundCrowd(person, heading, obstacle, bypassOrigin: true)) return true;
         if ((collecting || shipment && person.Freight is { LoadedDay: > 0 } trip && Day - trip.LoadedDay >= 8) &&
             WalkAroundCrowd(person, heading, obstacle, clearExit: true)) return true;
         // Someone who never finishes the morning walk cannot reach the

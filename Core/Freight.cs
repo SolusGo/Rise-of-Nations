@@ -47,6 +47,33 @@ public sealed partial class Simulation
         return assigned;
     }
 
+    private bool DelayedDomesticLoad(Citizen c) => HasLocalInventories && c.WorkOrder == WorkerOrder.Freight &&
+        c.Activity == Activity.Hauling && c.Cargo > 0 && c.CargoAlreadyCounted && c.Unit is null &&
+        c.Embarked == 0 && !c.Reserved && c.PendingTasks is not { Count: > 0 } &&
+        c.Freight is { Loaded: true, LoadedDay: > 0, TreatyId: 0, ExportContract: 0 } trip &&
+        (trip.RetailDelivery || trip.ReliefSupply) && trip.Material == c.CargoKind && Day - trip.LoadedDay >= 8 &&
+        State.Nations[c.Nation].Computer && !State.Nations[c.Nation].Administration.Paused;
+
+    // Several rows of service positions share the same receiving door. An
+    // overdue delivery may unload at another real slot in its own column.
+    private bool AtFreightSlot(Citizen c)
+    {
+        if (!DelayedDomesticLoad(c) || c.Position.DistanceTo(c.Destination) > 2 * .56f + SupplyReach ||
+            !State.Buildings.TryGetValue(c.Freight!.Destination, out var store) ||
+            store.Nation != c.Nation || !store.Complete || store.Health <= 0 ||
+            BuildingFootprint(store.Kind, store.Position) is null || c.Destination != Entrance(store, c.Id)) return false;
+        var barrier = TravelBarrier(c.Nation);
+        var door = BuildingEntrance(store);
+        if (barrier.Blocks(c.Position) || barrier.Blocks(door)) return false;
+        for (int row = 0; row < 3; row++)
+        {
+            var slot = Entrance(store, c.Id % 7 + row * 7);
+            if (c.Position.DistanceTo(slot) <= SupplyReach && Navigation.Clear(c.Position, slot, barrier) &&
+                Navigation.Clear(slot, door, barrier)) return true;
+        }
+        return false;
+    }
+
     private void CarryFreight(Citizen worker, FreightOrder order)
     {
         // Once collected, deliver to the domestic port even if the contract
@@ -100,7 +127,7 @@ public sealed partial class Simulation
         {
             // A legacy trip has no pickup date. Start observing it here.
             if (order.LoadedDay == 0) order.LoadedDay = Day;
-            if (!ReachSupply(worker, Entrance(target, worker.Id)))
+            if (!AtFreightSlot(worker) && !ReachSupply(worker, Entrance(target, worker.Id)))
             {
                 if (worker.RouteFailures >= 3) UnassignFreight(worker, "The freight destination cannot be reached");
                 return;

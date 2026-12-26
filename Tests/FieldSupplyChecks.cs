@@ -192,6 +192,7 @@ namespace Sovereign.Core
             sim.CarryFreight(driver, driver.Freight!);
             if (driver.Cargo <= 0 || driver.Cargo + mill.Inventory[cloth] != 12 || shop.Inventory[cloth] != 0)
                 throw new InvalidOperationException("The load must leave the mill exactly once.");
+            VerifyDelayedRetailArrival(Load(rules, sim.Save()), driver.Id, shop.Id);
             nation.Computer = false;
             var replay = Load(rules, sim.Save());
             foreach (var copy in new[] { sim, replay })
@@ -208,6 +209,54 @@ namespace Sovereign.Core
             }
             if (sim.Save() != replay.Save()) throw new InvalidOperationException("Mid-delivery reload diverged.");
             Console.WriteLine("AI shop request, food priority, one load, change of control and reload passed.");
+        }
+
+        private static void VerifyDelayedRetailArrival(Simulation sim, int id, int shop)
+        {
+            var person = sim.State.Citizens[id];
+            var store = sim.State.Buildings[shop];
+            var nation = sim.State.Nations[person.Nation];
+            var trip = person.Freight!;
+            var endpoint = sim.Entrance(store, id);
+            var other = sim.Entrance(store, id % 7 + (id / 7 % 3 == 2 ? 0 : 14));
+            person.Position = other + new Point(0, Math.Sign(other.Y - endpoint.Y) * .35f);
+            sim.FollowRoute(person, endpoint, [endpoint]);
+            sim.State.Tick += (long)(sim.Rules.TickRate * sim.Rules.SecondsPerDay * 7);
+            if (person.Position.DistanceTo(endpoint) <= SupplyReach || sim.AtFreightSlot(person))
+                throw new InvalidOperationException("A routine delivery changed its assigned row.");
+            sim.State.Tick += (long)(sim.Rules.TickRate * sim.Rules.SecondsPerDay);
+            sim.State.LastDay = sim.Day;
+            nation.Administration.Paused = true;
+            if (sim.AtFreightSlot(person)) throw new InvalidOperationException("A paused administration moved a load.");
+            nation.Administration.Paused = false;
+            nation.Computer = false;
+            if (sim.AtFreightSlot(person)) throw new InvalidOperationException("Changed a player shipment.");
+            nation.Computer = true;
+            trip.TreatyId = 1;
+            if (sim.AtFreightSlot(person)) throw new InvalidOperationException("Changed a treaty shipment.");
+            trip.TreatyId = 0;
+            person.Position += new Point(1.2f, 0);
+            if (sim.AtFreightSlot(person)) throw new InvalidOperationException("Accepted freight in the wrong column.");
+            person.Position -= new Point(1.2f, 0);
+            person.TrafficWait = 8;
+            var replay = Load(sim.Rules, sim.Save());
+            foreach (var branch in new[] { sim, replay })
+            {
+                var carrier = branch.State.Citizens[id];
+                var order = carrier.Freight!;
+                var start = carrier.Position;
+                float amount = carrier.Cargo;
+                if (!branch.AtFreightSlot(carrier)) throw new InvalidOperationException("A real receiving row was ignored.");
+                carrier.Waypoint = carrier.Path.Count;
+                branch.CarryFreight(carrier, order);
+                branch.CarryFreight(carrier, order);
+                if (carrier.Position != start || carrier.Freight != null || carrier.Cargo != 0 || order.Delivered != amount ||
+                    branch.State.Buildings[shop].Inventory![(int)Resource.Textiles] != amount ||
+                    branch.State.Nations[0].Stock[(int)Resource.Textiles] != 12)
+                    throw new InvalidOperationException("A delayed retail load changed position, destination or stock.");
+            }
+            if (sim.Save() != replay.Save()) throw new InvalidOperationException("Delayed retail replay diverged.");
+            Console.WriteLine("Delayed retail rows, protected trips, stock conservation and reload passed.");
         }
 
         internal static void VerifyProjectCarriers(Balance rules)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.207 · Freight queues
+
+- Delayed AI relief and shop deliveries can walk around a long queue and unload at another service position in their assigned column at the receiving building. The carrier still needs a clear path and normal unloading range. Player commands, exports and treaty shipments retain their original rules.
+- Two delayed shipments in the local campaign arrived on day 1,409. The same food and textiles arrived on days 1,412 and 1,418 in the comparison run.
+- [Year 1,064](Docs/Endurance/README.md) and local day 1,420 passed daily reload and fresh library checks. The long campaign has 6,978 residents and all 20 nations remain sovereign.
+
 ## 0.11.206 · Getting home after a move
 
 - A worker long overdue for rest can correct an automatic route that still points to a former address. Idle AI guards can also open a way through a packed workplace. Manual orders, company posts and cargo keep their destinations.

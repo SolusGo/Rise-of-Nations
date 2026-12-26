@@ -1,5 +1,27 @@
 # SOVEREIGN implementation status
 
+## 0.11.207 · Freight queues
+
+**Delivery replay.** Both runs began at the verified day 1,408 save and traced all 1,344 ticks. Worker 6064 took 18 food from farmhouse 2645 to warehouse 625. Worker 7539 carried eight textiles from mill 2408 to shop 761. Moving a guard earlier delayed the food until day 1,417 and left the textile arrival unchanged. That experiment was discarded.
+
+| Load | Control on 0.11.206 | 0.11.207 | Ticks saved |
+| --- | --- | --- | ---: |
+| Food | Day 1,412 at tick 158,116 | Day 1,409 at tick 157,712 | 404 |
+| Textiles | Day 1,418 at tick 158,803 | Day 1,409 at tick 157,715 | 1,088 |
+
+**Limits.** After eight loaded days, an AI relief or retail carrier on a long detour can walk around the congested stretch. A blocked worker can deliver within 0.75 metres of another real receiving position in the same column. The segment to the slot and on to the door must be clear. No change to saves, manual orders, payouts or reserved stock. Tests cover the wrong column, recent loads, paused automation, human control, treaty freight, stock conservation and a loaded save.
+
+**Local continuation.** Day 1,420 passed 12 daily reloads and a fresh campaign library round trip. The 20 nations ended with 6,395 residents after seven births and one old-age death. There were 72 overdue travellers, no persistent loads near one spot and no queued replans. In both runs nation 6 had 98.8% meal coverage on day 1,409. All other nation-days reached 100%. Compressed SHA-256 `FB3BF0576DB7868EB96C724CDA80DD4F9CFBB935EEAB63E00C312A9B950FD62E`. The published player campaign retained the same orders, chronicle and day 160 victory, including 38 matching daily saves.
+
+**National continuation.** [Year 1,064](Docs/Endurance/README.md) passed 24 daily comparisons and a new campaign library round trip. There were 264 births and 262 old-age deaths. All 20 nations retained sovereignty and had full meals. The year ended with 6,978 residents, 122 overdue journeys, no queued replans, continuous marches or repeated loads. All 13 Release suites and the Debug, staged and installed Windows Godot smoke checks passed.
+
+**Continue here.** The following commands use the official 0.11.207 checkpoints. Compare long trips and patrols, review the next food alerts in nation 6, and follow the [outstanding checks](#current-scope-and-next-checks). The control used `.tools/p206c/SimulationChecks.dll` with `--resume` at day 1,408, the same 12 days and citizen filter as the previous release and `--output .tools/base207.json`. The official run used `.tools/p207tests` with daily comparisons.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1064/run-3d6bc535982e4eacb5058ff815d6f4c0 --days 24 --compare --profile --all-ticks --trace-citizens 109231,107983,111858,109104,109591,112551,107764,109350,109623,111530 --checkpoint .tools/through1065 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1065.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1408/run-bd90e9b22b7e4c13ad848b931593f6d5 --days 12 --compare --profile --all-ticks --trace-citizens 6553,2476,6450,4556,5995,6622,4657,6376,3715,7179 --checkpoint .tools/after1420 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1420.json
+```
+
 ## 0.11.206 · Returning home
 
 **Home access.** On an overdue trip to a former home, a resident now requests a route to the current home through the normal bounded queue. Manual, recent, loaded and queued journeys keep their orders. A large guard group around a workplace can make way for someone who has missed a year of rest. The civilian still has to walk to the home. The first experiment changed routine journeys and failed the fogged naval test. Limiting the correction to the existing late-pedestrian rule restored the island scenario and the exact [published player campaign](Docs/Campaign/README.md).
@@ -1499,7 +1521,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,063 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,064 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 
