@@ -6,6 +6,7 @@ public sealed partial class Simulation
     {
         VerifyHouseholdBooks(rules);
         VerifyDailySites(rules);
+        VerifyTreasuryStatement(rules);
         VerifyHousingSearch(rules);
         VerifyCommuterVacancies(rules);
         var sim = New(rules, 42, world: new WorldSettings(LocalStores: true, MonetaryEconomy: true));
@@ -184,6 +185,56 @@ public sealed partial class Simulation
                 throw new InvalidOperationException("The applicant failed to reach the booked bed after a mid-trip reload.");
         }
         Console.WriteLine("Housing searches preserve workers, savings, reservations and arrival in both inventory modes.");
+    }
+
+    private static void VerifyTreasuryStatement(Balance rules)
+    {
+        foreach (bool local in new[] { false, true })
+        foreach (bool currency in new[] { false, true })
+        {
+            var sim = New(rules, 42, world: new WorldSettings(LocalStores: local, MonetaryEconomy: currency));
+            var state = sim.State;
+            var owner = state.Nations[0];
+            var people = state.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+            owner.SetTreasury(5_000_000.0625);
+            if (sim.InspectTreasury(0, 0) is not { Closed: false, Balance: 5_000_000.0625 } ||
+                sim.InspectTreasury(0, 1) is not null || sim.InspectTreasury(-2, 0) is not null ||
+                sim.InspectTreasury(-1, -1) is not null || sim.InspectTreasury(0, state.Nations.Count) is not null)
+                throw new InvalidOperationException("Treasury permission, precision or opening day failed.");
+            owner.SetTreasury(120);
+            people[0].Workplace = people[0].Home;
+            people[1].Unit = UnitKind.Infantry;
+            double start = owner.Treasury;
+            Array.Clear(owner.ProducedToday);
+            Array.Clear(owner.UsedToday);
+            sim.EarnMarketIncome(owner, 4);
+            owner.Store(Resource.Gold, 5, float.PositiveInfinity);
+            owner.Spend(Resource.Gold, 3);
+            state.Tick = (long)(rules.TickRate * rules.SecondsPerDay);
+            sim.NewDay();
+            owner.Spend(Resource.Gold, 2);
+            var saved = sim.Save();
+            var read = sim.InspectTreasury(0, 0)!.Value;
+            if (!read.Closed || !read.Itemised || read.Payroll <= 0 || read.WageTax <= 0 || read.Upkeep <= 0 ||
+                Math.Abs(read.OutsideSales - 4) > .001 || Math.Abs(read.OtherReceipts - 5) > .001 ||
+                Math.Abs(read.OtherSpending - 3) > .001 || read.OpenSpending != 2 ||
+                Math.Abs(start + read.Net + read.OpenReceipts - read.OpenSpending - read.Balance) > .001 ||
+                sim.InspectTreasury(-1, 0) != read || saved != sim.Save() ||
+                Load(rules, saved).InspectTreasury(0, 0) != read)
+                throw new InvalidOperationException($"Treasury mismatch. Local {local}, currency {currency}, {read}.");
+            if (currency) continue;
+            owner.Money.StandardPayRecorded = false;
+            owner.Money.LastTax = owner.Money.LastPayroll = owner.Money.LastUpkeep = 0;
+            var legacy = Load(rules, sim.Save());
+            var prior = legacy.InspectTreasury(0, 0)!.Value;
+            if (!prior.Closed || prior.Itemised || prior.Net != read.Net)
+                throw new InvalidOperationException("A legacy treasury reported an unrecorded breakdown.");
+            legacy.State.Tick *= 2;
+            legacy.NewDay();
+            if (legacy.InspectTreasury(0, 0) is not { Itemised: true })
+                throw new InvalidOperationException("The first standard payroll was never recorded.");
+        }
+        Console.WriteLine("Treasury statement verified both stock modes, currency settings, opening, closing, access and legacy payroll.");
     }
 
     private static void VerifyDailySites(Balance rules)

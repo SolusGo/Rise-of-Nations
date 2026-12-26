@@ -449,11 +449,9 @@ public sealed partial class Simulation
             nation.Money.MarketReserve = MarketReserve(population.Length);
             nation.Money.LastMarketIncome = nation.Money.MarketIncomeToday;
             nation.Money.MarketIncomeToday = 0;
-            if (HasMonetaryEconomy)
-            {
-                nation.Money.GrainVolume = nation.Money.GrainRevenue = 0;
-                nation.Money.LastPayroll = nation.Money.LastTax = nation.Money.LastUpkeep = 0;
-            }
+            if (HasMonetaryEconomy) nation.Money.GrainVolume = nation.Money.GrainRevenue = 0;
+            nation.Money.LastPayroll = nation.Money.LastTax = nation.Money.LastUpkeep = 0;
+            nation.Money.StandardPayRecorded = !HasMonetaryEconomy;
             nation.Money.BudgetDay = Day;
             foreach (var person in population) person.LastBudget = default;
             ReviewRetail(nation, population, sites);
@@ -562,11 +560,8 @@ public sealed partial class Simulation
                     float tax = gross * nation.Tax;
                     c.LastBudget = c.LastBudget with { Nation = c.Nation, Gross = gross, Tax = tax, Unpaid = Math.Max(0, wage - gross) };
                     RecordTownWages(c, wage, gross, tax);
-                    if (HasMonetaryEconomy)
-                    {
-                        nation.Money.LastPayroll += gross;
-                        nation.Money.LastTax += tax;
-                    }
+                    nation.Money.LastPayroll += gross;
+                    nation.Money.LastTax += tax;
                     nation.Spend(Resource.Gold, gross);
                     nation.Store(Resource.Gold, tax, float.PositiveInfinity);
                     c.Wealth += gross - tax;
@@ -614,11 +609,8 @@ public sealed partial class Simulation
                     cause, value: availableFood);
             }
             UpdatePopulation(nation, population, availableFood, sites);
-            if (HasMonetaryEconomy)
-            {
-                nation.Money.LastUpkeep = servicePaid;
-                ReviewMoney(nation, population, availableFood, sites);
-            }
+            nation.Money.LastUpkeep = servicePaid;
+            if (HasMonetaryEconomy) ReviewMoney(nation, population, availableFood, sites);
             if (commitments?.GetValueOrDefault(nation.Id) is { } fronts) CloseWarAccounts(nation, fronts, servicePaid);
             if (ProfileTicks is not null) ProfileTicks.Detail("Daily.Population and money", daily);
         }

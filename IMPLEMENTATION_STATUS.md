@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.185 · Treasury statements and year 1,055
+
+E1 / M4.2. Display the exact treasury including its fractional remainder. Both inventory models support the common gold statement independent of the currency setting. The new optional marker distinguishes missing payroll history from zero pay in standard campaigns. Existing pre-currency saves keep the last day's totals. Currency controls are unchanged. No migration of flag data, profiles or governments.
+
+**Checks.** All 12 Release suites, both published logs, 38 crisis reloads and Debug, staged and installed Windows smoke passed. Tested all four inventory and currency combinations, opening and closing entries, 5,000,000.0625 gold, unauthorised viewers, standard saves with no payroll breakdown and recovery after a daily close. The exported `--render-check --treasury-check` selected a different spectator nation, opened household accounts and verified the selected nation and unchanged save on return at 1024×600 and 1280×720. [Aurelia's day 45 statement](Docs/treasury.png) shows 19.22 received and 20.70 spent. The currency panel was checked separately.
+
+**Endurance.** All 36 daily comparisons and both fresh archive imports passed. Replaying from .184 in the previous build reproduced every daily nation row, events, deaths, wars, voyages, diplomacy, standings and victory for both periods. The new payroll fields intentionally differ in the standard save. Each endpoint had full meals, no pending replans, no identical cargo positions and no nearby loads without rest. All ten tracked people rested, including wood carrier 1080. National day 25,321 had 6,834 people, 1,040 soldiers, 98 births, 95 deaths from old age and 137 overdue travellers. Local day 1,264 had 6,353 people, four births, three deaths from old age and 57 overdue travellers. Local SHA-256 `AFB954658AF158FFFADAC7D5E76C5C2ABD1F814FCDA46F96BBC334DBC46145B3`.
+
+The national treasury total declined from 61,721,118.55 to 61,695,698.30 gold this year. The last payroll was 3,053.70, wage tax 376.72 and military upkeep 732.95. No outside market earnings were recorded on that day. Local treasuries were 112,172.92 gold in total, with 2,389.00 in outside earnings on the last day. These worlds have different ages and rules. No new wars emerged in either continuation.
+
+**Continue here.** Use the two verified archives below. Inspect the longest journeys, compare sovereign reserves and diplomatic activity across nations and investigate long frames at day transitions. Recheck concentrated naval defence, alliance coordination under fog, recovery of occupied capitals and [the rest of the open work](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1055/run-b48ca987f41b4646afc6569ea9ced340 --days 24 --compare --profile --all-ticks --trace-citizens 108477,109980,107571,106329,107162 --checkpoint .tools/through1056 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1056.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1252/run-baa5e3534e4c431c948838ced7097c5b --days 12 --compare --profile --all-ticks --trace-citizens 5041,2413,4989,3964,2650 --checkpoint .tools/after1264 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1264.json
+```
+
 ## 0.11.184 · Residential traffic, shortcut labels and year 1,054
 
 Q6 / P6 / M1. The lane check applies to a homebound AI worker after a year without rest. Only an idle adult ahead of them within 1.1 metres of the walker and within 0.65 metres of the route can yield outside their own dwelling. A ten-day comparison from day 25,273 had worker 108103 moving 51.8 m with 0.6 m net displacement and no rest on .183. They rested on days 25,274 and 25,282 on .184. The full replay reached another rest on 25,290.
@@ -1161,10 +1178,10 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 
 | Area | Verified through this release | Still open |
 | --- | --- | --- |
-| Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
+| Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Physical non-US keyboards and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
-| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,054 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | Spontaneous diversion under concentrated fire, alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,055 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

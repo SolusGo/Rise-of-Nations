@@ -182,6 +182,12 @@ Choose **Load campaign → Open checkpoint** and select the actual `.json` or `.
 
 For simulation profiling, add `--all-ticks --profile` to a headless campaign. In the output, `performance.details` breaks down daily meals, citizens, markets, supply, production and leadership. These times are already included in the totals for the parent stages.
 
+### Read your treasury statement
+
+Choose [**Pause → Treasury**](Docs/treasury.png) in any campaign. Receipts include wage taxes and sales to outside customers. Spending includes gross civilian pay and military upkeep. The net figure covers the last completed day. **Today so far** tracks later transactions separately. All figures on this screen use gold. The **Currency** button opens exchange rates, domestic prices and loans in campaigns that use currencies.
+
+Choose **Households** to check who received pay or missed a meal. **Supply** follows a shipment. Spectators can switch nations and return to the same accounts. Older campaigns with standard gold show the recorded totals until the next daily review supplies a breakdown.
+
 In **Overview**, choose [**Trace** beside a resource](Docs/resource-supply.png). You can also open **Supply** from **Households** or **Economy**. Pick a resource and a stage, then use **Problems only** to find a shortage, blocked traveller or idle producer. Search for a town, worker, building or ID. **Locate** takes you to the map. The stock total excludes physical loads in transit in local campaigns. The panel shows your current nation or the selected nation in spectator mode.
 
 AI nations with local stores move cloth from mills to staffed marketplaces when there are shoppers. With Currency, they can also respond to unmet grain orders when everyone is fed. A worker collects the grain from a nearby town hall, farmhouse or warehouse, leaving at least 24 units or 75% of stock, whichever is larger, plus construction reservations. Each nation can dispatch one such grain trip at a time. If you take control, a worker already carrying goods will deliver them and then return to automatic work. In the campaign audits, `marketDays` counts transaction days per nation. A basket requires sales of both grain and clothing on the same day. A daily change also requires the previous day's basket.

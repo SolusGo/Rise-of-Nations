@@ -1188,8 +1188,13 @@ public sealed partial class Game : Node
         Ui.Button(body, "Load campaign", () => ShowCampaignLibrary());
         Ui.Button(body, "Autosave settings", ShowAutosaveOptions);
         Ui.Button(body, "Keyboard shortcuts", ShowSpeedKeys);
-        if (Sim.HasMonetaryEconomy) Ui.Button(body, "Economy", () => ShowEconomy());
-        else Ui.Button(body, "Households", () => ShowHouseholds(Math.Max(0, Sim.ObservationNation), () => ShowPause()));
+        var finances = Ui.Row(body);
+        if (Sim.HasMonetaryEconomy)
+            Ui.Button(finances, "Economy", () => ShowEconomy()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        else
+            Ui.Button(finances, "Households", () => ShowHouseholds(Math.Max(0, Sim.ObservationNation), () => ShowPause()))
+                .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        Ui.Button(finances, "Treasury", () => ShowEconomy(ledger: true)).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         var settings = Ui.Row(body, 8);
         Ui.Button(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         Ui.Button(settings, "Visual settings", VisualSettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -1487,6 +1492,12 @@ public sealed partial class Game : Node
             if (DisplayServer.GetName() != "headless") await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             ShowPause();
             string beforeBooks = Sim.Save();
+            Press(_overlay!, "Treasury");
+            var accountLabels = _overlay!.FindChildren("*", "Label", true, false).OfType<Label>().ToArray();
+            if (!accountLabels.Any(label => label.Text.Contains("gold on hand")) ||
+                _overlay.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text == "Issue currency"))
+                throw new InvalidOperationException("The treasury statement was missing or accepted a monetary order.");
+            Press(_overlay!, "Back");
             if (Sim.HasMonetaryEconomy) Press(_overlay!, "Economy");
             Press(_overlay!, "Households");
             Press(_overlay!, "Details");
@@ -2272,6 +2283,26 @@ public sealed partial class Game : Node
             {
                 Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: false), true);
                 ShowTownDetails(Sim.State.Settlements.Values.Single(town => town.Nation == 0 && town.Capital));
+            }
+            if (OS.GetCmdlineUserArgs().Contains("--treasury-check"))
+            {
+                var campaign = Simulation.New(_rules, DefaultSeed, allComputer: true);
+                while (campaign.Day < 45) campaign.Advance();
+                Mount(campaign, true);
+                if (Sim.InspectTreasury(Sim.ObservationNation, 0) is not { Payroll: > 0, WageTax: > 0 })
+                    throw new InvalidOperationException("Missing paid workforce in the treasury display check.");
+                string before = Sim.Save();
+                ShowPause();
+                Press(_overlay!, "Treasury");
+                var countries = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().Single();
+                ChooseOption(countries, 1);
+                Press(_overlay!, "Households");
+                Press(_overlay!, "Back");
+                countries = _overlay!.FindChildren("*", "OptionButton", true, false).OfType<OptionButton>().Single();
+                if (countries.GetSelectedId() != 1 || Sim.Save() != before)
+                    throw new InvalidOperationException("Treasury navigation lost the selected nation or changed its accounts.");
+                ChooseOption(countries, 0);
+                GD.Print("Verified treasury payroll, spectator choice, household navigation and read-only accounts.");
             }
             if (OS.GetCmdlineUserArgs().Contains("--mediation-demo")) StageMediation(false);
             if (OS.GetCmdlineUserArgs().Contains("--negotiation-demo") || OS.GetCmdlineUserArgs().Contains("--economy-demo"))

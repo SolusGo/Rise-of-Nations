@@ -39,6 +39,10 @@ public sealed class MonetaryAccount
     public float MarketIncomeToday { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public float LastMarketIncome { get; set; }
+    // Older standard campaigns saved zeroes in the payroll fields, even
+    // on days when wages were paid. Wait for a real close before using them.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StandardPayRecorded { get; set; }
     public float LastPayroll { get; set; }
     public float LastTax { get; set; }
     public float LastUpkeep { get; set; }
@@ -46,9 +50,34 @@ public sealed class MonetaryAccount
     public float? TextilePrice { get; set; }
 }
 
+public readonly record struct TreasuryStatement(double Balance, double Received, double Spent,
+    double OpenReceipts, double OpenSpending, bool Closed, bool Itemised, double WageTax,
+    double OutsideSales, double Payroll, double Upkeep)
+{
+    public double Net => Received - Spent;
+    public double OtherReceipts => Math.Max(0, Received - WageTax - OutsideSales);
+    public double OtherSpending => Math.Max(0, Spent - Payroll - Upkeep);
+}
+
 public sealed partial class Simulation
 {
     public bool HasMonetaryEconomy => State.World.MonetaryEconomy;
+
+    // Keep the open day separate. Transactions after the close, including
+    // interest, will enter the next statement through the usual gold counters.
+    public TreasuryStatement? InspectTreasury(int viewer, int nation)
+    {
+        if ((uint)nation >= State.Nations.Count || viewer != -1 && viewer != nation) return null;
+        var country = State.Nations[nation];
+        var account = country.Money;
+        const int gold = (int)Resource.Gold;
+        bool closed = account.BudgetDay == Day && Day > 1;
+        bool detail = closed && (HasMonetaryEconomy || account.StandardPayRecorded);
+        return new TreasuryStatement(country.Treasury, closed ? country.Production[gold] : 0,
+            closed ? country.Consumption[gold] : 0, country.ProducedToday[gold], country.UsedToday[gold],
+            closed, detail, detail ? account.LastTax : 0, detail ? account.LastMarketIncome : 0,
+            detail ? account.LastPayroll : 0, detail ? account.LastUpkeep : 0);
+    }
 
     public string? IssueEmergencyCurrency(int nation)
     {

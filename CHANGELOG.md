@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.185 · A treasury statement in every campaign
+
+- Open [**Pause → Treasury**](Docs/treasury.png) to check how much gold came in, how much went out and what changed since the last daily review. See wages, tax, military upkeep and outside customers side by side.
+- Switch to households, supply or currency accounts and return to the same nation. Spectators can compare treasuries. Standard campaigns keep their existing Households shortcut.
+- Older saves keep their gold and existing totals. If past payroll detail is unavailable, the first new daily review fills it in.
+- Verified the national campaign through year 1,055 and the separate local inventory campaign through day 1,264.
+
 ## 0.11.184 · Clearer walks home and keyboard labels
 
 - Idle residents of AI towns can make room for an exhausted worker passing another house. They keep their own manual orders, queued tasks, work and cargo.
