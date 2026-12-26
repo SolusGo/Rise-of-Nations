@@ -1,8 +1,12 @@
 # SOVEREIGN implementation status
 
-## 0.11.219 · Town life and loyalty
+## 0.11.219 · Residents and loyalty
 
-**In progress.** Q5, D3 and M2.2. Connect local meals and loyalty, track completed moves separately from waiting travellers, and expose recent town history without sharing private records.
+**Q5, D3 and M2.2.** `Core/TownLife.cs` records the actual fraction of meals served at each home, the latest 24 daily reviews and completed changes of town. `View/TownLifePanel.cs` links food supply, communities, evacuation and biographies. The national census includes people travelling. Towns count people with addresses there. A change of ownership clears the local records. Older saves begin recording on their next review.
+
+**Verification.** Release `--living-world`, `--administration` and `--foundations` passed. In a controlled test, two towns had the same national food coverage. The culturally distinct, fed town stayed loyal. Only the hungry town organised and passed an independence referendum. The test supplies local meal fractions and petitions directly. It also checks the 24-day limit, snapshot isolation, private census, changes of residence and reload. Inspected the read-only 1280×720 `--town-life-check` after eight simulated days.
+
+**Next.** Extend actual field provisioning beyond meals. Keep optimisation and endurance runs paused.
 
 ## 0.11.218 · Shelter during a siege
 

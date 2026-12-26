@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.219 · Residents and loyalty
+
+- **Town details → Residents and loyalty** plots a year of meal coverage and loyalty. Check employment, the strongest penalty, completed moves and the biographies of residents still on the road.
+- Compare the town and national censuses by birthplace, cultural identity and affiliation. Overview links local shortages and low loyalty to the affected town.
+- In Communities campaigns with local stores, governors and loyalty now respond to the meals delivered to their own residents.
+
 ## 0.11.218 · Shelter during a siege
 
 - Open **Overview → Evacuate** or **Town details → Civilian evacuation** to review households, available shelter and travel provisions. Families with children appear first. AI governments can arrange departures for their own residents.
