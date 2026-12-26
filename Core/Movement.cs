@@ -454,7 +454,8 @@ public sealed partial class Simulation
     // Map cells can be several metres apart. A worker pinned between a
     // stationary guard and a facade may have to step back before going
     // around them, even if the next map waypoint is a long way off.
-    private bool WalkAroundCrowd(Citizen person, Point forward, RouteObstacles obstacle, int? rejoinAt = null, bool clearExit = false)
+    private bool WalkAroundCrowd(Citizen person, Point forward, RouteObstacles obstacle, int? rejoinAt = null,
+        bool clearExit = false, Point? pickupDoor = null)
     {
         const int radius = 10, side = 2 * radius + 1, size = side * side, origin = size / 2;
         const float stride = .25f;
@@ -486,8 +487,12 @@ public sealed partial class Simulation
         {
             int index = queue[read];
             Point here = At(index);
-            if ((clearExit || rejoinAt.HasValue ? read > 0 : index / side >= radius + 5) &&
-                (!clearExit || ExitOpen(here)) && Navigation.Clear(here, target, obstacle))
+            // A different open space at the same counter is a valid end
+            // to a ration walk. Other detours must rejoin their route.
+            if (pickupDoor is Point door
+                ? read > 0 && here.DistanceTo(door) <= RationReach && Navigation.Clear(here, door, obstacle)
+                : (clearExit || rejoinAt.HasValue ? read > 0 : index / side >= radius + 5) &&
+                    (!clearExit || ExitOpen(here)) && Navigation.Clear(here, target, obstacle))
             {
                 var path = new List<Point>();
                 for (int i = index; i != origin; i = parent[i])
@@ -497,8 +502,9 @@ public sealed partial class Simulation
                     path.Add(At(i));
                 }
                 path.Reverse();
-                for (int i = join; i < person.Path.Count; i++) path.Add(person.Path[i]);
-                FollowRoute(person, person.Destination, path);
+                if (pickupDoor is null)
+                    for (int i = join; i < person.Path.Count; i++) path.Add(person.Path[i]);
+                FollowRoute(person, pickupDoor.HasValue ? here : person.Destination, path);
                 return true;
             }
             foreach (int delta in steps)

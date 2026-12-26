@@ -1,10 +1,10 @@
 # Tess Moor and the founding of Mossfield
 
-Aurelia won on day 160 with 261.4 points, ahead of Verdant League at 241.1 and Crimson March at 125.6. The country had 87 residents in two settlements, 518 food and 1,407 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
+Aurelia won on day 160 with 263.6 points, ahead of Verdant League at 238.6 and Crimson March at 126.5. The country had 88 residents in two settlements, 444 food and 1,419 gold. This was one three-nation game played through the simulation's player controls. There were no grants, forced votes, changes to the opposition or instant completions.
 
 ## Replay the campaign
 
-In 0.11.145 recruits began collecting food before deployment. Two different recruits joined the company and the war lasted 13 days longer. The 0.11.148 correction for obstructed ration pickup first changed the food totals on day 142. Player orders were unchanged. Two independent runs matched daily measurements, commands, chronicle and final save byte for byte.
+The 0.11.150 supply changes first affected the daily record on day 98. All 58 residents ate that day. The opponent offered peace before the player's scheduled proposal, ending the war ten days earlier than in 0.11.148. Two independent runs matched daily measurements, commands, chronicle and final save byte for byte.
 
 Run this from the repository root with .NET 8. Use an empty output directory. Rerunning writes the same filenames.
 
@@ -24,9 +24,9 @@ The [order log](orders.tsv) gives days, ticks, building coordinates, staffing ru
 | 26–55 | Tess Moor was born on day 26 and first recorded as a builder on day 42. Verdant League signed freight access on day 39 and a grain agreement on day 55. |
 | 59–72 | The first grain came by land. An export worker carried food to the dock on day 69. A cargo ship carrying six food sailed on day 70 and delivered on day 72. The full agreement moved 90 food, including 11 sea deliveries, at five gold per lot of six. |
 | 75–99 | Tess joined the infantry on day 75. Occupied homes and local employment established Mossfield on day 79. All eight recruits formed Orchard Watch on day 99, with Tess in command and company supply enabled. |
-| 103–109 | Aurelia declared war on Crimson March and marched in column. Tess fought on days 104 and 105 and reached Veteran on day 106. The player withdrew the company on day 107. Engagement 3 recorded seven civilian deaths. Meal coverage fell to 87% on day 108. |
-| 114–126 | The player suspended farm staffing and offered white peace on day 116. Meal coverage fell to 49% on days 121–124. The player reopened farms with four workers allowed per field on day 124 and accepted peace on day 125. Full meals returned on day 126. No Aurelian starved to death. |
-| 127–160 | Full meal coverage held through victory. All eight members of Orchard Watch were still serving. |
+| 103–109 | Aurelia declared war on Crimson March and marched in column. Tess fought in three engagements on days 104–106 and reached Veteran on day 105. The player withdrew the company on day 107. Engagement 3 recorded six civilian deaths. Meal coverage fell to 87.5% on day 108. |
+| 114–126 | The player suspended farm staffing and accepted peace on day 115. Meal coverage fell to 42% on day 124. Tess was promoted to officer that day. The player reopened farms with four workers allowed per field. Full meals returned on day 126. No Aurelian starved to death. |
+| 127–160 | Coverage briefly dipped to 95% on day 127. Full meals resumed the next day and held through victory. All eight members of Orchard Watch were still serving. |
 
 ![Verdant League’s embassy showing land and sea deliveries](embassy.png)
 

@@ -1,5 +1,21 @@
 # SOVEREIGN implementation status
 
+## 0.11.150 · Local day 952 and national year 1,030
+
+Q3 / P3. Trained recruits consider usable pickup points within 12 metres. After one second blocked near a depot, the short pedestrian search can end at the first reachable point within 4.5 m with a clear line to the real door. All steps still check occupancy and terrain. This leaves normal route rejoining intact. A one-day timeout still releases the barracks. Tests cover nearby and distant doors, occupied spots and live inventory. No save format change.
+
+- From .tools/prior935/run-720851e9f1664a7481c1f06de5ca56b5, the four-day comparison reproduced the original training schedule. Vela Aster 7889 received food at tick 104832 and had zero hunger. All four days had full meals. The initial wider search alone delayed a missed meal by a day. The final correction let her move around the waiting guards.
+- The separate twelve-day comparison from day 928 reached .tools/stable940/run-a779034a16a6440d803e9fc7deb30b00. All twelve reloads matched. Nation 3 had 99.5392% meal coverage on day 940. Edric Aster 7806 went short after training. In the next segment he walked out of the queue and was guarding by tick 105224. He ended with 1.95 rations and zero hunger.
+- Day 952 has 6,197 residents, 99 overdue journeys, no pending replans and zero repeated or nearby cargo. All twelve daily comparisons matched. All 20 nations had full meals throughout this segment. The installed game and simulation runner share save format 24. The year-1,030, day-940 and day-952 endpoints each reopened exactly in a fresh library. Checkpoints are local. Keep the original year-1,025 and earlier archives.
+- All twelve Release suites passed. The 160-day player campaign passed twice with identical commands, daily report, chronicle and final save. Both repeated 38 crisis reload comparisons. Updated [results and screenshots](Docs/Campaign/README.md). Debug, staged and installed Windows smoke, all five player screens, observer geometry, housing and control input at 1280×720 passed. The installed Windows build is in `.tools/supply`.
+
+Next check the long walk to Barracks 611. Trainees 7838 and 6895 were still waiting on day 952. Trace instructors 1857 and 2307 and the queues around farmhouse 165. Review 1460 and 1436 before changing routing. To reproduce the short scout ration, replay day 928 from .148 tracing 7806, 7889 and 739. Continue assessing late diplomatic stability without forced wars and measure day transitions in the live Windows build. The duration target is complete. [Other requirements and verification remain open](#current-scope-and-next-checks).
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1030/run-37832a01e4914d5dbd696f6579c1bb25 --days 24 --compare --profile --all-ticks --trace-citizens 104598,105596,105794,108379 --checkpoint .tools/through1031 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1031.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after940/run-8a3741d0b15345c88d73cdc3997439c1 --days 12 --compare --profile --all-ticks --trace-citizens 1460,1436,739,1857,2307,7838,6895,7806 --checkpoint .tools/after952 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after952.json
+```
+
 ## 0.11.149 · Bilateral negotiations and year 1,030
 
 M5.2 / B3–B4. A single binding counteroffer preserves the original legal direction and settlement clauses. A revised grain or iron price, tribute amount, peace payment or duration requires the original proposer's signature. Sending a revision invalidates its parent. Four-day deadlines are bounded by the existing expiry on extensions. An accepted extension changes only the expiry on the same contract. AI sellers or tribute payers near the acceptance threshold can quote another price. A buyer rechecks need and available cash. The new fields are optional for older offers.

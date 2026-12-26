@@ -2,6 +2,8 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    private const float ProvisionReach = 12;
+
     private bool ProvisioningEnabled(Training course, Citizen recruit, out float reserve)
     {
         var company = ActiveCompany(recruit.Nation, course.Company);
@@ -16,11 +18,13 @@ public sealed partial class Simulation
     private bool BeginProvisioning(Training course, Citizen recruit)
     {
         if (!ProvisioningEnabled(course, recruit, out float reserve)) return false;
-        var choices = _sites.Around(recruit.Position, 18)
+        // The recruit walks to a valid pickup point, which can be nearer
+        // than the doorway. The stock check still uses the real doorway.
+        var choices = _sites.Around(recruit.Position, ProvisionReach + RationReach + 6)
             .Where(b => b.Nation == recruit.Nation && DepotCapacity(b, Resource.Food) > 0 &&
                 RationStock(b, reserve) >= Rules.Meal)
             .Select(b => (Site: b, Door: BuildingEntrance(b)))
-            .Where(b => recruit.Position.DistanceTo(b.Door) <= 12)
+            .Where(b => recruit.Position.DistanceTo(b.Door) <= ProvisionReach + RationReach - ArrivalRadius)
             .OrderBy(b => recruit.Position.DistanceTo(b.Door)).ThenBy(b => b.Site.Id).ToArray();
         var barrier = TravelBarrier(recruit.Nation);
         foreach (var (_, door) in choices)
@@ -29,7 +33,7 @@ public sealed partial class Simulation
         foreach (var (site, _) in choices)
         {
             if (FindEnemy(recruit.Nation, site.Position, 9, true) is not null ||
-                !TryRationApproach(recruit, site, out var stop)) continue;
+                !TryRationApproach(recruit, site, out var stop, training: true)) continue;
             var path = TravelRoute(recruit.Position, stop, recruit.Nation);
             if (path.Count == 0 || TravelCost(recruit.Position, path) > 18) continue;
             course.Progress = 1;
@@ -66,10 +70,13 @@ public sealed partial class Simulation
                     FollowRoute(recruit, stop, [stop]);
                     return true;
                 }
-                // Reserved trainees cannot abandon an order like a commuter.
-                // Try a bounded detour around a queue, keeping the issue point.
                 if (recruit.TrafficWait >= Rules.TickRate)
                 {
+                    // After a second in the queue, prefer a free spot at
+                    // the same entrance to a detour back through the crowd.
+                    var inward = door - recruit.Position;
+                    if (inward.Length > .01f && inward.Length <= RationReach + 2.5f &&
+                        WalkAroundCrowd(recruit, inward * (1 / inward.Length), barrier, pickupDoor: door)) return true;
                     var leg = recruit.Path[recruit.Waypoint] - recruit.Position;
                     if (leg.Length > .01f)
                         WalkAroundCrowd(recruit, leg * (1 / leg.Length), barrier, clearExit: true);

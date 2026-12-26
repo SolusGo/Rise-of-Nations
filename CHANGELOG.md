@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.150 · Making room at a crowded depot
+
+- Recruits now measure the distance to the pickup point. After a second in a blocked queue they can look for another opening at that entrance. They still need a clear path, available food and a real walk.
+- In a replay starting on day 935, Vela Aster reached the town hall in time for her meal. A different scout missed one meal in the longer campaign. He recovered and all 20 countries had full meals on days 941–952.
+- Updated the [160-day player campaign](Docs/Campaign/README.md) with two matching runs, all eight Orchard Watch soldiers home after the withdrawal and a peace deal on day 115.
+
 ## 0.11.149 · Counteroffers, renewals and year 1,030
 
 - Choose **Nations → Embassy → Counter** to revise a proposed duration or payment. A live summary shows what you would pay or receive. The other government can accept or decline. Sending a counteroffer replaces the original terms.

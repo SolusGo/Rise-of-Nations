@@ -163,11 +163,11 @@ public sealed partial class Simulation
     // compare eight possible pickup points within the normal 4.5 m reach.
     // This only chooses a destination. RefillNearbyRations still rechecks
     // distance, obstructions, live stock and reservations on arrival.
-    private bool TryRationApproach(Citizen soldier, Building depot, out Point target)
+    private bool TryRationApproach(Citizen soldier, Building depot, out Point target, bool training = false)
     {
         var door = BuildingEntrance(depot);
         target = default;
-        if (soldier.Position.DistanceTo(door) > 12) return false;
+        if (soldier.Position.DistanceTo(door) > (training ? ProvisionReach + RationReach - ArrivalRadius : 12)) return false;
         float best = float.PositiveInfinity;
         var barrier = TravelBarrier(soldier.Nation);
         if (TryClearPickup(soldier, door, barrier, out target)) return true;
@@ -175,6 +175,7 @@ public sealed partial class Simulation
         {
             // Movement can finish one arrival radius short in a crowd.
             Point point = door + Point.Polar(i * MathF.Tau / 8, RationReach - ArrivalRadius - .01f);
+            if (training && soldier.Position.DistanceTo(point) > ProvisionReach) continue;
             if (!Terrain.Walkable(point) || barrier.Blocks(point) || !Navigation.Clear(point, door, barrier)) continue;
             var route = TravelRoute(soldier.Position, point, soldier.Nation);
             if (route.Count == 0) continue;

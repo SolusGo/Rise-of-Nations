@@ -7,6 +7,18 @@ public sealed partial class Simulation
         VerifyApronPickup(rules);
         var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
         var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
+        var probe = game.State.Citizens.Values.First(c => c.Nation == 0);
+        var previous = probe.Position;
+        var entrance = game.BuildingEntrance(hall);
+        probe.Position = entrance + new Point(-13, 0);
+        if (game.TryRationApproach(probe, hall, out _) ||
+            !game.TryRationApproach(probe, hall, out var nearby, training: true) ||
+            probe.Position.DistanceTo(nearby) > ProvisionReach || nearby.DistanceTo(entrance) + ArrivalRadius > RationReach)
+            throw new InvalidOperationException("Measure the recruit's walk to a reachable pickup point.");
+        probe.Position = entrance + new Point(-16, 0);
+        if (game.TryRationApproach(probe, hall, out _, training: true))
+            throw new InvalidOperationException("A distant warehouse should not delay training.");
+        probe.Position = previous;
         var barracks = game.AddBuilding(0, BuildingKind.Barracks, hall.Position + new Point(10, 0), 1);
         var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
         var trainer = people[0];
@@ -117,5 +129,19 @@ public sealed partial class Simulation
         if (person.Rations != sim.RationCapacity ||
             Math.Abs(sim.LocalStock(farm, Resource.Food) + person.Rations - 6) > .001f)
             throw new InvalidOperationException("A step ending at the arrival radius must clear the wall and debit the store once.");
+
+        // The last half metre can be blocked by a guard. A side path may
+        // end at another position only when the same door is in reach.
+        var guard = sim.State.Citizens.Values.First(c => c.Nation == 0 && c != person);
+        guard.Position = door + new Point(0, RationReach - .25f);
+        person.Position = door + new Point(0, RationReach + .4f);
+        sim._steps.Clear();
+        sim._steps.Add(guard);
+        sim._steps.Add(person);
+        sim.FollowRoute(person, guard.Position, [guard.Position]);
+        if (!sim.WalkAroundCrowd(person, new Point(0, -1), barrier, pickupDoor: door) ||
+            person.Destination.DistanceTo(door) > RationReach || person.Position.DistanceTo(door) <= RationReach ||
+            !sim.Navigation.Clear(person.Destination, door, barrier) || person.Path.Any(p => !sim.RoomToStep(person, p)))
+            throw new InvalidOperationException("A waiting guard must leave other reachable ration positions open.");
     }
 }
