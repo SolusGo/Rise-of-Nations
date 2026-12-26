@@ -20,22 +20,37 @@ public sealed partial class Simulation
         if (!ProvisioningEnabled(course, recruit, out float reserve)) return false;
         // The recruit walks to a valid pickup point, which can be nearer
         // than the doorway. The stock check still uses the real doorway.
-        var choices = _sites.Around(recruit.Position, ProvisionReach + RationReach + 6)
+        // An independent AI recruit can finish the walk to a local depot as
+        // a trainee instead of missing roll call with an empty field pack.
+        // Leave player deployments and company reinforcement timing alone.
+        bool independent = State.Nations[recruit.Nation].Computer && course.Company == 0 &&
+            recruit.PendingTasks is not { Count: > 0 } && recruit.Orders.Count == 0;
+        // Keep the ordinary short stop if there is time to collect a pack
+        // after graduation. Estimate against the trainee's current speed.
+        double secondsToMeal = Day * (double)Rules.SecondsPerDay - Tick / (double)Rules.TickRate;
+        float beforeMeal = (float)secondsToMeal * BaseTravelSpeed(recruit);
+        float maximum = Math.Max(18, Rules.WalkingSpeed * Rules.SecondsPerDay * .70f);
+        float walk = independent && beforeMeal < maximum ? LocalReach : ProvisionReach;
+        var choices = _sites.Around(recruit.Position, walk + RationReach + 6)
             .Where(b => b.Nation == recruit.Nation && DepotCapacity(b, Resource.Food) > 0 &&
                 RationStock(b, reserve) >= Rules.Meal)
             .Select(b => (Site: b, Door: BuildingEntrance(b)))
-            .Where(b => recruit.Position.DistanceTo(b.Door) <= ProvisionReach + RationReach - ArrivalRadius)
+            .Where(b => recruit.Position.DistanceTo(b.Door) <= walk + RationReach - ArrivalRadius)
             .OrderBy(b => recruit.Position.DistanceTo(b.Door)).ThenBy(b => b.Site.Id).ToArray();
         var barrier = TravelBarrier(recruit.Nation);
         foreach (var (_, door) in choices)
             if (recruit.Position.DistanceTo(door) <= RationReach && Navigation.Clear(recruit.Position, door, barrier))
                 return false;
-        foreach (var (site, _) in choices)
+        foreach (var (site, door) in choices)
         {
+            bool extended = recruit.Position.DistanceTo(door) > ProvisionReach + RationReach - ArrivalRadius;
             if (FindEnemy(recruit.Nation, site.Position, 9, true) is not null ||
-                !TryRationApproach(recruit, site, out var stop, training: true)) continue;
+                !TryRationApproach(recruit, site, out var stop, training: true, walkLimit: extended ? walk : ProvisionReach)) continue;
             var path = TravelRoute(recruit.Position, stop, recruit.Nation);
-            if (path.Count == 0 || TravelCost(recruit.Position, path) > 18) continue;
+            if (path.Count == 0) continue;
+            float cost = TravelCost(recruit.Position, path);
+            if (cost > (extended ? maximum : 18)) continue;
+            if (extended && cost < beforeMeal) return false;
             course.Progress = 1;
             course.ProvisionDepot = site.Id;
             course.ProvisionUntil = Tick + (long)Math.Ceiling(Rules.TickRate * Rules.SecondsPerDay);

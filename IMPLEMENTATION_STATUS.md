@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.173 · First ration pickup and year 1,047
+
+Q3 / M4. At graduation an independent computer recruit without queued orders or a company can walk beyond the normal 12 metres to a local pickup point if travel at trainee speed would take until the next meal. Limit the search to 37 metres, the route cost to the greater of 18 and 70% of a day’s ordinary walking, and the wait to one day. Pausing or disabling supply still takes effect. Neither stock nor save format changed.
+
+**Reproduction.** From the .170 local day-1,132 archive, archer 6435 at Ravenford Barracks 380 previously graduated 16 ticks before the next meal and coverage fell to 99.69%. With this change he was still walking at tick 127679, deployed at 127680 and Ravenford served full meals. All 12 days matched reloads with full coverage across the whole world. This is a separate diagnostic replay. The main local branch continues from the original .171 day 1,144.
+
+**Verification.** Player and company timing, dawn, supply pause, a real depot debit and mid-walk reload passed. All 12 Release suites, Debug, staged and installed Windows smoke checks passed. Two new day-160 campaigns matched orders, daily reports, chronicle and final save byte for byte. The [replay guide](Docs/Campaign/README.md) records the changed daily totals from day 133 and five new 1440×900 captures. A third run matched both published logs and 38 daily reloads.
+
+**Endurance.** The latest 24 national and 12 local days matched daily reloads, taking the two sequences since year 1,038 and day 1,048 to 216 and 108 comparisons respectively. Both archives reopened exactly from fresh libraries. National stores had 99 births, 97 deaths from old age, 21 enlistments, 975 soldiers, full meals and 175 overdue travellers. Local day 1,156 had 6,340 residents, 1,612 soldiers, 60 overdue travellers, no deaths and a minimum meal ratio of 0.999996. Local SHA-256 `149EB60555CCFC2CE2E1364F54D140DE70ECF24ACA788204D5609D187B9B6F4F`.
+
+**Continue here.** No stationary cargo was recorded, but national haulers 106656 and 106801 are close to their earlier positions with the same food loads bound for 19 and 631. Local hauler 888 is in a similar position with stone bound for 634. Compare movement, handoffs and rest using the commands below. Keep the timelines separate. See [remaining checks](#current-scope-and-next-checks) for day-boundary performance, sustained supply and the long absence of new wars.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1047/run-e883a53577744ca6af3940f2b26c9e87 --days 24 --compare --profile --all-ticks --trace-citizens 106656,106801,106469,106052,106351,106302,106860 --checkpoint .tools/through1048 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1048.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1144/run-0620284361754bbb85ee42f8db5f98f4 --days 12 --compare --profile --all-ticks --trace-citizens 888,3925,3904,5026,1554 --checkpoint .tools/after1156 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1156.json
+```
+
 ## 0.11.172 · Vacancy checks and exact replays
 
 P4 / Q1. Check daily commuter housing against each nation's currently available beds, accounting for moves immediately in citizen order. No vacancy data survives the review. Replaced the settlement census grouping with one count per home. [Three matched pairs per stock model](PERFORMANCE.md) plus replays from year 1,045 and day 1,132 verified unchanged endpoints. The 24-day result matched the compressed year-1,046 save and the 12-day result matched day 1,144 byte for byte. Continue using the two .171 archives and their commands below. Both stock modes passed the chain of three moves, reserved bed and cancellation case. All 12 suites, day 160, both logs, 38 reloads and Debug and both Windows smoke tests passed.
@@ -996,7 +1013,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,046 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,047 years with 20 AI nations. | Sustained field logistics, housing access, domestic supply, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

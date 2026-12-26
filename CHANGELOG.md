@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.173 · First meals for new soldiers
+
+- An independent AI recruit who would miss the next meal can finish the walk to a nearby food store as a trainee. Rations still come from real stock. Player orders, company reinforcements and the one-day limit are unchanged.
+- Replaying Ravenford’s archer from day 1,132 restored full meals through day 1,144. The [updated player campaign](Docs/Campaign/README.md) finished with the same winner and score, with 84 food imported and eleven deliveries by sea.
+- The Windows build includes `Explore Year 1047.cmd`. All 20 nations are present with 6,842 residents.
+
 ## 0.11.172 · Faster searches for homes near work
 
 - The daily housing review now checks homes with available beds and immediately offers newly vacant beds to other commuters. Travellers keep their reservations.

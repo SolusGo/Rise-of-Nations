@@ -2,8 +2,62 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    private static void VerifyIndependentRecruitWalk(Balance rules)
+    {
+        var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var hall = game.State.Buildings[people[1].Home];
+        var yard = game.AddBuilding(0, BuildingKind.Barracks, hall.Position + new Point(21, 0), 1);
+        game.State.RoadRevision++;
+        var recruit = people[1];
+        people[0].Workplace = yard.Id;
+        people[0].Position = game.BuildingEntrance(yard);
+        people[0].Activity = Activity.Working;
+        recruit.Position = game.Entrance(yard, recruit.Id);
+        recruit.Hunger = 0;
+        recruit.Reserved = true;
+        recruit.Activity = Activity.Training;
+        var course = new Training { Citizen = recruit.Id, Kind = UnitKind.Archer, Progress = 1 };
+        yard.Queue.Add(course);
+        game.RefreshAssignments();
+        game.RefreshPeople();
+        float stock = game.LocalStock(hall, Resource.Food);
+        if (game.BeginProvisioning(course, recruit)) throw new InvalidOperationException("Player deployment delayed.");
+        var owner = game.State.Nations[0];
+        owner.Computer = true;
+        if (game.BeginProvisioning(course, recruit)) throw new InvalidOperationException("Unnecessary provisioning delay at dawn.");
+        game.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay) - 2;
+        owner.Computer = false;
+        if (game.BeginProvisioning(course, recruit)) throw new InvalidOperationException("Delayed a player order before roll call.");
+        owner.Computer = true;
+        course.Company = 42;
+        if (game.BeginProvisioning(course, recruit)) throw new InvalidOperationException("Company timing changed.");
+        course.Company = 0;
+        owner.Administration.Paused = true;
+        if (game.BeginProvisioning(course, recruit)) throw new InvalidOperationException("Ignored the supply pause.");
+        owner.Administration.Paused = false;
+        game.AdvanceTraining();
+        if (!recruit.Reserved || !recruit.Moving || recruit.Unit is not null || course.ProvisionDepot != hall.Id ||
+            recruit.Position.DistanceTo(recruit.Destination) <= ProvisionReach || recruit.Rations != 0 ||
+            stock != game.LocalStock(hall, Resource.Food) || course.ProvisionUntil - game.Tick > rules.TickRate * rules.SecondsPerDay)
+            throw new InvalidOperationException("The trainee must start a bounded, physical walk before receiving any food.");
+        var replay = Load(rules, game.Save());
+        for (int i = 0; i < rules.SecondsPerDay * rules.TickRate && recruit.Reserved; i++)
+        {
+            game.Advance();
+            replay.Advance();
+        }
+        if (game.Save() != replay.Save() || recruit.Unit != UnitKind.Archer || recruit.Rations < rules.Meal ||
+            recruit.Position.DistanceTo(game.BuildingEntrance(hall)) > RationReach ||
+            recruit.ShortMeals != 0 || recruit.Hunger > 0 || owner.MealCoverage < .999f ||
+            game.LocalStock(hall, Resource.Food) > stock - recruit.Rations + .001f)
+            throw new InvalidOperationException("The recruit did not collect the initial pack intact.");
+        Console.WriteLine("Independent AI provision walk, player timing, pause, company, real food and reload passed.");
+    }
+
     internal static void VerifyRecruitProvisioning(Balance rules)
     {
+        VerifyIndependentRecruitWalk(rules);
         VerifyApronPickup(rules);
         VerifyFieldSharing(rules);
         VerifyHarvestRation(rules);

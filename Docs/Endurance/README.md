@@ -50,6 +50,9 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,044 | 25,057 | 2,806,272 | 6,846 | 102,177 | 833,735 | 2,506 |
 | 1,045 | 25,081 | 2,808,960 | 6,840 | 102,270 | 834,739 | 2,509 |
 | 1,046 | 25,105 | 2,811,648 | 6,840 | 102,364 | 835,696 | 2,511 |
+| 1,047 | 25,129 | 2,814,336 | 6,842 | 102,461 | 836,636 | 2,513 |
+
+Year 1,047 ran on 0.11.173. All 24 daily reload checks matched. The population grew by two, all 20 nations had full meals and the archive loaded from a fresh library. Use `.tools/supply/Explore Year 1047.cmd`. Compressed SHA-256 `3FEE525294028D5249C034F47C9CB353F9BA38830F9840AD6F07E11E56A07B08`.
 
 Year 1,046 ran on 0.11.171 with all 24 daily comparisons matching. Recorded 94 births, 94 deaths, 957 soldiers, 30 recruits and 166 overdue travellers. All five tracked residents reached home. Use `.tools/supply/Explore Year 1046.cmd`. Compressed SHA-256 `3884EB842737FDD00D982E768FAC1DF07AC003666A87AE977C36334FC46ACEA5`.
 
