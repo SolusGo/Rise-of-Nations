@@ -135,8 +135,9 @@ public sealed partial class Simulation
             .OrderByDescending(group => group.Average(person => person.Hunger)).ThenBy(group => group.Key).FirstOrDefault();
         if (household is null) return "No household can travel together";
         var family = household.ToArray();
+        var reserved = ReservedBedsByHome();
         var home = State.Buildings.Values.Where(site => site.Nation == destination && site.Complete && site.Health > 0 &&
-                Capacity(site) - Residents(site.Id) - ReservedHousing(site.Id) >= family.Length)
+                Capacity(site) - Residents(site.Id) - reserved.GetValueOrDefault(site.Id) >= family.Length)
             .OrderBy(site => site.Position.DistanceTo(family[0].Position)).ThenBy(site => site.Id).FirstOrDefault();
         if (home is null) return "No receiving home has room for the complete household";
         var paths = family.Select(person => TravelRoute(person.Position, HomePosition(home, person.Id), origin)).ToArray();

@@ -253,21 +253,13 @@ public sealed partial class Simulation
 
     private void AssignJobsAndHomes()
     {
-        var reserved = new Dictionary<int, int>();
-        if (HasLocalInventories || State.World.Seasons)
-            foreach (var migrant in State.Citizens.Values)
-                if (migrant.Health > 0 && migrant.Migration is { } move)
-                    reserved[move.Destination] = reserved.GetValueOrDefault(move.Destination) + 1;
+        var reserved = ReservedBedsByHome();
         var workersByNation = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
         var buildingsByNation = State.Buildings.Values.Where(b => b.Health > 0).ToLookup(b => b.Nation);
         foreach (var nation in State.Nations)
         {
             var sites = buildingsByNation[nation.Id];
             var homes = sites.Where(b => b.Complete && Capacity(b) > 0).ToArray();
-#if DEBUG
-            foreach (var home in homes)
-                System.Diagnostics.Debug.Assert(ReservedHousing(home.Id) == reserved.GetValueOrDefault(home.Id));
-#endif
             var citizens = workersByNation[nation.Id].ToArray();
             var policy = nation.Administration;
             int available = nation.Computer || policy.FreeWorkers + policy.DedicatedBuilders == 0 ? int.MaxValue :

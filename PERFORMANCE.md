@@ -1,5 +1,16 @@
 # Administration update measurements
 
+## 0.11.156 · Evacuation on a day with two wildfire warnings
+
+Repeat the day 964 setup below with .155 and .156. Three independent Release runs per version, three warm-up days and five measured days each. The average of each run's worst day tick fell 48.2%. The weather stage includes the local inventory recount. Two wildfire warnings on day 972 triggered shelter searches. On other days the cost and benefit vary.
+
+| Build | Seconds | Median tick ms | p95 tick ms | Worst day ms | Weather total ms | Worst weather ms | Allocated MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| .155 | 3.389 | 3.225 | 13.104 | 223.943 | 173.546 | 168.480 | 555.843 |
+| .156 | 3.041 | 3.046 | 12.166 | 115.962 | 6.647 | 2.777 | 555.457 |
+
+Worst daily ticks by run were 237.97, 221.42 and 212.44 ms before, then 112.09, 112.19 and 123.61 ms after. Every decompressed endpoint matched the .154 comparison below. The previous per-building scan also ran as a Debug assertion. The repeated-warning test now checks foreign and released beds directly. Large spikes remain on days with strategy and atlas work.
+
 ## 0.11.154 · Matched warm runs on the day 964 save
 
 Three fresh Release processes per build, seed 2412, huge world, 6,210 people. Resume the same day 964 archive listed under .151 in IMPLEMENTATION_STATUS. Use `--warmup-days 3 --days 5 --profile --all-ticks --audit-checkpoints --checkpoint-every 5`. The following means cover 560 measured ticks per run. All six decompressed final saves had SHA-256 `0faec520ab4ce76158552ebc0c0e6e0ff7f663024bb6a784c5c669abf1db17db`.

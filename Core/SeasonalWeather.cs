@@ -140,15 +140,19 @@ public sealed partial class Simulation
                 State.Buildings.TryGetValue(person.Home, out var home) &&
                 home.Position.DistanceTo(hazard.Center) < 17)
             .OrderBy(person => person.Position.DistanceTo(hazard.Center)).ThenBy(person => person.Id).Take(6).ToArray();
+        if (people.Length == 0) return 0;
+        var reserved = ReservedBedsByHome();
+        var shelters = State.Buildings.Values.Where(site => site.Nation == nation && site.Complete && site.Health > 0 &&
+            Capacity(site) > 0 && site.Position.DistanceTo(hazard.Center) > 20).ToArray();
         int evacuated = 0;
         foreach (var resident in people)
         {
-            var homes = State.Buildings.Values.Where(site => site.Nation == nation && site.Complete && site.Health > 0 &&
-                    Capacity(site) > Residents(site.Id) + ReservedHousing(site.Id) && site.Position.DistanceTo(hazard.Center) > 20)
+            var homes = shelters.Where(site => Capacity(site) > Residents(site.Id) + reserved.GetValueOrDefault(site.Id))
                 .OrderBy(site => site.Position.DistanceTo(resident.Position)).ThenBy(site => site.Id);
             foreach (var home in homes)
             {
                 if (!BeginRelocation(resident, $"Evacuation from {hazard.Kind.ToString().ToLowerInvariant()}", home)) continue;
+                reserved[home.Id] = reserved.GetValueOrDefault(home.Id) + 1;
                 evacuated++;
                 break;
             }

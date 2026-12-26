@@ -999,6 +999,16 @@ internal static class LivingWorldChecks
         var shelter = Place(evacuation, 0, BuildingKind.House);
         shelter.Position = hall.Position + new Point(-14, 0);
         evacuation.State.RoadRevision++;
+        var shared = Simulation.Load(rules, evacuation.Save());
+        shared.State.Buildings[shelter.Id].HousingCapacity = 2;
+        var incoming = shared.State.Citizens.Values.First(person => person.Nation == 1);
+        incoming.Migration = new ResidenceMove { Destination = shelter.Id, AdmittedNation = 0 };
+        Check(shared.EvacuateWeather(0, 1) == 1 && shared.EvacuateWeather(0, 1) == 0,
+            "Repeated warnings must honour a foreign traveller's bed and all reservations from the first warning.");
+        incoming.Health = 0;
+        Check(shared.EvacuateWeather(0, 1) == 1 && shared.State.Citizens.Values.Count(c =>
+            c.Health > 0 && c.Migration?.Destination == shelter.Id) == 2,
+            "A missed arrival should free exactly one bed when the next evacuation begins.");
         int evacuated = evacuation.EvacuateWeather(0, 1);
         Check(evacuated > 0 && evacuated <= evacuation.Capacity(shelter) &&
             evacuation.State.Citizens.Values.Count(person => person.Migration?.Destination == shelter.Id) == evacuated,

@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.156 · Faster shelter searches
+
+P3–P4 / D. ReservedBedsByHome builds one decision-local count for housing, relocation, cross-border shelter and weather. Evacuation immediately reserves successful moves. No retained cache. The new regression covers a foreign reservation, consecutive warnings, loss of a traveller and reuse of a single free bed. Administration, foundations, Living World, late campaign and story comparison passed.
+
+[Warm benchmark](PERFORMANCE.md) reduced the average slowest day boundary by 48.2% in this window. Replaying the full twelve-day local interval from day 988 produced the same compressed day 1,000 archive SHA-256 `61BF5373BE43FC1C26CADD27A97C16AD5BE045E85F1F64EF55016BD788F52A5B`. Keep the two authoritative sources and commands in .155. Next address 7081 at Barracks 262. The stationary defenders finished automatic move orders and the existing barracks rule considers only Hold. Preserve players, companies, raids, delivery terms and exact stock.
+
 ## 0.11.155 · Physical overseas refuge, year 1,034 and local day 1,000
 
 M7.2 / M9 / B. New optional Vessel.Passage holds the passenger and two port IDs. Standard citizen, crew and passenger records remain authoritative. Land travel keeps priority. Only known foreign docks can be selected. Ship orders, cargo, raids and passenger transfers respect the reservation. A cancelled journey leaves recognition in force. Both human and autonomous governments can use a protector as host.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.156 · Faster wildfire and flood evacuations
+
+- Shelter searches now count incoming residents once and reserve a bed as each traveller sets out. Families from across the border still have their beds when another warning arrives.
+- In three matched runs with 6,210 people at the start, the slowest day change averaged 116 ms, down from 224 ms. All six final saves matched. [Measurements and limits](PERFORMANCE.md).
+
 ## 0.11.155 · Governments can cross the sea
 
 - A recognised government can seek refuge with a protector, defensive ally or federation partner. **Evacuate leader** uses land when possible. For an island crossing, chart the host port and station an empty troop transport with its full crew at a home harbour. The same option is available to autonomous governments.

@@ -12,13 +12,24 @@ public sealed class ResidenceMove
 
 public sealed partial class Simulation
 {
-    private int ReservedHousing(int id) => HasLocalInventories || State.World.Seasons ? State.Citizens.Values.Count(c =>
-        c.Health > 0 && c.Migration?.Destination == id) : 0;
+    // Reservations include travellers from other nations. Keep this snapshot
+    // local to one decision so cancellation, rerouting and death need no cache
+    // invalidation. A batch placing several people adds each successful move.
+    private Dictionary<int, int> ReservedBedsByHome()
+    {
+        var beds = new Dictionary<int, int>();
+        if (HasLocalInventories || State.World.Seasons)
+            foreach (var migrant in State.Citizens.Values)
+                if (migrant.Health > 0 && migrant.Migration is { } move)
+                    beds[move.Destination] = beds.GetValueOrDefault(move.Destination) + 1;
+        return beds;
+    }
 
     private Building? FindResidence(Citizen resident, Point prefer, int skip)
     {
+        var reserved = ReservedBedsByHome();
         foreach (var home in State.Buildings.Values.Where(b => b.Id != skip && b.Nation == resident.Nation && b.Complete &&
-                b.Health > 0 && Capacity(b) > Residents(b.Id) + ReservedHousing(b.Id))
+                b.Health > 0 && Capacity(b) > Residents(b.Id) + reserved.GetValueOrDefault(b.Id))
             .OrderBy(b => b.Position.DistanceTo(prefer) - (SettlementOf(b)?.Loyalty ?? 65) * .06f).ThenBy(b => b.Id))
             if (TravelRoute(resident.Position, HomePosition(home, resident.Id), resident.Nation).Count > 0)
                 return home;
