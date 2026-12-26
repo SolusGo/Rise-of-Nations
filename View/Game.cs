@@ -2420,6 +2420,33 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--island-view")) StageIslandVoyage();
             if (OS.GetCmdlineUserArgs().Contains("--siege-view")) StageSiege();
             if (OS.GetCmdlineUserArgs().Contains("--surrender-view")) StageSurrender();
+            if (args.Contains("--replacement-check"))
+            {
+                var game = Simulation.New(_rules, 42, world: WorldSettings.Standard with { LocalStores = true });
+                var owner = game.State.Nations[0];
+                var soldier = game.State.Citizens.Values.First(c => c.Nation == 0);
+                soldier.Unit = UnitKind.Infantry;
+                var company = game.FormCompany(0, [soldier.Id], "River company")!;
+                if (!game.Place(0, BuildingKind.Barracks, owner.Capital + new Point(-13, 0), out string error))
+                    throw new InvalidOperationException(error);
+                var post = game.State.Buildings.Values.Last();
+                post.Progress = 1;
+                game.State.RoadRevision++;
+                company.ReinforcementBarracks = post.Id;
+                owner.Administration.FreeWorkers = owner.Administration.DedicatedBuilders = company.ReserveWorkers = 0;
+                company.Targets[UnitKind.Infantry] = 3;
+                company.Targets[UnitKind.Archer] = 2;
+                company.Targets[UnitKind.Scout] = 1;
+                for (int i = 0; i < 65; i++) game.Advance();
+                if (game.ReplacementProblem(0, company.Id, UnitKind.Archer) is string reason)
+                    throw new InvalidOperationException(reason);
+                Mount(game, true);
+                SetSpeed(0);
+                ManageCompany(company);
+                Press(_overlay!, "Review replacements");
+                Press(_overlay!, "Train one Archer");
+                if (post.Queue.Count != 1 || company.MaintainStrength) throw new InvalidOperationException("Explicit replacement failed.");
+            }
             if (args.Contains("--plot-check"))
             {
                 var capital = Sim.State.Nations[0].Capital;

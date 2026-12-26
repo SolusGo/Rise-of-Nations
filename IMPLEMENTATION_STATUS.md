@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.234 · Replacements by role
+
+**Q2, Q4 and M4.** The per-role report and explicit request use the same eligibility rules as Maintain strength. A review queues at most one new recruit per company and can skip a blocked role. An explicit one-off request also works when automation is paused, respects the configured limits and leaves the switch alone. Automated enlistment skips civilians with queued work or ongoing missions.
+
+**Verified.** Administration, Living World, foundations and late campaign passed. Cases include an iron shortage, an affordable archer, the next role blocked by today's spending, no duplicate orders, alternate-only training, foreign requests, a non-mutating preview and deterministic replay. Godot opened the company report, requested an archer and displayed the updated queue at 1280×720. Next compare both playable campaigns and check newer diplomatic responses.
+
 ## 0.11.233 · Choose a house plot
 
 **Q1 and M2.** Housing drafts and the clickable survey use the same bounded sample, checking each displayed plot separately against the eligible crew and spendable materials. The bed estimate describes physical capacity within the limit. Ready locations are alternatives for a single order. The automatic planner continues to search the entire grid across planning turns.

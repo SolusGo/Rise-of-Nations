@@ -16,6 +16,49 @@ public sealed partial class Simulation
             person.Health > 0 && person.Unit == kind),
         company.Targets.GetValueOrDefault(kind));
 
+    // The report and dispatch share all checks. Preview must not reserve a
+    // civilian, alter orders, reset a budget or charge a second time on reload.
+    public string? ReplacementProblem(int nation, int company, UnitKind kind) =>
+        TryReplacement(nation, company, kind, preview: true);
+
+    public string? TrainReplacement(int nation, int company, UnitKind kind) =>
+        TryReplacement(nation, company, kind, preview: false);
+
+    private string? TryReplacement(int nation, int id, UnitKind kind, bool preview)
+    {
+        if (ActiveCompany(nation, id) is not Company company || !Rules.Units.TryGetValue(kind, out var unit))
+            return "Company or role unavailable.";
+        if (StrengthOf(company, kind).Missing <= 0) return "Target covered.";
+        var faction = State.Nations[nation];
+        if (company.ReinforcementBarracks == 0 && company.AlternateBarracks == 0) return "Assign a barracks.";
+        float price = unit.Cost.GetValueOrDefault(Resource.Gold);
+        float spent = company.RecruitmentDay == Day ? company.RecruitmentSpent : 0;
+        if (faction.Amount(Resource.Gold) - price < company.ReserveTreasury) return "Treasury reserve protects this gold.";
+        if (spent + price > company.DailyRecruitmentBudget) return "Today's recruitment budget has been reached.";
+        if (faction.MealCoverage < company.MinimumMealCoverage) return "Food coverage is below the recruitment threshold.";
+        int reserve = Math.Max(company.ReserveWorkers, faction.Administration.FreeWorkers + faction.Administration.DedicatedBuilders);
+        if (AvailableHousingBuilders(nation, 0).Take(reserve + 1).Count() <= reserve)
+            return "Too few free workers above the labour reserve.";
+        string? first = null;
+        foreach (int site in new[] { company.ReinforcementBarracks, company.AlternateBarracks }.Where(x => x != 0).Distinct())
+        {
+            var reason = QueueRecruit(nation, site, kind, id, false, 0, preview);
+            if (reason != null)
+            {
+                first = first == null ? reason : first == reason ? first : $"{first} · alternate: {reason}";
+                continue;
+            }
+            if (!preview)
+            {
+                company.RecruitmentDay = Day;
+                company.RecruitmentSpent = spent + price;
+                company.ReplacementBlocker = null;
+            }
+            return null;
+        }
+        return first;
+    }
+
     private void ReviewReinforcements()
     {
         foreach (var soldier in State.Citizens.Values.Where(person => person.JoiningCompany != 0))
@@ -65,36 +108,19 @@ public sealed partial class Simulation
             if (faction.Administration.AllowDefensiveOrders && (company.DefendRally || company.ReturnWhenCritical || company.GarrisonSite != 0))
                 ReviewDefence(company);
             if (!company.MaintainStrength || !faction.Administration.Reinforce) continue;
-            var kind = company.Targets.Keys.Where(unit => StrengthOf(company, unit).Missing > 0).Select(unit => (UnitKind?)unit).FirstOrDefault();
-            if (kind is not UnitKind needed)
+            // Keep the one-per-review admission limit, but a missing resource
+            // for the first role must not prevent all later roles from training.
+            string? blocked = null;
+            foreach (var kind in company.Targets.Keys)
             {
-                if (!State.Citizens.Values.Any(p => p.JoiningCompany == company.Id)) company.ReplacementBlocker = null;
-                continue;
+                if (StrengthOf(company, kind).Missing == 0) continue;
+                var reason = TrainReplacement(company.Nation, company.Id, kind);
+                if (reason is null) { blocked = null; break; }
+                blocked ??= $"{UnitName(kind)} · {reason}";
             }
-            if (company.RecruitmentDay != Day)
-            {
-                company.RecruitmentDay = Day;
-                company.RecruitmentSpent = 0;
-            }
-            float price = Rules.Units[needed].Cost.GetValueOrDefault(Resource.Gold);
-            company.ReplacementBlocker = company.ReinforcementBarracks == 0 ? "Assign a barracks." :
-                faction.Amount(Resource.Gold) - price < company.ReserveTreasury ? "Treasury reserve protects this gold." :
-                company.RecruitmentSpent + price > company.DailyRecruitmentBudget ? "Today's recruitment budget has been reached." :
-                faction.MealCoverage < company.MinimumMealCoverage ? "Food coverage is below the recruitment threshold." :
-                IdleWorkers(company.Nation).Count(person => person.WorkOrder == WorkerOrder.Automatic) <=
-                    Math.Max(company.ReserveWorkers, faction.Administration.FreeWorkers + faction.Administration.DedicatedBuilders)
-                    ? "Too few free workers above the labour reserve."
-                    : RequestReplacement(company, needed);
-            if (company.ReplacementBlocker is null) company.RecruitmentSpent += price;
+            if (blocked != null || !State.Citizens.Values.Any(p => p.JoiningCompany == company.Id))
+                company.ReplacementBlocker = blocked;
         }
-    }
-
-    private string? RequestReplacement(Company company, UnitKind kind)
-    {
-        var reason = Recruit(company.Nation, company.ReinforcementBarracks, kind, company.Id);
-        if (reason is null || company.AlternateBarracks == 0 || company.ReinforcementBarracks == company.AlternateBarracks)
-            return reason;
-        return Recruit(company.Nation, company.AlternateBarracks, kind, company.Id);
     }
 
     private static void EndRetreat(Citizen soldier)

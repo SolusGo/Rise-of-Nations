@@ -322,6 +322,8 @@ With **Local stores**, computer nations can reuse an idle cargo ship when an isl
 
 **Housing → Survey plots.** The numbered plan shows a sample of possible locations in the zone. Select a number to inspect it, locate it on the map or request one house with **Build here**. The estimate includes the zone's house limit. Each green option checks the crew and supplies for one order. Amber options explain what is missing. Refresh after moving workers or supplies.
 
+**Companies → Manage → Review replacements.** Each role shows its strength, vacancies and the cost or obstacle for the next soldier. **Train one** fills a vacancy with a real civilian and counts against the company's daily budget. This one-off request works with automatic recruitment paused. **Maintain strength** tries the next available role when one is blocked.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

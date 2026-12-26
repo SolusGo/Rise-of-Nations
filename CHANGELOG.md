@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.234 · Replacements by role
+
+- Companies can train an available replacement while another role is waiting for resources. For example, missing iron will no longer hold up archers.
+- **Manage → Review replacements** shows the active, training, travelling and missing soldiers of each type, the next order's cost and any blockers. Use **Train one** to request a replacement while automatic orders are off. Staffing and freight links help resolve shortages.
+- The alternate barracks can take requests when the primary is unavailable. Recruitment checks the daily budget, civilian reserve, current vacancies and the route to the barracks before payment.
+
 ## 0.11.233 · Choose a house plot
 
 - Housing drafts mark each sampled house with a ready symbol or an amber cross. Readiness checks materials and a worker route for each option. Bed estimates respect the zone limit.

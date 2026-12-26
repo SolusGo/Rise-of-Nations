@@ -1286,6 +1286,39 @@ internal static class AdministrationChecks
         RunTicks(fallback, 65);
         Check(reserve.Members.Length == 0 && fallback.State.Buildings[barracks.Id].Queue.Count == 1,
             "An empty roster can use a valid alternate barracks");
+        var mixed = Simulation.Load(rules, sim.Save());
+        var unit = mixed.State.Companies[company.Id];
+        unit.ReserveTreasury = 0;
+        unit.Targets[UnitKind.Infantry] = 2;
+        unit.Targets[UnitKind.Scout] = 1;
+        unit.DailyRecruitmentBudget = rules.Units[UnitKind.Archer].Cost[Resource.Gold];
+        string snapshot = mixed.Save();
+        Check(mixed.ReplacementProblem(0, company.Id, UnitKind.Infantry)?.Contains("iron") == true &&
+              mixed.ReplacementProblem(0, company.Id, UnitKind.Archer) is null && snapshot == mixed.Save(),
+            "Role preview identifies iron shortage without spending, assigning or resetting the budget");
+        var explicitOrder = Simulation.Load(rules, snapshot);
+        var manualUnit = explicitOrder.State.Companies[company.Id];
+        manualUnit.MaintainStrength = false;
+        explicitOrder.State.Nations[0].Administration.Paused = true;
+        manualUnit.AlternateBarracks = manualUnit.ReinforcementBarracks;
+        manualUnit.ReinforcementBarracks = 0;
+        Check(explicitOrder.TrainReplacement(1, company.Id, UnitKind.Archer) != null &&
+              explicitOrder.TrainReplacement(0, company.Id, UnitKind.Archer) is null &&
+              explicitOrder.TrainReplacement(0, company.Id, UnitKind.Archer) == "Target covered." &&
+              explicitOrder.TrainReplacement(0, company.Id, UnitKind.Scout)?.Contains("budget") == true &&
+              explicitOrder.State.Buildings[barracks.Id].Queue.Count == 1 && !manualUnit.MaintainStrength &&
+              explicitOrder.State.Nations[0].Administration.Paused, "Explicit order through alternate, automation and budget");
+        var mixedReplay = Simulation.Load(rules, snapshot);
+        for (int i = 0; i < 160 && mixed.State.Buildings[barracks.Id].Queue.Count == 0; i++)
+        {
+            mixed.Advance();
+            mixedReplay.Advance();
+        }
+        Check(mixed.Save() == mixedReplay.Save() && mixed.State.Buildings[barracks.Id].Queue.Count == 1 &&
+            mixed.StrengthOf(unit, UnitKind.Archer).Training == 1 && mixed.StrengthOf(unit, UnitKind.Infantry).Missing == 1 &&
+            mixed.StrengthOf(unit, UnitKind.Scout).Missing == 1 && unit.RecruitmentSpent == unit.DailyRecruitmentBudget,
+            $"Blocked infantry must not stall archer replacements. {unit.ReplacementBlocker}");
+        Console.WriteLine("Mixed roles, a missing iron supply, one-off replacement, daily spending and replay passed.");
         var protectedLabour = Simulation.Load(rules, sim.Save());
         protectedLabour.State.Companies[company.Id].ReserveTreasury = 0;
         protectedLabour.State.Companies[company.Id].ReserveWorkers = 100;

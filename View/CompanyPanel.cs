@@ -89,6 +89,52 @@ public sealed partial class Game
         MenuButton(buttons, "Back", ShowCompanies);
     }
 
+    private void ShowReplacements(Company company)
+    {
+        if (Spectating || company.Nation != 0 || company.Archived) return;
+        var body = CampaignPanel("Replacements", 386, 280);
+        var header = Ui.Row(body, 6);
+        MenuButton(header, "Manage", () => ManageCompany(company));
+        MenuButton(header, "Refresh", () => ShowReplacements(company));
+        if (Sim.HasLocalInventories) MenuButton(header, "Freight", ShowFreight);
+        var rows = AdministrationRows(body);
+        var policy = Sim.State.Nations[0].Administration;
+        bool automatic = company.MaintainStrength && !policy.Paused && policy.Reinforce;
+        float spent = company.RecruitmentDay == Sim.Day ? company.RecruitmentSpent : 0;
+        NationText.Paragraph(rows, $"{company.Name}   ·   Automatic replacements {(automatic ? "on" : "off")}   ·   {spent:0.#}/{company.DailyRecruitmentBudget:0.#} gold spent today", 16, Ui.Gold);
+        NationText.Paragraph(rows, "Train one requests the next vacancy at the assigned barracks or its alternate. It respects reserves and the daily budget even when automatic orders are off.", 14, Ui.Muted);
+        foreach (int id in new[] { company.ReinforcementBarracks, company.AlternateBarracks }.Where(id => id != 0).Distinct())
+        {
+            if (Sim.State.Buildings.GetValueOrDefault(id) is not { Nation: 0, Kind: BuildingKind.Barracks, Health: > 0 } site)
+                continue;
+            var row = Ui.Row(rows, 6);
+            Ui.Text(row, $"Barracks #{id}   ·   {Sim.Workers(id)} trainers   ·   {site.Queue.Count}/6 queued", 15);
+            MenuButton(row, "Locate", () => Locate(site));
+            MenuButton(row, "Staff", () => ShowStaffing(site));
+        }
+        foreach (var kind in Enum.GetValues<UnitKind>())
+        {
+            var count = Sim.StrengthOf(company, kind);
+            var problem = count.Missing == 0 ? null : Sim.ReplacementProblem(0, company.Id, kind);
+            var name = Simulation.UnitName(kind);
+            string price = string.Join(" · ", Sim.Rules.Units[kind].Cost.Select(p => $"{p.Value:0.#} {p.Key.ToString().ToLowerInvariant()}"));
+            NationText.Paragraph(rows, $"{name}   ·   {count.Active}/{count.Target} active   ·   {count.Training} training   ·   {count.Travelling} travelling   ·   {count.Missing} missing", 15, Ui.Paper);
+            if (count.Missing == 0) continue;
+            var issue = NationText.Paragraph(rows, problem == null ? $"Ready   ·   {price}" :
+                $"{count.Missing} blocked   ·   {problem}   ·   {price}", 14, problem == null ? Ui.Green : Ui.Gold);
+            if (problem == null)
+                MenuButton(rows, $"Train one {name}", () =>
+                {
+                    if (Sim.TrainReplacement(0, company.Id, kind) is string reason)
+                    {
+                        issue.Text = $"{reason} Refresh to review the roster.";
+                        issue.Modulate = Ui.Red;
+                    }
+                    else ShowReplacements(company);
+                });
+        }
+    }
+
     private void ManageCompany(Company company)
     {
         var body = CampaignPanel(company.Name, 410, 253);
@@ -112,6 +158,7 @@ public sealed partial class Game
             company.MaintainStrength = !company.MaintainStrength;
             ManageCompany(company);
         });
+        MenuButton(pref, "Review replacements", () => ShowReplacements(company));
         var ram = company.Members.Select(id => Sim.State.Citizens.GetValueOrDefault(id))
             .FirstOrDefault(member => member is { RamBlows: > 0 });
         var siege = Ui.Row(options, 8);

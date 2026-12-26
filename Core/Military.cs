@@ -53,7 +53,7 @@ public sealed partial class Simulation
         return QueueRecruit(nation, site, kind, 0, false, citizen);
     }
 
-    private string? QueueRecruit(int nation, int site, UnitKind kind, int company, bool enlist, int volunteer)
+    private string? QueueRecruit(int nation, int site, UnitKind kind, int company, bool enlist, int volunteer, bool preview = false)
     {
         if (company != 0 && ActiveCompany(nation, company) is null) return "Company unavailable";
         if (!State.Buildings.TryGetValue(site, out var barracks) || barracks.Nation != nation ||
@@ -68,28 +68,45 @@ public sealed partial class Simulation
         var faction = State.Nations[nation];
         var rule = Rules.Units[kind];
         if (!CanPayNearby(nation, rule.Cost, BuildingEntrance(barracks)))
-            return HasLocalInventories ? "Supplies for recruitment are missing nearby" : "Insufficient resources for recruitment";
+        {
+            if (company == 0) return HasLocalInventories ? "Supplies for recruitment are missing nearby" : "Insufficient resources for recruitment";
+            var missing = rule.Cost.Where(p => !CanPayNearby(nation, new() { [p.Key] = p.Value }, BuildingEntrance(barracks)))
+                .Select(p => p.Key.ToString().ToLowerInvariant());
+            return $"Short of {string.Join(", ", missing)} at barracks #{site}";
+        }
         int protectedHeir = volunteer == 0 ? PresumptiveHeir(nation)?.Id ?? 0 : 0;
-        var candidate = State.Citizens.Values.Where(c => c.Nation == nation && c.Adult && c.Age < Rules.RetirementAge &&
+        var candidates = State.Citizens.Values.Where(c => c.Nation == nation && c.Adult && c.Age < Rules.RetirementAge &&
             c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site && c.StrikeUntilDay <= Day && c.ReenlistAfter <= Day &&
             c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 && c.Migration is null &&
             (volunteer != 0 ? c.Id == volunteer : c.Id != faction.Leader?.Citizen && c.Id != protectedHeir &&
                 !ReturningForRest(faction, c)) &&
             SameShore(c.Position, barracks.Position) &&
-            (company == 0 && !enlist || c.Workplace == 0 && c.Activity == Activity.Idle && !c.Moving))
-            .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(barracks.Position)).FirstOrDefault();
-        if (candidate is null)
-            return volunteer == 0 ? "No eligible civilian recruits" : "This person cannot train at that barracks now.";
-
-        Point door = Entrance(barracks, candidate.Id);
-        if (volunteer != 0)
+            (company == 0 && !enlist || c.Workplace == 0 && c.Activity == Activity.Idle && !c.Moving &&
+                c.Court is null && c.AgentMission == 0 && c.IslandCamp == 0 && c.RescuedFrom == 0 &&
+                c.Supply is null && c.Resupply is null && c.Freight is null && c.PendingTasks is not { Count: > 0 }))
+            .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(barracks.Position));
+        Citizen? candidate = null;
+        bool eligible = false;
+        foreach (var person in candidates)
         {
-            // A refused oath leaves both the old trip and the treasury intact.
-            var path = TravelRoute(candidate.Position, door, nation);
-            if (path.Count == 0) return "No route to the barracks";
-            FollowRoute(candidate, door, path);
+            eligible = true;
+            Point door = Entrance(barracks, person.Id);
+            if (company != 0 || volunteer != 0 || preview)
+            {
+                // Failed applications must leave the civilian's existing orders intact.
+                var path = TravelRoute(person.Position, door, nation);
+                if (path.Count == 0) continue;
+                if (preview) return null;
+                FollowRoute(person, door, path);
+            }
+            else if (!Travel(person, door)) return "No route to the barracks";
+            candidate = person;
+            break;
         }
-        else if (!Travel(candidate, door)) return "No route to the barracks";
+        if (candidate is null)
+            return eligible ? "No route to the barracks" :
+                volunteer == 0 ? "No eligible civilian recruits" : "This person cannot train at that barracks now.";
+
         foreach (var (resource, amount) in rule.Cost)
             SpendNear(nation, resource, amount, BuildingEntrance(barracks));
         LeaveWorkplace(candidate);
