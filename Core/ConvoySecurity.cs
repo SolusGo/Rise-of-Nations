@@ -7,6 +7,7 @@ public sealed partial class Simulation
         (worker.Resupply is not null || worker.Freight is { Loaded: true, Material: Resource.Food });
 
     private static bool GuardedCargo(Citizen carrier) => CarriesConvoyFood(carrier) ||
+        carrier is { Health: > 0, Unit: null, Embarked: 0, CartInUse: true, Cargo: > 0, CargoAlreadyCounted: true } ||
         carrier is { Health: > 0, Unit: null, Embarked: 0, Resupply: not null, Cargo: > 0, CargoAlreadyCounted: true };
 
     // Inspect visible threats along the first stretch and near the receiving
@@ -34,7 +35,7 @@ public sealed partial class Simulation
             if (Command(worker.Nation, [guard.Id], Order.Escort, worker.Position, Formation.Column, objective: target) == 0)
                 continue;
             Record(HistoricalEventKind.MilitaryService, worker.Nation, guard.Id, guard.PersonalName, worker.Position,
-                $"Escorting {worker.PersonalName} on a food delivery", worker.Id);
+                $"Escorting {worker.PersonalName} on a {worker.CargoKind.ToString().ToLowerInvariant()} delivery", worker.Id);
             break;
         }
     }

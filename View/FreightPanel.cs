@@ -9,8 +9,13 @@ public sealed partial class Game
     internal void ShowFreight()
     {
         if (!_playing || !Sim.HasLocalInventories) return;
-        var body = CampaignPanel("Depots and freight", 371, 224);
-        Ui.Text(body, $"{Workers.Count} workers selected. Assign them to carry between two operating depots.", 15, Ui.Muted);
+        var frame = CampaignPanel("Depots and freight", 371, 264);
+        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        frame.AddChild(scroll);
+        var body = Ui.Column(scroll, 7);
+        body.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        Ui.Text(body, $"Selected workers  ·  {Workers.Count}     Assign a route between operating depots.", 15, Ui.Muted);
         var material = FreightPicker(body, "Resource");
         foreach (var kind in Enum.GetValues<Resource>().Where(r => r != Resource.Gold))
             material.AddItem(kind.ToString(), (int)kind);
@@ -20,12 +25,16 @@ public sealed partial class Game
         var reserve = OptionNumber(body, "Leave at origin", 5000, 1);
         reserve.MinValue = 0;
         var target = OptionNumber(body, "Keep at destination", 5000, 50);
-        var status = Ui.Text(body, "", 14, Ui.Muted);
-        var actions = Ui.Row(body, 7);
+        var carts = new CheckButton { Text = $"Hire horse carts for large loads  ·  {Simulation.CartFee} gold per trip" };
+        body.AddChild(carts);
+        NationText.Paragraph(body, $"One driver carries {Sim.CartCapacity(0):0.#} by cart or {Sim.PackCapacity(0):0.#} on foot. Carts are faster on roads and slower off road. Small loads and low funds use packs.", 14, Ui.Muted);
+        var status = Ui.Text(frame, "", 14, Ui.Muted);
+        status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var actions = Ui.Row(frame, 7);
         var assign = MenuButton(actions, "Assign route", () =>
         {
             int count = Sim.AssignFreight(0, Workers, origin.GetSelectedId(), destination.GetSelectedId(), (Resource)material.GetSelectedId(),
-                (float)reserve.Value, (float)target.Value);
+                (float)reserve.Value, (float)target.Value, carts.ButtonPressed);
             status.Text = count > 0 ? $"{count} carriers assigned. They deliver while the origin has stock and the destination has space." :
                 "Choose distinct reachable depots and at least one worker with empty hands.";
             status.AddThemeColorOverride("font_color", count > 0 ? Ui.Green : Ui.Red);

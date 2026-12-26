@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.221 · Horse carts and supply teams
+
+- In a local inventory campaign, select workers and open Freight to allow hired horse carts. One driver moves up to 28 units before research bonuses. A team costs 2 gold, including fodder, only when the load exceeds pack capacity.
+- In Companies → Supply you can also authorise larger food shipments. This protects the company's treasury reserve. Automated nations can hire teams with surplus gold.
+- Look for the horse, moving legs, rolling wheels, strapped goods and national colours. Carts gain speed on paving and lose speed off road. They can be escorted and lost. A dead driver's cargo stays out of stock.
+
 ## 0.11.220 · Field equipment and ammunition
 
 - In local inventory campaigns archers start with 24 arrows. After the last shot they draw a sidearm and can only fight in close quarters. Weapons wear with use.

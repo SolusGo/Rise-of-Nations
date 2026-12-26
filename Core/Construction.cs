@@ -240,6 +240,7 @@ public sealed partial class Simulation
         c.Activity = Activity.Idle;
         c.Supply = null;
         c.Freight = null;
+        c.CartInUse = false;
         c.Resupply = null;
         c.Migration = null;
         if (c.Court is not null)

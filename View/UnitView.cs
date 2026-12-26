@@ -4,7 +4,7 @@ using Resource = Sovereign.Core.Resource;
 
 namespace Sovereign.View;
 
-internal sealed class UnitView
+internal sealed partial class UnitView
 {
     private sealed class Motion(Point position, float heading)
     {
@@ -18,6 +18,7 @@ internal sealed class UnitView
         public Transform3D Pole;
         public bool Backhand;
         public Vector3? BladeTip;
+        public float Wheel;
         public float Stride;
         public float Pace;
         public float Work;
@@ -347,7 +348,7 @@ internal sealed class UnitView
             state = new Motion(citizen.Position, facing)
             {
                 Cycle = WorkStart(citizen.Id),
-                Carry = citizen.Cargo > 0 ? 1 : 0,
+                Carry = citizen.Cargo > 0 && !citizen.CartInUse ? 1 : 0,
                 Ready = citizen.Activity == Activity.Fighting ? 1 : 0,
                 Work = citizen.Activity is Activity.Gathering or Activity.Building ? 1 : 0
             };
@@ -360,7 +361,7 @@ internal sealed class UnitView
         Resource? product = citizen.Activity == Activity.Gathering ? citizen.GatherTarget?.Resource :
             citizen.Activity == Activity.Working ? ProductAt(citizen.Workplace) : null;
         bool labor = building || product is Resource.Food or Resource.Wood or Resource.Stone or Resource.Iron;
-        bool carrying = citizen.Cargo > 0 && citizen.Unit is null && !labor;
+        bool carrying = !citizen.CartInUse && citizen.Cargo > 0 && citizen.Unit is null && !labor;
         bool scout = citizen.Unit == UnitKind.Scout;
         bool bow = UsingBow(citizen, state);
         float stature = (citizen.Adult ? 1 : .72f) * (1 + citizen.Id % 9 * .013f);
@@ -414,6 +415,11 @@ internal sealed class UnitView
             state.HitAge += dt;
             state.RallyAge += dt;
             state.ChipAge += dt;
+        }
+        if (citizen.CartInUse && citizen.Cargo > 0)
+        {
+            if (dt > 0) state.Wheel = (state.Wheel + traveled.Length / .50f) % Mathf.Tau;
+            DrawCart(citizen, state, simplified);
         }
         if (simplified && _distant)
         {
@@ -603,7 +609,7 @@ internal sealed class UnitView
         float swingArm = stride * (.37f + .092f * pose.Run);
         Vector3 left = new(-.34f + .065f * stride, -.40f + bend + .093f*stride, .08f + swingArm);
         Vector3 right = new(.34f + .065f * stride, -.40f + bend - .093f*stride, .08f - swingArm);
-        bool carrying = citizen.Cargo > 0 && !labor && citizen.Unit is null;
+        bool carrying = !citizen.CartInUse && citizen.Cargo > 0 && !labor && citizen.Unit is null;
         bool fight = citizen.Activity == Activity.Fighting;
         if (carrying)
         {

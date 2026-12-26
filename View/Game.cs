@@ -2423,6 +2423,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
             if (args.Contains("--workforce-check")) StageWorkforceCheck();
             if (args.Contains("--town-life-check")) StageTownLifeCheck();
+            if (args.Contains("--cart-check") || args.Contains("--freight-check")) StageCartCheck(args.Contains("--freight-check"));
             if (args.Contains("--evacuation-check")) StageEvacuationCheck();
             if (args.Contains("--community-check")) StageCommunityCheck();
             if (args.Contains("--departure-check") || args.Contains("--shelter-check"))
@@ -2553,6 +2554,33 @@ public sealed partial class Game : Node
         var drain = System.Diagnostics.Stopwatch.StartNew();
         while (drain.ElapsedMilliseconds < 350)
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    private void StageCartCheck(bool panel)
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(LocalStores: true));
+        foreach (var country in game.State.Nations) country.Computer = false;
+        var depot = game.State.Buildings.Values.Single(b => b.Nation == 0);
+        var driver = game.State.Citizens.Values.First(c => c.Nation == 0 && c.Id != game.State.Nations[0].Leader?.Citizen);
+        var position = depot.Position + new Point(-16, 10);
+        if (!game.Place(0, BuildingKind.Warehouse, position, out var reason)) throw new InvalidOperationException(reason);
+        var receiver = game.At(position)!;
+        receiver.Progress = 1;
+        game.State.RoadRevision++;
+        if (!panel)
+        {
+            if (game.AssignFreight(0, [driver.Id], depot.Id, receiver.Id, Sovereign.Core.Resource.Wood, 5, 50, true) != 1)
+                throw new InvalidOperationException("Cart assignment failed.");
+            for (int i = 0; i < _rules.TickRate * 25 && !(driver.CartInUse && driver.Position.DistanceTo(depot.Position) > 9); i++)
+                game.Advance();
+            if (!driver.CartInUse) throw new InvalidOperationException("Cart did not depart.");
+        }
+        Mount(game, true);
+        SetSpeed(0);
+        Workers.Add(driver.Id);
+        Camera.Focus(driver.Position, true);
+        Camera.Zoom(20);
+        if (panel) ShowFreight();
     }
 
     private void StageFieldSupply()

@@ -140,6 +140,13 @@ if (args.Contains("--administration-soak"))
     return;
 }
 
+if (args.Contains("--freight-routes"))
+{
+    Simulation.VerifyFreightCarts(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args.Contains("--administration"))
 {
     AdministrationChecks.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

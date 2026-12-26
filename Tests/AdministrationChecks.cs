@@ -323,6 +323,7 @@ internal static class AdministrationChecks
         FieldSupplyChecks.Run(rules);
         Simulation.VerifyConvoySecurity(rules);
         Simulation.VerifyFieldEquipment(rules);
+        Simulation.VerifyFreightCarts(rules);
         Simulation.VerifySiegeSupply(rules);
         Simulation.VerifyPlanner(rules);
         BarracksLane(rules);

@@ -658,7 +658,7 @@ internal sealed class Hud
             _summary.Text = $"{sim.State.Nations[person.Nation].Name} · Citizen #{person.Id}\n\n" +
                 $"{sim.Occupation(person)} · {ActivityText(person.Activity)}\nAge {person.Age:0.0}    Health {person.Health:0}\n" +
                 $"Happiness {person.Happiness:0}%    Hunger {person.Hunger:0}%\nHome  {home}\nWorkplace  {workplace}\n" +
-                $"Wealth  {person.Wealth:0.0} gold" + (person.Cargo > 0 ? $"\nCarrying  {person.Cargo:0.0} {person.CargoKind}" : "");
+                $"Wealth  {person.Wealth:0.0} gold" + (person.Cargo > 0 ? $"\n{(person.CartInUse ? "Horse cart" : "Carrying")}  {person.Cargo:0.0} {person.CargoKind}" : "");
             if (person.Freight is FreightOrder route)
                 _summary.Text += $"\nFreight {route.Origin} → {route.Destination} · {route.Delivered:0.#} delivered";
             if (person.StrikeUntilDay > sim.Day)

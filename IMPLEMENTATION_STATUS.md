@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.221 · Horse carts and supply teams
+
+**Q3, M2.4 and M4.1.** Local freight and company food use a citizen, a paid trip and real inventory. A cart carries 28 plus shipping bonuses, a pack 10 plus bonuses. Gold is spent at pickup and covers upkeep. Automated teams keep at least 75 gold and company teams protect their recruiting reserve. Existing routes default to packs for human players. Military equipment and international trade retain their dedicated loading rules. Model fields default off, omitted from older saves.
+
+**Verification.** Release `--freight-routes` and `--administration` cover simultaneous loads, capacity and reserve, a death including the driver's estate, actual arrival, byte-identical resume, low funds and company orders. `--foundations`, `--living-world` and `--late-campaign` passed on the same simulation code. Debug `--cart-check` and `--freight-check` rendered at 1280×720.
+
+**Next.** Add player freight circuits with multiple stops, priorities, escorts and visible journey reports. Optimisation is paused.
+
 ## 0.11.220 · Field equipment and ammunition
 
 **Administration Q3, M3 and M4.4.** In local store campaigns, successful attack attempts draw equipment durability and consume one arrow per ranged strike. `Core/FieldEquipment.cs` limits loads to free stock. Each wood supplies 12 arrows. One tool restores a kit and one iron repairs half. A fully worn kit loses 20% damage. Archers with an empty quiver fight in melee at 38% base damage. Legacy saves start with a full kit. Pooled inventories retain the prior rules. Escort and loss handling includes equipment. Pin a depot with the right material or place the company at its door.

@@ -255,7 +255,8 @@ public sealed partial class Simulation
             }
             direction *= 1 / distance;
             float sample = Math.Min(.44f, distance);
-            float speed = baseSpeed * roads.SpeedAt(c.Position + direction * (sample * .5f));
+            float roadSpeed = roads.SpeedAt(c.Position + direction * (sample * .5f));
+            float speed = baseSpeed * (c.CartInUse ? TeamSpeed(roadSpeed) : roadSpeed);
             float traveled = Math.Min(sample, remaining * speed);
             Point next = c.Position + direction * traveled;
             ref var hints = ref c.StepHints;

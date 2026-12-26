@@ -370,6 +370,8 @@ public sealed class Citizen
     public float Worked { get; set; }
     public float Cargo { get; set; }
     public bool CargoAlreadyCounted { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CartInUse { get; set; }
     public float Rations { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ShotsUsed { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int EquipmentWear { get; set; }

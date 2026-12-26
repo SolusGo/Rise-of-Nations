@@ -10,6 +10,7 @@ public sealed class FreightOrder
     public float Reserve { get; set; }
     public float Target { get; set; }
     public bool Loaded { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool HireCarts { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int LoadedDay { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long LoadedTick { get; set; }
     public float Delivered { get; set; }
@@ -23,7 +24,7 @@ public sealed class FreightOrder
 
 public sealed partial class Simulation
 {
-    public int AssignFreight(int nation, IEnumerable<int> ids, int origin, int destination, Resource material, float reserve, float target)
+    public int AssignFreight(int nation, IEnumerable<int> ids, int origin, int destination, Resource material, float reserve, float target, bool hireCarts = false)
     {
         if (!HasLocalInventories || origin == destination || !float.IsFinite(reserve) || !float.IsFinite(target) ||
             !State.Buildings.TryGetValue(origin, out var source) || !State.Buildings.TryGetValue(destination, out var receiver) ||
@@ -40,7 +41,7 @@ public sealed partial class Simulation
             worker.WorkOrder = WorkerOrder.Freight;
             worker.GatherTarget = null;
             worker.Freight = new FreightOrder { Origin = origin, Destination = destination, Material = material,
-                Reserve = Math.Max(0, reserve), Target = Math.Min(target, DepotCapacity(receiver, material)) };
+                HireCarts = hireCarts, Reserve = Math.Max(0, reserve), Target = Math.Min(target, DepotCapacity(receiver, material)) };
             assigned++;
         }
         if (assigned > 0) RefreshAssignments();
@@ -146,6 +147,7 @@ public sealed partial class Simulation
             order.Loaded = false;
             order.LoadedDay = 0;
             order.LoadedTick = 0;
+            worker.CartInUse = false;
             worker.Cargo = 0;
             worker.CargoAlreadyCounted = false;
             worker.NextAction = Time + .5f;
@@ -156,7 +158,7 @@ public sealed partial class Simulation
             other.Destination == target.Id && other.Material == order.Material).Sum(p => p.Cargo);
         float missing = order.Target - LocalStock(target, order.Material) - incoming;
         float available = LocalStock(source, order.Material) - order.Reserve - ReservedAt(source.Id, order.Material);
-        float shipment = Math.Min(10 + ShippingBonus(worker.Nation), Math.Min(available, missing));
+        float shipment = Math.Min(available, missing);
         if (shipment <= .05f)
         {
             if (order.ExportContract != 0 || order.RetailDelivery || order.ReliefSupply || order.YardDeliveryUntil > 0)
@@ -174,7 +176,7 @@ public sealed partial class Simulation
             if (worker.RouteFailures >= 3) UnassignFreight(worker, "The freight source cannot be reached");
             return;
         }
-        LoadFreight(worker, order, source, shipment);
+        LoadFreight(worker, order, source, LoadTeam(worker, shipment, order.HireCarts));
     }
 
     private void LoadFreight(Citizen worker, FreightOrder order, Building source, float shipment)
@@ -187,9 +189,9 @@ public sealed partial class Simulation
         order.Loaded = true;
         order.LoadedDay = Day;
         order.LoadedTick = Tick;
-        WorkedAs(worker, "Freight carrier", source.Id);
+        WorkedAs(worker, worker.CartInUse ? "Cart driver" : "Freight carrier", source.Id);
         worker.Activity = Activity.Hauling;
-        if (order.Material == Resource.Food && State.Buildings.TryGetValue(order.Destination, out var receiver))
+        if ((worker.CartInUse || order.Material == Resource.Food) && State.Buildings.TryGetValue(order.Destination, out var receiver))
             RequestConvoyGuard(worker, receiver.Position);
     }
 

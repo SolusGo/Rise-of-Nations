@@ -429,6 +429,14 @@ public sealed partial class Game
             company.PreferredFoodDepot = 0;
             ShowCompanySupply(company);
         }).Disabled = company.PreferredFoodDepot == 0;
+        var teams = Ui.Row(body, 6);
+        MenuButton(teams, company.HireCarts ? "Hire carts on" : "Hire carts off", () =>
+        {
+            company.HireCarts = !company.HireCarts;
+            ShowCompanySupply(company);
+        });
+        Ui.Text(teams, $"{carriers.Count(c => c.CartInUse)} carts · {Sim.CartCapacity(company.Nation):0.#} food · {Simulation.CartFee} gold per large trip", 14, Ui.Muted);
+        NationText.Paragraph(body, $"Carriers use packs if the trip costs would leave less than {company.ReserveTreasury:0.#} gold in the treasury.", 14, Ui.Muted);
         var backup = Ui.Row(body, 5);
         MenuButton(backup, "Trace carriers", () => TraceOrders(carriers)).Disabled = carriers.Length == 0;
         MenuButton(backup, "Set selected as fallback", () =>

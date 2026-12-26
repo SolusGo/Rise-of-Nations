@@ -32,6 +32,8 @@ public sealed class Company
     public float RecruitmentSpent { get; set; }
     public string? ReplacementBlocker { get; set; }
     public bool AutoResupply { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HireCarts { get; set; }
     public float CivilianFoodReserve { get; set; } = 10;
     public int CarrierLimit { get; set; } = 8;
     public int PreferredFoodDepot { get; set; }

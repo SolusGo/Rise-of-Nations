@@ -412,10 +412,13 @@ public sealed partial class Simulation
                 return;
             }
             worker.CargoKind = Resource.Food;
-            float payload = 10 + ShippingBonus(worker.Nation);
+            float payload = CartCapacity(worker.Nation);
             float request = assignment.Automatic ? DispatchLoad(company, needy, payload)
                 : Math.Min(payload, needy.Sum(c => RationCapacity - c.Rations));
-            worker.Cargo = CollectRations(depot!, request, assignment.Automatic ? company.CivilianFoodReserve : 0);
+            float reserve = assignment.Automatic ? company.CivilianFoodReserve : 0;
+            float available = Math.Min(request, RationStock(depot!, reserve));
+            float load = LoadTeam(worker, available, company.HireCarts, company.ReserveTreasury);
+            worker.Cargo = CollectRations(depot!, load, reserve);
             worker.CargoAlreadyCounted = worker.Cargo > 0;
             if (worker.Cargo > 0)
             {
@@ -445,6 +448,7 @@ public sealed partial class Simulation
         }
         if (worker.Cargo <= 0)
         {
+            worker.CartInUse = false;
             worker.CargoAlreadyCounted = false;
             worker.NextAction = Time + .6f;
             return;
@@ -509,7 +513,8 @@ public sealed partial class Simulation
                 .ThenBy(depot => depot.Position.DistanceTo(front.Position)).Take(6);
             Building? best = null;
             float travel = float.PositiveInfinity, bestScore = float.PositiveInfinity;
-            float payload = 10 + ShippingBonus(company.Nation);
+            float payload = CanHireCart(company.Nation, company.HireCarts, company.ReserveTreasury)
+                ? CartCapacity(company.Nation) : PackCapacity(company.Nation);
             foreach (var depot in depots)
             {
                 Point door = BuildingEntrance(depot);
@@ -528,6 +533,8 @@ public sealed partial class Simulation
                 if (depot.Id == company.PreferredFoodDepot || depot.Id == company.BackupFoodDepot) break;
             }
             company.SupplyDepot = best?.Id ?? 0;
+            if (best is not null && RationStock(best, company.CivilianFoodReserve) < payload)
+                payload = Math.Max(PackCapacity(company.Nation), RationStock(best, company.CivilianFoodReserve));
             company.ExpectedRoundTrip = best is null ? 0 : travel * 2 / Rules.WalkingSpeed + 2;
             float dailyMeal = Rules.Meal * (PolicyActive(company.Nation, CivicPolicy.Rationing) ? .86f : 1);
             float dailyDemand = soldiers.Sum(c => MealDue(c, dailyMeal));
