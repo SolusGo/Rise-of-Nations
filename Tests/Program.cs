@@ -182,6 +182,13 @@ if (args.Contains("--family-crossings"))
     return;
 }
 
+if (args.Contains("--flood-relief"))
+{
+    LivingWorldChecks.FloodRelief(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    return;
+}
+
 if (args.Contains("--social-policy"))
 {
     Simulation.VerifySocialPolicies(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

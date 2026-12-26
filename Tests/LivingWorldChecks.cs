@@ -149,6 +149,7 @@ internal static class LivingWorldChecks
         MaritimeTrade(balance, nations);
         MaritimeTrade(balance, nations, customs: true);
         DisasterRelief(balance, nations);
+        FloodRelief(balance, nations);
         FrontierArmistice(balance, nations);
         DefunctWarParty(balance, nations);
         var staged = Simulation.FrontierScenario(Balance.Read(balance, nations), spectator: true, negotiate: true);
@@ -750,6 +751,71 @@ internal static class LivingWorldChecks
             Check(sim.AnswerTreaty(1, peace.Id, true) is null && !sim.MayFight(0, 1) && ship.Moving,
                 "Negotiated peace releases the port and recalls the expedition");
         }
+    }
+
+    internal static void FloodRelief(string balance, string nations)
+    {
+        var rules = Balance.Read(balance, nations);
+        var game = Simulation.New(rules, 42, world: WorldSettings.Standard with { LocalStores = true, Diplomacy = true, Seasons = true });
+        foreach (var nation in game.State.Nations) nation.Computer = false;
+        var donor = game.State.Buildings.Values.Single(b => b.Nation == 0);
+        var receiver = game.State.Buildings.Values.Single(b => b.Nation == 1);
+        var town = game.State.Settlements.Values.Single(t => t.Nation == 1);
+        donor.Inventory![(int)Resource.Food] = game.State.Nations[0].Stock[(int)Resource.Food] = 160;
+        Sign(game, 1, 0, TreatyKind.FreightAccess, 30);
+        var passage = game.State.Treaties.Values.Single(t => t.Kind == TreatyKind.FreightAccess);
+        Check(game.SendGrainRelief(0, 1, town.Id) == null, "A legally funded relief shipment");
+        var aid = game.State.Treaties.Values.Single(t => t.Kind == TreatyKind.GrainRelief);
+        int dayTicks = (int)(rules.SecondsPerDay * rules.TickRate);
+        Citizen? carrier = null;
+        for (int i = 0; i < dayTicks * 5 && carrier == null; i++)
+        {
+            game.Advance();
+            carrier = game.State.Citizens.Values.FirstOrDefault(c => c.Freight is { Loaded: true } order && order.TreatyId == aid.Id);
+        }
+        Check(carrier != null && carrier.Cargo == Simulation.ReliefGrain && game.ReliefProgress(2, aid.Id) == null,
+            "Relief needs a physical carrier and a private status");
+        int person = carrier!.Id;
+        int closedUntil = game.Day + 4;
+        game.State.Weather.Add(75, new WeatherIncident(75, 1, WeatherHazard.Flood, 1, game.Day, closedUntil,
+            game.BuildingEntrance(receiver), .18f, receiver.Id));
+        var blocked = Simulation.Load(rules, game.Save());
+        Advance(blocked, 24);
+        var waiting = blocked.State.Citizens[person];
+        Check(waiting.Freight is { WaitingForDepot: true } && waiting.Cargo == Simulation.ReliefGrain &&
+            blocked.ReliefProgress(1, aid.Id)?.Contains("Holding") == true &&
+            blocked.SendGrainRelief(0, 1, town.Id) != null, "The flood must hold a single real load");
+        string interrupted = blocked.Save();
+        var revoked = Simulation.Load(rules, interrupted);
+        Check(revoked.RevokeTreaty(1, passage.Id), "Close the border while the carrier waits");
+        Advance(revoked, 30);
+        Check(revoked.State.Citizens[person].Freight == null && revoked.State.Treaties[aid.Id].GrainDelivered == 0,
+            "A relief pledge cannot override revoked access");
+        foreach (bool divert in new[] { true, false })
+        {
+            var trip = Simulation.Load(rules, interrupted);
+            if (divert)
+            {
+                var warehouse = Place(trip, 1, BuildingKind.Warehouse);
+                warehouse.Settlement = town.Id;
+                trip.State.RoadRevision++;
+                Advance(trip, 22);
+                Check(trip.State.Citizens[person].Freight?.Destination == warehouse.Id &&
+                    trip.State.Citizens[person].Cargo == Simulation.ReliefGrain, "Resume with the same grain at a dry depot");
+            }
+            var copy = Simulation.Load(rules, trip.Save());
+            var shipment = trip.State.Treaties[aid.Id];
+            for (int i = 0; i < dayTicks * 11 && shipment.Ended == null; i++)
+            {
+                trip.Advance();
+                copy.Advance();
+            }
+            Check(trip.Save() == copy.Save() && shipment.GrainDelivered == Simulation.ReliefGrain &&
+                shipment.Ended.HasValue && (divert ? shipment.Ended < closedUntil : shipment.Ended >= closedUntil) &&
+                shipment.NetPrice == 0 && trip.State.History.Count(e => e.Kind == HistoricalEventKind.Relief && e.Subject == town.Id) == 1,
+                $"Arrival after flood. Diversion {divert}, day {trip.Day}, delivery {shipment.Ended}, reopening {closedUntil}.");
+        }
+        Console.WriteLine("Loaded grain, a flooded receiving depot, same-town diversion, revoked access and reopening replay passed.");
     }
 
     private static void DisasterRelief(string balance, string nations)

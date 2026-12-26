@@ -10,6 +10,7 @@ public sealed class FreightOrder
     public float Reserve { get; set; }
     public float Target { get; set; }
     public bool Loaded { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool WaitingForDepot { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool HireCarts { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int LoadedDay { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long LoadedTick { get; set; }

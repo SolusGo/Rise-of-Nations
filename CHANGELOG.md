@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.238 · Emergency grain through floods
+
+- Emergency grain carriers can divert to another open depot in the promised settlement. If none can receive the cargo, the original carrier waits with the grain and retries. A flooded approach no longer ends a loaded relief trip.
+- The Embassy shows when a pledge is waiting for freight access, in transit, waiting for a depot or delivered. The two parties can follow progress without exposing a foreign carrier's position.
+- Dispatch checks available stores and free workers, preserves queued orders and still supports trains and cargo ships.
+
 ## 0.11.237 · Fixed service and veterans’ pay
 
 - The National council can introduce one-year service terms for new military graduates. Existing soldiers keep their original commitments. A term remains valid after the recruitment law expires.

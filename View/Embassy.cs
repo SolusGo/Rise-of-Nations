@@ -155,6 +155,8 @@ public sealed partial class Game
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             if (Simulation.IsProtection(agreement.Kind)) ProtectionActions(records, nation, agreement);
             else MenuButton(line, "Revoke", () => ShowEmbassy(nation, Sim.RevokeTreaty(0, agreement.Id) ? "Agreement revoked." : "Agreement unavailable."));
+            if (Sim.ReliefProgress(0, agreement.Id) is string delivery)
+                NationText.Paragraph(records, $"Emergency shipment   ·   {delivery}", 14, Ui.Gold);
             if (Sim.CanRenew(0, agreement))
                 MenuButton(line, "Offer 16 more days", () =>
                     ShowEmbassy(nation, Sim.RenewTreaty(0, agreement.Id, 16).Problem ?? "Extension proposed on the existing terms."));
@@ -198,7 +200,7 @@ public sealed partial class Game
         {
             if (Sim.CommercialPassage(0, nation) && Sim.ReliefDestination(0, nation) is Settlement recipient)
                 MenuButton(records, $"Send emergency grain to {recipient.Name}", () => ShowEmbassy(nation,
-                    Sim.SendGrainRelief(0, nation, recipient.Id) ?? "Relief pledged. Delivery uses a worker or cargo ship."));
+                    Sim.SendGrainRelief(0, nation, recipient.Id) ?? "Relief pledged. Delivery uses a carrier, train or cargo ship."));
             MenuButton(actions, "Offer agreement", () => ShowOfferTerms(nation), true);
             MenuButton(actions, "Send 10 gold as aid", () => ShowEmbassy(nation,
                 Sim.SendAid(0, nation, 10) ? "Aid sent from your treasury." : "Unable to send aid."));

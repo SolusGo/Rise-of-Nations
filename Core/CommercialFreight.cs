@@ -19,6 +19,11 @@ public sealed partial class Simulation
             State.Trains.Values.Any(train => train.TreatyId == treaty.Id)) return;
         if (treaty.PreferSea && DispatchCommercialVoyage(treaty, material, quantity, existingOnly: true)) return;
         if (DispatchTreatyTrain(treaty, material, quantity)) return;
+        if (treaty.Kind == TreatyKind.GrainRelief)
+        {
+            if (!DispatchLandRelief(treaty)) DispatchCommercialVoyage(treaty, material, quantity);
+            return;
+        }
 
         var capital = State.Nations[seller].Capital;
         var source = State.Buildings.Values.Where(site => site.Nation == seller && DepotCapacity(site, material) > 0 &&
@@ -57,10 +62,12 @@ public sealed partial class Simulation
         treaty = State.Treaties.GetValueOrDefault(order.TreatyId)!;
         source = State.Buildings.GetValueOrDefault(order.Origin)!;
         destination = State.Buildings.GetValueOrDefault(order.Destination)!;
-        return treaty is not null && IsSupplyTreaty(treaty.Kind) && Day < treaty.Expires && treaty.Ended is null &&
-            worker.Nation == treaty.Receiver && CommercialPassage(treaty.Receiver, treaty.Proposer) && !EmbargoApplies(treaty) &&
-            destination is { Complete: true, Health: > 0 } && CommercialDestination(treaty, destination) &&
-            source is { Health: > 0 } && source.Nation == treaty.Receiver;
+        if (treaty is null || !IsSupplyTreaty(treaty.Kind) || Day >= treaty.Expires || treaty.Ended != null ||
+            worker.Nation != treaty.Receiver || !CommercialPassage(treaty.Receiver, treaty.Proposer) || EmbargoApplies(treaty) ||
+            source is not { Health: > 0 } || source.Nation != treaty.Receiver) return false;
+        if (treaty.Kind == TreatyKind.GrainRelief && order.Loaded)
+            return ReviewReliefStop(treaty, worker, order, ref destination);
+        return destination is { Complete: true, Health: > 0 } && CommercialDestination(treaty, destination);
     }
 
     private void CarryCommercialCargo(Citizen worker, FreightOrder order)
@@ -70,6 +77,7 @@ public sealed partial class Simulation
             UnassignFreight(worker, "Commercial passage or the treaty depot is unavailable");
             return;
         }
+        if (order.WaitingForDepot) return;
         var (material, quantity) = SupplyCargo(treaty);
         var buyer = State.Nations[treaty.Proposer];
         var seller = State.Nations[treaty.Receiver];

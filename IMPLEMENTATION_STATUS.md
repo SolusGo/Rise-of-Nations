@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.238 · Emergency grain through floods
+
+**Living World E3, E5 and M3.** A pledged land delivery uses a reachable food store, a free carrier and a depot inside the named settlement. A full or flooded stop can redirect the original load to a dry receiving depot, or hold it until one reopens. Access, town ownership and expiry still apply. The waiting flag is optional and both parties see shipment status.
+
+**Verified.** Clean release build, focused flood regression, Living World, Administration and the full default campaign checks passed. The flood check saves a loaded 12-food shipment and tests reopening, diversion before the flood ends and loss of passage. Each successful branch matched its reloaded copy with one free delivery. The drought vote still beats the withheld aid branch. Godot verified the embargo and relief controls. Both the day 1,494 and day 25,585 archives reopened identically in temporary libraries. Next refresh the published player campaign and packaged controls.
+
 ## 0.11.237 · Fixed service and veterans’ pay
 
 **Q2, Living World B2, M4 and M6.2–3.** A term is assigned on completion of training. Service obligations survive changes to the law. The daily release review defers for war, combat, embarked soldiers, movement and foreign territory. Discharge uses the normal company, command succession and carried-ration rules. A separate funded bill covers eligible demobilisation. Older troops default to open service.
