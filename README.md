@@ -329,6 +329,14 @@ Repair a monument above half integrity, keep it staffed and budget 2.5 gold per 
 
 In monetary campaigns, the national economy panel shows settled imports and exports, transactions in common gold and each country’s own currency. The wage figure is a reference. Payroll and tax totals reflect money actually paid. A missing sale leaves that unit price unavailable.
 
+### Household accounts
+
+Open **Menu → Households** or **Menu → Economy → Households** when Currency is enabled. A living citizen's biography also has a **Household** button. Search by name or #ID. Filter for missed meals, unpaid wages, no savings, purchases above pay or clothing due. Short meals appear first. Spectators observing the whole world can switch nations.
+
+Open **Details** to see gross wages, tax, take-home pay, grain, clothing and furnishings in common gold. Figures cover the latest daily review for the current members of each household. A household follows the existing family account and may span several homes. Savings include changes such as inheritance. Free meals do not count as purchases. Older saves start showing receipts after the next review.
+
+[Day 160 in the campaign scenario](Docs/household-accounts.png) · [A household budget at 1152×648](Docs/household-budget.png)
+
 In campaigns with living communities, open Towns, then Details. Choose a meeting house programme. A staffed forum offers three points of support at the next daily review. Classes help residents learn the local language, and visiting speakers let adults reconsider their affiliation. Shared meals can feed four neighbours from existing supplies.
 
 In The frontier mine, choose whether Gullhaven offers to pay a premium for iron. Both choices start with the same foundry, mine and iron. Town workers can now step back to clear a jam without losing their route or cargo.

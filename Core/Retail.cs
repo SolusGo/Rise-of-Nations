@@ -84,13 +84,20 @@ public sealed partial class Simulation
     public float TextileAsk(Nation nation, RetailMarket market) =>
         market.TextilePrice * (HasMonetaryEconomy ? nation.Money.PricePressure : 1);
 
-    private static float CollectPayment(Citizen[] buyers, float price)
+    private static float CollectPayment(Citizen[] buyers, float price, Resource material)
     {
         float remaining = price;
         foreach (var adult in buyers)
         {
             float contributed = Math.Min(remaining, adult.Wealth);
             adult.Wealth -= contributed;
+            if (contributed > 0)
+            {
+                var book = adult.LastBudget;
+                adult.LastBudget = material == Resource.Food
+                    ? book with { Nation = adult.Nation, Grain = book.Grain + contributed }
+                    : book with { Nation = adult.Nation, Clothes = book.Clothes + contributed };
+            }
             remaining -= contributed;
             if (remaining <= 0) break;
         }
@@ -143,7 +150,7 @@ public sealed partial class Simulation
             foreach (var (store, quote, _) in offers)
             {
                 if (TravelRoute(home, BuildingEntrance(store), faction.Id).Count == 0) continue;
-                float price = CollectPayment(buyers, quote);
+                float price = CollectPayment(buyers, quote, Resource.Textiles);
                 store.Inventory![(int)Resource.Textiles] -= amount;
                 faction.Spend(Resource.Textiles, amount);
                 faction.Store(Resource.Gold, price, float.PositiveInfinity);
@@ -190,6 +197,7 @@ public sealed partial class Simulation
                 if (buyer.Wealth < price + 4 * Rules.DailyWage * pressure ||
                     TravelRoute(door, BuildingEntrance(shop), nation.Id).Count == 0) continue;
                 buyer.Wealth -= price;
+                buyer.LastBudget = buyer.LastBudget with { Nation = buyer.Nation, Furnishings = buyer.LastBudget.Furnishings + price };
                 nation.Store(Resource.Gold, price, float.PositiveInfinity);
                 shop.Inventory![(int)Resource.Textiles] -= TapestryCloth;
                 nation.Spend(Resource.Textiles, TapestryCloth);

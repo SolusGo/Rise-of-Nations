@@ -12,6 +12,8 @@ public sealed class TradeReceipts
 
 public sealed class MonetaryAccount
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int BudgetDay { get; set; }
     public float UnitsPerGold { get; set; } = 1;
     public float PricePressure { get; set; } = 1;
     public float MoneySupply { get; set; }
@@ -220,7 +222,7 @@ public sealed partial class Simulation
             float available = FactoryStock(market, Resource.Food);
             if (price <= 0 || available <= .001f || TravelRoute(home, entrance, faction.Id).Count == 0) continue;
             float bought = Math.Min(amount - purchased, Math.Min(available, funds / price));
-            float cost = CollectPayment(buyers, bought * price);
+            float cost = CollectPayment(buyers, bought * price, Resource.Food);
             market.Inventory![(int)Resource.Food] -= bought;
             faction.Spend(Resource.Food, bought);
             faction.Store(Resource.Gold, cost, float.PositiveInfinity);

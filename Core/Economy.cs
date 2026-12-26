@@ -424,6 +424,8 @@ public sealed partial class Simulation
                 nation.Money.GrainVolume = nation.Money.GrainRevenue = 0;
                 nation.Money.LastPayroll = nation.Money.LastTax = nation.Money.LastUpkeep = 0;
             }
+            nation.Money.BudgetDay = Day;
+            foreach (var person in population) person.LastBudget = default;
             ReviewRetail(nation, population);
             if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Stores and maintenance", daily);
             bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);
@@ -479,6 +481,7 @@ public sealed partial class Simulation
                 }
                 if (meal < .99f)
                 {
+                    c.LastBudget = c.LastBudget with { Nation = c.Nation, ShortMeal = true };
                     firstShort ??= c.Position;
                     if (UsesFieldRations(c)) fieldShort++;
                     else localShort++;
@@ -526,6 +529,7 @@ public sealed partial class Simulation
                     if (gross + .0001f < wage)
                         (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, Occupation(c), wage - gross, false));
                     float tax = gross * nation.Tax;
+                    c.LastBudget = c.LastBudget with { Nation = c.Nation, Gross = gross, Tax = tax, Unpaid = Math.Max(0, wage - gross) };
                     RecordTownWages(c, wage, gross, tax);
                     if (HasMonetaryEconomy)
                     {

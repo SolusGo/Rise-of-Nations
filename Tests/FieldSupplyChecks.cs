@@ -129,7 +129,8 @@ namespace Sovereign.Core
                 float treasury = nation.Amount(Resource.Gold), cash = buyer.Wealth;
                 sim.ReviewRetail(nation, people);
                 var sale = shop.Retail.TapestryRevenue;
-                if (sale <= 0 || shop.Retail.Sold != 0 || shop.Retail.Revenue != 0 ||
+                if (sale <= 0 || buyer.LastBudget.Furnishings != sale || buyer.LastBudget.Clothes <= 0 ||
+                    shop.Retail.Sold != 0 || shop.Retail.Revenue != 0 ||
                     Math.Abs(nation.Amount(Resource.Gold) - treasury - sale) > .001f || Math.Abs(cash - buyer.Wealth - sale) > .001f ||
                     shop.Inventory[cloth] != 10 - TapestryCloth || nation.Stock[cloth] != shop.Inventory[cloth] ||
                     sim.TapestryDays(house) != CampaignDate.DaysPerYear)

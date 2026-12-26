@@ -206,7 +206,10 @@ public sealed partial class Game
         }
         var actions = Ui.Row(body);
         if (person is not null)
+        {
             MenuButton(actions, "Follow citizen", () => { _followCitizen = id; CloseOverlay(); }, true);
+            MenuButton(actions, "Household", () => ShowHouseholds(person.Nation, () => ShowBiography(id, query, category, page), $"#{id}"));
+        }
         if (transitions.Length > 0 && Sim.State.Atlas.Count > 0)
             MenuButton(actions, "Life on map", () => ShowAtlas(transitions[^1].Day, id));
         MenuButton(actions, "Register", () => OpenRegister(query, category, page));

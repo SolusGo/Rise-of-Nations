@@ -6,13 +6,14 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
-    private void ShowEconomy(string? message = null)
+    private void ShowEconomy(string? message = null, int? selectedNation = null)
     {
         var body = CampaignPanel("National economy", 373, 242);
         int viewer = Sim.ObservationNation;
         var nations = Sim.State.Nations.Where(nation => viewer < 0 || nation.Id == viewer).ToArray();
         var picker = new OptionButton();
         foreach (var nation in nations) picker.AddItem(nation.Name, nation.Id);
+        if (selectedNation is int selected && picker.GetItemIndex(selected) >= 0) picker.Select(picker.GetItemIndex(selected));
         body.AddChild(picker);
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -33,7 +34,14 @@ public sealed partial class Game
                 MenuButton(actions, "Repay loan", () => ShowEconomy(Sim.RepayReserveLoan(0) ?? "Reserve loan repaid."));
         }
         if (message is not null) NationText.Paragraph(body, message, 14, Ui.Gold);
-        MenuButton(body, "Back", () => ShowPause(), true);
+        var navigation = Ui.Row(body);
+        MenuButton(navigation, "Households", () =>
+        {
+            int id = picker.GetSelectedId();
+            ShowHouseholds(id, () => ShowEconomy(selectedNation: id));
+        });
+        Ui.Space(navigation);
+        MenuButton(navigation, "Back", () => ShowPause(), true);
         picker.ItemSelected += _ => Refresh();
         Refresh();
 

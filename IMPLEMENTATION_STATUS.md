@@ -1,5 +1,22 @@
 # SOVEREIGN implementation status
 
+## 0.11.162 · Household accounts and year 1,037
+
+M4.2 / F1. Each day's review records actual wages paid, tax, missed wages, short meals and individual payments for grain, clothes and furnishings. The household inspector groups current residents by the retail account key. It displays common gold, including on currency maps. Inherited wealth and free meal draws are excluded from the pay calculation. The private records stay hidden across transfers and observer changes. Nonempty daily records and a review date are additive to version 24. Old saves have no fabricated receipts. No economic decisions or payments were added.
+
+Passed all 12 Release suites including the two 20-nation administration soaks, interruption, access, island and frontier replays. Verified two earners paying multiple sellers, separate tapestry receipts, shared savings with a child, 4% and 25% taxes, a missed payday, a day without food, privacy, old household IDs and reloads in both inventory modes. Seed 42 reached day 160, 88 residents, 90 imported grain, nine maritime deliveries and 38 matched crisis days. Daily, orders and chronicle files equal .160. The final save equals .160 after excluding only BudgetDay and LastBudget.
+
+Debug, staged and installed builds passed smoke, including navigation without a simulation change. Installed 1280×720 controls passed in both inventory modes. Inspected [1280×720 accounts](Docs/household-accounts.png) and the [1152×648 statement](Docs/household-budget.png) on day 160. Verified paging on a separate 88-account fixture and checked a .160 campaign before its first review. Checked the 1440×900 spectator view on local day 1,036. This campaign includes a 134-person account because descendants retain the family ID across homes. Evaluate household splitting separately against retail, food and migration.
+
+[Year 1,037](Docs/Endurance/README.md) reached day 24,889 with 6,849 residents, full meals and 149 overdue journeys, up from 139. No pending replans or stationary cargo. The local branch reached day 1,036 with 6,275 people, full meals and 56 overdue journeys, down from 76. Both latest checkpoints and the original year 1,036 archive reopened from fresh libraries. From year 1,031 and local day 964 all **144 national and 72 local** daily reload comparisons matched. The local launcher is `.tools/supply/Explore Year 1037.cmd`. The day 1,036 compressed local checkpoint SHA-256 is `B89F4B3FA162CC318C1A3F7C151D78565DFC45915A78396F1EF54547738BA0C1`.
+
+Next inspect 107472 and 106365 at the nation 8 barracks and 109539 without a recorded rest. Worker 104954 reached home and rested on day 24,886. Local recruits 5901 and 6867 are guarding as infantry. Check their successors 7136 and 7086 at yard 611. Inspect carrier 7107 with four textiles for shop 404 from mill 2646, loaded on day 1,023. The carrier moved only 0.37 m between checkpoints. Continue profiling day changes, price formation, diplomacy, manual overrides and the rest of the [open work](#current-scope-and-next-checks). Resume these saves separately.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/through1037/run-dab7d79425d64addae86c23dc26d2705 --days 24 --compare --profile --all-ticks --trace-citizens 107472,106365,109539,107030,105801,105782,104590,106268 --checkpoint .tools/through1038 --checkpoint-every 24 --checkpoint-slots 3 --audit-checkpoints --output .tools/through1038.json
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --resume .tools/after1024/run-06dca90cbe0b476f89b39d2c5fe147ec --days 12 --compare --profile --all-ticks --trace-citizens 7107,456,2335,5241,1632,3215,7136,7086 --checkpoint .tools/after1036 --checkpoint-every 12 --checkpoint-slots 3 --audit-checkpoints --output .tools/after1036.json
+```
+
 ## 0.11.161 · Historical save capture
 
 P1 / P5 / M9.3. Detached captures share immutable historical records after recursively checking the field types. Mutable indexes, lists, map bytes, flags and frame arrays are copied. Heirs and town observers retain the array representation on disk. The rendered preview scales the private readback before cropping. No new campaign fields or save version.
@@ -810,7 +827,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs and 1,036 years with 20 AI nations. | Sustained field logistics, household budgets and price formation, work on coalitions and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Island settlement, crew relief, siege and surrender, player victory, candidate records, legislative coalitions, diplomatic history, counteroffers, renewals, protectorates, vassalage, recruit supply, overseas exile, tariffs, household budgets and 1,037 years with 20 AI nations. | Sustained field logistics, household formation, local pricing, work on coalitions and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

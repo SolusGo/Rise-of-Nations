@@ -1189,6 +1189,7 @@ public sealed partial class Game : Node
         Ui.Button(body, "Autosave settings", ShowAutosaveOptions);
         Ui.Button(body, "Keyboard shortcuts", ShowSpeedKeys);
         if (Sim.HasMonetaryEconomy) Ui.Button(body, "Economy", () => ShowEconomy());
+        else Ui.Button(body, "Households", () => ShowHouseholds(Math.Max(0, Sim.ObservationNation), () => ShowPause()));
         var settings = Ui.Row(body, 8);
         Ui.Button(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         Ui.Button(settings, "Visual settings", VisualSettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -1485,6 +1486,14 @@ public sealed partial class Game : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (DisplayServer.GetName() != "headless") await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             ShowPause();
+            string beforeBooks = Sim.Save();
+            if (Sim.HasMonetaryEconomy) Press(_overlay!, "Economy");
+            Press(_overlay!, "Households");
+            Press(_overlay!, "Details");
+            Press(_overlay!, "All households");
+            Press(_overlay!, "Back");
+            if (Sim.HasMonetaryEconomy) Press(_overlay!, "Back");
+            if (beforeBooks != Sim.Save()) throw new InvalidOperationException("Reading a household statement changed the campaign.");
             Press(_overlay!, "Save as");
             var saveName = _overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().Single();
             saveName.Text = "Smoke test save";
@@ -1927,6 +1936,30 @@ public sealed partial class Game : Node
                 Camera.Zoom(6);
             }
             if (args.Contains("--atlas")) ShowAtlas(date > 0 ? date : Sim.Day, person);
+            else if (args.Contains("--household-check"))
+            {
+                ShowPause();
+                if (Sim.HasMonetaryEconomy) Press(_overlay!, "Economy");
+                Press(_overlay!, "Households");
+                if (Sim.InspectHouseholds(Sim.ObservationNation, Math.Max(0, Sim.ObservationNation)).Length > 8)
+                {
+                    Press(_overlay!, "Next");
+                    Press(_overlay!, "Previous");
+                }
+                var query = _overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().Single();
+                query.Text = $"#{(person > 0 ? person : Sim.State.Citizens.Values.First(p => p.Nation == Math.Max(0, Sim.ObservationNation)).Id)}";
+                query.EmitSignal(LineEdit.SignalName.TextChanged, query.Text);
+                Press(_overlay!, "Details");
+                if (!args.Contains("--household-detail"))
+                {
+                    Press(_overlay!, "All households");
+                    var restored = _overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().Single();
+                    if (restored.Text.Length < 2) throw new InvalidOperationException("Lost household search on return.");
+                    restored.Text = "";
+                    restored.EmitSignal(LineEdit.SignalName.TextChanged, "");
+                }
+                GD.Print("Household navigation, search and detail view passed.");
+            }
             else if (args.Contains("--election-check"))
             {
                 ShowCouncil();

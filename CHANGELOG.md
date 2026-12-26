@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.162 · Follow household spending
+
+- Open **Menu → Households**, or **Economy → Households** with Currency enabled. Search for a resident or use the new **Household** button in their biography.
+- See who missed a meal or payday, who needs clothing, and which families spent more than they took home. [Details](Docs/household-budget.png) shows wages, tax, grain, clothing and furnishings. Payments from multiple earners count once. Older campaigns begin reporting at the next review.
+- [Year 1,037](Docs/Endurance/README.md) reached 6,849 residents across 20 nations. The separate local-inventory campaign reached day 1,036. All 36 additional daily reload checks matched. The [1080p retest](PERFORMANCE.md) reached 53.6 FPS with about 5,100 people.
+
 ## 0.11.161 · Saving long histories
 
 - Saves can reuse completed biographies and historical statistics. New world events and map changes stay separate from the copy being written. Existing checkpoint files and campaign slots remain compatible.

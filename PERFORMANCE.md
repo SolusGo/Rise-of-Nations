@@ -1,5 +1,17 @@
 # Administration update measurements
 
+## 0.11.162 · Windows retest with household receipts
+
+Three further fresh processes with the 0.11.160 command below. Exclusive 1920×1080 Ultra, RX 5700 XT, native scale, 20 seconds per run. The day-1,146 save had 5,074–5,107 residents and six daily autosaves per trial.
+
+| Run | FPS | Speed | Frame p50 / p95 / p99 ms | Worst ms | Tick p50 ms | Day tick p50 ms | Capture p50 ms | Allocated / working set MiB |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- |
+| A | 55.25 | 3.969× | 15.09 / 33.41 / 76.86 | 513.18 | 3.50 | 101.64 | 29.47 | 333 / 564 |
+| B | 52.45 | 3.993× | 15.49 / 35.84 / 88.82 | 488.07 | 3.53 | 93.64 | 31.66 | 333 / 560 |
+| C | 53.57 | 3.936× | 15.79 / 33.24 / 77.62 | 480.77 | 3.51 | 108.97 | 28.73 | 330 / 568 |
+
+No pending simulation ticks at shutdown. Peak route backlog five and oldest request six ticks. Median of trial medians for thumbnails 10.09 ms, detached snapshots 21.52 ms. Slowest capture 108.59 ms. Slowest day tick 326.94 ms. The rate of 53.57 FPS at 3.969× remains short of the target. Results vary between sessions. No claim of a rendering improvement from accounting. Reports in `.tools/p162native{1,2,3}.json`.
+
 ## 0.11.161 · Separating the cost of a saved tick from its thumbnail
 
 The 0.11.160 simulation and the new copier ran from the same Release test harness on .NET 8. Each trial loaded a fresh copy, warmed the copier three times, then recorded 11 captures of the same completed tick with normal garbage collection. Three trials per save per build in order A B B A A B. Each last snapshot matched the serialised live state after advancing the original. Day 1,146 upgrades version 23 to 24 on load, so comparison uses the migrated state. The newer archive also passed a separate exact on-disk check.

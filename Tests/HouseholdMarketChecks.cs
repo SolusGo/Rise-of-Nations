@@ -4,6 +4,7 @@ public sealed partial class Simulation
 {
     internal static void VerifyHouseholdMarkets(Balance rules)
     {
+        VerifyHouseholdBooks(rules);
         var sim = New(rules, 42, world: new WorldSettings(LocalStores: true, MonetaryEconomy: true));
         var nation = sim.State.Nations[0];
         var citizens = sim.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
@@ -20,6 +21,7 @@ public sealed partial class Simulation
             sources.Sources.Add((site, sim.BuildingEntrance(site)));
         }
         var adults = citizens.Take(2).ToArray();
+        nation.Money.BudgetDay = sim.Day;
         foreach (var c in citizens) { c.Wealth = 0; c.LastClothedDay = sim.Day; }
         if (HouseholdAccount(new Citizen { Id = 3 }) == HouseholdAccount(new Citizen { Household = 3 }) ||
             HouseholdAccount(new Citizen { Id = 3 }) == HouseholdAccount(new Citizen { Id = 4 }))
@@ -62,5 +64,61 @@ public sealed partial class Simulation
                 throw new InvalidOperationException("An empty first seller stopped a household clothing order.");
         }
         if (sim.Save() != copy.Save()) throw new InvalidOperationException("Household purchases diverged after a reload.");
+        var report = copy.InspectHouseholds(0, 0).Single(h => h.Members.Any(p => p.Id == adults[0].Id));
+        if (report.Members.Length != 2 || report.ClothingDue != 0 ||
+            Math.Abs(report.Grain - nation.Money.GrainRevenue) > .0001f ||
+            Math.Abs(report.Clothes - far.Retail!.Revenue) > .0001f ||
+            Math.Abs(report.Purchases - (nation.Treasury - gold)) > .001)
+            throw new InvalidOperationException("Pooled receipts must match actual grain and clothing sales exactly once.");
+    }
+
+    private static void VerifyHouseholdBooks(Balance rules)
+    {
+        foreach (bool local in new[] { false, true })
+        foreach (float tax in new[] { .04f, .25f })
+        {
+            var game = New(rules, 42, world: new WorldSettings(LocalStores: local, MonetaryEconomy: local));
+            var country = game.State.Nations[0];
+            var people = game.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
+            var worker = people[0];
+            var child = people[1];
+            child.Age = 5;
+            worker.Age = 28;
+            worker.Household = child.Household = 501;
+            people[2].Household = 0;
+            people[3].Household = people[2].Id;
+            worker.Workplace = worker.Home;
+            float savings = worker.Wealth + child.Wealth;
+            country.Tax = tax;
+            country.SetTreasury(100);
+            if (game.InspectHouseholds(1, 0).Length != 0 || game.InspectHouseholds(0, 1).Length != 0 ||
+                game.InspectHouseholds(-1, 0).Length != people.Length - 1 || country.Money.BudgetDay != 0)
+                throw new InvalidOperationException("Opening household privacy or legacy grouping failed.");
+            game.State.Tick = (long)(rules.TickRate * rules.SecondsPerDay);
+            game.NewDay();
+            var expected = game.Save();
+            var first = game.InspectHouseholds(0, 0).Single(h => h.Members.Length == 2);
+            if (Math.Abs(first.Gross - rules.DailyWage) > .0001f || Math.Abs(first.Tax - first.Gross * tax) > .0001f ||
+                Math.Abs(first.Savings - savings - first.TakeHome) > .0001f || first.Unpaid != 0 || first.ShortMeals != 0 ||
+                first.Purchases != 0 || game.Save() != expected || country.Money.BudgetDay != game.Day)
+                throw new InvalidOperationException("Household wages, tax or savings did not reconcile.");
+            var restored = Load(rules, expected);
+            if (restored.State.Citizens[worker.Id].LastBudget != worker.LastBudget)
+                throw new InvalidOperationException("Daily receipts changed after reload.");
+            country.SetTreasury(0);
+            country.Stock[(int)Resource.Food] = 0;
+            foreach (var site in game.State.Buildings.Values.Where(s => s.Nation == 0 && s.Inventory is not null))
+                site.Inventory![(int)Resource.Food] = 0;
+            game.State.Tick *= 2;
+            game.NewDay();
+            var later = game.InspectHouseholds(0, 0).Single(h => h.Members.Length == 2);
+            if (later.Gross != 0 || later.Unpaid <= 0 || later.Tax != 0 || later.ShortMeals != 2 ||
+                later.Savings != first.Savings || later.ClothingDue != (local ? 2 : 0))
+                throw new InvalidOperationException("Daily reset, missed wages or short meal report failed.");
+            worker.Nation = 1;
+            if (game.InspectHouseholds(1, 1).Any(h => h.Unpaid > 0))
+                throw new InvalidOperationException("A transfer exposed private transactions in a different nation.");
+        }
+        Console.WriteLine("Household books verified wages, taxes, shared savings, missed meals, privacy and reload.");
     }
 }
