@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.124 · Year 1,019 and a stalled upgrade
+
+M1, Q4 and Living World. The day-24,445 control left town hall 85 at level 2, with five walking crew members and zero progress. Sera Lark (105091) took a slot on day 24,434 in the revised run. The hall reached level 4 by day 24,445. Overdue trips were 133 versus 127, with 6,817 versus 6,812 residents. Tests covered payment, real work, crew capacity, loaded workers and queued orders in both inventory modes.
+
+All 24 daily reloads matched. All 87 helpers from day 24,409 resumed work or rest. Continue from `.tools/civic1019/run-f44f5054e49048e182a695b4e9230c3c`. The launch copy under `.tools/supply` matches the original. Follow 104435 waiting outside house 663 since last resting on day 24,309. The local 12-day branch `.tools/partner715/run-776adb0d8051457bad5df0dcc16634d8` matched daily reloads and still has the six food carried by 6641. All 12 Release suites, published day-160 logs, Debug and Windows export smoke passed.
+
 ## 0.11.123 · Farmhouse access during shortages
 
 Q3 and M4. A returning independent soldier can take priority in the AI service lane review after a short meal. The normal safety, route and duty checks still apply. The administration suite covered reserved and hungry guards, no shortage, no available food and a successful movement order without an immediate stock debit.
@@ -384,7 +390,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Direct housing, staffing, company management, alerts, input and a 24-day siege with an ambush, resupply and relief. | Additional keyboard layouts and extended campaigns with manual overrides. |
 | Performance P1–P6 | Matched Windows trials, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Long frames at day transitions, sustained large-population trials and long-run memory growth. |
 | Living World A–F | Playable systems, controlled scenarios, natural seed matrices, physical trade, political transitions, recognition, leader evacuation and autonomous island settlements and hostile landings. | More varied approaches to guarded ports, further alliance trials under fog, long-term integration, natural capital recovery and sustained economic tuning. |
-| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,018 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
+| Master milestones M1–M9 | Verified island settlement, crew relief, battering rams, negotiated surrender, interrupted saves, campaign restart, an integrated player victory and 1,019 years with 20 AI nations. | Sustained field logistics, deeper domestic markets, political influence, prisoner exchange, overseas exile and investigation of late-game stagnation. |
 
 ### Reopen the original 1,000-year checkpoint
 

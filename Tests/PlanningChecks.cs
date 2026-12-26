@@ -336,5 +336,40 @@ public sealed partial class Simulation
         game.RecoverCivicCrew(nation, sites, people);
         if (waiting[0].WorkOrder != WorkerOrder.Automatic || waiting.Skip(1).Any(p => p.WorkOrder != WorkerOrder.Hold))
             throw new InvalidOperationException("Recovery must be specific to abandoned municipal assignments.");
+
+        // The next project already has a full crew. A builder left at
+        // the hall can take one slot without purchasing another upgrade.
+        var helper = waiting[0];
+        helper.WorkOrder = WorkerOrder.Hold;
+        helper.LastTrade = "Builder";
+        helper.Position = helper.Destination;
+        int capacity = rules.Buildings[hall.Kind].Builders;
+        var team = people.Skip(12).Take(capacity).ToArray();
+        hall.Improvement = new BuildingImprovement { Kind = ImprovementKind.Upgrade, Seconds = 16 };
+        if (game.OrderConstruction(nation.Id, team.Select(p => p.Id), hall.Id) != capacity)
+            throw new InvalidOperationException("Expected a full crew at the second project.");
+        foreach (var worker in team)
+        {
+            worker.RestedDay = 1;
+            worker.PendingTasks = [new WorkerTask(hall.Position)];
+        }
+        var funds = nation.Stock.ToArray();
+        game.RecoverCivicCrew(nation, sites, people);
+        if (helper.WorkOrder != WorkerOrder.Hold) throw new InvalidOperationException("Replaced a queued order.");
+        var relief = team[^1];
+        relief.PendingTasks = null;
+        relief.Cargo = 1;
+        game.RecoverCivicCrew(nation, sites, people);
+        if (helper.WorkOrder != WorkerOrder.Hold) throw new InvalidOperationException("Released a loaded worker.");
+        relief.Cargo = 0;
+        game.RecoverCivicCrew(nation, sites, people);
+        if (game.Builders(hall) != capacity || helper.Workplace != hall.Id || !helper.AutomaticRepair ||
+            relief.WorkOrder != WorkerOrder.Automatic || relief.Workplace != 0 || !funds.SequenceEqual(nation.Stock) ||
+            hall.Improvement.Progress != 0)
+            throw new InvalidOperationException("A relief shift must preserve the crew limit, payment and project progress.");
+        game.Move(helper, game.Step);
+        game.BuildAt(helper, hall, 1);
+        if (hall.Improvement.Progress <= 0 || !funds.SequenceEqual(nation.Stock))
+            throw new InvalidOperationException("A builder at the hall failed to work on the paid project.");
     }
 }

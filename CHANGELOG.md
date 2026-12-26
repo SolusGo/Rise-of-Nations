@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.124 · Relief for stalled upgrades
+
+- An AI town can give a waiting builder at the hall a place on a stalled crew. The traveller who hands over the place must be overdue, carry no materials and have no queued orders. The town keeps its investment and builder limit.
+- Towns use the number of builders on an improvement when checking for vacancies. Ordinary employees continue their regular work.
+- Town Hall 85 advanced from level 2 to level 4 in the [year 1,019 replay](Docs/Endurance/README.md#beyond-the-first-millennium). All 87 former helpers from year 1,017 have now reached home.
+
 ## 0.11.123 · Room for returning troops
 
 - If a returning soldier misses a meal near a stocked depot, an idle AI sentry can move to another defensive post. Guards with orders, assignments or too little food keep their positions.

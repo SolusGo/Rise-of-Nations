@@ -200,10 +200,36 @@ public sealed partial class Simulation
                 bool arrived = person.LastTrade == "Builder" && person.Position.DistanceTo(person.Destination) < .85f;
                 bool abandoned = person.NextAction == 0 && person.Path.Count == 0 && person.RestedDay > 0 &&
                     Day - person.RestedDay >= CampaignDate.DaysPerYear;
-                if ((arrived || abandoned) && buildings.Any(b => b.Kind == BuildingKind.TownHall && b.Complete &&
-                    b.Improvement is null && person.Destination.DistanceTo(WorkPosition(b, person)) < .01f))
-                    person.WorkOrder = WorkerOrder.Automatic;
+                if (!arrived && !abandoned) continue;
+                var hall = buildings.FirstOrDefault(b => b.Kind == BuildingKind.TownHall && b.Complete &&
+                    person.Destination.DistanceTo(WorkPosition(b, person)) < .01f);
+                if (hall is null) continue;
+                if (hall.Improvement is null) person.WorkOrder = WorkerOrder.Automatic;
+                else if (arrived && abandoned && hall.Improvement.Progress == 0 &&
+                    person.StrikeUntilDay <= Day && CanOrder(person, nation.Id))
+                    RelieveCivicBuilder(hall, person, people);
             }
+    }
+
+    // A paid upgrade may have a full crew still walking to the hall.
+    // Offer the waiting builder a real slot. Only release a distant,
+    // overdue traveller who has no materials or follow-up orders.
+    private void RelieveCivicBuilder(Building hall, Citizen helper, Citizen[] people)
+    {
+        Point slot = WorkPosition(hall, helper);
+        if (helper.Position.DistanceTo(slot) > .7f || TravelRoute(helper.Position, slot, hall.Nation).Count == 0) return;
+        if (Builders(hall) >= Rules.Buildings[hall.Kind].Builders)
+        {
+            var relief = people.Where(p => p.Workplace == hall.Id && p.WorkOrder == WorkerOrder.Build &&
+                    p.Activity == Activity.GoingToWork && p.RestedDay > 0 && Day - p.RestedDay >= CampaignDate.DaysPerYear &&
+                    p.Cargo == 0 && p.Supply is null && p.PendingTasks is not { Count: > 0 } && CanOrder(p, hall.Nation) &&
+                    p.Position.DistanceTo(WorkPosition(hall, p)) > 3)
+                .OrderBy(p => p.RestedDay).ThenBy(p => p.Id).FirstOrDefault();
+            if (relief is null) return;
+            ReleaseWorkers(hall.Nation, [relief.Id]);
+        }
+        if (OrderConstruction(hall.Nation, [helper.Id], hall.Id) == 1)
+            helper.AutomaticRepair = true;
     }
 
     private void MaintainLocalWorks(Nation nation, Building[] buildings, Citizen[] people, StrategicPlan strategy)
@@ -231,7 +257,7 @@ public sealed partial class Simulation
         var active = buildings.FirstOrDefault(b => b.Improvement is not null);
         if (active is not null)
         {
-            if (Workers(active.Id) == 0) AssignImprovementCrew(active);
+            if (Builders(active) < Rules.Buildings[active.Kind].Builders) AssignImprovementCrew(active);
             return;
         }
         var repair = buildings.FirstOrDefault(site => site.Complete && site.Health < MaxStructureHealth(site) * .64f &&
