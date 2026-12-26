@@ -196,6 +196,7 @@ public sealed partial class Game
         Ui.Text(header, government.Name, 17, Ui.Gold);
         Ui.Text(header, nation.Leader?.Name ?? "Vacant office", 15);
         Ui.Space(header);
+        MenuButton(header, "Leadership", () => ShowLeadership());
         Ui.Text(header, $"Treasury   {nation.Amount(Resource.Gold):0.#} gold", 16, Ui.Gold);
 
         var content = Ui.Row(body, 20);
@@ -229,6 +230,10 @@ public sealed partial class Game
             Ui.Text(detail, value, size, colour).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Ui.Text(detail, rule.Name, 23, Ui.Gold, true);
         Line(rule.Description);
+        if (!decided && Simulation.CurrentElection(nation) is { EnactedDay: 0 } term &&
+            term.WinningCandidate().Priority == policy && (!pending || term.Matches(motion!)))
+            Line(term.Coalition ? "Election pledge   ·   Endorsing groups gain 5 support points." :
+                "Election pledge   ·   No joint endorsement.", Ui.Gold, 14);
         if ((pending || decided) && motion?.Initiative is { } purpose) Line(purpose, Ui.Gold, 14);
         var poll = decided ? motion?.Decision : pending ? Sim.PollCouncil(motion!) : Sim.PreviewCouncil(0, policy);
         var opening = pending || decided ? motion?.Opening : null;
@@ -369,6 +374,7 @@ public sealed partial class Game
         VoteReason.LocalVoice => "Regional grievances", VoteReason.Tax => "Wage tax",
         VoteReason.Pay => "Unpaid wages", VoteReason.Service => "Short field rations",
         VoteReason.Pollution => "Pollution near home", VoteReason.Treasury => "Insufficient funding",
-        VoteReason.Preference => "Personal preference", VoteReason.Relief => "Relief pledge", _ => reason.ToString()
+        VoteReason.Preference => "Personal preference", VoteReason.Relief => "Relief pledge",
+        VoteReason.Coalition => "Election coalition", _ => reason.ToString()
     };
 }

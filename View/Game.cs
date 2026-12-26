@@ -1891,6 +1891,16 @@ public sealed partial class Game : Node
                 Camera.Zoom(6);
             }
             if (args.Contains("--atlas")) ShowAtlas(date > 0 ? date : Sim.Day, person);
+            else if (args.Contains("--election-check"))
+            {
+                ShowCouncil();
+                Press(_overlay!, "Leadership");
+                if (Simulation.CurrentElection(Sim.State.Nations[0]) is not { } result)
+                    throw new InvalidOperationException("No current national ballot.");
+                Press(_overlay!, "Review policy");
+                Press(_overlay!, "Leadership");
+                GD.Print($"Election {result.Term}, {result.Turnout} votes, {result.Candidates.Length} candidates.");
+            }
             else if (args.Contains("--council-check"))
             {
                 ShowCouncil();

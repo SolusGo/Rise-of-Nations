@@ -76,9 +76,10 @@ public sealed partial class Simulation
             .OrderByDescending(person => person.Id == town.Challenge!.Spokesperson)
             .ThenByDescending(person => person.Happiness).ThenBy(person => person.Id).Take(6).ToArray();
         if (candidates.Length == 0) return "No eligible civilian candidate remains";
-        InstallTransition(town, Ballot(candidates, voters), government, government is null
-            ? $"Elected by {voters.Length} adult voters to settle the capital strike"
-            : $"Civilian government elected after sustained support from {town.Challenge!.Support} of {town.Challenge.Electorate} capital residents");
+        var (winner, result) = NationalBallot(State.Nations[town.Nation], candidates, voters, "Confidence ballot.");
+        InstallTransition(town, winner, government, government is null
+            ? $"Elected by {voters.Length} adult voters to settle the capital strike. {result}"
+            : $"Civilian government elected after sustained support from {town.Challenge!.Support} of {town.Challenge.Electorate} capital residents. {result}");
         return null;
     }
 
@@ -95,7 +96,7 @@ public sealed partial class Simulation
             nation.Tax = Math.Min(nation.Tax, Policy(nation.Id).Government.MaxTax);
         }
         var rule = Policy(nation.Id).Government;
-        string result = $"{cause}. {leader.PersonalName} now leads the {rule.Name}.";
+        string result = $"{cause.TrimEnd('.')}. {leader.PersonalName} now leads the {rule.Name}.";
         if (leader.Id != prior?.Citizen) LeaveOffice(nation, prior, cause);
         nation.Leader = new Office(leader.Id, leader.PersonalName, Day, rule.TermDays > 0 ? Day + rule.TermDays : 0,
             (prior?.Sequence ?? 0) + 1, cause);

@@ -164,6 +164,7 @@ public sealed class Nation
     public string Name { get; set; } = "";
     public NationProfile? Profile { get; set; }
     public Office? Leader { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ElectionResult[]? Elections { get; set; }
     public Point Capital { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? OriginNation { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AbsorbedBy { get; set; }

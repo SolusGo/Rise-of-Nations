@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.137 · Elections and campaign pledges
+
+- Open **Council → [Leadership](Docs/council-election.png)** to compare the two most recent ballots, inspect biographies, see group turnout and check when the next term starts. Appointed leaders show how they came to office.
+- Nominees campaign on food, housing, regional representation, education or clean air. Voters weigh these priorities alongside family ties and personal circumstances. The government still determines who votes.
+- Win majorities in at least two groups to build a coalition. The groups can help pass the winner's pledge. Delivering it helps candidates with the same priority at the next election.
+- Older saves start recording detailed results at the next ballot. Earlier offices remain in the chronicle.
+
 ## 0.11.136 · Smoother days in growing towns
 
 - Towns now share one daily check of employed residents when reviewing petitions. On the 50,000-citizen test this reduced labour review time from 266 to 14 ms over five days.

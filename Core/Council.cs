@@ -29,6 +29,8 @@ public sealed class CouncilMotion
 
 public sealed partial class Simulation
 {
+    internal const int DebateDays = 2;
+
     public PoliticalInterest Interest(Citizen person)
     {
         if (person.Unit is not null) return PoliticalInterest.Officers;
@@ -59,7 +61,7 @@ public sealed partial class Simulation
         if (PolicyActive(nation, policy) || State.Motions.Values.Any(m => m.Nation == nation && m.Policy == policy && m.Status == MotionStatus.Pending))
             return (null, "The policy is already in force or awaiting a decision");
         var motion = new CouncilMotion { Id = State.NextMotionId++, Nation = nation, Policy = policy, Sponsor = sponsor.Id,
-            DecisionDay = Day + 2, Status = MotionStatus.Pending };
+            DecisionDay = Day + DebateDays, Status = MotionStatus.Pending };
         motion.Opening = PollCouncil(motion);
         State.Motions.Add(motion.Id, motion);
         return (motion, null);
@@ -127,6 +129,8 @@ public sealed partial class Simulation
                 motion.Status = MotionStatus.Enacted;
                 motion.EndDay = Day + rule.Duration;
                 faction.PolicyExpiry[motion.Policy] = motion.EndDay;
+                if (CurrentElection(faction) is { } term && motion.Sponsor == term.Winner && term.Matches(motion))
+                    term.EnactedDay = Day;
             }
             string cause = $"{motion.Status} by {motion.Yes} to {motion.No}";
             if (motion.Relief is { } petition)

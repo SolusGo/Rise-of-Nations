@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.137 · Recorded national elections and legislative continuity
+
+M6.1. Six ballot franchises and confidence elections retain the two latest slates, actual electorate totals and support for the winner in each constituency. Current needs and occupations influence voters and candidates. A coalition gives a five-point council preference to members of endorsing groups on the sponsored pledge. Enactment records the date and adds a two-point preference for continuity among those groups at the next ballot. Term, holder, start date, sponsor and submission date prevent stale credit. Summaries remain in office history. This is issue-based voting. Longer-term party behaviour remains to be measured.
+
+Release administration, foundations and Living World passed. New checks exercise delegates, monarchy, family votes, group majorities, narrow margins, changed office, enactment, continuity, bounded history, detached saves and absent old fields. The campaign reproduced both published TSVs and 38 daily reloads. Debug and exported Windows smoke passed. The [day-123 capture](Docs/council-election.png) exercised Council → Leadership → Review policy → Leadership for 65 voters and six candidates.
+
+The intact resume points are still day 24,625 and local day 844 in the previous entry. The next trial shortens the final home-entrance delay on those branches. Follow with succession protection, deliberate military service and the [wider scope](#current-scope-and-next-checks).
+
 ## 0.11.136 · Seasonal route preparation and year 1,026
 
 P3 / P6. Group employed residents by home once per day in citizen order, compute access masks from live passes, allow dry seasonal travel preparation and skip foreign mine searches when reserves suffice. Flood onset, recovery and passage checks are covered. Release administration and Living World checks passed. The 160-day story reproduced both published logs and all 38 reload comparisons. Fresh libraries restored the complete national and local saves.
@@ -1089,7 +1097,7 @@ The completed Huge run is `.tools/living-world-release-f69df5c853f84006a2469b559
 | M5.1 Relations | M3.1, M4 | Experimental peace, war permissions, known factions and directed attitudes. | Add border incidents, relationship memory and default rollout. |
 | M5.2 Treaties | M5.1 | Experimental non-aggression, access with grace, defence, tribute, white peace, research partnerships and ratified federation charters. | Commercial agreements now cover road, rail and sea deliveries. Review counteroffers, guarantees and coalition behaviour. |
 | M5.3 Wars and peace | M4.4, M5.2 | Partial. War goals, defensive calls, white peace, and military occupation by sustained garrisons. | Territorial cession and war exhaustion are playable. Verify capitulation and displaced governments across long wars. |
-| M6.1 Constituencies | M2.2, M5 | Partial. Households vote separately and political interests follow actual jobs. | Add coalitions, candidate priorities and detailed electoral records. |
+| M6.1 Constituencies | M2.2, M5 | Household delegates, occupational voting groups, candidate priorities, two detailed ballots, endorsements and fulfilled pledges. | Protect the heir, provide deliberate service with warnings and measure long-term voting patterns. |
 | M6.2 Decisions and unrest | M6.1, M5.3 | Partial. Council votes, persistent grievances, petitions, labour withdrawal and paid peaceful concessions. The strike and reload fixture passes. | Ballots, coups, regional votes and negotiated independence and reunification are covered. Measure natural political transitions. |
 | M6.3 Biography | M2.1, M4.3, M6.1 | Partial. Searchable citizens, known relatives, service records, final engagements, archived citizens and conserved inheritance. | Add occupation history, honours, emigration and a fuller family tree. |
 | M6.4 Chronicle | M3 through M6.3 | Partial. Named engagements, saved casualty counts and command links, ten-day territorial snapshots and comparisons by viewpoint. | Add campaign objectives, withdrawal attribution, state changes and long-archive seek benchmarks. |

@@ -8,6 +8,7 @@ public sealed partial class Simulation
         VerifyLocalChanges(rules);
         VerifyCivicInitiatives(rules);
         VerifyPetitions(rules);
+        VerifyElections(rules);
         VerifyLeagueAgenda(rules);
         int trials = 0;
         foreach (bool local in new[] { false, true })

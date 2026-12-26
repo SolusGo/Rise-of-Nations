@@ -46,14 +46,15 @@ public sealed partial class Simulation
             case SuccessionMode.Hereditary:
                 return SelectHeir(previous, candidates);
             case SuccessionMode.GuildBallot:
-                return (Ballot(candidates.OrderByDescending(c => c.Wealth).Take(5), citizens.Where(c => c.Workplace != 0 || c.Wealth > 3)),
-                    "Elected by the trade guilds.");
+                var guild = citizens.Where(c => c.Workplace != 0 || c.Wealth > 3).ToArray();
+                return NationalBallot(nation, candidates.OrderByDescending(c => c.Wealth).Take(5),
+                    guild.Length == 0 ? citizens : guild, guild.Length == 0 ? "Founding assembly." : "Trade guild election.");
             case SuccessionMode.PopularVote:
-                return (Ballot(candidates.OrderByDescending(c => c.Happiness).Take(6), citizens), "Elected by the adult citizenry.");
+                return NationalBallot(nation, candidates.OrderByDescending(c => c.Happiness).Take(6), citizens, "Adult citizen election.");
             case SuccessionMode.Parliament:
                 var delegates = citizens.GroupBy(c => c.Household).Select(house => house.MaxBy(c => c.Happiness)!);
-                return (Ballot(candidates.OrderByDescending(c => c.Happiness + c.Age * 0.3f).Take(6), delegates),
-                    "Elected by household delegates.");
+                return NationalBallot(nation, candidates.OrderByDescending(c => c.Happiness + c.Age * 0.3f).Take(6),
+                    delegates, "Household delegates.");
             case SuccessionMode.Officers:
                 return (candidates.OrderByDescending(c => c.Unit != null).ThenByDescending(c => c.ServiceDays).ThenByDescending(c => c.Age).First(),
                     candidates.Any(c => c.Unit != null) ? "Elevated by the officer corps." : "Appointed by the provisional command council.");
@@ -76,8 +77,8 @@ public sealed partial class Simulation
                 return (candidates.MaxBy(c => c.ServiceDays + c.Experience * 1.4f + c.Happiness * 0.3f)!,
                     "Appointed by the team board for experience and standing.");
             case SuccessionMode.SupporterBallot:
-                return (Ballot(candidates.OrderByDescending(c => c.Happiness + c.ServiceDays * 0.35f).Take(6), citizens),
-                    "Elected by the supporters.");
+                return NationalBallot(nation, candidates.OrderByDescending(c => c.Happiness + c.ServiceDays * 0.35f).Take(6),
+                    citizens, "Supporter election.");
             case SuccessionMode.KitchenSeniority:
                 return (candidates.OrderByDescending(c => LeadershipWorkplace(c) is
                     BuildingKind.Farmhouse or BuildingKind.Farm or BuildingKind.Pasture or BuildingKind.Windmill)
@@ -88,11 +89,11 @@ public sealed partial class Simulation
                     BuildingKind.Quarry or BuildingKind.IronMine)
                     .ThenByDescending(c => c.Wealth).First(), "Appointed by the board, with priority for industrial and logistics staff.");
             case SuccessionMode.ShopkeeperBallot:
-                return (Ballot(candidates.OrderByDescending(IsShopkeeper).ThenByDescending(c => c.Wealth).Take(5),
-                    SectorElectorate(citizens, IsShopkeeper)), "Elected by the retail guild or its founding assembly.");
+                return NationalBallot(nation, candidates.OrderByDescending(IsShopkeeper).ThenByDescending(c => c.Wealth).Take(5),
+                    SectorElectorate(citizens, IsShopkeeper), citizens.Any(IsShopkeeper) ? "Retail guild." : "Founding assembly.");
             case SuccessionMode.CrewBallot:
-                return (Ballot(candidates.OrderByDescending(IsCrewMember).ThenByDescending(c => c.ServiceDays + c.Experience).Take(5),
-                    SectorElectorate(citizens, IsCrewMember)), "Elected by the port and military crews or their founding assembly.");
+                return NationalBallot(nation, candidates.OrderByDescending(IsCrewMember).ThenByDescending(c => c.ServiceDays + c.Experience).Take(5),
+                    SectorElectorate(citizens, IsCrewMember), citizens.Any(IsCrewMember) ? "Port and military crews." : "Founding assembly.");
             default:
                 return (candidates.MaxBy(c => c.Age + c.Happiness * 0.4f)!, "Appointed by the founding charter council.");
         }
@@ -119,9 +120,7 @@ public sealed partial class Simulation
         var votes = candidates.ToDictionary(c => c.Id, _ => 0);
         foreach (var voter in electorate)
         {
-            var favourite = candidates.MaxBy(c => c.Happiness * 0.3f - Math.Abs(voter.Age - c.Age) * 0.65f -
-                Math.Abs(voter.Wealth - c.Wealth) * 0.5f + (voter.Parent == c.Id || c.Parent == voter.Id ||
-                    voter.Parent > 0 && voter.Parent == c.Parent ? 4 : 0))!;
+            var favourite = candidates.MaxBy(c => BallotAffinity(voter, c))!;
             votes[favourite.Id]++;
         }
         return candidates.MaxBy(c => votes[c.Id])!;
