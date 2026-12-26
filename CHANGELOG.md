@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.110 · Smaller test runs and year 1,013
+
+- Frame benchmarks and smoke tests clean up their own automatic saves, including backups. An interrupted test can be cleaned up on the next run.
+- Windows releases reuse one output folder after a smoke check. Rotating checkpoints now compress by default. Earlier JSON links can open their compressed copies.
+- The original 20-nation campaign reached 1,013 complete years with 6,802 residents. All 24 daily reload checks matched across the two legs.
+
 ## 0.11.109 · Clearing town hall entrances
 
 - AI maintenance and upgrade crews return to ordinary jobs after construction. Older AI towns can recognise former builders left waiting at their exact town hall work positions. Player-issued holds remain in place.

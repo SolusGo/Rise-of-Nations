@@ -141,6 +141,9 @@ public sealed partial class Simulation
 
     internal static Stream OpenCheckpointStream(string path)
     {
+        // Old reports link to dated JSON files that may have since been archived.
+        if (path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) &&
+            !File.Exists(path) && File.Exists(path + ".gz")) path += ".gz";
         var file = File.OpenRead(path);
         if (!path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase) &&
             !path.EndsWith(".gz.tmp", StringComparison.OrdinalIgnoreCase)) return file;

@@ -70,6 +70,7 @@ internal static class FoundationChecks
             career.State.History.Count(e => e.Subject == retiree.Id && e.Kind == HistoricalEventKind.Retirement) == 1,
             "The archived occupation survives reload and the citizen retires only once");
         SaveLibrary(rules, world);
+        TestWorkspace(rules, world);
         RollingCampaign();
         CargoContinuity(Balance.Read(balanceText, nationText));
         var marketRules = Balance.Read(balanceText, nationText);
@@ -1952,6 +1953,41 @@ internal static class FoundationChecks
         Console.WriteLine("Continuous load and overdue travel checks distinguish returning carriers and manual orders.");
     }
 
+    private static void TestWorkspace(Balance rules, Simulation world)
+    {
+        string root = Directory.CreateTempSubdirectory("sovereign-workspace-").FullName;
+        try
+        {
+            string manualPath, autoPath;
+            using (var run = new TestSaveWorkspace(root))
+            {
+                var saves = new CampaignSaves(run.Folder);
+                Guid campaign = Guid.NewGuid();
+                var manual = saves.Write(world, campaign, "Keep", SaveSlotKind.Manual);
+                run.Track(manual);
+                manualPath = Path.Combine(run.Folder, $"{manual.Id:N}.save");
+                var automatic = saves.Write(world, campaign, "Discard", SaveSlotKind.Automatic);
+                run.Track(automatic);
+                saves.Write(world, campaign, "Next", SaveSlotKind.Automatic);
+                autoPath = Path.Combine(run.Folder, $"{automatic.Id:N}.save");
+                File.WriteAllText(autoPath + ".tmp", "incomplete");
+                using var simultaneous = new TestSaveWorkspace(root);
+                Check(saves.Load(rules, automatic.Id).Slot.Name == "Next" && File.Exists(autoPath + ".bak"),
+                    "A concurrent test must leave an active session alone");
+            }
+            Check(File.Exists(manualPath) && !File.Exists(autoPath) && !File.Exists(autoPath + ".bak") &&
+                !File.Exists(autoPath + ".tmp"), "Reclaim only automatic saves created in the test workspace");
+            string stale = Path.Combine(root, "test-sessions", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(stale);
+            var id = Guid.NewGuid();
+            File.WriteAllBytes(Path.Combine(stale, ".automatic-slots"), id.ToByteArray());
+            File.WriteAllText(Path.Combine(stale, $"{id:N}.save"), "interrupted");
+            using var next = new TestSaveWorkspace(root);
+            Check(!Directory.Exists(stale) && File.Exists(manualPath), "Reclaim interrupted sessions on the next test");
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     private static void RollingCampaign()
     {
         string directory = Directory.CreateTempSubdirectory("sovereign-rolling-").FullName;
@@ -1959,7 +1995,7 @@ internal static class FoundationChecks
         {
             string[] start = ["--all-ai", "--seed", "42", "--diplomacy", "--reconnaissance", "--local-stores"];
             CampaignRunner.Run([.. start, "--days", "3", "--checkpoint", directory,
-                "--checkpoint-every", "1", "--checkpoint-slots", "2"]);
+                "--checkpoint-every", "1", "--checkpoint-slots", "2", "--plain-checkpoints"]);
             string run = Directory.GetDirectories(directory, "run-*").Single();
             Check(Directory.GetFiles(run, "slot-*.json").Length == 2 && Directory.GetFiles(run, "*.audit.json").Length == 3,
                 "Rotate large saves but retain each small report");
@@ -1992,12 +2028,22 @@ internal static class FoundationChecks
             catch (InvalidDataException error) when (error.Message.Contains("indexed day")) { }
             string archive = Path.Combine(directory, "compressed");
             CampaignRunner.Run([.. start, "--days", "3", "--checkpoint", archive, "--checkpoint-every", "1",
-                "--checkpoint-slots", "2", "--compress-checkpoints"]);
+                "--checkpoint-slots", "2"]);
             string packed = Directory.GetDirectories(archive, "run-*").Single();
             string slot = Path.Combine(packed, "slot-1.json.gz");
             Check(Directory.GetFiles(packed, "slot-*.json.gz").Length == 2 &&
                 Directory.GetFiles(packed, "*.audit.json").Length == 3, "Compressed saves rotate and retain all audits");
             File.WriteAllText(slot + ".tmp", "unpublished");
+            string dated = Path.Combine(directory, "dated");
+            CampaignRunner.Run([.. start, "--days", "4", "--checkpoint", dated, "--compress-checkpoints", "--audit-checkpoints"]);
+            string legacyPath = Path.Combine(dated, "day-000005.json");
+            using (var reader = Simulation.OpenCheckpointStream(legacyPath))
+            using (var decoded = new MemoryStream())
+            {
+                reader.CopyTo(decoded);
+                Check(decoded.ToArray().SequenceEqual(uninterrupted) && File.Exists(legacyPath + ".gz") &&
+                    File.Exists(Path.Combine(dated, "day-000005.audit.json")), "Dated archive resolves the original path and audit");
+            }
             foreach (string resume in new[] { packed, slot })
             {
                 string destination = Path.Combine(directory, resume == slot ? "single" : "indexed");

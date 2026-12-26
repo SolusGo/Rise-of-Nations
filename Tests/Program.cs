@@ -4,8 +4,8 @@ if (args is ["--compare-checkpoints", string reference, string candidate])
 {
     var comparisonRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
-    string prior = Simulation.Load(comparisonRules, File.ReadAllText(reference)).Save();
-    string current = Simulation.Load(comparisonRules, File.ReadAllText(candidate)).Save();
+    string prior = Simulation.LoadCheckpoint(comparisonRules, reference).Save();
+    string current = Simulation.LoadCheckpoint(comparisonRules, candidate).Save();
     if (prior != current)
     {
         int first = 0;
@@ -33,8 +33,10 @@ if (args is ["--route-study"])
 
 if (args is ["--isolation-check", string checkpoint])
 {
+    using var stream = Simulation.OpenCheckpointStream(checkpoint);
+    using var reader = new StreamReader(stream);
     IsolationCheck.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), File.ReadAllText(checkpoint));
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), reader.ReadToEnd());
     return;
 }
 

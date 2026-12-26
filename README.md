@@ -326,14 +326,15 @@ When an iron demand threatens a blockade, grant freight access and agree on an i
 
 Install the matching Godot **4.4.1 .NET** export templates before exporting. Run these from the project root with the verified Godot executable.
 
-    New-Item -ItemType Directory -Force .tools\windows-release
-    & $godot --headless --path . --export-release 'Windows Desktop' '.tools/windows-release/SOVEREIGN.exe'
+    .\Tests\Publish-Windows.ps1 -Godot $godot
 
-Launch `SOVEREIGN.exe` from the output directory. Keep the executable, PCK and .NET data directory together when copying the build.
+Use the console version of the Godot .NET editor for `$godot`. This script stages the export, runs a headless smoke check, publishes into the same `.tools/supply` directory and removes the staging directory on exit. Close the old build before publishing. Launch `.tools/supply/SOVEREIGN.exe`. Keep the executable, PCK and .NET data directory together when copying the build.
 
 ## Verification
 
-For a long headless campaign, add **--checkpoint .tools/endurance --checkpoint-every 120 --checkpoint-slots 3**. The runner prints its new directory and records it as `rollingDirectory` in the output report. Pass that directory to **--resume** to load the newest verified save. An individual `slot-1.json` or another saved campaign is also accepted. Keep at least two slots. Dated audit reports remain available after their full saves rotate. Omitting the slot option preserves the original dated saves.
+For a long headless campaign, add **--checkpoint .tools/endurance --checkpoint-every 120 --checkpoint-slots 3**. The runner prints its new directory and records it as `rollingDirectory` in the output report. Pass that directory to **--resume** to load the newest verified save. Rolling slots use gzip by default. Use `--plain-checkpoints` for plain JSON. Keep at least two slots. Dated audit reports remain available after their full saves rotate. Omitting the slot option keeps every dated save. Add `--compress-checkpoints` to compress those too. Old file paths still work when a missing JSON checkpoint has a corresponding `.json.gz` archive.
+
+Smoke and frame tests keep a private list of automatic slots under `user://test-sessions`. They clear their own autosaves after pending writes finish. The next test can reclaim interrupted sessions, skipping active ones. Normal play never runs this cleanup. Campaign files, other slots, presets, reports and checkpoint archives remain separate.
 
 Use **--frame-benchmark --benchmark-exclusive** for a desktop-sized test on Windows. This affects the benchmark session only. Check `viewportWidth`, `viewportHeight` and `renderScale` in the JSON report. The logical dimensions are UI coordinates.
 

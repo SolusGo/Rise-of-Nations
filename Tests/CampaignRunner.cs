@@ -15,7 +15,7 @@ internal static class CampaignRunner
             string key = args[i].TrimStart('-');
             if (key is "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
                 or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated"
-                or "crossing" or "route-cache" or "no-corridors" or "audit-checkpoints" or "compress-checkpoints")
+                or "crossing" or "route-cache" or "no-corridors" or "audit-checkpoints" or "compress-checkpoints" or "plain-checkpoints")
                 options.Add(key, "true");
             else if (parameters.Contains(key) && i + 1 < args.Length) options.Add(key, args[++i]);
             else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
@@ -33,9 +33,11 @@ internal static class CampaignRunner
         int interval = Number("checkpoint-every", 10);
         if (interval < 1) throw new ArgumentException("Checkpoint interval must be positive.");
         int slots = Number("checkpoint-slots", 0);
-        bool compressed = options.ContainsKey("compress-checkpoints");
-        if (compressed && slots < 2)
-            throw new ArgumentException("Use --compress-checkpoints with at least two rotating --checkpoint-slots.");
+        if (options.ContainsKey("compress-checkpoints") && options.ContainsKey("plain-checkpoints"))
+            throw new ArgumentException("Choose one checkpoint format.");
+        bool compressed = options.ContainsKey("compress-checkpoints") || (slots > 0 && !options.ContainsKey("plain-checkpoints"));
+        if (compressed && !options.ContainsKey("checkpoint"))
+            throw new ArgumentException("Specify a --checkpoint directory to save compressed checkpoints.");
         if (options.ContainsKey("checkpoint-slots") && (slots < 2 || !options.ContainsKey("checkpoint")))
             throw new ArgumentException("Use --checkpoint-slots with at least two slots and a --checkpoint directory.");
         bool allAi = options.ContainsKey("all-ai");
@@ -206,7 +208,7 @@ internal static class CampaignRunner
                 else File.Move(path + ".tmp", path, overwrite: true);
                 saveMs = Stopwatch.GetElapsedTime(saveStart).TotalMilliseconds;
                 saveBytes = new FileInfo(path).Length;
-                if (slots == 0) audit?.Checkpoint(game, path);
+                if (slots == 0) audit?.Checkpoint(game, path, Path.Combine(checkpoint, dayName + ".audit.json"));
             }
             // Daily records are enough for change over time. Keep one in ten after the first hundred days.
             if (game.Day - startDay <= 100 || (game.Day - startDay) % 10 == 0 || game.Day == startDay + days)

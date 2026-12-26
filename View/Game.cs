@@ -174,6 +174,7 @@ public sealed partial class Game : Node
     public override void _ExitTree()
     {
         PumpAutosaves(drain: true);
+        _testSaves?.Dispose();
         _audio?.Stop();
         _music?.Stop();
     }
@@ -1580,6 +1581,9 @@ public sealed partial class Game : Node
             Press(_overlay!, "Remove bookmark");
             if (_campaignSaves.ReadBookmarks(_campaignId, out _).Count != 0)
                 throw new InvalidOperationException("Removing the last atlas bookmark did not persist.");
+            string bookmarks = Path.Combine(_testSaves!.Folder, $"{_campaignId:N}.bookmarks.json");
+            File.Delete(bookmarks);
+            File.Delete(bookmarks + ".bak");
             Press(_overlay!, "Return to live map");
             SetSpeed(0);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);

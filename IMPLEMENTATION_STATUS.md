@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.110 · Benchmark cleanup and the year-1,013 archive
+
+P5, P6 and M9. Local cleanup removed 344 automatic benchmark files and 48 superseded exports. Each of 1,568 dated and rolling files was verified byte for byte through gzip before retiring its plain copy. The local inventory is in `.tools/verified-archives.jsonl`. Thirteen older scratch reports already lacked their compressed slots. Leave those as diagnostics. Personal campaigns and presets are outside test cleanup.
+
+Release foundations passed concurrent and abandoned session recovery, manual save retention, slot rotation, dated compression and old file links. Debug and Windows smoke passed. The Windows frame test made three automatic captures and left no slots. Use `Tests/Publish-Windows.ps1` for the verified export and `Tests/bin/Release/net8.0/SimulationChecks.dll` for future Release checks. The Godot editor reported a safe-save warning during export, but completed the build and the Windows game opened the archive.
+
+The 18-day continuation from day 24,295 matched every daily reload through [year 1,013](Docs/Endurance/README.md#beyond-the-first-millennium). Resume `.tools/next1013/run-72749514b55844fdb2061953479ff3f5`. Check 104952 and 102639 near home. Local inventories continued through day 613 and all six reloads matched. Worker 2336 rested on day 611 and 3127 unloaded the wood. Resume `.tools/next613/run-cb3e35e696194a60ae62c7f06b9cd451` with a fresh destination and trace 2917, 1479, 4672 and 3127.
+
 ## 0.11.109 · Clearing town hall entrances
 
 M1, P3 and M9. The local Windows build in `.tools/supply` opens the verified year-1,012 archive using `Explore Year 1012.cmd`. The most recent continuation is **day 24,295**, six days further, with 6,808 citizens. On 0.11.108, workers 102969, 103816 and 104320 all missed rest through this six-day comparison. On this release, all three rested by day 24,291. Overdue journeys fell from 214 to 192 and nearby held loads from two to zero. The local-store branch reached day 607 with 5,185 citizens. Overdue trips fell from 209 to 199 and nearby held loads from 43 to 33. These are matched comparisons with the old code on the same end dates.

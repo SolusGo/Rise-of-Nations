@@ -73,7 +73,6 @@ public sealed partial class Game
                 Sim.Strike += _ => strikes++;
                 Camera.Focus(battlefield, true);
             }
-            _campaignSaves = new CampaignSaves(ProjectSettings.GlobalizePath($"user://benchmark-{Guid.NewGuid():N}"));
             if (cameraPath) _autosaves = new AutosaveOptions(true, 1, 2);
             if (exclusive)
             {

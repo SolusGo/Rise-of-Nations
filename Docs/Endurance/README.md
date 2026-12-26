@@ -16,8 +16,11 @@ The follow-up continued from the original archive. Day 24,265 is the first morni
 | 1,010 | 24,241 | 2,714,880 | 6,810 | 98,220 | 800,095 | 2,425 |
 | 1,011 | 24,265 | 2,717,568 | 6,806 | 98,452 | 801,878 | 2,427 |
 | 1,012 | 24,289 | 2,720,256 | 6,807 | 98,689 | 803,529 | 2,429 |
+| 1,013 | 24,313 | 2,722,944 | 6,802 | 98,939 | 805,220 | 2,432 |
 
-The additional year on 0.11.107 matched all 24 daily reloads. All 20 nations remained sovereign and served full meals. There were 238 births, 237 deaths from old age, 38 discoveries and four strategy changes. The audit listed 173 overdue travellers. Four regional leagues expanded. No new wars began. The Windows atlas at day 24,281 shows 6,805 people and 54 settlements, eight days before the live census.
+Year 1,013 ran in two legs of six and eighteen days on 0.11.109. Every daily reload matched. The last leg recorded 184 births, 190 deaths and 217 overdue journeys at the end. All occupied nations had full meals. The local launcher `.tools/supply/Explore Year 1013.cmd` opens the day-24,313 save. The Windows atlas displayed 6,804 people and 54 settlements on day 24,311.
+
+Year 1,012 on 0.11.107 matched all 24 daily reloads. All 20 nations remained sovereign and served full meals. There were 238 births, 237 deaths from old age, 38 discoveries and four strategy changes. The audit listed 173 overdue travellers. Four regional leagues expanded. No new wars began. The Windows atlas at day 24,281 shows 6,805 people and 54 settlements, eight days before the live census.
 
 ![Historical atlas from the year 1,012 checkpoint](year-1012.png)
 

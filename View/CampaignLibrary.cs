@@ -8,6 +8,7 @@ public sealed partial class Game
 {
     private const string AutosaveSettingsPath = "user://autosave-settings.json";
     private CampaignSaves _campaignSaves = null!;
+    private TestSaveWorkspace? _testSaves;
     private Guid _campaignId = Guid.NewGuid();
     private string? _campaignName;
     private byte[]? _pausedThumbnail;
@@ -23,8 +24,9 @@ public sealed partial class Game
     private void ReadCampaignLibrary(bool smoke)
     {
         CampaignSnapshot.Prepare();
-        _campaignSaves = new CampaignSaves(ProjectSettings.GlobalizePath(smoke
-            ? $"user://campaign-test-{Guid.NewGuid():N}" : "user://campaigns"), smoke ? null : ProjectSettings.GlobalizePath(SaveFile));
+        if (smoke) _testSaves = new TestSaveWorkspace(ProjectSettings.GlobalizePath("user://"));
+        _campaignSaves = new CampaignSaves(_testSaves?.Folder ?? ProjectSettings.GlobalizePath("user://campaigns"),
+            smoke ? null : ProjectSettings.GlobalizePath(SaveFile));
         string config = ProjectSettings.GlobalizePath(AutosaveSettingsPath);
         if (smoke || !File.Exists(config)) return;
         try
@@ -91,6 +93,7 @@ public sealed partial class Game
 
     private void QueueAutosave(CampaignSaves.CapturedSave capture)
     {
+        _testSaves?.Track(capture.Slot);
         if (!_pendingAutosaves.TryGetValue(capture.Slot.Id, out var previous) || previous.Tick <= capture.Tick)
             _pendingAutosaves[capture.Slot.Id] = capture;
     }
