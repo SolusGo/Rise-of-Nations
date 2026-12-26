@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.240 · Allied decisions and wartime accounts
+
+- Open the enemy embassy as a defensive ally to see how many meals your nation served, its available gold and whether the war is straining your reserves. This assessment leaves the timing of a truce up to you.
+- Leaving a war now closes your share of the income comparison even while the original parties keep fighting. Your next war starts from current receipts. Concurrent fronts still share one baseline and earlier costs remain in the history.
+- The coalition observer reports why allies stay in wars and counts each departing ally separately.
+
 ## 0.11.239 · The founding of Mossfield and manual orders
 
 - Updated the [playable campaign walkthrough](Docs/Campaign/README.md), six Windows screenshots, exact orders and daily reports. Follow a supply detour, a peace offer, the day-123 food crisis and the recovery through victory.

@@ -21,6 +21,8 @@ public sealed partial class Game
             caption.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             if (ally != 0) MenuButton(row, "Embassy", () => ShowEmbassy(ally));
         }
+        if (Sim.InterventionBrief(0, war) is { } advice)
+            NationText.Paragraph(rows, advice, 14, Ui.Muted);
         if (war.Withdrawals != null)
             foreach (var (ally, day) in war.Withdrawals.Where(pair => Sim.KnowsNation(0, pair.Key)))
                 NationText.Paragraph(rows, $"{CoalitionName(ally)} left on day {day} under a separate truce.", 14, Ui.Muted);

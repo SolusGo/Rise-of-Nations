@@ -316,6 +316,8 @@ With **Local stores**, computer nations can reuse an idle cargo ship when an isl
 
 **Defensive wars.** A declaration introduces the belligerents without revealing their map. **Overview → War details** opens the embassy. **Separate truce** negotiates one ally’s exit, with an optional payment and a trust penalty. The main war continues. Land and surrender terms remain with the original governments.
 
+When you help defend another nation, the embassy shows your meal coverage, available gold and reserves alongside your side’s war weariness. Once you leave all active fronts, a new war measures income losses against your current receipts.
+
 **Losing your seat.** Open **Overview → Restore seat** for construction options or blockers. A Civic Office can restore the government in an inhabited, unoccupied town. A replacement Town Hall also adds housing. Use **Place site**, then assign workers or check **Staffing**. The government reviews completed seats daily.
 
 **Company supply → Review supply route.** Check stock after the civilian reserve, the lowest pack and the estimated walk. **Trace plan** draws a snapshot of the trip until you change selection. Carriers on automatic orders try to avoid visible enemy fire. If all paths are exposed, consider sending an escort or choosing a different depot.

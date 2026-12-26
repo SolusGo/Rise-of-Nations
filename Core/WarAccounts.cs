@@ -22,12 +22,14 @@ public sealed partial class Simulation
         return money.LastMarketIncome + (HasMonetaryEconomy ? money.LastTrade?.Exports ?? 0 : 0);
     }
 
-    // A later campaign shares the first one's reference until peace.
+    // Share a baseline across active fronts. Separate peace leaves a
+    // historical account on the old front even while other parties fight.
     // This also avoids charging one lost shipment to two separate wars.
     private WarAccount OpenWarAccount(int nation)
     {
         foreach (var other in State.Wars.Values)
-            if (other.Ended is null && other.Accounts?.GetValueOrDefault(nation) is { } entry)
+            if (other.Ended is null && (other.Attackers.Contains(nation) || other.Defenders.Contains(nation)) &&
+                other.Accounts?.GetValueOrDefault(nation) is { } entry)
                 return new WarAccount { OpeningReceipts = entry.OpeningReceipts };
         return new WarAccount { OpeningReceipts = CommercialReceipts(nation) };
     }

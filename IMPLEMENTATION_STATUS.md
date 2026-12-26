@@ -1,8 +1,18 @@
 # SOVEREIGN implementation status
 
+## 0.11.240 · Allied decisions and wartime accounts
+
+**Living World B3–B4, Q5 and M5.3.** The embassy adds advice for the player's own intervention. The daily observer and AI share the same assessment, including independent pressure tests, treaty restrictions and the cooldown. No change to the thresholds. Separate peace excludes a historical account from a later war's opening receipts. The original entry is preserved. No new save fields.
+
+**Evidence.** Six unattended 20-nation, 120-day starts on Huge under fog, seeds 42, 2412 and 7193 with pooled or local/living rules. The 26 defensive signatures, 53 wars and six coalitions matched 0.11.239. Of 73 active ally observations at day boundaries, 24 were in the first four days, 48 had adequate meals and gold with weariness at most 70, and one had higher weariness but sufficient gold. No separate exits or starvation deaths. These are snapshots of ongoing wars, not a count of all offers or decisions. The controlled test triggered a food-driven request and verified the response to weariness and low reserves separately and together.
+
+**Verified.** The Release runner passed `--coalition-wars`, `--observe-coalitions`, Administration, Living World, foundations and late campaign. All 12 files from the day-160 player story matched the earlier run byte for byte and all 48 manual-order daily reloads matched. Existing day 1,494 and 25,585 saves opened identically in temporary libraries. Debug, staged export and installed Windows smoke checks passed. The 1920×1080 packaged embassy check exercised a counteroffer and a separate truce. The installed game is `.tools/supply/SOVEREIGN.exe`. Optimisation remains paused.
+
+**Next.** Exercise interrupted passenger and freight journeys during a change of town ownership. Track passenger locations, reserved beds and loaded goods across reopening and reload. Continue the independent checks in the scope table. Do not force a diplomatic exit.
+
 ## 0.11.239 · The founding of Mossfield and manual orders
 
-**Current release.** Gameplay changes 0.11.228–238 and Windows checks 0.11.239 are installed locally at `.tools/supply/SOVEREIGN.exe`. The project launcher remains available. Optimisation and checkpoint advancement remain paused. The three requested tracks still have open acceptance work. A complete playthrough alone does not certify them.
+**Verified build.** Gameplay changes 0.11.228–238 and Windows checks 0.11.239 were published locally at `.tools/supply/SOVEREIGN.exe`. The project launcher remains available. Optimisation and checkpoint advancement remain paused. The three requested tracks still have open acceptance work. A complete playthrough alone does not certify them.
 
 **Campaign.** Seed 42, local stores, Standard Archipelago. Both five-citizen starts through day 160 produced 12 identical files. Aurelia won with 263.3 points, two towns and 88 residents. Freight moved 90 grain, including eleven deliveries by sea. The day-123 crisis produced 38 identical daily states. Separate four-day continuations from the port and voyage also matched. A day-99 branch with two administration pauses, one held worker, an exact house order and one scout matched all 48 daily reloads through day 147. See the [orders, results and images](Docs/Campaign/README.md).
 
@@ -29,7 +39,7 @@ dotnet $checks --frontier-replay .tools/frontier-next
 & ./.tools/supply/SOVEREIGN.console.exe --audio-driver Dummy --resolution 2560x1080 -- --render-check --capture-size=2560x1080 --restore-seat-check "--output=$PWD/.tools/seat-next.png"
 ```
 
-**Continue here.** First follow a live rail and port closure during one household relocation, including a transfer of the destination town. Check each person's location and rations, depot reservations and actual manifests before and after reloading. Extend the coalition observation with reasons for restraint from each ally's known reports. Keep voluntary peace and avoid forcing a truce to get a count. Then verify sustained cross-border rail service, later-generation integration and the historic diplomatic plateau on independent seeds. Test speed and control-group shortcuts on a physical non-US layout when available. Keep the archived worlds separate and performance work paused.
+**Continue here.** First follow a live rail and port closure during one household relocation, including a transfer of the destination town. Check each person's location and rations, depot reservations and actual manifests before and after reloading. See the latest coalition observations above. Keep voluntary peace and avoid forcing a truce to get a count. Then verify sustained cross-border rail service, later-generation integration and the historic diplomatic plateau on independent seeds. Test speed and control-group shortcuts on a physical non-US layout when available. Keep the archived worlds separate and performance work paused.
 
 ## 0.11.238 · Emergency grain through floods
 

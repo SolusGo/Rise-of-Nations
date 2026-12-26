@@ -88,20 +88,63 @@ public sealed partial class Simulation
             $"{State.Nations[war.Defender].Name} remains at war with {State.Nations[war.Declarer].Name}.", ally);
     }
 
+    private enum InterventionReason
+    {
+        Manual, OpeningDays, Bound, OverlappingFronts, RecentTerms,
+        Supplied, LowReservesOnly, FatigueOnly, FoodCrisis, FatigueAndLowReserves
+    }
+
+    private InterventionReason InterventionPressure(War war, Nation country)
+    {
+        if (country.MealCoverage < .8f) return InterventionReason.FoodCrisis;
+        bool low = country.Amount(Resource.Gold) < Rules.Conflict.GoldReserve;
+        if (war.DefenderExhaustion > 70)
+            return low ? InterventionReason.FatigueAndLowReserves : InterventionReason.FatigueOnly;
+        return low ? InterventionReason.LowReservesOnly : InterventionReason.Supplied;
+    }
+
+    // Advice uses only our own stocks and the weariness already reported by
+    // our side. A player may negotiate even when there is no pressure to leave.
+    public string? InterventionBrief(int viewer, War war)
+    {
+        if (war.Ended != null || viewer == war.Defender || !war.Defenders.Contains(viewer)) return null;
+        var country = State.Nations[viewer];
+        string summary = InterventionPressure(war, country) switch
+        {
+            InterventionReason.FoodCrisis => "Food shortages put our defence commitment at risk.",
+            InterventionReason.FatigueAndLowReserves => "High weariness and low reserves make a truce worth considering.",
+            InterventionReason.FatigueOnly => "Weariness is high. Our treasury still covers the reserve.",
+            InterventionReason.LowReservesOnly => "Gold is below reserve. Our side can still fight.",
+            _ => "Food and funds support our commitment."
+        };
+        return $"Our households · {country.MealCoverage:P0} of meals served · {country.Amount(Resource.Gold):0.#} gold " +
+            $"({Rules.Conflict.GoldReserve:0.#} reserve). {summary}";
+    }
+
+    private InterventionReason AssessIntervention(War war, int ally)
+    {
+        var country = State.Nations[ally];
+        if (!country.Computer || country.Administration.Paused) return InterventionReason.Manual;
+        if (Day - war.Since < 4) return InterventionReason.OpeningDays;
+        if (!CanWithdrawFrom(war, ally)) return InterventionReason.Bound;
+        if (Intervention(ally, war.Declarer)?.Id != war.Id) return InterventionReason.OverlappingFronts;
+        if (RecentOffers.Any(o => o.WithdrawalWar == war.Id && Day <= o.UntilDay + 5 &&
+            SameParties(ally, war.Declarer, o.Proposer, o.Receiver))) return InterventionReason.RecentTerms;
+        return InterventionPressure(war, country);
+    }
+
     private void ReviewInterventions(War war)
     {
-        if (Day - war.Since < 4 || war.Defenders.Count < 2) return;
+        if (war.Defenders.Count < 2) return;
         foreach (int ally in war.Defenders)
         {
+            if (ally == war.Defender) continue;
+            var reason = AssessIntervention(war, ally);
+            if (reason is not (InterventionReason.FoodCrisis or InterventionReason.FatigueAndLowReserves)) continue;
             var country = State.Nations[ally];
-            if (ally == war.Defender || !country.Computer || country.Administration.Paused ||
-                !CanWithdrawFrom(war, ally) || country.MealCoverage >= .8f &&
-                !(war.DefenderExhaustion > 70 && country.Amount(Resource.Gold) < Rules.Conflict.GoldReserve)) continue;
-            if (RecentOffers.Any(o => o.WithdrawalWar == war.Id && Day <= o.UntilDay + 5 &&
-                SameParties(ally, war.Declarer, o.Proposer, o.Receiver))) continue;
             if (OfferWithdrawal(ally, war.Declarer, war.Id, 12).Offer is not null)
                 Record(HistoricalEventKind.Diplomacy, ally, war.Id, country.Name, country.Capital,
-                    country.MealCoverage < .8f ? "Sought withdrawal because too few residents ate." :
+                    reason == InterventionReason.FoodCrisis ? "Sought withdrawal because too few residents ate." :
                     "Sought withdrawal after heavy war fatigue and low treasury reserves.", war.Declarer);
         }
     }

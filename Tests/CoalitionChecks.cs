@@ -13,7 +13,9 @@ public sealed partial class Simulation
             var sim = New(rules, seed, world: new WorldSettings(Size: MapSize.Huge, Nations: 20, Reconnaissance: true,
                 Diplomacy: true, LocalStores: local, LivingPopulation: local), allComputer: true);
             int signed = 0, calls = 0, wars = 0, exits = 0;
-            HashSet<int> recorded = [], pacts = [], withdrawals = [];
+            HashSet<int> recorded = [], pacts = [];
+            HashSet<(int War, int Ally)> withdrawals = [];
+            Dictionary<InterventionReason, int> snapshots = [];
             bool replayed = false;
             for (int day = 1; day <= 120; day++)
             {
@@ -22,7 +24,15 @@ public sealed partial class Simulation
                     if (pact.Kind == TreatyKind.DefensiveAlliance && pacts.Add(pact.Id)) signed++;
                 foreach (var war in sim.State.Wars.Values)
                 {
-                    if (war.Withdrawals != null && withdrawals.Add(war.Id)) exits++;
+                    if (war.Withdrawals != null)
+                        foreach (int departed in war.Withdrawals.Keys)
+                            if (withdrawals.Add((war.Id, departed))) exits++;
+                    if (war.Ended == null)
+                        foreach (int ally in war.Defenders.Where(id => id != war.Defender))
+                        {
+                            var reason = sim.AssessIntervention(war, ally);
+                            snapshots[reason] = snapshots.GetValueOrDefault(reason) + 1;
+                        }
                     if (!recorded.Add(war.Id)) continue;
                     wars++;
                     if (war.Defenders.Count <= 1) continue;
@@ -43,6 +53,9 @@ public sealed partial class Simulation
             }
             Console.WriteLine($"Seed {seed} local/living={local} · alliances {signed}, wars {wars}, coalitions {calls}, separate exits {exits}, " +
                 $"starvation deaths {sim.State.History.Count(e => e.Kind == HistoricalEventKind.Death && e.Cause.Contains("Starv", StringComparison.OrdinalIgnoreCase))}");
+            if (snapshots.Count > 0)
+                Console.WriteLine("  Active ally snapshots at day boundaries · " +
+                    string.Join(", ", snapshots.OrderBy(x => x.Key).Select(x => $"{x.Key} {x.Value}")));
             alliances += signed;
             interventions += calls;
         }
@@ -95,10 +108,32 @@ public sealed partial class Simulation
         var reluctant = ai.State.Nations[3];
         reluctant.Computer = true;
         reluctant.MealCoverage = .4f;
+        var front = ai.State.Wars[war.Id];
+        Check(ai.AssessIntervention(front, 3) == InterventionReason.OpeningDays &&
+            ai.InterventionBrief(3, front)?.Contains("Food shortages") == true &&
+            ai.InterventionBrief(2, front)?.Contains("Food shortages") == false &&
+            ai.InterventionBrief(1, front) == null && ai.InterventionBrief(0, front) == null &&
+            ai.InterventionBrief(4, front) == null, "An ally should see only its own pressure.");
         ai.State.Tick += (long)(4 * rules.SecondsPerDay * rules.TickRate);
+        reluctant.MealCoverage = .8f;
+        reluctant.Stock[(int)Resource.Gold] = 0;
+        front.DefenderExhaustion = 70;
+        Check(ai.AssessIntervention(front, 3) == InterventionReason.LowReservesOnly, "Low treasury alone.");
+        ai.ReviewInterventions(front);
+        front.DefenderExhaustion = 71;
+        Check(ai.AssessIntervention(front, 3) == InterventionReason.FatigueAndLowReserves, "Combined strain.");
+        reluctant.Stock[(int)Resource.Gold] = rules.Conflict.GoldReserve;
+        Check(ai.AssessIntervention(front, 3) == InterventionReason.FatigueOnly, "Exhaustion alone.");
+        ai.ReviewInterventions(front);
+        front.DefenderExhaustion = 0;
+        Check(ai.AssessIntervention(front, 3) == InterventionReason.Supplied &&
+            !ai.State.DiplomaticOffers.Values.Any(t => t.WithdrawalWar != 0), "Premature withdrawal.");
+        reluctant.MealCoverage = .4f;
+        Check(ai.AssessIntervention(front, 3) == InterventionReason.FoodCrisis, "Meals should prompt a request.");
         ai.ReviewInterventions(ai.State.Wars[war.Id]);
         ai.ReviewInterventions(ai.State.Wars[war.Id]);
         var request = ai.State.DiplomaticOffers.Values.Single(o => o.WithdrawalWar == war.Id);
+        Check(ai.AssessIntervention(front, 3) == InterventionReason.RecentTerms, "Repeat truce.");
         Check(request is { Proposer: 3, Receiver: 0, Status: OfferState.Pending }, "An unsupplied ally may request a truce once, not sign for us.");
         var peace = ai.ProposeTreaty(0, 1, TreatyKind.WhitePeace).Offer!;
         Check(ai.AnswerTreaty(1, peace.Id, true) == null && request.Status == OfferState.Expired &&
@@ -122,10 +157,25 @@ public sealed partial class Simulation
             sim.LiveTreaties(1, 2, TreatyKind.DefensiveAlliance).Any() && sim.WarPacts(0, 3).SequenceEqual([TreatyKind.WhitePeace]) &&
             state.Nations[3].Amount(Resource.Gold) == left - 6 && state.Nations[0].Amount(Resource.Gold) == right + 6,
             "Separate withdrawal must preserve the main war and its accounts, settle once and affect trust.");
+        Check(sim.InterventionBrief(3, war) == null, "Advice persisted after leaving.");
+        // Both countries open a new front while the original war continues.
+        // Only the ally still fighting inherits its original reference.
+        war.Accounts![3] = new WarAccount { OpeningReceipts = 13, ServicePaid = 6 };
+        war.Accounts[2] = new WarAccount { OpeningReceipts = 9 };
+        foreach (int id in new[] { 3, 2 })
+        {
+            Meet(id, 4);
+            state.Nations[id].Money.LastMarketIncome = 47;
+            Check(sim.DeclareWar(id, 4, "Fresh front") == null, "Second war.");
+            var account = state.Wars.Values.Single(w => w.Declarer == id).Accounts![id];
+            Check(account.OpeningReceipts == (id == 3 ? 47 : 9) && account.ServicePaid == 0, "Incorrect opening ledger.");
+        }
         var loaded = Load(rules, sim.Save());
+        Check(loaded.State.Wars[war.Id].Accounts![3] is { OpeningReceipts: 13, ServicePaid: 6 } &&
+            loaded.OpenWarAccount(3).OpeningReceipts == 47, "Historical account overwritten or reused.");
         var last = loaded.ProposeTreaty(0, 1, TreatyKind.WhitePeace).Offer!;
         Check(loaded.AnswerTreaty(1, last.Id, true) == null && !loaded.MayFight(0, 2) &&
             loaded.State.Wars[war.Id].Withdrawals?[3] == sim.Day, "Final peace erased previous withdrawal.");
-        Console.WriteLine("PASS two allies, hidden call, private notices, AI appeal, independent truce, counter, ceasefire and reload");
+        Console.WriteLine("PASS two allies, hidden call, private notices, ally pressure, AI appeal, independent truce, counter, concurrent ledgers, ceasefire and reload");
     }
 }
