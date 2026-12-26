@@ -62,6 +62,9 @@ public sealed partial class Simulation
         foreach (var (resource, amount) in rule.Cost)
             SpendNear(nation, resource, amount, BuildingEntrance(barracks));
         LeaveWorkplace(candidate);
+        // Travel and payment succeeded. A builder enlisted before
+        // reaching the depot can no longer collect the reserved stock.
+        if (candidate.Supply is { Collected: false }) candidate.Supply = null;
         candidate.Reserved = true;
         candidate.Worked = 0;
         candidate.Activity = Activity.Training;

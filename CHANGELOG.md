@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.130 · Homes held up by enlistment
+
+- Recruits now release wood and stone they have yet to collect. The first labour review in an older game clears obsolete military reservations. Builders keep their own supplies and recruiting a scout still requires the normal payment and walk to the barracks.
+- Independent AI guards can step away from a workshop after a domestic load has spent four days in transit. Freight from an older save starts its wait when play resumes.
+- A stalled home finished on day 759. Its town built another home and researched six technologies by day 769. A blocked textile mill received 16 fuel and made eight more batches.
+
 ## 0.11.129 · National council and year 1,021
 
 - Choose a policy in the [new council](Docs/council-votes.png) to see who gets a vote, likely support and what could change the result. Votes reflect actual residents, including industrial workers, and conditions such as missed meals, housing pressure, unpaid wages and pollution near home.

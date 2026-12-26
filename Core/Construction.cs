@@ -286,6 +286,12 @@ public sealed partial class Simulation
 
             foreach (var c in citizens)
             {
+                // Older campaigns can have unclaimed reservations on
+                // soldiers. Repair during the normal job review so merely
+                // inspecting an archive never rewrites its contents.
+                if (c.Supply is { Collected: false } && c.Cargo == 0 &&
+                    (c.Unit is not null || c.Reserved && c.Activity == Activity.Training))
+                    c.Supply = null;
                 if (c.Migration is not null) continue;
                 if (c.IslandCamp > 0)
                 {

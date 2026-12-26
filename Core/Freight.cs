@@ -10,6 +10,7 @@ public sealed class FreightOrder
     public float Reserve { get; set; }
     public float Target { get; set; }
     public bool Loaded { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int LoadedDay { get; set; }
     public float Delivered { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RetailDelivery { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExportContract { get; set; }
@@ -92,6 +93,8 @@ public sealed partial class Simulation
         }
         if (order.Loaded)
         {
+            // A legacy trip has no pickup date. Start observing it here.
+            if (order.LoadedDay == 0) order.LoadedDay = Day;
             if (!ReachSupply(worker, Entrance(target, worker.Id)))
             {
                 if (worker.RouteFailures >= 3) UnassignFreight(worker, "The freight destination cannot be reached");
@@ -108,6 +111,7 @@ public sealed partial class Simulation
                 return;
             }
             order.Loaded = false;
+            order.LoadedDay = 0;
             worker.Cargo = 0;
             worker.CargoAlreadyCounted = false;
             worker.NextAction = Time + .5f;
@@ -147,6 +151,7 @@ public sealed partial class Simulation
         worker.CargoKind = order.Material;
         worker.CargoAlreadyCounted = true;
         order.Loaded = true;
+        order.LoadedDay = Day;
         WorkedAs(worker, "Freight carrier", source.Id);
         worker.Activity = Activity.Hauling;
         if (order.Material == Resource.Food && State.Buildings.TryGetValue(order.Destination, out var receiver))

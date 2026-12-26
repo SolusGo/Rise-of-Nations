@@ -41,6 +41,14 @@ public sealed partial class Simulation
                 yard = sites.FirstOrDefault(s => s.Complete && s.Health > 0 &&
                     s.Kind is BuildingKind.Warehouse or BuildingKind.TownHall or BuildingKind.Farmhouse &&
                     (BuildingEntrance(s).DistanceTo(carrier.Position) <= 3 || AtFrontage(s, carrier.Position)));
+            // A new freight worker may have no home or recorded rest yet.
+            // Only the receiving workshop can ask for a guard to make way.
+            if (yard is null && HasLocalInventories && carrier.WorkOrder == WorkerOrder.Freight &&
+                carrier.Freight is { Loaded: true, LoadedDay: > 0, TreatyId: 0 } trip &&
+                Day - trip.LoadedDay >= 4 && carrier.CargoKind == trip.Material &&
+                State.Buildings.TryGetValue(trip.Destination, out var mill) && mill.Nation == nation.Id &&
+                mill.Complete && mill.Health > 0 && Rules.Buildings[mill.Kind].Recipe is not null &&
+                AtFrontage(mill, carrier.Position)) yard = mill;
             if (yard is not null && ClearPost(carrier, yard, 3)) return;
         }
 
@@ -61,7 +69,8 @@ public sealed partial class Simulation
         // around the door misses workers and guards in the outer rows.
         bool AtFrontage(Building site, Point position)
         {
-            if (site.Kind is not (BuildingKind.TownHall or BuildingKind.Warehouse or BuildingKind.Farmhouse) ||
+            if ((site.Kind is not (BuildingKind.TownHall or BuildingKind.Warehouse or BuildingKind.Farmhouse) &&
+                Rules.Buildings[site.Kind].Recipe is null) ||
                 BuildingFootprint(site.Kind, site.Position) is not Footprint area) return false;
             Point offset = position - site.Position;
             return Math.Abs(offset.X) <= area.HalfExtents.X + ArrivalRadius && offset.Y >= area.HalfExtents.Y &&

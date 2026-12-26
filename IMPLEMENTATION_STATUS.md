@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.130 · Recruits and workshop deliveries
+
+Q1, Q2, P3 and M4. Nation 3 had 647 consecutive crowded days and 1,669 wood. Soldier 981 still held an uncollected reservation for 3.1620064 wood at hall 19. The control kept house 1432 at zero progress with 20.837994 wood and all five stone through day 769. Successful recruitment now releases the claim. Existing saves are repaired during play. The day-757 source was preserved. House 1432 completed on day 759 and house 7377 on day 764.
+
+The 12 daily comparisons to day 769 matched. Local checkpoint `.tools/after757/run-8f1cee11264447e088f584d7dcb10d57` has 5,820 people and 64 overdue journeys versus 5,816 and 71 in the control. Worker 3468 rested on day 761. Freight worker 7249 delivered 16 fuel to mill 2317, which advanced from 319 to 327 batches. Four more fuel remained in transit. The remaining nearby load was 2246 with 5.34 food. Administration, both published story logs and 38 crisis comparisons passed. Updated the council shortcut in the player guide. Use this archive with a fresh destination for the next local leg. The national source remains year 1,021.
+
 ## 0.11.129 · National council and year 1,021
 
 M6. The government franchise filters adults before vote scoring. Proposals save the opening group tallies and pivotal factors. The decision is recorded independently of later conditions. Previewing never spends funds or takes a motion ID. Existing version-24 saves omit absent polls. Tests cover four types of franchise, wealth, hunger, pollution, payroll, snapshot detachment, live reload and legacy totals. The Godot smoke test submitted an education bill. Render check `--campaign-save=<day-123.json> --council-check` submitted rationing and advanced one day in a disposable story world. See [the council](Docs/council-votes.png).

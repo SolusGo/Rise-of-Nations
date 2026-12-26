@@ -14,6 +14,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifyRetailFreight(rules);
         Simulation.VerifyFurnishings(rules);
         Simulation.VerifyProjectCarriers(rules);
+        Simulation.VerifyRecruitedBuilder(rules);
         Simulation.VerifyRationApproach(rules);
         Simulation.VerifyRationQueue(rules);
         Simulation.VerifyReturnedLoad(rules);
@@ -229,6 +230,46 @@ namespace Sovereign.Core
             if (sim.DepotCapacity(hall, Resource.Wood) != before || sim._storageResearch.Count != 0)
                 throw new InvalidOperationException("A storage lookup outside the tick must use current research.");
             Console.WriteLine("Same-tick storage research, construction reservations, load, release and cleanup passed.");
+        }
+
+        internal static void VerifyRecruitedBuilder(Balance rules)
+        {
+            var sim = New(rules, 42, world: new WorldSettings(LocalStores: true));
+            var hall = sim.State.Buildings.Values.First(b => b.Nation == 0);
+            var camp = sim.AddBuilding(0, BuildingKind.Barracks, hall.Position + new Point(12, 0), 1);
+            var home = sim.AddBuilding(0, BuildingKind.House, hall.Position + new Point(-12, 0), 0);
+            var people = sim.State.Citizens.Values.Where(p => p.Nation == 0 && p.Id != sim.State.Nations[0].Leader?.Citizen).ToArray();
+            var builder = people[0];
+            foreach (var p in people.Skip(1)) p.WorkOrder = WorkerOrder.Hold;
+            builder.Workplace = home.Id;
+            builder.Position = hall.Position + new Point(0, 12);
+            sim.BringSupplies(builder, home);
+            float stock = sim.LocalStock(hall, Resource.Wood);
+            if (sim.Recruit(0, camp.Id, UnitKind.Scout) is null || sim.ReservedAt(hall.Id, Resource.Wood) != 8)
+                throw new InvalidOperationException("A failed recruitment must leave the pending collection alone.");
+            people[1].Workplace = camp.Id;
+            sim.RefreshAssignments();
+            if (sim.Recruit(0, camp.Id, UnitKind.Scout) is not null || !builder.Reserved || !builder.Moving ||
+                builder.Supply is not null || sim.ReservedAt(hall.Id, Resource.Wood) != 0 ||
+                sim.LocalStock(hall, Resource.Wood) != stock)
+                throw new InvalidOperationException("Enlistment should free uncollected materials and keep the barracks route.");
+            SupplyAssignment Trip() => new() { Site = home.Id, Source = hall.Id, Quantity = 3.162f, Material = Resource.Wood };
+            builder.Supply = Trip();
+            people[2].Unit = UnitKind.Infantry;
+            people[2].Supply = Trip();
+            people[3].Workplace = home.Id;
+            people[3].Supply = Trip();
+            var original = sim.Save();
+            var restored = Load(rules, original);
+            if (restored.State.Citizens[builder.Id].Supply is null || restored.State.Citizens[people[2].Id].Supply is null)
+                throw new InvalidOperationException("Opening an old campaign changed its archived assignments.");
+            sim.AssignJobsAndHomes();
+            restored.AssignJobsAndHomes();
+            if (builder.Supply is not null || people[2].Supply is not null || people[3].Supply is null ||
+                sim.ReservedAt(hall.Id, Resource.Wood) != 3.162f || sim.LocalStock(hall, Resource.Wood) != stock ||
+                sim.Save() != restored.Save())
+                throw new InvalidOperationException("Reconcile only obsolete military claims and preserve the real builder.");
+            Console.WriteLine("Recruitment, old military material reservations, preserved civilian claims and reload passed.");
         }
 
         internal static void VerifyStoreTotals(Balance rules)
@@ -673,6 +714,7 @@ namespace Sovereign.Core
                 throw new InvalidOperationException("AI freight may only change its approach to the contracted depot.");
             VerifyServiceLane(rules);
             VerifyServiceLane(rules, true);
+            VerifyFactoryLane(rules);
             VerifyObstructedTrip(rules);
             VerifyCornerStride(rules);
             VerifyLateCommute(rules);
@@ -814,6 +856,47 @@ namespace Sovereign.Core
             game.BringSupplies(worker, site);
             if (!worker.Supply.Collected || worker.Cargo != 5 || game.LocalStock(hall, Resource.Stone) != stock - 5)
                 throw new InvalidOperationException("Collect reserved stone once at the source.");
+        }
+
+        private static void VerifyFactoryLane(Balance rules)
+        {
+            var sim = New(rules, 42, world: new WorldSettings(LocalStores: true), allComputer: true);
+            var nation = sim.State.Nations[0];
+            var mill = sim.AddBuilding(0, BuildingKind.TextileMill, nation.Capital + new Point(12, 0), 1);
+            var kiln = sim.AddBuilding(0, BuildingKind.CharcoalKiln, nation.Capital + new Point(-12, 0), 1);
+            var people = sim.State.Citizens.Values.Where(c => c.Nation == 0).Take(2).ToArray();
+            var carrier = people[0];
+            var guard = people[1];
+            sim.State.Tick = rules.TickRate * 16L * 12;
+            guard.Unit = UnitKind.Infantry;
+            guard.Activity = Activity.Guarding;
+            guard.OrderPoint = guard.Position = sim.BuildingEntrance(mill) + new Point(0, 1);
+            carrier.WorkOrder = WorkerOrder.Freight;
+            carrier.Position = guard.Position + new Point(.5f, 0);
+            carrier.Home = carrier.RestedDay = 0;
+            carrier.TrafficWait = 9;
+            var trip = carrier.Freight = new FreightOrder { Origin = kiln.Id, Destination = mill.Id, Material = Resource.Fuel };
+            kiln.Inventory = new float[Nation.ResourceCount];
+            kiln.Inventory[(int)Resource.Fuel] = nation.Stock[(int)Resource.Fuel] = 8;
+            sim.LoadFreight(carrier, trip, kiln, 8);
+            void Review() => sim.OpenServiceLane(nation, [mill, kiln], people);
+            Review();
+            trip.LoadedDay -= 4;
+            trip.TreatyId = 1;
+            Review();
+            trip.TreatyId = 0;
+            guard.ManualMilitaryOrder = true;
+            Review();
+            if (guard.Moving) throw new InvalidOperationException("Fresh cargo, treaty traffic or a manual guard changed the post.");
+            guard.ManualMilitaryOrder = false;
+            Review();
+            if (!guard.Moving || carrier.Cargo != 8 || trip.Delivered != 0 || !trip.Loaded ||
+                sim.LocalStock(mill, Resource.Fuel) != 0 || sim.LocalStock(kiln, Resource.Fuel) != 0)
+                throw new InvalidOperationException("Move only the workshop guard. Freight must stay with the carrier.");
+            carrier.Position = sim.Entrance(mill, carrier.Id);
+            sim.CarryFreight(carrier, trip);
+            if (carrier.Cargo != 0 || trip.Delivered != 8 || trip.LoadedDay != 0 || sim.LocalStock(mill, Resource.Fuel) != 8)
+                throw new InvalidOperationException("Unload only on arrival and reset the trip date.");
         }
 
         private static void VerifyServiceLane(Balance rules, bool farm = false)
