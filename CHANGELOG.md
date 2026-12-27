@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.262 · Windows release and gameplay checks
+
+- Updated the local Windows game with key binding, separate peace, family evacuations and station deliveries. Launch with **Play SOVEREIGN.cmd** or the existing Windows shortcut.
+- Tested 12 installed panels across four resolutions. The recorded campaign, manual orders and extended freight permit still reproduce their earlier results. The archived day 1,494 and year 1,066 campaigns reopened with identical state.
+- Followed five AI campaigns for 550 days each. Six domestic lines delivered 3,049 fuel and completed six repairs. International rail service passed in the prepared trade scenario.
+
 ## 0.11.261 · Keep damaged railways supplied
 
 - **Railways** shows the repair cost and the steel and tools available nearby. Choose **Bring supplies** to send an idle worker for a missing load. Track them with **Follow carrier**, then use **Repair** when the origin crew has everything.

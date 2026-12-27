@@ -1,5 +1,48 @@
 # SOVEREIGN implementation status
 
+## 0.11.262 · Windows release and gameplay checks
+
+**Build and scope.** The Windows game in `.tools/supply/SOVEREIGN.exe` includes gameplay through `333e3dc`. This entry updates documentation. Use **Play SOVEREIGN.cmd** or the installed executable. Administration Q1–Q6, Living World A–B and D–F, and M1–M9 remain the active scope. No optimisation, profiling or historical checkpoint advancement. The earlier percentage was an estimate. The [scope table](#current-scope-and-next-checks) records open checks.
+
+**Regression results.** The Release test build and Debug project built with zero warnings and errors. All 35 main runner invocations passed, plus four further industrial campaigns and two archive imports. Project, staged export and installed game passed their smoke checks. Twelve installed checks passed across 1280×720, 1440×900, 1920×1080 and 2560×1080, covering keyboard bindings, company supply, merger, separate truce, allied relief, household education and shelter, permit renewal, research loads, international rail, local connections and repair parts. Each check used one resolution.
+
+- **Administration.** The 48-day siege included eight marches, four pauses and 35 deliveries without missed meals. Loaded company mergers matched under fire with resupply running and paused. Both extended workforce checks passed, including the political transfer variant. Physical non-US keyboard testing remains open.
+- **Living World.** Six 120-day Huge games with 20 nations, reconnaissance, diplomacy and no forced wars recorded 25 defence agreements, 53 wars, six wars with several defenders, one separate exit and no recorded starvation deaths. Seed 2412 reproduced the day-83 offer, day-84 exit and day-91 peace. The six Briar Crossing branches, family rebooking, three generations, flood relief, sovereignty changes and the saved campaign all passed.
+- **Original milestones.** All 144 governments, 576 signatures and 3,614 combinations passed. [The player campaign](Docs/Campaign/README.md) again reached day 160, 88 residents and 263.3 points. Twelve saved files matched byte for byte. The day-99 manual branch matched 48 daily reloads and the longer permit moved 12 additional food. Plain and compressed saves recovered after partial, flushed, published and simulated disk-full interruptions. Fresh libraries reopened the unmodified day 1,494 and day 25,585 archives. The file hashes matched the earlier records.
+
+**Ordinary industrial campaigns.** Each started with five citizens per nation, three AI nations, a Standard continent, diplomacy, reconnaissance, local inventories, currency, living communities and seasons. Each ran for 550 days. Fuel counts are unloaded train cargo. They exclude all road freight.
+
+| Seed | Final residents | Station sites | Working lines | Fuel delivered | Repairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2 | 836 | 5 | 2 | 1,014 | 4 |
+| 19 | 800 | 3 | 1 | 307 | 1 |
+| 42 | 813 | 0 | 0 | 0 | 0 |
+| 58 | 825 | 6 | 3 | 1,728 | 1 |
+| 2412 | 764 | 0 | 0 | 0 | 0 |
+
+All six working lines were domestic. The separate prepared trade case began with stations and permission. The exporter paid for its track and engine, delivered 21, 18 and 15 iron by train in successive years, and paid for repairs. No unassisted international rail service was observed in the five ordinary games.
+
+**Reproduction.** From the repository root in PowerShell, use a fresh runner and campaign directory. The longer observations can run independently.
+
+```powershell
+$run = Join-Path '.tools' ('checks-' + [guid]::NewGuid().ToString('N'))
+dotnet build Tests/SimulationChecks.csproj -c Release -o $run
+$runner = Join-Path $run 'SimulationChecks.dll'
+dotnet $runner
+foreach ($check in 'administration','station-links','weather-shelter','foundations','living-world','late-campaign','industrial-opening','rail-investment','observe-coalitions') {
+    dotnet $runner "--$check"
+    if ($LASTEXITCODE) { throw "Failed $check" }
+}
+dotnet $runner --administration-soak --transfer
+dotnet $runner --frontier-replay "$run/frontier"
+dotnet $runner --campaign-story "$run/story"
+dotnet $runner --campaign-access "$run/story"
+dotnet $runner --campaign-overrides "$run/story"
+foreach ($seed in 19,42,58,2412) { dotnet $runner --observe-industry $seed 550 }
+```
+
+**Next verification.** On a physical non-US keyboard, use **Pause → Keyboard shortcuts → Check key**, inspect a labelled number key and a swapped letter, bind a speed and a group, apply, reopen and restore the original settings. For ordinary exports, start with seed 58 and record overlap among staffed stations, contractual demand, legal passage, track survey and visibility. Preserve fog and local costs. For weather, extend `--weather-shelter` across a second emergency and local leadership transition. Keep the historical saves untouched.
+
 ## 0.11.261 · Keep damaged railways supplied
 
 **M4.2, M8.2, Living World E/F and Administration Q4–Q6.** In the 550-day seed 2 run on 0.11.260, both lines fell below 20% condition. Station 649 had no steel or tools nearby despite 132 steel and 110 tools nationally. Station 686 had no local tools despite 113 nationally. AI maintenance now uses the same physical deliveries as construction. The existing 35% maintenance threshold, material costs and staffing checks are unchanged. Commercial service still needs a viable contract window. Explicit orders carry an optional line ID and remain separate from automatic planning. The player authorises the repair after parts arrive.
@@ -2006,10 +2049,10 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 
 | Area | Verified through this release | Still open |
 | --- | --- | --- |
-| Administration Q1–Q6 | Plot access, paid housing, staffing, reinforcement, alerts, field supplies, escorts, a 24-day siege, a 48-day blockade and a mixed company merging under fire. | Validate the simulated alternate keyboard checks on physical non-US hardware. |
+| Administration Q1–Q6 | Plot access, paid housing, staffing, reinforcement, alerts, field supplies, escorts, a mixed company merging under fire, freight from rail platforms, manual repair orders and direct key binding. | Validate the simulated alternate keyboard checks on physical non-US hardware. |
 | Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
-| Living World A–F | Six Frontier branches, physical trade, tariff and transit extensions, political reform, recognition, evacuation, return, multilingual families, local mandates and defensive coalitions. | An unassisted truce now occurs in seed 2412. Relief after occupation has passed in controlled branches. Continue to check long-term cultural change and varied weather. Phase C stays paused. |
-| Master milestones M1–M9 | Repeatable five-citizen victory, maritime shipments, a three-year export railway, funded fuel trains, household budgets, supply, siege, exile, political succession and archived 1,066-year campaign. | Continent seed 2 now demonstrates autonomous domestic service over 550 days. Check for spontaneous international rail trade, separately from the prepared export tests. |
+| Living World A–F | Six Frontier branches, physical trade, political reform, recognition, three generations of a multilingual family, collective weather evacuation and an unassisted separate peace. | Relief after occupation has passed in controlled branches. Check the same family after successive disasters and later changes of government. Phase C stays paused. |
+| Master milestones M1–M9 | Repeatable five-citizen victory, maritime shipments, a three-year export railway, funded fuel trains, household budgets, supply, siege, exile, political succession and archived 1,066-year campaign. | Six domestic lines served industries in three of five 550-day openings. Autonomous cross-border rail service with no prepared stations or contract is still unobserved. |
 
 ### Reopen the original 1,000-year checkpoint
 
