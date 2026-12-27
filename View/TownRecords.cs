@@ -66,6 +66,7 @@ public sealed partial class Game
                 NationText.Paragraph(info, caption, 15, work.Missing > 0 ? Ui.Red : Ui.Paper);
                 string detail = $"{work.Local} local  ·  {work.Inbound} commuting in";
                 if (!site.Complete) detail += $"  ·  Building {site.Progress:P0}";
+                if (!site.Complete && site.OnCompletion is { } plan) detail += $"  ·  Opens with {plan.Minimum}–{plan.Maximum} jobs";
                 if (site.BlockAutomaticCrew) detail += "  ·  Manual crew";
                 NationText.Paragraph(info, detail, 13, Ui.Muted);
                 if (!Spectating && town.Nation == 0)
@@ -79,6 +80,39 @@ public sealed partial class Game
         MenuButton(footer, "Next", () => ShowTownRecords(town, history, page + 1)).Disabled = page + 1 >= pages;
         Ui.Space(footer);
         MenuButton(footer, "Return to campaign", CloseOverlay, true);
+    }
+
+    private void VerifyOpeningStaffing()
+    {
+        Mount(Simulation.New(_rules, 42, world: new WorldSettings(LocalStores: true)), true);
+        Speed = 0;
+        var capital = Sim.State.Nations[0].Capital;
+        var position = Enumerable.Range(0, 100).Select(i => capital + Point.Polar(i * 2.399963f, 13))
+            .First(p => Sim.PlacementProblem(0, BuildingKind.Marketplace, p) == null);
+        if (!Sim.Place(0, BuildingKind.Marketplace, position, out string problem))
+            throw new InvalidOperationException(problem);
+        var site = Sim.State.Buildings.Values.Last();
+        int builders = Sim.StaffingLimit(site);
+        string before = Sim.Save();
+        ShowStaffing(site);
+        SpinBox Read(string key) => (SpinBox)_overlay!.FindChild(key, true, false);
+        var low = Read("OpeningMinimum");
+        var high = Read("OpeningMaximum");
+        high.Value = 1;
+        low.Value = 3;
+        if (high.Value != 3 || site.OnCompletion != new OpeningCrew(3, 3))
+            throw new InvalidOperationException("The opening minimum did not lift the maximum.");
+        high.Value = 0;
+        if (low.Value != 0 || site.OnCompletion != new OpeningCrew(0, 0))
+            throw new InvalidOperationException("Disabling the opening crew failed.");
+        Press(_overlay!, "Reset opening staff");
+        if (Sim.Save() != before) throw new InvalidOperationException("Reset changed a builder limit.");
+        low.Value = 1;
+        high.Value = 2;
+        ShowStaffing(site);
+        if (Read("OpeningMinimum").Value != 1 || Read("OpeningMaximum").Value != 2 || Sim.StaffingLimit(site) != builders)
+            throw new InvalidOperationException("The opening range did not survive reopening Staffing.");
+        GD.Print("Builder and staff ranges, zero cap, reset and reopening verified.");
     }
 
     private void VerifyTownRecords(bool history)

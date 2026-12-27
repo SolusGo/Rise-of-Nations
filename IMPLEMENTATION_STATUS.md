@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.267 · Plan staff before a workplace opens
+
+**Administration Q1/Q4–Q6 and M1–M2.** Builder limits still apply during construction. A separate optional order on unfinished workplaces becomes the operating range once when construction finishes. A default range removes the order. Unchanged projects keep the old behaviour, with no new field written. Transfer clears the order. Assignment remains subject to the normal food, job, gathering, reserve, manual and pause rules.
+
+**Checks.** `--opening-crew` passed with both national stores and local inventories. One manually assigned builder constructed a market while administration was paused. The saved local branch resumed with the worker carrying supplies. The market opened with the requested one-to-two staffing range. It waited through the pause and a crew lock, then accepted two workers. Checks also covered invalid limits, another nation, a handover, default restoration, a detached snapshot and deterministic completion. The 1280×720 editor passed linked sliders, zero cap, reset and reopening. The project smoke test passed. Next finish Windows and full regression verification and record any issues.
+
 ## 0.11.266 · Local jobs, commuters and town history
 
 **Q4–Q5, M2 and M6.** The town report follows real workplace and home links. A worker based elsewhere does not count as a local resident. A person with no home is listed separately. History follows settlement IDs through renaming. Governor events use the locality in the related field. The reports are restricted to the owner and unrestricted spectator. They add no saved state.

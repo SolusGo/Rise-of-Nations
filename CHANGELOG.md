@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.267 · Plan staff before a workplace opens
+
+- In **Staffing**, set builder limits and choose a separate minimum and maximum under **After construction**. Set the maximum to zero to keep automatic hiring off. Reset restores the normal opening range.
+- A saved plan follows the project through material deliveries. The new owner starts without it if the site changes hands. Automation pauses and manual crew locks still apply.
+- The staffing panel keeps navigation in reach when the list scrolls. Local jobs shows the planned range on unfinished workplaces.
+
 ## 0.11.266 · Local jobs, commuters and town history
 
 - Open **Towns → Details → Jobs and town history** to see local assignments, commuters, workers without settled homes and sites below their staffing minimum. Open Staffing for a workplace and return to the same page.

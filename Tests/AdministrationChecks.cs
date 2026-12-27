@@ -318,6 +318,7 @@ internal static class AdministrationChecks
         paths.Navigation.VerifyIsolatedTargets(paths.State.Nations[0].Capital, new RoadNetwork(paths));
         Simulation.VerifyCatchmentReuse(rules);
         Simulation.VerifyConstructionRelief(rules);
+        Simulation.VerifyOpeningCrew(rules);
         Simulation.VerifyHarvestEntrance(rules);
         SiegeChecks.Run(rules);
         FieldSupplyChecks.Run(rules);

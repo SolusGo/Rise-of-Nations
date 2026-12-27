@@ -428,14 +428,15 @@ public sealed partial class Game
         if (Spectating || site.Nation != 0) return;
         var policy = Sim.State.Nations[0].Administration;
         var rule = Sim.Rules.Buildings[site.Kind];
-        var body = AdministrationRows(CampaignPanel($"{rule.Name} #{site.Id}", 320, 245));
+        var panel = CampaignPanel($"{rule.Name} #{site.Id}", 332, 270);
+        var body = AdministrationRows(panel);
         int limit = site.Complete ? rule.Jobs : rule.Builders;
         Ui.Text(body, $"{Sim.Workers(site.Id)} assigned · {limit} positions · limits apply to new assignments", 14, Ui.Muted);
         MenuButton(body, "View assigned workers", () => ShowWorkforce(worksite: site.Id));
         if (limit > 0)
         {
-            var min = AddLimit(body, "Minimum staffing", Math.Min(site.MinimumWorkers, Sim.StaffingLimit(site)), limit, value => site.MinimumWorkers = value, true);
-            var max = AddLimit(body, "Maximum workers", Sim.StaffingLimit(site), limit, value => site.MaximumWorkers = value, true);
+            var min = AddLimit(body, site.Complete ? "Minimum staffing" : "Minimum builders", Math.Min(site.MinimumWorkers, Sim.StaffingLimit(site)), limit, value => site.MinimumWorkers = value, true);
+            var max = AddLimit(body, site.Complete ? "Maximum workers" : "Maximum builders", Sim.StaffingLimit(site), limit, value => site.MaximumWorkers = value, true);
             min.ValueChanged += value => { if (max.Value < value) max.Value = value; };
             max.ValueChanged += value =>
             {
@@ -443,6 +444,27 @@ public sealed partial class Game
                 min.Value = value;
                 site.MinimumWorkers = (int)value;
             };
+        }
+        if (!site.Complete && rule.Jobs > 0)
+        {
+            Ui.Text(body, "After construction", 16, Ui.Gold, true);
+            NationText.Paragraph(body, "Set regular jobs for opening day. A maximum of zero pauses automatic hiring. Manual orders and staffing rules still apply.", 13);
+            var low = AddLimit(body, "Minimum staff", site.OnCompletion?.Minimum ?? 0, rule.Jobs, _ => { }, true);
+            var high = AddLimit(body, "Maximum staff", site.OnCompletion?.Maximum ?? rule.Jobs, rule.Jobs, _ => { }, true);
+            low.Name = "OpeningMinimum";
+            high.Name = "OpeningMaximum";
+            void Plan() => Sim.PlanOpeningCrew(0, site.Id, (int)low.Value, (int)high.Value);
+            low.ValueChanged += value =>
+            {
+                if (high.Value < value) high.Value = value;
+                Plan();
+            };
+            high.ValueChanged += value =>
+            {
+                if (low.Value > value) low.Value = value;
+                Plan();
+            };
+            MenuButton(body, "Reset opening staff", () => { low.Value = 0; high.Value = rule.Jobs; });
         }
         AddLimit(body, $"National priority for {rule.Name}", policy.Priorities.GetValueOrDefault(site.Kind), 9, value => policy.Priorities[site.Kind] = value, true);
         MenuButton(body, site.BlockAutomaticCrew ? "Allow automatic staffing" : "Lock to manual crews", () =>
@@ -493,8 +515,11 @@ public sealed partial class Game
             });
             MenuButton(body, "Clear recruit rally", () => { site.Rally = null; ShowStaffing(site, backToTown); }).Disabled = site.Rally is null;
         }
-        if (backToTown != null) MenuButton(body, "Back to local jobs", backToTown);
-        MenuButton(body, "Automation", ShowAutomation);
-        MenuButton(body, "Locate", () => Locate(site));
+        var footer = Ui.Row(panel, 6);
+        if (backToTown != null) MenuButton(footer, "Back to local jobs", backToTown);
+        Ui.Space(footer);
+        MenuButton(footer, "Automation", ShowAutomation);
+        MenuButton(footer, "Locate", () => Locate(site));
+        MenuButton(footer, "Close", CloseOverlay);
     }
 }

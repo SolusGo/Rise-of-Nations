@@ -194,6 +194,7 @@ public sealed partial class Simulation
         foreach (var site in sites)
         {
             site.Nation = successor;
+            site.OnCompletion = null;
             if (site.Factory is { } operation)
             {
                 operation.OperatorPause = false;

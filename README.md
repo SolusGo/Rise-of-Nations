@@ -368,6 +368,8 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 
 **Towns → Jobs and town history.** Select a town’s details to see who works locally, who commutes and which crews need more workers. **Staffing** opens a site’s controls. **Town history** lists changes in rank, specialisation and office. Select **Biography** to follow a governor’s life.
 
+**Plan staff before opening.** Open **Automation → Staffing** on an unfinished workplace. **Minimum builders** and **Maximum builders** apply to construction. **After construction** sets the regular workforce. A minimum gives the site hiring priority. A maximum of zero stops automatic hiring. The site still follows crew locks, worker availability and automation settings.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

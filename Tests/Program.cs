@@ -204,6 +204,13 @@ if (args is ["--campaign-overrides", string storyFolder])
     return;
 }
 
+if (args is ["--opening-crew"])
+{
+    Simulation.VerifyOpeningCrew(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args is ["--mining-town", ..] && args.Length <= 2)
 {
     MiningTownChecks.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

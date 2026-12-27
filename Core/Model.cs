@@ -254,6 +254,8 @@ public sealed class Nation
     public void Refund(Resource resource, float amount, float capacity) => Store(resource, amount, capacity);
 }
 
+public sealed record OpeningCrew(int Minimum, int Maximum);
+
 public sealed class Building
 {
     public int Id { get; set; }
@@ -268,6 +270,7 @@ public sealed class Building
     public bool BlockAutomaticCrew { get; set; }
     public int MinimumWorkers { get; set; }
     public int? MaximumWorkers { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public OpeningCrew? OnCompletion { get; set; }
     public Point? Rally { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AutomaticTrainingLimit { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int EnlistRemaining { get; set; }

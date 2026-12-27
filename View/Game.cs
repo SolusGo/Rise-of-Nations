@@ -2507,6 +2507,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
             if (args.Contains("--workforce-check")) StageWorkforceCheck();
             if (args.Contains("--town-life-check")) StageTownLifeCheck();
+            if (args.Contains("--opening-crew-check")) VerifyOpeningStaffing();
             if (args.Contains("--group-keys-check"))
             {
                 string initial = _shortcutFile;

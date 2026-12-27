@@ -226,6 +226,27 @@ public sealed partial class Simulation
         admin.LastAction = count > 0 ? $"Assigned {count} to repair #{site.Id}." : $"Repair #{site.Id} waiting for access or a free slot.";
     }
 
+    // A construction limit applies to builders. This separate order sets
+    // permanent jobs once, leaving ordinary assignment and locks in charge.
+    public bool PlanOpeningCrew(int nation, int siteId, int minimum, int maximum)
+    {
+        if (!State.Buildings.TryGetValue(siteId, out var site) || site.Nation != nation || site.Complete ||
+            site.Health <= 0 || Rules.Buildings[site.Kind].Jobs <= 0 ||
+            minimum < 0 || minimum > maximum || maximum > Rules.Buildings[site.Kind].Jobs) return false;
+        site.OnCompletion = minimum == 0 && maximum == Rules.Buildings[site.Kind].Jobs
+            ? null : new OpeningCrew(minimum, maximum);
+        return true;
+    }
+
+    private void OpenWorkplace(Building site)
+    {
+        int capacity = Rules.Buildings[site.Kind].Jobs;
+        var order = site.OnCompletion;
+        site.OnCompletion = null;
+        site.MaximumWorkers = order == null ? null : Math.Clamp(order.Maximum, 0, capacity);
+        site.MinimumWorkers = order == null ? 0 : Math.Clamp(order.Minimum, 0, StaffingLimit(site));
+    }
+
     public int StaffingLimit(Building site)
     {
         var rule = Rules.Buildings[site.Kind];

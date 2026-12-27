@@ -228,8 +228,7 @@ public sealed partial class Simulation
         if (!site.Complete)
             return;
         site.CropStock = Rules.Buildings[site.Kind].Crops;
-        site.MaximumWorkers = null;
-        site.MinimumWorkers = 0;
+        OpenWorkplace(site);
         CompleteMonument(site);
         if (!IsRouteSegment(site.Kind))
             Record(HistoricalEventKind.StructureCompleted, site.Nation, site.Id, rule.Name, site.Position, "Construction", worker.Id);
