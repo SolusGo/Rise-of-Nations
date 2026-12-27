@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.249 · Mossfield campaign and release checks
+
+**Release verification.** The installed Windows game is `.tools/supply/SOVEREIGN.exe`, built from the 0.11.248 sources. [Mossfield](Docs/Campaign/README.md) now includes the latest outcomes. All twelve artifacts were identical across two runs and all six screenshots were rendered from those checkpoints. The day-123 reload matched through day 160. The alternate orders branch matched for 48 days. The same starting strategy led to peace one day earlier, twelve sea deliveries instead of eleven, 435 food, 1,274 gold, 88 people and 263.3 points.
+
+**Runner.** Built `Tests/SimulationChecks.csproj` in Release. Passed the default suite, governments, Administration, both administration soaks, Living World, foundations, late campaign, allied relief, coalition wars, rail investment, generations, company routes, mobile siege, access replay, island replay, both campaign runs, the manual branch and all six Frontier branches. The government suite checked 144 governments, 576 signatures and 3,614 combinations. The three access starts had no starvation. The six AI observation logs together match the 0.11.243 baseline byte for byte, including six multi-defender wars and no separate exits. The historical day 1,494 and day 25,585 libraries reopened exactly and their compressed hashes were unchanged. Neither archive was advanced. No optimisation work resumed.
+
+**Remaining checks.** See [the scope table](#current-scope-and-next-checks). In particular, track how treaty interruption affects working commercial ports and test diplomatic recovery without forcing a conflict. Hardware confirmation of alternate keyboard layouts remains open.
+
 ## 0.11.248 · Remappable control groups
 
 **Q6, Living World A2 and M1.** Control group overrides live in the separate preferences file. The number layout and bindings can be restored without touching a campaign. World input is ignored on text fields and modal screens. AltGr and auto-repeat cannot issue group orders. The smoke and render checks write isolated preferences only.

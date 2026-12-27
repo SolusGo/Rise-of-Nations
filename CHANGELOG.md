@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.249 · Mossfield campaign and release checks
+
+- Updated the campaign report, orders, 160 daily entries and screenshots using the current Windows game. Aurelia accepted peace on day 114, restored full meals on day 125 and won with 88 residents on day 160.
+- Verified the alternative player orders and compatibility with the long-running campaigns.
+
 ## 0.11.248 · Remappable control groups
 
 - Open Keyboard shortcuts → Control groups to change any of the nine keys. The editor checks for conflicts with commands, panels and speed controls. Existing preferences keep the original number keys.
