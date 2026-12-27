@@ -57,6 +57,56 @@ public sealed partial class Game
         }, true);
     }
 
+    private void ConfirmRelief(War war, Settlement town)
+    {
+        var body = CampaignPanel($"Defend {town.Name}", 365, 213);
+        NationText.Paragraph(body, $"Join {CoalitionName(war.Defender)} in war #{war.Id} against {CoalitionName(war.Declarer)}. " +
+            "Trade and other agreements with the attacker will end. Your army remains under your command.", 15);
+        NationText.Paragraph(body, "The original governments can end the war. A separate truce can cost you the alliance.", 14, Ui.Gold);
+        body.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+        var row = Ui.Row(body, 6);
+        MenuButton(row, "Cancel", () => ShowEmbassy(war.Defender));
+        MenuButton(row, "Join defensive war", () =>
+        {
+            string? issue = Sim.JoinRelief(0, war.Id, town.Id);
+            if (issue != null) ShowEmbassy(war.Defender, issue);
+            else ShowEmbassy(war.Declarer, $"You joined the defence of {town.Name}. Select your troops and issue orders.");
+        }, true);
+    }
+
+    private void StageAlliedRelief()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(Diplomacy: true));
+        foreach (var nation in game.State.Nations) nation.Computer = false;
+        if (game.DeclareWar(1, 2, "Coastal dispute") != null) throw new InvalidOperationException("No coastal dispute.");
+        var alliance = game.ProposeTreaty(0, 2, TreatyKind.DefensiveAlliance, 24).Offer!;
+        if (game.AnswerTreaty(2, alliance.Id, true) != null) throw new InvalidOperationException("No defensive pact.");
+        var town = game.State.Settlements.Values.Single(t => t.Nation == 2);
+        town.OccupyingNation = 1;
+        town.OccupationDays = 3;
+        foreach (var p in game.State.Citizens.Values.Where(p => p.Nation == 1).Take(3))
+        {
+            p.Unit = UnitKind.Infantry;
+            p.Position = town.Center + Point.Polar(p.Id * 1.7f, 5);
+        }
+        Mount(game, true);
+        SetSpeed(0);
+        string before = game.Save();
+        ShowEmbassy(2);
+        Press(_overlay!, $"Relieve {town.Name}");
+        Press(_overlay!, "Cancel");
+        if (before != game.Save()) throw new InvalidOperationException("Cancellation changed the campaign.");
+        Press(_overlay!, $"Relieve {town.Name}");
+        Press(_overlay!, "Join defensive war");
+        if (!game.MayFight(0, 1) || game.MayFight(0, 2) || game.State.Wars.Count != 1)
+            throw new InvalidOperationException("The wrong parties joined.");
+        Mount(Simulation.Load(_rules, before), true);
+        SetSpeed(0);
+        ShowEmbassy(2);
+        Press(_overlay!, $"Relieve {town.Name}");
+        GD.Print("Verified the occupied ally, cancellation and joining an existing defensive war.");
+    }
+
     private void StageCoalitionCheck()
     {
         var sim = Simulation.New(_rules, 42, world: new WorldSettings(Nations: 4, Reconnaissance: true, Diplomacy: true));

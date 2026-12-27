@@ -25,12 +25,13 @@ public sealed class ConflictRules
     public float BlockadeDailyCost { get; set; } = 1.5f;
 }
 
-public enum DemandPurpose { IronAccess, RestorePassage, WithdrawPatrol }
+public enum DemandPurpose { IronAccess, RestorePassage, WithdrawPatrol, LiftOccupation }
 public sealed record BorderDemand(int Target, int Mine, int Started, int Deadline, string Reason,
     DemandPurpose Purpose = DemandPurpose.IronAccess)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int PressuredTown { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int PassageTown { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ReliefWar { get; init; }
 }
 public sealed record ConflictAssessment(int? Target, int? Mine, float OwnStrength, float Opposition,
     float FoodDays, float Treasury, string Decision, string Alternatives = "");
@@ -112,6 +113,8 @@ public sealed partial class Simulation
         Territory? frontier = null;
         foreach (var nation in State.Nations)
         {
+            if (nation.Computer && nation.Operation is { ReliefWar: > 0 } mission)
+                ReviewReliefMission(nation, mission);
             var demand = nation.Demand;
             if (!nation.Computer || demand is null && Day % 3 != nation.Id % 3) continue;
             int id = nation.Id;
@@ -132,6 +135,11 @@ public sealed partial class Simulation
             string alternatives = "";
             var pressure = (demand is null && troops[id].Count() >= 4 || purpose == DemandPurpose.WithdrawPatrol)
                 ? FrontierDispute(id, troops, demand, ref frontier) : null;
+            if (purpose == DemandPurpose.LiftOccupation || demand == null && pressure == null &&
+                nation.Amount(Resource.Iron) >= rules.IronReserve && troops[id].Count() >= 4)
+            {
+                if (ReviewAlliedRelief(nation, demand, troops, Strength, food, gold)) continue;
+            }
             if (pressure is not null)
             {
                 purpose = DemandPurpose.WithdrawPatrol;

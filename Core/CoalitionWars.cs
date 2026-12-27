@@ -77,11 +77,13 @@ public sealed partial class Simulation
 
     private void ReleaseIntervention(War war, int ally)
     {
+        var mission = State.Nations[ally].Operation;
         war.Defenders.Remove(ally);
         (war.Withdrawals ??= [])[ally] = Day;
         State.RoadRevision++;
         if (!State.Wars.Values.Any(w => w.Ended == null && (w.Attackers.Contains(ally) || w.Defenders.Contains(ally))))
             StandDownAfterPeace([ally]);
+        if (mission?.ReliefWar == war.Id) EndReliefMission(State.Nations[ally], mission);
         foreach (var pact in LiveTreaties(ally, war.Defender, TreatyKind.DefensiveAlliance)) pact.Ended = Day;
         ChangeRelation(war.Defender, ally, -15, 10, "Left a defensive war under separate terms", breach: true);
         CoalitionNotice(war, $"War #{war.Id} · {State.Nations[ally].Name} withdrew under a separate truce. " +

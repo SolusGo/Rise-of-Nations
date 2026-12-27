@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.244 · Relief of an occupied ally
+
+- A defensive ally or federation partner can now come to an occupied town's aid after the war has begun. Open the ally’s embassy, choose **Relieve**, and confirm. Your army stays under your command.
+- AI governments require a visible occupation, a valid pact, a route, a home guard, funds and supplies. They can seek mediation and warn the occupier before sending a relief column. A withdrawal or settlement can avert the intervention.
+- Occupiers can select their garrison or recall idle guards from the warning. Existing manual orders and companies remain yours to control.
+
 ## 0.11.243 · Diplomatic restraint in established worlds
 
 - Added a campaign check for quiet borders. Run `--review-borders path-to-save` with the simulation checks to read a disposable copy of a campaign and see known border pressure, reserves, isolated towns and the decisions due that day. The saved clock and file remain unchanged.

@@ -183,6 +183,13 @@ if (args.Contains("--observe-coalitions"))
     return;
 }
 
+if (args.Contains("--allied-relief"))
+{
+    Simulation.VerifyAlliedRelief(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args.Contains("--coalition-wars"))
 {
     Simulation.VerifyCoalitionWars(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

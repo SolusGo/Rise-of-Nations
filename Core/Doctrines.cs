@@ -8,6 +8,8 @@ public sealed record DoctrineRule(float Recruitment, float Mobility, float Econo
 public sealed record CampaignOperation(int Target, Point Objective, int Started, int ReviewDay, float Confidence, string Reason)
 {
     public int[]? Participants { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int ReliefWar { get; init; }
 }
 
 public sealed partial class Simulation
@@ -95,6 +97,7 @@ public sealed partial class Simulation
     private bool StrategicOperation(Nation nation, Building hall, int population, Citizen[] force, Citizen[] defenders, DoctrineRule doctrine)
     {
         var operation = nation.Operation;
+        if (operation is { ReliefWar: > 0 }) return false;
         var expedition = operation is null ? [] : force.Where(p => operation.Participants?.Contains(p.Id) ??
             p.OrderPoint.DistanceTo(operation.Objective) < 10).ToArray();
         bool unsafeReserves = nation.MealCoverage < .98f || FoodDays(nation.Id, population) < 3;

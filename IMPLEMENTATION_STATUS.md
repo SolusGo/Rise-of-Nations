@@ -1,8 +1,14 @@
 # SOVEREIGN implementation status
 
+## 0.11.244 · Relief of an occupied ally
+
+**Living World B3–B4/E5, Q2 and M5.** `Core/AlliedRelief.cs` handles late entry into an existing defensive front. The signatory checks occupation evidence again at the deadline, considers its own reserves and visible forces, and keeps two eligible guards behind. A participating government receives its own ledger. The original principals retain settlement authority. A column returns when it loses evidence, the time limit expires, supply breaks down or peace is concluded. The new enum member is appended and optional IDs are omitted when zero.
+
+**Verification.** Debug and Release compiled cleanly. `--allied-relief` passed the controlled day-240 warning, invitation to mediation, manual confirmation, opposing pact, hunger, insufficient free troops, crew withdrawal, peace, conflicting obligations, loss of authority, privacy and reloaded outcomes with and without fog. The mediation branch used an open map. Godot exercised cancellation and entry at 1280×720 with `--allied-relief-check`. Administration, Living World, foundations, late campaign, coalition wars and all six Frontier runs passed. The six autonomous games produced byte-identical observation logs before and after, with no additional late conflicts. The archive reviews still report no active incursion and unchanged hashes. There is no evidence of spontaneous late intervention in those six games. Next check moving siege supply and repeated manual override.
+
 ## 0.11.243 · Diplomatic restraint in established worlds
 
-**Current release.** 0.11.228–242 are in the installed Windows game at `.tools/supply/SOVEREIGN.exe`. 0.11.243 adds checks and findings only. Administration Q1–Q6, Living World A–F and the nine original milestones have outstanding acceptance work. Optimisation and checkpoint progression remain paused.
+**Previous release.** 0.11.228–242 are in the installed Windows game at `.tools/supply/SOVEREIGN.exe`. 0.11.243 adds checks and findings only. Administration Q1–Q6, Living World A–F and the nine original milestones have outstanding acceptance work. Optimisation and checkpoint progression remain paused.
 
 **Living World B3–B4/F1 and M5.** Six Huge 20-nation, 120-day AI games, seeds 42, 2412 and 7193 under reconnaissance, with pooled or local/living settings, produced 53 wars and six defensive coalitions. None declared during days 95–120. Of 1,038 regular reviews during that interval, 1,001 lacked a current dispute supported by local evidence, 19 could cover their iron needs from domestic production, seven had purchased iron, nine involved negotiations or pending responses and two declined on reserves, force quality or allies. The count covers living governments on the regular three-day rotation. It excludes additional intervening reviews of pending demands.
 

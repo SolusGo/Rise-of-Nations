@@ -15,7 +15,10 @@ public sealed partial class Simulation
         int[]? expedition = war.ObjectiveSite != 0 && claimant.Computer && demobilising.Contains(claimant.Id)
             ? claimant.Operation?.Participants : null;
         EndCoalition(war);
+        var relief = war.Defenders.Select(id => (Country: State.Nations[id], Mission: State.Nations[id].Operation))
+            .Where(p => p.Mission?.ReliefWar == war.Id).ToArray();
         StandDownAfterPeace(demobilising);
+        foreach (var (country, mission) in relief) EndReliefMission(country, mission!);
         if (expedition is { Length: > 0 }) Retreat(claimant.Id, expedition);
         if (war.ObjectiveHeldDays >= DaysToHoldObjective && State.Buildings.TryGetValue(war.ObjectiveSite, out var site) &&
             site is { Kind: BuildingKind.IronMine, Health: > 0 })

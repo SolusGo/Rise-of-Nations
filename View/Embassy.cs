@@ -21,6 +21,12 @@ public sealed partial class Game
         body.AddChild(scroll);
         var records = Ui.Column(scroll, 8);
         records.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        foreach (var (war, town) in Sim.ReliefCalls(0, nation))
+        {
+            var row = Ui.Row(records, 6);
+            MenuButton(row, $"Relieve {town.Name}", () => ConfirmRelief(war, town), true);
+            NationText.Paragraph(row, $"{CoalitionName(war.Declarer)} occupies this allied town.", 14, Ui.Muted);
+        }
         if (other.Demand is BorderDemand { Target: 0 } demand)
         {
             NationText.Paragraph(records, $"{demand.Reason}. Reply before {new CampaignDate(demand.Deadline)}.", 15, Ui.Gold);
@@ -35,6 +41,22 @@ public sealed partial class Game
                     CloseOverlay();
                     FocusSite(objective.Id);
                 });
+            if (demand.Purpose == DemandPurpose.LiftOccupation)
+            {
+                int[] guards = Sim.OccupationGuards(0, nation);
+                NationText.Paragraph(records, "End the occupation or conclude peace to avoid a new opponent. " +
+                    "Recall only affects idle independent guards. Move companies yourself.", 14);
+                if (guards.Length > 0)
+                {
+                    var row = Ui.Row(records, 6);
+                    MenuButton(row, $"Select garrison ({guards.Length})", () => SelectSoldiers(Sim.OccupationGuards(0, nation)));
+                    MenuButton(row, "Recall idle guards", () =>
+                    {
+                        int count = Sim.WithdrawOccupationGuards(0, nation);
+                        ShowEmbassy(nation, count > 0 ? $"{count} guards ordered home." : "No idle independent guards could return.");
+                    });
+                }
+            }
             if (demand.Purpose == DemandPurpose.WithdrawPatrol)
             {
                 int count = Sim.FrontierPatrol(0, nation).Length;
