@@ -19,6 +19,13 @@ public sealed partial class Game
             if (offer.Offer == null || Sim.AnswerTreaty(0, offer.Offer.Id, true) != null)
                 throw new InvalidOperationException(offer.Problem ?? "Could not stage the export contract.");
         }
+        bool flood = OS.GetCmdlineUserArgs().Contains("--rail-weather");
+        if (flood)
+        {
+            Sim.State.World = Sim.State.World with { Seasons = true };
+            Sim.State.Weather[1] = new WeatherIncident(1, 0, WeatherHazard.Flood, Sim.Day, Sim.Day, Sim.Day + 3,
+                Simulation.RailPoint(line, line.Length / 2), .22f, line.From);
+        }
         string state = Sim.Save();
         ShowRailways();
         if (Sim.ExportRailAdvice(0, train.Id) is null || Sim.Save() != state ||
@@ -28,6 +35,9 @@ public sealed partial class Game
         if (!line.Closed) throw new InvalidOperationException("The player could not suspend export rail.");
         Press(_overlay!, "Reopen");
         if (line.Closed || Sim.Save() != state) throw new InvalidOperationException("Could not resume the export service.");
+        if (flood && (Sim.DispatchTrack(line) != null ||
+            !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text.Contains("Flooded track"))))
+            throw new InvalidOperationException("Reopening the service lost the flood warning.");
         GD.Print("Verified export advice, closure and reopening of an international line.");
     }
 
@@ -80,6 +90,12 @@ public sealed partial class Game
             var row = Ui.Row(list, 8);
             Ui.Text(row, $"#{line.From} → #{line.To} · {line.Length:0} m · {(line.Construction < 1 ? $"{line.Construction:P0} laid" : $"{line.Health:0}% condition")}",
                 15, Ui.Gold).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            if (!line.Closed && Sim.RailFlooded(line))
+            {
+                string effect = line.Construction < 1 ? "Construction waits for dry ground." :
+                    Sim.DispatchTrack(line) is { Via: > 0 } ? "New departures use a dry bypass." : "Departures resume when the water recedes.";
+                NationText.Paragraph(list, "Flooded track · " + effect, 14, Ui.Red);
+            }
             if (line.Construction >= 1)
             {
                 MenuButton(row, "Commission train", () => ShowRailways(Sim.CommissionTrain(0, line.Id,

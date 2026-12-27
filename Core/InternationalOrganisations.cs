@@ -40,7 +40,8 @@ public sealed partial class Simulation
     public const float LeagueOpeningCost = 12;
 
     public bool HasOpenInvitation(int nation, DiplomaticOrganization body) =>
-        !body.Dissolved && nation >= 0 && nation < State.Nations.Count && !body.Members.Contains(nation) &&
+        !body.Dissolved && nation >= 0 && nation < State.Nations.Count && State.Nations[nation].AbsorbedBy is null &&
+        !body.Members.Contains(nation) &&
         body.Sanctions.GetValueOrDefault(nation) <= Day &&
         body.Motions.Values.Any(m => m.Proposal == OrganisationProposal.Admit && m.Target == nation &&
             m.Passed && !m.InvitationClosed && body.Members.Contains(m.Proposer) && m.ResolvedDay > Day - 12);
@@ -128,6 +129,7 @@ public sealed partial class Simulation
     {
         if (!State.Organisations.TryGetValue(id, out var body) || body.Dissolved || !body.Members.Contains(nation) ||
             !ValidParties(nation, target) || !KnowsNation(nation, target) || !Enum.IsDefined(proposal) ||
+            State.Nations[target].AbsorbedBy is not null ||
             proposal == OrganisationProposal.Admit && (body.Members.Contains(target) ||
                 HasOpenInvitation(target, body) || body.Sanctions.GetValueOrDefault(target) > Day) ||
             proposal == OrganisationProposal.Sanction && body.Members.Contains(target) ||
@@ -182,6 +184,30 @@ public sealed partial class Simulation
             organisation.Dissolved = true;
         }
         return true;
+    }
+
+    // A reunified state can be the beneficiary of a motion even in an
+    // organisation it has never joined. Consent belongs to that state alone.
+    private void RetireDelegation(int nation)
+    {
+        foreach (var body in State.Organisations.Values.Where(b => !b.Dissolved))
+        {
+            if (body.Members.Contains(nation)) LeaveOrganisation(nation, body.Id);
+            body.Sanctions.Remove(nation);
+            foreach (var motion in body.Motions.Values.Where(m => m.Target == nation))
+            {
+                if (motion.ResolvedDay is null)
+                {
+                    motion.Passed = false;
+                    motion.ResolvedDay = Day;
+                    motion.Result = "Recipient reunified before the vote";
+                    RecordOrganisation(body, motion.Proposer, motion.Result, nation);
+                }
+                else if (motion.MediationUntil > 0)
+                    CloseMediation(body, motion, "The invited government reunified");
+                if (motion.Proposal == OrganisationProposal.Admit) motion.InvitationClosed = true;
+            }
+        }
     }
 
     public bool AcceptOrganisationInvitation(int nation, int id)

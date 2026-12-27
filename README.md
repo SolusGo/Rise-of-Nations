@@ -376,6 +376,12 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 
 **Plan staff before opening.** Open **Automation → Staffing** on an unfinished workplace. **Minimum builders** and **Maximum builders** apply to construction. **After construction** sets the regular workforce. A minimum gives the site hiring priority. A maximum of zero stops automatic hiring. The site still follows crew locks, worker availability and automation settings.
 
+**Embassy → Grain supply.** Check the food reserve line when another government asks you to sell grain. The figure compares your stock with the amount needed to dispatch a shipment. The buyer still needs space and money. A signed contract pays on delivery.
+
+**Fleet → Repair hull.** Press G, stop a damaged ship at a friendly dock or shipyard and select that port. Leave a worker on duty and wood available. Each repair uses the wood shown as work proceeds. A blockade pauses work. Cancelling or sailing away stops further spending.
+
+**Railways during floods.** Check the timetable for a flooded line. A moving train waits with its load until the route clears. New domestic departures can take a dry detour. A seller can use another available carrier for new exports.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

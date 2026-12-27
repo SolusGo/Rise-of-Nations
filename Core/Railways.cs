@@ -178,12 +178,18 @@ public sealed partial class Simulation
 
     private readonly Dictionary<(int Line, int Via), RailLine> _diversions = [];
 
+    // A flood temporarily blocks the affected span. It never changes the
+    // track's condition or the player's open/closed order.
+    public bool RailFlooded(RailLine line) => State.World.Seasons &&
+        State.Weather.Values.Any(h => h.Kind == WeatherHazard.Flood && h.Starts <= Day && Day < h.Ends) &&
+        RailSamples(line.Path).Any(FloodAt);
+
     // Reserve the entire alternate journey before leaving the platform.
     // A deliberate closure stops departures on the service, including detours.
     public RailLine? DispatchTrack(RailLine line)
     {
         if (line.Closed || line.Construction < 1) return null;
-        if (line.Health >= 20) return line;
+        if (line.Health >= 20 && !RailFlooded(line)) return line;
         if (!DomesticRail(line)) return null;
         RailLine? best = null;
         foreach (var span in State.Railways.Values)
@@ -191,7 +197,8 @@ public sealed partial class Simulation
             if (span == line || span.Nation != line.Nation || span.Closed || span.Health < 20 || span.Construction < 1) continue;
             int via = span.From == line.From ? span.To : span.To == line.From ? span.From : 0;
             if (via == 0 || !RailStation(line.Nation, via) || Detour(line, via) is not { } route ||
-                route.LastLeg is not { Closed: false, Health: >= 20, Construction: >= 1 } last || last.Nation != line.Nation) continue;
+                route.LastLeg is not { Closed: false, Health: >= 20, Construction: >= 1 } last || last.Nation != line.Nation ||
+                RailFlooded(route)) continue;
             if (best is null || route.Length < best.Length || route.Length == best.Length && via < best.Via)
                 best = route;
         }
@@ -231,7 +238,7 @@ public sealed partial class Simulation
     {
         foreach (var line in State.Railways.Values)
             if (line.Construction < 1 && !line.Closed && RailStation(line.Nation, line.From) &&
-                RailDestination(line.Nation, line.To) && OnDuty(State.Buildings[line.From]))
+                RailDestination(line.Nation, line.To) && OnDuty(State.Buildings[line.From]) && !RailFlooded(line))
                 line.Construction = Math.Min(1, line.Construction + 3f / line.Length);
 
         ReviewExportSignals();
@@ -240,6 +247,11 @@ public sealed partial class Simulation
         {
             var line = State.Railways[train.Line];
             if (train.AwaitingSignal != null) continue;
+            if (State.World.Seasons && FloodAt(TrainLocation(train)))
+            {
+                train.Status = "Flooded platform · awaiting dry ground";
+                continue;
+            }
             if (train.Passengers is { Length: > 0 } && (train.WaitingToUnload || line.Closed || !DomesticRail(line)))
             {
                 UnloadCoach(train, line);
@@ -281,7 +293,11 @@ public sealed partial class Simulation
                 }
             }
             var route = DispatchTrack(line);
-            if (route is null) { train.Status = line.Closed ? "Track closed" : "Track needs repair"; continue; }
+            if (route is null)
+            {
+                train.Status = line.Closed ? "Track closed" : RailFlooded(line) ? "Flooded track · awaiting dry ground" : "Track needs repair";
+                continue;
+            }
             float entryFuel = RailFuel(route.Length);
             if (FactoryStock(station, Resource.Fuel) < entryFuel) { train.Status = "Waiting for locomotive fuel"; continue; }
             var blocks = RailBlocks(route);
@@ -323,13 +339,24 @@ public sealed partial class Simulation
 
     private void AdvanceTrains()
     {
+        const string waiting = "Flood ahead · holding train and cargo";
         foreach (var train in State.Trains.Values)
         {
             if (!train.Moving) continue;
             var line = State.Railways[train.Line];
             var route = TrainTrack(train);
             bool damaged = route.Health < 20 || route.FirstLeg?.Health < 20 || route.LastLeg?.Health < 20;
-            train.Distance += Step * (damaged ? 5 : 13);
+            float next = train.Distance + Step * (damaged ? 5 : 13);
+            if (State.World.Seasons && State.Weather.Count > 0 &&
+                FloodAt(RailPoint(route, train.Returning ? route.Length - next : next)))
+            {
+                // Keep the occupied block, paid fuel, cargo and riders on
+                // this train. Only new departures can take a different line.
+                train.Status = waiting;
+                continue;
+            }
+            if (train.Status == waiting) train.Status = train.Returning ? "Returning" : "Under way";
+            train.Distance = next;
             if (train.Passengers is { Length: > 0 })
             {
                 Point at = TrainLocation(train);

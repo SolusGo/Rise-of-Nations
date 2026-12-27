@@ -14,7 +14,8 @@ public sealed partial class Simulation
             nation.Strategy?.Goal is StrategicGoal.Survival or StrategicGoal.FoodSecurity or StrategicGoal.Rebuilding ||
             FindEnemy(id, nation.Capital, 49, true) is not null || Berth(yard.Position) is not Point origin) return;
         var escort = State.Vessels.Values.FirstOrDefault(v => v.Nation == id && v.Kind is VesselKind.Escort or VesselKind.Warship &&
-            v.Escort is null && !v.Moving && !v.Patrolling && v.Health >= .7f * Rules.Vessels[v.Kind].Health &&
+            v.Escort is null && !v.Moving && !v.Patrolling && v.DefendingPort == 0 && v.Repair is null &&
+            v.Health >= .7f * Rules.Vessels[v.Kind].Health &&
             v.Passengers.Length == 0 && HasCrew(v) && v.Position.DistanceTo(origin) < 20 &&
             !State.Wars.Values.Any(w => w.Ended is null && w.BlockadeShip == v.Id));
         if (escort is null) return;
@@ -39,7 +40,7 @@ public sealed partial class Simulation
                 RaidRoute(id, origin, b) is not null);
         if (target is null) return;
         var ship = State.Vessels.Values.FirstOrDefault(v => v.Nation == id && v.Kind == VesselKind.TroopTransport &&
-            v.Health > 0 && !v.ReservedForPassage);
+            v.Health > 0 && !v.ReservedForPassage && v.Repair is null);
         if (ship is null)
         {
             var cost = Rules.Vessels[VesselKind.TroopTransport].Cost;

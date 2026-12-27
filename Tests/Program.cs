@@ -1,5 +1,33 @@
 using Sovereign.Core;
 
+if (args is ["--political-transition"])
+{
+    Simulation.VerifyPoliticalTransition(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
+if (args is ["--naval-relief"])
+{
+    Simulation.VerifyNavalRelief(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
+if (args is ["--rail-weather"])
+{
+    Simulation.VerifyRailWeather(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
+if (args is ["--town-governments"])
+{
+    MiningTownChecks.CompareGovernments(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args is ["--governments"])
 {
     GovernmentChecks.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

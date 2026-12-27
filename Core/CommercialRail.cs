@@ -91,7 +91,7 @@ public sealed partial class Simulation
             }
             return;
         }
-        var line = existing.Where(r => !r.Closed && RailDestination(id, r.To, material) && OnDuty(State.Buildings[r.From]))
+        var line = existing.Where(r => !r.Closed && !RailFlooded(r) && RailDestination(id, r.To, material) && OnDuty(State.Buildings[r.From]))
             .OrderByDescending(r => OnDuty(State.Buildings[r.To])).ThenByDescending(r => r.Health >= 20)
             .ThenBy(r => r.Length).ThenBy(r => r.Id).FirstOrDefault();
         if (line == null) return;
@@ -127,6 +127,7 @@ public sealed partial class Simulation
             return "Check the receiving station and freight agreement.";
         if (!RailDestination(viewer, line.To, train.Material))
             return $"Confirm passage and a supply agreement for {train.Material.ToString().ToLowerInvariant()}.";
+        if (RailFlooded(line)) return "Flooded track. New shipments can travel by land or sea while the water recedes.";
         var source = State.Buildings[line.From];
         if (!OnDuty(source)) return "Assign a worker to the departure station.";
         float fuel = 2 * RailFuel(line.Length);
@@ -152,7 +153,7 @@ public sealed partial class Simulation
                 train.AwaitingSignal = null;
                 continue;
             }
-            if (!line.Closed && line.Health >= 20 && Tick < slot.Until &&
+            if (!line.Closed && line.Health >= 20 && Tick < slot.Until && !RailFlooded(line) &&
                 State.Trains.Values.Any(t => t.Moving && RailBlocks(TrainTrack(t)).Overlaps(RailBlocks(line)))) continue;
             train.AwaitingSignal = null;
             DispatchCommercialCargo(sale, allowWait: false);
@@ -166,7 +167,7 @@ public sealed partial class Simulation
         foreach (var line in State.Railways.Values)
         {
             if (line.Nation != seller || line.Closed || line.Construction < 1 || line.Health < 20 ||
-                !RailStation(seller, line.From) || !RailStation(buyer, line.To)) continue;
+                !RailStation(seller, line.From) || !RailStation(buyer, line.To) || RailFlooded(line)) continue;
             var source = State.Buildings[line.From];
             var destination = State.Buildings[line.To];
             float fuel = 2 * RailFuel(line.Length);
@@ -250,6 +251,11 @@ public sealed partial class Simulation
                 train.Status = "At the border · waiting up to one day to unload";
                 return;
             }
+        }
+        if (RailFlooded(line))
+        {
+            train.Status = train.Load > 0 ? "Flooded track · holding unpaid return" : "Flooded track · waiting to return";
+            return;
         }
         if (occupied.Any(other => RailBlocks(other).Overlaps(RailBlocks(line))))
         {

@@ -29,7 +29,8 @@ public sealed partial class Simulation
 
         var capital = State.Nations[seller].Capital;
         var source = State.Buildings.Values.Where(site => site.Nation == seller && DepotCapacity(site, material) > 0 &&
-                LocalStock(site, material) - ReservedAt(site.Id, material) >= quantity)
+                LocalStock(site, material) - ReservedAt(site.Id, material) >= quantity &&
+                (!State.World.Seasons || !FloodAt(BuildingEntrance(site))))
             .OrderBy(site => site.Position.DistanceTo(capital)).ThenBy(site => site.Id).FirstOrDefault();
         if (source is null) return;
         var departure = BuildingEntrance(source);
@@ -41,7 +42,8 @@ public sealed partial class Simulation
             State.Nations[seller].Research.Completed.Contains("rail-engineering") &&
             ExportWindow(treaty) >= 5;
         var destination = State.Buildings.Values.Where(site => CommercialDestination(treaty, site) &&
-                DepotCapacity(site, material) - LocalStock(site, material) >= quantity)
+                DepotCapacity(site, material) - LocalStock(site, material) >= quantity &&
+                (!State.World.Seasons || !FloodAt(BuildingEntrance(site))))
             .OrderByDescending(site => terminal && site.Kind == BuildingKind.FreightStation && OnDuty(site) &&
                 site.Position.DistanceTo(departure) <= 215 && site.Position.DistanceTo(State.Nations[buyer].Capital) <= 44)
             .ThenBy(site => site.Position.DistanceTo(departure)).ThenBy(site => site.Id).Take(4)

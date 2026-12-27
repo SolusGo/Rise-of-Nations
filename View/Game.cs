@@ -2468,6 +2468,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--rail")) StageRailway();
             if (OS.GetCmdlineUserArgs().Contains("--shortcut-check")) ShowSpeedKeys();
             if (OS.GetCmdlineUserArgs().Contains("--harbour")) StageHarbour();
+            if (args.Contains("--hull-check")) StageHullCheck();
             if (OS.GetCmdlineUserArgs().Contains("--battle-history")) StageBattleHistory();
             if (OS.GetCmdlineUserArgs().Contains("--biography")) StageBiography();
             if (OS.GetCmdlineUserArgs().Contains("--exile")) StageExile();
@@ -2564,6 +2565,7 @@ public sealed partial class Game : Node
             if (args.Contains("--community-check")) StageCommunityCheck();
             if (args.Contains("--home-lesson-check")) StageHomeLessonCheck();
             if (args.Contains("--permit-check")) StagePermitReview();
+            if (args.Contains("--grain-offer")) StageGrainOffer();
             if (args.Contains("--research-load-check")) StageResearchLoadCheck();
             if (args.Contains("--departure-check") || args.Contains("--shelter-check"))
                 StageDepartureCheck(args.Contains("--shelter-check"));

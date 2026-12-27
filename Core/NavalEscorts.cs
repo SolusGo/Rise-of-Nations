@@ -30,6 +30,8 @@ public sealed partial class Simulation
         var path = Water.Route(guard.Position, ship.Position);
         if (path.Count == 0) return "The guard cannot reach that vessel by sea";
         guard.Escort = new(shipId, commercial);
+        guard.Repair = null;
+        guard.DefendingPort = 0;
         guard.Patrolling = false;
         guard.Path = guard.Position.DistanceTo(ship.Position) <= 2 && Water.Clear(guard.Position, ship.Position) ? [] : path;
         guard.Waypoint = 0;
@@ -42,7 +44,7 @@ public sealed partial class Simulation
     {
         if (!State.Nations[ship.Nation].Computer || State.Vessels.Values.Any(other => other.Escort?.Ship == ship.Id)) return;
         foreach (var guard in State.Vessels.Values.Where(v => v.Nation == ship.Nation &&
-                     v.Kind is VesselKind.Escort or VesselKind.Warship && v.Escort is null &&
+                     v.Kind is VesselKind.Escort or VesselKind.Warship && v.Escort is null && v.DefendingPort == 0 && v.Repair is null &&
                      !v.Moving && v.Health >= .6f * Rules.Vessels[v.Kind].Health && v.Passengers.Length == 0 &&
                      v.Position.DistanceTo(ship.Position) <= 22 && v.Hold.All(amount => amount <= .001f))
                  .OrderBy(v => v.Position.DistanceTo(ship.Position)).ThenBy(v => v.Id))

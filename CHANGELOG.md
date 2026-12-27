@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.273 · Local food, flooded railways and harbour defence
+
+- A food charter no longer silences a town indefinitely. Workers respond to local meal shortages, a new petition can lead to a vote, and AI governments consider whether both regions can feed themselves. Military governments with loyal troops outside town can contest a ballot.
+- Reunification closes outstanding international votes about the former state. A transfer of government clears inherited petitions.
+- Open the embassy to check your own food reserve before signing a grain sale or while waiting for dispatch. Signing moves no goods.
+- Trains wait short of floodwater with their passengers, fuel payment and cargo intact. New departures can take a dry bypass or send exports by road or sea.
+- Open the fleet with G and select a port to repair a damaged ship. AI fleets can repair at home, commission a warship and challenge a visible blockade when they have the advantage.
+
 ## 0.11.272 · Food and shelter during a naval blockade
 
 - When hostile ships block both ends of a crossing, a household keeps its legal destination and reserved beds. If the receiving harbour reopens first, the family continues together. Manual recall, loss of access and port capture still take precedence.

@@ -27,7 +27,8 @@ public sealed partial class Simulation
             .Select(port => (Port: port, Water: Berth(port.Position))).Where(landing => landing.Water is not null).ToArray();
         if (receiving.Length == 0) return false;
         var ships = State.Vessels.Values.Where(ship => ship.Nation == seller && ship.Kind == VesselKind.CargoShip &&
-            ship.Health > 0 && !ship.Moving && !ExpeditionShip(ship) && ship.Commerce is null && ship.Passengers.Length == 0 && ship.Hold.All(amount => amount <= .001f));
+            ship.Health > 0 && !ship.Moving && ship.Repair is null && !ExpeditionShip(ship) && ship.Commerce is null &&
+            ship.Passengers.Length == 0 && ship.Hold.All(amount => amount <= .001f));
         Building? stagingPort = null;
         foreach (var ship in ships)
         {

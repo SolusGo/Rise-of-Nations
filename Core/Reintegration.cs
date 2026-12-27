@@ -31,8 +31,7 @@ public sealed partial class Simulation
     {
         int from = successor.Id, to = parent.Id;
         bool separateLoans = SeparateExternalLoans(successor, parent);
-        foreach (var body in State.Organisations.Values.Where(body => !body.Dissolved && body.Members.Contains(from)))
-            LeaveOrganisation(from, body.Id);
+        RetireDelegation(from);
         foreach (var offer in State.DiplomaticOffers.Values.Where(offer => offer.Status == OfferState.Pending &&
                      (offer.Proposer == from || offer.Receiver == from))) offer.Status = OfferState.Expired;
         foreach (var treaty in State.Treaties.Values.Where(treaty => treaty.Ended is null &&

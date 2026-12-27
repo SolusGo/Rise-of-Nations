@@ -9,14 +9,24 @@ internal static class MiningTownChecks
         if (!condition) throw new InvalidOperationException(error);
     }
 
-    public static void Run(Balance rules, string? snapshot)
+    public static void CompareGovernments(Balance rules)
+    {
+        foreach (var form in new[] { Government.Monarchy, Government.PirateRepublic, Government.MiningSyndicate, Government.Theocracy })
+        {
+            Console.WriteLine($"Starting the mining campaign under {form}");
+            Run(rules, null, form);
+        }
+    }
+
+    public static void Run(Balance rules, string? snapshot, Government form = Government.Commonwealth)
     {
         const int seed = 42;
         var profiles = rules.Nations.CampaignProfiles(3, seed);
-        profiles[0] = profiles[0] with { Government = Government.Commonwealth, Traits = [] };
+        profiles[0] = profiles[0] with { Government = form, Traits = [] };
         var game = Simulation.New(rules, seed, profiles, new WorldSettings(Diplomacy: true));
         Check(game.State.Nations.All(n => game.Population(n.Id) == 5) && !game.State.Nations[0].Computer,
             "Use an ordinary player start.");
+        int term = game.Policy(0).Government.TermDays;
         int id = 0, mining = 0, farming = 0, governor = 0, successor = 0, checks = 0;
         bool village = false;
         Simulation? replay = null;
@@ -53,9 +63,9 @@ internal static class MiningTownChecks
                 if (town.Speciality == SettlementSpeciality.Agriculture && farming == 0) farming = day;
                 if (town.Governor is { } office)
                 {
-                    Check(town.Tier >= SettlementTier.Town && office.NextDay > 0 &&
+                    Check(town.Tier >= SettlementTier.Town && office.NextDay == (term == 0 ? 0 : office.SinceDay + term) &&
                         game.State.Buildings[game.State.Citizens[office.Citizen].Home].Settlement == id,
-                        "The elected governor must be a town resident.");
+                        "Governor needs a local home and a term matching the government.");
                     if (governor == 0) governor = office.Citizen;
                     else if (office.Citizen != governor) successor = office.Citizen;
                 }
@@ -64,7 +74,8 @@ internal static class MiningTownChecks
                     Console.WriteLine($"Day {day} · {status} · {town.Residents} residents · {jobs.Local} local jobs, {jobs.Inbound} in, {jobs.Outbound} out.");
                 previous = status;
             }
-            if (day == 145) break;
+            if (day == 145 && form == Government.Commonwealth) break;
+            if (day >= 220 || day >= 145 && governor > 0 && (term == 0 || successor > 0)) break;
             Orders(game, rules, true);
             if (replay != null) Orders(replay, rules, false);
             while (game.Day == day)
@@ -79,16 +90,18 @@ internal static class MiningTownChecks
             events.Count(e => e.Kind == HistoricalEventKind.Speciality) >= 2 &&
             events.Count(e => e.Kind == HistoricalEventKind.SettlementTier) >= 2 &&
             events.Any(e => e.Kind == HistoricalEventKind.SettlementFounded) &&
-            governor > 0 && successor > 0 && events.Any(e => e.Kind == HistoricalEventKind.Governor && e.Subject == successor) &&
-            events.Any(e => e.Kind == HistoricalEventKind.LeftOffice && e.Subject == governor) && checks > 0,
-            "Expected a sustained change of industry and a recorded election after town promotion.");
+            governor > 0 && events.Any(e => e.Kind == HistoricalEventKind.Governor && e.Subject == governor) &&
+            (term == 0 && successor == 0 || successor > 0 &&
+                events.Any(e => e.Kind == HistoricalEventKind.Governor && e.Subject == successor) &&
+                events.Any(e => e.Kind == HistoricalEventKind.LeftOffice && e.Subject == governor)) && checks > 0,
+            $"{form} on day {game.Day}, {game.State.Settlements.GetValueOrDefault(id)?.Residents ?? 0} locals, mining {mining}, farms {farming}, governor {governor}, successor {successor}, term {term}.");
         if (snapshot != null)
         {
             using var stream = File.Open(snapshot, FileMode.CreateNew, FileAccess.Write);
             using var writer = new StreamWriter(stream);
             writer.Write(game.Save());
         }
-        Console.WriteLine($"Seed {seed}, day 145 · mining from {mining}, agriculture from {farming}, governor #{governor} to #{successor}, {checks} matching days.");
+        Console.WriteLine($"Seed {seed}, day {game.Day} · mining from {mining}, agriculture from {farming}, governor #{governor}, successor {(successor == 0 ? "none" : $"#{successor}")}, {checks} matching days.");
     }
 
     private static void Orders(Simulation game, Balance rules, bool log)
@@ -133,8 +146,8 @@ internal static class MiningTownChecks
         if (day >= 12) player.Administration.DedicatedBuilders = 2;
         if (day >= 14) Place(BuildingKind.Quarry, Deposit(DepositKind.Stone), 1, 1);
         if (day >= 21) Place(BuildingKind.IronMine, centre, 1, 2, true);
-        if (day >= 25) Place(BuildingKind.House, centre, Math.Min(16, day / 10), 0, true);
+        if (day >= 25) Place(BuildingKind.House, centre, Math.Min(21, day / 10), 0, true);
         if (day >= 45) Place(BuildingKind.Farmhouse, centre, 2, 0, true);
-        if (day >= 48) Place(BuildingKind.Farm, centre, Math.Min(7, (day - 8) / 20), 3, true);
+        if (day >= 48) Place(BuildingKind.Farm, centre, Math.Min(10, (day - 8) / 20), 3, true);
     }
 }

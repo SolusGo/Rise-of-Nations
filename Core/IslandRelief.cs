@@ -15,7 +15,7 @@ public sealed partial class Simulation
         if (people.Length == 0 || nation.Expedition is not null ||
             State.Vessels.Values.Any(v => v.Nation == id && v.Health > 0 && v.Commerce is { Relief: true })) return;
         var ship = State.Vessels.Values.FirstOrDefault(v => v.Nation == id && v.Kind == VesselKind.CargoShip &&
-            v.Health >= Rules.Vessels[v.Kind].Health * .6f && !v.Moving && v.Commerce is null &&
+            v.Health >= Rules.Vessels[v.Kind].Health * .6f && !v.Moving && v.Commerce is null && v.Repair is null &&
             !v.ReservedForPassage && v.Passengers.Length == 0 && v.Hold.All(q => q == 0) && HasCrew(v) &&
             Docked(v, v.HomePort) is { } port && OpenReliefPort(port, id) && SameShore(nation.Capital, port.Position));
         if (ship is null) return;
@@ -55,7 +55,7 @@ public sealed partial class Simulation
         }
         foreach (var (port, days, daily, room) in requests.OrderBy(r => r.Days).ThenBy(r => r.Port.Id))
         {
-            if (Berth(port.Position) is not Point water || NavalBlockade(id, water)) continue;
+            if (Berth(port.Position) is not Point water || SightedBlockade(id, water)) continue;
             float target = Math.Min(Math.Min(room, surplus), Math.Min(Rules.Vessels[ship.Kind].Cargo, (14 - days) * daily));
             if (target < 1) continue;
             var route = ConvoyRoute(id, ship.Position, water);

@@ -142,7 +142,7 @@ public sealed partial class Simulation
         if (ship is null)
         {
             ship = State.Vessels.Values.FirstOrDefault(v => v.Nation == nation && v.Kind == VesselKind.CargoShip &&
-                v.Commerce is null && v.Passengers.Length == 0 && v.Hold.All(x => x <= .001f) &&
+                v.Commerce is null && v.Repair is null && v.Passengers.Length == 0 && v.Hold.All(x => x <= .001f) &&
                 v.Health > 0 && HasCrew(v) && Docked(v, port.Id) is not null);
             if (ship is null)
             {

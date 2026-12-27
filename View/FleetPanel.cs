@@ -9,6 +9,20 @@ public sealed partial class Game
     private int _selectedVessel, _coastalLanding;
     private bool _planningSeaPatrol;
 
+    private void StageHullCheck()
+    {
+        var ship = Sim.State.Vessels.Values.First(v => v.Nation == 0 && v.Kind == VesselKind.CargoShip);
+        ship.Health -= 34;
+        ShowFleet(ship.HomePort);
+        string before = Sim.Save();
+        Press(_overlay!, "Repair hull", false);
+        if (ship.Repair?.Port != ship.HomePort) throw new InvalidOperationException("No slipway assignment.");
+        Press(_overlay!, "Stop repairs");
+        if (ship.Repair is not null || Sim.Save() != before) throw new InvalidOperationException("Unused repair approval was charged.");
+        Press(_overlay!, "Repair hull", false);
+        GD.Print("Verified hull repair quote, slipway assignment and cancellation before the first charge.");
+    }
+
     internal void ShowFleet(int preferredPort = 0, string? message = null)
     {
         if (!_playing || Spectating) return;
@@ -58,7 +72,7 @@ public sealed partial class Game
         freight.AddChild(amount);
         Ui.Text(freight, "Cargo amount for load or unload", 14, Ui.Muted);
         if (Workers.Count + Soldiers.Count > 0) Ui.Text(freight, $"· {Workers.Count + Soldiers.Count} passengers selected", 13, Ui.Gold);
-        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, FollowFocus = true, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         body.AddChild(scroll);
         var list = Ui.Column(scroll, 7);
         list.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -71,7 +85,7 @@ public sealed partial class Game
             identity.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             var hull = Sim.Rules.Vessels[ship.Kind];
             Ui.Text(identity, $"{hull.Name} #{ship.Id}", 18, Ui.Gold, true);
-            Ui.Text(identity, $"{ship.Health:0} integrity · {ship.Crew.Length} crew · {ship.Passengers.Length}/{hull.Seats} passengers", 13);
+            Ui.Text(identity, $"{ship.Health:0}/{hull.Health:0} integrity · {ship.Crew.Length} crew · {ship.Passengers.Length}/{hull.Seats} passengers", 13);
             Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{hull.Cargo:0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
             if (ship.Ferry is { } ferry)
             {
@@ -151,6 +165,38 @@ public sealed partial class Game
             var commands = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2 };
             row.AddChild(commands);
             commands.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            if (ship.Health < hull.Health)
+            {
+                void Repair(HullRepair? quote)
+                {
+                    int id = port.GetSelectedId();
+                    string? problem = Sim.OrderHullRepair(0, ship.Id, quote);
+                    ShowFleet(id, problem ?? (quote is null ? "Repairs stopped. Installed timber stays on the ship." :
+                        $"Ship #{ship.Id} reserves the slipway at port #{id}. Sailing ends repairs."));
+                }
+                if (ship.Repair is { } job)
+                {
+                    MenuButton(commands, "Stop repairs", () => Repair(null));
+                    Ui.Text(identity, $"Repairing at #{job.Port} · up to {job.Wood} wood left", 13, Ui.Gold);
+                    if (Sim.RepairDelay(ship) is string reason)
+                        Ui.Text(identity, reason, 13, Ui.Red);
+                }
+                else
+                {
+                    var quote = Sim.InspectHull(0, ship.Id, port.GetSelectedId());
+                    var repair = MenuButton(commands, "Repair hull", () => Repair(quote));
+                    void PriceRepair()
+                    {
+                        quote = Sim.InspectHull(0, ship.Id, port.GetSelectedId());
+                        repair.Text = $"Repair hull · {quote.Wood} wood";
+                        repair.Disabled = quote.Problem != null;
+                        repair.TooltipText = quote.Problem ??
+                            "A port worker uses one wood per second. Blockades and missing supplies pause work. Sailing stops repairs.";
+                    }
+                    port.ItemSelected += _ => PriceRepair();
+                    PriceRepair();
+                }
+            }
             MenuButton(commands, "Sail", () =>
             {
                 ClearSelection();
@@ -158,7 +204,8 @@ public sealed partial class Game
                 Placement = null;
                 Camera.Focus(ship.Position);
                 CloseOverlay();
-                _hud?.Log(ship.Commerce is null ? "Right-click navigable water to sail." :
+                _hud?.Log(ship.Repair is not null ? "Right-click navigable water to sail and stop repairs." :
+                    ship.Commerce is null ? "Right-click navigable water to sail." :
                     "A manual sailing order replaces the shipment route. Cargo stays aboard.");
             }, true);
 

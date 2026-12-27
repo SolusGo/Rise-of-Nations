@@ -777,6 +777,19 @@ public sealed partial class Simulation
         RecordSupplyDelivery(treaty, material, shipment);
     }
 
+    // Only the selling country's own reserve is shown. This checks today's
+    // food conditions, not the buyer's money, storage, access or transport.
+    public (float Food, float Required, bool Ready, bool MealsShort) GrainExportReserve(int seller, int extraLots)
+    {
+        float shipment = 6 * (1 + extraLots);
+        int residents = Population(seller);
+        var nation = State.Nations[seller];
+        bool bulk = extraLots > 0;
+        float required = Math.Max(2 * shipment, bulk ? 7 * residents * Rules.Meal + shipment : 5 * residents * Rules.Meal);
+        bool ready = CommercialSurplus(seller, Resource.Food, shipment) && (!bulk || CanExportGrain(seller, shipment));
+        return (nation.Amount(Resource.Food), required, ready, bulk && nation.MealCoverage < .99f);
+    }
+
     private bool CanExportGrain(int seller, float quantity)
     {
         var country = State.Nations[seller];

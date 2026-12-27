@@ -66,6 +66,7 @@ public sealed partial class Simulation
             population < 12 || FoodDays(nation.Id, population) < 2) return;
         nation.LastNavalPlanDay = Day;
         var docks = structures.Where(b => IsPort(b.Kind)).ToArray();
+        if (docks.Length > 1) ConsiderReliefWarship(nation, docks, population);
         var scout = State.Vessels.Values.FirstOrDefault(v => v.Nation == nation.Id && v.Kind == VesselKind.CoastalScout && v.Health > 0);
         bool patrol = scout is not null && population >= 24 && nation.MealCoverage >= .98f &&
             FoodDays(nation.Id, population) >= Rules.Conflict.FoodReserveDays && !FoodPressure(nation, population) &&
@@ -126,7 +127,7 @@ public sealed partial class Simulation
             }
             return;
         }
-        if (scout.Moving || nation.Expedition is not null || nation.Raid is not null ||
+        if (scout.Moving || scout.Repair is not null || nation.Expedition is not null || nation.Raid is not null ||
             State.World.Geography == Geography.Archipelago && SurveyIsland(nation, scout, docks, population)) return;
         if (HasReconnaissance && State.World.Geography == Geography.IslandRealms && SurveyCoast(nation, scout)) return;
         float heading = MathF.Atan2(scout.Position.Y, scout.Position.X);

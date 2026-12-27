@@ -4,7 +4,7 @@ public sealed partial class Simulation
 {
     // An industrial seller has two platforms. Its first platform has no
     // workers or fuel. Only the AI may construct, repair or buy rolling stock.
-    internal static void VerifyRailInvestment(Balance rules)
+    internal static void VerifyRailInvestment(Balance rules, bool weather = false)
     {
         rules.StartingStock[Resource.Food] = 700;
         rules.StartingStock[Resource.Gold] = 900;
@@ -81,6 +81,11 @@ public sealed partial class Simulation
         int contract = Sign(game, TreatyKind.IronSupply, 84);
         var treaty = state.Treaties[contract];
         Check(game.SurveyRail(0, from.Id, to.Id).Problem == null, "No valid survey " + game.SurveyRail(0, from.Id, to.Id).Problem);
+        if (weather)
+        {
+            game.CheckRailFloods(from, to, treaty);
+            return;
+        }
         var snapshot = game.Save();
         foreach (string refusal in new[] { "no fuel", "low tools", "famine", "permit", "bankrupt", "crew", "paused", "player" })
         {

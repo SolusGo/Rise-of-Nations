@@ -8,6 +8,7 @@ public sealed partial class Simulation
     {
         var rules = Rules.Conflict;
         var ships = State.Vessels.Values.Where(ship => ship.Nation == nation && !ship.Moving && ship.Escort is null &&
+                ship.DefendingPort == 0 && ship.Repair is null &&
                 Rules.Vessels[ship.Kind].Damage > 0 && ship.Health >= .6f * Rules.Vessels[ship.Kind].Health &&
                 HasCrew(ship) && ship.Passengers.Length == 0 && ship.Commerce is null && ship.Hold.All(load => load <= .001f) &&
                 Docked(ship, ship.HomePort) is not null)

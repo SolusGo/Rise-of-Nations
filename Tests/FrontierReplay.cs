@@ -20,7 +20,7 @@ internal static class FrontierReplay
                 throw new InvalidOperationException("Opening must show the real district before any government or military decision.");
             var ledger = new List<object>();
             var orders = new List<object>();
-            bool acted = false, voted = false, prepared = false, suspended = false;
+            bool acted = false, voted = false, prepared = false, suspended = false, compared = false;
             void Issue(string order, Func<Simulation, string?> command)
             {
                 string? result = command(game);
@@ -49,6 +49,13 @@ internal static class FrontierReplay
                 {
                     voted = true;
                     Issue("Recognise the vote", g => g.RecogniseIndependence(0, townId));
+                }
+                if (!compared && response == "one-farm" && town.Nation != 0 &&
+                    game.State.DiplomaticOffers.Values.FirstOrDefault(o => o.Proposer == town.Nation && o.Receiver == 0 &&
+                        o.Kind == TreatyKind.GrainSupply && o.Status == OfferState.Pending) is { } request)
+                {
+                    CompareGrainReplies(game, rules, directory, key, request);
+                    compared = true;
                 }
                 var country = game.State.Nations[town.Nation];
                 var mine = game.State.Buildings.GetValueOrDefault(mineId);
@@ -84,7 +91,7 @@ internal static class FrontierReplay
             bool access = game.State.Wars.Count == 0 && !suspended &&
                 game.State.Atlas.Any(frame => frame.Statistics.Any(n => n.Nation == 2 &&
                     n.IronUnitPrice.HasValue && Math.Abs(n.IronUnitPrice.Value - 7f / 3) < .001f));
-            if (!acted || game.State.Nations.Any(n => game.Population(n.Id) == 0 || n.MealCoverage < .99f) ||
+            if (!acted || response == "one-farm" && !compared || game.State.Nations.Any(n => game.Population(n.Id) == 0 || n.MealCoverage < .99f) ||
                 history.Any(e => e.Kind == HistoricalEventKind.Death && e.Cause == "Starvation") ||
                 game.State.Nations[1].Amount(Resource.Steel) <= 0 ||
                 (negotiate ? !access : !suspended || !game.State.Wars.Values.Any(w => w.Ended is not null)) ||
@@ -94,6 +101,48 @@ internal static class FrontierReplay
                 throw new InvalidOperationException($"Incomplete economic, political or recovery outcome for {key}. See the replay ledger.");
             Console.WriteLine($"{key} · {orders.Count} orders, {game.State.Nations.Count} nations, {game.State.Wars.Count} wars, " +
                 $"{history.Count(e => e.Kind == HistoricalEventKind.Death)} deaths, {game.State.Settlements[townId].Movement?.Stage}.");
+        }
+    }
+
+    // An actual request to the old government after independence. The
+    // other two suppliers and the weather continue without test orders.
+    private static void CompareGrainReplies(Simulation opening, Balance rules, string directory, string key, TreatyOffer bid)
+    {
+        string state = opening.Save();
+        foreach (bool sign in new[] { false, true })
+        {
+            var game = Simulation.Load(rules, state);
+            var reserve = game.GrainExportReserve(0, bid.ExtraGrainLots);
+            if (game.Save() != state || game.AnswerTreaty(0, bid.Id, sign) != null ||
+                game.State.Treaties.ContainsKey(bid.Id) != sign || game.State.Nations[0].Amount(Resource.Food) != reserve.Food)
+                throw new InvalidOperationException("Reviewing or answering a grain request moved goods.");
+            int buyer = bid.Proposer;
+            var log = new List<object>();
+            var copy = Simulation.Load(rules, game.Save());
+            float delivered = 0, other = 0;
+            while (game.Day < opening.Day + 12)
+            {
+                int day = game.Day;
+                while (game.Day == day) { game.Advance(); copy.Advance(); }
+                string saved = game.Save();
+                if (saved != copy.Save()) throw new InvalidOperationException($"Grain reply diverged on {game.Day}.");
+                copy = Simulation.Load(rules, saved);
+                var town = game.State.Nations[buyer];
+                var contract = game.State.Treaties.GetValueOrDefault(bid.Id);
+                delivered = contract?.GrainDelivered ?? 0;
+                other = game.State.Treaties.Values.Where(t => t.Proposer == buyer && t.Receiver != 0 &&
+                    t.Kind == TreatyKind.GrainSupply).Sum(t => t.GrainDelivered);
+                log.Add(new { game.Day, delivered, other, town.MealCoverage, town.Money.GrainPrice,
+                    Population = game.Population(buyer), Stock = town.Amount(Resource.Food), Treasury = town.Amount(Resource.Gold) });
+            }
+            if (!sign && delivered != 0 || other <= 0 || game.Population(buyer) == 0 ||
+                game.State.Nations[buyer].MealCoverage < .99f)
+                throw new InvalidOperationException("Grain refusal breached the contract or cut off alternative suppliers.");
+            string reply = sign ? "signed" : "declined";
+            File.WriteAllText(Path.Combine(directory, $"{key}-{reply}.json"), JsonSerializer.Serialize(new
+                { opening.Day, bid.Id, buyer, reply, reserve.Food, reserve.Required, reserve.Ready, log }, Balance.Json));
+            Console.WriteLine($"{key} · day {opening.Day} {reply}, {reserve.Food:0.#}/{reserve.Required:0.#} food at signing, " +
+                $"{delivered} from former government, {other} from other suppliers, 12 reloads matched.");
         }
     }
 }

@@ -96,12 +96,13 @@ public sealed partial class Simulation
             float morale = workers.Select(c => c.Happiness).DefaultIfEmpty(70).Average();
             float hunger = workers.Select(c => c.Hunger).DefaultIfEmpty(0).Average();
             float lowWages = faction.Amount(Resource.Gold) < workers.Count * Rules.DailyWage ? 18 : 0;
-            float rations = (1 - faction.MealCoverage) * 32 + hunger * .35f;
+            float coverage = LocalMealCoverage(town, faction);
+            float rations = (1 - coverage) * 32 + hunger * .35f;
             float tax = Math.Max(0, faction.Tax - .15f) * 50;
             float target = Math.Max(0, 60 - morale) * .65f + lowWages + rations + tax;
             dispute.Pressure += (Math.Clamp(target, 0, 100) - dispute.Pressure) * .4f;
             dispute.PressureDays = dispute.Pressure >= 38 ? dispute.PressureDays + 1 : 0;
-            dispute.Grievance = $"Rations {faction.MealCoverage:P0} · happiness {morale:0}% · wage tax {EffectiveWageTax(faction.Id):P0}" +
+            dispute.Grievance = $"Rations {coverage:P0} · happiness {morale:0}% · wage tax {EffectiveWageTax(faction.Id):P0}" +
                 (lowWages > 0 ? " · treasury short of wages" : "");
 
             switch (dispute.Stage)

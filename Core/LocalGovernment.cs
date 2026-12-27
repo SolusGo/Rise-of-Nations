@@ -180,6 +180,13 @@ public sealed partial class Simulation
         return TravelRoute(centre, capital, town.Nation).Count > 0;
     }
 
+    private float LocalMealCoverage(Settlement town, Nation nation)
+    {
+        var meals = _townMeals.GetValueOrDefault(town.Id);
+        return State.World.LivingPopulation && HasLocalInventories && meals.Meals > 0
+            ? (float)(meals.Served / meals.Meals) : nation.MealCoverage;
+    }
+
     private void UpdateLoyalty(Settlement town, Building[] sites, Citizen[] residents)
     {
         var nation = State.Nations[town.Nation];
@@ -194,10 +201,7 @@ public sealed partial class Simulation
                 combatDeaths++;
         }
         town.LoyaltyFactors["Happiness"] = (town.Happiness - 60) * .38f;
-        var meals = _townMeals.GetValueOrDefault(town.Id);
-        float coverage = State.World.LivingPopulation && HasLocalInventories && meals.Meals > 0
-            ? (float)(meals.Served / meals.Meals) : nation.MealCoverage;
-        town.LoyaltyFactors["Meal shortages"] = (coverage - 1) * 24;
+        town.LoyaltyFactors["Meal shortages"] = (LocalMealCoverage(town, nation) - 1) * 24;
         town.LoyaltyFactors["Wage tax"] = -EffectiveWageTax(nation.Id) * 23;
         if (town.Accounts is { WagesDue: > 0 } wages && wages.WagesDue - wages.WagesPaid > .001f)
             town.LoyaltyFactors["Unpaid wages"] = -10 * (1 - wages.WagesPaid / wages.WagesDue);

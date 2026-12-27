@@ -1,5 +1,19 @@
 # SOVEREIGN implementation status
 
+## 0.11.273 · Local food, flooded railways and harbour defence
+
+**Living World B, D, E and F and M2–M8.** Workers in local storage games now use their town’s served meals for grievances. A failed food charter can lead to a new movement. A vacant governorship or lost electorate ends its mandate. Cession clears the old dispute. During reunification the former state's outstanding league matters are closed without payment.
+
+**Political checks.** In the prepared Frontier drought on seed 42, AI governments recognised independence on day 14 and reunited on day 28 after votes of 80–0 and 1–0. All 80 original district residents survived and 31 daily reloads matched. The initial third-party test lacked a funded league. The corrected `--political-transition` passed including a pending relief vote, a region without food, a controlled military refusal, five days of resistance, armed separation and peaceful withdrawal. These choices arose from staged conditions. They give no estimate of their frequency.
+
+**Local government.** In `--town-governments`, four further five-worker openings switched from mining to agriculture and reached town rank on day 177. Monarchy and Theocracy retained their appointments. Pirate Republic and Mining Syndicate changed governor on days 186 and 190. The four runs matched 570 daily reload comparisons. The day-145 Commonwealth save in `--mining-town` still matches the earlier Ashforge file byte for byte.
+
+**Connected campaign.** `--frontier-replay` completed six branches with zero deaths, two concessions and four recognised states. Each one-farm run also tested two actual replies to the new government on day 37. The seller began under its reserve. Refusal left the other suppliers to deliver 360 food. Acceptance in the trade branch shifted 30 of that 360 to the old government. In the disputed branch it never met the reserve. All four replies matched twelve daily reloads each. The new reserve display is seller-only. Debug Godot checked the pending offer and the signed contract at 1280×720.
+
+**Naval and industrial.** `--naval-relief` verified five wood spent to restore 37 hull points with both stock systems, interruptions, supervision, AI reserve protection and paid construction. In the staged Large Archipelago blockade under fog, a warship lifted the blockade, a ship delivered 7.4 food and both returned by day six over a 175 m route. The independent `--island-replay` passed through day 166. In `--rail-weather`, two floods interrupted exports over 18 days. Three deliveries by train and 18 by land yielded 17 in duties. With land haulage unavailable, a ship took 496 ticks in calm weather and 504 in a storm. Loaded replays, permit loss and return without payment passed. `--rail-investment` ran 72 days with paid repair.
+
+**Next.** Check the player’s view of a split, the exported Windows game and the combined campaign and save regressions. Optimisation and checkpoint advancement remain paused.
+
 ## 0.11.272 · Food and shelter during a naval blockade
 
 **Living World D3, E3 and M4/M7.** Reproduced a lost booking when two blockades closed the only usable ports. The isolated Release `--family-crossings` check now keeps two beds reserved through eight days, transfers 7.8 food from an actual loaded ship and lands the parent and child at the original home when only the receiving berth reopens. Daily reloads and arrival matched. The fixture places hostile ships after boarding. It also tests paused automation, separation and foreign orders. Debug `--render-check --journey-check --family-aid` exercised the new order and cancellation at 1280×720. The optional relief ship ID is omitted on existing bookings. No version bump.

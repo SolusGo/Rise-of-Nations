@@ -5,6 +5,34 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private void ShowGrainReserve(Control records, int extraLots)
+    {
+        var reserve = Sim.GrainExportReserve(0, extraLots);
+        string status = reserve.MealsShort ? "Wait for domestic meals to recover." :
+            reserve.Ready ? "Reserve met. Payment depends on delivery." : "Shipments wait for more food.";
+        NationText.Paragraph(records, $"Our food reserve · {reserve.Food:0.#} in stock · {reserve.Required:0.#} required before dispatch. {status}",
+            14, reserve.Ready ? Ui.Muted : Ui.Gold);
+    }
+
+    private void StageGrainOffer()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(Diplomacy: true));
+        var offer = game.ProposeTreaty(1, 0, TreatyKind.GrainSupply, 6, 24, grainLots: 6).Offer
+            ?? throw new InvalidOperationException("No bulk offer.");
+        game.State.Nations[0].Stock[(int)Sovereign.Core.Resource.Food] = 40;
+        Mount(game, true);
+        SetSpeed(0);
+        string before = game.Save();
+        ShowEmbassy(1);
+        bool Warning() => _overlay!.FindChildren("*", "Label", true, false).OfType<Label>()
+            .Any(l => l.Text.Contains("Shipments wait for more food."));
+        if (!Warning() || before != game.Save()) throw new InvalidOperationException("Missing reserve warning or preview changed stock.");
+        Press(_overlay!, "Accept");
+        if (!Warning() || game.State.Treaties[offer.Id].GrainDelivered != 0)
+            throw new InvalidOperationException("Signing a sale bypassed the reserve.");
+        GD.Print("Seller reserve warning before and after signing, no early shipment.");
+    }
+
     private void StagePermitReview()
     {
         var game = Simulation.New(_rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
@@ -156,6 +184,7 @@ public sealed partial class Game
                 NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} pays {offer.NetPrice:0.####} gold for a delivery of " +
                     (offer.Kind == TreatyKind.IronSupply ? "3 iron." :
                         $"{6 * (1 + offer.ExtraGrainLots)} food while the seller has a surplus."), 13);
+            if (offer.Kind == TreatyKind.GrainSupply && offer.Receiver == 0) ShowGrainReserve(records, offer.ExtraGrainLots);
             if (offer.TariffPercent > 0)
                 NationText.Paragraph(records, CustomsSummary(offer.Tribute, offer.TariffPercent), 13, Ui.Gold);
             if (offer.Kind == TreatyKind.Tribute)
@@ -207,6 +236,7 @@ public sealed partial class Game
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             if (Simulation.IsProtection(agreement.Kind)) ProtectionActions(records, nation, agreement);
             else MenuButton(line, "Revoke", () => ShowEmbassy(nation, Sim.RevokeTreaty(0, agreement.Id) ? "Agreement revoked." : "Agreement unavailable."));
+            if (agreement.Kind == TreatyKind.GrainSupply && agreement.Receiver == 0) ShowGrainReserve(records, agreement.ExtraGrainLots);
             if (Sim.ReliefProgress(0, agreement.Id) is string delivery)
                 NationText.Paragraph(records, $"Emergency shipment   ·   {delivery}", 14, Ui.Gold);
             if (Sim.CanRenew(0, agreement))

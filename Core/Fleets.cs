@@ -31,6 +31,8 @@ public sealed class Vessel
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EscortDuty? Escort { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CourtPassage? Passage { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FamilyBooking? Ferry { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public HullRepair? Repair { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int DefendingPort { get; set; }
     [JsonIgnore] public bool ReservedForPassage => Passage is not null || Ferry is not null;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Patrolling { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AvoidPatrols { get; set; }
@@ -62,7 +64,8 @@ public sealed partial class Simulation
             return "Select an operating coastal port";
         if (site.Kind == BuildingKind.Dock && kind is not (VesselKind.CoastalScout or VesselKind.CargoShip))
             return "This vessel needs a Shipyard";
-        if (site.VesselWork is not null) return "The slipway is occupied";
+        if (site.VesselWork is not null || State.Vessels.Values.Any(v => v.Repair?.Port == port))
+            return "The slipway is occupied";
         if (Workers(site.Id) == 0) return "The port needs workers";
         if (!CanPayNearby(nation, hull.Cost, BuildingEntrance(site))) return "The port needs materials and funding";
         int heir = PresumptiveHeir(nation)?.Id ?? 0;
@@ -94,6 +97,8 @@ public sealed partial class Simulation
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 ||
             ship.ReservedForPassage || !HasCrew(ship)) return false;
         if (!SetCourse(ship, target, ship.AvoidPatrols)) return false;
+        ship.Repair = null;
+        ship.DefendingPort = 0;
         ship.Commerce = null;
         ship.Escort = null;
         ship.Patrolling = false;
@@ -122,6 +127,8 @@ public sealed partial class Simulation
         // Keep both endpoints. Coastlines are fixed, so each return trip can
         // retrace the original navigable segments without another search.
         route.Insert(0, ship.Position);
+        ship.Repair = null;
+        ship.DefendingPort = 0;
         ship.Path = route;
         ship.Waypoint = 1;
         ship.Patrolling = true;
@@ -144,9 +151,11 @@ public sealed partial class Simulation
         landing.Complete && landing.Health > 0 && !vessel.Moving && Berth(landing.Position) is Point water &&
         vessel.Position.DistanceTo(water) <= 3.8f && !NavalBlockade(vessel.Nation, water) ? landing : null;
 
-    public bool NavalBlockade(int nation, Point at) => State.Vessels.Values.Any(enemy => enemy.Health > 0 && HasCrew(enemy) &&
+    public bool NavalBlockade(int nation, Point at) => State.Vessels.Values.Any(enemy => BlocksBerth(enemy, nation, at));
+
+    private bool BlocksBerth(Vessel enemy, int nation, Point at) => enemy.Health > 0 && HasCrew(enemy) &&
         MayFight(nation, enemy.Nation) && Rules.Vessels[enemy.Kind] is { Damage: > 0 } hull &&
-        enemy.Position.DistanceTo(at) <= hull.Range && Water.Clear(enemy.Position, at));
+        enemy.Position.DistanceTo(at) <= hull.Range && Water.Clear(enemy.Position, at);
 
     private bool HasCrew(Vessel ship) => ship.Crew.Any(id => State.Citizens.TryGetValue(id, out var sailor) &&
         sailor.Health > 0 && sailor.Nation == ship.Nation && sailor.Embarked == ship.Id);
@@ -249,6 +258,8 @@ public sealed partial class Simulation
 
     private void AdvanceShipyards()
     {
+        AdvanceHullRepairs();
+        ReviewHarbourDefence();
         foreach (var port in State.Buildings.Values.Where(b => b.VesselWork is not null && b.Health > 0))
         {
             var job = port.VesselWork!;

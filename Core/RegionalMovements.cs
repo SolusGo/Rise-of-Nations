@@ -18,19 +18,42 @@ public sealed partial class Simulation
                 ReviewCapitalChallenge(capital, residents[capital.Id].Where(person => person.Nation == capital.Nation).ToArray());
         foreach (var town in State.Settlements.Values.Where(town => !town.Capital && town.AbandonedDay is null))
         {
-            if (town.Movement is { Stage: MovementStage.Recognised or MovementStage.Conceded or MovementStage.Seceded }) continue;
-            var adults = residents[town.Id].ToArray();
-            if (adults.Length < 5 || town.Governor is null) continue;
+            if (town.Movement is { Stage: MovementStage.Recognised or MovementStage.Seceded }) continue;
+            var adults = residents[town.Id].Where(person => person.Nation == town.Nation).ToArray();
+            if (adults.Length < 5 || town.Governor is null)
+            {
+                if (town.Movement is { Stage: MovementStage.Organising or MovementStage.Referendum or MovementStage.Contested } old)
+                {
+                    town.Movement = old with { Stage = MovementStage.Withdrawn, VotesFor = 0, Electorate = adults.Length };
+                    Record(HistoricalEventKind.Unrest, town.Nation, town.Id, town.Name, town.Center,
+                        "The movement lost its local mandate. A new petition needs five adult residents and a governor.", old.Leader);
+                }
+                continue;
+            }
             var support = adults.Where(person => town.Labour.Signers.Contains(person.Id) || person.Hunger >= 46 ||
                 person.Happiness < 38 && town.Loyalty < 50).ToArray();
-            if (town.Movement is null or { Stage: MovementStage.Withdrawn })
+            if (town.Movement is null or { Stage: MovementStage.Withdrawn or MovementStage.Conceded })
             {
-                if (town.Labour.AutonomyRequest is not AutonomyPetition petition || town.Loyalty >= 60 ||
-                    support.Length * 5 < adults.Length * 3) continue;
+                if (town.Loyalty >= 60 || support.Length * 5 < adults.Length * 3) continue;
+                // A food charter settles a petition. A subsequent shortage cannot
+                // ask for the same charter twice, but can start a fresh movement.
+                var petition = town.Labour.AutonomyRequest;
+                if (petition is null && HasDiplomacy && town.FoodCharterDay > 0 &&
+                    town.Labour.Stage is LabourStage.Petition or LabourStage.Strike &&
+                    town.Labour.SinceDay > town.FoodCharterDay && town.Loyalty < 50 &&
+                    support.Count(p => p.Hunger >= 46) * 2 >= adults.Length)
+                {
+                    var organiser = support.Where(p => town.Labour.Signers.Contains(p.Id))
+                        .OrderByDescending(p => p.Age).ThenBy(p => p.Id).FirstOrDefault();
+                    if (organiser is not null)
+                        petition = new AutonomyPetition(organiser.Id, organiser.PersonalName, Day, (float)support.Length / adults.Length);
+                }
+                if (petition is null) continue;
                 town.Movement = new RegionalMovement(petition.Leader, petition.Name, Day, Day + 8, support.Length, adults.Length,
                     MovementStage.Organising);
+                string reason = town.FoodCharterDay > 0 ? "Hunger returned under the food charter. " : "";
                 Record(HistoricalEventKind.Unrest, town.Nation, town.Id, town.Name, town.Center,
-                    $"{petition.Name} organised a regional movement. {town.Labour.Grievance}", petition.Leader);
+                    $"{petition.Name} organised a regional movement. {reason}{town.Labour.Grievance}", petition.Leader);
                 continue;
             }
             var movement = town.Movement;
@@ -46,14 +69,46 @@ public sealed partial class Simulation
                 Record(HistoricalEventKind.Unrest, town.Nation, town.Id, town.Name, town.Center,
                     stage == MovementStage.Referendum ? $"Independence referendum passed {support.Length}–{adults.Length - support.Length}" :
                         "The movement withdrew after losing local support", town.Movement.Leader);
-            if (stage == MovementStage.Referendum && State.Nations[town.Nation].Computer && town.Loyalty < 42)
-                RecogniseIndependence(town.Nation, town.Id);
+            if (stage == MovementStage.Referendum && State.Nations[town.Nation].Computer && town.Loyalty < 42 && weakness == 0)
+            {
+                // Only a militarist leadership with a loyal force outside the
+                // voting town risks refusing the vote. Keep the normal five-day
+                // window for civilian relief or a collapse in local support.
+                bool resist = Policy(town.Nation).Government.Focus == AiFocus.Military &&
+                    State.Citizens.Values.Count(p => p.Nation == town.Nation && p.Health > 0 && p.Unit is not null &&
+                        p.Embarked == 0 && p.Happiness >= 50 && HomeTown(p.Home) != town.Id) >= 3;
+                if (resist) RejectIndependence(town.Nation, town.Id);
+                else if (CanFeedBothRegions(town)) RecogniseIndependence(town.Nation, town.Id);
+                else if (stage != movement.Stage)
+                    Record(HistoricalEventKind.Unrest, town.Nation, town.Id, town.Name, town.Center,
+                        "Recognition deferred. Both sides need three days of food, or farmland with half a day of food in reserve.", town.Movement.Leader);
+            }
             if (stage == MovementStage.Contested && Day >= movement.ReviewDay && support.Length * 10 >= adults.Length * 7 &&
-                town.Loyalty < 38 && residents[town.Id].Count(person => person.Unit is not null && person.Embarked == 0 &&
+                town.Loyalty < 38 && adults.Count(person => person.Unit is not null && person.Embarked == 0 &&
                     person.Position.DistanceTo(town.Center) < 22 && (person.Happiness < 50 ||
                         support.Any(worker => HouseholdAccount(worker) == HouseholdAccount(person)))) >= 3)
                 EstablishSuccessor(town.Nation, town.Id, contested: true);
         }
+    }
+
+    // Do not leave either side without a harvest or a bridge to the next one.
+    // Only voluntary AI recognition waits. Players retain the final decision.
+    private bool CanFeedBothRegions(Settlement town)
+    {
+        int population = Population(town.Nation);
+        float pooledDays = FoodDays(town.Nation, population);
+        if (!HasLocalInventories && pooledDays >= 3) return true;
+        var sites = State.Buildings.Values.Where(b => b.Nation == town.Nation && b.Complete && b.Health > 0)
+            .ToLookup(b => b.Settlement == town.Id);
+        bool Supplied(bool seceding, int count)
+        {
+            if (count <= 0) return false;
+            float days = HasLocalInventories
+                ? sites[seceding].Sum(b => LocalStock(b, Resource.Food)) / (count * Rules.Meal)
+                : pooledDays;
+            return days >= 3 || days >= .5f && sites[seceding].Any(b => b.Kind is BuildingKind.Farm or BuildingKind.Pasture);
+        }
+        return Supplied(true, town.Residents) && Supplied(false, population - town.Residents);
     }
 
     public bool RejectIndependence(int nation, int settlement)
@@ -167,6 +222,8 @@ public sealed partial class Simulation
         var people = RegionalResidents(ceding, residents, local);
         town.OccupyingNation = null;
         town.OccupationDays = 0;
+        town.Movement = null;
+        town.Labour = new LabourDispute();
         TransferRegionalAssets(State.Nations[ceding], State.Nations[recipient], [town], sites, local, residents, people, share: 0);
         UpdateSettlementTotals(advance: false);
         Record(HistoricalEventKind.Diplomacy, recipient, town.Id, town.Name, town.Center,
