@@ -93,9 +93,34 @@ public sealed partial class Simulation
             return $"Needs a working scholar in a {FacilityName(rule.Facility)} or higher";
         Point here = ResearchLocation(nation, rule.Facility);
         if (!programme.Funded.Contains(id) && !CanPayNearby(nation, rule.Cost, here))
-            return "Research funds or supplies are missing nearby";
+            return UnfundedResearch;
         return "";
     }
+
+    public string ResearchStatus(int nation, string id)
+    {
+        string reason = ResearchProblem(nation, id);
+        if (reason != UnfundedResearch) return reason;
+        var rule = Rules.Technologies[id];
+        var country = State.Nations[nation];
+        var location = ResearchLocation(nation, rule.Facility);
+        var shortfalls = new List<string>();
+        bool local = false;
+        foreach (var (material, amount) in rule.Cost)
+        {
+            float available = !HasLocalInventories || material == Resource.Gold ?
+                country.Amount(material) : AvailableNearby(nation, material, location);
+            float deficit = amount - available;
+            if (deficit > (material == Resource.Gold || !HasLocalInventories ? 0 : .001f))
+            {
+                shortfalls.Add($"{Math.Ceiling(deficit * 100) / 100:0.##} {material}");
+                local |= material != Resource.Gold && HasLocalInventories;
+            }
+        }
+        return "Needs " + string.Join(" and ", shortfalls) + (local ? " near the scholars" : "");
+    }
+
+    private const string UnfundedResearch = "Research funds or supplies are missing nearby";
 
     public static string FacilityName(int tier) => tier switch { 3 => "University", 2 => "School", _ => "Civic Office" };
 
@@ -163,7 +188,12 @@ public sealed partial class Simulation
 
     private void PlanResearch(Nation nation, Citizen[] people, StrategicPlan strategy)
     {
-        if (nation.Research.Queue.Count > 0 || nation.Amount(Resource.Gold) < Math.Max(28, strategy.GoldReserve)) return;
+        if (nation.Research.Paused || nation.Amount(Resource.Gold) < Math.Max(28, strategy.GoldReserve)) return;
+        if (nation.Research.Queue.Count > 0)
+        {
+            PlanResearchFreight(nation, people, strategy);
+            return;
+        }
         // The planner only needs to know whether someone can staff each tier.
         // Use this review's people, once, without caching across job changes.
         int population = people.Length;
@@ -197,6 +227,7 @@ public sealed partial class Simulation
             .ThenByDescending(candidate => candidate.Value.Field == priority)
             .ThenBy(candidate => candidate.Value.Work).ThenBy(candidate => candidate.Key, StringComparer.Ordinal).FirstOrDefault();
         if (!string.IsNullOrEmpty(definition.Key)) QueueTechnology(nation.Id, definition.Key);
+        else PlanResearchFreight(nation, people, strategy);
     }
 
     private Point ResearchLocation(int nation, int required)

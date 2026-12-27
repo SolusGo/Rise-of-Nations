@@ -109,6 +109,21 @@ if (args is ["--compare-checkpoints", string reference, string candidate])
     return;
 }
 
+if (args is ["--industrial-replay", string islandMarket])
+{
+    var technologyRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    Simulation.Load(technologyRules, File.ReadAllText(islandMarket)).VerifyIslandResearch();
+    return;
+}
+
+if (args.Contains("--research-freight"))
+{
+    Simulation.VerifyResearchFreight(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args.Contains("--grain-partners"))
 {
     Simulation.VerifyGrainPartners(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

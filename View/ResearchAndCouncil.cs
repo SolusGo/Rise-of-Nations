@@ -98,6 +98,43 @@ public sealed partial class Game
         if (Sim.HasLocalInventories) MenuButton(buttons, $"Railways [{RailwaysShortcut}]", () => ShowRailways());
     }
 
+    private void StageResearchLoadCheck()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(LocalStores: true));
+        var nation = game.State.Nations[0];
+        var campus = nation.Capital + new Point(0, 12);
+        var school = Add(BuildingKind.University, campus);
+        var source = Add(BuildingKind.Warehouse, campus + new Point(48, 0));
+        source.Inventory = new float[Nation.ResourceCount];
+        foreach (var material in new[] { Resource.Fuel, Resource.Steel })
+            source.Inventory[(int)material] = nation.Stock[(int)material] = 30;
+        nation.Stock[(int)Resource.Gold] = 150;
+        nation.Research.Completed.UnionWith(_rules.Technologies["steam-engines"].Requires);
+        var scholar = game.State.Citizens.Values.First(p => game.CanOrder(p, 0));
+        scholar.Workplace = school.Id;
+        scholar.Position = campus;
+        scholar.Activity = Activity.Working;
+        game.QueueTechnology(0, "steam-engines");
+        Mount(Simulation.Load(_rules, game.Save()), true);
+        SetSpeed(0);
+        string snapshot = Sim.Save();
+        ShowResearch();
+        Press(_overlay!, "Find idle worker");
+        if (Sim.Save() != snapshot || Workers.Count != 1) throw new InvalidOperationException("Preview changed research or worker orders.");
+        Press(_overlay!, "Send selected worker");
+        if (Sim.State.Citizens[Workers.First()].Freight is not { ResearchProject: "steam-engines", Material: Resource.Fuel } ||
+            Sim.NextResearchLoad(0) != null) throw new InvalidOperationException("Research delivery was not assigned once.");
+        GD.Print("Verified research preview, idle selection and one explicit freight order.");
+
+        Building Add(BuildingKind kind, Point position)
+        {
+            var site = new Building { Id = game.State.NextId++, Nation = 0, Kind = kind, Position = position,
+                Progress = 1, Health = _rules.Buildings[kind].Health };
+            game.State.Buildings.Add(site.Id, site);
+            return site;
+        }
+    }
+
     internal void ShowResearch(string? message = null)
     {
         if (!_playing) return;
@@ -115,6 +152,7 @@ public sealed partial class Game
         var notice = Ui.Text(body, message ?? "", 14, Ui.Muted);
         var current = Ui.Text(body, "", 14, Ui.Gold);
         current.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var supply = Ui.Column(body, 4);
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         body.AddChild(scroll);
         var catalogue = Ui.Column(scroll, 7);
@@ -123,14 +161,47 @@ public sealed partial class Game
 
         void Refresh()
         {
+            Ui.Clear(supply);
             if (programme.Queue.FirstOrDefault() is string active)
             {
                 var def = Sim.Rules.Technologies[active];
                 float spent = programme.Progress.GetValueOrDefault(active);
-                string blockage = Sim.ResearchProblem(0, active);
+                string blockage = Sim.ResearchStatus(0, active);
                 float speed = Sim.ResearchRate(0, active);
                 current.Text = $"{def.Name} · {spent / def.Work:P0} · " +
                     (speed > 0 ? $"{Math.Ceiling((def.Work - spent) / speed):0} simulation seconds at current staffing" : blockage);
+                if (Sim.HasLocalInventories && !Spectating)
+                {
+                    var carrier = Sim.State.Citizens.Values.FirstOrDefault(p => p.Nation == 0 && p.Health > 0 &&
+                        p.Freight?.ResearchProject == active);
+                    if (carrier?.Freight is { } trip)
+                    {
+                        string action = trip.Loaded ? $"carrying {carrier.Cargo:0.##}" : "collecting";
+                        Ui.Text(supply, $"{carrier.PersonalName} · {action} {trip.Material} · #{trip.Origin} → #{trip.Destination}", 14, Ui.Green);
+                    }
+                    else if (Sim.NextResearchLoad(0) is { } load)
+                    {
+                        string Depot(int id) => $"{Sim.Rules.Buildings[Sim.State.Buildings[id].Kind].Name} #{id}";
+                        var actions = new HFlowContainer();
+                        supply.AddChild(actions);
+                        Ui.Text(actions, $"Bring {load.Quantity:0.##} {load.Material} · {Depot(load.Origin)} → {Depot(load.Destination)}  ", 14, Ui.Gold)
+                            .SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+                        MenuButton(actions, "Find idle worker", () =>
+                        {
+                            CycleIdleWorker();
+                            notice.Text = Workers.Count == 1 && Sim.IdleWorkers(0).Any(p => Workers.Contains(p.Id))
+                                ? $"Selected {Sim.State.Citizens[Workers.First()].PersonalName}. Confirm to send." : "No idle worker available.";
+                            Refresh();
+                        });
+                        MenuButton(actions, "Send selected worker", () =>
+                        {
+                            notice.Text = Workers.Count == 1 && Sim.SendResearchLoad(0, Workers.First(), load)
+                                ? "Delivery ordered. The worker will wait after supplying this material."
+                                : "Choose one idle worker who can walk to the source.";
+                            Refresh();
+                        }).Disabled = Workers.Count != 1;
+                    }
+                }
             }
             else current.Text = "No research queued. Scholars need a staffed Civic Office, School or University.";
             Ui.Clear(catalogue);

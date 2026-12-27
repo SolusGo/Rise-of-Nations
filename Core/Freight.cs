@@ -23,6 +23,7 @@ public sealed class FreightOrder
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExportContract { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int YardDeliveryUntil { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ReliefSupply { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? ResearchProject { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IslandSupply { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TreatyId { get; set; }
 }
@@ -88,6 +89,11 @@ public sealed partial class Simulation
 
     private void CarryFreight(Citizen worker, FreightOrder order)
     {
+        if (!order.Loaded && order.ResearchProject is string project && !NeedsResearchDelivery(worker.Nation, project, order))
+        {
+            EndResearchDelivery(worker);
+            return;
+        }
         // Once collected, deliver to the domestic port even if the contract
         // expires. Never strand the physical cargo or reserve a worker forever.
         if (order.ExportContract != 0 && !order.Loaded &&
@@ -164,13 +170,20 @@ public sealed partial class Simulation
             worker.Cargo = 0;
             worker.CargoAlreadyCounted = false;
             worker.NextAction = Time + .5f;
-            if (order.FinishTrip) EndFreightRoute(worker.Nation, worker.Id);
+            if (order.ResearchProject is string load && !NeedsResearchDelivery(worker.Nation, load, order))
+                EndResearchDelivery(worker);
+            else if (order.FinishTrip) EndFreightRoute(worker.Nation, worker.Id);
             return;
         }
 
         float shipment = FreightDemand(source, target, order.Material, order.Reserve, order.Target);
         if (shipment <= .05f)
         {
+            if (order.ResearchProject != null)
+            {
+                EndResearchDelivery(worker);
+                return;
+            }
             if (order.ExportContract != 0 || order.RetailDelivery || order.ReliefSupply || order.YardDeliveryUntil > 0)
             {
                 Release(worker);

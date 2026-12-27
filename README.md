@@ -350,6 +350,8 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 
 **Food imports.** Buyers consider trade permissions, trust, past deliveries and recent reports. A blocked seller or declined request can redirect a food order to another known neighbour. Fog keeps unobserved capital locations private.
 
+**Research supplies.** Press **R** to inspect the first project. With local stores enabled, a project short of industrial supplies can show a route to a nearby depot. Choose **Find idle worker** to select someone, then **Send selected worker** to confirm delivery of that ingredient. The worker waits after supplying it. Repeat for the next missing material. A worker already carrying cargo will unload it if research is paused or cancelled.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

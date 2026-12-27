@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.252 · Supplies for industrial research
+
+**Administration Q1, Living World B/E and M3–M5.** Added industrial research deliveries using the existing freight and payment systems. The only new saved field is an optional project key on the order. Players confirm each material. AI takes a spare hauler only after checking the reserve and remaining ingredients. Research still spends the original full cost from stores near scholars.
+
+**Reproduced and fixed.** Seed 58, day 366, nation 2 had 127 steel and 99 fuel but could reach zero steel and ten fuel. The old build made no advance in 32 days. Reopen the original snapshot with `--industrial-replay .tools/ports25158/day-000366.json`. The same AI discovered steam engines on day 375, rail engineering on day 381 and electricity on day 388. Each daily reload matched. `--research-freight` passed preview purity, reservations, pause before loading, cancellation after pickup, return to manual control, duplicate protection and one full payment of 64 gold, 12 steel and 16 fuel. At 1280×720 the game exercised both buttons and dispatched one worker.
+
+**Matched starts.** Repeated the five 365-day island campaigns from 0.11.250 with unchanged settings. All survived. Two nations in seed 2 and one each in seeds 42, 58 and 2412 unlocked all 25 technologies including rail engineering. Seed 19 had none at that tier. No station, track or war. Investigate actual late-game demand and affordability before adjusting rail decisions. Administration, foundations, Living World, late campaign and rail investment passed. All twelve campaign files still matched 0.11.249 and both alternate decisions passed.
+
 ## 0.11.251 · Grain purchases under fog
 
 **Living World B1/E5 and M4–M5.** The initial comparison changed only the hidden capitals and reproduced a different seller. Selection now checks contact, treaty availability, sanctions, prior payments, current offers and reported locations. `--grain-partners` passed the hidden-location comparison, visible report, embargo, outright refusal, alternative, pending order, recent supplier, no contacts and reload for both store modes.

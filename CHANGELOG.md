@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.252 · Supplies for industrial research
+
+- Research lists the missing quantities. Use **Find idle worker** and **Send selected worker** to bring an industrial ingredient to a store the scholars can reach. The worker waits for orders after delivery.
+- AI nations can use spare labour for university deliveries. They check gold, meals, existing cargo, construction reservations and walking routes first. A paused or cancelled project lets loaded workers finish unloading.
+- In five ordinary island campaigns, five of the 15 nations unlocked rail engineering. The same starts previously produced none. No railway opened in those campaigns.
+
 ## 0.11.251 · Grain purchases under fog
 
 - Buyers now compare only known locations and their own trading records. A hidden capital no longer changes which government receives a request.

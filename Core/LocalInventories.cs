@@ -276,11 +276,15 @@ public sealed partial class Simulation
     private bool CanPayNearby(int nation, Dictionary<Resource, float> cost, Point here)
     {
         if (!HasLocalInventories) return State.Nations[nation].CanAfford(cost);
+        return cost.All(item => item.Key == Resource.Gold ? State.Nations[nation].Amount(item.Key) >= item.Value :
+            AvailableNearby(nation, item.Key, here) >= item.Value - .001f);
+    }
+
+    private float AvailableNearby(int nation, Resource material, Point here)
+    {
         var faction = State.Nations[nation];
-        return cost.All(item => item.Key == Resource.Gold ? faction.Amount(item.Key) >= item.Value :
-            StoresNear(nation, item.Key, here, LocalReach).Sum(store =>
-                Math.Max(0, LocalStock(store, item.Key) - ReservedAt(store.Id, item.Key))) +
-            (faction.Capital.DistanceTo(here) <= LocalReach ? faction.LegacyReserve[(int)item.Key] : 0) >= item.Value - .001f);
+        return StoresNear(nation, material, here, LocalReach).Sum(store => FactoryStock(store, material)) +
+            (faction.Capital.DistanceTo(here) <= LocalReach ? faction.LegacyReserve[(int)material] : 0);
     }
 
     private void RestoreMaterials(int nation, Resource material, float amount, Point position)
