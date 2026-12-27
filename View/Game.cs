@@ -2498,6 +2498,7 @@ public sealed partial class Game : Node
                 ShowHousing();
                 Press(_overlay!, "Survey plots");
             }
+            if (args.Contains("--merge-supply-check")) StageSupplyMerge();
             if (args.Contains("--supply-view") || args.Contains("--supply-route-check") || args.Contains("--supply-map-check")) StageFieldSupply();
             if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
             if (args.Contains("--workforce-check")) StageWorkforceCheck();
@@ -2704,6 +2705,42 @@ public sealed partial class Game : Node
         if (panel) ShowFreight();
         if (traffic) ShowFreightTraffic();
         if (map) TraceOrders([driver]);
+    }
+
+    private void StageSupplyMerge()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(LocalStores: true));
+        var hall = game.State.Buildings.Values.Single(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var team = game.IdleWorkers(0).ToArray();
+        foreach (var guard in team.Take(2))
+        {
+            guard.Unit = UnitKind.Infantry;
+            guard.Position = guard.OrderPoint = hall.Position + new Point(33, guard.Id);
+            guard.Order = Order.Hold;
+            guard.Rations = 0;
+        }
+        var first = game.FormCompany(0, [team[0].Id], "Ridge watch")!;
+        var second = game.FormCompany(0, [team[1].Id], "Eastern guard")!;
+        var driver = team[2];
+        game.SetAutomaticSupply(first, true);
+        game.SetAutomaticSupply(second, true);
+        driver.Position = game.BuildingEntrance(hall);
+        game.AssignCompanySupply(0, [driver.Id], hall.Id, first.Id, automatic: true);
+        for (int i = 0; i < _rules.TickRate * 6 && driver.Cargo <= 0; i++) game.Advance();
+        Mount(game, true);
+        SetSpeed(0);
+        string prior = Sim.Save();
+        ConfirmCompanyChange(first, true);
+        var box = _overlay!.FindChildren("*", "CheckBox", true, false).OfType<CheckBox>()
+            .Single(c => c.Text.Contains("incoming automatic"));
+        if (box.Disabled || !box.ButtonPressed) throw new InvalidOperationException("Missing ration transfer");
+        box.ButtonPressed = false;
+        box.ButtonPressed = true;
+        if (prior != Sim.Save()) throw new InvalidOperationException("The merge preview changed a company");
+        Press(_overlay!, "Merge and archive");
+        if (!first.Archived || driver.Resupply?.Company != second.Id || driver.Cargo <= 0)
+            throw new InvalidOperationException("Supply merge did not retain the delivery");
+        GD.Print("Confirmed merge and archived source without losing the paid delivery.");
     }
 
     private void StageFieldSupply()

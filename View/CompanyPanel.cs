@@ -281,22 +281,40 @@ public sealed partial class Game
 
     private void ConfirmCompanyChange(Company company, bool merge)
     {
-        var body = CampaignPanel(merge ? "Merge companies" : "Disband company?", 270, 145);
-        Ui.Text(body, merge ? "Soldiers, trainees and incoming recruits transfer. Carriers return to civilian work. The source keeps its casualty history and is archived."
+        var body = CampaignPanel(merge ? "Merge companies" : "Disband company?", 285, merge ? 192 : 145);
+        Ui.Text(body, merge ? "Soldiers and recruits transfer. The source is archived with its casualties. Carriers you don’t transfer return to civilian work."
             : "Soldiers stay enlisted. Paid recruits finish unassigned. The company is archived and its carriers return to civilian work.", 14, Ui.Muted)
             .AutowrapMode = TextServer.AutowrapMode.WordSmart;
         OptionButton? destination = null;
+        CheckBox? carry = null;
         if (merge)
         {
             destination = FreightPicker(body, "Destination");
             foreach (var other in Sim.State.Companies.Values.Where(force => force.Nation == 0 && !force.Archived && force.Id != company.Id))
                 destination.AddItem(other.Name, other.Id);
             if (destination.ItemCount > 0) destination.Select(0);
+            carry = new CheckBox { Text = "Keep incoming automatic ration deliveries", ButtonPressed = true };
+            body.AddChild(carry);
+            var preview = Ui.Text(body, "", 14, Ui.Gold);
+            preview.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            void Refresh()
+            {
+                var supply = Sim.MergeSupplyPreview(0, company.Id, destination.GetSelectedId());
+                carry.Disabled = supply.Carriers == 0;
+                preview.Text = destination.ItemCount == 0 ? "Create another company to receive these soldiers." :
+                    supply.Carriers == 0 ? "No eligible supplies. Both companies need auto-resupply and the destination needs room." :
+                    !carry.ButtonPressed ? "All source carriers will return to civilian work." :
+                    $"{supply.Carriers} carrier{(supply.Carriers == 1 ? "" : "s")} with {supply.Food:0.##} food will transfer." +
+                        (Sim.State.Nations[0].Administration.Paused ? " Deliveries stay paused." : "");
+            }
+            carry.Toggled += _ => Refresh();
+            destination.ItemSelected += _ => Refresh();
+            Refresh();
         }
         var actions = Ui.Row(body, 6);
         MenuButton(actions, merge ? "Merge and archive" : "Disband", () =>
         {
-            if (destination is not null) Sim.MergeCompanies(0, company.Id, destination.GetSelectedId());
+            if (destination is not null) Sim.MergeCompanies(0, company.Id, destination.GetSelectedId(), carry is { ButtonPressed: true, Disabled: false });
             else Sim.ArchiveCompany(0, company.Id);
             ShowCompanies();
         }).Disabled = destination?.ItemCount == 0;

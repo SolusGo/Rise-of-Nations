@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.254 · Keep supplies moving through a merger
+
+**Administration Q2–Q4/Q6 and M6.** Added an opt-out in the company merge dialog for eligible automatic food carriers. Both companies must have resupply enabled. Automatic deliveries keep the existing cart, stock, route and paid load. Paused orders are remapped without restarting them. Archiving removes stale paused references. Unloaded and manual assignments follow the existing release rules. The destination's personnel, history and limit remain intact. No save changes.
+
+**Evidence.** `--supply-merge` started with a mixed infantry and archer unit, waited for actual enemy archer fire, merged into a second company and ordered the three soldiers to withdraw. The carrier had 5.2 food and delivered on tick 25 in both the active and paused branches. Both reloads matched. No missed meals. Full destination, player refusal, disabled supply, duplicate protection, control group and casualty checks passed. Mobile siege, company routes, Administration and its extended run passed. The 1280×720 project render pressed the confirmation and verified the original carrier arrived in the destination roster.
+
 ## 0.11.253 · Rail works and fuel deliveries
 
 **Living World B/E and M4.** AI track planning can stage distant, unreserved materials for a domestic or permitted export line. Freight orders carry an optional rail works flag. Available stock, access, food and finance checks still apply. Fuel deliveries now protect engine stock at stations. No rules or prices changed.

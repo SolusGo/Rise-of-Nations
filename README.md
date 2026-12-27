@@ -103,6 +103,8 @@ While dragging, the bed estimate uses sampled plots. The crew and material check
 
 **Companies (K)** lets selected soldiers join a named unit with **Add selected**. Manage the company to change its composition, save a reusable template and assign a barracks. Set the reserves and daily gold budget before enabling **Maintain strength**. Training and travelling recruits count toward the target. Lowering a target leaves serving soldiers enlisted. Disband releases membership. Demobilisation returns soldiers to civilian life.
 
+**Merge into…** shows the receiving company and the automatic food deliveries it can accept. Leave **Keep incoming automatic ration deliveries** checked to retain eligible loaded carriers within its limit. Both companies need auto-resupply. If Administration is paused, transferred deliveries wait until you resume.
+
 Under **Manage**, choose a **Garrison post** to station soldiers outside a town hall, watchtower, barracks or gate. This replaces rally defence. Manual orders take priority until you choose **Resume company orders**. Zoom in to see weapon swings, arrows, shield reactions and the standard rising near fighting allies. Each military role has 15 replies. Flag bearers use a group call.
 
 **Supply** on a company shows the lowest field ration and number at risk. With local inventories enabled, keep food near the barracks or send selected workers from a stocked depot. **Auto-resupply** can use idle workers up to the carrier limit. Pin a depot, pick a fallback and protect a civilian reserve. Trace carriers to see their current routes. If a soldier has less than a day's food, you can locate the hungriest member and send just that soldier to the selected depot.

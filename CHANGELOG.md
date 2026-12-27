@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.254 · Keep supplies moving through a merger
+
+- **Companies → Manage → Merge into…** now previews how many loaded carriers and how much food can follow the soldiers. Keep the deliveries or release the source company's carriers.
+- The receiving company keeps its commander, template and carrier limit. A paused delivery stays paused, and a full company keeps its own carriers.
+- Tested while withdrawing under archer fire, with and without an administration pause. Each path delivered the original food and matched a reload.
+
 ## 0.11.253 · Rail works and fuel deliveries
 
 - Spare workers can fetch distant construction materials for a viable railway. Track and locomotives still cost the full amount at the origin platform. Workers return to other jobs after the delivery.

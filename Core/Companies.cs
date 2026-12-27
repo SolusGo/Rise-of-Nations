@@ -155,11 +155,47 @@ public sealed partial class Simulation
         return removed.Length;
     }
 
-    public int MergeCompanies(int nation, int sourceId, int destinationId)
+    // Retain the existing order and its physical load. In particular a
+    // suspended cart cannot become an active carrier just by merging.
+    private Citizen[] TransferableRations(int nation, int sourceId, int destinationId)
+    {
+        if (!HasLocalInventories || sourceId == destinationId ||
+            ActiveCompany(nation, sourceId) is not { AutoResupply: true } source ||
+            ActiveCompany(nation, destinationId) is not { AutoResupply: true } receiving ||
+            !State.Nations[nation].Administration.Supply ||
+            !FieldMembers(source).Any() && !FieldMembers(receiving).Any()) return [];
+        bool paused = State.Nations[nation].Administration.Paused;
+        int available = receiving.CarrierLimit - State.Citizens.Values.Count(p => p.Nation == nation && p.Health > 0 &&
+            (p.Resupply?.Company == destinationId || p.PausedDelivery?.Company == destinationId));
+        if (available <= 0) return [];
+        return State.Citizens.Values.Where(p => CanOrder(p, nation) && p.Cargo > 0 && p.CargoKind == Resource.Food &&
+                p.CargoAlreadyCounted && p.PendingTasks is not { Count: > 0 } && p.Workplace == 0 &&
+                p.Migration == null && p.Freight == null && p.Supply == null && p.AgentMission == 0 &&
+                (paused ? p.WorkOrder == WorkerOrder.Automatic && p.Resupply == null &&
+                    p.PausedDelivery is { Automatic: true } held && held.Company == sourceId :
+                    p.WorkOrder == WorkerOrder.Resupply && p.Resupply is { Automatic: true } run && run.Company == sourceId))
+            .OrderByDescending(p => p.Cargo).ThenBy(p => p.Id).Take(available).ToArray();
+    }
+
+    public (int Carriers, float Food) MergeSupplyPreview(int nation, int sourceId, int destinationId)
+    {
+        var carriers = TransferableRations(nation, sourceId, destinationId);
+        return (carriers.Length, carriers.Sum(p => p.Cargo));
+    }
+
+    public int MergeCompanies(int nation, int sourceId, int destinationId, bool keepRations = false)
     {
         if (sourceId == destinationId || ActiveCompany(nation, sourceId) is not Company source ||
             ActiveCompany(nation, destinationId) is null) return 0;
+        var carriers = keepRations ? TransferableRations(nation, sourceId, destinationId) : [];
         int transferred = AddCompanyMembers(nation, destinationId, source.Members);
+        foreach (var person in carriers)
+        {
+            if (person.Resupply is { } trip)
+                person.Resupply = trip with { Company = destinationId };
+            else if (person.PausedDelivery is { } held)
+                person.PausedDelivery = held with { Company = destinationId };
+        }
         // Paid training and soldiers already on the road must count towards the
         // merged roster before the next automatic replacement review.
         RedirectRecruits(nation, sourceId, destinationId);
@@ -184,6 +220,8 @@ public sealed partial class Simulation
         RemoveCompanyMembers(nation, id, company.Members);
         company.Archived = true;
         RedirectRecruits(nation, id, 0);
+        foreach (var person in State.Citizens.Values.Where(c => c.PausedDelivery?.Company == id))
+            person.PausedDelivery = null;
         foreach (var worker in State.Citizens.Values.Where(worker => worker.Resupply?.Company == id))
             UnassignFreight(worker, "The company was archived");
         Record(HistoricalEventKind.Company, nation, id, company.Name, company.Rally, "Company archived");

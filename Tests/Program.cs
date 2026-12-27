@@ -117,6 +117,13 @@ if (args is ["--industrial-replay", string islandMarket])
     return;
 }
 
+if (args.Contains("--supply-merge"))
+{
+    Simulation.VerifySupplyMerge(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args.Contains("--industrial-fuel"))
 {
     Simulation.VerifyIndustrialFuel(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
