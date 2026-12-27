@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.255 · Windows build and campaign verification
+
+- Published the combined 0.11.244–254 gameplay changes to the local Windows launcher. Eight interface checks passed across 1280×720, 1440×900, 1920×1080 and 2560×1080.
+- Replayed the [Mossfield campaign](Docs/Campaign/README.md) through victory. All twelve files matched. Both alternate decisions and all six Briar Crossing branches passed.
+- Reopened the original day 1,494 and day 25,585 saves in separate libraries. Both matched exactly. No checkpoint was advanced.
+- The [implementation tracker](IMPLEMENTATION_STATUS.md) distinguishes normal campaigns from prepared scenarios and lists the remaining checks. Optimisation stays paused.
+
 ## 0.11.254 · Keep supplies moving through a merger
 
 - **Companies → Manage → Merge into…** now previews how many loaded carriers and how much food can follow the soldiers. Keep the deliveries or release the source company's carriers.

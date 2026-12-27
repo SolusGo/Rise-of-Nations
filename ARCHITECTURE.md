@@ -24,6 +24,19 @@ A coalition notice establishes diplomatic contact among participants without map
 
 ## Freight and field supply
 
+### Local project deliveries
+
+`ResearchFreight.cs` plans against the same depot doors, walking range, legacy reserve and construction claims as `CanPayNearby`. A plan discounts loaded freight and arriving trains. The proposed recipient may be empty. A player order recomputes the plan before dispatch and accepts one available, explicitly selected worker. The AI tries locally payable research first. Its fallback checks food security, the strategic treasury reserve, all inputs and a spare industrial worker.
+
+A research carrier holds a project key on an ordinary freight order. A rail works carrier uses the same planning logic with the departure platform as its receiving depot. Both fields are omitted from old or unrelated orders. Arrival transfers physical goods into local stock. Only the ordinary funding paths in research, track construction and commissioning spend them. Cancelling an assignment never credits the pickup twice.
+
+`IndustrialRail.cs` considers a fuel consignment only after checking bulk supply. A last-mile hauler leaves operating fuel at staffed platforms. The train still pays for travel, including the return leg. International investment also requires an active commercial agreement, permission, a visible destination, a viable payment window and a staffed station at both ends.
+
+### Company deliveries
+
+`MovingSupply.cs` recalculates an approach to a moving recipient. Administration pauses retain the identity of an automatic trip only while the worker still carries the paid food. In `Companies.cs`, preview and confirmation use the same eligibility check, largest load first with citizen ID breaking ties. Existing carriers, including paused ones, count against available places. A merge changes only the company on accepted deliveries. The original company retains its casualty ledger and an archived company has no remaining carrier references.
+
+
 A carrier's payload is outside available stock between pickup and delivery. `FreightRoutes.cs` selects a feasible pickup by priority before loading and rotates ties on delivery. A loaded worker keeps the assigned destination. `FreightCarts.cs` pays one team fee at pickup when the authorised load exceeds a pack and the treasury can cover it. The moving driver owns the cargo. The horse and cart are part of that citizen's rendered pose. Losing the driver never charges a second time.
 
 `FieldEquipment.cs` handles ammunition, weapon wear and repairs in local inventory campaigns. Carriers serve food before optional kit. `RailSchedules.cs` applies stock targets and service intervals at the origin. Incoming rail and road loads count against available space at a station. Freight priority provides a finite advantage over older requests for shared track. Returning services, occupied blocks and passengers retain the existing safety checks.

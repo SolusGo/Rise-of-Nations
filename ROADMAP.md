@@ -16,13 +16,19 @@
 - Horse carts, priority freight circuits, train timetables, field ammunition and equipment replacement
 - Siege supply denial, reconstruction and archived campaign results with witnessed events
 
+## Current gameplay evidence
+
+The [campaign record](Docs/Campaign/README.md) covers the five-worker start, crisis, reload, second settlement and victory. All twelve story files still match after the field supply, political, trade and research updates. In a separate branch, extending a freight permit produced two additional sea deliveries. In six 20-nation games under fog there were 53 wars, including six with multiple defenders.
+
+In five ordinary three-nation island games, five nations researched rail engineering, up from zero before the university supply changes. No stations appeared. Prepared industrial tests cover actual track investment, international service for three years, a train carrying kiln fuel and last-mile supply to a working foundry.
+
 ## Next iterations
 
 1. Follow a family through a prolonged blockade. Controlled tests cover transfers of the departure and arrival towns, a closed quay and interrupted domestic rail freight on one voyage.
 2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
-3. Exercise company supply under sustained siege and compare long expeditions on larger island maps. The Standard physical-store matrix now covers independent guards and scouts.
+3. Compare long expeditions on larger island maps. Current company checks include a 48-day rotating siege, a mixed unit withdrawing under fire, a paused merger and a full receiving company.
 4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.
-5. Check how often governments fund domestic freight routes in ordinary games. The funded steel train, staffed delivery, fuel shortage and paid repair tests use a controlled industrial start. Single-relay domestic detours, mid-trip restoration and surplus return are covered. The three-year investment check covers new track, finance, repairs, closure and revoked access. The 48-day military supply check follows eight relief marches. Exercise both in ordinary campaigns.
+5. Follow a mature industrial settlement whose customers are beyond walking range. Trace repeat demand, investment, staffing, access and actual freight before drawing conclusions about spontaneous rail use.
 
 Optimisation and checkpoint advancement are paused. Earlier [performance trials](PERFORMANCE.md) remain available. The milestone checklist, evidence and next implementation steps live in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
