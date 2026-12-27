@@ -356,6 +356,7 @@ public sealed partial class Game : Node
 
     public override void _Input(InputEvent input)
     {
+        if (CaptureShortcut(input)) return;
         if (_inputDelay is not null && _firstInput == 0) _firstInput = System.Diagnostics.Stopwatch.GetTimestamp();
         // Capture motion before GUI routing, including movements onto a panel.
         if (_housingStart.HasValue && input is InputEventMouseMotion drag)
@@ -382,6 +383,7 @@ public sealed partial class Game : Node
     {
         if (what == NotificationApplicationFocusOut)
         {
+            StopShortcutCapture();
             _housingStart = null;
             ResetInfrastructure();
         }
@@ -1285,6 +1287,7 @@ public sealed partial class Game : Node
 
     private void CloseOverlay()
     {
+        StopShortcutCapture();
         if (_testingMix)
         {
             _testingMix = false;

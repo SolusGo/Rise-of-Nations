@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.257 · Bind and inspect keyboard shortcuts
+
+**Administration Q6, Living World A2 and M1.2.** Added direct capture and a read-only key inspector. The editor and the loader share the same allowable keys. A typed character never substitutes for a physical position. Changes stay in the form until Apply. The game cancels capture before closing, losing focus or moving to another tab.
+
+**Evidence.** Debug compiled without warnings. Smoke and the 1280×720 graphical check passed. The test detected the command and group assigned to a swapped letter, read an accented label behind a classic preset, selected punctuation by position, handled AltGr and repeats, cancelled on Escape and focus loss and reloaded F9. The Windows layout list included Australian English, US English and Japanese. A read-only check sampled physical scan codes on all three without changing the user's active language. Their ordinary letter and number mappings coincided. The hardware check remains open. Next follow the freight stations in continent seeds 2 and 58.
+
 ## 0.11.256 · Separate peace after a defence pact expires
 
 **Living World B3–B4 and M5.2–M5.3.** Followed the ordinary campaigns through a real separate peace. The original six 120-day Huge campaigns produced no exits. In pooled seed 2412 the ally paid for service and lost receipts past its treaty term but the treasury stayed well funded. The decision now uses its own ledger after at least four recorded days. Weariness must reach 45. Service expense and receipt shortfall must each reach the gold reserve. The second figure compares receipts with the opening rate and does not establish causation. Strong trust, federation, an active alliance and relief missions prevent this new request. Protections and disputed occupations still bind. One optional offer flag carries the condition through counters and reloads.

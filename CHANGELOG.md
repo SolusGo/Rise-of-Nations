@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.257 · Bind and inspect keyboard shortcuts
+
+- Choose **Check key** in the pause menu’s keyboard editor to see the printed key, physical position and assigned command. Classic speed and group recall are shown together.
+- Choose **Bind** beside a control and press the new key. Escape, losing focus or changing tabs cancels capture. Conflicts name both commands. Existing key files and dropdowns still work.
+- Expanded the available physical keys for panels, camera, speed, railways and orders. The number row still supports classic speeds and control groups.
+
 ## 0.11.256 · Separate peace after a defence pact expires
 
 - The embassy shows when your defence commitment expires and explains why you might seek separate terms. A pact can end while the war continues.

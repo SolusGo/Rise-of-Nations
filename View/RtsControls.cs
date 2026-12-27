@@ -74,12 +74,13 @@ public sealed partial class Game
         [WorldAction.Patrol] = Key.P, [WorldAction.Formation] = Key.F, [WorldAction.Hold] = Key.H,
         [WorldAction.Release] = Key.X, [WorldAction.Capital] = Key.B, [WorldAction.Save] = Key.F5, [WorldAction.Idle] = Key.I
     };
-    private static readonly Key[] SpeedChoices = [Key.Minus, Key.Equal, Key.Bracketleft, Key.Bracketright, Key.Pageup, Key.Pagedown];
-    private static readonly Key[] RailChoices = [Key.C, Key.F6, Key.F7, Key.F8, ..SpeedChoices];
-    private static readonly Key[] PanelChoices = [Key.F2, Key.F3, Key.F4, Key.F6, Key.F7, Key.F8, Key.F9, Key.F10, ..SpeedChoices];
+    // Number positions one through nine stay reserved for group and classic
+    // speed semantics. Ordinary commands share the same remapping choices.
     private static readonly Key[] CommandChoices = Defaults.Values.Where(key => key != Key.Escape)
-        .Concat(PanelChoices).Concat([Key.C, Key.F1, Key.F11, Key.F12, Key.Up, Key.Down, Key.Left, Key.Right])
-        .Distinct().OrderBy(key => key).ToArray();
+        .Concat([Key.C, Key.F1, Key.F2, Key.F3, Key.F4, Key.F6, Key.F7, Key.F8, Key.F9, Key.F10, Key.F11, Key.F12,
+            Key.Minus, Key.Equal, Key.Bracketleft, Key.Bracketright, Key.Pageup, Key.Pagedown, Key.Home, Key.End,
+            Key.Insert, Key.Delete, Key.Comma, Key.Period, Key.Slash, Key.Semicolon, Key.Apostrophe, Key.Backslash,
+            Key.Up, Key.Down, Key.Left, Key.Right]).Distinct().OrderBy(key => key).ToArray();
     private static readonly Key[] GroupChoices = [.. NumberKeys, .. CommandChoices];
     private readonly Dictionary<WorldAction, Key> _commands = new(Defaults);
     internal string Shortcut(WorldAction action) => KeyName(_commands[action]);
@@ -102,8 +103,8 @@ public sealed partial class Game
 
     private static bool ValidBindings(SpeedSettings keys)
     {
-        if (!SpeedChoices.Contains(keys.Slower) || !SpeedChoices.Contains(keys.Faster) || !RailChoices.Contains(keys.Railways) ||
-            !PanelChoices.Contains(keys.Housing) || !PanelChoices.Contains(keys.Overview) || !PanelChoices.Contains(keys.Orders) ||
+        if (!CommandChoices.Contains(keys.Slower) || !CommandChoices.Contains(keys.Faster) || !CommandChoices.Contains(keys.Railways) ||
+            !CommandChoices.Contains(keys.Housing) || !CommandChoices.Contains(keys.Overview) || !CommandChoices.Contains(keys.Orders) ||
             keys.Commands?.Keys.Any(action => !Defaults.ContainsKey(action) || action == WorldAction.Back) == true) return false;
         HashSet<Key> occupied = [keys.Slower, keys.Faster, keys.Railways, keys.Housing, keys.Overview, keys.Orders];
         if (occupied.Count != 6 || keys.Groups is { Length: not 9 }) return false;
@@ -277,15 +278,47 @@ public sealed partial class Game
         _hud?.Refresh();
     }
 
+    private Action<InputEventKey?>? _shortcutCapture;
+
+    private void StopShortcutCapture()
+    {
+        var capture = _shortcutCapture;
+        _shortcutCapture = null;
+        capture?.Invoke(null);
+    }
+
+    private bool CaptureShortcut(InputEvent input)
+    {
+        if (_shortcutCapture is not { } capture || input is not InputEventKey key) return false;
+        if (EditingText) { StopShortcutCapture(); return false; }
+        if (key.Pressed && !key.Echo)
+        {
+            if (key.PhysicalKeycode == Key.Escape || key.Keycode == Key.Escape) StopShortcutCapture();
+            else capture(key);
+        }
+        GetViewport().SetInputAsHandled();
+        return true;
+    }
+
     private void ShowSpeedKeys()
     {
         CloseOverlay();
         _overlay = Ui.Layer(_canvas);
         AddScrim(_overlay, new Color("#0b131bcc"));
-        var card = Ui.Card(_overlay, .5f, .5f, .5f, .5f, -228, -250, 228, 250);
+        var card = Ui.Card(_overlay, .5f, .5f, .5f, .5f, -310, -250, 310, 250);
         var panel = Ui.Column(card, 8);
-        Ui.Text(panel, "Keyboard shortcuts", 23, Ui.Gold, true);
-        Ui.Text(panel, "Keys keep their positions. Labels follow your keyboard.", 14, Ui.Muted);
+        var heading = Ui.Row(panel, 8);
+        Ui.Text(heading, "Keyboard shortcuts", 23, Ui.Gold, true);
+        Ui.Space(heading);
+        var pickers = new List<(string Title, OptionButton Picker)>();
+        var status = new Label { Name = "KeyFeedback", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        status.AddThemeFontSizeOverride("font_size", 14);
+        status.AddThemeColorOverride("font_color", Ui.Gold);
+        const string help = "Choose a key or use Bind. Shortcuts follow physical positions. Esc cancels capture.";
+        status.Text = help;
+        var layout = new OptionButton { Name = "NumberLayout" };
+        Ui.Button(heading, "Check key", () => StartCapture(null));
+        panel.AddChild(status);
         var tabs = Ui.Row(panel, 5);
         var body = AdministrationRows(panel);
         var groups = AdministrationRows(panel);
@@ -296,17 +329,18 @@ public sealed partial class Game
         controlTab.ToggleMode = groupTab.ToggleMode = true;
         void Page(bool showGroups)
         {
+            StopShortcutCapture();
             controlTab.ButtonPressed = controls.Visible = !showGroups;
             groupTab.ButtonPressed = bindings.Visible = showGroups;
         }
         controlTab.Pressed += () => Page(false);
         groupTab.Pressed += () => Page(true);
         Page(false);
-        var layout = new OptionButton { Name = "NumberLayout" };
         layout.AddItem("Control groups first");
         string presetKeys = $"{KeyName(Key.Key1)}–{KeyName(Key.Key4)}";
         layout.AddItem($"Classic speeds on {presetKeys}");
         layout.Select(_legacySpeedKeys ? 1 : 0);
+        layout.Pressed += StopShortcutCapture;
         body.AddChild(layout);
         NationText.Paragraph(groups, $"Ctrl replaces a group. Shift adds units. Tap twice to centre. In classic mode, hold Alt to recall groups on {presetKeys}.", 14, Ui.Muted);
         var columns = Ui.Row(groups, 18);
@@ -319,13 +353,13 @@ public sealed partial class Game
             groupPickers[i] = KeyOptions(i < 5 ? left : right, $"Group {i + 1}", _groupKeys[i], GroupChoices);
             groupPickers[i].Name = $"Group{i + 1}Key";
         }
-        var slower = KeyOptions(body, "Slower", _slowerKey, SpeedChoices);
-        var faster = KeyOptions(body, "Faster", _fasterKey, SpeedChoices);
-        var railways = KeyOptions(body, "Railways", _railwaysKey, RailChoices);
+        var slower = KeyOptions(body, "Slower", _slowerKey, CommandChoices);
+        var faster = KeyOptions(body, "Faster", _fasterKey, CommandChoices);
+        var railways = KeyOptions(body, "Railways", _railwaysKey, CommandChoices);
         railways.Name = "RailwaysKey";
-        var housing = KeyOptions(body, "Housing", _panelBindings[WorldAction.Housing], PanelChoices);
-        var overview = KeyOptions(body, "Overview", _panelBindings[WorldAction.Overview], PanelChoices);
-        var orders = KeyOptions(body, "Orders", _panelBindings[WorldAction.Orders], PanelChoices);
+        var housing = KeyOptions(body, "Housing", _panelBindings[WorldAction.Housing], CommandChoices);
+        var overview = KeyOptions(body, "Overview", _panelBindings[WorldAction.Overview], CommandChoices);
+        var orders = KeyOptions(body, "Orders", _panelBindings[WorldAction.Orders], CommandChoices);
         var commands = new Dictionary<WorldAction, OptionButton>();
         foreach (var (action, key) in _commands)
         {
@@ -340,10 +374,79 @@ public sealed partial class Game
             commands[action] = KeyOptions(body, title, key, CommandChoices);
             commands[action].Name = action + "Key";
         }
-        var status = Ui.Text(panel, "", 13, Ui.Muted);
-        status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        string[] Owners(Key physical) => pickers.Where(entry => entry.Picker.GetSelectedId() == (int)physical)
+            .Select(entry => entry.Title).ToArray();
+
+        string Conflict(Key physical) => $"{KeyName(physical)} is assigned to {string.Join(" and ", Owners(physical))}. Change one before applying.";
+
+        void Selected(OptionButton picker)
+        {
+            StopShortcutCapture();
+            var key = (Key)picker.GetSelectedId();
+            status.Text = Owners(key).Length > 1 ? Conflict(key) : $"{KeyName(key)} · {Owners(key).FirstOrDefault()}. Apply to save.";
+        }
+
+        void StartCapture(OptionButton? target)
+        {
+            StopShortcutCapture();
+            string action = target == null ? "Check a shortcut" : $"Bind {pickers.Single(e => e.Picker == target).Title}";
+            status.Text = $"{action} · Press one key. Esc cancels.";
+            _shortcutCapture = input =>
+            {
+                if (input == null) { status.Text = help; return; }
+                var physical = input.PhysicalKeycode;
+                if (physical == 0 || input.AltPressed || input.CtrlPressed || input.MetaPressed || input.ShiftPressed ||
+                    physical is Key.Ctrl or Key.Alt or Key.Shift or Key.Meta)
+                {
+                    status.Text = "Use a single physical key without modifiers. Esc cancels.";
+                    return;
+                }
+                string printed = input.KeyLabel == 0 ? KeyName(physical) : PrintedKey(physical, input.KeyLabel);
+                if (target == null)
+                {
+                    _shortcutCapture = null;
+                    string[] assigned = Owners(physical);
+                    string detail = assigned.Length == 0 ? "Unassigned" : string.Join(", ", assigned);
+                    if (layout.Selected == 1 && ClassicSpeed(physical) > 0)
+                        detail = $"Speed {ClassicSpeed(physical)}×" + (assigned.Length > 0 ? $" · Alt for {detail}" : "");
+                    status.Text = $"{printed} · physical {OS.GetKeycodeString(physical)} · {detail}";
+                    return;
+                }
+                int index = target.GetItemIndex((int)physical);
+                if (index < 0)
+                {
+                    status.Text = $"{printed} is unavailable here. Choose another key or press Esc.";
+                    return;
+                }
+                target.Select(index);
+                Selected(target);
+            };
+        }
+
+        OptionButton KeyOptions(Node parent, string name, Key selected, Key[] available)
+        {
+            var row = Ui.Row(parent, 6);
+            Ui.Text(row, name, 14).SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            Ui.Space(row);
+            var options = new OptionButton { FitToLongestItem = false, CustomMinimumSize = new Vector2(88, 0) };
+            row.AddChild(options);
+            foreach (var key in available)
+            {
+                options.AddItem(KeyName(key), (int)key);
+                if (key == selected) options.Select(options.ItemCount - 1);
+            }
+            pickers.Add((name, options));
+            options.Pressed += StopShortcutCapture;
+            options.ItemSelected += _ => Selected(options);
+            var bind = Ui.Button(row, "Bind", () => StartCapture(options));
+            bind.Name = "Listen";
+            bind.TooltipText = $"Press a key for {name}";
+            return options;
+        }
+
         Ui.Button(panel, "Apply", () =>
         {
+            StopShortcutCapture();
             Key slow = (Key)slower.GetSelectedId();
             Key fast = (Key)faster.GetSelectedId();
             var keys = new SpeedSettings(layout.Selected == 1, slow, fast, (Key)railways.GetSelectedId(),
@@ -355,7 +458,7 @@ public sealed partial class Game
                 var duplicate = commands.Select(pair => (Key)pair.Value.GetSelectedId())
                     .Concat([slow, fast, keys.Railways, keys.Housing, keys.Overview, keys.Orders]).Concat(keys.Groups ?? NumberKeys)
                     .GroupBy(key => key).FirstOrDefault(group => group.Count() > 1);
-                status.Text = duplicate is null ? "Invalid key." : $"{KeyName(duplicate.Key)} is assigned more than once.";
+                status.Text = duplicate is null ? "Invalid key." : Conflict(duplicate.Key);
                 return;
             }
             try
@@ -377,6 +480,7 @@ public sealed partial class Game
         var footer = Ui.Row(panel, 8);
         Ui.Button(footer, "Restore defaults", () =>
         {
+            StopShortcutCapture();
             layout.Select(0);
             for (int i = 0; i < groupPickers.Length; i++)
                 groupPickers[i].Select(groupPickers[i].GetItemIndex((int)NumberKeys[i]));
@@ -389,18 +493,4 @@ public sealed partial class Game
         Ui.Button(footer, "Back", () => ShowPause());
     }
 
-    private static OptionButton KeyOptions(Node parent, string label, Key selected, Key[] available)
-    {
-        var row = Ui.Row(parent, 8);
-        Ui.Text(row, label, 14);
-        Ui.Space(row);
-        var options = new OptionButton();
-        row.AddChild(options);
-        foreach (var key in available)
-        {
-            options.AddItem(KeyName(key), (int)key);
-            if (key == selected) options.Select(options.ItemCount - 1);
-        }
-        return options;
-    }
 }

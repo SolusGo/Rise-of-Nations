@@ -26,13 +26,52 @@ public sealed partial class Game
         layout.Select(1);
         Press(form, "Control groups");
         var binding = Find("Group3Key");
+        var feedback = (Label)form.FindChild("KeyFeedback", true, false);
+        void Listen() => Press((Control)binding.GetParent(), "Bind");
+        void Capture(Key physical, Key label, bool ctrl = false, bool alt = false, bool repeat = false) =>
+            _Input(new InputEventKey { PhysicalKeycode = physical, KeyLabel = label, Keycode = label,
+                Pressed = true, CtrlPressed = ctrl, AltPressed = alt, Echo = repeat });
+        string initial = Sim.Save();
+        Press(form, "Check key");
+        Capture(Key.Key2, (Key)'é');
+        Check(feedback.Text.Contains("é") && feedback.Text.Contains("Group 2") && feedback.Text.Contains("Speed 2"),
+            "Key check lost the printed label, group or classic preset");
+        Listen();
+        Capture(Key.Q, Key.A);
+        Check(feedback.Text.Contains("Rotate left") && feedback.Text.Contains("Group 3") &&
+            binding.GetSelectedId() == (int)Key.Q && _groupKeys[2] == Key.Key3, "Missing physical conflict or early write.");
+        Listen();
+        Capture(Key.F9, Key.F9, ctrl: true, alt: true);
+        Capture(Key.F9, Key.F9, repeat: true);
+        Check(_shortcutCapture != null && binding.GetSelectedId() == (int)Key.Q, "AltGr or echo bound a shortcut.");
+        Capture(Key.Escape, Key.Escape);
+        Check(_shortcutCapture == null && _overlay == form && binding.GetSelectedId() == (int)Key.Q, "Esc closed the editor.");
+        Listen();
+        _Notification((int)NotificationApplicationFocusOut);
+        Check(_shortcutCapture == null, "Focus loss left key capture armed.");
+        Listen();
+        Press(form, "Commands and speed");
+        Check(_shortcutCapture == null, "Changing tab left key capture armed.");
+        var railway = Find("RailwaysKey");
+        Press((Control)railway.GetParent(), "Bind");
+        Capture(Key.Key2, (Key)'é');
+        Check(_shortcutCapture != null && railway.GetSelectedId() == (int)Key.C,
+            "A number position was assigned to a command.");
+        Capture(Key.Semicolon, (Key)'ö');
+        Check(_shortcutCapture == null && railway.GetSelectedId() == (int)Key.Semicolon &&
+            _railwaysKey == Key.C, "The physical position was lost or applied prematurely.");
+        railway.Select(railway.GetItemIndex((int)Key.C));
+        Press(form, "Control groups");
+        Check(Sim.Save() == initial, "Shortcut diagnosis issued an order.");
         foreach (var collision in new[] { Key.Key4, Key.C, Key.Equal, Key.F2, Key.Q })
         {
             binding.Select(binding.GetItemIndex((int)collision));
             Press(form, "Apply");
             Check(_overlay == form, $"Control group overwrote {collision}.");
         }
-        binding.Select(binding.GetItemIndex((int)Key.F9));
+        Listen();
+        Capture(Key.F9, Key.F9);
+        Check(_shortcutCapture == null && binding.GetSelectedId() == (int)Key.F9, "Capture failed");
         Press(form, "Apply");
         Press(_overlay!, "Resume");
         _groupKeys = [.. NumberKeys];
@@ -83,6 +122,7 @@ public sealed partial class Game
         Hit(Key.Key2, (Key)'é');
         Check(Speed == 0 && Workers.Count == 2, "Default group recall failed on alternate labels.");
         ClearSelection();
+        GD.Print("Verified press-to-bind, key lookup, conflicts, focus loss and cancellation.");
         GD.Print("Control group remapping, alternate labels, classic speeds, text entry and reset verified.");
     }
 }
