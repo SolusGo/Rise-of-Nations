@@ -1,5 +1,14 @@
 # Administration update measurements
 
+## 0.11.276 · Reusing autosave storage
+
+The first implementation allocated temporary row arrays with every large save. The day-1,494 test incurred a full collection in all three trials. The final writer rents and clears each array. With fresh pairs against the original copy, all three day-1,494 runs had zero full collections. The harness uses three warm-ups and 11 timed samples per launch. Ranges overlap on this larger campaign. Run the fixed-tick commands in the [comparison below](#011275--movement-daily-work-and-save-capture).
+
+| Save day | Main capture ms (range) | Main allocation MiB | Deferred assembly ms |
+| --- | --- | --- | --- |
+| 1146 | 15.76 (13.67–15.93) → 8.13 (8.02–10.30) | 6.11 → 5.58 | 4.78 (2.55–4.82) |
+| 1494 | 17.21 (15.99–17.40) → 16.11 (15.03–18.52) | 10.75 → 9.87 | 1.30 (1.22–1.32) |
+
 ## 0.11.275 · Movement, daily work and save capture
 
 ### Reading the comparison

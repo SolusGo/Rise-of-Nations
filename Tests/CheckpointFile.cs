@@ -23,6 +23,21 @@ internal static class CheckpointFile
     internal static Simulation Read(string path, Balance rules, bool local = false) =>
         Simulation.LoadCheckpoint(rules, path, local);
 
+    // SOVEREIGN writes Version as its first field. Only an explicit older
+    // header permits comparing against a migrated reference. Anything else
+    // must pass the original complete archive comparison.
+    internal static int? LegacyVersion(string path)
+    {
+        using var input = Simulation.OpenCheckpointStream(path);
+        Span<byte> prefix = stackalloc byte[256];
+        int size = input.ReadAtLeast(prefix, prefix.Length, throwOnEndOfStream: false);
+        var json = new Utf8JsonReader(prefix[..size], isFinalBlock: false, state: default);
+        return json.Read() && json.TokenType == JsonTokenType.StartObject &&
+            json.Read() && json.TokenType == JsonTokenType.PropertyName && json.ValueTextEquals("Version") &&
+            json.Read() && json.TokenType == JsonTokenType.Number && json.TryGetInt32(out int version) &&
+            version is >= 1 and < Simulation.SaveVersion ? version : null;
+    }
+
     // Compare uncompressed bytes in bounded chunks, including any surplus
     // after the final JSON token. Never retain the full archive as a string.
     internal static bool Matches<T>(string path, T snapshot)

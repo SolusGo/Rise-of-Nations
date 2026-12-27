@@ -133,12 +133,23 @@ internal static class CampaignSnapshot
     {
         if (pending is null || source.Count < 512) return CopySorted(source, copy);
         var target = new SortedDictionary<K, V>(source.Comparer);
-        var rows = new KeyValuePair<K, V>[source.Count];
-        int i = 0;
-        foreach (var pair in source) rows[i++] = new(pair.Key, copy(pair.Value));
+        // Each pending save owns its rental until the writer finishes.
+        // An obsolete, never-read capture simply becomes collectible.
+        var pool = System.Buffers.ArrayPool<KeyValuePair<K, V>>.Shared;
+        var rows = pool.Rent(source.Count);
+        int count = 0;
+        foreach (var pair in source) rows[count++] = new(pair.Key, copy(pair.Value));
         pending.Add(() =>
         {
-            foreach (var pair in rows) target.Add(pair.Key, pair.Value);
+            try
+            {
+                for (int i = 0; i < count; i++)
+                    target.Add(rows[i].Key, rows[i].Value);
+            }
+            finally
+            {
+                pool.Return(rows, clearArray: true);
+            }
         });
         return target;
     }

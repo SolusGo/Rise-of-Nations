@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.276 · Reusable autosave buffers and archive checks
+
+- Large campaign saves reuse temporary storage for citizens and other indexed records. Each save holds its own buffers until the background writer finishes with them.
+- Fixed the archive checker’s false alarm on older saves. It now verifies every byte after migration, and still compares current-format saves directly with the original files. Checked day 1,146, day 1,494 and the year-1,066 campaign.
+- Save recovery passed interruption and full-disk tests for both formats. No change to the save format.
+
 ## 0.11.275 · Crowd movement, daily work and save capture
 
 - Workers look up homes, jobs and receiving depots without repeatedly searching through unrelated buildings. Research crews, supply reservations, borders and scouting reuse information within each update.

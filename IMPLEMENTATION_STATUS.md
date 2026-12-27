@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.276 · Reusable autosave buffers and archive checks
+
+**P5.** Each large map now rents a private staging array. Its writer uses only the filled rows, clears the array on return and reuses the assembled state on retry. The 6,429-person fixed-tick test no longer caused an extra full collection. Median main-thread capture against the original build fell from 15.76 to 8.13 ms on day 1,146 and from 17.21 to 16.11 on day 1,494. The second set's ranges overlap. See [the measurements](PERFORMANCE.md).
+
+**Archive check corrected.** The original and candidate binaries both rejected the same disposable day-1,146 input. It was version 23 and loading migrates housing districts to version 24. `--archive-slot-check <copy>` now checks for an explicit legacy header, writes the newly loaded state to a temporary reference before capture and verifies every byte of the restored world. Same-version inputs keep the original comparison. A fresh library found the correct slot, thumbnail and tick in all three cases. The day-1,494 and day-25,585 (1,066-year) inputs matched their own uncompressed bytes. Their load times were 727 and 4,718 ms. Legacy day 1,146 took 542 ms. None of the original checkpoints was advanced.
+
+**Regression checks.** `--save-interruption` passed partial, flushed, published and full-disk failures in both formats, with restart, retry and continuation. `--administration` covered roster edits and repeated snapshot access. `--isolation-check .tools/p275/real.json.gz` matched all 224 ticks and the final save with two queued frames maximum. This single run took 1,284 ms serial and 1,143 ms isolated. The [prototype](PERFORMANCE.md#isolated-simulation-experiment) does not establish lower input latency in Godot. The game keeps a single simulation owner.
+
 ## 0.11.275 · Crowd movement, daily work and save capture
 
 **P3, P4 and Living World C.** Compared 0.11.274 against this revision in Release. All 22 candidate runs across seven workloads produced byte-identical compressed checkpoints against the original. In alternating trials, the median time for 896 ticks fell from 5.57 to 4.94 seconds on day 1,146 and from 8.28 to 7.22 on day 1,494. The 5,000-person synthetic opening took 3.04 seconds for 1,120 ticks, down from 3.32. The earlier sequential series ran slower. Both sets, tail regressions and commands are in [the measurement record](PERFORMANCE.md). The 50,000 opening peaked at 2,565 replans with a 96-tick oldest wait, then drained. First rest remains a severe problem in that artificial crowd.
@@ -2250,7 +2258,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Housing, construction and opening crews, reinforcement, company supply and mergers, repairs, searchable alert severity, independent acknowledgements, control groups, modifier previews, key swaps, campaign overrides and direct staffing from town records. | US layout with Godot viewport events and simulated AZERTY and QWERTZ legends. Physical non-US keyboards were unavailable. |
 | Living World A, B, D, E and F | Six Frontier branches with four additional grain replies, trade, reform, recognition, reunification, three generations, a separate peace, household relief and a naval response under fog. | Reunification, the garrison challenge and the blockades used prepared circumstances. The six coalition campaigns used ordinary AI starts. |
 | Original M1–M9 | Five-worker victory, mining towns across five governments, sea supply, household budgets, siege, exile, industrial rail, flood detours, funded international rail and archived campaigns. | One of three export starts built an international line by day 800. This small sample cannot establish its prevalence. See [Briar Crossing](Docs/Campaign/Briar-Crossing.md) and [Mossfield](Docs/Campaign/README.md) for recorded decisions. |
-| Optimisation paused | P1–P6 and Living World C retain their [prior measurements](PERFORMANCE.md). | No new tuning, profiling or historical campaign advancement in this release. |
+| Optimisation P1–P6 and Living World C | [Before/after measurements](PERFORMANCE.md) on mature saves, synthetic worlds, Windows exports, automated input and checkpoint replays. | Short trials cannot establish long-term capacity. Concentrated starting crowds can still wait a long time for rest. GPU timings unavailable on the tested renderer. |
 
 ### Reopen the original 1,000-year checkpoint
 

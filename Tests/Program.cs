@@ -100,6 +100,16 @@ if (args is ["--archive-slot-check", string archive])
     var library = new CampaignSaves(root);
     try
     {
+        string expected = archive;
+        if (CheckpointFile.LegacyVersion(archive) is int legacy)
+        {
+            if (original.State.Version != Simulation.SaveVersion)
+                throw new InvalidDataException("Legacy archive was not upgraded.");
+            Directory.CreateDirectory(root);
+            expected = Path.Combine(root, "migrated.json.gz");
+            CheckpointFile.Write(expected, original.State, compressed: true);
+            Console.WriteLine($"Archive v{legacy} migrated to v{original.State.Version} before capture.");
+        }
         long allocated = GC.GetTotalAllocatedBytes(true);
         var timer = System.Diagnostics.Stopwatch.StartNew();
         var capture = library.Capture(original, campaign, "Archive check", SaveSlotKind.Quick, 0, [4, 9, 2]);
@@ -117,7 +127,7 @@ if (args is ["--archive-slot-check", string archive])
             $"allocated {(GC.GetTotalAllocatedBytes(true) - allocated) / 1048576} MiB.");
         if (listed?.Name != "Archive check" || listed.Campaign != campaign || restored.Recovered ||
             listed.Thumbnail is not [4, 9, 2] || restored.World.Tick != original.Tick ||
-            !CheckpointFile.Matches(archive, restored.World.State))
+            !CheckpointFile.Matches(expected, restored.World.State))
             throw new InvalidDataException("Campaign library changed an archived world or its slot.");
         Console.WriteLine("Fresh library discovered and loaded the exact archived state.");
     }
