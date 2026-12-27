@@ -4,13 +4,18 @@ public sealed partial class Simulation
 {
     // Count opportunities after each day of an ordinary start. The observer
     // never changes diplomacy, resources, visibility, staffing or build orders.
-    internal static void ObserveExportOpening(Balance rules, int seed, int days, MapSize size, bool fog, bool verify)
+    internal static void ObserveExportOpening(Balance rules, int seed, int days, MapSize size, bool fog, bool verify,
+        string? checkpoint = null, int captureDay = 0)
     {
-        var game = New(rules, seed, world: new WorldSettings(Size: size, Nations: 3, Geography: Geography.Continent,
+        var game = checkpoint != null && captureDay == 0 ? LoadCheckpoint(rules, checkpoint) : New(rules, seed, world: new WorldSettings(Size: size, Nations: 3, Geography: Geography.Continent,
             LocalStores: true, Diplomacy: true, Reconnaissance: fog, MonetaryEconomy: true,
             LivingPopulation: true, Seasons: true), allComputer: true);
         var state = game.State;
-        if (state.Citizens.Count != 15 || days <= 0) throw new InvalidOperationException("Invalid opening.");
+        if ((game.Day == 1 && state.Citizens.Count != 15) || days < game.Day ||
+            (verify && (game.Day != 1 || state.Railways.Count > 0 || state.Treaties.Count > 0 ||
+                state.Nations.Any(n => !n.Computer || game.Population(n.Id) != 5) ||
+                state.Buildings.Values.Any(b => b.Kind == BuildingKind.FreightStation))))
+            throw new InvalidOperationException("Invalid opening.");
         HashSet<int> treaties = [], tracks = [];
         var windows = new SortedDictionary<string, int>();
         void Count(string stage) => windows[stage] = windows.GetValueOrDefault(stage) + 1;
@@ -18,7 +23,7 @@ public sealed partial class Simulation
         int service = 0, contract = 0, firstDay = 0;
         float total = 0;
         int arrivals = 0;
-        for (int day = 1; day <= days; day++)
+        for (int day = game.Day; day <= days; day++)
         {
             while (game.Day == day)
             {
@@ -35,7 +40,8 @@ public sealed partial class Simulation
                     replay = Load(rules, game.Save());
                 }
                 if (service == 0 || !state.Trains.TryGetValue(service, out var active) || active.Delivered <= total) continue;
-                if (active.TreatyId == 0 || !state.Treaties.TryGetValue(active.TreatyId, out var sale) ||
+                if (active.TreatyId == 0 || game.DomesticRail(state.Railways[active.Line]) ||
+                    !state.Treaties.TryGetValue(active.TreatyId, out var sale) ||
                     sale.LastDeliveryDay != game.Day || sale.NetPrice <= 0)
                     throw new InvalidOperationException("No paid receipt for the observed train.");
                 arrivals++;
@@ -47,8 +53,37 @@ public sealed partial class Simulation
                 if (replay.Save() != game.Save()) throw new InvalidOperationException($"Reload diverged on day {day}.");
                 if (arrivals > 0 && day >= firstDay + 2) replay = null;
             }
+            if (checkpoint != null && day == captureDay)
+            {
+                using var stream = File.Open(checkpoint, FileMode.CreateNew, FileAccess.Write);
+                using var writer = new StreamWriter(stream);
+                writer.Write(game.Save());
+            }
             foreach (var line in state.Railways.Values.Where(l => !game.DomesticRail(l)))
-                if (tracks.Add(line.Id)) Console.WriteLine($"Day {day} foreign line #{line.Id} · {line.From} to {line.To}, {line.Length:0.#} m");
+            {
+                if (tracks.Add(line.Id))
+                {
+                    Console.WriteLine($"Day {day} foreign line #{line.Id} · {line.From} to {line.To}, {line.Length:0.#} m");
+                    if (verify && (line.Length is < 12 or > 240 || !game.RailDestination(line.Nation, line.To) ||
+                        RailSamples(line.Path).Any(p => !game.Terrain.Walkable(p) || game.Terrain.Slope(p) > .39f ||
+                            game.HasReconnaissance && game.VisibilityAt(line.Nation, p) == Sight.Unexplored)))
+                        throw new InvalidOperationException("Unpermitted or unsurveyed export track.");
+                }
+                var station = state.Buildings[line.From];
+                var target = state.Buildings[line.To];
+                var export = game.ActiveAgreements(station.Nation, target.Nation).FirstOrDefault(t =>
+                    t.Receiver == station.Nation && IsSupplyTreaty(t.Kind));
+                if (export == null && day % 20 != 0) continue;
+                var crews = state.Citizens.Values.Where(c => c.Nation == station.Nation && c.Freight is { } f &&
+                    (f.Destination == station.Id || f.TreatyId == export?.Id));
+                var trains = state.Trains.Values.Where(t => t.Line == line.Id);
+                Console.WriteLine($"Day {day} #{line.Id} {line.Construction:P0} sight {game.CanSeeBuilding(station.Nation, target)} " +
+                    $"staff {game.OnDuty(station)}/{game.OnDuty(target)} cover {(export == null ? 0 : game.ExportWindow(export))} " +
+                    $"pressure {game.FoodPressure(state.Nations[station.Nation], game.Population(station.Nation))} " +
+                    $"fuel {game.FactoryStock(station, Resource.Fuel):0.#} food {game.FactoryStock(station, Resource.Food):0.#} " +
+                    $"paid {export?.GrainDelivered} engine {game.CanPayNearby(line.Nation, LocomotiveCost, line.Path[0])} " +
+                    $"orders {string.Join(',', crews.Select(c => c.Freight!.Material))} {string.Join(',', trains.Select(t => t.Status))}");
+            }
             var platforms = state.Buildings.Values.Where(b => game.RailStation(b.Nation, b.Id)).ToArray();
             foreach (var seller in state.Nations.Where(n => n.Research.Completed.Contains("rail-engineering")))
             {
@@ -108,8 +143,8 @@ public sealed partial class Simulation
                 }
         }
         Console.WriteLine(string.Join(" · ", windows.Select(p => $"{p.Key} {p.Value}")));
-        Console.WriteLine($"Seed {seed}, {size}, fog {fog}, {days} days · {tracks.Count} cross-border lines, {arrivals} paid trips on first service, {total} delivered.");
-        if (verify && (arrivals == 0 || tracks.Count == 0 || replay != null))
+        Console.WriteLine($"Seed {state.Seed}, {state.World.Size}, fog {state.World.Reconnaissance}, through day {days} · {tracks.Count} cross-border lines, {arrivals} paid trips on first service, {total} delivered.");
+        if (verify && (arrivals == 0 || total <= 0 || tracks.Count == 0 || replay != null))
             throw new InvalidOperationException("Expected a self-funded route, paid freight and a matching in-transit reload.");
     }
 }

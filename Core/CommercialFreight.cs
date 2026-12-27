@@ -6,21 +6,21 @@ public sealed partial class Simulation
         !MayFight(seller, buyer) && (LiveTreaties(seller, buyer, TreatyKind.MilitaryAccess).Any(treaty => treaty.Proposer == seller) ||
             LiveTreaties(buyer, seller, TreatyKind.FreightAccess).Any(treaty => treaty.Proposer == buyer));
 
-    private void DispatchCommercialCargo(Treaty treaty)
+    private void DispatchCommercialCargo(Treaty treaty, bool allowWait = true)
     {
         int seller = treaty.Receiver, buyer = treaty.Proposer;
         var (material, quantity) = SupplyCargo(treaty);
         // The crews' rest cycle can coincide with every third day. Check
         // both platforms when each shipment comes due.
-        if (State.Nations[seller].Computer && CommercialPassage(seller, buyer))
+        if (allowWait && State.Nations[seller].Computer && CommercialPassage(seller, buyer))
             PlanExportRail(treaty, material, quantity);
         if (!CommercialPassage(seller, buyer) || State.Nations[buyer].Amount(Resource.Gold) < treaty.NetPrice ||
             !CommercialSurplus(seller, material, quantity) || State.Citizens.Values.Any(person =>
                 person.Health > 0 && person.Freight?.TreatyId == treaty.Id) ||
             State.Vessels.Values.Any(vessel => vessel.Health > 0 && vessel.Commerce?.TreatyId == treaty.Id) ||
-            State.Trains.Values.Any(train => train.TreatyId == treaty.Id)) return;
+            State.Trains.Values.Any(train => train.TreatyId == treaty.Id || train.AwaitingSignal?.Treaty == treaty.Id)) return;
         if (treaty.PreferSea && DispatchCommercialVoyage(treaty, material, quantity, existingOnly: true)) return;
-        if (DispatchTreatyTrain(treaty, material, quantity)) return;
+        if (DispatchTreatyTrain(treaty, material, quantity, allowWait)) return;
         if (treaty.Kind == TreatyKind.GrainRelief)
         {
             if (!DispatchLandRelief(treaty)) DispatchCommercialVoyage(treaty, material, quantity);
@@ -33,9 +33,18 @@ public sealed partial class Simulation
             .OrderBy(site => site.Position.DistanceTo(capital)).ThenBy(site => site.Id).FirstOrDefault();
         if (source is null) return;
         var departure = BuildingEntrance(source);
+        // The importing town may receive a road delivery at its own freight
+        // station. The travelling merchant still has to see it before the
+        // seller can survey a railway. Keep ordinary stores available too.
+        bool terminal = State.Nations[buyer].Computer && !State.Nations[buyer].Administration.Paused &&
+            !treaty.PreferSea && State.Nations[buyer].Research.Completed.Contains("rail-engineering") &&
+            State.Nations[seller].Research.Completed.Contains("rail-engineering") &&
+            ExportWindow(treaty) >= 5;
         var destination = State.Buildings.Values.Where(site => CommercialDestination(treaty, site) &&
                 DepotCapacity(site, material) - LocalStock(site, material) >= quantity)
-            .OrderBy(site => site.Position.DistanceTo(departure)).ThenBy(site => site.Id).Take(4)
+            .OrderByDescending(site => terminal && site.Kind == BuildingKind.FreightStation && OnDuty(site) &&
+                site.Position.DistanceTo(departure) <= 215 && site.Position.DistanceTo(State.Nations[buyer].Capital) <= 44)
+            .ThenBy(site => site.Position.DistanceTo(departure)).ThenBy(site => site.Id).Take(4)
             .FirstOrDefault(site => TravelRoute(departure, BuildingEntrance(site), seller).Count > 0);
         if (destination is null)
         {

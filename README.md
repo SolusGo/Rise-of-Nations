@@ -364,6 +364,8 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 
 **Weather → Check daily.** When beds or roads are unavailable, enable this order for the current warning. Each morning eligible households leave together if they have a safe route to enough beds. The order ends with the warning. Pause automation to suspend new departures or choose **Stop daily checks** to cancel. **Evacuate** still sends a group immediately.
 
+**International freight.** A freight station near an industrial buyer’s capital can receive road cargo before trains arrive. A foreign line needs a visible terminal, passage, a supply agreement and a gentle route over explored ground. If a signal is red, goods and fuel stay at the station. Check the railway panel for the wait and the remaining contract term.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

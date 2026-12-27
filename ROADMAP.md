@@ -26,13 +26,15 @@ On a continent, the Verdant League developed its own railway from a five-citizen
 
 Across the five continent starts on 0.11.261, three campaigns opened six domestic railways and two stayed on roads. The trains delivered 3,049 fuel. All six lines had workers supplying at least one local industry from the receiving platform. The [release record](IMPLEMENTATION_STATUS.md#011262--windows-release-and-gameplay-checks) separates these outcomes from the prepared international contracts.
 
+Seed 19 now connects the Crimson March and Aurelia by rail from an ordinary start. In `--export-opening`, both sides had to develop their own industries, negotiate passage and arrange a sale. The exporter laid 186 metres of track on day 616. The first train loaded on day 677 and the third payment arrived on day 763. Other seeds may keep using roads.
+
 ## Next iterations
 
 1. Follow a family through a prolonged blockade. Families now reserve beds and move as a group in local weather emergencies. Controlled tests cover transfers of the departure and arrival towns, a closed quay and interrupted domestic rail freight on one voyage.
 2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
 3. Compare long expeditions on larger island maps. Current company checks include a 48-day rotating siege, a mixed unit withdrawing under fire, a paused merger and a full receiving company.
 4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.
-5. Check whether a cross-border sale lasts long enough for an investment. Record when both stations are staffed, have legal passage and are visible to the seller before changing any investment criteria.
+5. Compare the seed 19 export service with other climates, distances and trade partners. Record when freight switches back to road or sea.
 
 Optimisation and checkpoint advancement are paused. Earlier [performance trials](PERFORMANCE.md) remain available. The milestone checklist, evidence and next implementation steps live in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
@@ -44,5 +46,5 @@ The 0.11.36 replays covered all five seeds in Standard local-store and Archipela
 
 1. Exercise strategic restraint and recovery across identical seed matrices, coastal campaigns, and hostile starts. A staged blockade and a natural mine war passed. Exercise autonomous naval deployment and relief on more island maps. A protected voyage, a merchant loss, a returning escort and two-way patrols pass controlled checks.
 2. The staged ballot, coup, divided railway, crew, passenger, reunification, repeated independence and neutral mediation checks pass. Observe organic movements and multi-party settlements in long campaigns.
-3. Extend the maritime result with natural cross-border rail service. Matched Frontier offers and autonomous mine conflict now use the same starting stock. Loaded grain now waits out a flood or diverts to another depot. Test repeated storms on a rail and sea route, local price effects and an organic political split.
+3. The opening now demonstrates unassisted cross-border rail service. Matched Frontier offers and autonomous mine conflict now use the same starting stock. Loaded grain now waits out a flood or diverts to another depot. Test repeated storms on a rail and sea route, local price effects and an organic political split.
 4. Investigate the lack of new wars since day 94 in the historic national campaign. Compare independent starts under the same rules and check for sources of unresolved tension, viable peaceful trade, reliable intelligence and the recovery of displaced governments. Keep performance work paused.

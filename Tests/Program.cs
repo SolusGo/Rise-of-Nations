@@ -124,11 +124,27 @@ if (args.Contains("--supply-merge"))
     return;
 }
 
-if (args is ["--observe-exports", string exportSeed, string exportDays, string exportSize, string fogMode])
+if (args is ["--export-opening"])
+{
+    Simulation.ObserveExportOpening(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), 19, 800, MapSize.Standard, true, verify: true);
+    return;
+}
+
+if (args is ["--export-replay", string exportFile, string endDay])
+{
+    Simulation.ObserveExportOpening(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), 0, int.Parse(endDay),
+        MapSize.Standard, true, false, exportFile);
+    return;
+}
+
+if (args is ["--observe-exports", string exportSeed, string exportDays, string exportSize, string fogMode, ..] && args.Length is 5 or 7)
 {
     Simulation.ObserveExportOpening(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), int.Parse(exportSeed),
-        int.Parse(exportDays), Enum.Parse<MapSize>(exportSize), bool.Parse(fogMode), false);
+        int.Parse(exportDays), Enum.Parse<MapSize>(exportSize), bool.Parse(fogMode), false,
+        args.Length == 7 ? args[5] : null, args.Length == 7 ? int.Parse(args[6]) : 0);
     return;
 }
 

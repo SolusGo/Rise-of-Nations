@@ -43,7 +43,7 @@ public sealed partial class Simulation
     private bool FinanceEngine(Treaty treaty)
     {
         var seller = State.Nations[treaty.Receiver];
-        if (!seller.Computer || seller.Amount(Resource.Gold) < Rules.Conflict.GoldReserve + LocomotiveCost[Resource.Gold] ||
+        if (!seller.Computer || seller.Administration.Paused || seller.Amount(Resource.Gold) < Rules.Conflict.GoldReserve + LocomotiveCost[Resource.Gold] ||
             FoodPressure(seller, Population(seller.Id))) return false;
         int days = ExportWindow(treaty);
         return days >= 4 && treaty.NetPrice * days >= LocomotiveCost[Resource.Gold] &&
@@ -60,7 +60,7 @@ public sealed partial class Simulation
     {
         var seller = State.Nations[treaty.Receiver];
         int id = seller.Id;
-        if (!seller.Computer || !seller.Research.Completed.Contains("rail-engineering") ||
+        if (!seller.Computer || seller.Administration.Paused || !seller.Research.Completed.Contains("rail-engineering") ||
             !CommercialPassage(id, treaty.Proposer) || EmbargoApplies(treaty) || treaty.Ended != null ||
             FoodPressure(seller, Population(id)) || !CommercialSurplus(id, material, quantity)) return;
         // A temporary closure or shift change must not start a second
@@ -100,6 +100,8 @@ public sealed partial class Simulation
             State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.NetPrice)
             MaintainTrack(seller, line);
         if (line.Health < 20) return;
+        if (!State.Trains.Values.Any(t => t.Line == line.Id && t.Material == material) && FinanceEngine(treaty))
+            RailBudgetReady(seller, source, LocomotiveCost);
         float roundTrip = 2 * RailFuel(line.Length);
         foreach (var (item, target) in new[] { (Resource.Fuel, roundTrip * 2), (material, quantity * 2) })
         {
@@ -131,11 +133,35 @@ public sealed partial class Simulation
         float missing = fuel - FactoryStock(source, Resource.Fuel);
         if (missing > 0) return $"Bring {missing:0.##} more fuel for the round trip.";
         if (!OnDuty(stop)) return "Waiting for the receiving station to confirm unloading.";
+        if (train.AwaitingSignal != null) return "Waiting for shared track. Cargo and fuel remain at the station.";
         return $"Awaiting the next shipment. Keep {train.Reserve:0.#} at the origin.";
     }
 
-    private bool DispatchTreatyTrain(Treaty treaty, Resource material, float quantity)
+    // A busy junction can coincide with every daily contract review. Queue a
+    // request for one opening. No stock, fuel or payment changes hands yet.
+    private void ReviewExportSignals()
     {
+        foreach (var train in State.Trains.Values.Where(t => t.AwaitingSignal != null).OrderBy(t => t.Id).ToArray())
+        {
+            var slot = train.AwaitingSignal!;
+            var line = State.Railways[train.Line];
+            if (!State.Treaties.TryGetValue(slot.Treaty, out var sale) || sale.Ended != null || sale.Expires <= Day ||
+                !IsSupplyTreaty(sale.Kind) || sale.Receiver != line.Nation || sale.LastPaidDay != Day ||
+                !CommercialPassage(sale.Receiver, sale.Proposer) || EmbargoApplies(sale))
+            {
+                train.AwaitingSignal = null;
+                continue;
+            }
+            if (!line.Closed && line.Health >= 20 && Tick < slot.Until &&
+                State.Trains.Values.Any(t => t.Moving && RailBlocks(TrainTrack(t)).Overlaps(RailBlocks(line)))) continue;
+            train.AwaitingSignal = null;
+            DispatchCommercialCargo(sale, allowWait: false);
+        }
+    }
+
+    private bool DispatchTreatyTrain(Treaty treaty, Resource material, float quantity, bool allowWait = false)
+    {
+        FreightTrain? waiting = null;
         int seller = treaty.Receiver, buyer = treaty.Proposer;
         foreach (var line in State.Railways.Values)
         {
@@ -154,11 +180,16 @@ public sealed partial class Simulation
             if (service.Length == 0 && FinanceEngine(treaty) &&
                 CommissionTrain(seller, line.Id, material, 0) is null)
                 service = [State.Trains.Values.Last()];
-            var train = service.Where(t => !t.Moving && !t.Returning && t.TreatyId == 0 && t.Load == 0 &&
+            var train = service.Where(t => !t.Moving && !t.Returning && t.TreatyId == 0 && t.AwaitingSignal == null && t.Load == 0 &&
                     t.Passengers is not { Length: > 0 } &&
                     FactoryStock(source, material) - t.Reserve >= quantity)
                 .OrderBy(t => t.ReadySince).ThenBy(t => t.Id).FirstOrDefault();
-            if (train is null || State.Trains.Values.Any(t => t.Moving && RailBlocks(TrainTrack(t)).Overlaps(RailBlocks(line)))) continue;
+            if (train == null) continue;
+            if (State.Trains.Values.Any(t => t.Moving && RailBlocks(TrainTrack(t)).Overlaps(RailBlocks(line))))
+            {
+                waiting ??= train;
+                continue;
+            }
             // Fuel both legs at the seller's station. A revoked permit must
             // never strand a train or charge the other nation for its return.
             source.Inventory![(int)Resource.Fuel] -= fuel;
@@ -173,7 +204,11 @@ public sealed partial class Simulation
             train.Status = "Treaty freight in transit";
             return true;
         }
-        return false;
+        if (waiting == null || !allowWait || treaty.Kind == TreatyKind.GrainRelief || treaty.PreferSea ||
+            !State.Nations[seller].Computer || State.Nations[seller].Administration.Paused || ExportWindow(treaty) < 2) return false;
+        waiting.AwaitingSignal = new(treaty.Id, Tick + (long)(Rules.SecondsPerDay * Rules.TickRate * .75f));
+        waiting.Status = "Waiting for shared track · cargo still at station";
+        return true;
     }
 
     private void ServiceTreatyTrain(FreightTrain train, RailLine line, List<RailLine> occupied)

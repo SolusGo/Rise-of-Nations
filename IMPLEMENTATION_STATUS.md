@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.264 · International freight from ordinary starts
+
+**Living World A/D and original industry, trade and diplomacy milestones.** A funded buyer with rail technology and non-negative trust can offer a year of grain purchases and two years of access. The buyer must be able to cover the daily price for every lot plus its reserve. Emergency shipments retain their short term. An importer may prefer a nearby staffed terminal. The seller needs actual sight, a surveyed pass, a contract and live passage. An optional saved signal request holds no supplies or money. The AI can move missing locomotive materials to a working station.
+
+**Evidence.** In `--export-opening` three computer nations started with five people each on seed 19, Standard continent with reconnaissance, local stores, currency, seasons and diplomacy. No stations, agreements, orders or extra stock were supplied. The Crimson March financed 186 m of track to Aurelia on day 616. A train loaded six food on day 677, paid out four gold on day 678, and delivered again on days 760 and 763. Reloading mid-journey matched. Through day 800 the first service delivered 18 food. This is evidence for one start. Without waiting for a free signal the same start built the line but recorded no paid train trips.
+
+**Checks.** Foundations covered waiting, revocation, timeout, single dispatch and round-trip costs after reload. The prepared three-year service delivered 21, 18 and 15 iron and funded repairs. Grain partners, industrial fuel, station links, weather shelter and investment refusals including a paused administration passed. For another seed run `--observe-exports 58 650 Standard true`. Next check keyboard conflict resolution and run the broader release checks.
+
 ## 0.11.263 · Keep checking for shelter through a warning
 
 **Living World D3/E3/F1 and Administration Q4–Q6.** The saved daily order is optional and belongs to one forecast. It honours the Administration pause, protected jobs, whole household reservations and safe walking paths. It expires with the warning. The individual Evacuate button still works immediately. A newly threatened destination now invalidates a family’s walk before arrival. No change to old saves with no order.
@@ -2059,8 +2067,8 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | --- | --- | --- |
 | Administration Q1–Q6 | Plot access, paid housing, staffing, reinforcement, alerts, field supplies, escorts, a mixed company merging under fire, freight from rail platforms, manual repair orders and direct key binding. | Validate the simulated alternate keyboard checks on physical non-US hardware. |
 | Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
-| Living World A–F | Six Frontier branches, physical trade, political reform, recognition, three generations of a multilingual family, collective weather evacuation and an unassisted separate peace. | Relief after occupation has passed in controlled branches. Check the same family after successive disasters and later changes of government. Phase C stays paused. |
-| Master milestones M1–M9 | Repeatable five-citizen victory, maritime shipments, a three-year export railway, funded fuel trains, household budgets, supply, siege, exile, political succession and archived 1,066-year campaign. | Six domestic lines served industries in three of five 550-day openings. Autonomous cross-border rail service with no prepared stations or contract is still unobserved. |
+| Living World A–F | Six Frontier branches, physical trade, political reform, recognition, three generations of a multilingual family, collective weather evacuation and an unassisted separate peace. | The same family kept its beds through a flood, fire and government change in a controlled branch. Phase C stays paused. |
+| Master milestones M1–M9 | Repeatable five-citizen victory, maritime shipments, a three-year export railway, funded fuel trains, household budgets, supply, siege, exile, political succession and archived 1,066-year campaign. | An 800-day start now includes an unassisted cross-border railway. Check more geography and market conditions for breadth. |
 
 ### Reopen the original 1,000-year checkpoint
 

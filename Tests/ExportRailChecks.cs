@@ -55,9 +55,57 @@ public sealed partial class Simulation
             ExportRailAdvice(0, train.Id)?.Contains("receiving station") != true || Save() != before)
             throw new InvalidOperationException("Unconfirmed unloading consumed fuel or shared the seller's advice.");
         worker.Activity = Activity.Working;
+        Load(Rules, Save()).VerifyExportSignal(trainId, contract);
         if (!OnDuty(origin) || !DispatchTreatyTrain(treaty, Resource.Iron, 3))
             throw new InvalidOperationException("A staffed pair of platforms failed to resume.");
         Console.WriteLine("Rail export shift change, refused departure, return deadline, receipts and reload passed.");
+    }
+
+    private void VerifyExportSignal(int trainId, int contract)
+    {
+        var train = State.Trains[trainId];
+        var line = State.Railways[train.Line];
+        var source = State.Buildings[line.From];
+        var sale = State.Treaties[contract];
+        var buyer = State.Nations[sale.Proposer];
+        State.Nations[sale.Receiver].Computer = true;
+        sale.LastPaidDay = Day;
+        var crossing = new FreightTrain { Id = State.NextId++, Line = line.Id, Material = Resource.Iron, Moving = true, Returning = true };
+        State.Trains.Add(crossing.Id, crossing);
+        float fuel = LocalStock(source, Resource.Fuel), iron = LocalStock(source, Resource.Iron), gold = buyer.Amount(Resource.Gold);
+        bool Untouched(Simulation game) => game.LocalStock(game.State.Buildings[line.From], Resource.Fuel) == fuel &&
+            game.LocalStock(game.State.Buildings[line.From], Resource.Iron) == iron &&
+            game.State.Nations[buyer.Id].Amount(Resource.Gold) == gold && game.State.Trains[trainId].Load == 0;
+        DispatchCommercialCargo(sale);
+        DispatchCommercialCargo(sale);
+        if (train.AwaitingSignal?.Treaty != contract || !Untouched(this) || train.Moving ||
+            State.Citizens.Values.Any(c => c.Freight?.TreatyId == contract) || ExportRailAdvice(buyer.Id, trainId) != null ||
+            ExportRailAdvice(line.Nation, trainId)?.Contains("shared track") != true)
+            throw new InvalidOperationException("A red signal must hold one request without loading or charging.");
+        string waiting = Save();
+        var cancelled = Load(Rules, waiting);
+        var permit = cancelled.State.Treaties.Values.Single(t => t.Kind == TreatyKind.FreightAccess);
+        if (!cancelled.RevokeTreaty(buyer.Id, permit.Id)) throw new InvalidOperationException("Permit revocation failed.");
+        cancelled.ReviewExportSignals();
+        if (cancelled.State.Trains[trainId].AwaitingSignal != null || !Untouched(cancelled))
+            throw new InvalidOperationException("A revoked permit must clear an unpaid signal request.");
+        var timeout = Load(Rules, waiting);
+        timeout.State.Tick = train.AwaitingSignal.Until;
+        timeout.ReviewExportSignals();
+        if (timeout.State.Trains[trainId].AwaitingSignal != null || !Untouched(timeout))
+            throw new InvalidOperationException("A missed signal deadline must release the shipment for other carriers.");
+        var resumed = Load(Rules, waiting);
+        foreach (var game in new[] { this, resumed })
+        {
+            game.State.Trains.Remove(crossing.Id);
+            game.ReviewExportSignals();
+            game.ReviewExportSignals();
+        }
+        if (train.AwaitingSignal != null || !train.Moving || train.TreatyId != contract || train.Load != 3 ||
+            LocalStock(source, Resource.Iron) != iron - 3 || LocalStock(source, Resource.Fuel) != fuel - 2 * RailFuel(line.Length) ||
+            buyer.Amount(Resource.Gold) != gold || Save() != resumed.Save())
+            throw new InvalidOperationException("A clear signal must dispatch once, with identical costs after reload.");
+        Console.WriteLine("Shared export track, red signal, cancellation, timeout and single departure after reload passed.");
     }
 
     private void FollowExportRail(int trainId, int contract, bool localHousing)

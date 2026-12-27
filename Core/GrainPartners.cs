@@ -37,10 +37,17 @@ public sealed partial class Simulation
         foreach (var candidate in partners.OrderByDescending(c => c.Passage).ThenByDescending(c => c.Trust)
                      .ThenByDescending(c => c.LastDelivery).ThenBy(c => c.Distance).ThenBy(c => c.Seller))
         {
+            // A solvent industrial town can cover a full year's deliveries.
+            // It only offers a multi-season contract to a known contact and
+            // keeps the treasury reserve even if every daily load arrives.
+            bool regular = HasLocalInventories && buyer.Research.Completed.Contains("rail-engineering") &&
+                buyer.Amount(Resource.Gold) >= Rules.Conflict.GoldReserve + 4 * lots * CampaignDate.DaysPerYear &&
+                candidate.Trust >= 0 && !buyer.Administration.Paused;
+            int duration = regular ? CampaignDate.DaysPerYear : HasLocalInventories ? 12 : 9;
             var bid = candidate.Passage ?
-                ProposeTreaty(id, candidate.Seller, TreatyKind.GrainSupply, emergency ? 6 : HasLocalInventories ? 12 : 9,
+                ProposeTreaty(id, candidate.Seller, TreatyKind.GrainSupply, emergency ? 6 : duration,
                     4 * lots, grainLots: lots) :
-                ProposeTreaty(id, candidate.Seller, TreatyKind.FreightAccess, 24);
+                ProposeTreaty(id, candidate.Seller, TreatyKind.FreightAccess, regular ? CampaignDate.DaysPerYear * 2 : 24);
             if (bid.Offer == null) continue;
             if (--limit == 0) break;
         }

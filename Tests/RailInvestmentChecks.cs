@@ -82,7 +82,7 @@ public sealed partial class Simulation
         var treaty = state.Treaties[contract];
         Check(game.SurveyRail(0, from.Id, to.Id).Problem == null, "No valid survey " + game.SurveyRail(0, from.Id, to.Id).Problem);
         var snapshot = game.Save();
-        foreach (string refusal in new[] { "no fuel", "low tools", "famine", "permit", "bankrupt", "crew", "player" })
+        foreach (string refusal in new[] { "no fuel", "low tools", "famine", "permit", "bankrupt", "crew", "paused", "player" })
         {
             var branch = Load(rules, snapshot);
             var owner = branch.State.Nations[0];
@@ -96,6 +96,7 @@ public sealed partial class Simulation
                 case "permit": branch.State.Treaties[access].Expires = branch.Day + 2; break;
                 case "bankrupt": branch.State.Nations[1].SetTreasury(0); break;
                 case "crew": foreach (var p in branch.State.Citizens.Values) p.Activity = Activity.Resting; break;
+                case "paused": owner.Administration.Paused = true; break;
                 case "player": owner.Computer = false; break;
             }
             branch.PlanExportRail(branch.State.Treaties[contract], Resource.Iron, 3);

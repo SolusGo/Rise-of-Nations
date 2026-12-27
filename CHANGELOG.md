@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.264 · International freight from ordinary starts
+
+- Industrial towns can negotiate longer grain contracts when they can afford them. Road merchants can deliver to staffed stations near the buyer’s capital. Seeing the terminal gives the seller an opportunity to plan a railway.
+- Foreign railway surveys can find a gentler way around a ridge on explored ground. Paused administrations leave new export investment alone.
+- A ready export train can wait up to three quarters of a day for shared track. Freight stays at the station until departure. An expired wait gives other carriers a chance, and a revoked permit cancels the request.
+
 ## 0.11.263 · Keep checking for shelter through a warning
 
 - **Weather → Check daily** retries evacuation from the following morning until the warning ends. Pause automation or use **Stop daily checks** to stop new departures. Families already travelling finish their journey.

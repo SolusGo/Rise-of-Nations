@@ -17,8 +17,12 @@ public sealed class RailLine
     internal RailLine? LastLeg { get; init; }
 }
 
+public sealed record ExportSlot(int Treaty, long Until);
+
 public sealed class FreightTrain
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ExportSlot? AwaitingSignal { get; set; }
     public int Id { get; set; }
     public int Line { get; set; }
     public Resource Material { get; set; }
@@ -72,7 +76,10 @@ public sealed partial class Simulation
         Point[] path = [start, ..TravelRoute(start, end, nation)];
         if (path.Length < 2 || path[^1].DistanceTo(end) > 1 || RailSamples(path).Any(p => Terrain.Slope(p) > .39f ||
             !Terrain.Walkable(p) || (HasReconnaissance && VisibilityAt(nation, p) == Sight.Unexplored)))
-            return new([], 0, [], "No surveyed track route on gentle dry ground");
+        {
+            if (State.Buildings[to].Nation == nation || (path = SurveyPass(nation, start, end)).Length < 2)
+                return new([], 0, [], "No surveyed track route on gentle dry ground");
+        }
         float length = 0;
         for (int i = 1; i < path.Length; i++) length += path[i - 1].DistanceTo(path[i]);
         if (length is < 12 or > 240) return new([], 0, [], "Track must be 12 to 240 metres long");
@@ -227,10 +234,12 @@ public sealed partial class Simulation
                 RailDestination(line.Nation, line.To) && OnDuty(State.Buildings[line.From]))
                 line.Construction = Math.Min(1, line.Construction + 3f / line.Length);
 
+        ReviewExportSignals();
         var occupied = State.Trains.Values.Where(t => t.Moving).Select(TrainTrack).ToList();
         foreach (var train in State.Trains.Values.Where(t => !t.Moving).OrderBy(TrainTurn).ThenBy(t => t.Id))
         {
             var line = State.Railways[train.Line];
+            if (train.AwaitingSignal != null) continue;
             if (train.Passengers is { Length: > 0 } && (train.WaitingToUnload || line.Closed || !DomesticRail(line)))
             {
                 UnloadCoach(train, line);
