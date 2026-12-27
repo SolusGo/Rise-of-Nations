@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.259 · Connect trains to local workplaces
+
+**Administration Q4/Q6, Living World F1, M4.2 and M8.2.** The new panel covers both ends of a domestic service, current stock, destination targets, demand, worker orders and building status. Local deliveries are independent walking routes. Pickups leave three units at a producing factory and the suggested fuel reserve at the receiving platform covers two departures at assignment. Subsequent timetable changes do not rewrite saved walking orders. No additional save state.
+
+**Evidence.** Release and Debug compiled cleanly. `--station-links` used a staffed kiln route and foundry, protected held workers, supply assignments and army carriers, rejected duplicates and foreign commands, loaded 10 fuel from the receiving station, ended the route with a load on the road and observed steel production. A mid-trip reload matched. Industrial fuel, export investment, Administration and supply merger checks passed. Inspected the 1280×720 Godot view after opening, assigning, cancelling and navigating back. Next protect children during weather evacuation.
+
 ## 0.11.258 · A working railway from a five-citizen start
 
 **M8.1–M8.2, Living World F2.** Five Standard continent campaigns with three AI nations, diplomacy, local stores, reconnaissance, currency, communities and seasons passed their day 366 checkpoint audits. The first 365 days yielded two stations but no lines. Follow-up tests retained the original opening and ran 550 days. Seed 58 had four station sites and no railway. Seed 2 had 833 residents, three stations and one working line.

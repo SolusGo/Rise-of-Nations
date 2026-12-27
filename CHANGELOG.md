@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.259 · Connect trains to local workplaces
+
+- Open **Railways → Local deliveries** beside a domestic train. See what can supply its departure station and who can use the goods after they arrive. Pick **Feed station** or **Supply site** to put one free worker on that route.
+- Follow the worker, check deliveries or end the route. A worker who is carrying goods finishes the trip first. Fuel deliveries leave a reserve at the station. A route with several stops remains under Freight.
+
 ## 0.11.258 · A working railway from a five-citizen start
 
 - Added a reproducible 550-day campaign check. The Verdant League built two stations, paid for its railway and ran a fuel service. A worker carried the first observed load from the receiving platform to the textile mill on day 445.

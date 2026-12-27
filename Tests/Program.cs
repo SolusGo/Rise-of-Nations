@@ -138,6 +138,13 @@ if (args is ["--observe-industry", string industrySeed, string dayLimit])
     return;
 }
 
+if (args.Contains("--station-links"))
+{
+    Simulation.VerifyIndustrialFuel(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), player: true);
+    return;
+}
+
 if (args.Contains("--industrial-fuel"))
 {
     Simulation.VerifyIndustrialFuel(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

@@ -356,6 +356,8 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 
 **Defensive calls.** Open **War details** in the overview and visit the attacker’s embassy. The date of your alliance and the end of the war can differ. A separate truce needs both signatures, leaves the original war intact and affects trust. Breaking an active defence pact also counts as a breach.
 
+**Railways → Local deliveries.** For a domestic train, pick **Feed station** beside a factory or **Supply site** beside a consuming factory or shop. Each route needs one idle worker on automatic orders. The panel shows stock, demand and what the worker leaves at the source. Use **Follow worker** to check the route. **Finish trip** lets a loaded worker unload before standing down. These routes continue independently of the timetable and use the normal Freight controls.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

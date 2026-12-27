@@ -2,7 +2,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    internal static void VerifyIndustrialFuel(Balance rules)
+    internal static void VerifyIndustrialFuel(Balance rules, bool player = false)
     {
         static void Check(bool ok, string reason)
         {
@@ -43,6 +43,62 @@ public sealed partial class Simulation
         var people = game.State.Citizens.Values.Where(p => p.Nation == 0).ToArray();
         var survey = game.SurveyRail(0, from.Id, to.Id);
         Check(survey.Problem == null, $"Bad rail survey {survey.Problem}");
+        if (player)
+        {
+            country.Computer = false;
+            Stock(from, Resource.Tools, 25);
+            Check(game.BuildRail(0, from.Id, to.Id) == null, "Player could not pay for railway");
+            var line = game.State.Railways.Values.Single();
+            line.Construction = 1;
+            Check(game.CommissionTrain(0, line.Id, Resource.Fuel, 3) == null, "Player could not commission engine");
+            int engine = game.State.Trains.Keys.Single();
+            var snapshot = game.Save();
+            var links = game.StationLinks(0, engine).ToArray();
+            var delivery = links.Single(l => l.Site == factory.Id);
+            Check(links.Single(l => l.Site == source.Id).Loading && !delivery.Loading &&
+                delivery.Stop.Reserve >= 2 * RailFuel(line.Length) && delivery.Available == 0 &&
+                !game.StationLinks(1, engine).Any() && game.ConnectStation(1, engine, factory.Id) != null &&
+                game.ConnectStation(0, engine, warehouse.Id) != null && game.Save() == snapshot, "Unsafe preview");
+            var idle = game.AvailableHousingBuilders(0, 0).Where(c => c.Id != country.Leader?.Citizen).ToArray();
+            foreach (var worker in idle) worker.WorkOrder = WorkerOrder.Hold;
+            Check(game.ConnectStation(0, engine, source.Id) != null, "Held worker reassigned");
+            idle[0].WorkOrder = WorkerOrder.Automatic;
+            idle[0].Resupply = new(from.Id, 1);
+            Check(game.ConnectStation(0, engine, source.Id) != null, "Took a military carrier");
+            idle[0].Resupply = null;
+            idle[0].Supply = new() { Source = from.Id, Site = factory.Id };
+            Check(game.ConnectStation(0, engine, source.Id) != null, "Took a construction carrier");
+            idle[0].Supply = null;
+            idle[1].WorkOrder = WorkerOrder.Automatic;
+            Check(game.ConnectStation(0, engine, source.Id) == null && game.ConnectStation(0, engine, factory.Id) == null &&
+                game.ConnectStation(0, engine, source.Id) != null, "Missing or duplicate carrier");
+            idle[2].WorkOrder = WorkerOrder.Automatic;
+            Check(game.ConnectStation(0, engine, factory.Id) != null && idle[2].Freight == null,
+                "Added a second delivery with spare labour");
+            var assigned = game.StationLinks(0, engine).ToArray();
+            Check(assigned.All(l => l.Dedicated) && assigned.Select(l => l.Carrier).Distinct().Count() == 2, "Missing connections");
+            var carrier = game.State.Citizens[assigned.Single(l => !l.Loading).Carrier];
+            var order = carrier.Freight!;
+            Simulation? copy = null;
+            for (int i = 0; i < rules.TickRate * 240; i++)
+            {
+                game.Advance();
+                copy?.Advance();
+                if (order.Loaded && copy == null)
+                {
+                    Check(game.LocalStock(to, Resource.Fuel) >= order.Reserve &&
+                        game.EndFreightRoute(0, carrier.Id) && order.FinishTrip && carrier.Cargo > 0, "Took engine fuel or discarded cargo");
+                    copy = Load(rules, game.Save());
+                }
+                if (carrier.Freight == null && factory.Factory?.Batches > 0) break;
+            }
+            Check(copy != null && game.Save() == copy.Save() && game.State.Trains[engine].Delivered > 0 &&
+                carrier.Freight == null && carrier.Cargo == 0 && carrier.WorkOrder == WorkerOrder.Hold &&
+                order.Delivered > 0 && factory.Factory?.Batches > 0, $"Station transfer failed. {game.State.Trains[engine].Status}, " +
+                $"factory {game.FactoryStatus(factory)}, delivered {order.Delivered}, stock {game.LocalStock(from, Resource.Fuel)} / {game.LocalStock(to, Resource.Fuel)}");
+            Console.WriteLine($"Manual connection delivered {order.Delivered} fuel. Loaded cancellation, reload and steel production passed.");
+            return;
+        }
         Check(game.AvailableNearby(0, Resource.Tools, survey.Path[0]) == 0, "Workshop tools were not distant.");
         bool Order() => game.TryIndustrialRail(country, sites, people, source, factory, Resource.Fuel, 3);
         source.Inventory![(int)Resource.Fuel] = 19;

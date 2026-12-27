@@ -30,6 +30,8 @@ A coalition notice establishes diplomatic contact among participants without map
 
 A research carrier holds a project key on an ordinary freight order. A rail works carrier uses the same planning logic with the departure platform as its receiving depot. Both fields are omitted from old or unrelated orders. Arrival transfers physical goods into local stock. Only the ordinary funding paths in research, track construction and commissioning spend them. Cancelling an assignment never credits the pickup twice.
 
+The local deliveries view uses `StationLinks` to match recipes and shop demand to the endpoints of an owned domestic train. It computes a one-stop freight order, checks loaded and reserved stock and excludes foreign sites. A player confirmation revalidates the choice and assigns an idle automatic worker. Links use the existing freight circuit and receipt format. A closed railway leaves its independent walking routes intact. No parallel ledger or link table is saved.
+
 `IndustrialRail.cs` considers a fuel consignment only after checking bulk supply. A last-mile hauler leaves operating fuel at staffed platforms. The train still pays for travel, including the return leg. International investment also requires an active commercial agreement, permission, a visible destination, a viable payment window and a staffed station at both ends.
 
 ### Company deliveries

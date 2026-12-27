@@ -119,6 +119,7 @@ public sealed partial class Game
                 var coach = new HFlowContainer();
                 list.AddChild(coach);
                 MenuButton(coach, "Timetable", () => ShowRailSchedule(train));
+                MenuButton(coach, "Local deliveries", () => ShowStationLinks(train));
                 if (train.Schedule is { } schedule)
                     Ui.Text(coach, $"{FreightPriority[schedule.Priority + 1]}   ·   {(schedule.Hold ? "Paused" : schedule.IntervalDays == 0 ? "Continuous" : $"Every {schedule.IntervalDays} d")}", 14, Ui.Muted)
                         .SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
