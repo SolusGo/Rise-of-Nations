@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.251 · Grain purchases under fog
+
+**Living World B1/E5 and M4–M5.** The initial comparison changed only the hidden capitals and reproduced a different seller. Selection now checks contact, treaty availability, sanctions, prior payments, current offers and reported locations. `--grain-partners` passed the hidden-location comparison, visible report, embargo, outright refusal, alternative, pending order, recent supplier, no contacts and reload for both store modes.
+
+**Checks.** Living World, late campaign, six Frontier branches, the player story and both alternate decisions, and foundations passed. All five 365-day island saves had identical final hashes before and after the selection fix. The normal campaigns did not reproduce the test conditions. Their industrial records show a separate obstacle. In seed 58 Crimson March has a staffed university and ample fuel, steel and tools nationwide but has yet to research steam engines. Check actual walking distance, local stock and physical freight before changing the planner.
+
 ## 0.11.250 · Keep trading permits in step with contracts
 
 **Living World B/E/F and M4–M5.** In the [Mossfield trade branch](Docs/Campaign/README.md#keep-a-shipping-route-open), the seller accepted an extension of the grain sale to day 161. Previously the AI let passage expire on day 149. Now an accepted offer covers the gap. Ships delivered 12 more food in two loads. The untouched branch had no post-expiry deliveries. All twelve main story artifacts still match 0.11.249. A linked offer has one optional contract ID. The player remains in control of player agreements.

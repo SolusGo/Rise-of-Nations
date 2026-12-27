@@ -109,6 +109,13 @@ if (args is ["--compare-checkpoints", string reference, string candidate])
     return;
 }
 
+if (args.Contains("--grain-partners"))
+{
+    Simulation.VerifyGrainPartners(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args is ["--campaign-access", string sourceFolder])
 {
     CampaignStory.CheckFreightAccess(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

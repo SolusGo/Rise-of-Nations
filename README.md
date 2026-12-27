@@ -348,6 +348,8 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 
 **Embassy → Grain and iron agreements.** The buyer can cover a permit that expires before a sale. Offer an extension when two to seven days of freight access remain, or negotiate a new permit after expiry. Changing the permit leaves prices and military access intact. Try the [alternative Mossfield decision](Docs/Campaign/README.md#keep-a-shipping-route-open).
 
+**Food imports.** Buyers consider trade permissions, trust, past deliveries and recent reports. A blocked seller or declined request can redirect a food order to another known neighbour. Fog keeps unobserved capital locations private.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

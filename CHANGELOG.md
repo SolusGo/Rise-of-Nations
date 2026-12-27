@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.251 · Grain purchases under fog
+
+- Buyers now compare only known locations and their own trading records. A hidden capital no longer changes which government receives a request.
+- Blocked or recently refused suppliers no longer crowd out other contacts. Buyers wait for a reply or an initial delivery before pursuing additional routine orders. Emergency bulk purchases keep their existing limits.
+
 ## 0.11.250 · Keep trading permits in step with contracts
 
 - Embassies show when a permit runs out before an iron or grain agreement. The buyer can offer an extension or propose new access after a lapse. The seller can accept, decline or counter.

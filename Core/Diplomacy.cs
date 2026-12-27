@@ -722,19 +722,7 @@ public sealed partial class Simulation
                 solicit = Math.Min(slots, Math.Max(1, (int)MathF.Ceiling(unmet / 42)));
                 lots = Math.Clamp((int)MathF.Ceiling(unmet / (6 * solicit)), 1, 7);
             }
-            var sellers = State.Nations.Where(nation => nation.Id != buyer.Id && populated.Contains(nation.Id) && KnowsNation(buyer.Id, nation.Id) &&
-                    !MayFight(buyer.Id, nation.Id) && (unavailable is null ||
-                        !unavailable.Contains(nation.Id) && !TradeRestricted(buyer.Id, nation.Id)))
-                .OrderByDescending(nation => HasLocalInventories && CommercialPassage(nation.Id, buyer.Id))
-                .ThenByDescending(nation => Attitude(buyer.Id, nation.Id).Trust)
-                .ThenBy(nation => nation.Capital.DistanceTo(buyer.Capital)).ThenBy(nation => nation.Id).Take(solicit).ToArray();
-            foreach (var seller in sellers)
-            {
-                if (HasLocalInventories && !CommercialPassage(seller.Id, buyer.Id))
-                    ProposeTreaty(buyer.Id, seller.Id, TreatyKind.FreightAccess, 24);
-                else ProposeTreaty(buyer.Id, seller.Id, TreatyKind.GrainSupply, emergency ? 6 : HasLocalInventories ? 12 : 9,
-                    4 * lots, grainLots: lots);
-            }
+            SeekGrainSuppliers(buyer, populated, unavailable, emergency, lots, solicit);
         }
     }
 
