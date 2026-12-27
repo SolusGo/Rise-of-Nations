@@ -25,6 +25,7 @@ public sealed class TreatyOffer
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SupplyAgreement { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RenewalOf { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int WithdrawalWar { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ConditionalExit { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SettlesWar { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RequestedProtection { get; set; }
     [JsonIgnore] public int Awaiting => (CounterOf == 0) != RequestedProtection ? Receiver : Proposer;
@@ -313,6 +314,7 @@ public sealed partial class Simulation
                 (kind is not (TreatyKind.MilitaryAccess or TreatyKind.FreightAccess) || t.Proposer == proposer)))
             return (null, "The agreement already exists or awaits a reply");
         var offer = new TreatyOffer { Id = State.NextDiplomaticId++, Proposer = proposer, Receiver = receiver, Kind = kind,
+            ConditionalExit = previous?.ConditionalExit ?? false,
             Duration = duration, SettlesWar = settlementWar, WithdrawalWar = withdrawalWar, RequestedProtection = requestedProtection, TariffPercent = tariffPercent,
             Tribute = kind is TreatyKind.Tribute or TreatyKind.Vassalage or TreatyKind.WhitePeace || IsSupplyTreaty(kind) ? tribute : 0,
             UntilDay = Math.Min(Day + 4, renewal?.Expires ?? int.MaxValue), SettlementTerms = settlementTerms,

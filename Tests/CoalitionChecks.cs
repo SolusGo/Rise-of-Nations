@@ -66,9 +66,18 @@ public sealed partial class Simulation
             HashSet<(int War, int Ally)> withdrawals = [];
             Dictionary<InterventionReason, int> snapshots = [];
             bool replayed = false;
+            var checkedOffers = new HashSet<int>();
+            Simulation? pending = null;
             for (int day = 1; day <= 120; day++)
             {
-                while (sim.Day == day) sim.Advance();
+                while (sim.Day == day)
+                {
+                    sim.Advance();
+                    pending?.Advance();
+                }
+                if (pending != null && pending.Save() != sim.Save())
+                    throw new InvalidOperationException("Pending coalition settlement diverged on reload.");
+                pending = null;
                 if (sim.Day is > 94 and <= 120)
                     foreach (var n in sim.State.Nations)
                         if (n.Computer && n.Id % 3 == sim.Day % 3 && sim.Population(n.Id) > 0 &&
@@ -86,6 +95,20 @@ public sealed partial class Simulation
                         {
                             var reason = sim.AssessIntervention(war, ally);
                             snapshots[reason] = snapshots.GetValueOrDefault(reason) + 1;
+                            if ((sim.Day - war.Since) % 4 == 0)
+                            {
+                                var home = sim.State.Nations[ally];
+                                var costs = war.Accounts?.GetValueOrDefault(ally);
+                                int invasion = sim.State.Wars.Values.Count(w => w.Ended == null && w.Defender == ally);
+                                int faces = sim.State.Wars.Values.Count(w => w.Ended == null &&
+                                    (w.Attackers.Contains(war.Declarer) || w.Defenders.Contains(war.Declarer)));
+                                Console.WriteLine($"  d{sim.Day} +{sim.Day - war.Since} #{war.Id} {war.Declarer} vs {war.Defender} " +
+                                    $"helper {ally} defended at home {invasion}, aggressor fronts {faces}, " +
+                                    $"fatigue {war.AttackerExhaustion:0.#}/{war.DefenderExhaustion:0.#}, " +
+                                    $"gold {home.Amount(Resource.Gold):0}, pay {costs?.ServicePaid:0.#}, lost {costs?.ReceiptShortfall:0.#}, " +
+                                    $"pact {sim.LiveTreaties(ally, war.Defender, TreatyKind.DefensiveAlliance).Any()}, " +
+                                    $"trust {sim.Attitude(ally, war.Defender).Trust:0.#}, {reason}");
+                            }
                         }
                     if (!recorded.Add(war.Id)) continue;
                     wars++;
@@ -97,6 +120,13 @@ public sealed partial class Simulation
                                 e.Subject == war.Id && e.Cause.Contains("Defensive call")))
                             throw new InvalidOperationException($"Missing coalition notice in seed {seed}.");
                 }
+                foreach (var offer in sim.State.DiplomaticOffers.Values.Where(o => o.ConditionalExit &&
+                             o.Status == OfferState.Pending && checkedOffers.Add(o.Id)))
+                {
+                    pending ??= Load(rules, sim.Save());
+                    Console.WriteLine($"  day {sim.Day} separate offer #{offer.Id} by {offer.Proposer} " +
+                        $"to {offer.Receiver}, war #{offer.WithdrawalWar}");
+                }
                 if (calls > 0 && !replayed)
                 {
                     var mirror = Load(rules, sim.Save());
@@ -104,6 +134,16 @@ public sealed partial class Simulation
                     if (sim.Save() != mirror.Save()) throw new InvalidOperationException("Live coalition reload diverged.");
                     replayed = true;
                 }
+            }
+            foreach (int id in checkedOffers)
+            {
+                var result = sim.State.DiplomaticOffers[id];
+                var war = sim.State.Wars[result.WithdrawalWar];
+                Console.WriteLine($"  offer #{id} {result.Status}, helper left day {war.Withdrawals?.GetValueOrDefault(result.Proposer)}, " +
+                    $"principal peace {war.Ended?.ToString() ?? "pending"}");
+                if (result.Status == OfferState.Accepted && (war.Withdrawals == null ||
+                    !war.Withdrawals.ContainsKey(result.Proposer) || war.Defenders.Contains(result.Proposer)))
+                    throw new InvalidOperationException("Signed departure missing from war history.");
             }
             Console.WriteLine($"Seed {seed} local/living={local} · alliances {signed}, wars {wars}, coalitions {calls}, separate exits {exits}, " +
                 $"starvation deaths {sim.State.History.Count(e => e.Kind == HistoricalEventKind.Death && e.Cause.Contains("Starv", StringComparison.OrdinalIgnoreCase))}");
@@ -164,6 +204,42 @@ public sealed partial class Simulation
         Check(sim.ProposeTreaty(0, 2, TreatyKind.WhitePeace).Offer == null &&
             sim.OfferWithdrawal(0, 1, war.Id, 16).Offer == null && sim.OfferWithdrawal(2, 0, war.Id + 1, 16).Offer == null &&
             sim.OfferWithdrawal(2, 3, war.Id, 16).Offer == null, "Confusion between an intervention and primary terms.");
+        // A costly but lapsed pact permits talks. Test with the second
+        // defending ally still on duty, including a renewed commitment.
+        var costly = Load(rules, sim.Save());
+        var campaign = costly.State.Wars[war.Id];
+        var helper = costly.State.Nations[3];
+        helper.Computer = true;
+        costly.State.Tick += (long)(6 * rules.SecondsPerDay * rules.TickRate);
+        var bond = costly.LiveTreaties(1, 3, TreatyKind.DefensiveAlliance).Single();
+        var ledger = (campaign.Accounts ??= [])[3] = new WarAccount { Days = 6, ServicePaid = 100, ReceiptShortfall = 80 };
+        campaign.DefenderExhaustion = 50;
+        Check(costly.AssessIntervention(campaign, 3) == InterventionReason.Supplied, "Ignored a live defensive pact.");
+        bond.Expires = costly.Day;
+        campaign.DefenderExhaustion = 44;
+        Check(!costly.CostlyExpiredCall(campaign, 3), "Expiry alone forced talks.");
+        campaign.DefenderExhaustion = 50;
+        ledger.ReceiptShortfall = 0;
+        Check(!costly.CostlyExpiredCall(campaign, 3), "Military payroll alone caused an exit.");
+        ledger.ReceiptShortfall = 80;
+        var trust = costly.Attitude(3, 1);
+        float baseline = trust.Trust;
+        trust.Trust = 60;
+        Check(!costly.CostlyExpiredCall(campaign, 3), "A committed ally was abandoned.");
+        trust.Trust = baseline;
+        Check(costly.AssessIntervention(campaign, 3) == InterventionReason.CostlyExpiredCall &&
+            costly.InterventionBrief(3, campaign)!.Contains("receipts") &&
+            !costly.InterventionBrief(2, campaign)!.Contains("receipts"), "Confused allied finances.");
+        costly.ReviewInterventions(campaign);
+        var exit = costly.State.DiplomaticOffers.Values.Single(o => o.ConditionalExit);
+        var renewed = Load(rules, costly.Save());
+        var answer = renewed.CounterTreaty(0, exit.Id, 10, 0).Offer!;
+        renewed.State.Treaties[bond.Id].Expires = renewed.Day + 10;
+        Check(answer.ConditionalExit && renewed.AnswerTreaty(3, answer.Id, true) != null &&
+            renewed.MayFight(0, 3), "An old counter overrode a renewed pact.");
+        Check(costly.AnswerTreaty(0, exit.Id, true) == null && !costly.MayFight(0, 3) && costly.MayFight(0, 1) &&
+            costly.MayFight(0, 2) && costly.Attitude(1, 3).Memory?.RecentBreach(costly.Day) != true &&
+            costly.State.Wars[war.Id].Accounts![3].ServicePaid == 100, "Lapsed pact recorded as breach or erased service.");
         var ai = Load(rules, sim.Save());
         var reluctant = ai.State.Nations[3];
         reluctant.Computer = true;

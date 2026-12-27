@@ -64,7 +64,8 @@ public sealed partial class Simulation
 
     private bool ValidWithdrawal(TreatyOffer offer) => offer.WithdrawalWar == 0 ||
         offer.Kind == TreatyKind.WhitePeace && offer.SettlementTerms == null && offer.SettlesWar == 0 &&
-        WithdrawalOpen(offer.Proposer, offer.Receiver, offer.WithdrawalWar);
+        WithdrawalOpen(offer.Proposer, offer.Receiver, offer.WithdrawalWar) &&
+        (!offer.ConditionalExit || CostlyExpiredCall(State.Wars[offer.WithdrawalWar], offer.Proposer));
 
     private void EndCoalition(War war)
     {
@@ -84,8 +85,12 @@ public sealed partial class Simulation
         if (!State.Wars.Values.Any(w => w.Ended == null && (w.Attackers.Contains(ally) || w.Defenders.Contains(ally))))
             StandDownAfterPeace([ally]);
         if (mission?.ReliefWar == war.Id) EndReliefMission(State.Nations[ally], mission);
+        bool committed = DefenceCommitment(ally, war.Defender);
         foreach (var pact in LiveTreaties(ally, war.Defender, TreatyKind.DefensiveAlliance)) pact.Ended = Day;
-        ChangeRelation(war.Defender, ally, -15, 10, "Left a defensive war under separate terms", breach: true);
+        if (committed)
+            ChangeRelation(war.Defender, ally, -15, 10, "Left a defensive war under separate terms", breach: true);
+        else
+            ChangeRelation(war.Defender, ally, -5, 3, "Withdrew from a defensive war after the commitment ended");
         CoalitionNotice(war, $"War #{war.Id} · {State.Nations[ally].Name} withdrew under a separate truce. " +
             $"{State.Nations[war.Defender].Name} remains at war with {State.Nations[war.Declarer].Name}.", ally);
     }
@@ -93,12 +98,29 @@ public sealed partial class Simulation
     private enum InterventionReason
     {
         Manual, OpeningDays, Bound, OverlappingFronts, RecentTerms,
-        Supplied, LowReservesOnly, FatigueOnly, FoodCrisis, FatigueAndLowReserves
+        Supplied, LowReservesOnly, FatigueOnly, FoodCrisis, FatigueAndLowReserves, CostlyExpiredCall
+    }
+
+    private bool DefenceCommitment(int helper, int partner) =>
+        ActiveAgreements(helper, partner).Any(t => t.Kind is TreatyKind.DefensiveAlliance or TreatyKind.Federation);
+
+    // Finishing a term alone never ends a war. A government can ask for
+    // release after both sustained service costs and a fall in receipts.
+    // Do not reveal either government's private ledger to its opponent.
+    private bool CostlyExpiredCall(War war, int helper)
+    {
+        if (war.DefenderExhaustion < 45 || !war.Defenders.Contains(helper) || helper == war.Defender ||
+            DefenceCommitment(helper, war.Defender) || State.Nations[helper].Operation?.ReliefWar == war.Id ||
+            Attitude(helper, war.Defender).Trust >= 2 * Rules.Conflict.PartnerTrust ||
+            war.Accounts?.GetValueOrDefault(helper) is not { Days: >= 4 } account) return false;
+        double reserve = Math.Max(1, Rules.Conflict.GoldReserve);
+        return account.ServicePaid + account.ServiceMissed >= reserve && account.ReceiptShortfall >= reserve;
     }
 
     private InterventionReason InterventionPressure(War war, Nation country)
     {
         if (country.MealCoverage < .8f) return InterventionReason.FoodCrisis;
+        if (CostlyExpiredCall(war, country.Id)) return InterventionReason.CostlyExpiredCall;
         bool low = country.Amount(Resource.Gold) < Rules.Conflict.GoldReserve;
         if (war.DefenderExhaustion > 70)
             return low ? InterventionReason.FatigueAndLowReserves : InterventionReason.FatigueOnly;
@@ -113,13 +135,20 @@ public sealed partial class Simulation
         var country = State.Nations[viewer];
         string summary = InterventionPressure(war, country) switch
         {
+            InterventionReason.CostlyExpiredCall => "Our pact has ended. High weariness, military costs and a fall in receipts favour negotiating a separate truce.",
             InterventionReason.FoodCrisis => "Food shortages put our defence commitment at risk.",
             InterventionReason.FatigueAndLowReserves => "High weariness and low reserves make a truce worth considering.",
             InterventionReason.FatigueOnly => "Weariness is high. Our treasury still covers the reserve.",
             InterventionReason.LowReservesOnly => "Gold is below reserve. Our side can still fight.",
             _ => "Food and funds support our commitment."
         };
-        return $"Our households · {country.MealCoverage:P0} of meals served · {country.Amount(Resource.Gold):0.#} gold " +
+        int term = ActiveAgreements(viewer, war.Defender)
+            .Where(t => t.Kind is TreatyKind.DefensiveAlliance or TreatyKind.Federation)
+            .Select(t => t.Expires).DefaultIfEmpty(0).Max();
+        string duty = term > 0 ? $"Our defence agreement runs to day {term}. Expiry does not end the war." :
+            ProtectionOf(war.Defender)?.Proposer == viewer ? "Our protection commitment is binding." :
+            "No active defence pact. We remain at war until a truce is signed.";
+        return $"{duty} Our households · {country.MealCoverage:P0} of meals served · {country.Amount(Resource.Gold):0.#} gold " +
             $"({Rules.Conflict.GoldReserve:0.#} reserve). {summary}";
     }
 
@@ -142,12 +171,17 @@ public sealed partial class Simulation
         {
             if (ally == war.Defender) continue;
             var reason = AssessIntervention(war, ally);
-            if (reason is not (InterventionReason.FoodCrisis or InterventionReason.FatigueAndLowReserves)) continue;
+            if (reason is not (InterventionReason.FoodCrisis or InterventionReason.FatigueAndLowReserves or
+                InterventionReason.CostlyExpiredCall)) continue;
             var country = State.Nations[ally];
-            if (OfferWithdrawal(ally, war.Declarer, war.Id, 12).Offer is not null)
-                Record(HistoricalEventKind.Diplomacy, ally, war.Id, country.Name, country.Capital,
-                    reason == InterventionReason.FoodCrisis ? "Sought withdrawal because too few residents ate." :
-                    "Sought withdrawal after heavy war fatigue and low treasury reserves.", war.Declarer);
+            if (OfferWithdrawal(ally, war.Declarer, war.Id, 12).Offer is not { } offer) continue;
+            offer.ConditionalExit = reason == InterventionReason.CostlyExpiredCall;
+            Record(HistoricalEventKind.Diplomacy, ally, war.Id, country.Name, country.Capital, reason switch
+            {
+                InterventionReason.CostlyExpiredCall => "Sought a separate truce after the defence pact expired and the cost of service rose.",
+                InterventionReason.FoodCrisis => "Sought withdrawal because too few residents ate.",
+                _ => "Sought withdrawal after heavy war fatigue and low treasury reserves."
+            }, war.Declarer);
         }
     }
 }

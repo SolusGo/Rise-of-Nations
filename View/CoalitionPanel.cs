@@ -31,7 +31,7 @@ public sealed partial class Game
     private string WithdrawalTerms(War war, int other)
     {
         string ally = CoalitionName(war.Declarer == 0 ? other : 0);
-        return $"{ally} will leave the war and lose the defensive alliance with {CoalitionName(war.Defender)}. " +
+        return $"{ally} will leave the war. Any active defensive alliance with {CoalitionName(war.Defender)} will end. " +
             $"This harms trust. {CoalitionName(war.Declarer)} and {CoalitionName(war.Defender)} will keep fighting. No territory changes hands.";
     }
 
@@ -123,6 +123,9 @@ public sealed partial class Game
         Mount(sim, true);
         SetSpeed(0);
         var before = sim.Save();
+        var war = sim.State.Wars.Values.Single();
+        if (sim.InterventionBrief(0, war)?.Contains("runs to day") != true)
+            throw new InvalidOperationException("Missing defence term.");
         ShowOverview();
         Press(_overlay!, "War details");
         Press(_overlay!, "Separate truce");

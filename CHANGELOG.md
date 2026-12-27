@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.256 · Separate peace after a defence pact expires
+
+- The embassy shows when your defence commitment expires and explains why you might seek separate terms. A pact can end while the war continues.
+- An AI ally can negotiate its own withdrawal after sustained service costs, falling receipts and high weariness. Strong trust, an active pact or an ongoing relief mission holds it back. Renewing the commitment invalidates outstanding conditional terms.
+- Leaving after expiry still costs trust. Breaking a live alliance carries the larger penalty and a breach on the diplomatic record.
+
 ## 0.11.255 · Windows build and campaign verification
 
 - Published the combined 0.11.244–254 gameplay changes to the local Windows launcher. Eight interface checks passed across 1280×720, 1440×900, 1920×1080 and 2560×1080.
