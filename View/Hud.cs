@@ -357,12 +357,9 @@ internal sealed class Hud
                 $"{count[(int)PopulationPresence.Passenger]} sailing · {count[(int)PopulationPresence.DockedPassenger]} docked";
     }
 
-    private int _keyboardLayout = -1;
-    private static int KeyboardLayout => DisplayServer.GetName() == "headless" ? 0 : DisplayServer.KeyboardGetCurrentLayout();
-
     public void RefreshShortcuts()
     {
-        _keyboardLayout = KeyboardLayout;
+        _selection = ""; // Rebuild selection buttons that include a binding, e.g. Railways.
         for (int i = 0; i < _groups.Length; i++)
         {
             _groups[i].TooltipText = _game.GroupHint(i + 1);
@@ -381,7 +378,6 @@ internal sealed class Hud
     public void Refresh(bool selection = false)
     {
         var sim = _game.Sim;
-        if (_keyboardLayout != KeyboardLayout) RefreshShortcuts();
         RefreshMinimapLegend(sim);
         var nation = sim.State.Nations[Math.Max(0, sim.ObservationNation)];
         _watchRate.Visible = _game.Spectating || _game.PerformanceReadout;

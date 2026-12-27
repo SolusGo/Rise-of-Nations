@@ -57,6 +57,7 @@ public sealed partial class Game : Node
 
     public override void _Ready()
     {
+        _keyboard = KeyboardLabels.Read();
         _rules = Balance.Read(Godot.FileAccess.GetFileAsString("res://Data/balance.json"),
             Godot.FileAccess.GetFileAsString("res://Data/nations.json"));
         _canvas = new CanvasLayer();
@@ -335,6 +336,7 @@ public sealed partial class Game : Node
         if (_refresh >= 0.19f)
         {
             _refresh = 0;
+            CheckKeyboardLayout();
             long hudStart = _hudRefresh is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             _hud?.Refresh();
             if (hudStart != 0) _hudRefresh?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(hudStart).TotalMilliseconds);
@@ -381,6 +383,7 @@ public sealed partial class Game : Node
 
     public override void _Notification(int what)
     {
+        if (what == NotificationApplicationFocusIn) _keyboardDirty = true;
         if (what == NotificationApplicationFocusOut)
         {
             StopShortcutCapture();
@@ -1230,40 +1233,47 @@ public sealed partial class Game : Node
         NationFlags.Add(identity, new Vector2(54, 35), _view.Nations.Flag(0));
         Ui.Text(identity, "Campaign paused", 28, Ui.Gold, true);
         NationText.Paragraph(body, $"{Sim.State.Nations[0].Name} · {Sim.Date} · Seed {Sim.State.Seed}");
-        Ui.Button(body, "Resume", CloseOverlay, primary: true);
+        MenuButton(body, "Resume", CloseOverlay, primary: true).GrabFocus();
         var saves = Ui.Row(body);
-        Ui.Button(saves, "Save as", () => ShowSaveName()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        Ui.Button(saves, $"Quicksave [{Shortcut(WorldAction.Save)}]", QuickSave).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        Ui.Button(body, "Load campaign", () => ShowCampaignLibrary());
-        Ui.Button(body, "Autosave settings", ShowAutosaveOptions);
-        Ui.Button(body, "Keyboard shortcuts", ShowSpeedKeys);
+        MenuButton(saves, "Save as", () => ShowSaveName()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var quick = MenuButton(saves, $"Quicksave [{Shortcut(WorldAction.Save)}]", QuickSave);
+        quick.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        MenuButton(body, "Load campaign", () => ShowCampaignLibrary());
+        MenuButton(body, "Autosave settings", ShowAutosaveOptions);
+        MenuButton(body, "Keyboard shortcuts", ShowSpeedKeys);
         var finances = Ui.Row(body);
         if (Sim.HasMonetaryEconomy)
-            Ui.Button(finances, "Economy", () => ShowEconomy()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            MenuButton(finances, "Economy", () => ShowEconomy()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         else
-            Ui.Button(finances, "Households", () => ShowHouseholds(Math.Max(0, Sim.ObservationNation), () => ShowPause()))
+            MenuButton(finances, "Households", () => ShowHouseholds(Math.Max(0, Sim.ObservationNation), () => ShowPause()))
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        Ui.Button(finances, "Treasury", () => ShowEconomy(ledger: true)).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        MenuButton(finances, "Treasury", () => ShowEconomy(ledger: true)).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         var settings = Ui.Row(body, 8);
-        Ui.Button(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        Ui.Button(settings, "Visual settings", VisualSettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        if (Sim.State.World.Seasons) Ui.Button(settings, "Weather", () => ShowWeather());
+        MenuButton(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        MenuButton(settings, "Visual settings", VisualSettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        if (Sim.State.World.Seasons) MenuButton(settings, "Weather", () => ShowWeather());
         var controls = Ui.Row(body, 8);
-        Ui.Button(controls, "Performance", ShowPerformance).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        Ui.Button(controls, "Sound mix", ShowSoundMix).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        MenuButton(controls, "Performance", ShowPerformance).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        MenuButton(controls, "Sound mix", ShowSoundMix).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         MusicButton(body);
-        Ui.Button(body, _soundMuted ? "Unmute sound effects" : "Mute sound effects", () =>
+        MenuButton(body, _soundMuted ? "Unmute sound effects" : "Mute sound effects", () =>
         {
             _soundMuted = !_soundMuted;
             _audio?.SetMuted(_soundMuted);
             ShowPause();
         });
-        Ui.Button(body, "Main menu", () =>
+        MenuButton(body, "Main menu", () =>
         {
             Mount(Simulation.New(_rules, DefaultSeed), false);
             ShowFront();
         });
-        Ui.Text(body, status ?? $"{Shortcut(WorldAction.Pause)} pauses time while leaving the map interactive.", 13, Ui.Muted).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        string Hint() => status ?? $"{Shortcut(WorldAction.Pause)} pauses time while leaving the map interactive.";
+        var reminder = NationText.Paragraph(body, Hint(), 13, Ui.Muted);
+        _refreshMenuKeys = () =>
+        {
+            quick.Text = $"Quicksave [{Shortcut(WorldAction.Save)}]";
+            reminder.Text = Hint();
+        };
     }
 
     private void MusicButton(Node parent)
@@ -1288,6 +1298,7 @@ public sealed partial class Game : Node
     private void CloseOverlay()
     {
         StopShortcutCapture();
+        _refreshMenuKeys = null;
         if (_testingMix)
         {
             _testingMix = false;
@@ -2508,7 +2519,7 @@ public sealed partial class Game : Node
             if (args.Contains("--workforce-check")) StageWorkforceCheck();
             if (args.Contains("--town-life-check")) StageTownLifeCheck();
             if (args.Contains("--opening-crew-check")) VerifyOpeningStaffing();
-            if (args.Contains("--group-keys-check"))
+            if (args.Contains("--group-keys-check") || args.Contains("--keyboard-layout-check"))
             {
                 string initial = _shortcutFile;
                 _shortcutFile = $"user://group-check-{Guid.NewGuid():N}.json";
@@ -2516,8 +2527,10 @@ public sealed partial class Game : Node
                 {
                     Mount(Simulation.New(_rules, 42), true);
                     VerifyGroupKeys();
+                    if (args.Contains("--keyboard-layout-check")) VerifyKeyboardLayouts();
                     ShowSpeedKeys();
                     Press(_overlay!, "Control groups");
+                    if (args.Contains("--preview-azerty")) SetKeyboardLabels(AzertyExample());
                     if (args.Contains("--preview-swap"))
                     {
                         var first = _overlay!.FindChild("Group1Key", true, false);

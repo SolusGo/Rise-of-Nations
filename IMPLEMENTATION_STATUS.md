@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.269 · Keyboard labels that follow your layout
+
+**Q6.** The pause menu and editor now refresh with the HUD. The label preference is per user and defaults to Auto for older settings. The selected group, speed mode and proposed swap hold their physical IDs across a layout change. Controls are reachable with keyboard focus. The campaign schema and simulation are unchanged.
+
+**Evidence.** Debug compiled cleanly. The 1280×720 Godot run with `--render-check --keyboard-layout-check --preview-azerty --preview-swap` passed the existing group checks and the new viewport test. Tab and Enter reached the shortcut editor and a group binding. An AZERTY conflict retained its assignments through a switch to QWERTZ. Applying the swap, reloading preferences, comparing the HUD hint, changing speed, rejecting AltGr and resetting all passed with identical campaign data. This used Godot-generated input and simulated alternate key legends. The actual Windows layout was US. A non-US hardware run is additional verification. Q6 does not prescribe a particular physical device. Next exercise modifier combinations in Check key, publish the Windows build and verify the installed controls.
+
 ## 0.11.268 · Windows build and gameplay verification
 
 **Release.** Gameplay through `711faa7` is installed at `.tools/supply/SOVEREIGN.exe`. This entry records the verification. All 38 simulation runner invocations passed on the release code. Debug and Release compiled cleanly. The project, staged export and installed game passed their headless smoke checks. The installed game also passed a windowed smoke check with live camera polling, typing, control remapping, display modes and campaign recovery. P1–P6, Living World C and historical checkpoint advancement remain paused.

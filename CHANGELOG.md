@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.269 · Keyboard labels that follow your layout
+
+- **Keyboard shortcuts → Key labels** follows the current system layout. Switch to **US positions** to keep the same key names across layouts. Neither mode moves your commands.
+- Changing layouts preserves the open tab, remaps and pending swaps. Conflicting labels include the physical key. Classic speed hints list all four positions.
+- Use Tab and Enter to reach the shortcut editor, choose a group and bind a key. The editor scrolls with keyboard focus. You can also bind the key above Tab on a US keyboard and the keypad plus and minus keys.
+
 ## 0.11.268 · Windows build and gameplay verification
 
 - The Windows game includes daily household evacuation, international freight, keyboard swaps, town records and opening crew plans. Use **Play SOVEREIGN.cmd** or open the installed **SOVEREIGN.exe**.
