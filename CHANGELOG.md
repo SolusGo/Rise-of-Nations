@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.245 · Supply on the march
+
+- Automatic carriers and replacement troops follow a company that moves away from its old position. A column can meet its food delivery on the road. Manual orders take priority.
+- Long supply routes now stagger small top-ups and allow an extra shift inside staffing limits. A short pause in administration lets a loaded runner resume with the remaining food if still available.
+- Open a company's supply panel to see the next runner, cargo and estimated arrival relative to mealtime. **Locate carrier** follows the delivery on the map.
+
 ## 0.11.244 · Relief of an occupied ally
 
 - A defensive ally or federation partner can now come to an occupied town's aid after the war has begun. Open the ally’s embassy, choose **Relieve**, and confirm. Your army stays under your command.

@@ -2706,6 +2706,10 @@ public sealed partial class Game : Node
         guards[1].Unit = UnitKind.Archer;
         guards[1].ShotsUsed = Simulation.Quiver;
         guards[1].EquipmentWear = 58;
+        bool handoff = OS.GetCmdlineUserArgs().Contains("--handoff-check");
+        if (handoff)
+            for (int i = 0; i < _rules.TickRate * 8 && game.NextRations(0, company.Id) == null; i++)
+                game.Advance();
         Mount(game, true);
         SetSpeed(0);
         Soldiers.Add(guards[0].Id);
@@ -2716,6 +2720,16 @@ public sealed partial class Game : Node
         if (!company.AutoResupply || company.PreferredFoodDepot == 0 ||
             !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(label => label.Text.Contains("Critical")))
             throw new InvalidOperationException("The supply panel lost the readiness warning or depot assignment.");
+        if (handoff)
+        {
+            var before = Sim.Save();
+            Press(_overlay!, "Locate carrier");
+            if (_overlay != null || Sim.NextRations(0, company.Id)?.Carrier != runner.Id || Sim.Save() != before)
+                throw new InvalidOperationException("Locating the supply runner changed an order or left the panel open.");
+            GD.Print("Verified current delivery, arrival estimate and carrier focus.");
+            ShowCompanySupply(company);
+            return;
+        }
         if (OS.GetCmdlineUserArgs().Any(a => a is "--supply-route-check" or "--supply-map-check"))
         {
             var before = Sim.Save();

@@ -71,7 +71,16 @@ public sealed partial class Simulation
                 soldier.JoiningCompany = 0;
                 continue;
             }
-            if (soldier.Moving || soldier.Activity == Activity.Fighting) continue;
+            if (soldier.Activity == Activity.Fighting || soldier.ManualMilitaryOrder || soldier.Orders.Count != 0) continue;
+            if (soldier.Moving)
+            {
+                // Keep provisioning walks and explicit orders intact. Refresh a
+                // join march when the commander leaves the rendezvous behind.
+                if (soldier.Order != Order.Move || soldier.Objective != null || soldier.ReturningToSafety ||
+                    Time < soldier.NextAction || UsesFieldRations(soldier) && soldier.Rations < Rules.Meal ||
+                    !State.Citizens.TryGetValue(company.Commander, out var movingLeader) || movingLeader.Embarked != 0 ||
+                    movingLeader.Position.DistanceTo(soldier.Destination) < 9) continue;
+            }
             if (UsesFieldRations(soldier) && soldier.Rations < Rules.Meal)
             {
                 company.ReplacementBlocker = $"{soldier.PersonalName} is awaiting rations.";
@@ -85,6 +94,8 @@ public sealed partial class Simulation
             if (soldier.Position.DistanceTo(assembly) <= 3 &&
                 Navigation.Clear(soldier.Position, assembly, TravelBarrier(soldier.Nation)))
             {
+                if (soldier.Moving)
+                    Command(soldier.Nation, [soldier.Id], Order.Hold, soldier.Position, Formation.Column, preserveQueue: true);
                 AddCompanyMembers(soldier.Nation, company.Id, [soldier.Id]);
                 company.ReplacementBlocker = null;
             }

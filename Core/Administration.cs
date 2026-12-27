@@ -91,11 +91,23 @@ public sealed partial class Simulation
         var owner = State.Nations[nation];
         if (owner.Computer) return;
         owner.Administration.Paused = paused;
-        if (!paused) return;
+        if (!paused)
+        {
+            ResumeCompanyDeliveries(nation);
+            return;
+        }
         ReconcileWorkforce(nation);
         StopRationWalks(nation);
         foreach (var worker in State.Citizens.Values.Where(c => c.Nation == nation && c.Resupply is { Automatic: true }))
+        {
+            // A carrier may take the paid load home during the pause.
+            // Only a still-loaded and otherwise unassigned carrier can resume.
+            var run = CarriesConvoyFood(worker) ? worker.Resupply : null;
+            bool cart = worker.CartInUse;
             UnassignFreight(worker, "Automatic supply paused");
+            worker.PausedDelivery = run;
+            worker.CartInUse = cart && run != null;
+        }
     }
 
     public void SetCrewLock(Building site, bool locked)
@@ -155,6 +167,7 @@ public sealed partial class Simulation
     {
         State.Nations[nation].Administration.Supply = enabled;
         if (enabled) return;
+        foreach (var worker in State.Citizens.Values.Where(c => c.Nation == nation)) worker.PausedDelivery = null;
         StopRationWalks(nation);
         foreach (var worker in State.Citizens.Values.Where(c => c.Nation == nation && c.Resupply is { Automatic: true }))
             UnassignFreight(worker, "Automatic supply disabled");

@@ -369,14 +369,24 @@ public sealed partial class Simulation
         int meals = (int)((Tick % dayTicks + Math.Ceiling(outward * Rules.TickRate)) / dayTicks);
         float standard = Rules.Meal * (PolicyActive(company.Nation, CivicPolicy.Rationing) ? .86f : 1);
         float missing = 0;
-        foreach (var soldier in needy)
+        float daily = 0;
+        bool longRoute = outward >= Rules.SecondsPerDay;
+        foreach (var soldier in longRoute ? FieldMembers(company) : needy)
         {
+            daily += FieldMeal(soldier);
             float due = meals == 0 ? 0 : MealDue(soldier, standard) + (meals - 1) * standard;
             missing += RationCapacity - Math.Max(0, soldier.Rations - due);
         }
+        float inbound = 0;
         foreach (var other in State.Citizens.Values)
             if (other.Resupply?.Company == company.Id && CarriesConvoyFood(other))
-                missing -= other.Cargo;
+                inbound += other.Cargo;
+        missing -= inbound;
+        // A third shift can wait at the depot while the first two make
+        // their rounds. With only a pair, send each day's shortfall.
+        float batch = daily * (company.CarrierLimit >= 3 ? 2 : 1);
+        if (longRoute && missing < Math.Min(payload, batch) - .001f &&
+            (inbound > 0 || FieldDays(needy[0]) >= 1)) return 0;
         return missing < .01f ? 0 : Math.Min(payload, missing);
     }
 
@@ -555,7 +565,10 @@ public sealed partial class Simulation
             // Allow one meal of slack for a moving front or delayed pickup.
             if (best is not null)
             {
-                float coverage = Math.Max(1, RationCapacity / soldiers.Max(FieldMeal) - 1);
+                float packDays = RationCapacity / soldiers.Max(FieldMeal);
+                // If a full pack won't last for the round trip, leave another
+                // shift at the depot for the next load while runners return.
+                float coverage = Math.Max(1, packDays - (company.ExpectedRoundTrip > packDays * Rules.SecondsPerDay ? 2 : 1));
                 estimated = Math.Max(estimated, (int)MathF.Ceiling(company.ExpectedRoundTrip / Rules.SecondsPerDay / coverage));
             }
             if (best is not null && risk > 0 && company.DeliveredPerDay < dailyDemand && carriers.Length >= estimated &&
@@ -594,6 +607,9 @@ public sealed partial class Simulation
         company.AutoResupply = enabled;
         company.SupplyReviewTick = company.SurplusCarrierSince = 0;
         company.DeliveredSinceReview = company.DeliveredPerDay = 0;
+        if (!enabled)
+            foreach (var worker in State.Citizens.Values.Where(c => c.PausedDelivery?.Company == company.Id))
+                worker.PausedDelivery = null;
         if (!enabled)
             foreach (var worker in State.Citizens.Values.Where(worker => worker.Resupply is { Automatic: true } run && run.Company == company.Id))
                 UnassignFreight(worker, "Automatic company supply paused");

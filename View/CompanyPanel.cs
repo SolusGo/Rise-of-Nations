@@ -374,18 +374,9 @@ public sealed partial class Game
                 p.Health > 0 && p.Unit != null && p.Embarked == 0);
         var supply = Sim.FieldSupply(company);
         var carriers = Sim.State.Citizens.Values.Where(c => c.Nation == 0 && c.Resupply?.Company == company.Id && c.Health > 0).ToArray();
-        float eta = carriers.Where(c => c.Moving && c.Cargo > 0 && c.CargoKind == Resource.Food).Select(c =>
-        {
-            Point start = c.Position;
-            float distance = 0;
-            foreach (var waypoint in c.Path.Skip(c.Waypoint))
-            {
-                distance += start.DistanceTo(waypoint);
-                start = waypoint;
-            }
-            return distance / Sim.Rules.WalkingSpeed;
-        }).DefaultIfEmpty(-1).Min();
-        string delivery = eta < 0 ? "No inbound route" : $"Loaded carrier ~{eta:0.#} s at walking speed";
+        var inbound = Sim.NextRations(0, company.Id);
+        string delivery = inbound != null ? "Rations en route" : carriers.Any(c => c.CargoKind == Resource.Food && c.Cargo > 0)
+            ? "Awaiting rendezvous" : "No inbound rations";
         Ui.Text(body, $"Rations · {supply.AverageDays:0.#} days average · {supply.LowestDays:0.#} lowest · {delivery}", 14, Ui.Muted);
         var kit = Sim.InspectEquipment(company);
         if (kit.Archers > 0 || kit.Worn > 0)
@@ -442,6 +433,17 @@ public sealed partial class Game
         var troops = company.Members.Select(id => Sim.State.Citizens.GetValueOrDefault(id)).OfType<Citizen>()
             .Where(p => p.Health > 0 && p.Embarked == 0 && p.Unit is not null).ToArray();
         Ui.Text(body, $"Next meal {troops.Sum(Sim.FieldMeal):0.##} food · recent deliveries {company.DeliveredPerDay:0.#} food/day", 13, Ui.Muted);
+        if (inbound is { } next && Sim.State.Citizens.TryGetValue(next.Carrier, out var courier))
+        {
+            var arrival = Ui.Row(body, 6);
+            MenuButton(arrival, "Locate carrier", () =>
+            {
+                CloseOverlay();
+                Camera.Focus(courier.Position, true);
+            });
+            Ui.Text(arrival, $"{courier.PersonalName} · {next.Food:0.##} food · est. {Math.Ceiling(next.Seconds)} s · " +
+                (next.BeforeNextMeal ? "before the next meal" : "after the next meal"), 14, next.BeforeNextMeal ? Ui.Muted : Ui.Gold);
+        }
         if (company.AutoResupply)
         {
             float underway = carriers.Where(c => c.CargoKind == Resource.Food).Sum(c => c.Cargo);

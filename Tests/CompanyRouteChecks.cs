@@ -55,6 +55,40 @@ public sealed partial class Simulation
         float pack = courier.Cargo;
         Check(courier.Moving && pack > 0 && mission.Automatic && Math.Abs(stock - sim.LocalStock(hall, Resource.Food) - pack) < .001f,
             "Rations must leave the real store exactly once.");
+        var shifted = Load(rules, sim.Save());
+        var relief = shifted.State.Citizens[courier.Id];
+        var guard = shifted.State.Citizens[front.Id];
+        var previous = relief.Destination;
+        guard.Position = hall.Position + new Point(14, -9);
+        shifted.RefreshPeople();
+        var reserve = Load(rules, shifted.Save());
+        var personal = Load(rules, shifted.Save());
+        var orderedWorker = personal.State.Citizens[courier.Id];
+        orderedWorker.Resupply = mission with { Automatic = false };
+        personal.RecheckCarrier(orderedWorker);
+        Check(orderedWorker.Destination == previous, "Manual destination changed during a march.");
+        shifted.RecheckCarrier(relief);
+        reserve.RecheckCarrier(reserve.State.Citizens[courier.Id]);
+        Check(relief.Destination.DistanceTo(guard.Position) < 3 && relief.Cargo == pack &&
+            shifted.Save() == reserve.Save(), "Automatic carrier kept marching to an abandoned position.");
+        var snapshot = shifted.Save();
+        var arrival = shifted.NextRations(0, team.Id);
+        Check(arrival is { Seconds: > 0 } && arrival.Carrier == relief.Id && arrival.Food == pack &&
+            arrival == reserve.NextRations(0, team.Id) && shifted.NextRations(1, team.Id) == null &&
+            snapshot == shifted.Save(), "Arrival preview leaked, mutated, or lost a delivery.");
+        shifted.SetAdministrationPause(0, true);
+        var paused = Load(rules, shifted.Save());
+        var diverted = paused.State.Citizens[courier.Id];
+        Check(diverted.PausedDelivery != null && paused.NextRations(0, team.Id) == null &&
+            paused.OrderWorkers(0, [diverted.Id], guard.Position) == 1, "Could not divert the paused delivery.");
+        paused.SetAdministrationPause(0, false);
+        Check(diverted.WorkOrder == WorkerOrder.Hold && diverted.PausedDelivery == null &&
+            diverted.Resupply == null && diverted.Cargo == pack, "Resuming overrode the new worker order.");
+        var cancelled = Load(rules, shifted.Save());
+        cancelled.SetAutomaticSupply(cancelled.State.Companies[team.Id], false);
+        cancelled.SetAdministrationPause(0, false);
+        Check(cancelled.State.Citizens[courier.Id] is { PausedDelivery: null, Resupply: null },
+            "Cancelled service resumed.");
         var ambush = state.Citizens.Values.First(c => c.Nation == 1);
         ambush.Unit = UnitKind.Infantry;
         ambush.Stance = SoldierStance.Passive;

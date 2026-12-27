@@ -338,6 +338,8 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 
 **Relief of an ally.** If you can see an occupied allied town and its occupiers, open the defender's embassy and choose **Relieve**. Confirming joins their existing war and ends agreements with the attacker. You retain command of your troops. If you receive a demand to end an occupation, the warning can select your garrison or send idle guards home.
 
+**Companies → Supply.** Automatic deliveries follow the company on the march. Locate carrier centres the map on the next loaded runner. The estimate uses the current route, roads and cart speed. A change of course or enemy contact can delay the handover. A paused runner can resume with the original food until you give a new order or the load reaches storage.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

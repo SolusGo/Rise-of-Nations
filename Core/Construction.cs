@@ -241,6 +241,7 @@ public sealed partial class Simulation
         c.Freight = null;
         c.CartInUse = false;
         c.Resupply = null;
+        c.PausedDelivery = null;
         c.Migration = null;
         if (c.Court is not null)
         {

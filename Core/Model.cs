@@ -381,6 +381,8 @@ public sealed class Citizen
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ShotsUsed { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int EquipmentWear { get; set; }
     public CompanySupply? Resupply { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CompanySupply? PausedDelivery { get; set; }
     public int JoiningCompany { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<WorkerTask>? PendingTasks { get; set; }

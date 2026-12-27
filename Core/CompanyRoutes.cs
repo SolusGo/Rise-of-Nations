@@ -138,6 +138,7 @@ public sealed partial class Simulation
         if (!worker.Moving || worker.Embarked != 0 || worker.WorkOrder != WorkerOrder.Resupply ||
             !AutomaticCarrier(worker, out var company)) return;
         var threats = SupplyThreats(worker.Nation);
+        if (CarriesConvoyFood(worker) && RedirectMovingSupply(worker, company, threats)) return;
         if (!Exposed(worker.Position, worker.Path, threats, worker.Waypoint)) return;
         var detour = SupplyDetour(worker.Nation, worker.Position, worker.Destination, threats);
         if (detour.Count > 0) FollowRoute(worker, worker.Destination, detour);

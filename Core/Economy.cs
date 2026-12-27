@@ -420,6 +420,8 @@ public sealed partial class Simulation
         {
             c.Cargo = 0;
             c.CargoAlreadyCounted = false;
+            c.PausedDelivery = null;
+            c.CartInUse = false;
             if (c.HarvestShiftEnds > 0 && c.HarvestShiftEnds <= Day && c.WorkOrder == WorkerOrder.Gather)
             {
                 Release(c);
