@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.248 · Remappable control groups
+
+- Open Keyboard shortcuts → Control groups to change any of the nine keys. The editor checks for conflicts with commands, panels and speed controls. Existing preferences keep the original number keys.
+- Classic speeds still use 1–4. Hold Alt with one of those keys to recall its group. Ctrl replaces the group and Shift adds selected units. The HUD now gives the correct hint for both layouts.
+- Updated the local Windows game with releases 0.11.244 through 0.11.248.
+
 ## 0.11.247 · Governors and family languages
 
 - A change between appointments and elections or a change in term length triggers fresh local selection. Towns show when the governor took office and when that term ends.

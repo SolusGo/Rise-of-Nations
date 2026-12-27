@@ -56,7 +56,7 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Cancel placement or open the pause menu | Esc |
 | Pause, resume, or change speed | Space pauses or resumes, 0 pauses, and minus/equal step through speeds. **Keyboard shortcuts** in the pause menu has remapping and a classic 1–4 preset |
 | Select a company or work crew | Drag a box around units and workers. Shift adds to the selection |
-| Save or recall a control group | Ctrl+1–9 replaces a group. Shift+1–9 adds the selection. Press the number to recall and press it twice to centre |
+| Save or recall a control group | Ctrl+1–9 replaces a group. Shift+1–9 adds the selection. Press the key to recall and press it twice to centre. In classic speed mode use Alt+1–4 to recall the groups sharing those keys. Remap all nine in Keyboard shortcuts → Control groups. |
 | Find idle workers | Press I or click **Idle workers** |
 | Order workers | Right-click an unfinished building to build, a resource to gather, or walkable ground to move. X releases manual orders |
 | Balance sound | Open **Menu → Sound mix** for effects, ambience, voices and music. Use **Test effects** or **Test voices**, then **Save levels**. |
@@ -343,6 +343,8 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 **Railways → International service.** Each export line shows the amount shipped, net payment and time left under the current agreements. Renew freight access if it runs out before the sale. The origin funds both legs and needs enough fuel for the train to come home. AI sellers consider the cost of the entire service before building.
 
 **Citizen register → Biography.** After resettlement a parent can pass on another language to a child or adult in the same household. The local language comes first. Home lessons require both family members to be nearby, fed and at least 53% happy. Towns show the serving governor and the next term under the current government.
+
+**Keyboard shortcuts → Control groups.** Change a group's key without changing the soldiers and workers saved in it. Use Ctrl to replace, Shift to add, or tap the key twice to centre the camera. With classic speeds enabled, use Alt for recall on the four shared speed keys.
 
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 

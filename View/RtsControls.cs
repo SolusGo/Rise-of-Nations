@@ -13,7 +13,9 @@ public sealed partial class Game
     private ulong _lastGroupTap;
     private sealed record SpeedSettings(bool Legacy, Key Slower, Key Faster, Key Railways = Key.C,
         Key Housing = Key.F2, Key Overview = Key.F3, Key Orders = Key.F4,
-        Dictionary<WorldAction, Key>? Commands = null);
+        Dictionary<WorldAction, Key>? Commands = null, Key[]? Groups = null);
+    private static readonly Key[] NumberKeys = [Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key6, Key.Key7, Key.Key8, Key.Key9];
+    private Key[] _groupKeys = [.. NumberKeys];
     private readonly Dictionary<WorldAction, Key> _panelBindings = new()
     {
         [WorldAction.Housing] = Key.F2, [WorldAction.Overview] = Key.F3, [WorldAction.Orders] = Key.F4
@@ -42,6 +44,8 @@ public sealed partial class Game
 
     private void ApplyPanelBindings(SpeedSettings keys)
     {
+        _groupKeys = [.. keys.Groups ?? NumberKeys];
+        _lastGroup = 0;
         _panelBindings[WorldAction.Housing] = keys.Housing;
         _panelBindings[WorldAction.Overview] = keys.Overview;
         _panelBindings[WorldAction.Orders] = keys.Orders;
@@ -76,6 +80,7 @@ public sealed partial class Game
     private static readonly Key[] CommandChoices = Defaults.Values.Where(key => key != Key.Escape)
         .Concat(PanelChoices).Concat([Key.C, Key.F1, Key.F11, Key.F12, Key.Up, Key.Down, Key.Left, Key.Right])
         .Distinct().OrderBy(key => key).ToArray();
+    private static readonly Key[] GroupChoices = [.. NumberKeys, .. CommandChoices];
     private readonly Dictionary<WorldAction, Key> _commands = new(Defaults);
     internal string Shortcut(WorldAction action) => KeyName(_commands[action]);
     private readonly HashSet<Key> _suppressedCameraKeys = [];
@@ -101,7 +106,9 @@ public sealed partial class Game
             !PanelChoices.Contains(keys.Housing) || !PanelChoices.Contains(keys.Overview) || !PanelChoices.Contains(keys.Orders) ||
             keys.Commands?.Keys.Any(action => !Defaults.ContainsKey(action) || action == WorldAction.Back) == true) return false;
         HashSet<Key> occupied = [keys.Slower, keys.Faster, keys.Railways, keys.Housing, keys.Overview, keys.Orders];
-        if (occupied.Count != 6) return false;
+        if (occupied.Count != 6 || keys.Groups is { Length: not 9 }) return false;
+        foreach (Key binding in keys.Groups ?? NumberKeys)
+            if (!GroupChoices.Contains(binding) || !occupied.Add(binding)) return false;
         foreach (var (action, fallback) in Defaults)
         {
             if (action == WorldAction.Back) continue;
@@ -167,27 +174,51 @@ public sealed partial class Game
         }
     }
 
+    private static int ClassicSpeed(Key key) => key switch
+    {
+        Key.Key1 => 1, Key.Key2 => 2, Key.Key3 or Key.Key4 => 4, _ => 0
+    };
+
+    internal string GroupHint(int number)
+    {
+        var binding = _groupKeys[number - 1];
+        string key = KeyName(binding);
+        string recall = _legacySpeedKeys && ClassicSpeed(binding) != 0 ? $"Alt+{key}" : key;
+        return $"Recall group {number} with {recall}. Ctrl+{key} replaces it, Shift+{key} adds the selection. Recall twice to centre.";
+    }
+
+    internal string SpeedHint(int speed)
+    {
+        string keys = _legacySpeedKeys ? string.Join(" or ", NumberKeys.Where(k => ClassicSpeed(k) == speed).Select(KeyName)) : "";
+        string direct = keys.Length == 0 ? "" : $" [{keys}]";
+        return $"Set speed to {speed}×{direct}. Slower [{KeyName(_slowerKey)}] · Faster [{KeyName(_fasterKey)}]";
+    }
+
     private bool HandleRtsShortcut(InputEventKey input)
     {
         Key key = input.PhysicalKeycode;
-        if (key is >= Key.Key1 and <= Key.Key9)
+        if (input.MetaPressed || input.AltPressed && (input.CtrlPressed || input.ShiftPressed)) return false;
+        int group = Array.IndexOf(_groupKeys, key) + 1;
+        int preset = _legacySpeedKeys ? ClassicSpeed(key) : 0;
+        if (group != 0 && (input.CtrlPressed || input.ShiftPressed))
         {
-            int group = 1 + (int)(key - Key.Key1);
-            if (input.AltPressed || input.MetaPressed) return false;
-            if (input.CtrlPressed || input.ShiftPressed)
-            {
-                if (Sim.AssignGroup(0, group, Workers.Concat(Soldiers), input.ShiftPressed && !input.CtrlPressed))
-                    _hud?.Log($"Group {group} holds {Sim.GroupMembers(0, group).Count} units.");
-                _hud?.Refresh();
-            }
-            else if (_legacySpeedKeys && group <= 4)
-                SetSpeed(group >= 3 ? 4 : group);
-            else
-                RecallGroup(group);
+            if (Sim.AssignGroup(0, group, Workers.Concat(Soldiers), input.ShiftPressed && !input.CtrlPressed))
+                _hud?.Log($"Group {group} holds {Sim.GroupMembers(0, group).Count} units.");
+            _hud?.Refresh();
             return true;
         }
-        if (input.CtrlPressed || input.AltPressed || input.MetaPressed)
-            return false;
+        if (input.CtrlPressed || input.AltPressed && preset == 0) return false;
+        if (preset != 0 && !input.AltPressed && !input.ShiftPressed)
+        {
+            SetSpeed(preset);
+            return true;
+        }
+        if (group != 0)
+        {
+            RecallGroup(group);
+            return true;
+        }
+        if (input.AltPressed) return false;
         var action = BoundAction(key);
         if (action is WorldAction.Slower or WorldAction.Faster)
         {
@@ -255,12 +286,39 @@ public sealed partial class Game
         var panel = Ui.Column(card, 8);
         Ui.Text(panel, "Keyboard shortcuts", 23, Ui.Gold, true);
         Ui.Text(panel, "Keys keep their positions. Labels follow your keyboard.", 14, Ui.Muted);
+        var tabs = Ui.Row(panel, 5);
         var body = AdministrationRows(panel);
-        var layout = new OptionButton();
-        layout.AddItem("Control groups on number keys");
-        layout.AddItem("Classic speeds on 1–4");
+        var groups = AdministrationRows(panel);
+        var controls = body.GetParent<ScrollContainer>();
+        var bindings = groups.GetParent<ScrollContainer>();
+        var controlTab = Ui.Button(tabs, "Commands and speed", () => { });
+        var groupTab = Ui.Button(tabs, "Control groups", () => { });
+        controlTab.ToggleMode = groupTab.ToggleMode = true;
+        void Page(bool showGroups)
+        {
+            controlTab.ButtonPressed = controls.Visible = !showGroups;
+            groupTab.ButtonPressed = bindings.Visible = showGroups;
+        }
+        controlTab.Pressed += () => Page(false);
+        groupTab.Pressed += () => Page(true);
+        Page(false);
+        var layout = new OptionButton { Name = "NumberLayout" };
+        layout.AddItem("Control groups first");
+        string presetKeys = $"{KeyName(Key.Key1)}–{KeyName(Key.Key4)}";
+        layout.AddItem($"Classic speeds on {presetKeys}");
         layout.Select(_legacySpeedKeys ? 1 : 0);
         body.AddChild(layout);
+        NationText.Paragraph(groups, $"Ctrl replaces a group. Shift adds units. Tap twice to centre. In classic mode, hold Alt to recall groups on {presetKeys}.", 14, Ui.Muted);
+        var columns = Ui.Row(groups, 18);
+        var left = Ui.Column(columns, 6);
+        var right = Ui.Column(columns, 6);
+        left.SizeFlagsHorizontal = right.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var groupPickers = new OptionButton[NumberKeys.Length];
+        for (int i = 0; i < groupPickers.Length; i++)
+        {
+            groupPickers[i] = KeyOptions(i < 5 ? left : right, $"Group {i + 1}", _groupKeys[i], GroupChoices);
+            groupPickers[i].Name = $"Group{i + 1}Key";
+        }
         var slower = KeyOptions(body, "Slower", _slowerKey, SpeedChoices);
         var faster = KeyOptions(body, "Faster", _fasterKey, SpeedChoices);
         var railways = KeyOptions(body, "Railways", _railwaysKey, RailChoices);
@@ -290,11 +348,12 @@ public sealed partial class Game
             Key fast = (Key)faster.GetSelectedId();
             var keys = new SpeedSettings(layout.Selected == 1, slow, fast, (Key)railways.GetSelectedId(),
                 (Key)housing.GetSelectedId(), (Key)overview.GetSelectedId(), (Key)orders.GetSelectedId(),
-                commands.ToDictionary(pair => pair.Key, pair => (Key)pair.Value.GetSelectedId()));
+                commands.ToDictionary(pair => pair.Key, pair => (Key)pair.Value.GetSelectedId()),
+                groupPickers.Select(p => (Key)p.GetSelectedId()).ToArray());
             if (!ValidBindings(keys))
             {
                 var duplicate = commands.Select(pair => (Key)pair.Value.GetSelectedId())
-                    .Concat([slow, fast, keys.Railways, keys.Housing, keys.Overview, keys.Orders])
+                    .Concat([slow, fast, keys.Railways, keys.Housing, keys.Overview, keys.Orders]).Concat(keys.Groups ?? NumberKeys)
                     .GroupBy(key => key).FirstOrDefault(group => group.Count() > 1);
                 status.Text = duplicate is null ? "Invalid key." : $"{KeyName(duplicate.Key)} is assigned more than once.";
                 return;
@@ -319,6 +378,8 @@ public sealed partial class Game
         Ui.Button(footer, "Restore defaults", () =>
         {
             layout.Select(0);
+            for (int i = 0; i < groupPickers.Length; i++)
+                groupPickers[i].Select(groupPickers[i].GetItemIndex((int)NumberKeys[i]));
             foreach (var (action, picker) in commands) picker.Select(picker.GetItemIndex((int)Defaults[action]));
             foreach (var (picker, key) in new[] { (slower, Key.Minus), (faster, Key.Equal), (railways, Key.C),
                 (housing, Key.F2), (overview, Key.F3), (orders, Key.F4) })

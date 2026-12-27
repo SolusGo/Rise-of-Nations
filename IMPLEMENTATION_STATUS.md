@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.248 · Remappable control groups
+
+**Q6, Living World A2 and M1.** Control group overrides live in the separate preferences file. The number layout and bindings can be restored without touching a campaign. World input is ignored on text fields and modal screens. AltGr and auto-repeat cannot issue group orders. The smoke and render checks write isolated preferences only.
+
+**Checks.** Compiled cleanly. The editor refused a group, railway, speed, panel and camera collision. Saved F9, read it back, tested the accented key label on physical 2, classic presets, Alt recall, Ctrl and Shift, auto-repeat, text entry and reset. All nine selectors fit the 1280×720 test. Windows smoke passed in the project, staging and installed build. Installed captures passed for keys, carrier location, rail terms, defensive relief and household language progress at four viewport sizes from 1280×720 through 2560×1080. The alternate keyboard events are simulated. No physical non-US device was tested. The two campaign replays agree and the historical saves are unchanged. Refresh the campaign report with the new outcomes.
+
 ## 0.11.247 · Governors and family languages
 
 **Living World C–D, M2, M4 and M8.** Previously an appointee could govern for life after electoral reform. National changes now review local offices when selection rules change. Existing campaigns with mismatched finite and indefinite terms reconcile at the next review. A household lesson uses existing language progress and an optional flag. If the town language still needs study it takes precedence.

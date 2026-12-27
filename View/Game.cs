@@ -1966,7 +1966,9 @@ public sealed partial class Game : Node
         _UnhandledInput(new InputEventKey { PhysicalKeycode = Key.C, Pressed = true });
         if (_overlay is not null || !WorldInputBlocked || CameraInput() != default)
             throw new InvalidOperationException("Typing focus did not block the world controls.");
+        entry.ReleaseFocus();
         entry.QueueFree();
+        VerifyGroupKeys();
         GD.Print("Rail shortcut smoke verified mode gating, input isolation, remapping, and collision rejection.");
 
         static void Rotate(bool pressed)
@@ -2500,6 +2502,23 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
             if (args.Contains("--workforce-check")) StageWorkforceCheck();
             if (args.Contains("--town-life-check")) StageTownLifeCheck();
+            if (args.Contains("--group-keys-check"))
+            {
+                string initial = _shortcutFile;
+                _shortcutFile = $"user://group-check-{Guid.NewGuid():N}.json";
+                try
+                {
+                    Mount(Simulation.New(_rules, 42), true);
+                    VerifyGroupKeys();
+                    ShowSpeedKeys();
+                    Press(_overlay!, "Control groups");
+                }
+                finally
+                {
+                    File.Delete(ProjectSettings.GlobalizePath(_shortcutFile));
+                    _shortcutFile = initial;
+                }
+            }
             if (args.Contains("--cart-check") || args.Contains("--freight-check") || args.Contains("--traffic-check") || args.Contains("--freight-map-check"))
                 StageCartCheck(args.Contains("--freight-check"), args.Contains("--traffic-check"), args.Contains("--freight-map-check"));
             if (args.Contains("--evacuation-check")) StageEvacuationCheck();

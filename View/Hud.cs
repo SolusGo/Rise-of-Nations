@@ -365,9 +365,10 @@ internal sealed class Hud
         _keyboardLayout = KeyboardLayout;
         for (int i = 0; i < _groups.Length; i++)
         {
-            string key = Game.KeyName((Key)((long)Key.Key1 + i));
-            _groups[i].TooltipText = $"Recall group {i + 1} with {key}. Ctrl+{key} replaces it, Shift+{key} adds the selection. Recall twice to centre.";
+            _groups[i].TooltipText = _game.GroupHint(i + 1);
         }
+        foreach (var (speed, button) in _speeds)
+            if (speed > 0) button.TooltipText = _game.SpeedHint(speed);
         _attack.Text = $"Attack-move [{_game.Shortcut(WorldAction.Attack)}]";
         _hold.Text = $"Hold [{_game.Shortcut(WorldAction.Hold)}]";
         _company.Text = $"Companies [{_game.Shortcut(WorldAction.Companies)}]";
