@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.268 · Windows build and gameplay verification
+
+- The Windows game includes daily household evacuation, international freight, keyboard swaps, town records and opening crew plans. Use **Play SOVEREIGN.cmd** or open the installed **SOVEREIGN.exe**.
+- All 38 simulation checks and 16 installed interface checks passed. Older campaign archives reopened unchanged. The [release record](IMPLEMENTATION_STATUS.md) includes the repeatable commands and remaining hardware check.
+
 ## 0.11.267 · Plan staff before a workplace opens
 
 - In **Staffing**, set builder limits and choose a separate minimum and maximum under **After construction**. Set the maximum to zero to keep automatic hiring off. Reset restores the normal opening range.

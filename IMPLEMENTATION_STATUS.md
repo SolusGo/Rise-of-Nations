@@ -1,5 +1,54 @@
 # SOVEREIGN implementation status
 
+## 0.11.268 · Windows build and gameplay verification
+
+**Release.** Gameplay through `711faa7` is installed at `.tools/supply/SOVEREIGN.exe`. This entry records the verification. All 38 simulation runner invocations passed on the release code. Debug and Release compiled cleanly. The project, staged export and installed game passed their headless smoke checks. The installed game also passed a windowed smoke check with live camera polling, typing, control remapping, display modes and campaign recovery. P1–P6, Living World C and historical checkpoint advancement remain paused.
+
+| Scope | Evidence |
+| --- | --- |
+| Q1–Q3 | Housing access, material delivery, recruitment and company routes passed. A mixed company merged under fire with supplies running and paused. A 48-day siege had eight marches, four pauses and 35 deliveries without a missed meal. |
+| Q4–Q6 and Living World A | A staffed market opened with saved limits after a manual build, including a reload while hauling. Two workforce tests covered 20 nations with and without a political transfer. The day-99 campaign branch matched 48 daily reloads. Rail shortcuts, swaps, groups and speed controls passed live input checks. |
+| Living World B and D | Six 120-day Huge games with 20 nations under reconnaissance produced 25 defence agreements and 53 wars. Six wars had several defenders and one ally negotiated an early exit. In seed 2412 the ally proposed terms on day 83, left on day 84 and the principals fought until day 91. No starvation deaths were logged in those six games. Controlled cases included occupation, leadership changes, secession, relief and exile. |
+| Living World E and F | Six Briar Crossing branches passed. Three generations of one family matched 32 daily reloads. In the separate weather scenario a parent and child stayed together through successive warnings, rebooking, a change of government and the election of a new governor. |
+| M1–M2 | An ordinary five-person player opening founded Ashforge around a mine and elected two governors. Its day-145 save matched the previous build byte for byte. All 110 daily comparisons from the founding checkpoint matched. |
+| M3–M5 | Gate and formation movement, military supply, negotiated passage, two defending allies and settlement transfer passed. Extending a freight permit in a player branch added two sea deliveries and 12 food. |
+| M6–M7 | 144 governments, 576 signature traits and 3,614 combinations passed. Tested succession, history, a loaded island voyage, blockade relief, a naval AI crossing and return and settlement of Juniperhaven. |
+| M8 | Two unassisted starts used a Standard continent, three computer nations and five people each. Through day 550 seed 2 delivered 922 fuel by rail and paid for five repairs. A connected factory made 62 batches versus 58 in the closure branch. Through day 800 seed 19 built 186 m of international track and delivered 18 food by train in three paid loads. The prepared three-year iron service is a separate test. |
+| M9 and compatibility | The [player story](Docs/Campaign/README.md) reached day 160 with 88 residents and 263.3 points. All twelve files matched the earlier story. Interrupted writes and recovery passed for plain and compressed saves. Fresh libraries loaded the original day 1,494 and day 25,585 archives. Both source hashes matched the prior record. |
+
+**Installed interface.** Sixteen captures covered opening staff, town jobs and history, shortcut conflict and group views, company supplies and merger, international and domestic rail, repair supplies, allied relief, education, permit renewal, research loads, a separate truce and evacuation. Eleven ran at 1280×720, three at 1440×900, one at 1920×1080 and one at 2560×1080. The alternate-layout inputs were simulated. The two keyboards reported by Windows use US layouts. See [scope and next checks](#current-scope-and-next-checks) for the limits of these results.
+
+**Repeat the checks.** Run in PowerShell from the repository root. The last replay uses a local university checkpoint from an earlier release. Leave that replay out on a fresh checkout without the file. The two older archive imports and Windows tests are separate.
+
+```powershell
+$run = Join-Path '.tools' ('gameplay-' + [guid]::NewGuid().ToString('N'))
+dotnet build Tests/SimulationChecks.csproj -c Release -o $run
+if ($LASTEXITCODE) { throw 'Test build failed' }
+$runner = Join-Path $run 'SimulationChecks.dll'
+function Invoke-SovereignGameplayCheck {
+    dotnet $runner @args
+    if ($LASTEXITCODE) { throw "Failed $args" }
+}
+Invoke-SovereignGameplayCheck
+$checks = @(
+    'opening-crew', 'export-opening', 'industrial-opening', 'station-links', 'industrial-fuel',
+    'rail-investment', 'weather-shelter', 'research-freight', 'family-crossings', 'flood-relief',
+    'freight-routes', 'social-policy', 'capital-recovery', 'administration', 'foundations',
+    'living-world', 'late-campaign', 'observe-coalitions', 'supply-merge', 'mobile-siege',
+    'company-routes', 'administration-soak', 'grain-partners', 'coalition-wars', 'allied-relief',
+    'generations', 'governments', 'access-replay', 'island-replay'
+)
+foreach ($check in $checks) { Invoke-SovereignGameplayCheck "--$check" }
+Invoke-SovereignGameplayCheck --mining-town "$run/ashforge.json"
+Invoke-SovereignGameplayCheck --administration-soak --transfer
+Invoke-SovereignGameplayCheck --save-interruption "$run/save-recovery"
+Invoke-SovereignGameplayCheck --frontier-replay "$run/frontier"
+Invoke-SovereignGameplayCheck --campaign-story "$run/story"
+Invoke-SovereignGameplayCheck --campaign-access "$run/story"
+Invoke-SovereignGameplayCheck --campaign-overrides "$run/story"
+Invoke-SovereignGameplayCheck --industrial-replay .tools/ports25158/day-000366.json
+```
+
 ## 0.11.267 · Plan staff before a workplace opens
 
 **Administration Q1/Q4–Q6 and M1–M2.** Builder limits still apply during construction. A separate optional order on unfinished workplaces becomes the operating range once when construction finishes. A default range removes the order. Unchanged projects keep the old behaviour, with no new field written. Transfer clears the order. Assignment remains subject to the normal food, job, gathering, reserve, manual and pause rules.
@@ -2083,12 +2132,12 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 
 ## Current scope and next checks
 
-| Area | Verified through this release | Still open |
+| Area | Verified gameplay | Limits of the evidence |
 | --- | --- | --- |
-| Administration Q1–Q6 | Plot access, paid housing, staffing, reinforcement, alerts, field supplies, escorts, a mixed company merging under fire, freight from rail platforms, manual repair orders and direct key binding. | Simulated AZERTY and QWERTZ checks passed. A physical non-US device was unavailable for additional testing. |
-| Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
-| Living World A–F | Six Frontier branches, physical trade, political reform, recognition, three generations of a multilingual family, collective weather evacuation and an unassisted separate peace. | The same family kept its beds through a flood, fire and government change in a controlled branch. Phase C stays paused. |
-| Master milestones M1–M9 | Repeatable five-citizen victory, maritime shipments, a three-year export railway, funded fuel trains, household budgets, supply, siege, exile, political succession and archived 1,066-year campaign. | An 800-day start now includes an unassisted cross-border railway. Check more geography and market conditions for breadth. |
+| Administration Q1–Q6 | Housing, construction and opening crews, reinforcement, alerts, company supply and mergers, repairs, control groups, key swaps, campaign overrides and direct staffing from town records. | US hardware and simulated AZERTY and QWERTZ labels. Physical non-US keyboards were unavailable. |
+| Living World A, B, D, E and F | Six Frontier branches, physical trade, reform, recognition, three generations, an autonomous separate peace and a family that kept both beds through a flood, fire and government change. | The family and election sequence used controlled events. The six coalition campaigns used normal AI decisions. |
+| Original M1–M9 | Five-worker victory, an organically founded mining hamlet and two governors, sea supply, household budgets, siege, exile, industrial rail, a self-funded cross-border export and archived campaigns. | Seed 19 shows that autonomous export rail can emerge. It does not establish its prevalence. The records distinguish player orders, prepared scenarios and unassisted starts. |
+| Optimisation paused | P1–P6 and Living World C retain their [prior measurements](PERFORMANCE.md). | No new tuning, profiling or historical campaign advancement in this release. |
 
 ### Reopen the original 1,000-year checkpoint
 
@@ -2104,12 +2153,9 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 ### Next checks
 
-Work on P1–P6 remains paused. The latest dated entries above supersede older profiling and checkpoint instructions.
-
-1. Recheck the strategic plateau once the new construction programme ends. Inspect historic diplomacy and known expansion opportunities. All wars in this seed were over by day 94. Compare several seeds with the same configuration and no imposed war quotas.
-2. Track overdue civilian journeys and local access to meals in the two active campaigns from the latest checkpoint commands above. Compare matched segments with and without changes.
-3. Leave profiling paused. See [earlier measurements](PERFORMANCE.md) for the matched 6,365-person sample. The latest Windows build is in `.tools/supply`.
-4. Continue the remaining scope in the table above, especially coastal intelligence, long-term integration and recovery. Rerun `--campaign-story .tools/replay-next` after balance or AI changes and refresh the published account if its numbers change.
+1. For a physical alternate-layout check, open Keyboard shortcuts on non-US hardware. Inspect several labels with **Check key**. Exchange two groups and remap **Faster**. Apply, reopen and check recall, speed changes and typing in a name field. Reset the test preferences afterwards.
+2. For broader campaign evidence, use the ordinary export observer on more seeds and compare permit coverage, visibility, available staff and paid receipts. Keep the results separate from the controlled three-year iron service.
+3. Rerun the player story after future gameplay changes. Compare the twelve campaign files and refresh [the account](Docs/Campaign/README.md) if outcomes change. Keep optimisation and historical checkpoint advancement paused.
 
 ## 0.11.61 · Governments in exile
 
