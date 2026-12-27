@@ -53,6 +53,7 @@ public sealed partial class Simulation
             Check(game.CommissionTrain(0, line.Id, Resource.Fuel, 3) == null, "Player could not commission engine");
             int engine = game.State.Trains.Keys.Single();
             var snapshot = game.Save();
+            CheckStationRepair(rules, snapshot, line.Id, warehouse.Id);
             var links = game.StationLinks(0, engine).ToArray();
             var delivery = links.Single(l => l.Site == factory.Id);
             Check(links.Single(l => l.Site == source.Id).Loading && !delivery.Loading &&

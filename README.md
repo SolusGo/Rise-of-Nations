@@ -360,6 +360,8 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 
 **Weather → Evacuate.** With Seasons and Living communities on, warnings list who can leave and who needs help. Make room for the whole household in one safe home. Keep an adult free, leave the family on automatic orders and open a walking route. **Household journeys** shows their progress. Families wait for one another and seek replacement beds together if a shelter closes. Individual orders resume after arrival.
 
+**Railways → Bring supplies.** Check damaged track for repair costs and usable steel and tools near the departure station. Where another store can supply the shortfall, send one idle worker for the displayed load. Use **Follow carrier** to find them. Check again if more than one material was missing. A staffed origin and the **Repair** action are still required. The worker can finish an explicit request while automation is paused.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

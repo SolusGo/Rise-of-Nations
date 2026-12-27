@@ -3169,6 +3169,27 @@ public sealed partial class Game : Node
         Camera.Focus(capital + new Point(-1, 2), true);
         Camera.Zoom(6);
         SetSpeed(0);
+        if (OS.GetCmdlineUserArgs().Contains("--repair-supplies-check"))
+        {
+            var store = Stage(BuildingKind.Warehouse, capital + new Point(23, -4));
+            int tools = (int)Sovereign.Core.Resource.Tools;
+            store.Inventory ??= new float[Nation.ResourceCount];
+            store.Inventory[tools] += first.Inventory[tools];
+            first.Inventory[tools] = 0;
+            line.Health = 18;
+            var before = Sim.Save();
+            ShowRailways();
+            if (Sim.RepairSupplies(0, line.Id)?.Load?.Origin != store.Id || Sim.Save() != before)
+                throw new InvalidOperationException("Unexpected repair preview.");
+            Press(_overlay!, "Bring supplies");
+            for (int i = 0; i < 8; i++) Sim.Advance();
+            if (Sim.RepairSupplies(0, line.Id) is not { Carrier: > 0, Load: null } || line.Health != 18)
+                throw new InvalidOperationException("Expected one real delivery before station repairs.");
+            Press(_overlay!, "Follow carrier");
+            ShowRailways();
+            GD.Print("Verified local repair quote, requesting supplies and following the carrier.");
+            return;
+        }
         if (OS.GetCmdlineUserArgs().Contains("--station-links-check"))
         {
             StageStationLinks(train, second);

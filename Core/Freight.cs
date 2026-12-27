@@ -24,6 +24,7 @@ public sealed class FreightOrder
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int YardDeliveryUntil { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ReliefSupply { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RailWorks { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RequestedRepair { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? ResearchProject { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IslandSupply { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TreatyId { get; set; }
@@ -90,8 +91,7 @@ public sealed partial class Simulation
 
     private void CarryFreight(Citizen worker, FreightOrder order)
     {
-        if (order.RailWorks && !order.Loaded && (!State.Nations[worker.Nation].Computer ||
-            State.Nations[worker.Nation].Administration.Paused || State.Nations[worker.Nation].MealCoverage < .98f))
+        if (order.RailWorks && !order.Loaded && !NeedsRailDelivery(worker.Nation, order))
         {
             Release(worker);
             worker.WorkOrder = WorkerOrder.Automatic;

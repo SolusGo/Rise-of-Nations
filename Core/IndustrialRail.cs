@@ -26,7 +26,7 @@ public sealed partial class Simulation
         {
             if (line.Nation != nation.Id || line.Closed || line.Construction < 1 || !DomesticRail(line)) continue;
             if (line.Health < 35)
-                RepairRail(nation.Id, line.Id);
+                MaintainTrack(nation, line, people);
             if (DispatchTrack(line) is not { } track || !State.Trains.Values.Any(t => t.Line == line.Id)) continue;
             // Keep a reserve at BOTH platforms so even an empty returning
             // locomotive is able to get home when the factory is stocked.
@@ -44,6 +44,17 @@ public sealed partial class Simulation
             if (source is not null)
                 FeedStation(nation, people, source, stop, Resource.Fuel, 6, 4 * cost);
         }
+    }
+
+    // Repair bills use the same local depots as construction. Orders only
+    // move stock. The station crew checks and pays the live bill on arrival.
+    private void MaintainTrack(Nation country, RailLine line, Citizen[]? people = null)
+    {
+        if (!country.Computer || country.Administration.Paused || line.Closed || line.Nation != country.Id ||
+            line.Construction < 1 || line.Health >= 35 || !RailStation(country.Id, line.From)) return;
+        var platform = State.Buildings[line.From];
+        if (OnDuty(platform) && RailBudgetReady(country, platform, RailRepairCost(line), people))
+            RepairRail(country.Id, line.Id);
     }
 
     private bool FeedStation(Nation nation, Citizen[] people, Building from, Building to,

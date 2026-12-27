@@ -34,6 +34,8 @@ When living communities are enabled, a weather evacuation plans one walk for eve
 
 The local deliveries view uses `StationLinks` to match recipes and shop demand to the endpoints of an owned domestic train. It computes a one-stop freight order, checks loaded and reserved stock and excludes foreign sites. A player confirmation revalidates the choice and assigns an idle automatic worker. Links use the existing freight circuit and receipt format. A closed railway leaves its independent walking routes intact. No parallel ledger or link table is saved.
 
+Damaged track needs tools and steel within walking distance of the departure station. AI maintenance uses the same project delivery calculation as laying track. A player-requested repair load saves the chosen line on its order. Cancelling automatic work cannot cancel that request. The carrier rechecks the shortfall before pickup and finishes loaded deliveries. Only the station's repair action spends the materials and restores the track.
+
 `IndustrialRail.cs` considers a fuel consignment only after checking bulk supply. A last-mile hauler leaves operating fuel at staffed platforms. The train still pays for travel, including the return leg. International investment also requires an active commercial agreement, permission, a visible destination, a viable payment window and a staffed station at both ends.
 
 ### Company deliveries

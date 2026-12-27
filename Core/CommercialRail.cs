@@ -98,7 +98,7 @@ public sealed partial class Simulation
         var source = State.Buildings[line.From];
         if (line.Construction >= 1 && line.Health < 35 && ExportWindow(treaty) >= 2 &&
             State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.NetPrice)
-            RepairRail(id, line.Id);
+            MaintainTrack(seller, line);
         if (line.Health < 20) return;
         float roundTrip = 2 * RailFuel(line.Length);
         foreach (var (item, target) in new[] { (Resource.Fuel, roundTrip * 2), (material, quantity * 2) })

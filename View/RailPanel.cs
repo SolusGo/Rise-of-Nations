@@ -93,8 +93,22 @@ public sealed partial class Game
                     ? $"Each departure needs {fuel:0} fuel.   #{line.From} holds {Sim.LocalStock(Sim.State.Buildings[line.From], Resource.Fuel):0.#}   ·   #{line.To} holds {Sim.LocalStock(Sim.State.Buildings[line.To], Resource.Fuel):0.#}"
                     : $"International service needs {2 * fuel:0} fuel at #{line.From} for a round trip.";
                 if (route is { Via: > 0 }) supply = $"Via #{route.Via} ({route.Length:0} m)   ·   " + supply;
-                if (line.Health < 100) supply += $"   ·   Repair costs {Ui.Cost(Simulation.RailRepairCost(line))}";
                 NationText.Paragraph(list, supply, 14, line.Health < 20 ? Ui.Gold : Ui.Muted);
+                if (Sim.RepairSupplies(0, line.Id) is { } repair)
+                {
+                    NationText.Paragraph(list, repair.Supplies + "    ·    " + repair.Advice, 14, Ui.Paper);
+                    if (repair.Load is { } load)
+                    {
+                        var work = Ui.Row(list, 6);
+                        MenuButton(work, "Bring supplies", () => ShowRailways(Sim.SendRepairLoad(0, line.Id, load) ??
+                            "An idle worker is collecting parts. Use Repair when all materials arrive."));
+                        MenuButton(work, "Locate stock", () => { CloseOverlay(); FocusSite(load.Origin); });
+                    }
+                    else if (repair.Carrier != 0)
+                        MenuButton(Ui.Row(list, 6), "Follow carrier", () => { _followCitizen = repair.Carrier; CloseOverlay(); });
+                }
+                else if (line.Health < 100)
+                    NationText.Paragraph(list, $"Repair costs {Ui.Cost(Simulation.RailRepairCost(line))}", 14, Ui.Muted);
             }
             foreach (var terms in Sim.RailContracts(0, line.Id))
                 NationText.Paragraph(list, $"{terms.Quantity:0.#} {terms.Goods.ToString().ToLowerInvariant()} · " +

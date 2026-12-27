@@ -13,6 +13,8 @@ public sealed partial class Simulation
         var state = game.State;
         var events = new HashSet<string>();
         var agents = new HashSet<int>();
+        var condition = new Dictionary<int, float>();
+        int repairs = 0;
         var trips = new List<(FreightOrder Order, float Before)>();
         Simulation? closed = null;
         int service = 0, works = 0, batches = 0;
@@ -95,6 +97,12 @@ public sealed partial class Simulation
             }
             foreach (var line in state.Railways.Values)
             {
+                if (condition.TryGetValue(line.Id, out var previous) && previous < 35 && line.Health > previous)
+                {
+                    repairs++;
+                    Console.WriteLine($"Day {day} restored #{line.Id} from {previous:0.#}% to {line.Health:0.#}%");
+                }
+                condition[line.Id] = line.Health;
                 if (line.Health < 35 && (day % 15 == 0 || events.Add($"damage {line.Id}")))
                 {
                     var owner = state.Nations[line.Nation];
@@ -125,6 +133,6 @@ public sealed partial class Simulation
         }
         Console.WriteLine($"Seed {seed}, {days} days · {state.Citizens.Count} people, " +
             $"{state.Buildings.Values.Count(b => b.Kind == BuildingKind.FreightStation)} platforms, " +
-            $"{state.Railways.Count} lines, {agents.Count} loaded trains, {lastMile.Count} last-mile connections");
+            $"{state.Railways.Count} lines, {agents.Count} loaded trains, {lastMile.Count} last-mile connections, {repairs} repairs");
     }
 }

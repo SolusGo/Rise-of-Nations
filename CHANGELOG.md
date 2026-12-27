@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.261 · Keep damaged railways supplied
+
+- **Railways** shows the repair cost and the steel and tools available nearby. Choose **Bring supplies** to send an idle worker for a missing load. Track them with **Follow carrier**, then use **Repair** when the origin crew has everything.
+- Explicit repair orders work with automation paused. Workers skip unnecessary pickups and finish loaded deliveries.
+- AI operators can now haul parts to worn track. In the repeated 550-day campaign, the two freight trains delivered 1,014 fuel after four repairs, compared with 522 before the fix.
+
 ## 0.11.260 · Evacuate families together during severe weather
 
 - In Living communities, open **Weather** during a flood, wildfire or storm warning. The forecast counts residents and children who can leave and explains when orders, beds or routes prevent departure.

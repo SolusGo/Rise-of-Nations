@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.261 · Keep damaged railways supplied
+
+**M4.2, M8.2, Living World E/F and Administration Q4–Q6.** In the 550-day seed 2 run on 0.11.260, both lines fell below 20% condition. Station 649 had no steel or tools nearby despite 132 steel and 110 tools nationally. Station 686 had no local tools despite 113 nationally. AI maintenance now uses the same physical deliveries as construction. The existing 35% maintenance threshold, material costs and staffing checks are unchanged. Commercial service still needs a viable contract window. Explicit orders carry an optional line ID and remain separate from automatic planning. The player authorises the repair after parts arrive.
+
+**Results.** The first graphical check could place the order, but the simulation released the player’s worker on tick two. Fixed the automatic-only condition and advanced the simulation in the interface check. Release and Debug compiled cleanly. `--station-links` verified two tools from a distant depot, duplicate, altered and stale quotes, a foreign authority, paused planning, a closed line, the worker's release, a reload before and after pickup and exactly one payment. The 1280×720 project check followed the worker. Industrial fuel, rail investment, research and household shelter passed. Two runs of `--industrial-opening` agreed. Lines 800 and 840 opened on days 390 and 406. They were restored on days 452, 460, 527 and 540. Their trains delivered 481 and 533 fuel respectively. The first line served a power station that completed 75 cycles against 44 in the closure branch. No external supplies or opening orders. Twelve player campaign files remain identical.
+
 ## 0.11.260 · Evacuate families together during severe weather
 
 **Living World D3/E3/F1, Administration Q5–Q6, M2.** The weather panel checks readiness without placing orders. The shelter plan gives households with children priority. A group larger than the usual six residents can travel as one wave. Co-residents must have a free adult and a safe path for everyone. Officers, workers on manual orders and people in transit stay on assignment. Parties stay together on foot, so an individual command or passenger train cannot leave dependents stranded. An optional weather ID and party leader link the residence moves until arrival. Existing migration saves need no conversion.
