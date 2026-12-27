@@ -5,6 +5,7 @@ namespace Sovereign.Core;
 internal struct StepHints
 {
     internal int Straight, Right, Left;
+    internal int[]? Detours;
     internal int Revision;
     internal Point From, Next;
     internal bool Clear;
@@ -87,6 +88,9 @@ internal sealed class TrafficGrid
     // position may have moved cells since the start of this tick.
     internal bool Congested(int nation, Point ahead, int day)
     {
+        // RestedDay must be positive. No queue can include a pedestrian
+        // overdue by eight days yet, even in a very dense starting town.
+        if (day <= 8) return false;
         int x0 = (int)MathF.Floor(ahead.X - 2), y0 = (int)MathF.Floor(ahead.Y - 2);
         if (_slow[District(x0, y0)] + _slow[District(x0 + 4, y0)] +
             _slow[District(x0, y0 + 4)] + _slow[District(x0 + 4, y0 + 4)] < 6) return false;
@@ -113,25 +117,40 @@ internal sealed class TrafficGrid
 
     private static bool Obstructs(Citizen other, Citizen traveler, Point next)
     {
-        if (other.Id == traveler.Id || other.Nation != traveler.Nation || other.Health <= 0) return false;
+        if (other == traveler) return false;
         float gap = (other.Position - next).LengthSquared;
-        return gap < Spacing * Spacing && gap <= (other.Position - traveler.Position).LengthSquared + .0001f;
+        if (gap >= Spacing * Spacing || other.Id == traveler.Id || other.Nation != traveler.Nation || other.Health <= 0)
+            return false;
+        return gap <= (other.Position - traveler.Position).LengthSquared + .0001f;
+    }
+
+    private int FirstBlocker(int x, int y, Citizen traveler, Point next)
+    {
+        for (int i = _heads[Cell(x, y)]; i != 0; i = _links[i].Next)
+            if (Obstructs(_links[i].Person, traveler, next)) return i;
+        return 0;
     }
 
     internal bool RoomToStep(Citizen traveler, Point next, ref int hint)
     {
         if (hint > 0 && hint <= _count && Obstructs(_links[hint].Person, traveler, next)) return false;
-        int x0 = (int)MathF.Floor(next.X - Spacing), x1 = (int)MathF.Floor(next.X + Spacing);
-        int y0 = (int)MathF.Floor(next.Y - Spacing), y1 = (int)MathF.Floor(next.Y + Spacing);
-        for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-        for (int i = _heads[Cell(x, y)]; i != 0; i = _links[i].Next)
+        // Check the cell containing the proposed step first. The diameter
+        // is less than a metre, so the same search box can touch at most
+        // one other column and one other row. Hints never decide priority.
+        int x = (int)MathF.Floor(next.X), y = (int)MathF.Floor(next.Y);
+        hint = FirstBlocker(x, y, traveler, next);
+        if (hint != 0) return false;
+        int x1 = (int)MathF.Floor(next.X - Spacing);
+        if (x1 == x) x1 = (int)MathF.Floor(next.X + Spacing);
+        if (x1 != x) hint = FirstBlocker(x1, y, traveler, next);
+        if (hint != 0) return false;
+        int y1 = (int)MathF.Floor(next.Y - Spacing);
+        if (y1 == y) y1 = (int)MathF.Floor(next.Y + Spacing);
+        if (y1 != y)
         {
-            if (!Obstructs(_links[i].Person, traveler, next)) continue;
-            hint = i;
-            return false;
+            hint = FirstBlocker(x, y1, traveler, next);
+            if (hint == 0 && x1 != x) hint = FirstBlocker(x1, y1, traveler, next);
         }
-        hint = 0;
-        return true;
+        return hint == 0;
     }
 }

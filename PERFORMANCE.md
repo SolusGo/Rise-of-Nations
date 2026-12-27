@@ -1,5 +1,143 @@
 # Administration update measurements
 
+## 0.11.275 · Movement, daily work and save capture
+
+### Reading the comparison
+
+The reference here is `e375b4d`, after the Administration and campaign changes. Both console builds used .NET 8.0.15 Release on the same Windows desktop (i7-12700KF, 20 logical processors, Windows build 26300). One game or benchmark ran at a time. Old → new gives the median for each column separately. Ranges are the minimum and maximum run values. The two mature worlds and the synthetic 5,000 opening had three trials per build in each series. Smaller scale checks and 50,000 had one per build.
+
+All runs used seed 2412, Huge and 20 nations except the 150 case with three. The mature rows start from copies of day 1,146 (5,074 residents) and day 1,494 (6,429, local stores, fog and diplomacy). Numeric rows denote synthetic starting populations. Two full warm-up days preceded measurement. Each day has 112 ticks, with eight authoritative ticks per simulated second. All measured ticks contributed. **Advance** sums simulation calls. **Wall** also includes the final compressed checkpoint and reload verification. Standalone deterministic comparisons ran separately.
+
+The first series completed every baseline before testing the candidate. Several stages slowed across the board, including unchanged code. To check for run-order effects, the second series alternated binaries within each workload, reversing the order on the middle repetition. Both series are below. The older build's own timing varied substantially between series. Attribute small differences cautiously.
+
+### Alternating trials
+
+| World | Residents | Ticks | Advance seconds (range) | Wall × | Advance × |
+| --- | --- | --- | --- | --- | --- |
+| Day 1,146 | 5080–5140 | 896 | 5.57 (5.06–5.66) → 4.94 (4.70–5.64) | 15.35 → 16.69 | 20.12 → 22.66 |
+| Day 1,494 | 6423–6432 | 896 | 8.28 (8.22–9.47) → 7.22 (6.74–8.15) | 10.55 → 11.66 | 13.52 → 15.52 |
+| 5000 | 5003–5098 | 1120 | 3.32 (3.07–3.43) → 3.04 (2.92–3.28) | 29.31 → 30.49 | 42.19 → 46.05 |
+
+| World | Median ms | p95 | p99 | Worst day tick ms (range) | Mean ms |
+| --- | --- | --- | --- | --- | --- |
+| Day 1,146 | 3.49 → 3.07 | 16.17 → 14.19 | 49.55 → 52.61 | 128.0 (126.5–146.3) → 178.1 (160.6–186.2) | 6.21 → 5.52 |
+| Day 1,494 | 5.17 → 4.74 | 23.96 → 19.00 | 81.30 → 69.21 | 183.6 (156.9–218.0) → 199.4 (183.7–217.4) | 9.24 → 8.05 |
+| 5000 | 2.23 → 1.94 | 5.98 → 6.22 | 17.11 → 18.72 | 47.8 (37.3–57.6) → 48.9 (47.1–53.5) | 2.96 → 2.71 |
+
+Median total milliseconds by subsystem. Traffic is part of movement. Services includes research. AI reports the Strategy stage.
+
+| World | Movement | Traffic | Work | Vision | Services | AI | History | Borders |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Day 1,146 | 1982 → 1778 | 498 → 442 | 1524 → 1412 | 126 → 125 | 481 → 254 | 475 → 516 | 36 → 32 | 136 → 117 |
+| Day 1,494 | 2367 → 2258 | 538 → 549 | 2112 → 1788 | 954 → 806 | 767 → 535 | 934 → 696 | 50 → 37 | 113 → 95 |
+| 5000 | 2170 → 1932 | 359 → 369 | 318 → 322 | 77 → 87 | 95 → 103 | 129 → 130 | 18 → 21 | 101 → 43 |
+
+| World | Alloc MiB | GC 0/1/2 | Peak managed MiB | End RSS MiB | Verified checkpoint ms | File MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Day 1,146 | 263.3 → 259.1 | 22/5/1 → 22/6/1 | 47 → 48 | 152 → 143 | 1607 → 1677 | 3.53 |
+| Day 1,494 | 652.9 → 587.2 | 52/8/0 → 46/9/0 | 64 → 63 | 177 → 175 | 2154 → 2144 | 5.95 |
+| 5000 | 174.0 → 165.7 | 15/4/2 → 14/3/1 | 28 → 28 | 103 → 101 | 1328 → 1353 | 1.02 |
+
+In these alternating runs the median simulation times fell by 11%, 13% and 8%. The worst day tick regressed, especially at day 1,146. There the first measured day was the slowest on all six runs. Median Strategy peaks rose from 51 to 67 ms while Services peaks fell from 26 to 13 ms. Daily operations overlap other profiled stages. These measurements do not isolate one cause or guarantee a smoother worst frame. Save capture also warrants another check. On the local-stores map the deferred path reduced main-thread allocation but the isolated capture median increased and all three runs had an additional full collection.
+
+### Initial series and scale checks
+
+| World | Residents | Ticks | Advance seconds (range) | Wall × | Advance × |
+| --- | --- | --- | --- | --- | --- |
+| Day 1,146 | 5080–5140 | 896 | 4.27 (4.08–4.49) → 5.03 (4.49–5.05) | 18.96 → 16.47 | 26.24 → 22.26 |
+| Day 1,494 | 6423–6432 | 896 | 6.04 (5.96–6.18) → 7.12 (7.01–7.42) | 14.12 → 11.72 | 18.53 → 15.73 |
+| 5000 | 5003–5098 | 1120 | 2.33 (2.04–2.58) → 2.92 (2.76–3.08) | 39.88 → 32.11 | 60.01 → 47.93 |
+| 150 | 150–159 | 672 | 0.17 → 0.18 | 134.27 → 101.33 | 485.09 → 469.18 |
+| 500 | 503–566 | 672 | 0.70 → 0.89 | 69.34 → 52.33 | 120.03 → 94.91 |
+| 1000 | 1003–1066 | 672 | 0.82 → 0.89 | 59.09 → 49.32 | 102.52 → 94.14 |
+| 50000 | 50003–50121 | 1344 | 57.73 → 60.06 | 2.70 → 2.55 | 2.91 → 2.80 |
+
+| World | Median ms | p95 | p99 | Worst day tick ms (range) | Mean ms |
+| --- | --- | --- | --- | --- | --- |
+| Day 1,146 | 2.79 → 3.12 | 14.11 → 15.47 | 40.41 → 45.91 | 114.9 (103.1–155.5) → 151.3 (147.6–152.7) | 4.76 → 5.62 |
+| Day 1,494 | 3.77 → 4.60 | 15.99 → 17.86 | 57.29 → 68.02 | 152.4 (118.0–160.1) → 173.4 (171.8–201.1) | 6.75 → 7.95 |
+| 5000 | 1.32 → 1.90 | 4.52 → 5.71 | 14.59 → 16.19 | 37.6 (33.0–40.0) → 44.4 (43.2–45.2) | 2.08 → 2.61 |
+| 150 | 0.12 → 0.13 | 0.79 → 0.67 | 3.72 → 3.84 | 5.5 → 5.8 | 0.26 → 0.27 |
+| 500 | 0.61 → 0.76 | 2.10 → 3.56 | 14.53 → 14.45 | 12.4 → 14.4 | 1.04 → 1.32 |
+| 1000 | 0.72 → 0.81 | 2.51 → 2.96 | 14.38 → 13.42 | 29.6 → 30.0 | 1.22 → 1.33 |
+| 50000 | 38.41 → 39.39 | 64.09 → 75.06 | 99.29 → 132.58 | 239.5 → 289.4 | 42.95 → 44.69 |
+
+| World | Movement | Traffic | Work | Vision | Services | AI | History | Borders |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Day 1,146 | 1557 → 1881 | 313 → 458 | 1299 → 1410 | 87 → 121 | 322 → 257 | 358 → 489 | 31 → 37 | 140 → 117 |
+| Day 1,494 | 1750 → 2210 | 369 → 532 | 1575 → 1784 | 716 → 779 | 518 → 550 | 608 → 674 | 34 → 44 | 88 → 95 |
+| 5000 | 1386 → 1784 | 230 → 366 | 217 → 301 | 67 → 82 | 83 → 103 | 130 → 130 | 18 → 20 | 144 → 43 |
+| 150 | 58 → 62 | 10 → 13 | 48 → 51 | 2 → 3 | 7 → 9 | 21 → 25 | 0 → 0 | 19 → 5 |
+| 500 | 208 → 278 | 31 → 56 | 203 → 256 | 8 → 13 | 17 → 27 | 141 → 202 | 1 → 2 | 66 → 29 |
+| 1000 | 267 → 316 | 55 → 86 | 224 → 250 | 13 → 18 | 20 → 28 | 116 → 136 | 2 → 3 | 96 → 30 |
+| 50000 | 50050 → 50439 | 4210 → 5879 | 1364 → 1790 | 1028 → 1131 | 1014 → 1331 | 536 → 686 | 131 → 224 | 532 → 301 |
+
+### Memory, queues and completed work
+
+Allocation counts include the checkpoint. RSS is sampled at the end. The checkpoint column includes writing and reopening the compressed file. Route failures count unsuccessful requests in the measured window. They can be retried. Daily snapshots describe the observed task counts on the first new-build run, including cargo still in transit. Atlas and event counts describe the final archive.
+
+| World | Alloc MiB | GC 0/1/2 | Peak managed MiB | End RSS MiB | Verified checkpoint ms | File MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Day 1,146 | 267.9 → 259.1 | 22/6/1 → 22/6/1 | 47 → 48 | 148 → 143 | 1406 → 1626 | 3.53 |
+| Day 1,494 | 653.0 → 587.2 | 52/9/0 → 46/13/0 | 63 → 63 | 177 → 175 | 1677 → 1974 | 5.95 |
+| 5000 | 174.9 → 165.7 | 16/5/2 → 14/3/1 | 28 → 27 | 98 → 101 | 1079 → 1285 | 1.02 |
+| 150 | 26.1 → 25.4 | 2/1/0 → 2/1/0 | 18 → 19 | 80 → 80 | 437 → 627 | 0.04 |
+| 500 | 64.9 → 62.0 | 5/1/0 → 5/1/0 | 22 → 19 | 85 → 85 | 486 → 687 | 0.16 |
+| 1000 | 69.2 → 65.0 | 5/0/0 → 4/0/0 | 22 → 22 | 86 → 87 | 568 → 766 | 0.23 |
+| 50000 | 1341.7 → 1265.7 | 107/31/2 → 100/28/1 | 100 → 102 | 199 → 233 | 2886 → 3585 | 6.92 |
+
+| World | Requests | Failed requests | Peak pending | Oldest ticks | Left |
+| --- | --- | --- | --- | --- | --- |
+| Day 1,146 | 32531 → 32531 | 11 → 11 | 19 → 19 | 7 → 7 | 0 → 0 |
+| Day 1,494 | 60091 → 60091 | 46 → 46 | 0 → 0 | 0 → 0 | 0 → 0 |
+| 5000 | 2275 → 2275 | 92 → 92 | 72 → 72 | 6 → 6 | 0 → 0 |
+| 150 | 1120 → 1120 | 0 → 0 | 33 → 33 | 7 → 7 | 0 → 0 |
+| 500 | 5641 → 5641 | 0 → 0 | 81 → 81 | 7 → 7 | 0 → 0 |
+| 1000 | 5147 → 5147 | 1 → 1 | 83 → 83 | 10 → 10 | 0 → 0 |
+| 50000 | 16855 → 16855 | 2814 → 2814 | 2565 → 2565 | 96 → 96 | 0 → 0 |
+
+| World | Moving | Vacancies | Building | Freight loads | Field loads | Awaiting first rest | Atlas | Events |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Day 1,146 | 1118–1415 | 0–3 | 1–23 | 0–0 | 127–188 | 5–21 | 116 | 44491 |
+| Day 1,494 | 1727–1771 | 291–317 | 0–2 | 18–30 | 335–383 | 4–9 | 151 | 60436 |
+| 5000 | 2453–2844 | 0–6 | 8–21 | 0–0 | 0–0 | 2242–2831 | 2 | 602 |
+| 150 | 26–44 | 0–0 | 2–18 | 0–0 | 3–7 | 0–1 | 1 | 155 |
+| 500 | 104–237 | 0–23 | 3–105 | 0–0 | 15–30 | 0–7 | 1 | 1069 |
+| 1000 | 84–319 | 0–0 | 6–108 | 0–0 | 16–32 | 2–11 | 1 | 1035 |
+| 50000 | 49705–49929 | 0–0 | 2–9 | 0–0 | 0–0 | 48922–49937 | 2 | 706 |
+
+Every baseline and candidate pair finished with an identical compressed checkpoint, including the map archive. The first twelve SHA-256 digits in row order are `A4C0A0B597F6`, `1C064C184E0A`, `B54B6F138F4A`, `FB1E07374F2C`, `2130A644322A`, `105FBA41790A` and `7CE551B055A9`. The end-of-run replan backlog was zero on every map. This does not mean everyone arrived. In the day-1,494 branch, one loaded worker near a depot still needed rest and 90 travellers were overdue, as on the reference. In the 50,000 stress case all 20 national food stores were full, there was no food production and 48,922 adults had yet to rest by day 15. See the [separate storage experiment](#011213--measuring-harvest-delivery-under-heavy-traffic). The concentrated opening exercises collisions and queue handling. A long campaign supporting that many people remains unverified.
+
+### Autosave capture at a fixed tick
+
+Each process warmed three copies, then took 11 samples on the same tick. Three independent runs per build, alternating, with normal garbage collection. The old copy assembled every sorted map before returning. The new capture detaches every mutable value immediately and lets the writer build the large indexes later. This isolated probe times assembly on the calling thread after stopping the capture timer. The Windows trials include the actual asynchronous writer, thumbnail and IO.
+
+| Save day | Main capture ms (range) | Main allocation MiB | Deferred assembly ms |
+| --- | --- | --- | --- |
+| 1146 | 13.72 (12.70–16.49) → 12.84 (9.97–13.47) | 6.11 → 5.69 | 4.99 (4.61–5.11) |
+| 1494 | 17.09 (12.99–19.27) → 23.40 (20.96–25.03) | 10.75 → 10.06 | 1.35 (1.18–1.56) |
+
+### Reproduction
+
+Use two clean builds of `Tests/SimulationChecks.csproj` and fresh output paths for each trial. The local test directory is ignored. The two input copies came from `living-world-route-revisions-…/reload/day-001146.json.gz` and `through1494/run-…/slot-1.json.gz`. Use a copy of the same checkpoint on both builds. An arbitrary generated town does not reproduce those worlds.
+
+```powershell
+dotnet build Tests/SimulationChecks.csproj -c Release -o .tools/candidate
+$dll = '.tools/candidate/SimulationChecks.dll'
+$trial = ".tools/trial-$([guid]::NewGuid())"
+$days = 8
+$world = @('--resume','.tools/p275/real.json.gz')
+# Substitute local.json.gz for the other mature run.
+# For synthetic openings set $days and use the following argument array.
+# $world = @('--seed',2412,'--size','Huge','--nations',20,'--all-ai','--stress-citizens',5000)
+dotnet $dll --campaign @world --warmup-days 2 --days $days --profile --all-ticks --soak-log --checkpoint "$trial-save" --checkpoint-every $days --checkpoint-slots 2 --output "$trial.json"
+Get-ChildItem "$trial-save/run-*/slot-1.json.gz" | Get-FileHash
+dotnet $dll --profile-writer .tools/p275/real.json.gz
+dotnet $dll --route-study
+```
+
+Use six days for 150, 500 and 1,000, ten for 5,000 and twelve for 50,000. Use `--profile-capture` for the old copy path. `--route-study` compares a grid, anchors, a sector prototype and a flow field over 240 arrivals. The flow field changed 236 routes. The sector result is specific to the fixture and does not justify replacing the live gate and access rules. The check also matched 864 town segments and 11,520 traffic probes against full tests, including 8,022 blocked steps.
+
 ## 0.11.213 · Measuring harvest delivery under heavy traffic
 
 The original crowd workload scales town hall beds and food stock with population. Each capital at 50,000 residents starts with 42,000 food against just 900 base storage. The national harvesting rule suspends automatic extraction while there is no space. Zero production alone cannot distinguish full stores from workers unable to reach a field.

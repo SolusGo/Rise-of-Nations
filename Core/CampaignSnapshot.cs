@@ -7,11 +7,30 @@ namespace Sovereign.Core;
 // once so newly added model properties participate without a second handwritten save schema.
 internal static class CampaignSnapshot
 {
-    private static readonly Lazy<Func<GameState, GameState>> Copier = new(() =>
-        (Func<GameState, GameState>)Build(typeof(GameState), new HashSet<Type>()).Compile());
+    private static readonly Lazy<Func<GameState, List<Action>?, GameState>> Copier = new(() =>
+    {
+        var source = Expression.Parameter(typeof(GameState), "source");
+        var pending = Expression.Parameter(typeof(List<Action>), "pending");
+        return Expression.Lambda<Func<GameState, List<Action>?, GameState>>(
+            Copy(source, [], pending), source, pending).Compile();
+    });
 
-    internal static GameState Capture(GameState source) => Copier.Value(source);
+    internal static GameState Capture(GameState source) => Copier.Value(source, null);
     internal static void Prepare() => _ = Copier.Value;
+
+    // Copy every mutable value at the captured tick. The writer can assemble
+    // large indexes from these private rows without reading the simulation.
+    // Publishing through Lazy also handles a retry after a failed write.
+    internal static Lazy<GameState> CaptureForWrite(GameState source)
+    {
+        var pending = new List<Action>();
+        var detached = Copier.Value(source, pending);
+        return new Lazy<GameState>(() =>
+        {
+            foreach (var assemble in pending) assemble();
+            return detached;
+        });
+    }
 
     private static LambdaExpression Build(Type type, HashSet<Type> parents)
     {
@@ -32,7 +51,7 @@ internal static class CampaignSnapshot
         type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
             .All(field => (type.IsValueType || field.IsInitOnly) && Immutable(field.FieldType));
 
-    private static Expression Copy(Expression source, HashSet<Type> parents)
+    private static Expression Copy(Expression source, HashSet<Type> parents, Expression? pending = null)
     {
         Type type = source.Type;
         if (Immutable(type)) return source;
@@ -60,7 +79,10 @@ internal static class CampaignSnapshot
                     definition == typeof(SortedDictionary<,>) && Immutable(args[0]) ? nameof(CopySorted) :
                     definition == typeof(Dictionary<,>) && Immutable(args[0]) ? nameof(CopyMap) :
                     throw new NotSupportedException($"Unsupported save collection {type}");
-                copy = Expression.Call(typeof(CampaignSnapshot), method, args, source, Build(args[^1], parents));
+                var item = Build(args[^1], parents);
+                copy = method == nameof(CopySorted) && pending is not null
+                    ? Expression.Call(typeof(CampaignSnapshot), nameof(DetachSorted), args, source, item, pending)
+                    : Expression.Call(typeof(CampaignSnapshot), method, args, source, item);
             }
         }
         else
@@ -70,11 +92,15 @@ internal static class CampaignSnapshot
             var result = Expression.Variable(type, "copy");
             var clone = typeof(object).GetMethod("MemberwiseClone", BindingFlags.NonPublic | BindingFlags.Instance)!;
             var steps = new List<Expression> { Expression.Assign(result, Expression.Convert(Expression.Call(source, clone), type)) };
+            // Movement hints can refer to a mutable array of traffic slots.
+            // They belong to the live grid only and are not serialised.
+            if (type == typeof(Citizen))
+                steps.Add(Expression.Assign(Expression.Field(result, nameof(Citizen.StepHints)), Expression.Default(typeof(StepHints))));
             foreach (var property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
                 if (Immutable(property.PropertyType)) continue;
                 if (!property.CanWrite) throw new NotSupportedException($"Read-only reference {type}.{property.Name}");
-                steps.Add(Expression.Assign(Expression.Property(result, property), Copy(Expression.Property(source, property), parents)));
+                steps.Add(Expression.Assign(Expression.Property(result, property), Copy(Expression.Property(source, property), parents, type == typeof(GameState) ? pending : null)));
             }
             steps.Add(result);
             copy = Expression.Block([result], steps);
@@ -101,6 +127,21 @@ internal static class CampaignSnapshot
 
     private static SortedDictionary<K, V> CopyIndex<K, V>(SortedDictionary<K, V> source) where K : notnull =>
         new(source, source.Comparer);
+
+    private static SortedDictionary<K, V> DetachSorted<K, V>(SortedDictionary<K, V> source, Func<V, V> copy,
+        List<Action>? pending) where K : notnull
+    {
+        if (pending is null || source.Count < 512) return CopySorted(source, copy);
+        var target = new SortedDictionary<K, V>(source.Comparer);
+        var rows = new KeyValuePair<K, V>[source.Count];
+        int i = 0;
+        foreach (var pair in source) rows[i++] = new(pair.Key, copy(pair.Value));
+        pending.Add(() =>
+        {
+            foreach (var pair in rows) target.Add(pair.Key, pair.Value);
+        });
+        return target;
+    }
 
     private static SortedDictionary<K, V> CopySorted<K, V>(SortedDictionary<K, V> source, Func<V, V> copy) where K : notnull
     {

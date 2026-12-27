@@ -115,6 +115,12 @@ BuildingParts merges opaque fixed geometry into shared vertex-coloured meshes sc
 
 ## Simulation
 
+Movement shares a nation's obstacle delegates only for one movement pass and revision. Direct moves build their own. Traffic hints point to possible blockers in the current grid. Each hit rechecks identity, ownership, health and geometry. A miss runs the complete local search. The short terrain check proves that every sampled tile lies inside a known walkable starting area. Building edges, gates, floods and access restrictions still apply.
+
+Civilian work indexes live buildings by ID and keeps eligible depots in the same order as the authoritative building collection. Membership includes future storage upgrades. Arrival still checks health, ownership, capacity and completion. A new ID, changed count or regional transfer invalidates membership. Daily bookkeeping rebuilds the groups. Scholar staffing, project deliveries, territory samples and visibility rays are local to their passes. Visibility masks are applied independently for each observer.
+
+For autosaves, `CaptureForWrite` copies mutable values from top-level sorted maps of 512 or more entries into private rows at capture time. The writer builds the ordered indexes once on first access to `CapturedSave.World`. A retry reads the same result. Runtime movement hints are cleared, including references to detour arrays. `--profile-writer` separates capture and assembly. The immediate `Capture` path remains available as a reference.
+
 The Godot-independent **Core/** sources own campaign state and rules. Each call to **Simulation.Advance()** advances one fixed tick. The Godot controller accumulates elapsed time and submits ticks at the selected speed. Rendering, menus, and input live outside the simulation.
 
 | Module | Responsibility |

@@ -123,7 +123,7 @@ Choose **Bind** next to an action and press the new key. Escape cancels capture.
 
 Bindings stay at their physical positions when the keyboard layout changes. **Key labels → Auto** follows your keyboard layout, even with the editor open. For example, the same position reads W on a US board and Z on a French AZERTY board. **US positions** keeps the position names consistent across layouts. This per-user choice changes the labels without moving any commands. Tab and Enter navigate the pause menu and shortcut editor. Escape and the top-row number groups keep their special roles.
 
-**Performance** adjusts distance detail, ground cover, window lights, shadows, effects, frame cap, HUD scale and readout. Requested simulation speed can exceed the rate the machine can sustain. See [measurements and limitations](PERFORMANCE.md).
+**Performance** adjusts distance detail, ground cover, window lights, shadows, effects, frame cap, HUD scale and readout. For large crowds, try **Strategic spectator** and enable the readout to compare requested and achieved speed. If the camera stutters near a busy capital, reduce citizen detail or zoom out. A growing route queue can take several ticks to clear after new construction. Lowering the speed gives the simulation more time per frame. See [measurements and limitations](PERFORMANCE.md).
 
 ## Custom nations
 

@@ -43,22 +43,29 @@ if (args is ["--inspect-load", string sourceFile, string personId])
     return;
 }
 
-if (args is ["--profile-capture", string source])
+if (args is ["--profile-capture" or "--profile-writer", string source])
 {
     var data = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
     var sim = Simulation.LoadCheckpoint(data, source);
     CampaignSnapshot.Prepare();
+    bool writer = args[0] == "--profile-writer";
     var times = new double[11];
+    var assembleMs = new double[times.Length];
     var allocated = new long[times.Length];
     GameState Copy(int i)
     {
         long before = GC.GetAllocatedBytesForCurrentThread();
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
-        var copy = CampaignSnapshot.Capture(sim.State);
+        var deferred = writer ? CampaignSnapshot.CaptureForWrite(sim.State) : null;
+        var copy = writer ? null : CampaignSnapshot.Capture(sim.State);
         times[i] = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         allocated[i] = GC.GetAllocatedBytesForCurrentThread() - before;
-        return copy;
+        if (deferred is null) return copy!;
+        long assembly = System.Diagnostics.Stopwatch.GetTimestamp();
+        var detached = deferred.Value;
+        assembleMs[i] = System.Diagnostics.Stopwatch.GetElapsedTime(assembly).TotalMilliseconds;
+        return detached;
     }
     // Warm up generated methods. Let normal collections occur during the measured passes.
     for (int i = 0; i < 3; i++) GC.KeepAlive(Copy(0));
@@ -66,7 +73,7 @@ if (args is ["--profile-capture", string source])
     for (int i = 0; i < times.Length - 1; i++) GC.KeepAlive(Copy(i));
     var detached = Copy(times.Length - 1);
     var report = System.Text.Json.JsonSerializer.Serialize(new {
-        sim.Day, sim.Tick, times, allocated, collections = counts.Select((c, i) => GC.CollectionCount(i) - c),
+        sim.Day, sim.Tick, times, allocated, assembleMs, collections = counts.Select((c, i) => GC.CollectionCount(i) - c),
         citizens = sim.State.Citizens.Count, biographies = sim.State.CitizenArchive.Count, atlas = sim.State.Atlas.Count
     });
     // Legacy input can change during migration. Compare the captured tick to

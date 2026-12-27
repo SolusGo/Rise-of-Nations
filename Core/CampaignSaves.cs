@@ -22,7 +22,10 @@ public sealed partial class CampaignSaves(string directory, string? legacy = nul
     {
         [System.Text.Json.Serialization.JsonIgnore] public byte[]? Packed { get; init; }
     }
-    internal sealed record CapturedSave(SaveSlot Slot, GameState World, long Tick);
+    internal sealed record CapturedSave(SaveSlot Slot, Lazy<GameState> Data, long Tick)
+    {
+        public GameState World => Data.Value;
+    }
     private sealed record Envelope(int Format, string Integrity, string Data);
     // Keep the format-1 envelope and integrity check. The inner world is only
     // used as local JSON, so avoid indentation and multiple layers of \u0022.
@@ -93,7 +96,7 @@ public sealed partial class CampaignSaves(string directory, string? legacy = nul
             throw new ArgumentException("A new save needs a campaign ID and a writable slot type.");
         Guid id = kind == SaveSlotKind.Manual ? Guid.NewGuid() : FixedSlot(campaign, kind, rotation);
         var slot = Describe(id, campaign, CleanName(title), kind, world, DateTimeOffset.UtcNow, thumbnail?.ToArray());
-        return new CapturedSave(slot, CampaignSnapshot.Capture(world.State), world.Tick);
+        return new CapturedSave(slot, CampaignSnapshot.CaptureForWrite(world.State), world.Tick);
     }
 
     internal SaveSlot Write(CapturedSave capture) => WriteMeasured(capture).Slot;

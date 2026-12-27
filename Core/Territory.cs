@@ -8,12 +8,18 @@ public sealed class Territory(Simulation simulation)
     private const float Threshold = 0.34f;
     private readonly List<float[]> _scores = [];
     private readonly List<float> _influence = [];
+    private readonly Dictionary<(int Nation, int Home), (int First, int End)> _homeRanges = [];
+    private readonly List<(int Cell, float Strength)> _homeCells = [];
     public int Revision { get; private set; }
 
     public Point Position(int x, int y) => new(x * Spacing - Half, y * Spacing - Half);
 
-    public void Update()
+    public void Update() => Update(reuseHomes: true);
+
+    internal void Update(bool reuseHomes)
     {
+        _homeRanges.Clear();
+        _homeCells.Clear();
         while (_scores.Count < simulation.State.Nations.Count) _scores.Add(new float[Resolution * Resolution]);
         foreach (float[] field in _scores)
             Array.Clear(field);
@@ -26,20 +32,38 @@ public sealed class Territory(Simulation simulation)
                 Add(building.Nation, building.Position, simulation.Rules.Buildings[building.Kind].Influence,
                     building.Kind is BuildingKind.TownHall or BuildingKind.CivicOffice ? .91f + (building.Level - 1) * .045f : .91f);
 
+        // Residents at one address share the same footprint for this update.
+        // Replay the exact additions in citizen order, including any intervening
+        // soldiers. A multiplied contribution would change floating-point ties.
         foreach (var citizen in simulation.State.Citizens.Values)
             if (citizen.Health > 0)
             {
                 if (citizen.Unit is UnitKind unit)
                     Add(citizen.Nation, citizen.Position, simulation.Rules.Units[unit].Influence, 0.23f);
+                else if (reuseHomes && _homeRanges.TryGetValue((citizen.Nation, citizen.Home), out var range))
+                {
+                    var field = _scores[citizen.Nation];
+                    for (int i = range.First; i < range.End; i++)
+                    {
+                        var entry = _homeCells[i];
+                        field[entry.Cell] += entry.Strength;
+                    }
+                }
                 else if (simulation.State.Buildings.TryGetValue(citizen.Home, out var home))
-                    Add(citizen.Nation, home.Position, 17, 0.019f);
+                {
+                    int first = _homeCells.Count;
+                    bool remember = reuseHomes && first < 65536 && _homeRanges.Count < 4096;
+                    Add(citizen.Nation, home.Position, 17, 0.019f, remember);
+                    if (remember) _homeRanges.Add((citizen.Nation, citizen.Home), (first, _homeCells.Count));
+                }
             }
         Revision++;
     }
 
-    private void Add(int nation, Point p, float radius, float strength)
+    private void Add(int nation, Point p, float radius, float strength, bool remember = false)
     {
         strength *= _influence[nation];
+        var field = _scores[nation];
         int x0 = Math.Clamp((int)MathF.Floor((p.X - radius + Half) / Spacing), 0, Resolution - 1);
         int x1 = Math.Clamp((int)MathF.Ceiling((p.X + radius + Half) / Spacing), 0, Resolution - 1);
         int y0 = Math.Clamp((int)MathF.Floor((p.Y - radius + Half) / Spacing), 0, Resolution - 1);
@@ -49,7 +73,12 @@ public sealed class Territory(Simulation simulation)
         {
             float f = 1 - Position(x, y).DistanceTo(p) / radius;
             if (f > 0)
-                _scores[nation][y * Resolution + x] += f * f * (3 - 2 * f) * strength;
+            {
+                int cell = y * Resolution + x;
+                float value = f * f * (3 - 2 * f) * strength;
+                field[cell] += value;
+                if (remember) _homeCells.Add((cell, value));
+            }
         }
     }
 
@@ -57,9 +86,10 @@ public sealed class Territory(Simulation simulation)
     {
         int owner = -1;
         float top = Threshold;
+        int start = SampleCell(p, out float tx, out float ty);
         for (int i = 0; i < _scores.Count; i++)
         {
-            float score = Sample(i, p);
+            float score = Sample(i, start, tx, ty);
             if (score > top)
                 (owner, top) = (i, score);
         }
@@ -69,10 +99,11 @@ public sealed class Territory(Simulation simulation)
     public float Signed(int nation, Point p)
     {
         float other = Threshold;
+        int start = SampleCell(p, out float tx, out float ty);
         for (int i = 0; i < _scores.Count; i++)
             if (i != nation)
-                other = Math.Max(other, Sample(i, p));
-        float score = Sample(nation, p) - other;
+                other = Math.Max(other, Sample(i, start, tx, ty));
+        float score = Sample(nation, start, tx, ty) - other;
         return score <= 0 ? score : Math.Min(score, simulation.Terrain.Height(p) * 0.22f);
     }
 
@@ -106,12 +137,6 @@ public sealed class Territory(Simulation simulation)
         tx = x - ix;
         ty = y - iy;
         return iy * Resolution + ix;
-    }
-
-    private float Sample(int nation, Point p)
-    {
-        int start = SampleCell(p, out float tx, out float ty);
-        return Sample(nation, start, tx, ty);
     }
 
     private float Sample(int nation, int start, float tx, float ty)

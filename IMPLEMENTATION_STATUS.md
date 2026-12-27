@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.275 · Crowd movement, daily work and save capture
+
+**P3, P4 and Living World C.** Compared 0.11.274 against this revision in Release. All 22 candidate runs across seven workloads produced byte-identical compressed checkpoints against the original. In alternating trials, the median time for 896 ticks fell from 5.57 to 4.94 seconds on day 1,146 and from 8.28 to 7.22 on day 1,494. The 5,000-person synthetic opening took 3.04 seconds for 1,120 ticks, down from 3.32. The earlier sequential series ran slower. Both sets, tail regressions and commands are in [the measurement record](PERFORMANCE.md). The 50,000 opening peaked at 2,565 replans with a 96-tick oldest wait, then drained. First rest remains a severe problem in that artificial crowd.
+
+**Checks.** Release simulation and Debug game compiled. `--administration` caught a garrison move outside the traffic pass indexing an uninitialised obstacle list. Passing the movement context explicitly fixed it. Administration, route study, research freight and the Godot headless smoke check passed. The new checks compare hints against full scans, terrain samples, staffing and deliveries against the original queries and save capture against a live roster mutation.
+
+**Next in this update.** Investigate the day-1,494 snapshot regression before finalising P5. Finish the installed build, P1, P2 and P6 graphics trials, replay comparison and interruption checks. The historical source campaigns have not been advanced.
+
 ## 0.11.274 · What happens after an independence vote
 
 **Release scope.** Living World A, B, D, E and F and the nine original milestones have playable implementations and regression coverage. The release checks below passed. This assessment covers the documented scenarios. It does not certify every possible map or policy combination. Living World C and Administration P1–P6 remain paused by request. No optimisation changes or advancement of historical saves.

@@ -123,12 +123,11 @@ public sealed partial class Simulation
             return;
         }
 
-        bool hasHome = State.Buildings.TryGetValue(c.Home, out var home);
         bool dueHome = Day - c.RestedDay >= 2 && Calendar % 1 >= 0.63f + c.Id % 21 * 0.009f;
-        if (hasHome && (dueHome || c.Activity == Activity.GoingHome))
+        if ((dueHome || c.Activity == Activity.GoingHome) && WorkSite(c.Home) is { } residence)
         {
-            Point door = HomePosition(home!, c.Id);
-            if (c.Position.DistanceTo(door) > 0.8f && !AtSharedDoor(c, home!) && Travel(c, door))
+            Point door = HomePosition(residence, c.Id);
+            if (c.Position.DistanceTo(door) > 0.8f && !AtSharedDoor(c, residence) && Travel(c, door))
             {
                 c.Activity = Activity.GoingHome;
                 return;
@@ -139,11 +138,14 @@ public sealed partial class Simulation
             return;
         }
 
-        if (!State.Buildings.TryGetValue(c.Workplace, out var job) || job.Health <= 0)
+        if (WorkSite(c.Workplace) is not { Health: > 0 } job)
         {
             c.Activity = Activity.Idle;
-            if (hasHome && c.Position.DistanceTo(HomePosition(home!, c.Id)) > 3)
-                Travel(c, HomePosition(home!, c.Id));
+            if (WorkSite(c.Home) is { } home)
+            {
+                var door = HomePosition(home, c.Id);
+                if (c.Position.DistanceTo(door) > 3) Travel(c, door);
+            }
             c.NextAction = Time + 1 + c.Id % 7 * 0.11f;
             return;
         }
@@ -303,28 +305,57 @@ public sealed partial class Simulation
         return false;
     }
 
-    // Reuse storage only. Civilian work and daily bookkeeping each start
-    // their own ID-ordered pass. A change of owner need not change the count.
+    // Site identities and ownership change much less often than stock or
+    // staffing. Keep live references in building ID order. Include unfinished
+    // stores and all potential upgrades, checking capacity at delivery time.
     private bool _inCivilianWork;
-    private int _deliverySiteCount;
+    private int _deliveryNextId = -1;
+    private readonly Dictionary<int, Building> _workSites = [];
     private readonly List<List<Building>> _ownedSites = [];
+    private readonly List<List<Building>> _depots = [];
 
     private void GroupOwnedSites()
     {
         foreach (var sites in _ownedSites) sites.Clear();
-        while (_ownedSites.Count < State.Nations.Count) _ownedSites.Add([]);
-        foreach (var site in State.Buildings.Values) _ownedSites[site.Nation].Add(site);
+        foreach (var depots in _depots) depots.Clear();
+        _workSites.Clear();
+        while (_ownedSites.Count < State.Nations.Count)
+        {
+            _ownedSites.Add([]);
+            _depots.Add([]);
+        }
+        foreach (var site in State.Buildings.Values)
+        {
+            _workSites.Add(site.Id, site);
+            _ownedSites[site.Nation].Add(site);
+            var rule = Rules.Buildings[site.Kind];
+            if (rule.Storage > 0 || rule.FoodStorage > 0 || rule.DropOff.HasValue || site.Kind == BuildingKind.Marketplace ||
+                Rules.BuildingLevels.TryGetValue(site.Kind, out var levels) && levels.Any(level => level.Storage > 0))
+                _depots[site.Nation].Add(site);
+        }
+        _deliveryNextId = State.NextId;
+    }
+
+    private void CheckWorkSites()
+    {
+        if (_deliveryNextId != State.NextId || _workSites.Count != State.Buildings.Count ||
+            _ownedSites.Count < State.Nations.Count) GroupOwnedSites();
+    }
+
+    private Building? WorkSite(int id)
+    {
+        if (id == 0) return null;
+        CheckWorkSites();
+        var site = _workSites.GetValueOrDefault(id);
+        System.Diagnostics.Debug.Assert(ReferenceEquals(site, State.Buildings.GetValueOrDefault(id)));
+        return site;
     }
 
     private IEnumerable<Building> DeliverySites(int nation)
     {
         if (!_inCivilianWork) return State.Buildings.Values.Where(site => site.Nation == nation);
-        if (_deliverySiteCount != State.Buildings.Count)
-        {
-            GroupOwnedSites();
-            _deliverySiteCount = State.Buildings.Count;
-        }
-        return _ownedSites[nation];
+        CheckWorkSites();
+        return _depots[nation];
     }
 
     private void Deliver(Citizen c)

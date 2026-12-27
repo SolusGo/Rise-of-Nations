@@ -15,14 +15,15 @@ public sealed partial class Simulation
         return PrepareResearchLoad(country, project);
     }
 
-    private ProjectLoad? PrepareResearchLoad(Nation nation, string project)
+    private ProjectLoad? PrepareResearchLoad(Nation nation, string project, IEnumerable<Citizen>? candidates = null)
     {
         var programme = nation.Research;
         int id = nation.Id;
         if (!HasLocalInventories || programme.Paused || programme.Funded.Contains(project) ||
             programme.Completed.Contains(project) || !Rules.Technologies.TryGetValue(project, out var rule) ||
             !rule.Cost.Keys.Any(Industrial) || rule.Requires.Any(key => !programme.Completed.Contains(key)) ||
-            !nation.CanAfford(rule.Cost) || ResearchStaff(id, rule.Facility) == 0) return null;
+            !nation.CanAfford(rule.Cost) || !(candidates ?? State.Citizens.Values)
+                .Any(person => person.Nation == id && StaffedTier(person) >= rule.Facility)) return null;
 
         return ProjectShipment(id, project, ResearchLocation(id, rule.Facility), rule.Cost);
     }
@@ -35,6 +36,18 @@ public sealed partial class Simulation
         Building? platform = null)
     {
         ProjectLoad? next = null;
+        // A project quote does not issue orders. Read existing loads once, in
+        // citizen order, including foreign carriers headed for these depots.
+        // Discard the lookup before the next quote or assignment.
+        ILookup<(int Destination, Resource Material), float>? loads = null;
+        float Arriving(int depot, Resource material)
+        {
+            loads ??= State.Citizens.Values.Where(p => p.Health > 0 && p.Freight is { Loaded: true })
+                .ToLookup(p => (p.Freight!.Destination, p.Freight.Material), p => p.Cargo);
+            float quantity = loads[(depot, material)].Sum();
+            System.Diagnostics.Debug.Assert(quantity == InboundFreight(depot, material));
+            return quantity;
+        }
         foreach (var (material, cost) in costs.OrderBy(item => item.Key))
         {
             if (material == Resource.Gold) continue;
@@ -46,7 +59,7 @@ public sealed partial class Simulation
             var nearby = depots.Where(b => StoreReachable(id, here, BuildingEntrance(b), LocalReach))
                 .OrderBy(b => b.Kind is BuildingKind.TownHall or BuildingKind.Warehouse ? 0 : 1)
                 .ThenBy(b => b.Position.DistanceTo(here)).ThenBy(b => b.Id).ToArray();
-            float incoming = nearby.Sum(b => InboundFreight(b.Id, material) + InboundRail(b.Id, material));
+            float incoming = nearby.Sum(b => Arriving(b.Id, material) + InboundRail(b.Id, material));
             missing -= incoming;
             if (missing <= .001f) continue;
             // Check every ingredient before committing an AI to this project.
@@ -55,7 +68,7 @@ public sealed partial class Simulation
             foreach (var store in nearby)
             {
                 if (platform != null && store != platform) continue;
-                float expected = LocalStock(store, material) + InboundFreight(store.Id, material) + InboundRail(store.Id, material);
+                float expected = LocalStock(store, material) + Arriving(store.Id, material) + InboundRail(store.Id, material);
                 if (DepotCapacity(store, material) < expected + missing) continue;
                 var candidates = depots.Except(nearby).Where(b => FactoryStock(b, material) > .05f)
                     .OrderByDescending(b => FactoryStock(b, material) >= missing)
@@ -126,7 +139,7 @@ public sealed partial class Simulation
         foreach (string project in options)
         {
             if (nation.Amount(Resource.Gold) < strategy.GoldReserve + Rules.Technologies[project].Cost.GetValueOrDefault(Resource.Gold) ||
-                PrepareResearchLoad(nation, project) is not { } plan) continue;
+                PrepareResearchLoad(nation, project, people) is not { } plan) continue;
             var worker = IndustrialHauler(nation, people, State.Buildings[plan.Origin], State.Buildings[plan.Destination]);
             if (worker == null || !queued && QueueTechnology(nation.Id, project) != null) continue;
             if (!SendResearchLoad(nation.Id, worker.Id, plan) && !queued) RemoveTechnology(nation.Id, project);

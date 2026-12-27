@@ -36,7 +36,7 @@ Seed 19 now connects the Crimson March and Aurelia by rail from an ordinary star
 - Accepting a request to sell grain after a referendum can still leave shipments waiting for reserves. The four additional replies record population, meals, stock, treasury and deliveries from each side. Flooded lines can switch new loads to a dry rail connection, a road carrier or a ship.
 - Seed 19 repeated its three paid international trains. Seeds 58 and 2412 opened no export line by day 800. Each had one opportunity to survey a route. These starts are examples of different choices.
 
-Optimisation and checkpoint advancement remain paused. Earlier [performance trials](PERFORMANCE.md) are available separately. See [the release checks](IMPLEMENTATION_STATUS.md) for reproduction and evidence by milestone.
+Optimisation has resumed with [matched simulation and Windows trials](PERFORMANCE.md). The historical checkpoints remain unchanged. See [the release checks](IMPLEMENTATION_STATUS.md) for reproduction and evidence by milestone.
 
 ## Living World validation and follow-through
 

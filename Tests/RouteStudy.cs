@@ -14,6 +14,8 @@ public sealed partial class Simulation
         var blocks = TravelBarrier(0);
         if (blocks.HasRamparts || !Terrain.Walkable(target)) throw new InvalidOperationException("Unexpected route fixture terrain.");
         Navigation.Compare(starts, target, blocks);
+        VerifyTownCrossings(blocks);
+        VerifyTrafficGrid();
         // A newly completed footprint cuts through the existing path. Removing
         // it must restore the original shortest path, including the same ties.
         var original = starts.Select(p => TravelRoute(p, target)).ToArray();
@@ -34,6 +36,83 @@ public sealed partial class Simulation
                 if (!TravelRoute(from, target).SequenceEqual(cold.Route(from, target, TravelBarrier(0))))
                     throw new InvalidOperationException("Stale edge or corridor.");
         }
+    }
+
+    private void VerifyTownCrossings(RouteObstacles blocks)
+    {
+        int count = 0;
+        foreach (Point town in Terrain.Capitals)
+        for (int i = 0; i < 24; i++)
+        {
+            Point direction = Point.Polar(i * MathF.Tau / 24, 1);
+            foreach (float radius in new[] { 0f, 18f, 37.9f, 40.99f, 41.01f, 58f })
+            {
+                Point end = town + direction * radius;
+                Check(end - direction * .44f, end);
+                Check(town + new Point(-13, -8), end);
+            }
+        }
+        Point capital = Terrain.Capitals[0];
+        var gate = new RouteObstacles(p => p.DistanceTo(capital) < .45f, (_, _) => false, true);
+        if (Navigation.Clear(capital - new Point(3, 0), capital + new Point(3, 0), gate) ||
+            Navigation.Clear(capital - new Point(3, 0), capital, gate with { HasRamparts = false }))
+            throw new InvalidOperationException("A town crossing missed an interior barrier or blocked endpoint.");
+        Console.WriteLine($"{count} town segments matched full terrain sampling. Interior and endpoint barriers held.");
+
+        void Check(Point from, Point to)
+        {
+            bool clear = !blocks.CrossesBuilding(from, to);
+            int steps = (int)MathF.Ceiling(from.DistanceTo(to) / 1.1f);
+            for (int i = 1; clear && i <= steps; i++)
+            {
+                var p = Point.Lerp(from, to, (float)i / steps);
+                clear = Terrain.Walkable(p) && (i != steps || !blocks.Blocks(p));
+            }
+            if (Navigation.Clear(from, to, blocks) != clear)
+                throw new InvalidOperationException($"Full terrain sampling disagrees between {from} and {to}.");
+            count++;
+        }
+    }
+
+    private static void VerifyTrafficGrid()
+    {
+        // Overlap the wrapped buckets of two distant queues. Reversing the
+        // census invalidates old hint indices, while movement adds new links.
+        var people = Enumerable.Range(0, 320).Select(i => new Citizen
+        {
+            Id = i + 1, Nation = i % 3,
+            Position = new((i % 16 - 8) * .31f + (i < 160 ? 0 : 256), (i / 16 % 10 - 5) * .28f)
+        }).ToArray();
+        var grid = new TrafficGrid();
+        int count = 0, blocked = 0;
+        for (int pass = 0; pass < 3; pass++)
+        {
+            grid.Clear();
+            Array.Reverse(people);
+            foreach (var person in people) grid.Add(person);
+            grid.FinishCensus();
+            foreach (var person in people)
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    Point next = person.Position + Point.Polar(i * MathF.Tau / 12, .44f);
+                    bool room = !people.Any(other => other.Id != person.Id && other.Nation == person.Nation &&
+                        other.Health > 0 && (other.Position - next).LengthSquared < .45f * .45f &&
+                        (other.Position - next).LengthSquared <= (other.Position - person.Position).LengthSquared + .0001f);
+                    if (grid.RoomToStep(person, next) != room ||
+                        grid.RoomToStep(person, next, ref person.StepHints.Straight) != room)
+                        throw new InvalidOperationException($"Traffic differs from a full scan for {person.Id} at {next}.");
+                    if (!room) blocked++;
+                    count++;
+                }
+                Point before = person.Position;
+                person.Position += new Point(person.Id % 2 == 0 ? -.67f : .44f, .33f);
+                if (person.Id % 11 == 0) person.Health = 0;
+                grid.Moved(person, before);
+            }
+        }
+        if (blocked == 0 || blocked == count) throw new InvalidOperationException("Traffic fixture lacked a mixed queue.");
+        Console.WriteLine($"{count} traffic probes matched full scans with and without hints. {blocked} blocked.");
     }
 }
 

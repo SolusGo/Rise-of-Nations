@@ -12,6 +12,7 @@ public sealed partial class Navigation
     private readonly float Spacing;
     private readonly Terrain _terrain;
     private readonly bool[] _open;
+    private readonly byte[] _townInteriors;
     private readonly Point[] _positions;
     private readonly int[] _previous;
     private readonly float[] _distance;
@@ -34,6 +35,7 @@ public sealed partial class Navigation
         Size = 1 + (int)MathF.Round(terrain.Half * 2 / 4);
         Spacing = 2 * terrain.Half / (Size - 1);
         _open = new bool[Size * Size];
+        _townInteriors = new byte[_open.Length];
         _positions = new Point[_open.Length];
         _previous = new int[_open.Length];
         _distance = new float[_open.Length];
@@ -45,6 +47,23 @@ public sealed partial class Navigation
             Point point = new(i % Size * Spacing - terrain.Half, i / Size * Spacing - terrain.Half);
             _positions[i] = point;
             _open[i] = terrain.Walkable(point);
+        }
+        // Terrain.Walkable guarantees gentle ground inside 41 m of a
+        // capital. A four-metre square extends less than 2.83 m from its
+        // centre. Keep a margin for interpolation and the edge of the map.
+        for (int index = 0; index < terrain.Capitals.Length; index++)
+        {
+            Point capital = terrain.Capitals[index];
+            int cx = (int)((capital.X + terrain.Half) * .25f);
+            int cy = (int)((capital.Y + terrain.Half) * .25f);
+            for (int y = Math.Max(0, cy - 10); y <= Math.Min(Size - 1, cy + 10); y++)
+            for (int x = Math.Max(0, cx - 10); x <= Math.Min(Size - 1, cx + 10); x++)
+            {
+                Point centre = new(x * 4 + 2 - terrain.Half, y * 4 + 2 - terrain.Half);
+                if (MathF.Abs(centre.X) < terrain.Half - 4 && MathF.Abs(centre.Y) < terrain.Half - 4 &&
+                    (centre - capital).LengthSquared <= 38 * 38)
+                    _townInteriors[y * Size + x] = (byte)(index + 1);
+            }
         }
     }
 
@@ -237,16 +256,33 @@ public sealed partial class Navigation
         return best;
     }
 
+    private byte InteriorTown(Point point)
+    {
+        int x = (int)((point.X + _terrain.Half) * .25f);
+        int y = (int)((point.Y + _terrain.Half) * .25f);
+        return (uint)x < Size && (uint)y < Size ? _townInteriors[y * Size + x] : (byte)0;
+    }
+
     public bool Clear(Point a, Point b, RouteObstacles? blocked = null)
     {
         if (blocked?.CrossesBuilding(a, b) == true)
             return false;
-        int steps = (int)MathF.Ceiling(a.DistanceTo(b) / (blocked?.HasRamparts == true ? .30f : 1.1f));
-        bool leaving = steps > 1 && blocked?.Blocks(a) == true;
+        bool ramparts = blocked?.HasRamparts == true;
+        int steps = (int)MathF.Ceiling(a.DistanceTo(b) / (ramparts ? .30f : 1.1f));
+        if (!ramparts && steps > 0)
+        {
+            // A straight segment stays in a convex disc if both ends are
+            // inside. A one-sample stride only tests its end. Still run the
+            // exact interpolated endpoint test and the crossing test above.
+            byte town = InteriorTown(b);
+            if (town != 0 && (steps == 1 || InteriorTown(a) == town))
+                return blocked?.Blocks(Point.Lerp(a, b, 1)) != true;
+        }
+        bool leaving = ramparts && steps > 1 && blocked?.Blocks(a) == true;
         for (int i = 1; i <= steps; i++)
         {
             var point = Point.Lerp(a, b, (float)i / steps);
-            bool barred = (i == steps || blocked?.HasRamparts == true) && blocked?.Blocks(point) == true;
+            bool barred = (i == steps || ramparts) && blocked?.Blocks(point) == true;
             if (!_terrain.Walkable(point) || barred && (!leaving || a.DistanceTo(point) > 6.2f || i == steps))
                 return false;
             leaving &= barred;

@@ -241,6 +241,7 @@ public sealed partial class Simulation
         Citizen[] parentCitizens, HashSet<int> people, float share, bool entireNation = false)
     {
         _policyPopulation = null;
+        _deliveryNextId = -1; // Ownership can change without constructing or removing any sites.
         int nation = parent.Id;
         int successor = country.Id;
         var territory = towns.Select(t => t.Id).ToHashSet();

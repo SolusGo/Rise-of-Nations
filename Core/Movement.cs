@@ -15,6 +15,7 @@ public sealed partial class Simulation
     private const float ArrivalRadius = .64f;
     private readonly SpatialIndex<Citizen> _traffic;
     private readonly TrafficGrid _steps = new();
+    private RouteObstacles[] _movementBarriers = [];
     private readonly List<Citizen>[] _movementPriority = Enumerable.Range(0, 121).Select(_ => new List<Citizen>()).ToArray();
     private readonly List<Citizen> _unusualMovementPriority = [];
     // Keep the best requests. The lowest priority in this min-heap
@@ -46,6 +47,8 @@ public sealed partial class Simulation
         long start = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         _traffic.Clear();
         _steps.Clear();
+        if (_movementBarriers.Length < State.Nations.Count) _movementBarriers = new RouteObstacles[State.Nations.Count];
+        else Array.Clear(_movementBarriers);
         _requests.Clear();
         _granted.Clear();
         _civilianSlice.Clear();
@@ -98,12 +101,12 @@ public sealed partial class Simulation
         });
         ProfileTicks?.Record(TickStage.MoverOrder, start);
         foreach (var person in _unusualMovementPriority)
-            if (person.TrafficWait >= _movementPriority.Length) AdvanceTraveler(person);
+            if (person.TrafficWait >= _movementPriority.Length) AdvanceTraveler(person, movementPass: true);
         for (int priority = _movementPriority.Length - 1; priority >= 0; priority--)
             foreach (var person in _movementPriority[priority])
-                AdvanceTraveler(person);
+                AdvanceTraveler(person, movementPass: true);
         foreach (var person in _unusualMovementPriority)
-            if (person.TrafficWait < 0) AdvanceTraveler(person);
+            if (person.TrafficWait < 0) AdvanceTraveler(person, movementPass: true);
     }
 
     private void CheckHomewardGoal(Citizen person)
@@ -124,7 +127,7 @@ public sealed partial class Simulation
     private bool Eligible(Citizen person) => person.RouteDeferredAt != 0 || person.TrafficWait > 0 ||
         person.Id % Rules.TickRate == Tick % Rules.TickRate;
 
-    private void AdvanceTraveler(Citizen person)
+    private void AdvanceTraveler(Citizen person, bool movementPass = false)
     {
         if (person.Activity == Activity.Hauling && person.Cargo > 0 &&
             person.CargoKind is Resource.Food or Resource.Wood or Resource.Iron or Resource.Stone &&
@@ -172,7 +175,7 @@ public sealed partial class Simulation
         if ((Tick + person.Id) % 4 == 0 && person.Moving && person.TrafficWait == 0)
             AvoidQueue(person);
         Point from = person.Position;
-        Move(person, Step);
+        Move(person, Step, movementPass);
         _steps.Moved(person, from);
         if (!person.Moving)
         {
@@ -214,7 +217,17 @@ public sealed partial class Simulation
         return speed;
     }
 
-    private void Move(Citizen c, float dt)
+    // Within this pass only the point tests are shared. Footprints and
+    // gate access are still checked for the individual step. A new day or
+    // topology revision cannot inherit the previous barrier configuration.
+    private RouteObstacles MovementBarrier(int nation)
+    {
+        ref var barrier = ref _movementBarriers[nation];
+        if (barrier.StaticRevision != State.RoadRevision) barrier = TravelBarrier(nation);
+        return barrier;
+    }
+
+    private void Move(Citizen c, float dt, bool movementPass = false)
     {
         if (!c.Moving) return;
         // Someone may already be at the public door while queuing for
@@ -227,7 +240,7 @@ public sealed partial class Simulation
             return;
         }
         var roads = Paving;
-        var obstacle = TravelBarrier(c.Nation);
+        var obstacle = movementPass ? MovementBarrier(c.Nation) : TravelBarrier(c.Nation);
         float baseSpeed = BaseTravelSpeed(c);
         float remaining = dt;
         bool advanced = false;
@@ -629,9 +642,16 @@ public sealed partial class Simulation
             foreach (int delta in steps)
             {
                 int next = index + delta;
-                if ((uint)next >= size || parent[next] >= 0 || Math.Abs(next % side - index % side) > 1) continue;
+                if ((uint)next >= size || parent[next] != -1 || Math.Abs(next % side - index % side) > 1) continue;
                 Point p = At(next);
-                if (!RoomToStep(person, p) || !Navigation.Clear(here, p, obstacle)) continue;
+                // No one moves during this search. A neighbour occupying p
+                // rejects it from all eight approaches, unlike a blocked edge.
+                if (!RoomToStep(person, p))
+                {
+                    parent[next] = -2;
+                    continue;
+                }
+                if (!Navigation.Clear(here, p, obstacle)) continue;
                 parent[next] = index;
                 queue[count++] = next;
             }
@@ -645,21 +665,43 @@ public sealed partial class Simulation
         // Near a packed corner a full stride can intersect a neighbour even
         // though taking a smaller step gives the next pedestrian room to move.
         return person.TrafficWait >= 24 && length > .12f &&
-            TryShoulder(person, heading, length * .3f, obstacle);
+            TryShoulder(person, heading, length * .3f, obstacle, shortStep: true);
     }
 
-    private bool TryShoulder(Citizen person, Point heading, float length, RouteObstacles obstacle)
+    private static readonly Point[] ShoulderOffsets = [new(.25f, .96f), new(0, 1), new(-.5f, .86f),
+        new(-.86f, .5f), new(-1, 0)];
+    private static readonly int ShoulderProbes = 2 * ShoulderOffsets.Length - 1;
+    private const int BypassSpans = 4;
+
+    // Allocate only for travellers who actually try to escape a queue.
+    // A remembered index merely changes which live occupant is tested first.
+    private static int[] DetourHints(Citizen person) =>
+        person.StepHints.Detours ??= new int[2 * ShoulderProbes + 2 * BypassSpans];
+
+    private bool TryShoulder(Citizen person, Point heading, float length, RouteObstacles obstacle, bool shortStep = false)
     {
         Point side = new(-heading.Y, heading.X);
         // Try the shoulders before stepping back. Check both legs so a retreat
         // cannot strand the traveller behind a building or cut a locked corner.
-        ReadOnlySpan<Point> offsets = [new(.25f, .96f), new(0, 1), new(-.5f, .86f),
-            new(-.86f, .5f), new(-1, 0)];
-        foreach (Point offset in offsets)
+        // Neighbouring probes on a side often meet the same person. Recheck
+        // that occupant first without overwriting the normal walking hints.
+        int right = person.StepHints.Right, left = person.StepHints.Left;
+        int[] hints = DetourHints(person);
+        int probe = shortStep ? ShoulderProbes : 0;
+        foreach (Point offset in ShoulderOffsets)
         for (int sign = 1; sign >= -1; sign -= 2)
         {
+            if (offset.Y == 0 && sign < 0) continue; // Straight back, already checked.
             Point next = person.Position + heading * (length * offset.X) + side * (length * offset.Y * sign);
-            if (!RoomToStep(person, next) || !Navigation.Clear(person.Position, next, obstacle) ||
+            ref int hint = ref hints[probe++];
+            ref int nearby = ref (sign == 1 ? ref right : ref left);
+            if (hint == 0) hint = nearby;
+            if (!_steps.RoomToStep(person, next, ref hint))
+            {
+                nearby = hint;
+                continue;
+            }
+            if (!Navigation.Clear(person.Position, next, obstacle) ||
                 !Navigation.Clear(next, person.Path[person.Waypoint], obstacle)) continue;
             person.Position = next;
             // Keep stepping out of the bottleneck instead of immediately walking
@@ -686,12 +728,16 @@ public sealed partial class Simulation
         // A rejected detour must retain both the route and its cursor.
         if (traveler.Path.Count - traveler.Waypoint >= 10) return;
         var side = new Point(-direction.Y, direction.X);
+        int[] hints = DetourHints(traveler);
+        int probe = 2 * ShoulderProbes;
+        float span = 0;
         for (int sign = 1; sign >= -1; sign -= 2)
-        for (float span = .85f; span <= 2.6f; span += .55f)
+        for (int i = 0; i < BypassSpans; i++)
         {
+            span = i == 0 ? .85f : span + .55f;
             Point turn = traveler.Position + side * (span * sign) + direction * .38f;
             Point clear = turn + direction * (span + .65f);
-            if (!RoomToStep(traveler, turn) || !Navigation.Clear(traveler.Position, turn, obstacle) ||
+            if (!_steps.RoomToStep(traveler, turn, ref hints[probe++]) || !Navigation.Clear(traveler.Position, turn, obstacle) ||
                 !RoomToStep(traveler, clear) || !Navigation.Clear(turn, clear, obstacle) ||
                 !Navigation.Clear(clear, traveler.Path[traveler.Waypoint], obstacle))
                 continue;

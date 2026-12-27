@@ -100,6 +100,8 @@ public sealed partial class Simulation
         VerifyServiceOaths(rules);
         VerifyLeagueAgenda(rules);
         VerifyDiplomaticMemory(rules);
+        VerifySurveyStamps();
+        VerifyResidentialInfluence(rules);
         int trials = 0;
         foreach (bool local in new[] { false, true })
         {
@@ -132,6 +134,7 @@ public sealed partial class Simulation
                 if (game.ResearchStaff(0, 1) != 0 || people.Max(game.StaffedTier) > 0)
                     throw new InvalidOperationException("A resting scholar counted toward active research.");
             }
+            VerifyResearchStaffing(Load(rules, game.Save()), school.Id, university.Id);
             foreach (var kind in rules.Buildings.Keys)
             for (int i = 0; i < 32; i++)
             {
@@ -144,6 +147,107 @@ public sealed partial class Simulation
             }
         }
         Console.WriteLine($"Verified {trials} planning and preview comparisons, both inventories, civic investment and changing research staff.");
+    }
+
+    private static void VerifyResearchStaffing(Simulation game, int school, int university)
+    {
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
+        var counts = new ResearchStaffing[game.State.Nations.Count];
+        void Compare()
+        {
+            game.CountResearchStaff(counts);
+            foreach (var country in game.State.Nations)
+                for (int tier = 1; tier <= 3; tier++)
+                    if (counts[country.Id].At(tier) != game.ResearchStaff(country.Id, tier))
+                        throw new InvalidOperationException($"Research staff mismatch in nation {country.Id} at tier {tier}.");
+        }
+
+        foreach (var person in people)
+        {
+            person.Workplace = university;
+            person.Activity = Activity.Working;
+        }
+        people[0].Workplace = school;
+        people[1].Unit = UnitKind.Infantry;
+        people[2].Activity = Activity.GoingToWork;
+        people[3].Workplace = int.MaxValue;
+        Compare();
+        game.State.Buildings[university].Nation = 1;
+        Compare();
+        people[4].Nation = 1;
+        Compare();
+        game.State.Buildings[university].Progress = .9f;
+        people[0].Health = 0;
+        Compare();
+        game.State.Buildings[university].Progress = 1;
+        game.State.Buildings[university].Health = 0;
+        Compare();
+    }
+
+    private static void VerifySurveyStamps()
+    {
+        var terrain = new Terrain(42, WorldSettings.Standard);
+        var vision = new VisionRules { ForestDetectionRadius = 0 };
+        var grid = new ReconGrid(terrain, vision, 2);
+        int forest = Enumerable.Range(0, grid.Size * grid.Size).First(i => terrain.NearDeposit(
+            new Point((i % grid.Size + .5f) * grid.Step - terrain.Half, (i / grid.Size + .5f) * grid.Step - terrain.Half),
+            DepositKind.Forest, -1));
+        int adjacent = forest % grid.Size == 0 ? forest + 1 : forest - 1;
+        var guard = new SightObserver(adjacent, 1, 1.55f, false);
+        var chart = new byte[grid.ByteCount];
+        grid.BeginSurvey();
+        grid.Draw(0, [guard], chart);
+        if (grid.At(0, forest, chart) != Sight.Visible || grid.CanDetect(0, forest))
+            throw new InvalidOperationException("A distant guard must see the canopy without detecting the unit.");
+        grid.BeginSurvey();
+        grid.Draw(0, [], chart);
+        grid.Draw(1, [guard with { Scout = true }]);
+        if (grid.At(0, forest, chart) != Sight.Remembered || !grid.CanDetect(1, forest))
+            throw new InvalidOperationException("A scout shared a live detection with a different viewer.");
+        grid.BeginSurvey();
+        grid.Draw(0, [guard], chart);
+        if (grid.Traces != 2 || grid.CanDetect(0, forest))
+            throw new InvalidOperationException("A returning guard lost the sightline or inherited scout detection.");
+        vision.ForestDetectionRadius = 2 * grid.Step;
+        grid.Draw(0, [guard], chart);
+        if (!grid.CanDetect(0, forest))
+            throw new InvalidOperationException("Changing the forest radius did not update detection.");
+    }
+
+    private static void VerifyResidentialInfluence(Balance rules)
+    {
+        var game = New(rules, 42);
+        var hall = game.State.Buildings.Values.First(b => b.Nation == 0);
+        var second = game.AddBuilding(0, BuildingKind.House, hall.Position + new Point(24, 0), 1);
+        var people = game.State.Citizens.Values.ToArray();
+        foreach (var person in people) person.Home = hall.Id;
+        people[2].Unit = UnitKind.Infantry;
+        people[2].Position = hall.Position + new Point(5, 0);
+        var reference = new Territory(game);
+        var expected = new float[game.State.Nations.Count];
+        var actual = new float[expected.Length];
+        void Compare()
+        {
+            game.Borders.Update();
+            reference.Update(reuseHomes: false);
+            for (int y = 0; y < reference.Resolution; y++)
+            for (int x = 0; x < reference.Resolution; x++)
+            {
+                var at = reference.Position(x, y);
+                reference.SignedMargins(at, expected);
+                game.Borders.SignedMargins(at, actual);
+                if (!expected.AsSpan().SequenceEqual(actual) || game.Borders.OwnerAt(at) != reference.OwnerAt(at))
+                    throw new InvalidOperationException($"Residential influence changed at {x}, {y}.");
+            }
+        }
+        Compare();
+        people[0].Home = people[1].Home = second.Id;
+        people[2].Unit = null;
+        people[3].Health = 0;
+        people[4].Nation = 1;
+        Compare();
+        game.State.Buildings.Remove(hall.Id);
+        Compare();
     }
 
     private static void VerifyCivicInitiatives(Balance rules)

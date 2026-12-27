@@ -85,7 +85,7 @@ public sealed partial class Simulation
         float step = Terrain.Half * 2 / resolution;
         var field = new byte[resolution * resolution];
         var landCounts = new int[State.Nations.Count];
-        var observed = new SortedDictionary<int, byte[]>();
+        byte[][] observed = HasReconnaissance ? new byte[State.Nations.Count][] : [];
         var previous = State.Atlas.LastOrDefault();
         if (HasReconnaissance)
             foreach (var nation in State.Nations)
@@ -106,12 +106,17 @@ public sealed partial class Simulation
             int index = y * resolution + x;
             field[index] = (byte)(owner + 1);
             if (owner >= 0 && Terrain.Walkable(position)) landCounts[owner]++;
-            foreach (var (viewer, map) in observed)
-                if (VisibilityAt(viewer, position) == Sight.Visible) map[index] = field[index];
+            // Each viewer has its own historical map. The conversion from
+            // atlas coordinates to a survey cell is the same for all of them.
+            if (_recon is null) continue;
+            int cell = _recon.Cell(position);
+            if (cell < 0) continue;
+            for (int viewer = 0; viewer < observed.Length; viewer++)
+                if (_recon.Visible(viewer, cell)) observed[viewer][index] = field[index];
         }
         frame.Borders = AtlasFrame.Encode(field);
-        foreach (var (viewer, map) in observed)
-            frame.KnownBorders[viewer] = AtlasFrame.Encode(map);
+        for (int viewer = 0; viewer < observed.Length; viewer++)
+            frame.KnownBorders[viewer] = AtlasFrame.Encode(observed[viewer]);
         frame.Nations = State.Nations.Select(n =>
         {
             var profile = n.Profile!;

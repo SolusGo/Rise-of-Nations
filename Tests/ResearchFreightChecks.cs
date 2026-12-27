@@ -35,6 +35,19 @@ public sealed partial class Simulation
         Check(offer is { Material: Resource.Fuel, Quantity: 16 } && offer.Origin == source.Id &&
             offer.Destination == hall.Id && game.ResearchStatus(0, project).Contains("12 Steel") &&
             game.ResearchStatus(0, project).Contains("16 Fuel") && before == game.Save(), "Incorrect preview or mutation");
+        var transit = Load(rules, before);
+        var convoy = transit.State.Citizens.Values.Where(p => p.Nation == 1).ToArray();
+        foreach (var carrier in convoy.Take(4))
+        {
+            carrier.Freight = new FreightOrder { Destination = hall.Id, Material = Resource.Fuel, Loaded = true };
+            carrier.CargoKind = Resource.Fuel;
+            carrier.Cargo = 3.5f;
+        }
+        convoy[2].Health = 0;
+        convoy[3].Freight!.Loaded = false;
+        Check(transit.NextResearchLoad(0) == (offer with { Quantity = 9 }), "Foreign cargo, unloaded freight or casualties counted incorrectly");
+        convoy[0].Freight!.Destination = source.Id;
+        Check(transit.NextResearchLoad(0) == (offer with { Quantity = 12.5f }), "A diverted shipment stayed in the next project quote");
         game.AdvanceResearch();
         Check(worker.Freight == null && country.Amount(Resource.Gold) == 150, "Automatic order or remote payment");
         crew[2].Supply = new SupplyAssignment { Source = source.Id, Material = Resource.Steel, Quantity = 20 };

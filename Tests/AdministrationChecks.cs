@@ -35,6 +35,27 @@ internal static class AdministrationChecks
         Check(System.Text.Json.JsonSerializer.Serialize(copy, Balance.Json) == expected &&
             Simulation.Load(rules, expected).Save() == expected && copy.CitizenArchive[id].Heirs.SequenceEqual([2, 3]),
             "Live replacements, border bytes and viewer maps must stay separate from a save in progress");
+
+        // Exercise the large-index path, including an obsolete live order,
+        // removal, and a new occupant before the writer even starts.
+        while (source.Citizens.Count < 520)
+        {
+            int next = source.NextId++;
+            source.Citizens.Add(next, new Citizen { Id = next, Name = $"Carrier {next}", Path = [new Point(next, 3)] });
+        }
+        source.Citizens[source.NextId - 1].StepHints.Detours = [42];
+        string atCapture = sim.Save();
+        var deferred = CampaignSnapshot.CaptureForWrite(source);
+        int last = source.NextId - 1;
+        source.Citizens[last].Path.Clear();
+        source.Citizens[last].Name = "Changed after capture";
+        source.Citizens.Remove(last - 1);
+        source.Citizens.Add(source.NextId, new Citizen { Id = source.NextId });
+        Check(!deferred.IsValueCreated, "Large indexes must wait for the writer.");
+        var assembled = Task.Run(() => deferred.Value).GetAwaiter().GetResult();
+        Check(ReferenceEquals(assembled, deferred.Value) && assembled.Citizens[last].StepHints.Detours is null &&
+            System.Text.Json.JsonSerializer.Serialize(assembled, Balance.Json) == atCapture,
+            "Deferred indexes changed the captured tick or reused a live resident.");
     }
 
     private static void VerifySoakLog(Balance rules)

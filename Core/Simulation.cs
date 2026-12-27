@@ -349,7 +349,6 @@ public sealed partial class Simulation
         // The traffic pass collected IDs before vessel movement. Read live
         // embarkation and health now, including passengers who just landed.
         _inCivilianWork = true;
-        _deliverySiteCount = -1;
         foreach (var citizen in _civilianSlice)
         {
             if (citizen.Health > 0 && citizen.Embarked == 0 && citizen.Unit is null && !citizen.Reserved)

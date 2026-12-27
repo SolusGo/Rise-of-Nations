@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.275 · Crowd movement, daily work and save capture
+
+- Workers look up homes, jobs and receiving depots without repeatedly searching through unrelated buildings. Research crews, supply reservations, borders and scouting reuse information within each update.
+- Crowds recheck likely blockers before searching neighbouring cells. Travellers still use the same gates, wait priorities and collision rules. Fixed a crash found in the garrison approach test.
+- Large autosaves now hand detached rows to the background writer, which builds the ordered indexes. A worker moving or dying during the write cannot change the captured tick.
+- [Matched tests](PERFORMANCE.md) cover two mature saves and synthetic starts up to 50,000. All seven reference checkpoints matched byte for byte. The largest opening still has severe crowding.
+
 ## 0.11.274 · What happens after an independence vote
 
 - **Towns → Details** now compares the population, stored food, days of meals and farmland that each side would have after independence. The forecast follows the actual crew, recruitment and inventory rules. A national average could previously hide a shortage on one side.

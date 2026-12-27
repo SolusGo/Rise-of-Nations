@@ -32,6 +32,7 @@ public sealed partial class Simulation
     private ReconGrid? _recon;
     private readonly List<List<int>> _contactCells = [];
     private readonly List<(Building Site, int Cell)> _surveySites = [];
+    private readonly List<int> _lostStructures = [];
     private readonly List<HashSet<SightObserver>> _observers = [];
     public bool HasReconnaissance => State.World.Reconnaissance;
     public int SightResolution => _recon?.Size ?? 0;
@@ -181,16 +182,17 @@ public sealed partial class Simulation
             });
             _recon.Draw(viewer.Id, intel.LastSurvey, intel.Explored);
 
-            foreach (int id in intel.Structures.Keys.ToArray())
+            _lostStructures.Clear();
+            foreach (var (id, memory) in intel.Structures)
             {
-                var memory = intel.Structures[id];
                 if (VisibilityAt(viewer.Id, memory.Position) == Sight.Visible &&
                     (!State.Buildings.TryGetValue(id, out var live) || live.Health <= 0 || live.Position != memory.Position))
-                    intel.Structures.Remove(id);
+                    _lostStructures.Add(id);
             }
+            foreach (int id in _lostStructures) intel.Structures.Remove(id);
             foreach (var (site, cell) in _surveySites)
             {
-                if (site.Nation == viewer.Id || _recon.At(viewer.Id, cell, intel.Explored) != Sight.Visible)
+                if (site.Nation == viewer.Id || !_recon.Visible(viewer.Id, cell))
                     continue;
                 intel.Structures[site.Id] = Remember(site);
                 intel.Nations.Add(site.Nation);
@@ -227,7 +229,10 @@ internal sealed class ReconGrid
     private readonly float[] _heights;
     private readonly bool[] _forest;
     private Dictionary<SightObserver, int[]> _stamps = [], _previous = [];
+    private readonly List<int> _rayBuffer = [];
     private int _cachedCells;
+    private bool _rotateStamps;
+    private float _detectionRadius;
     internal long Traces { get; private set; }
     public float Step { get; }
     public int Size { get; }
@@ -237,6 +242,7 @@ internal sealed class ReconGrid
     {
         _terrain = terrain;
         _rules = rules;
+        _detectionRadius = rules.ForestDetectionRadius;
         Size = Math.Clamp((int)MathF.Ceiling(terrain.Half * 2 / rules.CellSize), 24, 256);
         Step = terrain.Half * 2 / Size;
         _visible = Enumerable.Range(0, nations).Select(_ => new bool[Size * Size]).ToArray();
@@ -263,21 +269,33 @@ internal sealed class ReconGrid
         (explored[cell >> 3] & (1 << (cell & 7))) != 0 ? Sight.Remembered : Sight.Unexplored;
 
     public bool CanDetect(int nation, int cell) => _detected[nation][cell];
+    public bool Visible(int nation, int cell) => _visible[nation][cell];
 
     // Terrain and canopy are fixed for the life of this grid. Keep the
-    // previous survey's rays while building the next, across all nations.
-    // Only geometry is shared. Detection and exploration stay per viewer.
+    // previous generation of rays when the current budget fills. Returning
+    // scouts and workers can reuse a ray even after several surveys away.
+    // Visibility, detection and exploration are still rebuilt per viewer.
     public void BeginSurvey()
     {
+        if (!_rotateStamps) return;
         (_previous, _stamps) = (_stamps, _previous);
         _stamps.Clear();
         _cachedCells = 0;
+        _rotateStamps = false;
     }
 
     // Loading reconstructs visibility only. A live survey also remembers
     // newly visible cells without an extra scan of every cell on the map.
     public void Draw(int nation, SightObserver[] observers, byte[]? explored = null)
     {
+        if (_detectionRadius != _rules.ForestDetectionRadius)
+        {
+            _detectionRadius = _rules.ForestDetectionRadius;
+            _stamps.Clear();
+            _previous.Clear();
+            _cachedCells = 0;
+            _rotateStamps = false;
+        }
         var visible = _visible[nation];
         var detected = _detected[nation];
         Array.Clear(visible);
@@ -296,15 +314,16 @@ internal sealed class ReconGrid
                     _stamps.Add(observer, local);
                     _cachedCells += local.Length;
                 }
+                else _rotateStamps = true;
             }
-            Point origin = Center(observer.Cell);
-            foreach (int cell in local)
+            foreach (int hit in local)
             {
+                // A complemented cell reveals terrain but not a hidden unit.
+                int cell = hit >= 0 ? hit : ~hit;
                 if (detected[cell]) continue;
                 if (!visible[cell] && explored is not null) explored[cell >> 3] |= (byte)(1 << (cell & 7));
                 visible[cell] = true;
-                if (observer.Scout || !_forest[cell] || origin.DistanceTo(Center(cell)) <= _rules.ForestDetectionRadius)
-                    detected[cell] = true;
+                if (hit >= 0) detected[cell] = true;
             }
         }
     }
@@ -342,7 +361,7 @@ internal sealed class ReconGrid
     private int[] Trace(SightObserver observer)
     {
         Traces++;
-        var result = new List<int>();
+        _rayBuffer.Clear();
         Point start = Center(observer.Cell);
         float eye = _heights[observer.Cell] + observer.Elevation;
         int x = observer.Cell % Size, y = observer.Cell / Size, radius = observer.Radius;
@@ -351,8 +370,10 @@ internal sealed class ReconGrid
         {
             if ((px - x) * (px - x) + (py - y) * (py - y) > radius * radius) continue;
             int cell = py * Size + px;
-            if (ClearRay(observer, start, eye, cell)) result.Add(cell);
+            if (!ClearRay(observer, start, eye, cell)) continue;
+            bool detects = observer.Scout || !_forest[cell] || start.DistanceTo(Center(cell)) <= _detectionRadius;
+            _rayBuffer.Add(detects ? cell : ~cell);
         }
-        return result.ToArray();
+        return _rayBuffer.ToArray();
     }
 }

@@ -83,27 +83,29 @@ public sealed partial class Simulation
 
     public string ResearchProblem(int nation, string id) => ResearchProblem(nation, id, null);
 
-    private string ResearchProblem(int nation, string id, int? staffedTier)
+    private string ResearchProblem(int nation, string id, int? staffedTier) =>
+        ResearchProblem(nation, id, staffedTier, out _);
+
+    private string ResearchProblem(int nation, string id, int? staffedTier, out Point paymentLocation)
     {
+        paymentLocation = default;
         var programme = State.Nations[nation].Research;
         if (programme.Paused) return "Research paused";
         var rule = Rules.Technologies[id];
         if (rule.Requires.Any(key => !programme.Completed.Contains(key))) return "Waiting for prerequisites";
         if (staffedTier is int tier ? tier < rule.Facility : ResearchStaff(nation, rule.Facility) == 0)
             return $"Needs a working scholar in a {FacilityName(rule.Facility)} or higher";
-        Point here = ResearchLocation(nation, rule.Facility);
-        if (!programme.Funded.Contains(id) && !CanPayNearby(nation, rule.Cost, here))
-            return UnfundedResearch;
-        return "";
+        if (programme.Funded.Contains(id)) return "";
+        if (HasLocalInventories) paymentLocation = ResearchLocation(nation, rule.Facility);
+        return CanPayNearby(nation, rule.Cost, paymentLocation) ? "" : UnfundedResearch;
     }
 
     public string ResearchStatus(int nation, string id)
     {
-        string reason = ResearchProblem(nation, id);
+        string reason = ResearchProblem(nation, id, null, out var location);
         if (reason != UnfundedResearch) return reason;
         var rule = Rules.Technologies[id];
         var country = State.Nations[nation];
-        var location = ResearchLocation(nation, rule.Facility);
         var shortfalls = new List<string>();
         bool local = false;
         foreach (var (material, amount) in rule.Cost)
@@ -127,10 +129,43 @@ public sealed partial class Simulation
     public float ResearchRate(int nation, string id)
     {
         if (ResearchProblem(nation, id).Length > 0) return 0;
+        return ResearchOutput(nation, ResearchStaff(nation, Rules.Technologies[id].Facility));
+    }
+
+    private float ResearchOutput(int nation, int staff)
+    {
         float observatory = State.UniqueMonuments.TryGetValue(BuildingKind.MeridianObservatory, out int landmark) &&
             State.Buildings.TryGetValue(landmark, out var site) && site.Nation == nation && ActiveMonument(site) ? 1.12f : 1;
-        return ResearchStaff(nation, Rules.Technologies[id].Facility) * (PolicyActive(nation, CivicPolicy.Education) ? 1.2f : 1)
+        return staff * (PolicyActive(nation, CivicPolicy.Education) ? 1.2f : 1)
             * observatory * Policy(nation).Factor(NationEffect.Research);
+    }
+
+    // Only staffing is stable during this review. Funds, active queues and
+    // a donor's completed technologies can all change in nation order.
+    private struct ResearchStaffing
+    {
+        private int _civic, _school, _university;
+        public void Add(int tier)
+        {
+            if (tier >= 1) _civic++;
+            if (tier >= 2) _school++;
+            if (tier >= 3) _university++;
+        }
+
+        public readonly int At(int tier) => tier switch { 1 => _civic, 2 => _school, 3 => _university, _ => 0 };
+    }
+
+    private void CountResearchStaff(Span<ResearchStaffing> staff)
+    {
+        staff.Clear();
+        foreach (var person in State.Citizens.Values)
+            if ((uint)person.Nation < (uint)staff.Length)
+                staff[person.Nation].Add(StaffedTier(person));
+#if DEBUG
+        foreach (var country in State.Nations)
+            for (int tier = 1; tier <= 3; tier++)
+                System.Diagnostics.Debug.Assert(staff[country.Id].At(tier) == ResearchStaff(country.Id, tier));
+#endif
     }
 
     private void AdvanceResearch()
@@ -138,6 +173,8 @@ public sealed partial class Simulation
         foreach (var institute in State.Buildings.Values.Where(b => b.Kind == BuildingKind.ResearchInstitute && b.Complete && b.Health > 0))
             if (OnDuty(institute)) institute.LastStaffedDay = Day;
         if (!State.Nations.Any(n => n.Research.Queue.Count > 0 && !n.Research.Paused)) return;
+        Span<ResearchStaffing> staff = stackalloc ResearchStaffing[State.Nations.Count];
+        CountResearchStaff(staff);
         var agreements = TreatyCandidates.Where(t => t.Kind == TreatyKind.ResearchPact && t.Ended is null && Day < t.Expires).ToArray();
         var contributed = agreements.Length > 0 ? new HashSet<int>() : null;
         foreach (var nation in State.Nations)
@@ -145,17 +182,16 @@ public sealed partial class Simulation
             var programme = nation.Research;
             if (programme.Queue.Count == 0 || programme.Paused) continue;
             string id = programme.Queue[0];
-            float rate = ResearchRate(nation.Id, id);
-            if (rate <= 0) continue;
             var definition = Rules.Technologies[id];
+            int scholars = staff[nation.Id].At(definition.Facility);
+            if (scholars == 0 || ResearchProblem(nation.Id, id, definition.Facility, out var location).Length > 0) continue;
+            float rate = ResearchOutput(nation.Id, scholars);
+            if (rate <= 0) continue;
             if (programme.Funded.Add(id))
-            {
-                Point location = ResearchLocation(nation.Id, definition.Facility);
                 foreach (var (material, amount) in definition.Cost) SpendNear(nation.Id, material, amount, location);
-            }
             float remaining = definition.Work - programme.Progress.GetValueOrDefault(id);
             if (remaining > rate && contributed is not null)
-                rate += ReceiveResearch(nation.Id, id, definition.Facility, remaining - rate, agreements, contributed);
+                rate += ReceiveResearch(nation.Id, id, definition.Facility, remaining - rate, agreements, contributed, staff);
             programme.Progress[id] = Math.Min(definition.Work, programme.Progress.GetValueOrDefault(id) + rate);
             if (programme.Progress[id] < definition.Work) continue;
             programme.Completed.Add(id);
@@ -165,7 +201,8 @@ public sealed partial class Simulation
         }
     }
 
-    private float ReceiveResearch(int recipient, string id, int facility, float remaining, Treaty[] agreements, HashSet<int> contributed)
+    private float ReceiveResearch(int recipient, string id, int facility, float remaining, Treaty[] agreements,
+        HashSet<int> contributed, ReadOnlySpan<ResearchStaffing> staff)
     {
         foreach (var treaty in agreements)
         {
@@ -173,7 +210,7 @@ public sealed partial class Simulation
             if (partner < 0 || contributed.Contains(partner) || MayFight(recipient, partner)) continue;
             var donor = State.Nations[partner];
             if (!donor.Research.Completed.Contains(id) || donor.Research.Queue.Count > 0 && !donor.Research.Paused ||
-                ResearchStaff(partner, facility) == 0) continue;
+                staff[partner].At(facility) == 0) continue;
             float work = Math.Min(Math.Min(remaining, .35f), donor.Amount(Resource.Gold) / .30f);
             if (work < .001f) continue;
             donor.Spend(Resource.Gold, work * .30f);
