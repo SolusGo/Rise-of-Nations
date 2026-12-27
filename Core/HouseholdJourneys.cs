@@ -13,7 +13,7 @@ public sealed partial class Simulation
         List<HouseholdJourney> reports = [];
         var parties = State.Citizens.Values.Where(p => p.Nation == nation && p.Health > 0 && p.Migration != null)
             .GroupBy(p => (p.Household, Single: p.Household > 0 ? 0 : p.Id, p.Migration!.BeganDay,
-                p.Migration.Destination, p.Migration.FleeingTown, p.Migration.Transport));
+                p.Migration.Destination, p.Migration.FleeingTown, p.Migration.Transport, p.Migration.Weather));
         foreach (var group in parties)
         {
             var family = group.OrderBy(p => p.Id).ToArray();

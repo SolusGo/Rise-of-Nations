@@ -131,8 +131,17 @@ public sealed partial class Simulation
 
     public int EvacuateWeather(int nation, int id)
     {
-        if (!State.World.Seasons || State.World.CalmWeather || !State.Weather.TryGetValue(id, out var hazard) || hazard.Nation != nation || hazard.Ends <= Day ||
-            hazard.Kind == WeatherHazard.Drought) return 0;
+        if (!State.World.Seasons || State.World.CalmWeather || !State.Weather.TryGetValue(id, out var hazard) || hazard.Nation != nation ||
+            Day < hazard.WarnedDay || hazard.Ends <= Day || hazard.Kind == WeatherHazard.Drought) return 0;
+        if (State.World.LivingPopulation)
+        {
+            var plan = PlanWeatherShelter(hazard);
+            foreach (var trip in plan.Trips) StartJourney(nation, trip, 0, warning: hazard);
+            if (plan.Report.People > 0)
+                RecordWeather(hazard, $"Evacuation under way. {plan.Report.People} travelling to reserved beds " +
+                    $"beyond the danger zone · Children travelling {plan.Report.Children}.");
+            return plan.Report.People;
+        }
         var people = State.Citizens.Values.Where(person => CanOrder(person, nation) && person.Cargo <= .001f &&
                 person.Migration is null && person.Freight is null && person.Resupply is null && person.Supply is null &&
                 person.PendingTasks is not { Count: > 0 } && (!State.Nations[nation].Computer || person.WorkOrder == WorkerOrder.Automatic &&

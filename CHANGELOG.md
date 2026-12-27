@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.260 · Evacuate families together during severe weather
+
+- In Living communities, open **Weather** during a flood, wildfire or storm warning. The forecast counts residents and children who can leave and explains when orders, beds or routes prevent departure.
+- Co-resident families leave together on foot. They reserve beds at one home, wait for everyone before moving in and look for a new home together if the first one closes. Open **Household journeys** from the warning to find them.
+- AI flood and fire evacuations follow the same rules while keeping food workers on duty. Games without Living communities keep individual evacuation.
+
 ## 0.11.259 · Connect trains to local workplaces
 
 - Open **Railways → Local deliveries** beside a domestic train. See what can supply its departure station and who can use the goods after they arrive. Pick **Feed station** or **Supply site** to put one free worker on that route.

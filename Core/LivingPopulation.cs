@@ -322,7 +322,8 @@ public sealed partial class Simulation
         return null;
     }
 
-    private void StartJourney(int origin, ShelterJourney journey, float food, Settlement? siege = null, bool returning = false)
+    private void StartJourney(int origin, ShelterJourney journey, float food, Settlement? siege = null, bool returning = false,
+        WeatherIncident? warning = null)
     {
         var (family, home, paths, crossing) = journey;
         int destination = home.Nation;
@@ -334,7 +335,8 @@ public sealed partial class Simulation
         }
         if (crossing is not null)
             State.Vessels[crossing.Ship].Ferry = new(crossing.Origin, crossing.Landing, [.. family.Select(p => p.Id)]);
-        string reason = returning ? "Returning home after a siege" :
+        WeatherParty? party = warning == null ? null : new(warning.Id, family[0].Id);
+        string reason = warning != null ? $"Evacuation from {warning.Kind.ToString().ToLowerInvariant()}" : returning ? "Returning home after a siege" :
             siege is null ? "Cross-border shelter" : $"Fleeing the siege of {siege.Name}";
         for (int i = 0; i < family.Length; i++)
         {
@@ -345,7 +347,7 @@ public sealed partial class Simulation
             person.Home = 0;
             person.SeekingHomeSince = 0;
             person.Migration = new ResidenceMove { FormerHome = former, Destination = home.Id, BeganDay = Day,
-                OriginTown = HomeTown(former), Reason = reason, AdmittedNation = origin == destination ? null : destination,
+                OriginTown = HomeTown(former), Weather = party, Reason = reason, AdmittedNation = origin == destination ? null : destination,
                 FleeingTown = siege?.Id ?? 0, Returning = returning, UsesProvisions = food > 0, Transport = crossing?.Ship ?? 0 };
             if (food > 0) person.Rations = food / family.Length;
             _residents[former] = Math.Max(0, Residents(former) - 1);
@@ -353,8 +355,9 @@ public sealed partial class Simulation
                 Entrance(State.Buildings[crossing.Origin], person.Id), paths[i]);
             person.Activity = Activity.Migrating;
             Record(HistoricalEventKind.Relocation, origin, person.Id, person.PersonalName, person.Position,
+                warning != null ? $"Left for shelter during {warning.Kind.ToString().ToLowerInvariant()}" :
                 siege is null ? $"Set out for shelter in {receiving.Name}" : reason, home.Id,
-                witnesses: siege is null ? [origin, destination] : null);
+                witnesses: warning != null ? [origin] : siege is null ? [origin, destination] : null);
         }
         if (returning) Tell(origin, "A sheltered household has set out for home.");
         else if (siege is not null) Tell(origin, $"A household is evacuating {siege.Name}.");

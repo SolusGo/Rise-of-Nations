@@ -22,11 +22,11 @@ The [campaign record](Docs/Campaign/README.md) covers the five-worker start, cri
 
 In five ordinary three-nation island games, five nations researched rail engineering, up from zero before the university supply changes. No stations appeared. Prepared industrial tests cover actual track investment, international service for three years, a train carrying kiln fuel and last-mile supply to a working foundry.
 
-On a continent, the Verdant League developed its own railway from a five-citizen start. Run `--industrial-opening` to follow a complete 550-day game, reload in transit and compare production with a copy in which the same line closes as soon as it is built. The textile mill completed 450 batches with rail service and 428 in the closure branch. The station takes deliveries by road too. Only the train's delivery counter measures rail cargo.
+On a continent, the Verdant League developed its own railway from a five-citizen start. Run `--industrial-opening` to follow a complete 550-day game, reload in transit and compare production with a copy in which the same line closes as soon as it is built. With the 0.11.258 evacuation rules the textile mill completed 450 batches with rail service and 428 in the closure branch. Keeping households together changes later worker assignments. The same seed on 0.11.260 built two lines and supplied a power station as well as mills. Both lines needed repairs by day 550. The station takes deliveries by road too. Only the train's delivery counter measures rail cargo.
 
 ## Next iterations
 
-1. Follow a family through a prolonged blockade. Controlled tests cover transfers of the departure and arrival towns, a closed quay and interrupted domestic rail freight on one voyage.
+1. Follow a family through a prolonged blockade. Families now reserve beds and move as a group in local weather emergencies. Controlled tests cover transfers of the departure and arrival towns, a closed quay and interrupted domestic rail freight on one voyage.
 2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
 3. Compare long expeditions on larger island maps. Current company checks include a 48-day rotating siege, a mixed unit withdrawing under fire, a paused merger and a full receiving company.
 4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.

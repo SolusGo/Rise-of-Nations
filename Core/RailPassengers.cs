@@ -36,7 +36,7 @@ public sealed partial class Simulation
         {
             if (train.Passengers.Length >= CoachCapacity) break;
             if (!State.Citizens.TryGetValue(id, out var person) || person.Health <= 0 || person.Nation != nation ||
-                person.Embarked != 0 || person.Reserved || person.AgentMission != 0 || person.Migration is { Transport: > 0 } ||
+                person.Embarked != 0 || person.Reserved || person.AgentMission != 0 || person.Migration is { Transport: > 0 } or { Weather: not null } ||
                 person.Cargo > .001f ||
                 person.Activity == Activity.Fighting || person.Position.DistanceTo(entry) > 7 ||
                 person.Workplace == station.Id && Workers(station.Id) <= 1 ||
@@ -69,7 +69,7 @@ public sealed partial class Simulation
         Point exit = BuildingEntrance(State.Buildings[train.Returning ? line.From : line.To]);
         foreach (var person in _people.Around(entry, 7))
         {
-            if (person.Embarked != 0 || person.Nation != line.Nation || person.Migration is not { Transport: 0 } move ||
+            if (person.Embarked != 0 || person.Nation != line.Nation || person.Migration is not { Transport: 0, Weather: null } move ||
                 !State.Buildings.TryGetValue(move.Destination, out var home) || home.Nation != line.Nation ||
                 person.Position.DistanceTo(entry) > 7) continue;
             Point goal = HomePosition(home, person.Id);

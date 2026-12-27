@@ -94,8 +94,21 @@ public sealed partial class Simulation
                     $"{source.Position.DistanceTo(target.Position):0.#} m");
             }
             foreach (var line in state.Railways.Values)
+            {
+                if (line.Health < 35 && (day % 15 == 0 || events.Add($"damage {line.Id}")))
+                {
+                    var owner = state.Nations[line.Nation];
+                    var platform = state.Buildings[line.From];
+                    var cost = RailRepairCost(line);
+                    var delivery = game.ProjectShipment(owner.Id, nameof(BuildingKind.FreightStation), line.Path[0], cost, platform);
+                    string needs = string.Join(", ", cost.Select(item =>
+                        $"{item.Key} {game.AvailableNearby(owner.Id, item.Key, line.Path[0]):0.##}/{item.Value} nearby · {owner.Amount(item.Key):0.##} national"));
+                    Console.WriteLine($"Day {day} repair #{line.Id} {line.Health:0.#}% · staff {game.OnDuty(platform)} · " +
+                        $"{needs} · available load {delivery?.Material} {delivery?.Quantity:0.##}");
+                }
                 if (events.Add($"line {line.Id} {line.Construction >= 1}"))
                     Console.WriteLine($"Day {day} line #{line.Id} · {line.Length:0.#} m · {line.From} to {line.To} · {line.Construction:P0}");
+            }
         }
         foreach (var train in state.Trains.Values)
             Console.WriteLine($"Train #{train.Id} {train.Status}, {train.Delivered:0.##} {train.Material} delivered");

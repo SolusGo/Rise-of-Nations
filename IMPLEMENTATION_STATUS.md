@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.260 · Evacuate families together during severe weather
+
+**Living World D3/E3/F1, Administration Q5–Q6, M2.** The weather panel checks readiness without placing orders. The shelter plan gives households with children priority. A group larger than the usual six residents can travel as one wave. Co-residents must have a free adult and a safe path for everyone. Officers, workers on manual orders and people in transit stay on assignment. Parties stay together on foot, so an individual command or passenger train cannot leave dependents stranded. An optional weather ID and party leader link the residence moves until arrival. Existing migration saves need no conversion.
+
+**Evidence.** Release `--weather-shelter` tested a parent and child sharing a two-bed house, a competing foreign reservation, a held parent, a closed shelter, replacement housing and identical reloads on both branches. Living World, generations and all three player campaign branches passed. All twelve campaign artifacts match the previous release. The 1280×720 project check opened Weather, evacuated both family members, opened their journey and returned to the forecast. The revised emergency decisions changed the later autonomous seed 2 economy. Two trains delivered 256 and 266 fuel by day 550, then both waited for repairs. Next trace the missing parts before changing maintenance.
+
 ## 0.11.259 · Connect trains to local workplaces
 
 **Administration Q4/Q6, Living World F1, M4.2 and M8.2.** The new panel covers both ends of a domestic service, current stock, destination targets, demand, worker orders and building status. Local deliveries are independent walking routes. Pickups leave three units at a producing factory and the suggested fuel reserve at the receiving platform covers two departures at assignment. Subsequent timetable changes do not rewrite saved walking orders. No additional save state.

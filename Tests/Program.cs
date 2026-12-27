@@ -218,6 +218,13 @@ if (args.Contains("--observe-recovery"))
     return;
 }
 
+if (args.Contains("--weather-shelter"))
+{
+    Simulation.VerifyWeatherShelter(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args.Contains("--generations"))
 {
     var legacyRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

@@ -4,6 +4,8 @@ public sealed class ResidenceMove
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int Transport { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public WeatherParty? Weather { get; set; }
     public int FormerHome { get; set; }
     public int Destination { get; set; }
     public int BeganDay { get; set; }
@@ -164,6 +166,11 @@ public sealed partial class Simulation
     private void ContinueRelocation(Citizen person)
     {
         var moving = person.Migration!;
+        if (moving.Weather is { } party)
+        {
+            ContinueWeatherJourney(person, moving, party);
+            return;
+        }
         if (moving.Transport != 0)
         {
             ReachFamilyShip(person, moving);
@@ -235,7 +242,7 @@ public sealed partial class Simulation
     private void FinishRelocation(Citizen person, Building home, ResidenceMove moving)
     {
         int origin = person.Nation;
-        if (moving.FleeingTown > 0)
+        if (moving.FleeingTown > 0 || moving.Weather != null)
         {
             person.Path.Clear();
             person.Waypoint = 0;

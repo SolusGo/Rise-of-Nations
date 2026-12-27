@@ -5,6 +5,47 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private void StageWeatherShelter()
+    {
+        Mount(Simulation.New(_rules, 42, world: new WorldSettings(Nations: 2, LivingPopulation: true,
+            LocalStores: true, Seasons: true, Diplomacy: true)), true);
+        SetSpeed(0);
+        var town = Sim.State.Settlements.Values.Single(t => t.Nation == 0 && t.Capital);
+        var residents = Sim.State.Citizens.Values.Where(c => c.Nation == 0 && c.Id != town.Governor?.Citizen &&
+            c.Id != Sim.State.Nations[0].Leader?.Citizen).Take(2).ToArray();
+        var adult = residents[0];
+        var child = residents[1];
+        child.Age = 6;
+        child.MaturesOn = 40;
+        child.Parent = adult.Id;
+        adult.Household = child.Household = adult.Id;
+        var hall = Sim.State.Buildings.Values.Single(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var center = hall.Position + new Point(13, 2);
+        Sim.State.Weather[1] = new(1, 0, WeatherHazard.Flood, Sim.Day, Sim.Day + 2, Sim.Day + 5, center, .2f, hall.Id);
+        for (int i = 0; i < 100; i++)
+        {
+            var at = hall.Position + new Point(-14, 0) + Point.Polar(i * 2.399963f, MathF.Sqrt(i) * .7f);
+            if (at.DistanceTo(center) <= 20 || !Sim.Place(0, BuildingKind.House, at, out _)) continue;
+            var house = Sim.At(at)!;
+            house.Progress = 1;
+            house.HousingCapacity = 2;
+            Sim.State.RoadRevision++;
+            break;
+        }
+        string before = Sim.Save();
+        ShowWeather();
+        if (Sim.WeatherShelter(0, 1) is not { Children: 1, People: 2 } || before != Sim.Save())
+            throw new InvalidOperationException($"Unexpected family preview {Sim.WeatherShelter(0, 1)}");
+        Press(_overlay!, "Evacuate");
+        if (child.Migration?.Weather == null || adult.Migration?.Weather != child.Migration.Weather)
+            throw new InvalidOperationException("Evacuation did not keep the family together.");
+        Press(_overlay!, "Household journeys");
+        if (!_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(label => label.Text.Contains("2 travelling")))
+            throw new InvalidOperationException("Could not follow the family from the weather panel.");
+        ShowWeather("Two residents are on their way to safety.");
+        GD.Print("Verified the evacuation preview, family journey and return to forecast.");
+    }
+
     private void ShowWeather(string? message = null)
     {
         var body = CampaignPanel("Seasons and forecast", 395, 233);
@@ -39,12 +80,22 @@ public sealed partial class Game
                     ShowWeather(Sim.PrepareWeather(0, hazard.Id) ?? "Protection in place for this event."));
             }
             if (!Spectating && hazard.Nation == 0 && hazard.Kind != WeatherHazard.Drought)
+            {
+                var readiness = Sim.WeatherShelter(0, hazard.Id);
+                if (readiness != null)
+                    NationText.Paragraph(list, readiness.Summary, 14, Ui.Muted);
                 MenuButton(row, "Evacuate", () =>
                 {
                     int moved = Sim.EvacuateWeather(0, hazard.Id);
-                    ShowWeather(moved > 0 ? $"{moved} residents are travelling to safer homes." : "No other reachable homes have spare beds.");
-                });
+                    ShowWeather(moved > 0 ? $"{moved} {(moved == 1 ? "resident is" : "residents are")} travelling to safer homes." :
+                        Sim.WeatherShelter(0, hazard.Id)?.Summary ?? "No other reachable homes have spare beds.");
+                }).Disabled = readiness is { People: 0 };
+            }
         }
+        if (!Spectating && Sim.State.Citizens.Values.Any(c => c.Nation == 0 && c.Migration?.Weather != null))
+            MenuButton(body, "Household journeys", () =>
+                ShowJourneys(Array.FindIndex(Sim.HouseholdJourneys(0), item =>
+                    Sim.State.Citizens[item.Travellers[0]].Migration?.Weather != null)));
         MenuButton(body, "Back", () => ShowPause(), true);
     }
 }

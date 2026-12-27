@@ -2584,6 +2584,8 @@ public sealed partial class Game : Node
                     Sim.State.Wars.ContainsKey(e.Subject) && e.Day == Sim.State.Wars[e.Subject].Since);
                 ShowEventReport(declaration, ShowChronicle);
             }
+            if (OS.GetCmdlineUserArgs().Contains("--shelter-check"))
+                StageWeatherShelter();
             if (OS.GetCmdlineUserArgs().Contains("--forecast-demo") || OS.GetCmdlineUserArgs().Contains("--agents-demo"))
             {
                 Mount(Simulation.FrontierScenario(_rules, spectator: false, negotiate: false), true);
