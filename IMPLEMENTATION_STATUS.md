@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.265 · Swap keys and check alternate layouts
+
+**Administration Q6, Living World A2 and M1.** Conflict recovery works with both the dropdowns and press-to-bind. Exchanges require a free previous key and a valid destination for both assignments. The existing per-user file stores group and speed changes together. No campaign migration.
+
+**Evidence.** Debug compiled without warnings. A real 1280×720 window passed `--group-keys-check` with and without `--preview-swap`. The latter shows a draft conflict between Groups 1 and 2. The check used an isolated preferences file, exchanged two groups, exchanged speed controls, remapped Faster and Group 3, reopened the file, issued orders and restored defaults. It covered typing, AltGr, focus loss, echoes, cancellation, reserved positions and repeated simulated AZERTY and QWERTZ labels. Both devices reported by Windows have US layouts. Physical non-US hardware remains untested. All 36 simulation checks passed on the current gameplay code. Next follow a mining community from an ordinary start and refresh the Windows build.
+
 ## 0.11.264 · International freight from ordinary starts
 
 **Living World A/D and original industry, trade and diplomacy milestones.** A funded buyer with rail technology and non-negative trust can offer a year of grain purchases and two years of access. The buyer must be able to cover the daily price for every lot plus its reserve. Emergency shipments retain their short term. An importer may prefer a nearby staffed terminal. The seller needs actual sight, a surveyed pass, a contract and live passage. An optional saved signal request holds no supplies or money. The AI can move missing locomotive materials to a working station.
@@ -2065,7 +2071,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 
 | Area | Verified through this release | Still open |
 | --- | --- | --- |
-| Administration Q1–Q6 | Plot access, paid housing, staffing, reinforcement, alerts, field supplies, escorts, a mixed company merging under fire, freight from rail platforms, manual repair orders and direct key binding. | Validate the simulated alternate keyboard checks on physical non-US hardware. |
+| Administration Q1–Q6 | Plot access, paid housing, staffing, reinforcement, alerts, field supplies, escorts, a mixed company merging under fire, freight from rail platforms, manual repair orders and direct key binding. | Simulated AZERTY and QWERTZ checks passed. A physical non-US device was unavailable for additional testing. |
 | Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
 | Living World A–F | Six Frontier branches, physical trade, political reform, recognition, three generations of a multilingual family, collective weather evacuation and an unassisted separate peace. | The same family kept its beds through a flood, fire and government change in a controlled branch. Phase C stays paused. |
 | Master milestones M1–M9 | Repeatable five-citizen victory, maritime shipments, a three-year export railway, funded fuel trains, household budgets, supply, siege, exile, political succession and archived 1,066-year campaign. | An 800-day start now includes an unassisted cross-border railway. Check more geography and market conditions for breadth. |

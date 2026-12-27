@@ -2516,6 +2516,12 @@ public sealed partial class Game : Node
                     VerifyGroupKeys();
                     ShowSpeedKeys();
                     Press(_overlay!, "Control groups");
+                    if (args.Contains("--preview-swap"))
+                    {
+                        var first = _overlay!.FindChild("Group1Key", true, false);
+                        Press((Control)first.GetParent(), "Bind");
+                        _Input(new InputEventKey { Pressed = true, PhysicalKeycode = Key.Key2, Keycode = Key.Key2 });
+                    }
                 }
                 finally
                 {

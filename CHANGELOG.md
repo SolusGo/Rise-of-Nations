@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.265 · Swap keys and check alternate layouts
+
+- **Check key** now stays open for several key presses. Read the printed label, physical position, speed and group assignment. Press Esc to finish.
+- When two actions share a key, **Swap keys** offers a compatible exchange. Both changes stay in the editor until you press **Apply**. Group number keys stay protected.
+
 ## 0.11.264 · International freight from ordinary starts
 
 - Industrial towns can negotiate longer grain contracts when they can afford them. Road merchants can deliver to staffed stations near the buyer’s capital. Seeing the terminal gives the seller an opportunity to plan a railway.

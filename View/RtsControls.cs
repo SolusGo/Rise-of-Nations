@@ -311,6 +311,15 @@ public sealed partial class Game
         Ui.Text(heading, "Keyboard shortcuts", 23, Ui.Gold, true);
         Ui.Space(heading);
         var pickers = new List<(string Title, OptionButton Picker)>();
+        var previous = new Dictionary<OptionButton, Key>();
+        Action? exchange = null;
+        var swap = Ui.Button(heading, "Swap keys", () => exchange?.Invoke());
+        swap.Name = "ShortcutSwap";
+        void ClearSwap()
+        {
+            exchange = null;
+            swap.Visible = false;
+        }
         var status = new Label { Name = "KeyFeedback", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         status.AddThemeFontSizeOverride("font_size", 14);
         status.AddThemeColorOverride("font_color", Ui.Gold);
@@ -330,6 +339,8 @@ public sealed partial class Game
         void Page(bool showGroups)
         {
             StopShortcutCapture();
+            if (swap.Visible) status.Text = help;
+            ClearSwap();
             controlTab.ButtonPressed = controls.Visible = !showGroups;
             groupTab.ButtonPressed = bindings.Visible = showGroups;
         }
@@ -355,6 +366,8 @@ public sealed partial class Game
         }
         var slower = KeyOptions(body, "Slower", _slowerKey, CommandChoices);
         var faster = KeyOptions(body, "Faster", _fasterKey, CommandChoices);
+        slower.Name = "SlowerKey";
+        faster.Name = "FasterKey";
         var railways = KeyOptions(body, "Railways", _railwaysKey, CommandChoices);
         railways.Name = "RailwaysKey";
         var housing = KeyOptions(body, "Housing", _panelBindings[WorldAction.Housing], CommandChoices);
@@ -382,15 +395,42 @@ public sealed partial class Game
         void Selected(OptionButton picker)
         {
             StopShortcutCapture();
+            ClearSwap();
             var key = (Key)picker.GetSelectedId();
-            status.Text = Owners(key).Length > 1 ? Conflict(key) : $"{KeyName(key)} · {Owners(key).FirstOrDefault()}. Apply to save.";
+            Key freed = previous[picker];
+            previous[picker] = key;
+            string[] owners = Owners(key);
+            if (owners.Length < 2)
+            {
+                status.Text = $"{KeyName(key)} · {owners.FirstOrDefault()}. Apply to save.";
+                return;
+            }
+            status.Text = Conflict(key);
+            if (owners.Length != 2 || Owners(freed).Length != 0) return;
+            var other = pickers.Single(entry => entry.Picker != picker && entry.Picker.GetSelectedId() == (int)key);
+            int index = other.Picker.GetItemIndex((int)freed);
+            // A number position may go to another group, never to a command.
+            if (index < 0) return;
+            string title = pickers.Single(entry => entry.Picker == picker).Title;
+            status.Text = $"[{KeyName(key)}] is assigned to {title} and {other.Title}. Swap to give {other.Title} [{KeyName(freed)}].";
+            swap.Visible = true;
+            exchange = () =>
+            {
+                ClearSwap();
+                if (picker.GetSelectedId() != (int)key || other.Picker.GetSelectedId() != (int)key ||
+                    Owners(key).Length != 2 || Owners(freed).Length != 0) return;
+                other.Picker.Select(index);
+                previous[other.Picker] = freed;
+                status.Text = $"{title} [{KeyName(key)}] · {other.Title} [{KeyName(freed)}]. Apply to save.";
+            };
         }
 
         void StartCapture(OptionButton? target)
         {
             StopShortcutCapture();
-            string action = target == null ? "Check a shortcut" : $"Bind {pickers.Single(e => e.Picker == target).Title}";
-            status.Text = $"{action} · Press one key. Esc cancels.";
+            ClearSwap();
+            status.Text = target == null ? "Press keys to check shortcuts. Esc finishes." :
+                $"Bind {pickers.Single(e => e.Picker == target).Title} · Press one key. Esc cancels.";
             _shortcutCapture = input =>
             {
                 if (input == null) { status.Text = help; return; }
@@ -404,12 +444,11 @@ public sealed partial class Game
                 string printed = input.KeyLabel == 0 ? KeyName(physical) : PrintedKey(physical, input.KeyLabel);
                 if (target == null)
                 {
-                    _shortcutCapture = null;
                     string[] assigned = Owners(physical);
                     string detail = assigned.Length == 0 ? "Unassigned" : string.Join(", ", assigned);
                     if (layout.Selected == 1 && ClassicSpeed(physical) > 0)
                         detail = $"Speed {ClassicSpeed(physical)}×" + (assigned.Length > 0 ? $" · Alt for {detail}" : "");
-                    status.Text = $"{printed} · physical {OS.GetKeycodeString(physical)} · {detail}";
+                    status.Text = $"{printed} · physical {OS.GetKeycodeString(physical)} · {detail} · Esc finishes.";
                     return;
                 }
                 int index = target.GetItemIndex((int)physical);
@@ -436,6 +475,7 @@ public sealed partial class Game
                 if (key == selected) options.Select(options.ItemCount - 1);
             }
             pickers.Add((name, options));
+            previous[options] = selected;
             options.Pressed += StopShortcutCapture;
             options.ItemSelected += _ => Selected(options);
             var bind = Ui.Button(row, "Bind", () => StartCapture(options));
@@ -488,6 +528,8 @@ public sealed partial class Game
             foreach (var (picker, key) in new[] { (slower, Key.Minus), (faster, Key.Equal), (railways, Key.C),
                 (housing, Key.F2), (overview, Key.F3), (orders, Key.F4) })
                 picker.Select(picker.GetItemIndex((int)key));
+            ClearSwap();
+            foreach (var (_, picker) in pickers) previous[picker] = (Key)picker.GetSelectedId();
             status.Text = "Apply to save the default keys.";
         });
         Ui.Button(footer, "Back", () => ShowPause());
