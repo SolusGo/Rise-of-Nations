@@ -1281,7 +1281,7 @@ public sealed partial class Game : Node
         var music = _music!;
         static string Caption(GameMusic player) => player.Muted ? "Unmute music" : "Mute music";
         Button? button = null;
-        button = Ui.Button(parent, Caption(music), () =>
+        button = MenuButton(parent, Caption(music), () =>
         {
             music.Toggle();
             button!.Text = Caption(music);
@@ -2531,6 +2531,12 @@ public sealed partial class Game : Node
                     ShowSpeedKeys();
                     Press(_overlay!, "Control groups");
                     if (args.Contains("--preview-azerty")) SetKeyboardLabels(AzertyExample());
+                    if (args.Contains("--preview-modifier"))
+                    {
+                        Press(_overlay!, "Check key");
+                        _Input(new InputEventKey { Pressed = true, CtrlPressed = true, PhysicalKeycode = Key.Key2,
+                            KeyLabel = (Key)'é', Keycode = (Key)'é' });
+                    }
                     if (args.Contains("--preview-swap"))
                     {
                         var first = _overlay!.FindChild("Group1Key", true, false);

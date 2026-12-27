@@ -24,14 +24,14 @@ public sealed partial class Game
         {
             if (!ok) throw new InvalidOperationException(issue);
         }
-        static void Tap(Key physical, Key printed = 0, bool alt = false, bool ctrl = false)
+        static void Tap(Key physical, Key printed = 0, bool alt = false, bool ctrl = false, bool shift = false)
         {
             foreach (bool down in new[] { true, false })
             {
                 var key = new InputEventKey
                 {
                     Pressed = down, PhysicalKeycode = physical, Keycode = printed == 0 ? physical : printed,
-                    KeyLabel = printed == 0 ? physical : printed, AltPressed = alt, CtrlPressed = ctrl
+                    KeyLabel = printed == 0 ? physical : printed, AltPressed = alt, CtrlPressed = ctrl, ShiftPressed = shift
                 };
                 Input.ParseInputEvent(key);
                 Input.FlushBufferedEvents();
@@ -60,6 +60,9 @@ public sealed partial class Game
         {
             Key.Z => Key.Y, Key.Y => Key.Z, Key.Minus => (Key)'ß', Key.Semicolon => (Key)'ö', _ => key
         });
+        var ambiguous = KeyboardLabels.Create(original.Index, "Repeated labels", k => k == Key.Q ? Key.A : k);
+        Check(ambiguous.Label(Key.A) != ambiguous.Label(Key.Q) && ambiguous.Label(Key.Q).Contains("Q"),
+            "Two equal printed keys were indistinguishable.");
         string before = Sim.Save();
         ShowPause();
         NavigateTo("Keyboard shortcuts");
@@ -93,6 +96,17 @@ public sealed partial class Game
         Press(editor, "Check key");
         Tap(Key.Key2, (Key)'é');
         Check(Feedback().Contains("Alt for Group 1"), "Check key missed the swapped classic group.");
+        foreach (var (ctrl, shift, alt, expected) in new[]
+        {
+            (true, false, false, "Replace Group 1"), (false, true, false, "Add to Group 1"),
+            (false, false, true, "Recall Group 1"), (true, true, false, "Replace Group 1"),
+            (true, false, true, "No command"), (false, true, true, "No command")
+        })
+        {
+            Tap(Key.Key2, (Key)'é', alt, ctrl, shift);
+            Check(Feedback().Contains(expected) && Speed == 0 && _shortcutCapture != null && Workers.Count == 0 &&
+                Sim.Save() == before, $"Preview of {expected} issued an order or showed the wrong action.");
+        }
         Tap(Key.Escape);
         Check(_shortcutCapture == null && _overlay == editor, "Escape issued a map command.");
         Press(editor, "Apply");
@@ -105,6 +119,9 @@ public sealed partial class Game
         Check(Speed == 2, "Classic speed did not reach the viewport.");
         Tap(Key.Key2, (Key)'é', ctrl: true, alt: true);
         Check(Sim.Save() == before && Workers.Count == 0, "AltGr changed the selection or a saved group.");
+        Tap(Key.Key1, (Key)'&', alt: true);
+        Check(Speed == 2 && Workers.Count == 2 && Sim.Save() == before, "Live Alt recall disagrees with the preview.");
+        ClearSelection();
         SetSpeed(0);
         ShowSpeedKeys();
         Mode(1);
@@ -113,6 +130,17 @@ public sealed partial class Game
         _showPositions = false;
         ReadSpeedKeys();
         Check(_showPositions && GroupHint(1).Contains("Alt+2") && _groupKeys[0] == Key.Key2, "Position display was lost on reload.");
+        // Backward compatibility with the original three-field speed file.
+        LocalJson.Write(ProjectSettings.GlobalizePath(_shortcutFile),
+            System.Text.Json.JsonSerializer.Serialize(new { Legacy = true, Slower = Key.KpSubtract, Faster = Key.KpAdd },
+                Core.Balance.Json));
+        ReadSpeedKeys();
+        Check(!_showPositions && _legacySpeedKeys && _slowerKey == Key.KpSubtract && _fasterKey == Key.KpAdd &&
+            _groupKeys.SequenceEqual(NumberKeys), "Old settings did not default to automatic labels.");
+        Tap(Key.KpAdd);
+        Check(Speed == 1, "Keypad plus did not step time forward.");
+        Tap(Key.KpSubtract);
+        Check(Speed == 0, "Keypad minus did not pause time.");
         ShowSpeedKeys();
         Press(_overlay!, "Restore defaults");
         Press(_overlay!, "Apply");
@@ -120,6 +148,6 @@ public sealed partial class Game
         SetKeyboardLabels(original);
         Check(!_showPositions && !_legacySpeedKeys && _groupKeys.SequenceEqual(NumberKeys) && Sim.Save() == before,
             "Restore did not return to system hints or changed the campaign.");
-        GD.Print($"Verified {original.Name}, simulated AZERTY and QWERTZ, viewport navigation, draft, swap, group hints, speed and saved positions.");
+        GD.Print($"Verified {original.Name}, simulated AZERTY and QWERTZ, viewport navigation, draft, swap, modifier previews, live recall, speed and saved positions.");
     }
 }

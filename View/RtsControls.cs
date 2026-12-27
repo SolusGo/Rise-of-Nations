@@ -187,31 +187,43 @@ public sealed partial class Game
         return $"Set speed to {speed}×{direct}. Slower [{KeyName(_slowerKey)}] · Faster [{KeyName(_fasterKey)}]";
     }
 
+    // Both the live controls and the shortcut tester must resolve modifiers
+    // before looking up commands. The tester passes its unsaved group map.
+    private enum KeyUse { Blocked, Replace, Add, Speed, Recall, Command }
+
+    private static KeyUse ResolveKey(InputEventKey input, int group, int preset)
+    {
+        if (input.MetaPressed || input.AltPressed && (input.CtrlPressed || input.ShiftPressed)) return KeyUse.Blocked;
+        if (group != 0 && input.CtrlPressed) return KeyUse.Replace;
+        if (group != 0 && input.ShiftPressed) return KeyUse.Add;
+        if (input.CtrlPressed || input.AltPressed && preset == 0) return KeyUse.Blocked;
+        if (preset != 0 && !input.AltPressed && !input.ShiftPressed) return KeyUse.Speed;
+        if (group != 0) return KeyUse.Recall;
+        return input.AltPressed ? KeyUse.Blocked : KeyUse.Command;
+    }
+
     private bool HandleRtsShortcut(InputEventKey input)
     {
         Key key = input.PhysicalKeycode;
-        if (input.MetaPressed || input.AltPressed && (input.CtrlPressed || input.ShiftPressed)) return false;
         int group = Array.IndexOf(_groupKeys, key) + 1;
         int preset = _legacySpeedKeys ? ClassicSpeed(key) : 0;
-        if (group != 0 && (input.CtrlPressed || input.ShiftPressed))
+        var use = ResolveKey(input, group, preset);
+        switch (use)
         {
-            if (Sim.AssignGroup(0, group, Workers.Concat(Soldiers), input.ShiftPressed && !input.CtrlPressed))
-                _hud?.Log($"Group {group} holds {Sim.GroupMembers(0, group).Count} units.");
-            _hud?.Refresh();
-            return true;
+            case KeyUse.Blocked: return false;
+            case KeyUse.Replace:
+            case KeyUse.Add:
+                if (Sim.AssignGroup(0, group, Workers.Concat(Soldiers), use == KeyUse.Add))
+                    _hud?.Log($"Group {group} holds {Sim.GroupMembers(0, group).Count} units.");
+                _hud?.Refresh();
+                return true;
+            case KeyUse.Speed:
+                SetSpeed(preset);
+                return true;
+            case KeyUse.Recall:
+                RecallGroup(group);
+                return true;
         }
-        if (input.CtrlPressed || input.AltPressed && preset == 0) return false;
-        if (preset != 0 && !input.AltPressed && !input.ShiftPressed)
-        {
-            SetSpeed(preset);
-            return true;
-        }
-        if (group != 0)
-        {
-            RecallGroup(group);
-            return true;
-        }
-        if (input.AltPressed) return false;
         var action = BoundAction(key);
         if (action is WorldAction.Slower or WorldAction.Faster)
         {
@@ -346,7 +358,6 @@ public sealed partial class Game
         labels.AddItem("US positions");
         labels.Select(_showPositions ? 1 : 0);
         labels.Pressed += StopShortcutCapture;
-        MenuButton(heading, "Check key", () => StartCapture(null));
         string DraftLabel(Key key) => _keyboard.Label(key, labels.Selected == 1);
         string Presets() => string.Join("  ", NumberKeys.Take(4).Select(key => $"[{DraftLabel(key)}]"));
         string GroupHelp() => $"Ctrl replaces a group. Shift adds units. Tap twice to centre. In classic mode, use Alt to recall groups on {Presets()}.";
@@ -402,11 +413,12 @@ public sealed partial class Game
             commands[action] = KeyOptions(body, title, key, CommandChoices);
             commands[action].Name = action + "Key";
         }
+        void LabelHint() => labels.TooltipText = $"Current layout · {_keyboard.Name}. Displaying US positions keeps all bindings in place.";
         void RefreshLabels()
         {
             // Keep selections, conflicts, tab and scroll position in the draft.
             labels.SetItemText(0, $"Auto · {_keyboard.Name}");
-            labels.TooltipText = $"Current layout · {_keyboard.Name}. Displaying US positions keeps all bindings in place.";
+            LabelHint();
             layout.SetItemText(1, $"Classic speeds on {Presets()}");
             instructions.Text = GroupHelp();
             foreach (var (_, picker) in pickers)
@@ -414,9 +426,10 @@ public sealed partial class Game
                     picker.SetItemText(i, DraftLabel((Key)picker.GetItemId(i)));
             status.Text = feedback();
         }
+        MenuButton(heading, "Check key", () => StartCapture(null));
         _refreshMenuKeys = RefreshLabels;
         labels.ItemSelected += _ => RefreshLabels();
-        labels.TooltipText = $"Current layout · {_keyboard.Name}. Displaying US positions keeps all bindings in place.";
+        LabelHint();
 
         string[] Owners(Key physical) => pickers.Where(entry => entry.Picker.GetSelectedId() == (int)physical)
             .Select(entry => entry.Title).ToArray();
@@ -456,30 +469,53 @@ public sealed partial class Game
             };
         }
 
+        string ExplainKey(InputEventKey input, string printed)
+        {
+            var key = input.PhysicalKeycode;
+            string[] assigned = Owners(key);
+            int group = Array.FindIndex(groupPickers, p => p.GetSelectedId() == (int)key) + 1;
+            int preset = layout.Selected == 1 ? ClassicSpeed(key) : 0;
+            string modifiers = (input.CtrlPressed ? "Ctrl+" : "") + (input.AltPressed ? "Alt+" : "") +
+                (input.ShiftPressed ? "Shift+" : "") + (input.MetaPressed ? "Meta+" : "");
+            string detail = ResolveKey(input, group, preset) switch
+            {
+                KeyUse.Blocked => "No command",
+                _ when assigned.Length > 1 => "Conflict · " + string.Join(", ", assigned),
+                KeyUse.Replace => $"Replace Group {group}",
+                KeyUse.Add => $"Add to Group {group}",
+                KeyUse.Recall => $"Recall Group {group}",
+                KeyUse.Speed => $"Speed {preset}×" + (group > 0 ? $" · Alt for Group {group}" : ""),
+                _ => assigned.FirstOrDefault() ?? "Unassigned"
+            };
+            return $"{modifiers}{printed} · physical {OS.GetKeycodeString(key)} · {detail} · Esc finishes.";
+        }
+
         void StartCapture(OptionButton? target)
         {
             StopShortcutCapture();
             ClearSwap();
-            Feedback(() => target == null ? "Press keys to check shortcuts. Esc finishes." :
+            Feedback(() => target == null ? "Try a key or a group shortcut with Ctrl, Shift or Alt. No orders are issued. Esc finishes." :
                 $"Bind {pickers.Single(e => e.Picker == target).Title} · Press one key. Esc cancels.");
             _shortcutCapture = input =>
             {
                 if (input == null) { Feedback(() => help); return; }
                 var physical = input.PhysicalKeycode;
-                if (physical == 0 || input.AltPressed || input.CtrlPressed || input.MetaPressed || input.ShiftPressed ||
-                    physical is Key.Ctrl or Key.Alt or Key.Shift or Key.Meta)
+                if (physical == 0 || physical is Key.Ctrl or Key.Alt or Key.Shift or Key.Meta)
                 {
-                    Feedback(() => "Use a single physical key without modifiers. Esc cancels.");
+                    Feedback(() => target == null ? "Press a key with or without a modifier. Esc finishes." :
+                        "Use a single physical key without modifiers. Esc cancels.");
                     return;
                 }
                 string printed = input.KeyLabel == 0 ? _keyboard.Label(physical) : PrintedKey(physical, input.KeyLabel);
                 if (target == null)
                 {
-                    string[] assigned = Owners(physical);
-                    string detail = assigned.Length == 0 ? "Unassigned" : string.Join(", ", assigned);
-                    if (layout.Selected == 1 && ClassicSpeed(physical) > 0)
-                        detail = $"Speed {ClassicSpeed(physical)}×" + (assigned.Length > 0 ? $" · Alt for {detail}" : "");
-                    Feedback(() => $"{printed} · physical {OS.GetKeycodeString(physical)} · {detail} · Esc finishes.");
+                    string result = ExplainKey(input, printed);
+                    Feedback(() => result);
+                    return;
+                }
+                if (input.AltPressed || input.CtrlPressed || input.MetaPressed || input.ShiftPressed)
+                {
+                    Feedback(() => "Use a single physical key without modifiers. Esc cancels.");
                     return;
                 }
                 int index = target.GetItemIndex((int)physical);

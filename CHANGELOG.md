@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.270 · Try group shortcuts without issuing orders
+
+- **Pause → Keyboard shortcuts → Check key** now shows what Ctrl, Shift and Alt will do with your draft bindings. Check which keys replace a group, add units, recall a group or change speed before you apply the changes.
+- AltGr and other blocked combinations show **No command**. Checking keys leaves your game speed, selection, orders and saved groups untouched.
+- Older speed settings keep their keypad bindings. The music toggle in the pause menu is now reachable with Tab.
+
 ## 0.11.269 · Keyboard labels that follow your layout
 
 - **Keyboard shortcuts → Key labels** follows the current system layout. Switch to **US positions** to keep the same key names across layouts. Neither mode moves your commands.

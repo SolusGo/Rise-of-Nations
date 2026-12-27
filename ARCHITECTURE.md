@@ -69,7 +69,7 @@ If a fully funded public meal allocation leaves a household short, the simulatio
 
 ## Administration and command
 
-Saved controls and input events use physical key IDs. KeyboardLabels reads Godot's active layout and refreshes the HUD, pause menu and open shortcut editor on a layout change or focus return. The editor updates labels in place to preserve a pending swap, physical selections, keyboard focus and scroll position. Displaying US positions is an optional per-user preference in speed-keys.json. KeyboardLayoutChecks uses Godot viewport events and isolated preferences without modifying Windows settings.
+Saved controls and input events use physical key IDs. KeyboardLabels reads Godot's active layout and refreshes the HUD, pause menu and open shortcut editor on a layout change or focus return. The editor updates labels in place to preserve a pending swap, physical selections, keyboard focus and scroll position. Displaying US positions is an optional per-user preference in speed-keys.json. `ResolveKey` interprets modifiers, groups and classic speeds for both gameplay and the shortcut editor. The editor reads the draft bindings and displays the result without dispatching a command. KeyboardLayoutChecks uses Godot viewport events and isolated preferences without modifying Windows settings.
 
 When an AI walker has missed a year of rest, an idle adult outside another home can yield if standing within 1.1 metres and across the next step. A sideways move uses ordinary movement, respects clearance, and requires an unoccupied endpoint away from other doors. Hold orders, cargo, active jobs and queued tasks still prevent yielding.
 

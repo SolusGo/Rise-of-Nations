@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.270 · Try group shortcuts without issuing orders
+
+**Q6.** `View/RtsControls.cs` now uses the same modifier and classic speed rules in gameplay and the editor. `View/KeyboardLayoutChecks.cs` checks six single and combined modifiers, Alt recall after a swap, repeated key labels and a three-field legacy settings file with keypad speeds. These checks use isolated preferences.
+
+**Windows.** Debug and Release built cleanly. Project, staged and installed headless smoke tests passed, as did the windowed smoke test. The installed editor passed viewport checks at 1280×720, 1440×900, 1920×1080 and 2560×1080. Six more installed captures covered housing plots, replacements, supply delivery, opening crews, filtered workers and the 500-alert overview. The 1280×720 housing check passed with both inventory modes, three UI scales and the last of 30 long company names reachable at 110%. The current Windows layout was US. Alternate legends were simulated.
+
+**Gameplay.** All eleven Release checks passed, including 20-nation administration with and without a transfer, company routes, moving supplies, the 48-day siege with 35 deliveries and no missed meals, shelter, the Ashforge town and the three campaign story checks. All twelve campaign files and the day-145 town matched the reference bytes. No save or simulation changes. Next check acknowledgements for companies with identical equipment alerts and the urgency text on the national overview.
+
 ## 0.11.269 · Keyboard labels that follow your layout
 
 **Q6.** The pause menu and editor now refresh with the HUD. The label preference is per user and defaults to Auto for older settings. The selected group, speed mode and proposed swap hold their physical IDs across a layout change. Controls are reachable with keyboard focus. The campaign schema and simulation are unchanged.
@@ -2159,7 +2167,7 @@ dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign --re
 
 ### Next checks
 
-1. For a physical alternate-layout check, open Keyboard shortcuts on non-US hardware. Inspect several labels with **Check key**. Exchange two groups and remap **Faster**. Apply, reopen and check recall, speed changes and typing in a name field. Reset the test preferences afterwards.
+1. Repeat the layout test with `--render-check --keyboard-layout-check --preview-azerty --preview-modifier` or use `--preview-swap` in place of `--preview-modifier`. For additional hardware coverage, open Keyboard shortcuts on a physical non-US keyboard. Inspect several labels with **Check key**. Exchange two groups and remap **Faster**. Apply, reopen and check recall, speed changes and typing in a name field. Reset the test preferences afterwards.
 2. For broader campaign evidence, use the ordinary export observer on more seeds and compare permit coverage, visibility, available staff and paid receipts. Keep the results separate from the controlled three-year iron service.
 3. Rerun the player story after future gameplay changes. Compare the twelve campaign files and refresh [the account](Docs/Campaign/README.md) if outcomes change. Keep optimisation and historical checkpoint advancement paused.
 
@@ -2488,7 +2496,7 @@ Living World paused at 0.11.8 and resumed at 0.11.17 after the twelve Administra
 | Q3 Supply | CompanySupply protects free and dedicated workers. Convoys passed cargo conservation, death, blocked and reopened gates, treaty loss during travel, reload and a single hungry member. | Local orders continue through an unrelated cession. Monitor longer mobile wars. |
 | Q4 Workforce | Administration and Construction distinguish professional staff from repair crews, enforce competing minima and provide settlement overrides. Pausing preserves manual repairs. | Continue checking labour pressure under simultaneous supply and repair orders. |
 | Q5 Overview | AdministrationPanel reports harvest, losses, wage and upkeep shortfalls, projects, free stocks and nearby sources with map focus. Automation filters by town, work, company or project. | 500 alerts across 21 pages, individual acknowledgement, read page and drill-down passed in 0.11.73. Test mixed-language text and narrow windows. |
-| Q6 Controls | RtsControls and WorkerOrders preserve queue and camera shortcuts. Mixed move, construction, harvest, delivery and movement pass across reload. | Check isolated saved remaps and non-US physical hardware. |
+| Q6 Controls | RtsControls and WorkerOrders preserve queue and camera shortcuts. Mixed move, construction, harvest, delivery and movement pass across reload. Godot viewport checks cover isolated saved remaps, modifier previews, keyboard navigation, duplicate labels, legacy speed preferences and default restoration. | Windows used a US layout. The AZERTY and QWERTZ checks used simulated legends and input. A physical alternate keyboard remains an additional device check. |
 | P1 Measurement | FrameBenchmark now profiles terrain, shadow settings, minimap, save stages and a separate synthetic battle with input probes. GPU time and physical device latency are unmeasured. | See PERFORMANCE.md for matched 1061-height comparisons and the later verified 1920 × 1080 exclusive run. |
 | P2 Rendering | WorldView batches distant homes and fields, merges shaded roof tiles and keeps detailed projects. SettlementDirectory shows visible army strength. Minimap caches a transparent marker layer. | Measured through the zoom cycle. Track the remaining worst-frame spikes. |
 | P3 Routes | Movement grants up to twelve stale replans by age with a bounded head start for manual and cargo trips. Tick-level reload of forty applicants passed. Oldest synthetic wait fell from 966 to 257 ticks. | The end queue increased. Daily reloads passed. Regional edge invalidation and exact corridors matched five saves. Further reduce concentrated traffic at 50,000. |
