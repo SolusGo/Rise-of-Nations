@@ -1,5 +1,189 @@
 # Administration update measurements
 
+## 0.11.277 · Windows frame pacing and autosaves
+
+The mature Ultra camera run at 1080p held **4×** with more than 5,000 residents. The first series measured **58.3 FPS** on the new build. A second series alternating old and new measured **81.3 → 85.6 FPS**. The variation is too large to guarantee 60 FPS or infer a general speedup from either set alone. The repeatable improvements were lower unit upload volume and reliable catch-up. Day and save spikes remain visible.
+
+On the default High preset the same route recorded a median 89.0 FPS at 3.998× (88.3–89.1 FPS). Three extra trials used the city command with only `--benchmark-preset=2` changed, plus fresh profiles and output files. Median p95 was 19.6 ms and the longest frame was 203.1 ms. No throttled time or outstanding ticks were recorded. These are final-build capacity checks. The matched comparisons below use Ultra.
+
+The synthetic scale trials met the requested average frame rates at the indicated quality and approximately the requested speeds. The 50,000 trial recorded 46.9 FPS at 0.999× in Strategic spectator. Its worst frame lasted 432 ms. It included only one daily save and does not verify sustained capacity. The 20-company battle recorded the same 687 strikes on both builds, while the mature world selected just three eligible soldiers in the first series.
+
+### Windows measurements
+
+Reference `e375b4d` → final export on one desktop with a Radeon RX 5700 XT, OpenGL Compatibility, Godot 4.4.1 .NET and dummy audio. Measurements use the same saved game copies or the same synthetic generator as [the simulation comparison](#011275--movement-daily-work-and-save-capture). No simultaneous game benchmarks. Native scale was 1.0, verified from the viewport surface. All trials used exclusive 1920×1080 except **5k fixed** at windowed 1280×720. The mature 4×, Ultra, continuous camera path and the 5k stationary 4× opening each ran three times for 20 seconds after a separate three-second warm-up. Column medians are independent. Parentheses give run ranges. Remaining scale cases are indicative single 15-second moving trials. Requested speeds in population order are 10×, 10×, 4×, 2×, 1× and 1×. The 10× clock already crossed two days in warm-up.
+
+Render-only and simulation-only trials use the mature save and camera script for ten seconds each. Render freezes the simulation, Sim suppresses live view updates while the Windows window is still present. The separate ten-second 1× battle begins after a paused warm-up and uses a synthetic 5,000-person world. A real campaign's latest battle marker can refer to a conflict that has already ended.
+
+| World | Quality | Residents after | FPS (range) | Achieved × (range) | Peak due | Throttle s | Left |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mature | Ultra | 5074–5108 | 91.2 (82.4–92.2) → 58.3 (58.1–60.2) | 3.981 (3.918–3.987) → 3.999 (3.999–4.060) | 11 | 0 | 0 → 0 |
+| 5k fixed | Ultra | 5000–5043 | 106.9 (86.7–107.4) → 90.0 (88.6–92.1) | 3.999 (3.998–4.004) → 3.999 (3.999–4.003) | 4 | 0 | 0 → 0 |
+| Render | Ultra | 5074–5074 | 118.1 → 105.1 | 0.000 → 0.000 | 0 | 0 | 0 → 0 |
+| Sim | Ultra | 5074–5085 | 99.8 → 77.2 | 3.959 → 4.006 | 9 | 0 | 0 → 0 |
+| Battle | Ultra | 4912–5000 | 81.4 → 78.7 | 0.975 → 0.987 | 1 | 0 | 0 → 0 |
+| 500 | High | 503–605 | 133.0 → 120.1 | 9.986 → 9.995 | 7 | 0 | 0 → 0 |
+| 1000 | High | 1003–1106 | 140.1 → 120.9 | 9.991 → 10.002 | 7 | 0 | 0 → 0 |
+| 10000 | High | 10000–10003 | 100.3 → 79.8 | 1.999 → 1.999 | 3 | 0 | 0 → 0 |
+| 25000 | Strategic spectator | 25000–25000 | 106.6 → 84.5 | 0.991 → 1.000 | 2 | 0 | 0 → 0 |
+| 50000 | Strategic spectator | 50000–50000 | 52.5 → 46.9 | 0.981 → 0.999 | 3 | 0 | 0 → 0 |
+
+### Alternating mature comparison
+
+Both the new and old executables varied substantially between series. For the follow-up, each launch had its own clean profile. Run the same city command three more times per executable in the order old/new, new/old, old/new. Each trial contained six daily captures. The original build started the measured segment at tick 128,337. The elapsed-time clock started the new one between ticks 128,349 and 128,351, closer to the first boundary. This is a wall-time comparison. Individual frames do not cover exactly the same decisions. The reference save, camera schedule, graphics options and resolution stayed the same.
+
+| Mature Ultra at 1080p | Alternating series, old → new |
+| --- | --- |
+| FPS | 81.3 (46.0–82.0) → 85.6 (59.7–86.5) |
+| Rate × | 3.991 (3.951–4.012) → 3.998 (3.997–4.000) |
+| Median frame ms | 11.16 (10.82–20.46) → 10.53 (10.36–14.65) |
+| p95 frame ms | 22.60 (22.47–40.81) → 20.14 (20.03–30.47) |
+| p99 frame ms | 47.54 (47.15–94.05) → 44.79 (44.32–82.05) |
+| Worst frame ms | 212.8 (204.6–280.3) → 267.4 (239.8–296.1) |
+| p95 tick ms | 11.04 (10.69–15.59) → 8.32 (7.51–10.67) |
+| Input p95 ms | 8.20 (5.71–12.70) → 5.16 (4.47–12.90) |
+| Allocation MiB | 311.2 (304.9–311.5) → 306.7 (303.6–307.8) |
+| Peak RSS MiB | 652 (651–654) → 648 (643–664) |
+| Unit KiB/frame | 599.8 (592.0–645.5) → 570.0 (544.4–588.8) |
+| Snapshot median ms | 8.6 (8.2–17.5) → 8.5 (7.7–20.5) |
+| Worst save frame ms | 212.8 (204.6–280.3) → 267.4 (239.8–296.1) |
+| Peak replans | 2 (2–2) → 2 (2–2) |
+| Oldest replan ticks | 7 (7–7) → 7 (7–7) |
+| Ending debt | 0 (0–0) → 0 (0–0) |
+
+In this series the new build recorded higher FPS in all three pairs. The median p95 input delay fell from 8.20 to 5.16 ms. The worst save frame increased in each pair. Peak day ticks ranged from 132 to 184 ms before and 156 to 185 after. Maximum snapshot copies ranged from 36 to 41 ms before and 41 to 46 after. The whole transition still includes daily decisions, thumbnail capture and view updates. The average time budget is compatible with 4×. A 16.67 ms frame budget is frequently exceeded.
+
+The rolling reports measure completed ticks including any carried debt from warm-up. Short intervals can measure a rate slightly above the requested speed. In separate 720p trials with 500 residents, 20× reached **19.810×** and 126.3 FPS. At 50× the game achieved **47.485×** and 68.2 FPS. Both reached the 24-step limit during a long frame, slowed admission for a total of 0.076 / 0.413 real seconds and finished with zero outstanding steps.
+
+### Frame times in the initial series
+
+**Peak due** counts whole steps waiting before a batch starts. **Throttle s** records unadmitted real seconds when 24 steps are already due. Both show the maximum across new runs. **Left** counts pending whole steps at measurement end. Wall time includes pauses for writing and rendering, apart from draining the last saves after the timer. The rate counts completed ticks divided by elapsed seconds and eight. Timed trials share inputs and camera phases, not a fixed number of ticks. See the separate checkpoint equality results below.
+
+| World | Median ms | p95 | p99 | Worst ms (range) | >50 | >100 | Input p95 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mature | 9.6 → 13.0 | 20.8 → 37.0 | 43.8 → 68.7 | 230.3 (210.7–496.9) → 265.6 (120.8–319.6) | 12 → 23 | 2 → 6 | 4.69 → 11.62 |
+| 5k fixed | 8.8 → 9.8 | 12.1 → 18.7 | 18.4 → 30.1 | 85.4 (79.0–102.2) → 114.4 (108.1–128.8) | 3 → 5 | 0 → 2 | – |
+| Render | 8.2 → 8.4 | 13.4 → 19.6 | 17.0 → 28.5 | 19.1 → 34.6 | 0 → 0 | 0 → 0 | 0.07 → 0.12 |
+| Sim | 8.4 → 9.7 | 21.7 → 30.6 | 37.1 → 41.8 | 245.0 → 290.6 | 5 → 6 | 1 → 2 | 4.79 → 7.48 |
+| Battle | 11.3 → 10.5 | 15.3 → 23.9 | 25.1 → 37.0 | 235.0 → 222.6 | 3 → 4 | 2 → 2 | 3.06 → 5.61 |
+| 500 | 6.9 → 7.1 | 11.0 → 14.0 | 29.0 → 34.3 | 84.8 → 88.3 | 5 → 6 | 0 → 0 | 1.65 → 0.95 |
+| 1000 | 6.6 → 6.6 | 9.9 → 13.3 | 26.7 → 37.2 | 67.8 → 90.3 | 6 → 12 | 0 → 0 | 1.26 → 1.48 |
+| 10000 | 9.1 → 10.1 | 19.2 → 30.8 | 25.4 → 37.4 | 138.2 → 198.9 | 3 → 3 | 1 → 2 | 5.16 → 7.37 |
+| 25000 | 6.6 → 7.5 | 26.0 → 33.8 | 40.0 → 50.1 | 237.1 → 307.4 | 5 → 14 | 3 → 3 | 17.98 → 17.22 |
+| 50000 | 10.3 → 11.5 | 64.3 → 70.6 | 87.3 → 98.4 | 354.5 → 432.0 | 99 → 100 | 5 → 7 | 38.77 → 34.53 |
+
+| World | Median tick | p95 | p99 | Worst | Day max | Queue | Age |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mature | 2.54 → 2.88 | 11.51 → 10.76 | 29.97 → 35.18 | 134.57 → 168.40 | 134.6 → 168.4 | 2 → 2 | 7 → 7 |
+| 5k fixed | 1.93 → 2.24 | 4.33 → 4.34 | 10.19 → 12.43 | 72.08 → 94.37 | 72.1 → 94.4 | 0 → 0 | 0 → 0 |
+| Render | – | – | – | – | – | 0 → 0 | 0 → 0 |
+| Sim | 2.87 → 3.17 | 14.70 → 13.15 | 37.98 → 49.49 | 174.42 → 216.12 | 174.4 → 216.1 | 2 → 2 | 7 → 7 |
+| Battle | 3.21 → 3.84 | 30.23 → 25.06 | 142.18 → 151.53 | 142.18 → 151.53 | – | 0 → 0 | 0 → 0 |
+| 500 | 0.48 → 0.42 | 1.75 → 1.71 | 7.97 → 6.93 | 18.31 → 18.40 | 13.1 → 11.5 | 81 → 81 | 7 → 7 |
+| 1000 | 0.54 → 0.55 | 1.86 → 2.07 | 7.35 → 7.99 | 24.08 → 27.58 | 24.1 → 27.6 | 83 → 83 | 10 → 10 |
+| 10000 | 5.25 → 6.22 | 9.07 → 12.01 | 28.19 → 33.43 | 83.57 → 117.78 | 83.6 → 117.8 | 0 → 0 | 0 → 0 |
+| 25000 | 16.84 → 17.74 | 32.92 → 36.74 | 75.72 → 91.45 | 132.30 → 176.65 | 132.3 → 176.7 | 0 → 0 | 0 → 0 |
+| 50000 | 38.94 → 36.23 | 65.92 → 71.51 | 116.15 → 146.83 | 206.26 → 255.94 | 206.3 → 255.9 | 0 → 0 | 0 → 0 |
+
+Frame and tick times are in milliseconds. The two frame counts use thresholds of 50 and 100 ms. Input times measure a synthetic pointer event to the game update, excluding physical input devices and display scanout. The day column records day-boundary tick maximums. The queue and age columns give peak replans and oldest wait in ticks **at frame samples**. All-tick queue measurements are in the headless section. A dash denotes a measurement without samples.
+
+### Rendering and memory
+
+| World | Allocation MiB | GC 0/1/2 | Peak RSS MiB | Draw calls | Visible | KiB/frame |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mature | 313.1 → 302.3 | 21/9/2 → 21/10/2 | 617 → 617 | 3590 → 3149 | 2341 → 2349 | 596 → 539 |
+| 5k fixed | 120.1 → 109.4 | 9/2/0 → 8/2/0 | 420 → 421 | 726 → 726 | 285 → 285 | 529 → 379 |
+| Render | 18.2 → 17.4 | 1/0/0 → 1/0/0 | 552 → 559 | 2580 → 2521 | 2341 → 2339 | 682 → 474 |
+| Sim | 133.5 → 130.8 | 9/4/1 → 9/4/1 | 573 → 577 | 4453 → 4372 | 410 → 410 | 0 → 0 |
+| Battle | 41.7 → 40.1 | 4/2/1 → 4/2/1 | 496 → 468 | 636 → 636 | 450 → 450 | 604 → 634 |
+| 500 | 227.2 → 222.4 | 10/3/1 → 10/4/2 | 565 → 547 | 2426 → 2407 | 257 → 255 | 64 → 48 |
+| 1000 | 132.2 → 127.7 | 11/4/1 → 11/3/1 | 506 → 508 | 2583 → 2552 | 477 → 472 | 99 → 88 |
+| 10000 | 145.9 → 134.2 | 12/5/1 → 10/3/0 | 509 → 515 | 1175 → 1190 | 4450 → 4440 | 887 → 678 |
+| 25000 | 151.5 → 138.1 | 11/6/1 → 10/5/1 | 621 → 572 | 336 → 338 | 11158 → 11147 | 1102 → 751 |
+| 50000 | 230.3 → 215.7 | 17/10/1 → 16/10/1 | 629 → 616 | 336 → 336 | 22114 → 22148 | 2313 → 1316 |
+
+| World | Presentation | Pose | Upload | HUD | Minimap | Detail % after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mature | 4.39 → 7.09 | 2.60 → 2.99 | 0.98 → 1.19 | 1.99 → 2.58 | 1.26 → 1.68 | 44.2/55.8/0.0 |
+| 5k fixed | 2.18 → 2.10 | 1.79 → 1.70 | 0.27 → 0.24 | 1.51 → 1.47 | 0.83 → 0.98 | 100.0/0.0/0.0 |
+| Render | 2.75 → 2.89 | 2.23 → 2.30 | 1.02 → 0.49 | 1.98 → 2.41 | 0.13 → 0.15 | 51.4/48.6/0.0 |
+| Battle | 2.48 → 2.35 | 1.99 → 1.75 | 0.35 → 0.41 | 1.72 → 1.51 | 1.24 → 1.33 | 100.0/0.0/0.0 |
+| 500 | 1.03 → 0.95 | 0.51 → 0.45 | 0.10 → 0.09 | 0.79 → 0.65 | 0.96 → 0.90 | 38.1/61.9/0.0 |
+| 1000 | 0.97 → 1.23 | 0.50 → 0.73 | 0.13 → 0.12 | 0.81 → 0.81 | 0.85 → 0.98 | 36.0/64.0/0.0 |
+| 10000 | 5.07 → 4.44 | 3.42 → 3.30 | 1.48 → 1.02 | 2.53 → 3.38 | 1.09 → 1.45 | 41.9/58.1/0.0 |
+| 25000 | 7.43 → 6.96 | 6.17 → 6.13 | 2.65 → 2.28 | 7.53 → 7.38 | 2.40 → 2.55 | 14.7/85.3/0.0 |
+| 50000 | 14.40 → 15.87 | 10.68 → 12.78 | 5.16 → 5.03 | 11.16 → 16.46 | 3.04 → 4.63 | 14.7/85.3/0.0 |
+
+The first table gives total managed allocation, collections by generation, peak sampled working set, peak draw calls, peak visible citizens and unit MultiMesh buffer volume per frame. The second table gives p95 CPU times in ms, plus the new share of visible citizen frames at full, simplified and distant detail. A flag bearer preserves a detailed standard. GPU execution time was unavailable. Buffer volume excludes terrain, flags submitted individually and driver overhead.
+
+| Mature view | ms/frame | Worst ms |
+| --- | --- | --- |
+| Buildings | 0.316 → 0.489 | 15.72 → 24.86 |
+| ShadowSettings | 0.005 → 0.006 | 0.66 → 0.97 |
+| Terrain | 0.028 → 0.036 | 0.19 → 0.16 |
+| Lighting | 0.175 → 0.277 | 9.78 → 8.73 |
+| Citizens | 1.363 → 1.566 | 10.68 → 12.50 |
+| Map | 0.124 → 0.231 | 16.65 → 21.36 |
+| Reconnaissance | 0.001 → 0.001 | 0.02 → 0.05 |
+| Transport | 0.005 → 0.006 | 0.04 → 0.07 |
+| MarkersAndEffects | 0.012 → 0.017 | 0.37 → 0.47 |
+
+| Phase | p95 ms | KiB/frame after |
+| --- | --- | --- |
+| 1 | 26.25 → 60.13 | 547 |
+| 2 | 22.09 → 34.01 | 641 |
+| 3 | 13.04 → 33.97 | 374 |
+| 4 | 8.91 → 13.96 | 21 |
+| 5 | 16.65 → 31.55 | 412 |
+| 6 | 24.18 → 39.36 | 673 |
+| 7 | 20.19 → 37.47 | 1611 |
+| 8 | 20.82 → 35.57 | 1561 |
+
+The last table follows the same eight wall-time segments for every trial. The camera starts at the capital, zooms closer, focuses the battle with a selection, looks toward the coast, zooms out, sweeps across the map, returns and holds. The runner now aligns its first presentation sample to the end of warm-up. All new reports validate the phase byte totals and the sum of the three detail counts.
+
+### Save latency
+
+| World | Captures | Copy | Thumbnail | Capture max | Worst save frame ms (range) | Queue | Left |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mature | 6 → 6 | 14.4 → 9.2 | 5.3 → 9.0 | 46.5 → 44.8 | 210.7 (206.1–230.3) → 265.6 (120.8–319.6) | 1 → 1 | 0 → 0 |
+| Sim | 3 → 3 | 15.6 → 14.1 | 6.3 → 7.7 | 58.2 → 54.3 | 245.0 → 290.6 | 1 → 1 | 0 → 0 |
+| 500 | 10 → 10 | 1.2 → 1.2 | 6.0 → 6.2 | 11.1 → 8.8 | 70.0 → 84.2 | 1 → 1 | 0 → 0 |
+| 1000 | 10 → 10 | 1.5 → 1.6 | 5.8 → 7.0 | 24.0 → 16.1 | 53.4 → 90.3 | 1 → 1 | 0 → 0 |
+| 10000 | 2 → 2 | 36.4 → 50.6 | 6.1 → 8.9 | 42.4 → 59.5 | 138.2 → 198.9 | 1 → 1 | 0 → 0 |
+| 25000 | 1 → 1 | 67.8 → 70.1 | 6.3 → 10.9 | 74.1 → 81.0 | 237.1 → 307.4 | 1 → 1 | 0 → 0 |
+| 50000 | 1 → 1 | 103.4 → 113.2 | 6.9 → 7.9 | 110.3 → 121.1 | 354.5 → 432.0 | 1 → 1 | 0 → 0 |
+
+| World | Encode | Verify | Disk | Drain |
+| --- | --- | --- | --- | --- |
+| Mature | 168.8 → 206.3 | 3.5 → 4.0 | 46.7 → 55.5 | 0.0 → 0.0 |
+| Sim | 311.2 → 333.9 | 0.1 → 0.1 | 7.8 → 31.1 | 0.0 → 0.0 |
+| 500 | 15.6 → 16.9 | 1.9 → 2.3 | 20.6 → 11.1 | 0.0 → 0.0 |
+| 1000 | 13.9 → 16.7 | 0.5 → 0.6 | 10.2 → 12.2 | 0.0 → 0.0 |
+| 10000 | 445.3 → 584.4 | 0.1 → 0.1 | 7.5 → 19.7 | 0.0 → 0.0 |
+| 25000 | 675.5 → 932.5 | 0.1 → 0.1 | 61.7 → 10.7 | 0.0 → 0.0 |
+| 50000 | 1068.7 → 1388.7 | 0.1 → 0.1 | 91.1 → 95.9 | 0.0 → 0.0 |
+
+Copy and thumbnail columns give medians in ms. Capture max includes both operations. Save frame includes other work such as that day's economy and political decisions. Queue counts the active write and pending slots. Left is sampled before the final drain. The next table separates median encoding, verification and disk time from final drain time. A dash indicates no save. Render-only never advances the day.
+
+See the [fixed-tick check](#011276--reusing-autosave-storage) for the first regression and the effect of reusing storage.
+
+### Reproduction
+
+Use `Tests/Publish-Windows.ps1 -Godot $godot` from the repository. Keep a copy of the earlier runtime, PCK and data directory together. Use a clean profile per executable and distinct output files. Run these independently.
+
+```powershell
+$save = (Resolve-Path .tools/p275/real.json.gz).Path
+$game = '.tools/supply/SOVEREIGN.console.exe'
+$run = (New-Item -ItemType Directory ".tools/frame-$([guid]::NewGuid())").FullName
+$display = @('--audio-driver','Dummy','--resolution','1920x1080','--','--frame-benchmark','--benchmark-exclusive')
+$path = @('--benchmark-camera-path','--benchmark-continuous','--benchmark-selection','--benchmark-input')
+& $game @display @path --benchmark-mode=combined --seconds=20 --speed=4 --benchmark-preset=3 "--benchmark-save=$save" "--output=$run/city.json"
+& $game --audio-driver Dummy --resolution 1280x720 -- --frame-benchmark --benchmark-mode=combined --seconds=20 --benchmark-preset=3 --speed=4 --citizens=5000 "--output=$run/fixed.json"
+& $game @display --benchmark-battle --benchmark-input --benchmark-preset=3 --citizens=5000 --seconds=10 --speed=1 "--output=$run/battle.json"
+./Tests/Measure-Scale.ps1 -Checkpoint $save -MovingCrowds -IncludeSmall -Seconds 15 -Repeats 1
+```
+
+For the two isolated runs use the city command with `--seconds=10` and `--benchmark-mode=render-only` or `--benchmark-mode=simulation-only`. The scale script includes a mature pass too. `-IncludeSmall` adds 500 and 1,000, and the default series preserves the former sizes. Additional 20× and 50× probes use the 720p command with `--seconds=8 --benchmark-preset=4 --citizens=500 --benchmark-input` and the chosen speed. See [the release record](IMPLEMENTATION_STATUS.md) for checks outside timing and remaining limitations.
+
 ## 0.11.276 · Reusing autosave storage
 
 The first implementation allocated temporary row arrays with every large save. The day-1,494 test incurred a full collection in all three trials. The final writer rents and clears each array. With fresh pairs against the original copy, all three day-1,494 runs had zero full collections. The harness uses three warm-ups and 11 timed samples per launch. Ranges overlap on this larger campaign. Run the fixed-tick commands in the [comparison below](#011275--movement-daily-work-and-save-capture).

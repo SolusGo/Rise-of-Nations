@@ -296,7 +296,6 @@ internal sealed class WorldView
             _sites.Remove(id);
         }
         RenderRuins();
-        _units.RemoveCasualties();
     }
 
     internal void CheckConstructionStages()

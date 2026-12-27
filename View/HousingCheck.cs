@@ -23,6 +23,29 @@ public sealed partial class Game
         GetViewport().PushInput(new InputEventMouseMotion { Position = to, GlobalPosition = to }, true);
     }
 
+    private void CheckFramePacing()
+    {
+        if (_accumulator != 0 || _priorSpeed != 0 || _throttledSeconds != 0)
+            throw new InvalidOperationException("Clock carried over from another campaign.");
+        ScheduleTicks(8, true);
+        SetSpeed(50);
+        ScheduleTicks(.5, true);
+        double debt = _accumulator;
+        if (debt != .5) throw new InvalidOperationException("New speed applied retroactively.");
+        SetSpeed(0);
+        SetSpeed(4);
+        ScheduleTicks(5, true);
+        ScheduleTicks(5, false);
+        ScheduleTicks(5, true);
+        if (_accumulator != debt) throw new InvalidOperationException("Pause changed outstanding ticks.");
+        ScheduleTicks(2, true);
+        if (_peakDueTicks != TickCapacity || _accumulator != TickCapacity * Sim.Step || _throttledSeconds <= 0)
+            throw new InvalidOperationException("Unbounded or unreported simulation debt.");
+        SetSpeed(0);
+        _accumulator = _throttledSeconds = _peakDueTicks = 0;
+        GD.Print("Verified speed changes, pause, overlays and bounded catch-up.");
+    }
+
     private async void HousingCheck()
     {
         try
@@ -178,8 +201,10 @@ public sealed partial class Game
             GD.Print("Verified 30 maximum-length company names and the final management button at 110%.");
             var observed = Simulation.New(_rules, 42, world: WorldSettings.Standard with { Spectator = true, Reconnaissance = true }, allComputer: true);
             Mount(observed, true);
+            CheckFramePacing();
             SetSpeed(0);
             var reference = Simulation.Load(_rules, observed.Save());
+            CheckCrowdRendering();
             var all = _view.Land.CaptureBorders();
             observed.SetObservationNation(0);
             _view.Land.ShowBorders(false);
@@ -233,5 +258,64 @@ public sealed partial class Game
         void MovePointer(Vector2 at) => GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
         void Button(Vector2 at, bool pressed) => GetViewport().PushInput(new InputEventMouseButton
             { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = pressed }, true);
+    }
+
+    private void CheckCrowdRendering()
+    {
+        // Switch viewers without advancing a tick or moving the camera.
+        // A cached pose must disappear immediately when contact is lost.
+        var subject = Sim.State.Citizens.Values.First(c => c.Nation == 0 && !Sim.CanSeeCitizen(1, c));
+        Camera.Focus(subject.Position, true);
+        foreach (int observer in new[] { -1, 1, 0, -1 })
+        {
+            Sim.SetObservationNation(observer);
+            _view.Units.Render(0, 0, Camera, 3, false, false);
+            if (_view.Units.TryPosition(subject.Id, out var position) != Sim.CanSeeCitizen(observer, subject) ||
+                observer != 1 && position != subject.Position)
+                throw new InvalidOperationException($"Stale citizen pose for observer {observer}.");
+        }
+
+        var land = _view.Land;
+        for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < 8192; i++)
+        {
+            float x = (i % 128 - 64) * 2.41f;
+            var at = new Point(pass == 0 ? x : MathF.BitIncrement(x), (i / 128 - 32) * 4.7f);
+            float expected = land.Terrain.Height(at);
+            if (land.GroundHeight(at) != expected || land.Ground(at, .025f).Y != expected + .025f)
+                throw new InvalidOperationException($"Ground sample changed at {at}.");
+        }
+
+        var fixture = new Node3D();
+        try
+        {
+            var batch = new UnitView.Batch(fixture, new BoxMesh());
+            var mesh = fixture.GetChild<MultiMeshInstance3D>(0).Multimesh;
+            var basis = new Basis(Vector3.Up, .72f).Scaled(new(2, .7f, 3));
+            var tint = new Color("#ae864c");
+            Transform3D Pose(int i) => new(basis, new(i, i * .5f, -i));
+            void Draw(int count, bool reserve = true)
+            {
+                batch.Begin(reserve ? count : 0);
+                for (int i = 0; i < count; i++)
+                    batch.Put(Pose(i), i == 0 ? Colors.White : tint);
+                batch.End();
+                if (mesh.VisibleInstanceCount != count || count != 0 &&
+                    (mesh.GetInstanceTransform(count - 1) != Pose(count - 1) ||
+                     mesh.GetInstanceColor(0) == mesh.GetInstanceColor(count - 1)))
+                    throw new InvalidOperationException($"Crowd batch lost a transform, colour or instance at {count}.");
+            }
+            Draw(2051);
+            int large = batch.UploadedBytes;
+            for (int i = 0; i < 30; i++) Draw(11);
+            if (batch.UploadedBytes >= large / 4) throw new InvalidOperationException("Retained a distant crowd buffer at close zoom.");
+            Draw(2051, false);
+            for (int i = 0; i < 30; i++) Draw(0);
+            if (mesh.InstanceCount != 0 || batch.UploadedBytes != 0)
+                throw new InvalidOperationException("Unused crowd batch retained a large allocation.");
+            Draw(2051);
+        }
+        finally { fixture.Free(); }
+        GD.Print("Verified fog changes, exact terrain samples, crowd transforms and colours across shrinking, clearing and regrowth.");
     }
 }

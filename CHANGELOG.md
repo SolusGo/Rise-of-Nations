@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.277 · Frame pacing and large crowds
+
+- The speed indicator and catch-up clock use real elapsed time. Pausing, closing a menu or switching to fast spectator speeds no longer applies the new rate to the preceding interval.
+- Crowds reuse height samples and motion calculations. Smaller instance buffers reduce data sent to the renderer while keeping equipment, flags and individual poses visible.
+- Added per-phase upload totals, visible detail counts, peak scheduled ticks and slowdown time to the Windows benchmark. The scale script can include the 500 and 1,000 starts with `-IncludeSmall`.
+- [Full results](PERFORMANCE.md) cover 720p, 1080p, mature campaign saves, a 20-company battle and synthetic openings up to 50,000. At 1080p Ultra the mature city held 4×. Frame rates varied and day-boundary autosaves can still cause long frames.
+
 ## 0.11.276 · Reusable autosave buffers and archive checks
 
 - Large campaign saves reuse temporary storage for citizens and other indexed records. Each save holds its own buffers until the background writer finishes with them.

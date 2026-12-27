@@ -6,7 +6,8 @@ param(
     [ValidateRange(1, 10)][int]$Repeats = 3,
     [ValidateRange(5, 600)][int]$Seconds = 20,
     [ValidateSet(5000, 10000, 25000, 50000)][int]$Maximum = 50000,
-    [switch]$MovingCrowds
+    [switch]$MovingCrowds,
+    [switch]$IncludeSmall
 )
 $ErrorActionPreference = 'Stop'
 $exe = (Get-Item -LiteralPath $Executable -ErrorAction Stop).FullName
@@ -22,18 +23,24 @@ $oldLocalData = $env:LOCALAPPDATA
 try {
     $env:APPDATA = $profileDir.FullName
     $env:LOCALAPPDATA = $profileDir.FullName
-    foreach ($size in 5000, 10000, 25000, 50000) {
+    $sizes = @(5000, 10000, 25000, 50000)
+    if ($IncludeSmall) { $sizes = @(500, 1000) + $sizes }
+    foreach ($size in $sizes) {
         if ($size -gt $Maximum) { break }
+        # At 10x the three-second warm-up already passes two day boundaries.
+        # Validate the measured opening range after that growth.
         # The real checkpoint exercises the moving camera, selection and
         # daily saves. Synthetic starts default to a stationary capital view.
         $options = switch ($size) {
+            500 { '--citizens=500'; '--benchmark-preset=2'; '--speed=10' }
+            1000 { '--citizens=1000'; '--benchmark-preset=2'; '--speed=10' }
             5000 { "--benchmark-save=$inputFile"; '--benchmark-camera-path'; '--benchmark-selection'
                 '--benchmark-continuous'; '--benchmark-preset=3'; '--speed=4' }
             10000 { '--citizens=10000'; '--benchmark-preset=2'; '--speed=2' }
             default { "--citizens=$size"; '--benchmark-preset=4'; '--speed=1' }
         }
         if ($MovingCrowds) {
-            if ($size -gt 5000) {
+            if ($size -ne 5000) {
                 $options += @('--benchmark-camera-path', '--benchmark-continuous', '--benchmark-selection')
             }
             $options += '--benchmark-input'
@@ -48,10 +55,13 @@ try {
             $r = Get-Content -LiteralPath "$base.json" -Raw | ConvertFrom-Json
             if ($r.width -ne 1920 -or $r.height -ne 1080 -or $r.viewportWidth -ne 1920 -or
                 $r.viewportHeight -ne 1080 -or $r.renderScale -ne 1 -or $r.frames -lt 1 -or $r.ticks -lt 1 -or
-                $r.elapsed -lt ($Seconds - 0.01) -or $r.displayMode -ne 'ExclusiveFullscreen' -or $r.mode -ne 'combined' -or $r.minPopulation -lt 5000 -or
+                $r.elapsed -lt ($Seconds - 0.01) -or $r.displayMode -ne 'ExclusiveFullscreen' -or $r.mode -ne 'combined' -or
+                ($size -lt 5000 -and ($r.requestedSpeed -ne 10 -or $r.preset -ne 'High')) -or
+                ($size -eq 5000 -and $r.minPopulation -lt 5000) -or
                 ($size -eq 5000 -and (!$r.cameraPath -or !$r.continuous -or $r.requestedSpeed -ne 4 -or $r.preset -ne 'Ultra')) -or
                 ($size -eq 10000 -and ($r.requestedSpeed -ne 2 -or $r.preset -ne 'High')) -or
                 ($size -gt 10000 -and ($r.requestedSpeed -ne 1 -or $r.preset -ne 'Strategic spectator')) -or
+                ($size -lt 5000 -and ($r.minPopulation -lt $size -or $r.minPopulation -gt ($size * 1.1))) -or
                 ($size -gt 5000 -and ($r.minPopulation -gt $size -or $r.maxPopulation -lt $size))) {
                 throw "Unexpected workload or rendering resolution. Inspect $base.json"
             }
@@ -61,6 +71,11 @@ try {
                 @($r.phaseTiming | Where-Object { $_.samples -gt 0 }).Count -ne 8 -or
                 ($r.dayBoundaryTicks.samples -gt 0 -and ($r.autosaveCapture.samples -eq 0 -or $r.autosaveDisk.samples -eq 0)))) {
                 throw "Incomplete moving-camera, input, memory or autosave report. Inspect $base.json"
+            }
+            if ($null -ne $r.citizenFrames -and
+                (($r.phaseUploadBytes | Measure-Object -Sum).Sum -ne $r.uploadBytes -or
+                $r.citizenFrames.fullDetail + $r.citizenFrames.simplified + $r.citizenFrames.distant -ne $r.citizenFrames.visible)) {
+                throw "Visibility or upload totals do not match. Inspect $base.json"
             }
             $warnings = @(Select-String -LiteralPath "$base.log" -Pattern 'WARNING:').Count
             if (Select-String -LiteralPath "$base.log" -Pattern 'ERROR:' -Quiet) {
@@ -76,11 +91,14 @@ try {
                 OrdinaryP95Ms = $r.ordinaryFrames.p95Ms; BoundaryWorstMs = $r.boundaryFrames.worstMs
                 SaveFrames = $r.saveFrames.samples; SaveFrameWorstMs = $r.saveFrames.worstMs; PeakSaveBacklog = $r.peakSaveBacklog
                 SavesAtExit = $r.savesAtExit; DrainMs = $r.saveDrainMs; SampledPeakMiB = $r.peakSampledWorkingSetBytes / 1MB
+                UploadKiBPerFrame = $r.uploadBytes / 1KB / $r.frames
+                FullDetail = $r.citizenFrames.fullDetail; Simplified = $r.citizenFrames.simplified; Distant = $r.citizenFrames.distant
+                PeakDue = $r.peakDueTicks; ThrottledSeconds = $r.throttledSeconds
                 PendingTicks = $r.pendingSimulationTicks; WorkingSetMiB = $r.workingSetBytes / 1MB; Warnings = $warnings
             } | Export-Csv -LiteralPath (Join-Path $out 'summary.csv') -Append @csvOptions
             Write-Output ("{0}-{1}  {2:N2} FPS  {3:N3}x  {4} pending ticks" -f $name,$i,$r.fps,$r.measuredSpeed,$r.pendingSimulationTicks)
             if ($r.workingSetBytes -gt 3200MB -or $r.peakSampledWorkingSetBytes -gt 3200MB -or $r.tickTiming.medianMs -gt 150 -or $r.worstFrameMs -gt 4000 -or
-                $r.pendingSimulationTicks -gt 32) {
+                $r.throttledSeconds -gt ($r.elapsed * .2) -or $r.pendingSimulationTicks -ge 24) {
                 throw "Stopping before the next trial due to memory, latency or simulation backlog. Inspect $base.json"
             }
         }

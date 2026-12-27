@@ -28,6 +28,10 @@ public sealed partial class Game : Node
     private Point? _lastRoad;
     private Vector2 _mouseStart;
     private double _accumulator;
+    private long _previousFrame;
+    private int _priorSpeed, _peakDueTicks;
+    private double _throttledSeconds;
+    private const int TickCapacity = 24;
     private float _refresh;
     private int _resumeSpeed = 1;
 
@@ -140,6 +144,9 @@ public sealed partial class Game : Node
         _view = new WorldView(_world, Sim, Camera);
         Speed = _resumeSpeed = 1;
         _accumulator = 0;
+        _previousFrame = 0;
+        _priorSpeed = _peakDueTicks = 0;
+        _throttledSeconds = 0;
         ResetInfrastructure();
         _housingStart = null;
         HousingDraft = null;
@@ -191,6 +198,20 @@ public sealed partial class Game : Node
         _music?.Stop();
     }
 
+    // Bill the preceding interval at its actual speed, even when a new
+    // shortcut was dispatched just before this frame. An overlay, pause or
+    // world switch breaks the interval. Already admitted ticks stay due.
+    private void ScheduleTicks(double elapsed, bool active)
+    {
+        int previous = _priorSpeed;
+        _priorSpeed = active ? Speed : 0;
+        if (previous <= 0 || _priorSpeed == 0) return;
+        double due = _accumulator + elapsed * previous;
+        _accumulator = Math.Min(TickCapacity * Sim.Step, due);
+        _throttledSeconds += (due - _accumulator) / previous;
+        _peakDueTicks = Math.Max(_peakDueTicks, (int)(_accumulator / Sim.Step));
+    }
+
     public override void _Process(double delta)
     {
         if (_world is null)
@@ -199,7 +220,15 @@ public sealed partial class Game : Node
         if (_preview is { } trial && Time.GetTicksMsec() >= trial.Expires) ShowPerformance();
         float dt = Math.Min(0.12f, (float)delta);
         bool active = _playing && _overlay is null;
-        long frameStart = MeasurePresentation ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+        // Engine delta can be clipped after a slow render or a save. Use
+        // elapsed time for tick scheduling and the displayed achieved rate.
+        // Never bill a new campaign or a resumed game for a paused interval.
+        long frameNow = System.Diagnostics.Stopwatch.GetTimestamp();
+        double elapsed = _previousFrame == 0 ? delta :
+            System.Diagnostics.Stopwatch.GetElapsedTime(_previousFrame, frameNow).TotalSeconds;
+        _previousFrame = frameNow;
+        ScheduleTicks(elapsed, active);
+        long frameStart = MeasurePresentation ? frameNow : 0;
         var (pan, rotation) = CameraInput();
         if (_followCitizen != 0 && !WorldInputBlocked)
         {
@@ -212,12 +241,10 @@ public sealed partial class Game : Node
         if (active && Speed != 0)
         {
             bool unlimited = Speed < 0;
-            // Slow the game clock under load. Already scheduled ticks remain due across pause and speed changes.
-            if (!unlimited && _accumulator < 24 * Sim.Step) _accumulator += Math.Min(.25, delta) * Speed;
-            bool limitBatch = unlimited || Speed > 10 || _accumulator > 3 * Sim.Step;
+            bool limitBatch = unlimited || _accumulator >= 2 * Sim.Step;
             long batchStart = limitBatch ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             int ticks = 0;
-            while (ticks < 24 && (unlimited || _accumulator >= Sim.Step) &&
+            while (ticks < TickCapacity && (unlimited || _accumulator >= Sim.Step) &&
                 (!limitBatch || ticks == 0 || System.Diagnostics.Stopwatch.GetElapsedTime(batchStart).TotalMilliseconds < 12))
             {
                 int day = Sim.Day;
@@ -250,8 +277,8 @@ public sealed partial class Game : Node
             }
             _rateTicks += ticks;
         }
-        _rateWindow += (float)delta;
-        if (frameStart != 0) _lastFrameMilliseconds = delta * 1000;
+        _rateWindow += (float)elapsed;
+        if (frameStart != 0) _lastFrameMilliseconds = elapsed * 1000;
         if (_rateWindow >= 1)
         {
             _spectatorRate = _rateTicks / _rateWindow;
@@ -835,6 +862,7 @@ public sealed partial class Game : Node
     internal void SetSpeed(int speed)
     {
         if (speed is not (0 or 1 or 2 or 4) && (!Spectating || speed is not (-1 or 5 or 10 or 20 or 50))) return;
+        if (speed == 0 || Speed == 0) _priorSpeed = 0;
         Speed = speed;
         if (speed != 0) _resumeSpeed = speed;
         _hud?.Refresh();

@@ -84,6 +84,11 @@ public sealed partial class Game
             SetSpeed(mode == "render-only" || clash ? 0 : speed);
             _benchmarkSimulationOnly = mode == "simulation-only";
             await ToSignal(GetTree().CreateTimer(3), SceneTreeTimer.SignalName.Timeout);
+            // Start immediately before _Process, not partway through the
+            // final warm-up frame. Sample only completed presentation work.
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            _peakDueTicks = (int)(_accumulator / Sim.Step);
+            _throttledSeconds = 0;
             if (clash && mode != "render-only") SetSpeed(speed);
             _view.Phases.Clear();
             long start = Stopwatch.GetTimestamp(), last = start, ticks = Sim.Tick;
@@ -95,6 +100,7 @@ public sealed partial class Game
             var minimap = new SampleWindow();
             _hud!.ProfileMap(minimap.Add);
             long uploadBytes = 0;
+            long visible = 0, fullDetail = 0, simplified = 0, distant = 0;
             _benchmarkTicks = new SampleWindow();
             _dayTicks = new SampleWindow();
             _benchmarkPresentation = new SampleWindow();
@@ -110,6 +116,7 @@ public sealed partial class Game
             int selectionSize = 0;
             int peakBatchedBuildings = 0, probes = 0;
             var phases = Enumerable.Range(0, 8).Select(_ => new SampleWindow()).ToArray();
+            var phaseUploadBytes = new long[phases.Length];
             int frames = 0, peakReplans = 0, peakVisible = 0, phase = -1;
             long oldestReplanTicks = 0, peakDrawCalls = 0;
             double worstFrame = 0;
@@ -170,7 +177,13 @@ public sealed partial class Game
                 {
                     poses.Add(_view.Units.PoseMilliseconds);
                     uploads.Add(_view.Units.UploadMilliseconds);
-                    uploadBytes += _view.Units.UploadedBytes;
+                    int bytes = _view.Units.UploadedBytes;
+                    uploadBytes += bytes;
+                    phaseUploadBytes[Math.Max(0, phase)] += bytes;
+                    visible += _view.VisibleCitizens;
+                    fullDetail += _view.Units.FullDetailCount;
+                    simplified += _view.Units.SimplifiedCount;
+                    distant += _view.Units.DistantCount;
                 }
                 if (!cameraPath && !clash) continue;
                 double fraction = Stopwatch.GetElapsedTime(start, now).TotalSeconds / seconds;
@@ -201,6 +214,8 @@ public sealed partial class Game
                         break;
                 }
             }
+            if (visible != fullDetail + simplified + distant || phaseUploadBytes.Sum() != uploadBytes)
+                throw new InvalidOperationException("Inconsistent visibility or upload counters.");
             double elapsed = Stopwatch.GetElapsedTime(start, last).TotalSeconds;
             double activeSeconds = housingOpenedAt ?? elapsed;
             SampleMemory(elapsed);
@@ -221,11 +236,12 @@ public sealed partial class Game
             {
                 Sim.State.Seed, requestedSpeed = speed, measuredSpeed = (Sim.Tick - ticks) / (rules.TickRate * elapsed),
                 preset = _performance.Preset, stagedCompanies = staged, strikes, syntheticPointerEvents = probes, peakBatchedBuildings,
-                phaseTiming = phases.Select(p => p.Summary()).ToArray(),
+                phaseTiming = phases.Select(p => p.Summary()).ToArray(), phaseUploadBytes,
                 continuous, housingPauseSeconds = elapsed - activeSeconds,
                 speedOutsideHousing = (Sim.Tick - ticks) / (rules.TickRate * activeSeconds),
                 mode, cameraPath, startTick = ticks, ticks = Sim.Tick - ticks, frames, fps = frames / elapsed,
                 pendingSimulationTicks = (int)(_accumulator / Sim.Step),
+                peakDueTicks = _peakDueTicks, throttledSeconds = _throttledSeconds,
                 aboveBudget, above50, above100,
                 ordinaryFrames = ordinaryFrames.Summary(), boundaryFrames = boundaryFrames.Summary(),
                 saveFrames = saveFrames.Summary(), peakSaveBacklog, savesAtExit, saveDrainMs,
@@ -242,6 +258,7 @@ public sealed partial class Game
                 selectionSize, inputToUpdate = _inputDelay.Summary(), hudRefresh = _hudRefresh.Summary(),
                 minimapDraw = minimap.Summary(), viewPhases = _view.Phases,
                 poses = poses.Summary(), uploads = uploads.Summary(), uploadBytes, lastAutosaveCaptureMs = _lastSaveCaptureMs,
+                citizenFrames = new { visible, fullDetail, simplified, distant },
                 peakReplans, peakVisible, oldestReplanTicks, peakDrawCalls, lastAutosaveWriteMs = _lastSaveWriteMs,
                 autosaveCapture = _captures.Summary(), autosaveEncoding = _encodings.Summary(),
                 dayBoundaryTicks = _dayTicks.Summary(), autosaveThumbnail = _thumbnailTimes.Summary(),

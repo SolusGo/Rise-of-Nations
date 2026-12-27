@@ -137,7 +137,23 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         }
     }
 
-    public Vector3 Ground(Point p, float offset = 0) => new(p.X, Terrain.Height(p) + offset, p.Y);
+    // Frustum checks, body placement and foot planting often revisit the
+    // same points. Terrain is immutable for the lifetime of this view. Use
+    // both coordinates verbatim so nearby feet never share a rounded height.
+    private readonly record struct HeightSample(uint X, uint Y, float Height, bool Valid);
+    private readonly HeightSample[] _heights = new HeightSample[1 << 15];
+
+    internal float GroundHeight(Point point)
+    {
+        uint x = BitConverter.SingleToUInt32Bits(point.X), y = BitConverter.SingleToUInt32Bits(point.Y);
+        uint hash = unchecked(x * 0x9e3779b1u + System.Numerics.BitOperations.RotateLeft(y * 0x85ebca77u, 11));
+        ref var entry = ref _heights[(hash ^ hash >> 16) & (uint)(_heights.Length - 1)];
+        if (!entry.Valid || entry.X != x || entry.Y != y)
+            entry = new(x, y, Terrain.Height(point), true);
+        return entry.Height;
+    }
+
+    public Vector3 Ground(Point p, float offset = 0) => new(p.X, GroundHeight(p) + offset, p.Y);
     private int _shadowTier = 2;
     public void SetShadows(bool enabled, int quality)
     {
