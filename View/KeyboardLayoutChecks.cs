@@ -82,6 +82,16 @@ public sealed partial class Game
         Tap(Key.Key2, (Key)'é');
         Check(_shortcutCapture == null && Feedback().Contains("[é]") && Feedback().Contains("Group 1"),
             $"A real viewport key did not enter the group draft. {Feedback()}");
+        Press(editor, "Check key");
+        Tap(Key.Key2, (Key)'é');
+        Check(Feedback().Contains("Conflict") && Feedback().Contains("Group 1") && Feedback().Contains("Group 2"),
+            "Checking an unresolved key did not show both owners.");
+        Tap(Key.Escape);
+        Check(Picker("Group1Key").Text == "é" && Feedback().Contains("Swap") &&
+            editor.FindChild("ShortcutSwap", true, false) is Button { Visible: true },
+            "Checking a key cancelled the proposed swap.");
+        Press(editor, "Commands and speed");
+        Press(editor, "Control groups");
         SetKeyboardLabels(qwertz);
         Check(_overlay == editor && Picker("NumberLayout").Selected == 1 && Picker("Group1Key").Text == "2" &&
             Picker("ChronicleKey").Text == "Z" && Feedback().Contains("[2]") && _groupKeys[0] == Key.Key1,

@@ -64,7 +64,7 @@ public sealed partial class Game
         Ui.Text(body, $"Next day at current strength · {military.Length} enlisted · {upkeep:0.#} gold upkeep · " +
             $"{Sim.FoodDays(0, people.Length):0.#} days of national food at standard meals", 14, Ui.Muted);
         var tools = Ui.Row(body, 6);
-        var search = new LineEdit { PlaceholderText = "Filter by name, resource, occupation or cause", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var search = new LineEdit { PlaceholderText = "Search names, resources, causes or severity", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         tools.AddChild(search);
         var warnings = new CheckButton { Text = "Alerts only" };
         tools.AddChild(warnings);
@@ -75,6 +75,9 @@ public sealed partial class Game
         var unread = new CheckButton { Text = "Unread alerts" };
         tools.AddChild(unread);
         var rows = AdministrationRows(body);
+        var scroll = rows.GetParent<ScrollContainer>();
+        scroll.Name = "ReportList";
+        scroll.FollowFocus = true;
         const int pageSize = 24;
         int page = 0;
         var entries = new List<(string Text, int Severity, string Action, Action? Open)>();
@@ -83,6 +86,7 @@ public sealed partial class Game
         var controls = new List<(HBoxContainer Row, Label Label, Button Read, Button Open)>(pageSize);
         Button previous = null!, next = null!, acknowledge = null!;
         var counter = Ui.Text(footer, "", 14, Ui.Muted);
+        counter.Name = "ReportCount";
         counter.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         acknowledge = MenuButton(footer, "Read page", () =>
         {
@@ -117,18 +121,20 @@ public sealed partial class Game
             entries.Add(($"Sheltered households  ·  {sheltered}   Review safe journeys home", 2, "Return home", () => ShowHomecomings()));
         if (Sim.State.World.LivingPopulation)
             foreach (var town in Sim.State.Settlements.Values.Where(t => t.Nation == 0 && Sim.UnderSiege(t)))
-                entries.Add(($"{town.Name} · Under siege · Review civilian evacuation", 3, "Evacuate", () => ShowEvacuation(town)));
+                entries.Add(($"{town.Name} #{town.Id} · Under siege · Review civilian evacuation", 3, "Evacuate", () => ShowEvacuation(town)));
         if (Sim.State.World.LivingPopulation)
             foreach (var town in Sim.State.Settlements.Values.Where(t => t.Nation == 0 && t.AbandonedDay is null &&
                 t.Life is { Nation: 0, Days.Count: > 0 }))
             {
                 var last = town.Life!.Days[^1];
                 if (last.ShortMeals > 0 || last.Loyalty < 45)
-                    entries.Add(($"{town.Name} · {last.ShortMeals} short meals · {last.Loyalty:0.#}% loyalty · {last.Concern}",
+                    entries.Add(($"{town.Name} #{town.Id} · {last.ShortMeals} short meals · {last.Loyalty:0.#}% loyalty · {last.Concern}",
                         last.ShortMeals > 0 ? 2 : 1, "Town history", () => ShowTownLife(town)));
             }
-        entries.Add(($"Last completed day · meals served {nation.MealCoverage:P0} · {deaths.Length} recorded deaths in the campaign",
-            nation.MealCoverage < .99f ? 2 : 0, "Towns", ShowSettlements));
+        bool completedDay = Sim.Day > 1;
+        string meals = completedDay ? $"Last completed day · meals served {nation.MealCoverage:P0}" : "Meals served · First report pending";
+        entries.Add(($"{meals} · {deaths.Length} recorded deaths in the campaign",
+            completedDay && nation.MealCoverage < .99f ? 2 : 0, "Towns", ShowSettlements));
         string harvest = nation.LastHarvest is float foodGathered ? $"{foodGathered:0.#} last day" : "First report pending";
         entries.Add(($"Food harvested from farms and pastures · {harvest} · {nation.HarvestToday:0.#} today, including loads in transit",
             0, "Towns", ShowSettlements));
@@ -146,18 +152,18 @@ public sealed partial class Game
             float amount = nation.Amount(resource);
             if (amount == 0 && nation.Production[index] == 0 && nation.Consumption[index] == 0 &&
                 resource is not (Resource.Food or Resource.Gold)) continue;
-            string forecast = Sim.Day > 1 ? $"3-day projection {amount + balance * 3:0.#}" : "Projection pending";
-            string flows = Sim.Day > 1 ? $"last day +{nation.Production[index]:0.#} −{nation.Consumption[index]:0.#}" : "First day";
+            string forecast = completedDay ? $"3-day projection {amount + balance * 3:0.#}" : "Projection pending";
+            string flows = completedDay ? $"last day +{nation.Production[index]:0.#} −{nation.Consumption[index]:0.#}" : "First day";
             entries.Add(($"{resource} · {amount:0.#} national · {flows} · {forecast}",
-                amount + balance * 3 < 0 ? 2 : 0, "Trace", () => ShowSupplyTrace(0, resource, ShowOverview)));
+                completedDay && amount + balance * 3 < 0 ? 2 : 0, "Trace", () => ShowSupplyTrace(0, resource, ShowOverview)));
         }
         foreach (var force in Sim.State.Companies.Values.Where(force => !force.Archived && force.Nation == 0))
         {
             int risk = Sim.HasLocalInventories ? Sim.HungryMembers(force) : 0;
-            string food = Sim.HasLocalInventories ? $" · {risk} below one day of food" : "";
+            string food = Sim.HasLocalInventories ? $" · {risk} with less than a day of food" : "";
             if (Sim.HasLocalInventories && Sim.InspectEquipment(force) is var kit && kit.Empty + kit.Worn > 0)
-                entries.Add(($"{force.Name} · {kit.Empty} empty quivers · {kit.Worn} worn kits", 1, "Supply", () => ShowCompanySupply(force)));
-            entries.Add(($"{force.Name} #{force.Id} · {force.Casualties} casualties{food}", risk > 0 ? 2 : 0, "Company",
+                entries.Add(($"{force.Name} #{force.Id} · Empty quivers {kit.Empty} · Worn kits {kit.Worn}", 1, "Supply", () => ShowCompanySupply(force)));
+            entries.Add(($"{force.Name} #{force.Id} · Casualties {force.Casualties}{food}", risk > 0 ? 2 : 0, "Company",
                 () => { if (Sim.HasLocalInventories) ShowCompanySupply(force); else ManageCompany(force); }));
         }
         if (Sim.HasLocalInventories)
@@ -180,23 +186,36 @@ public sealed partial class Game
                 () => ShowWorkforce(occupation: occupation.Key)));
         foreach (var group in deaths.GroupBy(entry => entry.Cause))
             entries.Add(($"{group.Key} · {group.Count()} recorded deaths · latest {group.Last().Name}", 0, "Biography", () => ShowBiography(group.Last().Subject)));
-        void Refresh(bool filter = true)
+        static string Report(string text, int severity) => severity switch
         {
-            ((ScrollContainer)rows.GetParent()).ScrollVertical = 0;
+            >= 3 => $"Urgent · {text}",
+            2 => $"Warning · {text}",
+            1 => $"Notice · {text}",
+            _ => text
+        };
+        void Refresh(bool filter = true, bool keepPosition = false)
+        {
+            int previousPage = page;
             if (filter)
             {
-                string query = search.Text.Trim();
+                string query = search.Text.Trim().Normalize();
                 matches = entries.Where(entry => (!warnings.ButtonPressed || entry.Severity > 0) &&
                     (!unread.ButtonPressed || entry.Severity > 0 && !_readAlerts.Contains(entry.Text)) &&
-                    entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    (query.Length == 0 || Report(entry.Text, entry.Severity).Normalize().Contains(query, StringComparison.OrdinalIgnoreCase)))
                     .OrderByDescending(entry => sort.Selected == 0 ? entry.Severity : 0)
                     .ThenBy(entry => entry.Text, StringComparer.OrdinalIgnoreCase).ToArray();
             }
             int pages = Math.Max(1, (matches.Length + pageSize - 1) / pageSize);
             page = Math.Clamp(page, 0, pages - 1);
+            if (!keepPosition || page != previousPage) scroll.ScrollVertical = 0;
             previous.Disabled = page == 0;
             next.Disabled = page + 1 >= pages;
-            counter.Text = matches.Length == 0 ? "No matching reports" : $"{matches.Length} reports · page {page + 1} of {pages}";
+            counter.Text = matches.Length switch
+            {
+                0 => "No matching reports",
+                1 => "1 report · page 1 of 1",
+                _ => $"{matches.Length} reports · page {page + 1} of {pages}"
+            };
             int start = page * pageSize, count = Math.Min(pageSize, matches.Length - start);
             acknowledge.Disabled = true;
             // Keep one page of controls. Callbacks resolve the current page and
@@ -212,7 +231,7 @@ public sealed partial class Game
                 {
                     string text = matches[page * pageSize + slot].Text;
                     if (!_readAlerts.Add(text)) _readAlerts.Remove(text);
-                    Refresh();
+                    Refresh(keepPosition: true);
                 });
                 var open = MenuButton(row, "View", () => matches[page * pageSize + slot].Open?.Invoke());
                 controls.Add((row, label, read, open));
@@ -223,8 +242,8 @@ public sealed partial class Game
                 row.Row.Visible = slot < count;
                 if (slot >= count) continue;
                 var item = matches[start + slot];
-                row.Label.Text = (item.Severity > 0 ? "! " : "") + item.Text;
-                row.Label.AddThemeColorOverride("font_color", item.Severity == 2 ? Ui.Red : item.Severity == 1 ? Ui.Gold : Ui.Paper);
+                row.Label.Text = Report(item.Text, item.Severity);
+                row.Label.AddThemeColorOverride("font_color", item.Severity >= 2 ? Ui.Red : item.Severity == 1 ? Ui.Gold : Ui.Paper);
                 row.Read.Visible = item.Severity > 0;
                 bool read = _readAlerts.Contains(item.Text);
                 row.Read.Text = read ? "Mark unread" : "Acknowledge";

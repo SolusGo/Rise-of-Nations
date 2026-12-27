@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.271 · National overview warnings and pending key swaps
+
+- **Overview (F3)** labels alerts **Urgent**, **Warning** or **Notice**. Type a label in the search box to find it. Company equipment and town alerts include their source number, so reading one leaves a similar report from another source unread.
+- Keyboard navigation scrolls to the selected report. Marking a single report read or unread keeps your place on the page. Searches match accented names even when the accent was typed separately.
+- Meal coverage and three-day projections wait for a completed day. The opening overview no longer reports a full day of meals before anyone has eaten.
+- In **Keyboard shortcuts**, checking a conflicting key, cancelling a binding or switching tabs preserves a proposed swap. Press Escape to return to the proposal.
+
 ## 0.11.270 · Try group shortcuts without issuing orders
 
 - **Pause → Keyboard shortcuts → Check key** now shows what Ctrl, Shift and Alt will do with your draft bindings. Check which keys replace a group, add units, recall a group or change speed before you apply the changes.

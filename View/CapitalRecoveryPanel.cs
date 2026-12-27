@@ -85,6 +85,9 @@ public sealed partial class Game
         SetSpeed(0);
         string before = sim.Save();
         ShowOverview();
+        if (!_overlay!.FindChildren("*", "Label", true, false).OfType<Label>()
+                .Any(l => l.Text.StartsWith("Urgent · Government displaced") && l.GetThemeColor("font_color") == Ui.Red))
+            throw new InvalidOperationException("Displacement warning lost its urgency text or colour.");
         Press(_overlay!, "Restore seat");
         Press(_overlay!, "Overview");
         if (sim.Save() != before) throw new InvalidOperationException("Restoration preview changed the game.");

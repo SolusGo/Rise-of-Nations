@@ -1,5 +1,33 @@
 # SOVEREIGN implementation status
 
+## 0.11.271 · National overview warnings and pending key swaps
+
+**Administration and Quality of Life.** All six tracked sections have implementations and passing checks. The remaining device check is a physical non-US keyboard. P1–P6 and Living World C remain paused. Campaign data, nation presets, simulation rules and historical checkpoints are unchanged.
+
+| Section | Evidence for 0.11.269–0.11.271 |
+| --- | --- |
+| Q1 Housing | The installed game accepted real viewport clicks, drags and interrupted releases at 85%, 100% and 110% UI scale with both inventory modes. The simulation checks included independent towns, migration, construction costs and paid sites across a reload. |
+| Q2 Companies | The last management button in a 30-company roster was reachable at 110%. Recruitment limits, replacement, loss of barracks, travel, transferring members and merging under fire passed. |
+| Q3 Supply | The supply planner selected a reachable seventh depot when six warehouses were behind walls. The moving siege completed 48 days with 35 deliveries and no missed meals. Starvation, unpaid military upkeep and combat had distinct reports. |
+| Q4 Workforce | Both 20-nation scenarios passed, including the political transfer. Opening staff limits, protected cargo, worker filtering and returning a worker to automation passed. The manual campaign branch matched 48 daily reloads. |
+| Q5 Overview | `View/AdministrationPanel.cs`, `View/OverviewCheck.cs` and `View/CapitalRecoveryPanel.cs` cover severity, early reporting, source identity and keyboard navigation. Before the fix, acknowledging one of two deliberately identical equipment notices hid both. The new test kept the second notice unread. The 500-report case checked the last row on page 21, undo, search, drill-down and mixed Latin, Greek and Cyrillic names at 1024×600 and 1280×720. A displaced government showed a red Urgent report and opened restoration. |
+| Q6 Controls | `View/RtsControls.cs` and `View/KeyboardLayoutChecks.cs` now preserve the proposed swap through a conflict preview, Escape, both tabs and a layout change. The previous build lost the proposal after Check key. The installed editor passed at 1280×720, 1440×900, 1920×1080 and 2560×1080. Windows used a US layout. Alternate key labels and viewport events were simulated. Physical AZERTY and QWERTZ devices remain unverified. |
+
+**Verification.** The eleven Release runs in 0.11.270 plus default, foundations, late-campaign and a 30-day seed-42 daily reload comparison all passed on unchanged simulation code. The twelve campaign files and the day-145 Ashforge save matched the reference bytes. Debug, staged Windows and installed headless smoke passed. The installed game also passed windowed smoke and the housing input check. This build is at `.tools/supply/SOVEREIGN.exe`.
+
+**Repeat the new checks.** Run from the repository root after building the Windows game. These tests use temporary campaigns. The shortcut test uses a temporary preference file. The 0.11.268 section below lists the broader simulation checks.
+
+```powershell
+$game = '.\.tools\supply\SOVEREIGN.console.exe'
+$out = Join-Path $PWD ('.tools/controls-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $out | Out-Null
+& $game --audio-driver Dummy --resolution 1280x720 -- --housing-check
+& $game --audio-driver Dummy --resolution 1024x600 -- --render-check --overview-check "--output=$out/overview.png"
+& $game --audio-driver Dummy --resolution 1280x720 -- --render-check --restore-seat-check "--output=$out/seat.png"
+& $game --audio-driver Dummy --resolution 1280x720 -- --render-check --keyboard-layout-check --preview-azerty --preview-modifier "--output=$out/keys.png"
+& $game --audio-driver Dummy --resolution 1440x900 -- --render-check --keyboard-layout-check --preview-azerty --preview-swap "--output=$out/swap.png"
+```
+
 ## 0.11.270 · Try group shortcuts without issuing orders
 
 **Q6.** `View/RtsControls.cs` now uses the same modifier and classic speed rules in gameplay and the editor. `View/KeyboardLayoutChecks.cs` checks six single and combined modifiers, Alt recall after a swap, repeated key labels and a three-field legacy settings file with keypad speeds. These checks use isolated preferences.
@@ -2148,7 +2176,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 
 | Area | Verified gameplay | Limits of the evidence |
 | --- | --- | --- |
-| Administration Q1–Q6 | Housing, construction and opening crews, reinforcement, alerts, company supply and mergers, repairs, control groups, key swaps, campaign overrides and direct staffing from town records. | US hardware and simulated AZERTY and QWERTZ labels. Physical non-US keyboards were unavailable. |
+| Administration Q1–Q6 | Housing, construction and opening crews, reinforcement, company supply and mergers, repairs, searchable alert severity, independent acknowledgements, control groups, modifier previews, key swaps, campaign overrides and direct staffing from town records. | US layout with Godot viewport events and simulated AZERTY and QWERTZ legends. Physical non-US keyboards were unavailable. |
 | Living World A, B, D, E and F | Six Frontier branches, physical trade, reform, recognition, three generations, an autonomous separate peace and a family that kept both beds through a flood, fire and government change. | The family and election sequence used controlled events. The six coalition campaigns used normal AI decisions. |
 | Original M1–M9 | Five-worker victory, an organically founded mining hamlet and two governors, sea supply, household budgets, siege, exile, industrial rail, a self-funded cross-border export and archived campaigns. | Seed 19 shows that autonomous export rail can emerge. It does not establish its prevalence. The records distinguish player orders, prepared scenarios and unassisted starts. |
 | Optimisation paused | P1–P6 and Living World C retain their [prior measurements](PERFORMANCE.md). | No new tuning, profiling or historical campaign advancement in this release. |
@@ -2495,7 +2523,7 @@ Living World paused at 0.11.8 and resumed at 0.11.17 after the twelve Administra
 | Q2 Companies | Reinforcements, Companies and Movement support alternate posts, protecting reserves, succession, manual override and captured garrisons. Merged trainees, embarked members and a 30-company enlarged roster passed. | Four window sizes passed at 110% scale. Monitor extreme company counts. |
 | Q3 Supply | CompanySupply protects free and dedicated workers. Convoys passed cargo conservation, death, blocked and reopened gates, treaty loss during travel, reload and a single hungry member. | Local orders continue through an unrelated cession. Monitor longer mobile wars. |
 | Q4 Workforce | Administration and Construction distinguish professional staff from repair crews, enforce competing minima and provide settlement overrides. Pausing preserves manual repairs. | Continue checking labour pressure under simultaneous supply and repair orders. |
-| Q5 Overview | AdministrationPanel reports harvest, losses, wage and upkeep shortfalls, projects, free stocks and nearby sources with map focus. Automation filters by town, work, company or project. | 500 alerts across 21 pages, individual acknowledgement, read page and drill-down passed in 0.11.73. Test mixed-language text and narrow windows. |
+| Q5 Overview | AdministrationPanel reports harvest, losses, wage and upkeep shortfalls, projects, free stocks and nearby sources with map focus. Severity text and source numbers are searchable. First-day meal and projection reports stay pending. | 500 alerts across 21 pages, independent acknowledgements, last-row keyboard focus, undo, filtering and drill-down passed at 1024×600 and 1280×720. The mixed-name case covered accented Latin, Greek and Cyrillic. |
 | Q6 Controls | RtsControls and WorkerOrders preserve queue and camera shortcuts. Mixed move, construction, harvest, delivery and movement pass across reload. Godot viewport checks cover isolated saved remaps, modifier previews, keyboard navigation, duplicate labels, legacy speed preferences and default restoration. | Windows used a US layout. The AZERTY and QWERTZ checks used simulated legends and input. A physical alternate keyboard remains an additional device check. |
 | P1 Measurement | FrameBenchmark now profiles terrain, shadow settings, minimap, save stages and a separate synthetic battle with input probes. GPU time and physical device latency are unmeasured. | See PERFORMANCE.md for matched 1061-height comparisons and the later verified 1920 × 1080 exclusive run. |
 | P2 Rendering | WorldView batches distant homes and fields, merges shaded roof tiles and keeps detailed projects. SettlementDirectory shows visible army strength. Minimap caches a transparent marker layer. | Measured through the zoom cycle. Track the remaining worst-frame spikes. |

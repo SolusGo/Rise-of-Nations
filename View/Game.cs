@@ -2515,7 +2515,7 @@ public sealed partial class Game : Node
             }
             if (args.Contains("--merge-supply-check")) StageSupplyMerge();
             if (args.Contains("--supply-view") || args.Contains("--supply-route-check") || args.Contains("--supply-map-check")) StageFieldSupply();
-            if (OS.GetCmdlineUserArgs().Contains("--overview-check")) StageOverviewCheck();
+            if (args.Contains("--overview-check")) await StageOverviewCheck();
             if (args.Contains("--workforce-check")) StageWorkforceCheck();
             if (args.Contains("--town-life-check")) StageTownLifeCheck();
             if (args.Contains("--opening-crew-check")) VerifyOpeningStaffing();

@@ -318,7 +318,8 @@ public sealed partial class Game
         var pickers = new List<(string Title, OptionButton Picker)>();
         var previous = new Dictionary<OptionButton, Key>();
         Action? exchange = null;
-        var swap = MenuButton(heading, "Swap keys", () => exchange?.Invoke());
+        var swap = MenuButton(heading, "Swap keys", () => { StopShortcutCapture(); exchange?.Invoke(); });
+        swap.Visible = false;
         swap.Name = "ShortcutSwap";
         void ClearSwap()
         {
@@ -365,8 +366,6 @@ public sealed partial class Game
         void Page(bool showGroups)
         {
             StopShortcutCapture();
-            if (swap.Visible) Feedback(() => help);
-            ClearSwap();
             controlTab.ButtonPressed = controls.Visible = !showGroups;
             groupTab.ButtonPressed = bindings.Visible = showGroups;
         }
@@ -493,12 +492,12 @@ public sealed partial class Game
         void StartCapture(OptionButton? target)
         {
             StopShortcutCapture();
-            ClearSwap();
+            var previousFeedback = feedback;
             Feedback(() => target == null ? "Try a key or a group shortcut with Ctrl, Shift or Alt. No orders are issued. Esc finishes." :
                 $"Bind {pickers.Single(e => e.Picker == target).Title} · Press one key. Esc cancels.");
             _shortcutCapture = input =>
             {
-                if (input == null) { Feedback(() => help); return; }
+                if (input == null) { Feedback(previousFeedback); return; }
                 var physical = input.PhysicalKeycode;
                 if (physical == 0 || physical is Key.Ctrl or Key.Alt or Key.Shift or Key.Meta)
                 {
