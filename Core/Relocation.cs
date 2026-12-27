@@ -4,6 +4,8 @@ public sealed class ResidenceMove
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int Transport { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FacultyHousehold { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public WeatherParty? Weather { get; set; }
     public int FormerHome { get; set; }
@@ -185,6 +187,24 @@ public sealed partial class Simulation
             RedirectRefugees(person, moving, siege);
             return;
         }
+        if (HasAges&&moving.FacultyHousehold&&moving.AdmittedNation is int visiting)
+        {
+            var group=TravellingFamily(person,moving);
+            if(!ShelterOpen(origin,visiting)||!AvailableResidence(person,moving,out var destination)||
+                Capacity(destination)-Residents(destination.Id)<group.Length||person.RouteFailures>=3)
+            {
+                foreach(var member in group)
+                {
+                    var route=member.Migration!;
+                    route.FacultyHousehold=false;route.Reason="Returning from a cancelled post";
+                    route.AdmittedNation=null;route.Destination=route.FormerHome;
+                    member.Path.Clear();member.Waypoint=0;member.RouteFailures=0;
+                    if(member.CareerStudy is {} scholar){scholar.HostCode=0;scholar.ContractSite=0;}
+                }
+                Tell(visiting,"The household turned back. Restore passage and check the receiving home.");
+                return;
+            }
+        }
         if (moving.AdmittedNation is int receiving && !ShelterOpen(origin, receiving))
         {
             moving.Reason = "Returning after passage closed";
@@ -220,7 +240,7 @@ public sealed partial class Simulation
             if (!Travel(person, at)) person.NextAction = Time + 2;
             return;
         }
-        if (moving.FleeingTown > 0)
+        if (moving.FleeingTown > 0||HasAges&&moving.FacultyHousehold&&moving.AdmittedNation.HasValue)
         {
             var family = TravellingFamily(person, moving);
             if (Capacity(home) - Residents(home.Id) < family.Length &&
@@ -252,6 +272,8 @@ public sealed partial class Simulation
         {
             RecordDeparture(person, home.Nation);
             person.Nation = home.Nation;
+            if(HasAges&&person.CareerStudy is {Work:>0} scientist)
+                ExchangeLead(home.Nation,origin,"Visiting scholar",.18f,scientist.Field);
         }
         if (moving.Returning || person.Refuge is { } originTown && home.Nation == originTown.Nation &&
             home.Settlement == originTown.Town && SettlementOf(home) is { OccupyingNation: null })
@@ -273,6 +295,7 @@ public sealed partial class Simulation
             person.CargoAlreadyCounted = true;
             person.Rations = 0;
         }
+        if(HasAges&&person.Nation!=origin)ArrivingResearcher(person);
         if (person.Nation == origin)
             Record(HistoricalEventKind.Relocation, origin, person.Id, person.PersonalName, person.Position,
                 moving.Reason, home.Id, moving.FormerHome);

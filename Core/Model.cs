@@ -9,14 +9,16 @@ public enum BuildingKind
 {
     TownHall, House, Farm, LumberCamp, Quarry, IronMine, Warehouse, Marketplace, Barracks, Watchtower, Road, Farmhouse, Wall, Gate,
     MeetingHouse, CivicOffice, Pasture, Windmill, School, University, Dock, Shipyard, CharcoalKiln, Foundry, Toolworks, TextileMill,
-    ResearchInstitute, FreightStation, TerracedReservoir, MeridianObservatory, HarbourBeacon, HallOfRecords, PowerStation
+    ResearchInstitute, FreightStation, TerracedReservoir, MeridianObservatory, HarbourBeacon, HallOfRecords, PowerStation,
+    GatheringCamp, HuntingCamp, EldersCircle, Forge, Granary, Clinic, Hospital, Bank, PrintingHouse,
+    VehiclePlant, ComputingCentre, Substation, Airfield, RoboticsWorks, Spaceport, Observatory
 }
 public enum UnitKind { Infantry, Archer, Scout, FlagBearer }
 public enum Order { Move, AttackMove, Hold, Explore, Patrol, Escort, Focus }
 public enum Formation { Line, Column, Wedge }
 public enum Activity { Idle, GoingToWork, Building, Working, Hauling, GoingHome, Resting, Training, Marching, Guarding, Fighting, Gathering, Migrating }
 
-public sealed class Balance
+public sealed partial class Balance
 {
     public int TickRate { get; set; } = 8;
     public float SecondsPerDay { get; set; } = 14;
@@ -57,7 +59,7 @@ public sealed class Balance
     {
         var balance = JsonSerializer.Deserialize<Balance>(json, Json) ?? throw new InvalidDataException("Balance file is empty.");
         if (balance.TickRate is < 1 or > 60 || balance.SecondsPerDay <= 0 ||
-            !Enum.GetValues<BuildingKind>().All(balance.Buildings.ContainsKey) ||
+            !Enum.GetValues<BuildingKind>().Where(k=>k<=BuildingKind.PowerStation).All(balance.Buildings.ContainsKey) ||
             !Enum.GetValues<UnitKind>().All(balance.Units.ContainsKey))
             throw new InvalidDataException("Invalid simulation frequency or missing building or unit definitions.");
         foreach (var (kind, rule) in balance.Buildings)
@@ -106,6 +108,8 @@ public sealed class Balance
                 hull.Speed <= 0 || hull.Work <= 0)
                 throw new InvalidDataException($"Invalid construction, capacity or speed for {kind}.");
         balance.Nations = NationCatalog.Read(nationJson);
+        if (balance.Technologies.Keys.Any(key => !AgeBook.Current.ById.ContainsKey(key)))
+            throw new InvalidDataException("An original discovery is missing from the Ages catalogue.");
         return balance;
     }
 }
@@ -189,6 +193,7 @@ public sealed class Nation
     public int LastNavalPlanDay { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IslandExpedition? Expedition { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int NextExpeditionDay { get; set; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public Knowledge? Knowledge {get;set;}
     public ResearchProgramme Research { get; set; } = new();
     public SortedDictionary<CivicPolicy, int> PolicyExpiry { get; set; } = [];
     public float Tax { get; set; }
@@ -258,6 +263,7 @@ public sealed record OpeningCrew(int Minimum, int Maximum);
 
 public sealed class Building
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public DesignHistory? Design {get;set;}
     public int Id { get; set; }
     public int Nation { get; set; }
     public BuildingKind Kind { get; set; }
@@ -313,6 +319,7 @@ public sealed class Training
 
 public sealed class Citizen
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public ScholarCareer? CareerStudy {get;set;}
     public int Id { get; set; }
     public int Nation { get; set; }
     public string Name { get; set; } = "";
@@ -363,6 +370,7 @@ public sealed class Citizen
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int HarvestShiftEnds { get; set; }
     public Point WorkPoint { get; set; }
     public Activity Activity { get; set; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public ServiceKit? Kit {get;set;}
     public UnitKind? Unit { get; set; }
     public bool Reserved { get; set; }
     public Point Position { get; set; }
@@ -427,6 +435,7 @@ public sealed class Citizen
 public sealed class GameState
 {
     public int Version { get; set; } = Simulation.SaveVersion;
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public FrontierState? Frontier {get;set;}
     public int RoadRevision { get; set; }
     public int Seed { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? GenerationSeed { get; set; }

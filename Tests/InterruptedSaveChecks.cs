@@ -56,13 +56,16 @@ internal static class InterruptedSaveChecks
             throw new InvalidOperationException("The child unexpectedly completed an interrupted write.");
         }
 
+        bool ages = args is ["--save-interruption", "ages"];
+        if (!ages && args is not ["--save-interruption"])
+            throw new ArgumentException("Expected --save-interruption [ages]");
         foreach (bool packed in new[] { false, true })
         foreach (string step in new[] { "partial", "flushed", "published", "full-disk" })
         {
             var id = Guid.NewGuid();
             string path = TemporaryFolder(id);
             var game = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: true,
-                Reconnaissance: true, Diplomacy: true), allComputer: true);
+                Reconnaissance: true, Diplomacy: true, Ages: ages ? new(1, 16, Cost: .25f) : null), allComputer: true);
             if (packed)
                 for (int i = 0; i < 4096; i++)
                     game.State.History.Add(new(0, 1, HistoricalEventKind.Employment, 0, 1, "Guard", default, $"Shift {i}"));

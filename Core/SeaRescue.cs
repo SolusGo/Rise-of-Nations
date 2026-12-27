@@ -2,9 +2,34 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    private IEnumerable<Vessel> RescueBoats(Vessel wreck) =>
+    public float RescueRadius(Vessel ship,bool includeDrone=true)
+    {
+        if(!HasAges)return 6;
+        var known=State.Nations[ship.Nation].Research.Completed;
+        float range=known.Contains("maritime-search")?10:6;
+        if(known.Contains("global-rescue")&&Studies(ship.Nation).RelayUntil>Day)range+=6;
+        if(includeDrone&&ship.RescueDrone&&known.Contains("rescue-drones"))range+=12;
+        return range;
+    }
+
+    public string? CommissionDrone(int owner,int shipId)
+    {
+        if(!HasAges||!State.Vessels.TryGetValue(shipId,out var ship)||ship.Nation!=owner||
+            ship.Health<=0||ship.RescueDrone||!State.Nations[owner].Research.Completed.Contains("rescue-drones"))
+            return "Select a ship without a drone after researching Rescue drones";
+        if(!HasCrew(ship)||Rules.Vessels[ship.Kind].Seats<=ship.Passengers.Length)return "Needs crew and an open passenger seat";
+        var dock=State.Buildings.Values.FirstOrDefault(b=>IsPort(b.Kind)&&Docked(ship,b.Id)!=null);
+        if(dock==null)return "Dock at an unblocked friendly port";
+        Dictionary<Resource,float> cost=new(){{Resource.Tools,1},{Resource.Fuel,1}};
+        if(!CanPayNearby(owner,cost,BuildingEntrance(dock)))return "Deliver one tool and one fuel";
+        foreach(var (r,qty) in cost)SpendNear(owner,r,qty,BuildingEntrance(dock));
+        ship.RescueDrone=true;
+        return null;
+    }
+
+    private IEnumerable<Vessel> RescueBoats(Vessel wreck,bool deploy=false) =>
         State.Vessels.Values.Where(ship => ship != wreck && ship.Ferry is null && ship.Nation == wreck.Nation && ship.Health > 0 &&
-            ship.Passengers.Length < Rules.Vessels[ship.Kind].Seats && ship.Position.DistanceTo(wreck.Position) <= 6 &&
+            ship.Passengers.Length < Rules.Vessels[ship.Kind].Seats && ship.Position.DistanceTo(wreck.Position) <= RescueRadius(ship,deploy) &&
             HasCrew(ship) && Water.Clear(ship.Position, wreck.Position))
         .OrderBy(ship => ship.Position.DistanceTo(wreck.Position)).ThenBy(ship => ship.Id);
 
@@ -21,7 +46,7 @@ public sealed partial class Simulation
 
     private void RescueSurvivors(Vessel wreck)
     {
-        var boats = RescueBoats(wreck).ToArray();
+        var boats = RescueBoats(wreck,true).ToArray();
         int rescued = 0, lost = 0;
         foreach (int id in wreck.Passengers.Concat(wreck.Crew).Distinct())
         {
@@ -35,6 +60,11 @@ public sealed partial class Simulation
                 person.DeathCause = "Lost at sea";
                 lost++;
                 continue;
+            }
+            if(boat.RescueDrone&&boat.Position.DistanceTo(wreck.Position)>RescueRadius(boat,false))
+            {
+                boat.RescueDrone=false;
+                Tell(boat.Nation,$"Recovery drone deployed from ship {boat.Id} for wreck {wreck.Id}.");
             }
             RescueAboard(wreck, boat, person);
             rescued++;

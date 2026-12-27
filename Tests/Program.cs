@@ -1,5 +1,12 @@
 using Sovereign.Core;
 
+if (args.Length>0 && args[0].StartsWith("--ages-",StringComparison.Ordinal))
+{
+    AgesChecks.Run(args, Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json"))));
+    return;
+}
+
 if (args is ["--political-transition"])
 {
     Simulation.VerifyPoliticalTransition(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

@@ -1,10 +1,26 @@
 namespace Sovereign.Core;
 
+// A ruin retains its provenance, never the lost inventory or active work.
+public sealed record SiteHeritage(int Built, int Installed, int Founder, int Renovated, bool Protected,
+    string Exhibit, string Subject, int Patron, int Frame, int Pavement)
+{
+    public static SiteHeritage? From(DesignHistory? d) => d is null ? null :
+        new(d.Built, d.Installed, d.Founder, d.Renovated, d.Protected, d.Exhibit, d.Subject, d.Patron, d.Frame, d.Pavement);
+
+    public DesignHistory Restore() => new()
+    {
+        Built = Built, Installed = Installed, Founder = Founder, Renovated = Renovated, Protected = Protected,
+        Exhibit = Exhibit, Subject = Subject, Patron = Patron, Frame = Frame, Pavement = Pavement
+    };
+}
+
 public sealed record RuinedSite(int Id, int Nation, BuildingKind Kind, Point Position, int Day,
     ArchitectureTheme Architecture, int Level, int RestoredBy = 0)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int Settlement { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SiteHeritage? Heritage { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Scorched { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -80,6 +96,7 @@ public sealed partial class Simulation
             return problem;
         var rebuilding = At(ruin.Position)!;
         rebuilding.Architecture = ruin.Architecture;
+        if (ruin.Heritage is { } heritage) rebuilding.Design = heritage.Restore();
         State.Ruins[id] = ruin with { RestoredBy = rebuilding.Id };
         Record(HistoricalEventKind.StructureImproved, nation, rebuilding.Id, Rules.Buildings[ruin.Kind].Name, ruin.Position,
             "Rebuilding a historic ruin", ruin.Id);
@@ -97,6 +114,6 @@ public sealed partial class Simulation
         if (site.Kind == BuildingKind.Road) return;
         State.Ruins[site.Id] = new RuinedSite(site.Id, site.Nation, site.Kind, site.Position, Day,
             site.Architecture ?? State.Nations[site.Nation].Profile!.Architecture, site.Level)
-            { Settlement = site.Settlement };
+            { Settlement = site.Settlement, Heritage = SiteHeritage.From(site.Design) };
     }
 }

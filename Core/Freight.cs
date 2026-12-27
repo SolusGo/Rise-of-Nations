@@ -10,10 +10,15 @@ public sealed class FreightOrder
     public float Reserve { get; set; }
     public float Target { get; set; }
     public bool Loaded { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public float Cover {get;set;}
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Underwriter {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]public bool Motorised {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]public int DrivesLeft {get;set;}
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool WaitingForDepot { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool HireCarts { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int LoadedDay { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long LoadedTick { get; set; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int ExhibitionFrom {get;set;}
     public float Delivered { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FreightStop[]? Stops { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FreightReceipt[]? Receipts { get; set; }
@@ -162,6 +167,20 @@ public sealed partial class Simulation
             float delivery = AcceptDelivery(worker, target);
             RecordMarketFreight(target, order, delivery, worker.Cargo);
             RecordTownDelivery(source.Id, target, order.Material, delivery, worker.Nation);
+            if(HasAges&&delivery>0&&order.ExhibitionFrom!=0)
+            {
+                if(State.Settlements.TryGetValue(order.ExhibitionFrom,out var sender)&&
+                    SettlementOf(target) is {} receiver&&sender.Nation==worker.Nation&&receiver.Nation==worker.Nation&&
+                    sender.Id!=receiver.Id&&HasService(State.Nations[worker.Nation],"travelling-exhibits"))
+                {
+                    sender.Loyalty=Math.Min(100,sender.Loyalty+5);
+                    receiver.Loyalty=Math.Min(100,receiver.Loyalty+5);
+                    Record(HistoricalEventKind.Technology,worker.Nation,worker.Id,worker.PersonalName,
+                        target.Position,$"Exhibition from {sender.Name} arrived at {receiver.Name}",target.Id);
+                    Tell(worker.Nation,$"The exhibition arrived. {sender.Name} and {receiver.Name} gained five loyalty.");
+                }
+                order.ExhibitionFrom=0;
+            }
             RecordFreightTrip(worker, order, delivery);
             order.Delivered += delivery;
             worker.Cargo -= delivery;
@@ -172,6 +191,7 @@ public sealed partial class Simulation
                 return;
             }
             order.Loaded = false;
+            order.Cover=0;order.Underwriter=0;
             order.LoadedDay = 0;
             order.LoadedTick = 0;
             worker.CartInUse = false;
@@ -212,7 +232,65 @@ public sealed partial class Simulation
             if (worker.RouteFailures >= 3) UnassignFreight(worker, "The freight source cannot be reached");
             return;
         }
+        if(HasAges&&TryTruck(worker,order,source,shipment))return;
+        order.Motorised=false;
         LoadFreight(worker, order, source, LoadTeam(worker, shipment, order.HireCarts));
+    }
+
+    private bool TryTruck(Citizen worker,FreightOrder order,Building source,float shipment)
+    {
+        var n=State.Nations[worker.Nation];
+        if(!CanHireCart(worker.Nation,order.HireCarts)||shipment<=PackCapacity(n.Id)||order.Material==Resource.Fuel||
+            (!n.Research.Completed.Contains("motor-logistics")&&!n.Research.Completed.Contains("automobiles")))return false;
+        var works=_sites.Around(source.Position,32).FirstOrDefault(b=>b.Nation==n.Id&&b.Complete&&b.Health>0&&
+            b.Kind==BuildingKind.VehiclePlant&&b.Design is {Kits:>0}&&b.Position.DistanceTo(source.Position)<=32);
+        if(order.DrivesLeft==0&&works==null)return false;
+        var cost=new Dictionary<Resource,float>{{Resource.Fuel,1},{Resource.Gold,CartFee}};
+        if(!CanPayNearby(n.Id,cost,source.Position))return false;
+        if(order.DrivesLeft==0){works!.Design!.Kits--;order.DrivesLeft=n.Research.Completed.Contains("motor-industry")?16:12;}
+        foreach(var (r,v) in cost)SpendNear(n.Id,r,v,source.Position);
+        order.DrivesLeft--;order.Motorised=true;worker.CartInUse=true;
+        LoadFreight(worker,order,source,Math.Min(shipment,(n.Research.Completed.Contains("containerisation")?56:48)+ShippingBonus(n.Id)));
+        return true;
+    }
+    // Premiums stay in a separate mutual fund. An uninsured trip cannot
+    // inherit the previous trip's cover, even when reusing a cart.
+    private void RegisterShipment(Citizen worker,FreightOrder order)
+    {
+        order.Cover=0;order.Underwriter=0;
+        var n=State.Nations[worker.Nation];
+        var k=Studies(n.Id);
+        order.ExhibitionFrom=0;
+        if(HasService(n,"travelling-exhibits")&&order.TreatyId==0&&State.Buildings.TryGetValue(order.Origin,out var start)&&
+            State.Buildings.TryGetValue(order.Destination,out var end)&&start.Settlement!=end.Settlement&&
+            start.Settlement!=0&&end.Settlement!=0&&end.Nation==n.Id&&
+            State.Buildings.Values.FirstOrDefault(b=>b.Settlement==start.Settlement&&b.Nation==n.Id&&b.Health>0&&
+                b.Kind==BuildingKind.MeetingHouse&&b.Design is {Exhibition:true}) is {} hall)
+        {
+            hall.Design!.Exhibition=false;
+            order.ExhibitionFrom=start.Settlement;
+            Tell(n.Id,$"{worker.PersonalName} collected the travelling exhibition.");
+        }
+        if(!k.CoverFreight||worker.Cargo<2||k.Premiums>=24||n.Amount(Resource.Gold)<10||
+            !n.Research.Completed.Contains("insurance")||n.Computer&&n.Administration.Paused||
+            !State.Buildings.Values.Any(s=>s.Nation==n.Id&&s.Kind==BuildingKind.Bank&&s.Complete&&s.Health>0&&OnDuty(s)))return;
+        n.Spend(Resource.Gold,1);
+        k.Premiums++;k.Policies++;
+        order.Cover=Math.Min(6,MathF.Floor(worker.Cargo));
+        order.Underwriter=n.Id;
+    }
+
+    private void SettleShipmentLoss(Citizen worker)
+    {
+        if(worker.Freight is not {Loaded:true,Cover:>0} trip||worker.Cargo<=0||
+            worker.CargoKind!=trip.Material||worker.Nation!=trip.Underwriter)return;
+        var k=Studies(worker.Nation);
+        float payment=MathF.Floor(Math.Min(k.Premiums,Math.Min(worker.Cargo,trip.Cover)));
+        trip.Cover=0;
+        if(payment<=0)return;
+        k.Premiums-=payment;k.Claims++;k.ClaimsPaid+=payment;
+        State.Nations[worker.Nation].Store(Resource.Gold,payment,float.PositiveInfinity);
+        Tell(worker.Nation,$"Freight loss on route {trip.Origin} → {trip.Destination}. Mutual fund paid {payment:0.##} gold.");
     }
 
     private void LoadFreight(Citizen worker, FreightOrder order, Building source, float shipment)
@@ -225,6 +303,7 @@ public sealed partial class Simulation
         order.Loaded = true;
         order.LoadedDay = Day;
         order.LoadedTick = Tick;
+        if(HasAges)RegisterShipment(worker,order);
         WorkedAs(worker, worker.CartInUse ? "Cart driver" : "Freight carrier", source.Id);
         worker.Activity = Activity.Hauling;
         if ((worker.CartInUse || order.Material == Resource.Food) && State.Buildings.TryGetValue(order.Destination, out var receiver))

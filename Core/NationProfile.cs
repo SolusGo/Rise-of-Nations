@@ -137,6 +137,8 @@ public sealed record NationProfile
     public ArchitectureTheme Architecture { get; init; } = ArchitectureTheme.Mediterranean;
     public MilitaryDoctrine Doctrine { get; init; } = MilitaryDoctrine.ProfessionalArmy;
     public byte[]? FlagPng { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? OriginId { get; init; }
 
     // Before 0.11.198 the first twelve governments' signatures could survive
     // a change of regime. Allow those exact legacy selections on restore only.

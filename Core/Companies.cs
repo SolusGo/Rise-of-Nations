@@ -10,6 +10,10 @@ public sealed record PlannedOrder(Order Order, Point Destination, Formation Form
 
 public sealed class Company
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ArmouredSupport? Armour {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<UnitKind,string>? Templates {get;set;}
     public int Id { get; set; }
     public int Nation { get; set; }
     public string Name { get; set; } = "";
@@ -189,6 +193,11 @@ public sealed partial class Simulation
             ActiveCompany(nation, destinationId) is null) return 0;
         var carriers = keepRations ? TransferableRations(nation, sourceId, destinationId) : [];
         int transferred = AddCompanyMembers(nation, destinationId, source.Members);
+        if(transferred>0&&source.Armour!=null&&State.Companies[destinationId].Armour==null)
+        {
+            State.Companies[destinationId].Armour=source.Armour;
+            source.Armour=null;
+        }
         foreach (var person in carriers)
         {
             if (person.Resupply is { } trip)
@@ -267,6 +276,7 @@ public sealed partial class Simulation
                 force.Members = force.Members.Where(member => member != person.Id).ToArray();
             person.Health = Math.Clamp(person.Health * 100 / Rules.Units[unit].Health, 1, 100);
             person.AwaitingDeployment = false;
+            person.Kit=null;
             person.Unit = null;
             person.ServiceUntil = 0;
             if (completed) person.ReenlistAfter = Math.Max(person.ReenlistAfter, Day + 3);
@@ -358,6 +368,23 @@ public sealed partial class Simulation
         return retreated;
     }
 
+    public int AlternateOfficer(int owner,Company force)
+    {
+        if(!HasAges||force.Nation!=owner||force.Archived||!HasService(State.Nations[owner],"rotating-command"))return 0;
+        return force.Members.Where(id=>id!=force.Commander).Select(id=>State.Citizens.GetValueOrDefault(id))
+            .Where(p=>p!=null&&p.Health>0&&p.Embarked==0&&p.Company==force.Id&&p.Nation==owner&&p.Unit!=null)
+            .OrderByDescending(p=>p!.Experience).ThenByDescending(p=>p!.ServiceDays).ThenBy(p=>p!.Id).FirstOrDefault()?.Id??0;
+    }
+    public bool RotateOfficer(int owner,int company)
+    {
+        if(!State.Companies.TryGetValue(company,out var force))return false;
+        int id=AlternateOfficer(owner,force);
+        if(id==0)return false;
+        var officer=State.Citizens[id];
+        force.Commander=id;
+        Record(HistoricalEventKind.Command,owner,id,officer.PersonalName,officer.Position,$"Took command of {force.Name} at the existing rally point",force.Id);
+        return true;
+    }
     private void ReviewCompanies()
     {
         foreach (var force in State.Companies.Values)

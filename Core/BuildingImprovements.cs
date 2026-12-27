@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum ImprovementKind { Upgrade, Repair }
+public enum ImprovementKind { Upgrade, Repair, Renovate }
 
 public sealed record LevelRule(string Name, int Residents = 0, int Beds = 0, int Storage = 0,
     float RoadBonus = 0, float Wood = 0, float Stone = 0, float Gold = 0, float Seconds = 1, float Maintenance = 0,
@@ -11,6 +11,8 @@ public sealed class BuildingImprovement
     public ImprovementKind Kind { get; set; }
     public float Progress { get; set; }
     public float Seconds { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int DesignTarget {get;set;}
     public float RepairAmount { get; set; }
     public Dictionary<Resource, float> Cost { get; set; } = [];
 }
@@ -23,8 +25,10 @@ public sealed partial class Simulation
         Rules.BuildingLevels.TryGetValue(site.Kind, out var levels) && site.Level + offset >= 1 && site.Level + offset <= levels.Length
             ? levels[site.Level + offset - 1] : null;
 
-    public float RoadBonus(Building road) => LevelOf(road)?.RoadBonus ?? Rules.Buildings[road.Kind].SpeedBonus;
-    public float MaxStructureHealth(Building site) => Rules.Buildings[site.Kind].Health;
+    public float RoadBonus(Building road) => (LevelOf(road)?.RoadBonus ?? Rules.Buildings[road.Kind].SpeedBonus)
+        + (road.Design is {} d ? .025f*(d.Installed-1)+.08f*d.Pavement:0);
+    public float MaxStructureHealth(Building site) => Rules.Buildings[site.Kind].Health*
+        (site.Design is {} d?1+(d.Installed-1)*(IsRampart(site.Kind)?.05f:.018f)+.06f*d.Frame:1);
 
     public string? ImprovementProblem(int nation, Building site, ImprovementKind kind)
     {
@@ -32,6 +36,14 @@ public sealed partial class Simulation
             return "Select a finished building you control";
         if (site.Improvement is not null)
             return "A crew already has a project here";
+        if(!Enum.IsDefined(kind))return "Unknown project";
+        if(kind==ImprovementKind.Renovate)
+        {
+            if(site.Design is not {} design || design.Installed>=CurrentAge(nation))return "No later design";
+            if(design.Protected)return "This site is preserved";
+            if(IsMonument(site.Kind))return "Landmark architecture is preserved";
+            if(site.Health<MaxStructureHealth(site)*.7f)return "Repair serious damage first";
+        }
         if (kind == ImprovementKind.Repair && site.Health >= MaxStructureHealth(site) - .01f)
             return "The structure has full integrity";
         if (kind == ImprovementKind.Upgrade)
@@ -54,7 +66,14 @@ public sealed partial class Simulation
     public Dictionary<Resource, float> ProjectCost(Building site, ImprovementKind kind)
     {
         var result = new Dictionary<Resource, float>();
-        if (kind == ImprovementKind.Upgrade && LevelOf(site, 1) is LevelRule tier)
+        if(kind==ImprovementKind.Renovate)
+        {
+            int delta=CurrentAge(site.Nation)-(site.Design?.Installed??0);
+            result[Resource.Wood]=4+delta;
+            result[Resource.Stone]=3+delta;
+            result[Resource.Gold]=2+delta*2;
+        }
+        else if (kind == ImprovementKind.Upgrade && LevelOf(site, 1) is LevelRule tier)
         {
             if (tier.Wood > 0) result[Resource.Wood] = tier.Wood;
             if (tier.Stone > 0) result[Resource.Stone] = tier.Stone;
@@ -79,7 +98,8 @@ public sealed partial class Simulation
         float missing = MaxStructureHealth(site) - site.Health;
         site.Improvement = new BuildingImprovement
         {
-            Kind = kind, Cost = cost, Seconds = kind == ImprovementKind.Repair ? Math.Max(3, missing / 18) : LevelOf(site, 1)!.Seconds,
+            DesignTarget=kind==ImprovementKind.Renovate?CurrentAge(nation):0,
+            Kind = kind, Cost = cost, Seconds = kind == ImprovementKind.Renovate?6+CurrentAge(nation):kind == ImprovementKind.Repair ? Math.Max(3, missing / 18) : LevelOf(site, 1)!.Seconds,
             RepairAmount = kind == ImprovementKind.Repair ? missing : 0
         };
         return null;
@@ -92,6 +112,23 @@ public sealed partial class Simulation
         if (project.Kind == ImprovementKind.Repair)
             site.Health = Math.Min(MaxStructureHealth(site), site.Health + (project.Progress - before) * project.RepairAmount);
         if (project.Progress < 1) return;
+        if(site.Design!=null)Studies(site.Nation).ImprovedDay=Day;
+        if(project.Kind==ImprovementKind.Renovate && site.Design is {} design)
+        {
+            int rooms=Capacity(site);
+            float health=site.Health/MaxStructureHealth(site);
+            if(site.Factory!=null&&HasService(State.Nations[site.Nation],"refit-standards"))
+            {
+                RestoreMaterials(site.Nation,Resource.Stone,Math.Min(2,project.Cost.GetValueOrDefault(Resource.Stone)*.5f),BuildingEntrance(site));
+                Tell(site.Nation,"Recovered structural material during machinery replacement.");
+            }
+            design.Installed=project.DesignTarget;design.Renovated=Day;
+            FinishDesign(site);
+            site.Health=health*MaxStructureHealth(site);
+            if(site.Kind==BuildingKind.Road)State.RoadRevision++;
+            RefreshAssignments();
+            if(Capacity(site)>rooms)OfferNewRooms(site,Capacity(site)-rooms);
+        }
         if (project.Kind == ImprovementKind.Upgrade)
         {
             site.Level++;
@@ -102,7 +139,7 @@ public sealed partial class Simulation
         }
         site.Improvement = null;
         _improvementCrews.Remove(site.Id);
-        string action = project.Kind == ImprovementKind.Upgrade ? $"Upgraded to level {site.Level}" : "Repairs completed";
+        string action = project.Kind==ImprovementKind.Renovate?"Renovated · "+DesignName(site):project.Kind == ImprovementKind.Upgrade ? $"Upgraded to level {site.Level}" : "Repairs completed";
         Record(HistoricalEventKind.StructureImproved, site.Nation, site.Id, Rules.Buildings[site.Kind].Name, site.Position, action, person.Id);
         Tell(site.Nation, $"{Rules.Buildings[site.Kind].Name}. {action}.");
         foreach (var crew in State.Citizens.Values.Where(p => p.Workplace == site.Id && p.WorkOrder == WorkerOrder.Build))

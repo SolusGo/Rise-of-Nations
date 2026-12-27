@@ -50,7 +50,8 @@ public sealed partial class Simulation
         float local = FactoryStock(origin, train.Material) - train.Reserve - (train.Material == Resource.Fuel ? entryFuel : 0);
         float delay = FreightDelay(train);
         bool held = train.Schedule?.Hold == true;
-        train.Load = held || delay > 0 ? 0 : Math.Max(0, Math.Min(space, Math.Min(42, local)));
+        float tonnage=HasAges?Studies(line.Nation).Directions[2] switch{1=>48,2=>36,_=>42}:42;
+        train.Load = held || delay > 0 ? 0 : Math.Max(0, Math.Min(space, Math.Min(tonnage, local)));
         if (train.Load <= .01f)
         {
             train.Load = 0;

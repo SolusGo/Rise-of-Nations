@@ -76,7 +76,7 @@ public sealed partial class Simulation
         (origin.Departures ??= [])[person.Id] = new ArchivedCitizen(person.Id, origin.Id, person.PersonalName,
             person.Family, person.Parent, person.Household, person.Age, Day, person.LastTrade ??
             (person.Adult ? "Resident" : "Child"), cause, person.ServiceDays, 0, [], 0)
-        { Emigrated = true, Identity = CitizenIdentity.From(person) };
+        { Emigrated = true, Identity = CitizenIdentity.From(person), Academic = AcademicRecord.From(person.CareerStudy) };
         host.Departures?.Remove(person.Id);
         if (host.Departures?.Count == 0) host.Departures = null;
         Record(HistoricalEventKind.Departure, origin.Id, person.Id, person.PersonalName, person.Position, cause, destination);

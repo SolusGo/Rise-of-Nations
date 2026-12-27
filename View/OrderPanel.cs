@@ -121,7 +121,7 @@ public sealed partial class Game
                 }
                 return;
             }
-            foreach (var kind in Enum.GetValues<BuildingKind>().OrderByDescending(favourites.Contains))
+            foreach (var kind in Enum.GetValues<BuildingKind>().Where(Sim.Rules.Buildings.ContainsKey).OrderByDescending(favourites.Contains))
             {
                 var rule = Sim.Rules.Buildings[kind];
                 if (!rule.Name.Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
@@ -133,8 +133,8 @@ public sealed partial class Game
                 });
                 Ui.Text(row, rule.Name, 15).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 Ui.Text(row, Ui.Cost(rule.Cost), 13, Ui.Muted);
-                MenuButton(row, "Build", () => { CloseOverlay(); ChooseBuild(kind); }).Disabled =
-                    rule.Technology is string tech && !Sim.State.Nations[0].Research.Completed.Contains(tech) ||
+                MenuButton(row, Sim.BuildLock(0,kind)!=null?"Research":"Build", () => { CloseOverlay(); ChooseBuild(kind); }).Disabled =
+                    !Sim.HasAges && rule.Technology is string tech && !Sim.State.Nations[0].Research.Completed.Contains(tech) ||
                     kind == BuildingKind.FreightStation && !Sim.HasLocalInventories;
             }
         }

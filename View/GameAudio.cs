@@ -32,6 +32,8 @@ internal sealed class GameAudio
         [GameCue.Delivery] = new("unload", "delivery"),
         [GameCue.Hammer] = new("hammer-frame", "hammer"),
         [GameCue.Construction] = new("dedication"),
+        [GameCue.Discovery] = new("map-pin"), [GameCue.NewAge] = new("dedication"),
+        [GameCue.Launch] = new("placement"),
         [GameCue.Infantry] = new("infantry"), [GameCue.Archer] = new("archer")
     };
     private readonly Takes _iron = new("iron-chip");
@@ -321,14 +323,14 @@ internal sealed class GameAudio
         if (origin.DistanceSquaredTo(_listener.Position) > 92 * 92) return false;
         ulong now = Time.GetTicksMsec();
         var takes = iron && cue == GameCue.Stone ? _iron : _worldClips[cue];
-        uint delay = cue switch { GameCue.Infantry or GameCue.Archer => 95u, GameCue.Construction => 1500u, _ => 220u };
+        uint delay = cue switch { GameCue.Infantry or GameCue.Archer => 95u, GameCue.Construction or GameCue.NewAge or GameCue.Discovery or GameCue.Launch => 1500u, _ => 220u };
         if (_lastPlayed.TryGetValue(takes, out ulong last) && now - last < delay) return false;
         var emitter = _emitters.FirstOrDefault(e => !e.Playing);
         if (emitter is null) return false;
         _lastPlayed[takes] = now;
         float gain = cue switch
         {
-            GameCue.Construction => -14, GameCue.Delivery or GameCue.Food => -10, _ => -7
+            GameCue.Construction or GameCue.NewAge => -14, GameCue.Discovery or GameCue.Launch => -11, GameCue.Delivery or GameCue.Food => -10, _ => -7
         };
         emitter.Position = origin;
         emitter.VolumeDb = gain - (nation == _sim.ObservationNation ? 0 : 3) + SoundMix.Db(_levels.Effects);

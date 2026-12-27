@@ -47,7 +47,36 @@ public sealed partial class Simulation
             town.Capital = false;
             town.Movement = null;
         }
-        parent.Research.Completed.UnionWith(successor.Research.Completed);
+        if(HasAges)
+        {
+            var k=Studies(parent.Id);var other=Studies(successor.Id);
+            if(other.Age>k.Age){k.Age=other.Age;k.Entered[k.Age]=Day;k.Ready=k.Commissioned=false;k.Transition=0;}
+            parent.Research.Completed.UnionWith(successor.Research.Completed.Where(key=>Eligible(parent.Id,AgeBook.Current.ById[key])));
+            foreach(string key in successor.Research.Funded)
+            {
+                if(!Eligible(parent.Id,AgeBook.Current.ById[key])||parent.Research.Completed.Contains(key))continue;
+                var work=successor.Research.Progress.GetValueOrDefault(key);
+                if(parent.Research.Funded.Contains(key)&&work<=parent.Research.Progress.GetValueOrDefault(key))continue;
+                parent.Research.Funded.Add(key);parent.Research.Progress[key]=work;
+                if(other.Bartered.Contains(key))k.Bartered.Add(key);else k.Bartered.Remove(key);
+                k.Credits.Remove(key);k.Insights.Remove(key);k.Sources.Remove(key);k.Donations.Remove(key);
+                if(other.Credits.TryGetValue(key,out var credits))k.Credits[key]=new(credits);
+                if(other.Insights.TryGetValue(key,out var insight)){k.Insights[key]=insight;k.Sources[key]=other.Sources[key];}
+                if(other.Donations.TryGetValue(key,out var donated))k.Donations[key]=donated;
+            }
+            SettleDeposits(successor);
+            if(other.Booked!=null)LaunchDay(successor);
+            k.Endowment=Math.Min(3,k.Endowment+other.Endowment);other.Endowment=0;
+            k.CreditBalance+=other.CreditBalance;other.CreditBalance=0;
+            // Close the absorbed mutual fund. Existing policies stay on the
+            // physical cargo, but past premiums cannot be claimed twice.
+            successor.Store(Resource.Gold,other.Premiums,float.PositiveInfinity);
+            other.Premiums=0;other.Policies=other.Claims=0;other.ClaimsPaid=0;
+            k.Chronicle.Add(new(){Id="reunification",Era=k.Age,Day=Day,Source=successor.Name});
+            parent.Research.Queue.RemoveAll(parent.Research.Completed.Contains);
+            FillStudyQueue(parent);
+        }
+        else parent.Research.Completed.UnionWith(successor.Research.Completed);
         successor.AbsorbedBy = to;
         successor.AbsorbedDay = Day;
         EndExile(successor, "Reunification");

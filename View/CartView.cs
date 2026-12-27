@@ -16,6 +16,23 @@ internal sealed partial class UnitView
         void Part(Vector3 center, Vector3 size, Color finish, float pitch = 0) =>
             _boot.Put(root * new Transform3D(new Basis(Vector3.Right, pitch) * Basis.Identity.Scaled(size), center), finish);
 
+        if(driver.Freight is {Motorised:true})
+        {
+            Part(new(0,.63f,-.6f),new(1.56f,.32f,3.27f),iron);
+            Part(new(0,1.1f,.46f),new(1.45f,.97f,1.08f),banner);
+            Part(new(0,1.25f,1.01f),new(1.21f,.4f,.05f),new("#80a2ac"));
+            Part(new(0,1.11f,-1.15f),new(1.48f,.88f,1.99f),new("#877556"));
+            for(int s=-1;s<=1;s+=2)
+            {
+                Part(new(s*.51f,.72f,1.02f),new(.31f,.19f,.11f),Ui.Gold);
+                foreach(float z in new[]{-1.55f,.43f})
+                {
+                    Part(new(s*.78f,.43f,z),new(.28f,.75f,.75f),iron);
+                    Part(new(s*.94f,.43f,z),new(.11f,.16f,.52f),Ui.Muted,pose.Wheel);
+                }
+            }
+            return;
+        }
         // The axle rolls by actual distance. The driver walks beside the shafts.
         Part(new(0, .59f, -1.35f), new(1.17f, .18f, 1.67f), oak);
         Part(new(0, .50f, -1.35f), new(1.59f, .12f, .12f), iron);

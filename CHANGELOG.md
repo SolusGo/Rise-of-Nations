@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased · The Ages of Humanity
+
+- New campaigns can progress across 16 Ages, set a permanent ceiling or select Timeless. Existing campaigns continue under classic rules.
+- Added 281 research entries across 14 fields, a searchable map, longer prerequisite plans, scholar histories, research exchange and national directions.
+- Introduced paid renovations, period architecture, specialist workshops, grid services, military equipment and orbital projects. AI nations can plan, staff and commission their own programmes.
+- A lone founder can forage at the Hearth. Banks can cover physical road shipments. District power priorities, emergency cells and orbital cargo recovery are available through site orders.
+- Added 93 site orders, eleven shore, road, harvest and port services, passenger flights, new ship equipment, crew training, programmable production lines, orbital charters, shared town projects and floating habitats.
+- Shore settlements can launch fishing parties. Send a courier with local news or dispatch a stone sledge from a quarry. Barracks can train counterweight crews and heavy gunners. Heavy guns need road or rail support.
+- Scholar biographies retain their academic record after death or emigration. Restoring a ruin preserves its design and dedications without restoring lost inventory.
+- Protected paid study, occupied housing, passenger manifests and cargo during closures and political transitions. Timeless retains its original rules when changing campaigns.
+- The [preview guide](Docs/Ages/README.md) includes play instructions, a gallery and verification notes. [Remaining work](Docs/Ages/Progress.md) is tracked before version sign-off.
+
 ## 0.11.277 · Frame pacing and large crowds
 
 - The speed indicator and catch-up clock use real elapsed time. Pausing, closing a menu or switching to fast spectator speeds no longer applies the new rate to the preceding interval.

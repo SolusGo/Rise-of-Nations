@@ -7,6 +7,9 @@ namespace Sovereign.View;
 
 internal sealed class Hud
 {
+    private Button? _era;
+    private ProgressBar? _work;
+    private bool _future;
     private enum BuildTab { Civic, Food, Economy, Defence, Transport, Industry, Monuments }
 
     private readonly Game _game;
@@ -59,6 +62,14 @@ internal sealed class Hud
         var title = Ui.Column(top, 1);
         Ui.Text(title, "S O V E R E I G N", 18, Ui.Gold, true);
         _calendar = Ui.Text(title, "", 13, Ui.Muted);
+        if(game.Sim.HasAges)
+        {
+            _era=Ui.Button(title,"",()=>game.ShowResearch());
+            _era.ClipText=true;
+            _era.AddThemeFontSizeOverride("font_size",12);
+            _work=new ProgressBar{ShowPercentage=false,MaxValue=1,CustomMinimumSize=new(0,3)};
+            title.AddChild(_work);
+        }
         foreach (var resource in Enum.GetValues<Resource>().Where(material => material <= Resource.Gold))
         {
             var tile = new PanelContainer { CustomMinimumSize = new Vector2(82, 0) };
@@ -222,6 +233,11 @@ internal sealed class Hud
         _queueButton = Ui.Button(catalogHeader, "Queue", ToggleQueue, "Show or hide your construction sites");
         _queueButton.ToggleMode = true;
 
+        if(game.Sim.HasAges)
+        {
+            var future=Ui.Button(catalogHeader,"Later",()=>{_future=!_future;Refresh();},"Include locked buildings. Select a design to open its research path.");
+            future.ToggleMode=true;
+        }
         var tabs = Ui.Row(catalogBody, 4);
         foreach (var category in Enum.GetValues<BuildTab>())
         {
@@ -236,10 +252,16 @@ internal sealed class Hud
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
             page.AddThemeConstantOverride("h_separation", 5);
             page.AddThemeConstantOverride("v_separation", 5);
-            catalogBody.AddChild(page);
+            if(game.Sim.HasAges)
+            {
+                var scroller=new ScrollContainer{CustomMinimumSize=new(0,68),HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled,Visible=false};
+                catalogBody.AddChild(scroller);
+                scroller.AddChild(page);
+            }
+            else catalogBody.AddChild(page);
             _buildTabs.Add(category, (tab, page));
         }
-        foreach (var kind in Enum.GetValues<BuildingKind>())
+        foreach (var kind in Enum.GetValues<BuildingKind>().Where(game.Sim.Rules.Buildings.ContainsKey))
         {
             var rule = game.Sim.Rules.Buildings[kind];
             float time = rule.Seconds / game.Sim.Policy(0).Factor(NationEffect.Construction);
@@ -248,6 +270,7 @@ internal sealed class Hud
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             button.CustomMinimumSize = new Vector2(0, 31);
             button.ToggleMode = true;
+            if(game.Sim.HasAges)button.ClipText=true;
             _build.Add(kind, button);
         }
         Ui.Button(_buildTabs[BuildTab.Civic].Buildings, "Manage housing", game.ShowHousing);
@@ -313,7 +336,12 @@ internal sealed class Hud
 
     private static BuildTab CategoryOf(BuildingKind kind) => kind switch
     {
+        BuildingKind.GatheringCamp or BuildingKind.HuntingCamp or BuildingKind.Granary or
         BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.Pasture or BuildingKind.Windmill => BuildTab.Food,
+        BuildingKind.VehiclePlant or BuildingKind.Forge or BuildingKind.RoboticsWorks or BuildingKind.Substation => BuildTab.Industry,
+        BuildingKind.Spaceport or BuildingKind.Airfield => BuildTab.Transport,
+        BuildingKind.Bank or BuildingKind.PrintingHouse => BuildTab.Economy,
+        BuildingKind.Observatory => BuildTab.Monuments,
         BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Warehouse or BuildingKind.Marketplace => BuildTab.Economy,
         BuildingKind.Barracks or BuildingKind.Watchtower or BuildingKind.Wall or BuildingKind.Gate => BuildTab.Defence,
         BuildingKind.Road or BuildingKind.Dock or BuildingKind.Shipyard or BuildingKind.FreightStation => BuildTab.Transport,
@@ -329,6 +357,7 @@ internal sealed class Hud
         {
             tab.SetPressedNoSignal(category == selected);
             buildings.Visible = category == selected;
+            if(buildings.GetParent() is ScrollContainer scroll)scroll.Visible=buildings.Visible;
         }
 
         if (_game.Placement is BuildingKind placement && CategoryOf(placement) != selected)
@@ -423,13 +452,30 @@ internal sealed class Hud
         _tax.Text = sim.PolicyActive(nation.Id, CivicPolicy.WageRelief)
             ? $"{nation.Tax:P0} → {sim.EffectiveWageTax(nation.Id):P1}" : $"{nation.Tax:P0}";
         foreach (var (speed, button) in _speeds) button.SetPressedNoSignal(speed == _game.Speed);
+        if(_era!=null&&_work!=null&&nation.Knowledge is {} knowledge)
+        {
+            string? goal=nation.Research.Queue.FirstOrDefault();
+            var study=goal==null?null:sim.Rules.Technologies[goal];
+            _era.Text=$"◆ {knowledge.Age} · "+(knowledge.Commissioned?"Advancing":study?.Name??AgeBook.Name(knowledge.Age));
+            _era.TooltipText=sim.StudySummary(nation.Id);
+            _work.Value=knowledge.Commissioned?knowledge.Transition/sim.ProjectWork(nation.Id):
+                goal!=null?nation.Research.Progress.GetValueOrDefault(goal)/study!.Work:0;
+        }
         foreach (var (type, button) in _build)
         {
             button.SetPressedNoSignal(type == _game.Placement);
             string? requirement = sim.Rules.Buildings[type].Technology;
             string? lockReason = type == BuildingKind.FreightStation && !sim.HasLocalInventories ? "Requires local inventories" :
                 requirement is not null && !nation.Research.Completed.Contains(requirement) ? $"Requires {sim.Rules.Technologies[requirement].Name}" : null;
-            button.Disabled = lockReason is not null;
+            if(sim.HasAges)
+            {
+                var reason=sim.BuildLock(nation.Id,type);
+                button.Visible=_future||reason==null;
+                button.Text=(reason==null?"":"◇ ")+(reason==null&&!sim.Studies(nation.Id).PreserveDesigns?sim.DesignName(type,sim.CurrentAge(nation.Id)):sim.Rules.Buildings[type].Name);
+                lockReason=reason??lockReason;
+                button.Disabled=lockReason!=null&&reason==null;
+            }
+            else button.Disabled = lockReason is not null;
             if (requirement is not null)
             {
                 var rule = sim.Rules.Buildings[type];
@@ -604,6 +650,7 @@ internal sealed class Hud
                 var actions = Ui.Row(_details, 5);
                 Ui.Button(actions, "Staffing", () => _game.ShowStaffing(site));
                 Ui.Button(actions, "Copy type", () => _game.ChooseBuild(site.Kind));
+                if(site.Design!=null)Ui.Button(actions,"Age",()=>_game.ShowDesign(site));
             }
             if (!_game.Spectating && site is { Nation: 0, Kind: BuildingKind.Barracks, Complete: true })
             {
@@ -675,6 +722,9 @@ internal sealed class Hud
                 if (person.Unit == UnitKind.Archer)
                     _summary.Text += Simulation.Arrows(person) == 0 ? " · Empty quiver · Melee" : $" · Arrows {Simulation.Arrows(person)}";
             }
+            if(person.Kit is {} kit)
+                _summary.Text+="\n"+(kit.Seconds>0?$"Refit · {kit.Seconds}s":Simulation.Arm(person)?.Name)+
+                    (Simulation.RangedKit(person)?$" · {Simulation.Arrows(person)} rounds":"");
             if (person.RamBlows > 0)
                 _summary.Text += $"\nRam · {person.RamBlows} blows · {(sim.RamSupported(person) ? "Ready" : "Needs infantry within 4 m")}";
             if (person.Unit is not null)
@@ -686,7 +736,7 @@ internal sealed class Hud
         else if (site is not null)
         {
             var rule = sim.Rules.Buildings[site.Kind];
-            _title.Text = rule.Name;
+            _title.Text = sim.DesignName(site);
             string work = site.Complete && rule.DropOff is Resource material
                 ? $"Worker drop-off  ·  {material}" : site.Complete ? $"{sim.Workers(site.Id)} / {rule.Jobs} jobs filled" :
                 $"{site.Progress:P0} built · {sim.Workers(site.Id)} / {rule.Builders} builders";
@@ -740,7 +790,7 @@ internal sealed class Hud
                 work += $"\nTapestry · {Simulation.TapestryCloth:0.0} textiles · {artisan.TapestryRevenue:0.00} gold last day";
             if (sim.TapestryDays(site) > 0)
                 work += $"\nWoven tapestry · +2 resident happiness · {sim.TapestryDays(site)} days remaining";
-            if (rule.Recipe is { } recipe)
+            if (sim.Line(site) is { } recipe)
             {
                 string output = recipe.Product is { } good ? good.ToString().ToLowerInvariant() : "seconds of power";
                 work += $"\n{Ui.Cost(recipe.Inputs)} → {recipe.Output:0.#} {output}";

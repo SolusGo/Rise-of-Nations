@@ -11,6 +11,7 @@ public sealed partial class Simulation
 
     public string? AttachCoach(int nation, int trainId)
     {
+        if(HasAges&&!State.Nations[nation].Research.Completed.Contains("passenger-rail"))return "Study Passenger rail first";
         if (!State.Trains.TryGetValue(trainId, out var train) || train.Passengers is not null ||
             !State.Railways.TryGetValue(train.Line, out var line) || line.Nation != nation || !DomesticRail(line) ||
             train.Moving || train.TreatyId != 0 || line.Construction < 1)

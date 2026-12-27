@@ -285,6 +285,22 @@ public sealed partial class Game
                 Ui.Text(details, $"{duration}{Amount(battles, "engagement")}   ·   {Amount(honours, "honour")}", 16, Ui.Gold);
                 if (person?.Unit != null) NationText.Paragraph(details, Sim.ServiceTerm(person), 15, Ui.Muted);
             }
+            if(tab==0&&Sim.HasAges&&(person?.Nation??retained?.Nation) is int academicNation&&
+                (viewer<0||viewer==academicNation))
+            {
+                if((AcademicRecord.From(person?.CareerStudy) ?? retained?.Academic) is {} career)
+                {
+                    NationText.Paragraph(details,$"{career.Rank} · {career.Field} · {career.Work:0.#} work · {career.Discoveries} discoveries · {career.ReviewWins} reviews won",15,Ui.Gold);
+                    if(career.Mentor>0&&career.Mentor!=id)
+                        MenuButton(details,$"Mentor #{career.Mentor}",()=>ShowBiography(career.Mentor,query,category,page));
+                    if(person!=null&&!Spectating)MenuButton(details,"Research and appointments",()=>ShowAges());
+                }
+                foreach(var eventRecord in Sim.Studies(academicNation).Chronicle.Where(e=>e.Lead==id).Reverse().Take(12))
+                {
+                    if(!AgeBook.Current.ById.TryGetValue(eventRecord.Id,out var study))continue;
+                    NationText.Paragraph(details,$"Day {eventRecord.Day} · {study.Name} · {study.Field} · site #{eventRecord.Site}",14,Ui.Green);
+                }
+            }
             if (tab == 0 && Sim.State.World.LivingPopulation &&
                 (person is not null ? CitizenIdentity.From(person) : retained?.Identity) is { } record)
             {

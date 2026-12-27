@@ -110,11 +110,11 @@ internal static partial class Art
     }
 
     public static Node3D BuildingModel(BuildingKind kind, Color banner, Texture2D flag, int level = 1,
-        ArchitectureTheme theme = ArchitectureTheme.Mediterranean, Dictionary<StructureKey, ArrayMesh>? cache = null)
+        ArchitectureTheme theme = ArchitectureTheme.Mediterranean, Dictionary<StructureKey, ArrayMesh>? cache = null, int era=0)
     {
         cache ??= [];
         var model = new BuildingParts();
-        var key = new StructureKey(kind, level, banner, theme, false);
+        var key = new StructureKey(kind, level, banner, theme, false,era);
         // Houses have no moving parts or separate flags. Avoid rebuilding
         // their trim lists on the first zoom into a large settlement.
         if (kind == BuildingKind.House && cache.TryGetValue(key, out var house))
@@ -123,6 +123,11 @@ internal static partial class Art
             return model;
         }
         var (pale, roof) = ThemeColours(theme, banner);
+        if(era>0&&PeriodArchitecture(model,kind,era,theme,banner,pale,roof,flag))
+        {
+            model.Finish(cache,key);
+            return model;
+        }
         switch (kind)
         {
             case BuildingKind.TownHall:

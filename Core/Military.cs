@@ -55,6 +55,7 @@ public sealed partial class Simulation
 
     private string? QueueRecruit(int nation, int site, UnitKind kind, int company, bool enlist, int volunteer, bool preview = false)
     {
+        if(HasAges&&kind==UnitKind.Archer&&!State.Nations[nation].Research.Completed.Contains("composite-bows"))return "Research Composite bows";
         if (company != 0 && ActiveCompany(nation, company) is null) return "Company unavailable";
         if (!State.Buildings.TryGetValue(site, out var barracks) || barracks.Nation != nation ||
             barracks.Kind != BuildingKind.Barracks || !barracks.Complete || barracks.Health <= 0)
@@ -352,6 +353,7 @@ public sealed partial class Simulation
         {
             if (c.Unit is not UnitKind kind || c.Health <= 0 || c.Embarked != 0)
                 continue;
+            if(HasAges&&ServiceEquipment(c))continue;
             AdvanceMilitaryQueue(c);
             c.Fatigue = Math.Clamp(c.Fatigue + (c.Moving || c.Activity == Activity.Fighting ? .45f : -1.7f), 0, 100);
             c.CombatAim = null;
@@ -390,8 +392,9 @@ public sealed partial class Simulation
             if (c.Order == Order.Patrol && !c.Moving && c.Position.DistanceTo(c.OrderPoint) <= 1 && c.PatrolReturn is Point turn)
                 (c.OrderPoint, c.PatrolReturn) = (turn, c.OrderPoint);
             var rule = Rules.Units[kind];
-            bool shooting = kind == UnitKind.Archer && (!UsesFieldRations(c) || Arrows(c) > 0);
-            float reach = kind == UnitKind.Archer && !shooting ? Rules.Units[UnitKind.Infantry].Range : rule.Range;
+            var arm=Arm(c);
+            bool shooting = kind == UnitKind.Archer && (!UsesFieldRations(c)&&!RangedKit(c) || Arrows(c) > 0);
+            float reach = kind == UnitKind.Archer && !shooting ? Rules.Units[UnitKind.Infantry].Range : rule.Range+(arm?.Reach??0);
             float search = c.Order == Order.Hold || c.Stance == SoldierStance.Defend ? reach : Math.Max(12, reach);
             var restricted = limited?.GetValueOrDefault(c.Nation);
             bool searchForEnemies = c.Stance != SoldierStance.Passive && (!HasDiplomacy || _belligerents.Contains(c.Nation));
@@ -411,20 +414,19 @@ public sealed partial class Simulation
                 c.Waypoint = 0;
                 c.Activity = Activity.Fighting;
                 c.CombatAim = point;
+                if(shooting&&!ArtilleryReady(c))continue;
                 if (Time >= c.NextAttack)
                 {
                     AddFieldEffort(c, Rules.Service.MealPerAttack);
                     bool ram = structure is not null && IsRampart(structure.Kind) && RamSupported(c);
-                    c.NextAttack = Time + rule.AttackSeconds * (ram ? 1.45f : 1);
+                    c.NextAttack = Time + rule.AttackSeconds * (ram ? 1.45f : shooting&&arm!=null?arm.Reload:1);
                     Strike?.Invoke(new CombatStrike(c.Id, foe?.Id ?? 0, c.Position, point, c.Nation, shooting, 1.35f));
                     Sound?.Invoke(ram ? GameCue.Hammer : shooting ? GameCue.Archer : GameCue.Infantry, c.Position, c.Nation);
-                    float damage = rule.Damage * UseEquipment(c, shooting) * ShortageFactor(c, .85f, .65f) * Policy(c.Nation).StrikeFactor(kind, structure is not null) *
-                        ResearchFactor(c.Nation, NationEffect.Damage) *
-                        (0.92f + Morale(c) * 0.0012f) * (1 + (StandardNear(c)?.StandardDamage ?? 0));
+                    float damage = StrikeDamage(c,kind,shooting,structure is not null);
                     if (foe is not null)
                     {
                         if (foe.Unit is null && HasLocalInventories && SeizeRations(c, foe)) continue;
-                        foe.Health -= damage;
+                        foe.Health -= HasAges?CivilProtection(foe,CrewProtection(foe,damage*DefenceAgainst(foe,c,shooting))):damage;
                         if (foe.Health <= 0)
                         {
                             foe.DeathCause = "Combat";
@@ -434,7 +436,7 @@ public sealed partial class Simulation
                     }
                     if (structure is not null)
                     {
-                        structure.Health -= damage * (ram ? 3.6f : .72f);
+                        structure.Health -= damage * (ram ? 3.6f : FortDamage(c, shooting));
                         if (ram) RamImpact(c, structure);
                     }
                     RecordCombat(c.Nation, c, c.Position, foe?.Nation ?? structure!.Nation, point, foe,
@@ -528,11 +530,17 @@ public sealed partial class Simulation
             p.DistanceTo(b.Position) <= range + Rules.Buildings[b.Kind].Radius * 0.65f)
         .MinBy(b => p.DistanceTo(b.Position) + AssaultPriority(b));
 
+    private float StrikeDamage(Citizen c, UnitKind kind, bool shooting, bool structure) =>
+        Rules.Units[kind].Damage * (Arm(c)?.Strike??1) * UseEquipment(c, shooting) * ShortageFactor(c, .85f, .65f) * Policy(c.Nation).StrikeFactor(kind, structure) *
+            ResearchFactor(c.Nation, NationEffect.Damage) *
+            (0.92f + Morale(c) * 0.0012f) * (1 + (StandardNear(c)?.StandardDamage ?? 0));
+
     private void RemoveCasualties()
     {
         var deaths = State.Citizens.Values.Where(c => c.Health <= 0).ToArray();
         foreach (var c in deaths)
         {
+            if(HasAges)SettleShipmentLoss(c);
             LostFreightCart(c);
             LostRationCarrier(c);
             ArchiveCitizen(c);

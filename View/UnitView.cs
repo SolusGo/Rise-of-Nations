@@ -540,7 +540,7 @@ internal sealed partial class UnitView
                 new Vector3(.14f, .47f, -strideOffset)), Trouser);
             if (citizen.RamBlows > 0) DrawRam(chest, 0, banner, true);
             else if (citizen.Unit == UnitKind.Infantry) _shield.Put(chest * Offset(-.37f, -.28f, .1f), banner);
-            else if (citizen.Unit == UnitKind.Archer) _quiver.Put(chest * Offset(.18f, -.035f, -.26f), Colors.White);
+            else if (citizen.Unit == UnitKind.Archer&&!Simulation.RangedKit(citizen)) _quiver.Put(chest * Offset(.18f, -.035f, -.26f), Colors.White);
             return;
         }
         _belt.Put(chest * Offset(0, -.25f, 0), Colors.White);
@@ -706,6 +706,53 @@ internal sealed partial class UnitView
                 pose.ChipAge = 0;
                 Impact?.Invoke(pose.Material, pose.Position, citizen.Nation, product == Resource.Iron);
             }
+        }
+        else if(citizen.Kit?.Equipped is "counterweights" or "industrial-artillery" or "field-cannons")
+        {
+            bool wooden=citizen.Kit.Equipped=="counterweights";
+            var oak=new Color("916037");
+            var iron=new Color("434a50");
+            float gunRecoil=ClothFlags.ReducedMotion?0:1-Mathf.SmoothStep(0,.56f,pose.StrikeAge);
+            right=new(.24f,-.14f,.42f);left=new(-.22f,-.13f,.43f);
+            Vector3 axle=new(0,-.45f,.84f);
+            foreach(int side in new[]{1,-1})
+            {
+                var end=axle+new Vector3(side*.46f,0,0);
+                Segment(chest,new(side*.26f,-.49f,.1f),end,.13f,oak);
+                for(int i=0;i<8;i++)
+                {
+                    Vector3 Rim(int j)=>end+new Vector3(0,.33f*Mathf.Cos(j*Mathf.Pi/4),.33f*Mathf.Sin(j*Mathf.Pi/4));
+                    Segment(chest,Rim(i),Rim(i+1),.07f,iron);
+                    if(i%2==0)Segment(chest,end,Rim(i),.04f,oak);
+                }
+            }
+            Segment(chest,axle+Vector3.Left*.49f,axle+Vector3.Right*.49f,.16f,iron);
+            if(wooden)
+            {
+                var pivot=axle+Vector3.Up*.68f;
+                Segment(chest,axle,pivot,.15f,oak);
+                var beam=new Vector3(0,.71f-.52f*gunRecoil,.41f+.53f*gunRecoil);
+                Segment(chest,pivot-beam*.54f,pivot+beam,.11f,oak);
+                Segment(chest,pivot-beam*.54f,pivot-beam*.54f+Vector3.Down*.28f,.27f,iron);
+            }
+            else
+            {
+                var tube=axle+new Vector3(0,.24f,-.26f*gunRecoil);
+                var tip=tube+new Vector3(0,.24f,citizen.Kit.Equipped=="industrial-artillery"?1.55f:1.04f);
+                Segment(chest,tube+Vector3.Forward*.34f,tip,.28f,iron);
+                if(gunRecoil>.75f)Segment(chest,tip,tip+Vector3.Back*.47f,.32f,new("#f6c570"));
+            }
+        }
+        else if(Simulation.Firearm(citizen)&&Simulation.Arrows(citizen)>0)
+        {
+            var kick=.13f*(1-Mathf.SmoothStep(0,.34f,pose.StrikeAge));
+            right=new(.18f,.14f,.31f-kick);
+            left=new(-.04f,.24f,.75f-kick);
+            Vector3 stock=new(.25f,.19f,.02f-kick);
+            Vector3 muzzle=new(-.08f,.32f,1.11f-kick);
+            Segment(chest,stock,left,.115f,new("#875331"));
+            Segment(chest,right,muzzle,.07f,new("#475052"));
+            if(kick>.095f&&!ClothFlags.ReducedMotion)Segment(chest,muzzle,muzzle+Vector3.Back*.25f,.15f,new("#f6c570"));
         }
         else if (UsingBow(citizen, pose))
         {

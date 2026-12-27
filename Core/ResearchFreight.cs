@@ -21,11 +21,11 @@ public sealed partial class Simulation
         int id = nation.Id;
         if (!HasLocalInventories || programme.Paused || programme.Funded.Contains(project) ||
             programme.Completed.Contains(project) || !Rules.Technologies.TryGetValue(project, out var rule) ||
-            !rule.Cost.Keys.Any(Industrial) || rule.Requires.Any(key => !programme.Completed.Contains(key)) ||
-            !nation.CanAfford(rule.Cost) || !(candidates ?? State.Citizens.Values)
+            (!HasAges&&!rule.Cost.Keys.Any(Industrial)) || rule.Requires.Any(key => !programme.Completed.Contains(key)) ||
+            !nation.CanAfford(StudyCost(id,project)) || !(candidates ?? State.Citizens.Values)
                 .Any(person => person.Nation == id && StaffedTier(person) >= rule.Facility)) return null;
 
-        return ProjectShipment(id, project, ResearchLocation(id, rule.Facility), rule.Cost);
+        return ProjectShipment(id, project, ResearchLocation(id, rule.Facility), StudyCost(id,project));
     }
 
     private static bool Industrial(Resource kind) => kind is Resource.Tools or Resource.Steel or Resource.Fuel;
@@ -53,7 +53,7 @@ public sealed partial class Simulation
             if (material == Resource.Gold) continue;
             float missing = cost - AvailableNearby(id, material, here);
             if (missing <= .001f) continue;
-            if (platform == null && !Industrial(material)) return null;
+            if (!HasAges&&platform == null && !Industrial(material)) return null;
 
             var depots = State.Buildings.Values.Where(b => b.Nation == id && DepotCapacity(b, material) > 0).ToArray();
             var nearby = depots.Where(b => StoreReachable(id, here, BuildingEntrance(b), LocalReach))
@@ -138,7 +138,8 @@ public sealed partial class Simulation
                 .OrderBy(key => Rules.Technologies[key].Work).ThenBy(key => key, StringComparer.Ordinal);
         foreach (string project in options)
         {
-            if (nation.Amount(Resource.Gold) < strategy.GoldReserve + Rules.Technologies[project].Cost.GetValueOrDefault(Resource.Gold) ||
+            if (HasAges&&(!queued||Availability(nation.Id,project).Problem!=null)||
+                !HasAges&&nation.Amount(Resource.Gold) < strategy.GoldReserve + Rules.Technologies[project].Cost.GetValueOrDefault(Resource.Gold) ||
                 PrepareResearchLoad(nation, project, people) is not { } plan) continue;
             var worker = IndustrialHauler(nation, people, State.Buildings[plan.Origin], State.Buildings[plan.Destination]);
             if (worker == null || !queued && QueueTechnology(nation.Id, project) != null) continue;

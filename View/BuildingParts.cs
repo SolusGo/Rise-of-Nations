@@ -3,7 +3,7 @@ using Sovereign.Core;
 
 namespace Sovereign.View;
 
-internal readonly record struct StructureKey(BuildingKind Kind, int Level, Color Banner, ArchitectureTheme Theme, bool Crops);
+internal readonly record struct StructureKey(BuildingKind Kind, int Level, Color Banner, ArchitectureTheme Theme, bool Crops, int Era=0);
 
 // Only fixed, opaque parts enter this local mesh. Flags, gates, livestock, sails and
 // construction stages retain separate transforms and their original materials.

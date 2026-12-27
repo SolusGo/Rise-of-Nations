@@ -3,7 +3,7 @@ using Sovereign.Core;
 
 namespace Sovereign.View;
 
-internal sealed class WorldView
+internal sealed partial class WorldView
 {
     private readonly Simulation _sim;
     private readonly Node3D _root;
@@ -43,7 +43,7 @@ internal sealed class WorldView
 
     private sealed record SiteWorks(Node3D Root, Node3D Stakes, Node3D Foundation, Node3D Frame, Node3D Scaffolding, Node3D Damage);
 
-    private sealed record SiteModel(Node3D Root, Node3D Structure, BuildingKind Kind, int Level, int Nation)
+    private sealed record SiteModel(Node3D Root, Node3D Structure, BuildingKind Kind, int Level, int Nation, int Era)
     {
         public SiteWorks? Works { get; set; }
         public float Phase, Velocity, Target;
@@ -134,6 +134,7 @@ internal sealed class WorldView
         clock = Mark("ShadowSettings", clock);
         Land.Animate(speed > 0 ? dt : 0, reducedEffects);
         AnimateSites(speed > 0 ? dt : 0, speed);
+        if(_sim.HasAges){RenderFlights();RenderArmour();RenderSurface();}
         clock = Mark("Terrain", clock);
         Land.UpdateLight(constantDaylight);
         RenderWindows();
@@ -206,7 +207,7 @@ internal sealed class WorldView
             if (site.Kind == BuildingKind.Road)
                 continue;
             if (_sites.TryGetValue(site.Id, out var previous) &&
-                (previous.Kind != site.Kind || previous.Level != site.Level || previous.Nation != site.Nation))
+                (previous.Kind != site.Kind || previous.Era!=(site.Design?.Installed??0) || previous.Level != site.Level || previous.Nation != site.Nation))
             {
                 previous.Root.QueueFree();
                 _sites.Remove(site.Id);
@@ -242,7 +243,9 @@ internal sealed class WorldView
             }
             if (!_wide && site.Complete && site.Health > 0)
             {
-                if (site.Kind == BuildingKind.House && _sim.Residents(site.Id) > 0)
+                if(site.Kind==BuildingKind.TownHall&&site.Design?.Installed==1)
+                    _smoke.Add(view.Root.Position+new Vector3(-1.1f,1,2.25f),site.Id,false);
+                else if (site.Kind == BuildingKind.House && _sim.Residents(site.Id) > 0&&site.Design?.Installed is not (>=9))
                     _smoke.Add(view.Root.Position + new Vector3(.94f, site.Level >= 4 ? 4.74f : 3.19f, -.5f), site.Id, false);
                 else if (site.Factory is { Working: true, AirPause: false } && Art.ChimneyHeight(site.Kind) > 0)
                     _smoke.Add(view.Root.Position + new Vector3(-1.48f, Art.ChimneyHeight(site.Kind) + .14f, -.91f),
@@ -391,11 +394,11 @@ internal sealed class WorldView
         var root = new Node3D { Position = Land.Ground(site.Position, 0.07f) };
         _root.AddChild(root);
         var architecture = site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture;
-        var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation), site.Level, architecture, _structureMeshes);
+        var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation), site.Level, architecture, _structureMeshes,site.Design?.Installed??0);
         root.AddChild(structure);
         if (Simulation.IsPort(site.Kind) && _sim.Berth(site.Position) is Point berth)
             AddPier(structure, root.Position, site.Position, berth);
-        return new SiteModel(root, structure, site.Kind, site.Level, site.Nation);
+        return new SiteModel(root, structure, site.Kind, site.Level, site.Nation,site.Design?.Installed??0);
     }
 
     private SiteWorks DrawWorks(Node3D parent, Building site)
@@ -505,6 +508,24 @@ internal sealed class WorldView
         _markers.Visible = true;
         using var mesh = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
+        if(_sim.HasAges&&_sim.FlightBase(_sim.ObservationNation,site) is Point runway)
+            Ring(mesh,runway,_sim.PatrolRadius(_sim.ObservationNation),.23f,Ui.Gold,140);
+        if(_sim.HasAges&&_sim.State.Buildings.TryGetValue(site,out var station)&&station.Nation==_sim.ObservationNation&&
+            station.Complete&&station.Kind is BuildingKind.PowerStation or BuildingKind.Substation or BuildingKind.Spaceport)
+        {
+            Ring(mesh,station.Position,_sim.GridReach(station),.11f,new Color("7dd6df"),96);
+            foreach(var target in _sim.GridArea(station))
+            {
+                if(target.Design!.FedBy==station.Id&&target!=station)
+                    Land.Ribbon(mesh,station.Position,target.Position,.17f,.6f,new Color("8bdbbb"));
+                if(!_sim.Connected(target))Ring(mesh,target.Position,2.4f,.2f,Ui.Red,24);
+            }
+            if(station.Design!.CargoUntil>_sim.Day)
+            {
+                Ring(mesh,station.Position,6,.12f,Ui.Gold,40);
+                Ring(mesh,station.Position+Point.Polar((float)_sim.Time*.7f,6),.48f,.4f,Ui.Gold,8);
+            }
+        }
         if (TracedSupply is { Path.Length: > 1 } plan && selected.Contains(plan.Recipient))
         {
             for (int i = 1; i < plan.Path.Length; i++)

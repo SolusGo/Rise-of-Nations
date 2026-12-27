@@ -263,7 +263,7 @@ public sealed partial class Simulation
         var local = StaffingOverride(nation, site);
         return site.Kind switch
         {
-            BuildingKind.Farm or BuildingKind.Pasture => local?.Food ?? (policy.ProduceFood || policy.EmergencyFood && nation.MealCoverage < .99f),
+            BuildingKind.GatheringCamp or BuildingKind.HuntingCamp or BuildingKind.Farm or BuildingKind.Pasture => local?.Food ?? (policy.ProduceFood || policy.EmergencyFood && nation.MealCoverage < .99f),
             BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine => local?.Gathering ?? policy.Gather,
             _ => local?.Jobs ?? policy.AllocateJobs
         };

@@ -70,6 +70,10 @@ public sealed class Treaty
     public float ResearchShared { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PreferSea { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SeaDeliveries { get; set; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public float AdvancePayment {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int BondDay {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int DepositDay {get;set;}
+    [JsonIgnore] public float BalanceDue => Math.Max(0,NetPrice-AdvancePayment);
     public int LastDeliveryDay { get; set; }
     public float IronDelivered { get; set; }
     public float GrainDelivered { get; set; }
@@ -768,7 +772,7 @@ public sealed partial class Simulation
         var seller = State.Nations[treaty.Receiver];
         float capacity = Storage(buyer.Id, material);
         if (treaty.ExtraGrainLots > 0 && !CanExportGrain(seller.Id, shipment)) return;
-        if (buyer.Amount(Resource.Gold) < treaty.NetPrice || seller.Amount(material) < 2 * shipment ||
+        if (buyer.Amount(Resource.Gold) < treaty.BalanceDue || seller.Amount(material) < 2 * shipment ||
             capacity - buyer.Amount(material) < shipment ||
             material == Resource.Food && FoodDays(seller.Id, Population(seller.Id)) < 5) return;
         seller.Spend(material, shipment);

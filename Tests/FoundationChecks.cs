@@ -108,9 +108,9 @@ internal static class FoundationChecks
         LateCampaign(marketRules);
     }
 
-    private static void OccupationChecks(Balance rules)
+    internal static void OccupationChecks(Balance rules, AgesSettings? ages = null, int seed = 42)
     {
-        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with { Diplomacy = true, Victory = VictoryMode.Dominion });
+        var world = Simulation.New(rules, seed, world: WorldSettings.Standard with { Diplomacy = true, Victory = VictoryMode.Dominion, Ages = ages });
         world.State.Nations[1].Computer = false;
         var seat = world.State.Settlements.Values.Single(t => t.Capital && t.Nation == 1);
         var force = world.State.Citizens.Values.Where(p => p.Nation == 0).Take(3).ToArray();
@@ -907,11 +907,11 @@ internal static class FoundationChecks
         Console.WriteLine("Treaty rail delivery, settlement ledgers, fuel, reload and unpaid recall passed.");
     }
 
-    private static void Victory(Balance rules)
+    internal static void Victory(Balance rules, AgesSettings? ages = null, int seed = 42)
     {
         Check((new WorldSettings(MapSize.Small, 1, Victory: VictoryMode.Dominion)).Problem is not null, "Solo dominion is rejected");
-        var world = Simulation.New(rules, 42, world: WorldSettings.Standard with
-        { Spectator = true, Victory = VictoryMode.Endurance, EnduranceDay = 30 });
+        var world = Simulation.New(rules, seed, world: WorldSettings.Standard with
+        { Spectator = true, Victory = VictoryMode.Endurance, EnduranceDay = 30, Ages = ages });
         Check(world.State.Nations.All(n => n.Computer) && world.State.VictoryOutcome is null, "Spectator starts all seats as real AI");
         string snapshot = world.Save();
         world.SetObservationNation(-1);
@@ -930,11 +930,11 @@ internal static class FoundationChecks
         empty.State.LastDay = 29;
         empty.Advance();
         Check(empty.State.VictoryOutcome is { Winners.Length: 0 }, "A campaign without survivors concludes without a victor");
-        var opening = Simulation.New(rules, 42, world: WorldSettings.Standard with { Victory = VictoryMode.Prosperity });
+        var opening = Simulation.New(rules, seed, world: WorldSettings.Standard with { Victory = VictoryMode.Prosperity, Ages = ages });
         Check(!opening.CampaignProgress(0).Qualifies, "Opening savings alone cannot satisfy prosperity");
         Check(opening.State.Atlas[0].Statistics.Length == 3 && opening.State.Atlas[0].Statistics.All(s => s.Population == 5),
             "Historical statistics record actual population by nation");
-        var union = Simulation.New(rules, 42, world: new WorldSettings(MapSize.Standard, 2, Diplomacy: true, Victory: VictoryMode.DiplomaticUnion));
+        var union = Simulation.New(rules, seed, world: new WorldSettings(MapSize.Standard, 2, Diplomacy: true, Victory: VictoryMode.DiplomaticUnion, Ages: ages));
         foreach (var faction in union.State.Nations)
         {
             faction.Stock[(int)Resource.Gold] += 220;
@@ -985,11 +985,16 @@ internal static class FoundationChecks
         Check(science.State.VictoryOutcome is { Mode: VictoryMode.Scientific, Winners.Length: 1 } &&
             science.State.VictoryOutcome.Winners[0] == 0, "Sustained real staffing earns a scientific campaign victory");
 
+        Prosperity();
+    }
+
+    internal static void Prosperity(AgesSettings? ages = null, int seed = 42)
+    {
         var localRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
         localRules.StartingCitizens = 20;
         localRules.Buildings[BuildingKind.TownHall].Housing = 40;
-        var prosperity = Simulation.New(localRules, 42, world: new WorldSettings(MapSize.Small, 1, Victory: VictoryMode.Prosperity));
+        var prosperity = Simulation.New(localRules, seed, world: new WorldSettings(MapSize.Small, 1, Victory: VictoryMode.Prosperity, Ages: ages));
         var treasury = prosperity.State.Nations[0];
         treasury.Stock[(int)Resource.Gold] = 800;
         Point forest = prosperity.Terrain.Deposits.First(d => d.Kind == DepositKind.Forest).Position;
@@ -1006,7 +1011,7 @@ internal static class FoundationChecks
         }
         Check(prosperity.State.VictoryOutcome is { Mode: VictoryMode.Prosperity, Winners.Length: 1 },
             $"Real employment, housing, food availability and wellbeing sustain prosperity. {prosperity.CampaignProgress(0).Status}");
-        Console.WriteLine("Victory thresholds: working industrial project and sustained prosperity with distinct near misses.");
+        Console.WriteLine("Sustained prosperity with real employment and a failed wealth-only claim passed.");
     }
 
     private static void Fleet(Balance rules)

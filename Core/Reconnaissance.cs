@@ -144,6 +144,11 @@ public sealed partial class Simulation
                 : person.Unit is null ? Rules.Vision.WorkerRadius : Rules.Vision.SoldierRadius;
             AddObserver(person.Nation, cell, range, 1.55f, scout);
         }
+        if(HasAges)
+            foreach(var n in State.Nations)
+                foreach(var wing in Studies(n.Id).Aviation)
+                    if(wing.Flight is {} f&&_recon.Cell(f.Position) is int index&&index>=0)
+                        AddObserver(n.Id,index,20,10,true);
         // Contact follows a visible hull, never a sailor's last land position.
         foreach (var ship in State.Vessels.Values)
         {
@@ -167,6 +172,10 @@ public sealed partial class Simulation
                 BuildingKind.Watchtower => Rules.Vision.TowerRadius,
                 BuildingKind.TownHall => Rules.Vision.HallRadius, _ => Rules.Vision.OtherBuildingRadius
             };
+            if(HasAges&&building.Kind==BuildingKind.Watchtower&&Connected(building)&&State.Nations[building.Nation].Research.Completed.Contains("radar"))range+=8;
+            if(HasAges&&building.Design?.SignalUntil>Day)range+=5;
+            if(HasAges&&Studies(building.Nation).WarningUntil>Day&&building.Kind==BuildingKind.Watchtower&&Connected(building))range+=6;
+            if(HasAges&&Studies(building.Nation).MappingUntil>Day&&Day%3==0)range+=6;
             AddObserver(building.Nation, cell, range, building.Kind == BuildingKind.Watchtower ? 6.5f : 2.2f, false);
         }
         foreach (var viewer in State.Nations)

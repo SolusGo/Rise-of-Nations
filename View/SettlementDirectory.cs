@@ -195,7 +195,7 @@ public sealed partial class Game
             if (!Spectating)
                 foreach (var ruin in Sim.State.Ruins.Values.Where(r => r.Scorched && r.Nation == 0 && r.Settlement == town.Id &&
                     r.Day + 12 > Sim.Day && r.RestoredBy == 0 && r.ClearedDay == 0 && Sim.VisibilityAt(0, r.Position) == Sight.Visible))
-                    MenuButton(details, $"Review {_rules.Buildings[ruin.Kind].Name} ruins #{ruin.Id}", () => InspectRuin(ruin));
+                    MenuButton(details, $"Review {Sim.Rules.Buildings[ruin.Kind].Name} ruins #{ruin.Id}", () => InspectRuin(ruin));
         }
         if (Sim.State.World.LivingPopulation)
         {

@@ -7,6 +7,8 @@ public sealed partial class Simulation
 
     private string? PlacementProblem(int nation, BuildingKind kind, Point p, bool checkFunds, bool overseas, bool planning = false)
     {
+        if(!Rules.Buildings.ContainsKey(kind))return "Unavailable in this campaign";
+        if(BuildLock(nation,kind) is {} block)return block;
         var replacing = kind == BuildingKind.Gate ? WallAt(nation, p) : null;
         if (replacing is not null) p = replacing.Position;
         var rule = Rules.Buildings[kind];
@@ -35,7 +37,7 @@ public sealed partial class Simulation
             return "Build closer to a completed settlement";
         if (kind is BuildingKind.Farm or BuildingKind.Pasture && Terrain.Fertility(p) < 0.31f)
             return "Farms require fertile ground";
-        if (rule.Deposit is DepositKind deposit && !Terrain.NearDeposit(p, deposit))
+        if (rule.Deposit is DepositKind deposit && !(HasAges&&kind is BuildingKind.LumberCamp or BuildingKind.Quarry) && !Terrain.NearDeposit(p, deposit))
             return $"Build near a {deposit.ToString().ToLowerInvariant()} deposit";
         if (!planning && FootprintOccupied(kind, p, rule.Radius, replacing)) return "This footprint overlaps construction";
         return AccessProblem(kind, p, nation);
@@ -108,6 +110,7 @@ public sealed partial class Simulation
             State.Ruins.TryGetValue(original, out var ruin) && ruin.Position == site.Position)
         {
             site.Architecture = ruin.Architecture;
+            if (ruin.Heritage is { } heritage) site.Design = heritage.Restore();
             State.Ruins[original] = ruin with { RestoredBy = site.Id };
         }
         if (autonomous)
@@ -207,6 +210,14 @@ public sealed partial class Simulation
             Health = Rules.Buildings[kind].Health, CropStock = Rules.Buildings[kind].Crops * progress,
             Architecture = State.Nations[nation].Profile!.Architecture
         };
+        if(HasAges)
+        {
+            var k=Studies(nation);
+            int design=k.PreserveDesigns?EarliestDesign(kind):k.Age;
+            building.Design=new(){Built=k.Age,Installed=design,Founder=nation};
+            FinishDesign(building);
+            building.Health=MaxStructureHealth(building);
+        }
         State.Buildings.Add(building.Id, building);
         _sites.Add(p, building);
         if (building.Complete && ChangesTravel(building)) State.RoadRevision++;
@@ -323,7 +334,15 @@ public sealed partial class Simulation
                 .ThenByDescending(b => Workers(b.Id) < b.MinimumWorkers)
                 .ThenByDescending(b => policy.Priorities.GetValueOrDefault(b.Kind))
                 .ThenByDescending(b => b.Priority).ThenBy(b => b.Complete).ThenBy(b => b.Id).ToList();
-            var jobs = RankJobs(sites.Where(b => Workers(b.Id) < StaffingLimit(b) && AutomaticJob(nation, b)));
+            // A new campus should not fill every post at the expense of the first farm or trainer.
+            int AutomaticLimit(Building site)
+            {
+                int slots=StaffingLimit(site);
+                if(!HasAges||!site.Complete||TeachingTier(site)==0||site.Priority>0||site.MinimumWorkers>0||citizens.Count>=14)return slots;
+                if(site.Kind==BuildingKind.TownHall&&(!nation.Computer||CurrentAge(nation.Id)>3))return 0;
+                return Math.Min(slots,1);
+            }
+            var jobs = RankJobs(sites.Where(b => Workers(b.Id) < AutomaticLimit(b) && AutomaticJob(nation, b)));
 
             foreach (var c in citizens)
             {
@@ -370,7 +389,7 @@ public sealed partial class Simulation
                 if (job is null) continue;
                 Assign(c, job);
                 available--;
-                if (Workers(job.Id) >= StaffingLimit(job)) jobs.Remove(job);
+                if (Workers(job.Id) >= AutomaticLimit(job)) jobs.Remove(job);
                 else if (Workers(job.Id) == job.MinimumWorkers && jobs.Count > 1)
                     jobs = RankJobs(jobs);
             }
@@ -459,7 +478,7 @@ public sealed partial class Simulation
         }
     }
 
-    private static bool FoodWork(Building site) => site.Kind is BuildingKind.Farm or BuildingKind.Pasture ||
+    private static bool FoodWork(Building site) => site.Kind is BuildingKind.HuntingCamp or BuildingKind.GatheringCamp or BuildingKind.Farm or BuildingKind.Pasture ||
         !site.Complete && site.Kind == BuildingKind.Farmhouse;
 
     private void Assign(Citizen worker, Building job)

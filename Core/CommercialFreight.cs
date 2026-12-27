@@ -6,6 +6,52 @@ public sealed partial class Simulation
         !MayFight(seller, buyer) && (LiveTreaties(seller, buyer, TreatyKind.MilitaryAccess).Any(treaty => treaty.Proposer == seller) ||
             LiveTreaties(buyer, seller, TreatyKind.FreightAccess).Any(treaty => treaty.Proposer == buyer));
 
+    public string? SecurePurchase(int owner,int agreement)
+    {
+        if(!HasAges||!State.Treaties.TryGetValue(agreement,out var sale)||sale.Proposer!=owner||
+            sale.Ended!=null||sale.Expires<=Day||!IsSupplyTreaty(sale.Kind)||sale.NetPrice<=0||sale.AdvancePayment>0)
+            return "Select an open, paid purchase without an existing deposit";
+        var buyer=State.Nations[owner];
+        if(!HasService(buyer,"supplier-credit")&&!HasService(buyer,"bonded-cargo"))
+            return "Needs Supplier credit or Bonded cargo";
+        if(!State.Buildings.Values.Any(s=>s.Nation==owner&&s.Kind==BuildingKind.Bank&&s.Health>0&&s.Complete&&OnDuty(s)))
+            return "Staff a bank to hold the payment";
+        if(TradeRestricted(owner,sale.Receiver)||HasLocalInventories&&!CommercialPassage(sale.Receiver,owner))
+            return "Restore trade and commercial passage first";
+        float advance=Math.Min(6,sale.NetPrice);
+        if(buyer.Amount(Resource.Gold)<advance+4)return "Leave at least four gold in reserve";
+        buyer.Spend(Resource.Gold,advance);
+        sale.AdvancePayment=advance;sale.DepositDay=Day;sale.BondDay=0;
+        return null;
+    }
+
+    private void SettleDeposits(Nation buyer)
+    {
+        foreach(var sale in State.Treaties.Values.Where(t=>t.Proposer==buyer.Id&&IsSupplyTreaty(t.Kind)))
+        {
+            if(sale.AdvancePayment<=0)
+            {
+                if(buyer.Computer&&!buyer.Administration.Paused&&sale.Ended==null&&sale.Expires>Day&&
+                    buyer.Amount(Resource.Gold)>45&&(HasService(buyer,"supplier-credit")||HasService(buyer,"bonded-cargo")))
+                    SecurePurchase(buyer.Id,sale.Id);
+                continue;
+            }
+            bool closed=HasLocalInventories&&!CommercialPassage(sale.Receiver,buyer.Id);
+            if(sale.Ended==null&&sale.Expires>Day&&!TradeRestricted(buyer.Id,sale.Receiver)&&Day-sale.DepositDay<12)
+            {
+                if(!closed)continue;
+                if(HasService(buyer,"bonded-cargo"))
+                {
+                    if(sale.BondDay==0)sale.BondDay=Day;
+                    if(Day-sale.BondDay<3)continue;
+                }
+            }
+            buyer.Store(Resource.Gold,sale.AdvancePayment,float.PositiveInfinity);
+            Tell(buyer.Id,$"Returned {sale.AdvancePayment:0.##} gold held against purchase {sale.Id}.");
+            sale.AdvancePayment=0;sale.BondDay=0;sale.DepositDay=0;
+        }
+    }
+
     private void DispatchCommercialCargo(Treaty treaty, bool allowWait = true)
     {
         int seller = treaty.Receiver, buyer = treaty.Proposer;
@@ -14,7 +60,7 @@ public sealed partial class Simulation
         // both platforms when each shipment comes due.
         if (allowWait && State.Nations[seller].Computer && CommercialPassage(seller, buyer))
             PlanExportRail(treaty, material, quantity);
-        if (!CommercialPassage(seller, buyer) || State.Nations[buyer].Amount(Resource.Gold) < treaty.NetPrice ||
+        if (!CommercialPassage(seller, buyer) || State.Nations[buyer].Amount(Resource.Gold) < treaty.BalanceDue ||
             !CommercialSurplus(seller, material, quantity) || State.Citizens.Values.Any(person =>
                 person.Health > 0 && person.Freight?.TreatyId == treaty.Id) ||
             State.Vessels.Values.Any(vessel => vessel.Health > 0 && vessel.Commerce?.TreatyId == treaty.Id) ||
@@ -94,7 +140,7 @@ public sealed partial class Simulation
         var (material, quantity) = SupplyCargo(treaty);
         var buyer = State.Nations[treaty.Proposer];
         var seller = State.Nations[treaty.Receiver];
-        if (buyer.Amount(Resource.Gold) < treaty.NetPrice || DepotCapacity(destination, material) - LocalStock(destination, material) < quantity)
+        if (buyer.Amount(Resource.Gold) < treaty.BalanceDue || DepotCapacity(destination, material) - LocalStock(destination, material) < quantity)
         {
             UnassignFreight(worker, "The buyer lacks payment or storage for this shipment");
             return;
@@ -181,6 +227,21 @@ public sealed partial class Simulation
                 $"First shipment received{route}. {quantity:0.#} {material.ToString().ToLowerInvariant()} for {treaty.NetPrice:0.####} gold ({treaty.NetPrice / quantity:0.00} per unit).");
         }
         treaty.LastDeliveryDay = Day;
+        if(HasAges&&quantity>0&&treaty.LastPaidDay>0)
+        {
+            foreach(int nation in new[]{treaty.Proposer,treaty.Receiver})
+            {
+                var routes=Studies(nation).Deliveries;
+                if(routes.Count<5&&routes.Add(treaty.Id)&&routes.Count==5)Inspire(nation,"Five trading routes",.2f,"banking","insurance","electronic-commerce");
+            }
+            if(material==Resource.Food&&HasService(State.Nations[treaty.Receiver],"seed-bourse"))
+            {
+                var buyer=Studies(treaty.Proposer);
+                buyer.SeedDeliveryUntil=Day+6;
+                Inspire(treaty.Proposer,"Seed exchange with "+State.Nations[treaty.Receiver].Name,.16f,"crop-rotation","crop-exchange","farm-cooperatives","precision-agriculture");
+            }
+            ExchangeLead(treaty.Proposer,treaty.Receiver,"Trade",.15f);
+        }
         if (material == Resource.Iron) treaty.IronDelivered += quantity;
         else treaty.GrainDelivered += quantity;
     }

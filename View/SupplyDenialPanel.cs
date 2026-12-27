@@ -18,7 +18,7 @@ public sealed partial class Game
         {
             if (Sim.ReviewScorchedEarth(0, town.Id, site.Id) is not { } impact) continue;
             var row = Ui.Row(rows);
-            Ui.Text(row, $"{_rules.Buildings[site.Kind].Name} #{site.Id}   ·   Stock {impact.Stores.Sum():0.#}   ·   Workers {impact.Workers.Length}",
+            Ui.Text(row, $"{Sim.Rules.Buildings[site.Kind].Name} #{site.Id}   ·   Stock {impact.Stores.Sum():0.#}   ·   Workers {impact.Workers.Length}",
                 15).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             MenuButton(row, "Locate", () => Locate(site));
             MenuButton(row, "Review loss", () => ReviewSupplyDenial(town, impact));
@@ -34,7 +34,7 @@ public sealed partial class Game
     {
         var frame = CampaignPanel("Confirm scorched earth", 375, 244);
         var body = AdministrationRows(frame);
-        Ui.Text(body, $"{town.Name}    ·    {_rules.Buildings[impact.Kind].Name} #{impact.Site}", 19, Ui.Gold);
+        Ui.Text(body, $"{town.Name}    ·    {Sim.Rules.Buildings[impact.Kind].Name} #{impact.Site}", 19, Ui.Gold);
         NationText.Paragraph(body, "This order is irreversible. The site becomes a ruin and stops producing. Goods already in transit stay with their carriers.", 15, Ui.Red);
         var lost = impact.Stores.Select((quantity, i) => (quantity, item: (Resource)i))
             .Where(p => p.quantity > 0).Select(p => $"{p.quantity:0.##} {p.item}");

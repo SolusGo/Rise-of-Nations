@@ -167,7 +167,8 @@ public sealed partial class Simulation
         if (gold <= 0) return;
         float duty = treaty.Tribute - gold;
         treaty.DutiesRetained += duty;
-        buyer.Spend(Resource.Gold, gold);
+        buyer.Spend(Resource.Gold, treaty.BalanceDue);
+        treaty.AdvancePayment=0;treaty.BondDay=0;treaty.DepositDay=0;
         seller.Store(Resource.Gold, gold, float.PositiveInfinity);
         if (!HasMonetaryEconomy) return;
         var imports = ReadReceipts(buyer, Day);

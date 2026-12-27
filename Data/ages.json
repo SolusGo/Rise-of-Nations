@@ -1,0 +1,7105 @@
+{
+  "Ages": [
+    {
+      "Number": 1,
+      "Name": "Primitive",
+      "Project": "First permanent settlement",
+      "Theme": "Hearth smoke, hide shelters, rough timber, gather versus study",
+      "Work": 33,
+      "Deadline": 18
+    },
+    {
+      "Number": 2,
+      "Name": "Agricultural",
+      "Project": "Communal surplus",
+      "Theme": "Planted rows, herds, earthen homes, seed reserve versus immediate growth",
+      "Work": 38,
+      "Deadline": 24
+    },
+    {
+      "Number": 3,
+      "Name": "Bronze",
+      "Project": "Founders’ charter",
+      "Theme": "Kilns, bronze fittings, scribes, cart routes versus guard equipment",
+      "Work": 42,
+      "Deadline": 30
+    },
+    {
+      "Number": 4,
+      "Name": "Iron",
+      "Project": "Public works programme",
+      "Theme": "Iron tools, stone gates, roads, mines versus defensive works",
+      "Work": 47,
+      "Deadline": 36
+    },
+    {
+      "Number": 5,
+      "Name": "Classical",
+      "Project": "Charter of institutions",
+      "Theme": "Forums, libraries, aqueducts, citizenship versus merchant growth",
+      "Work": 52,
+      "Deadline": 42
+    },
+    {
+      "Number": 6,
+      "Name": "Medieval",
+      "Project": "Endowment of learning",
+      "Theme": "Castles, inns, stables, guilds, preservation versus expansion",
+      "Work": 57,
+      "Deadline": 48
+    },
+    {
+      "Number": 7,
+      "Name": "Renaissance",
+      "Project": "National survey",
+      "Theme": "Printing houses, banks, theatres, science versus military modernisation",
+      "Work": 61,
+      "Deadline": 54
+    },
+    {
+      "Number": 8,
+      "Name": "Exploration",
+      "Project": "Mechanisation exhibition",
+      "Theme": "Ocean vessels, charts and trading posts, local expedition option for inland starts",
+      "Work": 66,
+      "Deadline": 60
+    },
+    {
+      "Number": 9,
+      "Name": "Industrial",
+      "Project": "National electrification survey",
+      "Theme": "Steam, coal-free wood-derived fuel, brick plants, freight versus passenger rail",
+      "Work": 71,
+      "Deadline": 66
+    },
+    {
+      "Number": 10,
+      "Name": "Electrical",
+      "Project": "Mass production charter",
+      "Theme": "Lit streets, trams and wiring, hospital priority versus factory throughput",
+      "Work": 76,
+      "Deadline": 72
+    },
+    {
+      "Number": 11,
+      "Name": "Modern",
+      "Project": "National science commission",
+      "Theme": "Highways, towers, airfields, public services versus mechanised forces",
+      "Work": 80,
+      "Deadline": 78
+    },
+    {
+      "Number": 12,
+      "Name": "Atomic",
+      "Project": "Computing initiative",
+      "Theme": "Civilian reactors, compact circuitry, generation versus new computing capacity",
+      "Work": 85,
+      "Deadline": 84
+    },
+    {
+      "Number": 13,
+      "Name": "Information",
+      "Project": "Automation accord",
+      "Theme": "Data infrastructure, online trade, networks versus redundancy",
+      "Work": 90,
+      "Deadline": 90
+    },
+    {
+      "Number": 14,
+      "Name": "Synthetic",
+      "Project": "Launch programme",
+      "Theme": "Assisted machinery, specialist maintenance, retraining versus rapid automation",
+      "Work": 95,
+      "Deadline": 96
+    },
+    {
+      "Number": 15,
+      "Name": "Space",
+      "Project": "Planetary congress",
+      "Theme": "Launch gantries, communication passes, scientific payloads versus freight",
+      "Work": 99,
+      "Deadline": 102
+    },
+    {
+      "Number": 16,
+      "Name": "Transcendent",
+      "Project": "No further Age",
+      "Theme": "Speculative civic works, restoration, longevity and long-range exploration",
+      "Work": 104,
+      "Deadline": 108
+    }
+  ],
+  "Unlocks": {
+    "CivicOffice": "civil-register",
+    "Farm": "cultivation",
+    "Farmhouse": "cultivation",
+    "IronMine": "ironworking",
+    "Marketplace": "ledger-books",
+    "Watchtower": "village-watch",
+    "MeetingHouse": "kin-council",
+    "Pasture": "domestication",
+    "Windmill": "windmills",
+    "School": "writing",
+    "University": "universities",
+    "Dock": "river-pilots",
+    "Shipyard": "shipyards",
+    "Foundry": "steelmaking",
+    "CharcoalKiln": "charcoal-ovens",
+    "Toolworks": "mechanical-workshops",
+    "TextileMill": "mechanical-workshops",
+    "ResearchInstitute": "steam-engines",
+    "FreightStation": "rail-engineering",
+    "TerracedReservoir": "crop-rotation",
+    "MeridianObservatory": "optics",
+    "HarbourBeacon": "wayfinding",
+    "HallOfRecords": "civil-register",
+    "PowerStation": "electricity",
+    "Clinic": "medicine",
+    "VehiclePlant": "assembly-lines",
+    "Airfield": "aviation",
+    "ComputingCentre": "computing",
+    "RoboticsWorks": "robotics",
+    "Spaceport": "spaceflight",
+    "Forge": "bronze-casting",
+    "PrintingHouse": "printing-press",
+    "Bank": "banking",
+    "Granary": "village-silos",
+    "Hospital": "infirmaries",
+    "Substation": "distribution-grid",
+    "Observatory": "deep-space-observatory"
+  },
+  "Technologies": [
+    {
+      "Age": 1,
+      "Field": "Scholarship",
+      "Id": "oral-tradition",
+      "Name": "Oral tradition",
+      "Requires": [],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Preserve practical lessons at the Elders’ Circle and apprentice another learner",
+      "Work": 18,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Research": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 1,
+      "Field": "Engineering",
+      "Id": "stone-tools",
+      "Name": "Stone tools",
+      "Requires": [],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Repair tools at the Hearth and shape stone for durable foundations",
+      "Work": 18,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Construction": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 1,
+      "Field": "Agriculture",
+      "Id": "crop-selection",
+      "Name": "Seed selection",
+      "Requires": [],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve food yield and begin seed stores from wild forage",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Food": 0.1
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Medicine",
+      "Id": "clean-water",
+      "Name": "Clean water",
+      "Requires": [],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Protect a water point and reduce household illness pressure",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Military",
+      "Id": "spearcraft",
+      "Name": "Spearcraft",
+      "Requires": [
+        "stone-tools"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Train a spear guard from a hunter and brace against a charge",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Navigation",
+      "Id": "trail-signs",
+      "Name": "Trail signs",
+      "Requires": [],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Mark safe crossings and return paths for scouts",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Industry",
+      "Id": "hideworking",
+      "Name": "Hideworking",
+      "Requires": [],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Equip cold-weather wraps and make hunting camps usable in bad weather",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Transport",
+      "Id": "balanced-packs",
+      "Name": "Balanced packs",
+      "Requires": [
+        "hideworking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Balance carried loads and improve porter capacity",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Storage": 0.04
+      },
+      "Sight": 0,
+      "Capacity": 5,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Culture",
+      "Id": "cave-painting",
+      "Name": "Cave painting",
+      "Requires": [
+        "oral-tradition"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Give the settlement a founding mural and preserve a local achievement",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Communications",
+      "Id": "signal-fires",
+      "Name": "Signal fires",
+      "Requires": [
+        "trail-signs"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Send a visible warning between staffed hill posts",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Power",
+      "Id": "hearthcraft",
+      "Name": "Hearthcraft",
+      "Requires": [],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Share hearth warmth with nearby huts and protect cooking uptime",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Commerce",
+      "Id": "barter",
+      "Name": "Barter",
+      "Requires": [],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Exchange local surpluses in kind at a meeting place",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Administration",
+      "Id": "kin-council",
+      "Name": "Kin council",
+      "Requires": [
+        "oral-tradition"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Sponsor a second household work crew with consent",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 1,
+      "Field": "Agriculture",
+      "Id": "game-trails",
+      "Name": "Game trails",
+      "Requires": [
+        "trail-signs"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Track replenishing herds and set sustainable hunting limits",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Engineering",
+      "Id": "lashings",
+      "Name": "Lashings",
+      "Requires": [
+        "stone-tools"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Reinforce huts and repair palisade joints",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 1,
+      "Field": "Medicine",
+      "Id": "herbal-lore",
+      "Name": "Herbal lore",
+      "Requires": [
+        "clean-water"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Let healers stock field remedies using gathered supplies",
+      "Work": 20,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 2,
+      "Field": "Agriculture",
+      "Id": "cultivation",
+      "Name": "Cultivation",
+      "Requires": [
+        "crop-selection"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Establish renewable farms and farmhouse intake points",
+      "Work": 24,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Food": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 2,
+      "Field": "Engineering",
+      "Id": "irrigation",
+      "Name": "Irrigation",
+      "Requires": [
+        "cultivation"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Build labour-maintained ditches to improve crop recovery",
+      "Work": 24,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Construction": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 2,
+      "Field": "Agriculture",
+      "Id": "domestication",
+      "Name": "Domestication",
+      "Requires": [
+        "game-trails"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Herd livestock and operate a pasture with births and grazing limits",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 2,
+      "Field": "Agriculture",
+      "Id": "village-silos",
+      "Name": "Village silos",
+      "Requires": [
+        "cultivation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build a granary with protected seed and emergency grain reserves",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Storage": 0.16
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 2,
+      "Field": "Administration",
+      "Id": "tally-sticks",
+      "Name": "Tally sticks",
+      "Requires": [
+        "barter"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Track shared stock obligations and settle work contributions",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 2,
+      "Field": "Engineering",
+      "Id": "mud-brick",
+      "Name": "Mud brick",
+      "Requires": [
+        "stone-tools"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Construct permanent cottages and durable communal stores",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 2,
+      "Field": "Industry",
+      "Id": "pottery",
+      "Name": "Pottery",
+      "Requires": [
+        "hearthcraft"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Preserve a portion of food in fired storage jars",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 2,
+      "Field": "Transport",
+      "Id": "sledges",
+      "Name": "Sledges",
+      "Requires": [
+        "lashings"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Haul heavy stone loads slowly without draft animals",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 2,
+      "Field": "Medicine",
+      "Id": "sanitation",
+      "Name": "Sanitation",
+      "Requires": [
+        "clean-water"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve waste handling in dense villages",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 2,
+      "Field": "Culture",
+      "Id": "harvest-feasts",
+      "Name": "Harvest feasts",
+      "Requires": [
+        "cultivation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Host a paid surplus feast to recover local loyalty",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 2,
+      "Field": "Military",
+      "Id": "village-watch",
+      "Name": "Village watch",
+      "Requires": [
+        "spearcraft"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Staff a wooden watch platform and rotate night sentries",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 2,
+      "Field": "Navigation",
+      "Id": "reed-boats",
+      "Name": "Reed boats",
+      "Requires": [
+        "lashings"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Launch a small shore fishing craft carrying a food load home",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 2,
+      "Field": "Scholarship",
+      "Id": "seasonal-calendar",
+      "Name": "Seasonal calendar",
+      "Requires": [
+        "oral-tradition"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Forecast sowing periods and plan harvest shifts",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 2,
+      "Field": "Commerce",
+      "Id": "market-days",
+      "Name": "Market days",
+      "Requires": [
+        "barter"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Exchange goods between nearby settlements on scheduled market days",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 2,
+      "Field": "Power",
+      "Id": "charcoal-pits",
+      "Name": "Charcoal pits",
+      "Requires": [
+        "hearthcraft"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Supply small craft hearths from local managed woodlots",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 2,
+      "Field": "Communications",
+      "Id": "message-runners",
+      "Name": "Message runners",
+      "Requires": [
+        "balanced-packs"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Run a paid courier service between settlements",
+      "Work": 26,
+      "Cost": {
+        "Gold": 2
+      },
+      "Facility": 1,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Industry",
+      "Id": "bronze-casting",
+      "Name": "Bronze casting",
+      "Requires": [
+        "pottery"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Unlock copper extraction, alloy workshops and bronze fittings",
+      "Work": 30,
+      "Cost": {
+        "Gold": 3,
+        "Wood": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Materials": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 3,
+      "Field": "Administration",
+      "Id": "writing",
+      "Name": "Writing",
+      "Requires": [
+        "tally-sticks"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Record agreements, keep archives and open a scribal school",
+      "Work": 30,
+      "Cost": {
+        "Gold": 3,
+        "Stone": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Growth": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 3,
+      "Field": "Transport",
+      "Id": "wheel",
+      "Name": "Wheel",
+      "Requires": [
+        "domestication"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Commission horse carts for freight and rations",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Wood": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Engineering",
+      "Id": "surveying",
+      "Name": "Surveying",
+      "Requires": [
+        "tally-sticks"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve construction and mark territorial survey points",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Stone": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Construction": 0.12
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Agriculture",
+      "Id": "crop-rotation",
+      "Name": "Crop rotation",
+      "Requires": [
+        "cultivation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve food and growth through crop rotations",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Wood": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Food": 0.14,
+        "Growth": 0.06
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 3,
+      "Field": "Engineering",
+      "Id": "quarry-tools",
+      "Name": "Quarry tools",
+      "Requires": [
+        "bronze-casting"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Expand stone quarries and improve extraction",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Stone": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Materials": 0.12
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Industry",
+      "Id": "looms",
+      "Name": "Looms",
+      "Requires": [
+        "domestication"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Make cloth in small quantities from worked fibres",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Wood": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Military",
+      "Id": "shield-casting",
+      "Name": "Shield casting",
+      "Requires": [
+        "bronze-casting"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Fit heavier shields and form a protected front rank",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Wood": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Military",
+      "Id": "composite-bows",
+      "Name": "Composite bows",
+      "Requires": [
+        "lashings"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Train ranged companies and replenish arrows with local inputs",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Wood": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Scholarship",
+      "Id": "reckoning",
+      "Name": "Reckoning",
+      "Requires": [
+        "writing"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Teach arithmetic and reduce workshop measurement waste",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Stone": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Navigation",
+      "Id": "river-pilots",
+      "Name": "River pilots",
+      "Requires": [
+        "reed-boats"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build a landing stage and move cargo on sheltered water",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Wood": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 3,
+      "Field": "Commerce",
+      "Id": "weighed-trade",
+      "Name": "Weighed trade",
+      "Requires": [
+        "market-days"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Standardise cargo lots for merchants",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Wood": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Medicine",
+      "Id": "midwifery",
+      "Name": "Midwifery",
+      "Requires": [
+        "sanitation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve care during household growth",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Stone": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Culture",
+      "Id": "monuments",
+      "Name": "Monuments",
+      "Requires": [
+        "writing"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build civic stelae honouring named founders",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Stone": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Communications",
+      "Id": "seals",
+      "Name": "Seals",
+      "Requires": [
+        "writing"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Authenticate dispatches and improve reliability of received reports",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Stone": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 3,
+      "Field": "Power",
+      "Id": "draft-power",
+      "Name": "Draft power",
+      "Requires": [
+        "domestication"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Use animal traction at fields and mills",
+      "Work": 33,
+      "Cost": {
+        "Gold": 3,
+        "Stone": 1
+      },
+      "Facility": 1,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Industry",
+      "Id": "ironworking",
+      "Name": "Ironworking",
+      "Requires": [
+        "bronze-casting"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Mine and work iron for common tools and arms",
+      "Work": 37,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Materials": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 4,
+      "Field": "Military",
+      "Id": "drill",
+      "Name": "Company drill",
+      "Requires": [
+        "village-watch"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Build formal barracks and teach advanced formation drills",
+      "Work": 37,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Training": 0.13
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 4,
+      "Field": "Military",
+      "Id": "tempered-arms",
+      "Name": "Tempered arms",
+      "Requires": [
+        "ironworking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve weapon performance and unlock armour fitting",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Damage": 0.1
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Engineering",
+      "Id": "masonry",
+      "Name": "Precision masonry",
+      "Requires": [
+        "quarry-tools"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Construct stone walls, gates and fortified entrances",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Construction": 0.13
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Transport",
+      "Id": "roadbeds",
+      "Name": "Roadbeds",
+      "Requires": [
+        "wheel"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build maintained gravel roads and improved cart approaches",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Agriculture",
+      "Id": "iron-ploughs",
+      "Name": "Iron ploughs",
+      "Requires": [
+        "ironworking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Use iron equipment to work denser fields",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Medicine",
+      "Id": "field-dressings",
+      "Name": "Field dressings",
+      "Requires": [
+        "looms"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Supply first aid to wounded companies before a return march",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Commerce",
+      "Id": "coinage",
+      "Name": "Coinage",
+      "Requires": [
+        "weighed-trade"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Open mints and settle merchant payments with fewer losses",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Administration",
+      "Id": "standards-of-measure",
+      "Name": "Standards of measure",
+      "Requires": [
+        "writing"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve storage and survey administration",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Influence": 0.09,
+        "Storage": 0.05
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Navigation",
+      "Id": "mapmaking",
+      "Name": "Land navigation",
+      "Requires": [
+        "surveying"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Extend land navigation and chart stable routes",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Influence": 0.08
+      },
+      "Sight": 5,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Scholarship",
+      "Id": "geometry",
+      "Name": "Geometry",
+      "Requires": [
+        "surveying"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve survey accuracy and enable longer straight works",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Culture",
+      "Id": "public-games",
+      "Name": "Public games",
+      "Requires": [
+        "kin-council"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Fund games to promote cohesion in crowded towns",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Communications",
+      "Id": "beacon-lines",
+      "Name": "Beacon lines",
+      "Requires": [
+        "signal-fires"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Relay observed threats between frontier watchtowers",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Power",
+      "Id": "waterwheels",
+      "Name": "Waterwheels",
+      "Requires": [
+        "irrigation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Power small workshops and grain milling near viable sites",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Industry",
+      "Id": "charcoal-ovens",
+      "Name": "Charcoal ovens",
+      "Requires": [
+        "charcoal-pits"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build kilns to produce inventory fuel from wood",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Materials": 0.13
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 4,
+      "Field": "Engineering",
+      "Id": "siege-carpentry",
+      "Name": "Siege carpentry",
+      "Requires": [
+        "drill"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Enable assembled battering rams for gate assaults",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Administration",
+      "Id": "civil-register",
+      "Name": "Civil registers",
+      "Requires": [
+        "writing"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Establish a Civic Office and improve household registration",
+      "Work": 44,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Growth": 0.12
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 5,
+      "Field": "Scholarship",
+      "Id": "public-libraries",
+      "Name": "Public libraries",
+      "Requires": [
+        "writing"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Build libraries, archive discoveries and support visiting scholars",
+      "Work": 44,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Research": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 5,
+      "Field": "Commerce",
+      "Id": "ledger-books",
+      "Name": "Commercial ledgers",
+      "Requires": [
+        "coinage"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build permanent marketplaces with accountable merchant income",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Trade": 0.13
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 5,
+      "Field": "Commerce",
+      "Id": "contracts",
+      "Name": "Trade contracts",
+      "Requires": [
+        "ledger-books"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Allow longer, guaranteed commercial orders",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Trade": 0.13
+      },
+      "Sight": 0,
+      "Capacity": 3,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Commerce",
+      "Id": "warehouse-inventory",
+      "Name": "Warehouse inventory",
+      "Requires": [
+        "standards-of-measure"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build indexed warehouses and reserve freight by destination",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Storage": 0.19
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Administration",
+      "Id": "civic-training",
+      "Name": "Civic training",
+      "Requires": [
+        "civil-register"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve trained administration, growth and public works",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Growth": 0.09,
+        "Construction": 0.05
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Transport",
+      "Id": "paving",
+      "Name": "Paving",
+      "Requires": [
+        "roadbeds"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Increase road capacity and improve cart speed on finished stone",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Engineering",
+      "Id": "aqueducts",
+      "Name": "Aqueducts",
+      "Requires": [
+        "masonry"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Bring clean water to dense neighbourhoods through paid works",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Medicine",
+      "Id": "medicine",
+      "Name": "Medicine",
+      "Requires": [
+        "herbal-lore"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Establish staffed clinics and reduce illness downtime",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 5,
+      "Field": "Military",
+      "Id": "organisation",
+      "Name": "Organisation",
+      "Requires": [
+        "drill"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Maintain reserves and improve rotation of depleted companies",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Navigation",
+      "Id": "deep-keels",
+      "Name": "Deep keels",
+      "Requires": [
+        "river-pilots"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build a permanent dock and larger coastal traders",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Culture",
+      "Id": "public-forum",
+      "Name": "Public forum",
+      "Requires": [
+        "civil-register"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Host open hearings and negotiate grievances",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Communications",
+      "Id": "postal-roads",
+      "Name": "Postal roads",
+      "Requires": [
+        "paving"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Maintain relay stops to shorten official communication delays",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Agriculture",
+      "Id": "orchards",
+      "Name": "Orchards",
+      "Requires": [
+        "cultivation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Establish slow-maturing orchards with repeat harvests",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Power",
+      "Id": "mill-gearing",
+      "Name": "Mill gearing",
+      "Requires": [
+        "waterwheels"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Feed a mill and adjacent workshop from the same shaft",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Industry",
+      "Id": "glassmaking",
+      "Name": "Glassmaking",
+      "Requires": [
+        "charcoal-ovens"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Fit improved windows in civic buildings and produce optical blanks",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Scholarship",
+      "Id": "universities",
+      "Name": "Universities",
+      "Requires": [
+        "public-libraries"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Build a university and train specialist researchers",
+      "Work": 52,
+      "Cost": {
+        "Gold": 5,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Research": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 6,
+      "Field": "Engineering",
+      "Id": "fortified-towns",
+      "Name": "Fortified towns",
+      "Requires": [
+        "masonry"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Raise keeps, stone castles and gatehouse garrisons",
+      "Work": 52,
+      "Cost": {
+        "Gold": 5,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Construction": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 6,
+      "Field": "Agriculture",
+      "Id": "windmills",
+      "Name": "Windmills",
+      "Requires": [
+        "mill-gearing"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build staffed windmills to support nearby harvests",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 6,
+      "Field": "Military",
+      "Id": "horsemanship",
+      "Name": "Horsemanship",
+      "Requires": [
+        "domestication"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build stables, train mounted scouts and maintain cavalry",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Military",
+      "Id": "plated-armour",
+      "Name": "Plated armour",
+      "Requires": [
+        "tempered-arms"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Equip heavy cavalry and armoured infantry at a supply cost",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Commerce",
+      "Id": "guilds",
+      "Name": "Guilds",
+      "Requires": [
+        "contracts"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Organise artisan apprenticeships and certify skilled labour",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Administration",
+      "Id": "boroughs",
+      "Name": "Boroughs",
+      "Requires": [
+        "civic-training"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Delegate local maintenance and enrol chartered districts",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Navigation",
+      "Id": "shipyards",
+      "Name": "Shipyards",
+      "Requires": [
+        "deep-keels"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Establish shipyards for freight vessels and troop transports",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 6,
+      "Field": "Transport",
+      "Id": "coach-roads",
+      "Name": "Coach roads",
+      "Requires": [
+        "paving"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Maintain coach inns and scheduled passenger coaches",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Medicine",
+      "Id": "infirmaries",
+      "Name": "Infirmaries",
+      "Requires": [
+        "medicine"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Staff hospitals for longer recovery and chronic care",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 6,
+      "Field": "Culture",
+      "Id": "scriptoria",
+      "Name": "Scriptoria",
+      "Requires": [
+        "public-libraries"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Preserve a second local copy of a scholar’s work",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Communications",
+      "Id": "heralds",
+      "Name": "Heralds",
+      "Requires": [
+        "postal-roads"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Extend reliable envoy reach for independent settlements",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Industry",
+      "Id": "blast-furnaces",
+      "Name": "Blast furnaces",
+      "Requires": [
+        "ironworking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve metal throughput using kiln fuel",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Power",
+      "Id": "wind-power",
+      "Name": "Wind power",
+      "Requires": [
+        "windmills"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Drive an unconnected coastal workshop with local wind",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Scholarship",
+      "Id": "navigation-tables",
+      "Name": "Navigation tables",
+      "Requires": [
+        "geometry"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Record port distances and shorten later charting work",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Engineering",
+      "Id": "counterweights",
+      "Name": "Counterweights",
+      "Requires": [
+        "fortified-towns"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Operate a siege engine with setup time and ammunition",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Scholarship",
+      "Id": "experimental-method",
+      "Name": "Experimental method",
+      "Requires": [
+        "universities"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Run repeatable scholarly trials and record experimental findings",
+      "Work": 61,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Research": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 7,
+      "Field": "Communications",
+      "Id": "printing-press",
+      "Name": "Printing press",
+      "Requires": [
+        "writing"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Publish newspapers and enable local public opinion over current events",
+      "Work": 61,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Scouting": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 7,
+      "Field": "Military",
+      "Id": "gunpowder",
+      "Name": "Gunpowder",
+      "Requires": [
+        "blast-furnaces"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Equip early firearms and support field artillery with abstract supplies",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Commerce",
+      "Id": "banking",
+      "Name": "Banking",
+      "Requires": [
+        "ledger-books"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build banks and finance workshops through capped credit",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 7,
+      "Field": "Culture",
+      "Id": "civic-patronage",
+      "Name": "Civic patronage",
+      "Requires": [
+        "public-forum"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Commission named works and attract visiting specialists",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Navigation",
+      "Id": "optics",
+      "Name": "Optics",
+      "Requires": [
+        "glassmaking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Issue telescopes to scouts and staff an observatory",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 7,
+      "Field": "Medicine",
+      "Id": "anatomy",
+      "Name": "Anatomy",
+      "Requires": [
+        "infirmaries"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Train surgeons for modern wards and improve recovery",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Agriculture",
+      "Id": "seed-exchanges",
+      "Name": "Seed exchanges",
+      "Requires": [
+        "crop-rotation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Exchange seed stock to rehabilitate damaged farms",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Engineering",
+      "Id": "urban-planning",
+      "Name": "Urban planning",
+      "Requires": [
+        "surveying"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Lay out paid blocks with better access to services",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Administration",
+      "Id": "public-accounts",
+      "Name": "Public accounts",
+      "Requires": [
+        "banking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Audit spending and recover administrative losses",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Transport",
+      "Id": "freight-brokers",
+      "Name": "Freight brokers",
+      "Requires": [
+        "contracts"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Pool suitable deliveries with scheduled carriers",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Power",
+      "Id": "mine-pumps",
+      "Name": "Mine pumps",
+      "Requires": [
+        "mill-gearing"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Keep deep extraction sites working through seasonal disruption",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Industry",
+      "Id": "steelmaking",
+      "Name": "Steelmaking",
+      "Requires": [
+        "charcoal-ovens",
+        "tempered-arms"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Produce steel at a working forge and unlock the Industrial foundry design",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Materials": 0.06
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 7,
+      "Field": "Military",
+      "Id": "regimental-command",
+      "Name": "Regimental command",
+      "Requires": [
+        "organisation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Enable field officers to rally dispersed regiments",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Scholarship",
+      "Id": "academies",
+      "Name": "Academies",
+      "Requires": [
+        "experimental-method"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Fund focused fellowships through learned societies",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Culture",
+      "Id": "theatres",
+      "Name": "Theatres",
+      "Requires": [
+        "civic-patronage"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Stage performances to ease prolonged local unrest",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Navigation",
+      "Id": "wayfinding",
+      "Name": "Frontier wayfinding",
+      "Requires": [
+        "mapmaking",
+        "navigation-tables"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Build ocean-going vessels and chart new shores",
+      "Work": 70,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Influence": 0.1
+      },
+      "Sight": 7,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 8,
+      "Field": "Administration",
+      "Id": "overseas-charters",
+      "Name": "Overseas charters",
+      "Requires": [
+        "civil-register"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Organise distant outposts and staffed colonial offices",
+      "Work": 70,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Growth": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 8,
+      "Field": "Navigation",
+      "Id": "bluewater-ships",
+      "Name": "Bluewater ships",
+      "Requires": [
+        "wayfinding",
+        "shipyards"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Operate oceanic fleets and long expeditions",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Transport",
+      "Id": "supply-bases",
+      "Name": "Supply bases",
+      "Requires": [
+        "overseas-charters"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Stock coastal depots and stage expedition rations",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Commerce",
+      "Id": "chartered-companies",
+      "Name": "Chartered companies",
+      "Requires": [
+        "banking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Commission trading posts and share returns with investors",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Commerce",
+      "Id": "insurance",
+      "Name": "Insurance",
+      "Requires": [
+        "chartered-companies"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Insure a registered shipment with capped payouts from premiums",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Medicine",
+      "Id": "maritime-health",
+      "Name": "Maritime health",
+      "Requires": [
+        "medicine"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Equip voyages with a surgeon and better provisioning",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Scholarship",
+      "Id": "star-charts",
+      "Name": "Star charts",
+      "Requires": [
+        "optics"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve fleet navigation and permit observatory surveys",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Military",
+      "Id": "field-cannons",
+      "Name": "Field cannons",
+      "Requires": [
+        "gunpowder"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Train limbered artillery with a vulnerable deployment phase",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Industry",
+      "Id": "precision-tools",
+      "Name": "Precision tools",
+      "Requires": [
+        "steelmaking",
+        "surveying"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Make hand-fitted tools at a small workshop and improve construction",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Materials": 0.1,
+        "Construction": 0.11
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Engineering",
+      "Id": "dry-docks",
+      "Name": "Dry docks",
+      "Requires": [
+        "shipyards"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Repair large hulls and refit naval equipment",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Agriculture",
+      "Id": "crop-exchange",
+      "Name": "Crop exchange",
+      "Requires": [
+        "seed-exchanges"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Adapt crops to a newly settled climate",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Culture",
+      "Id": "translation",
+      "Name": "Translation",
+      "Requires": [
+        "printing-press"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Teach interpreters and spread verified texts across language groups",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Communications",
+      "Id": "gazettes",
+      "Name": "Gazettes",
+      "Requires": [
+        "printing-press"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Publish market and war reports subject to visibility",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Power",
+      "Id": "efficient-furnaces",
+      "Name": "Efficient furnaces",
+      "Requires": [
+        "blast-furnaces"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Recover usable heat to reduce batch fuel demand",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Military",
+      "Id": "staff-college",
+      "Name": "Staff college",
+      "Requires": [
+        "drill",
+        "regimental-command"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Establish officer training and improve command effectiveness",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Training": 0.17,
+        "Damage": 0.04
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Industry",
+      "Id": "mechanical-workshops",
+      "Name": "Mechanical workshops",
+      "Requires": [
+        "quarry-tools",
+        "precision-tools"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Build toolworks and textile mills with physical inputs",
+      "Work": 80,
+      "Cost": {
+        "Gold": 7,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Materials": 0.16
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 9,
+      "Field": "Power",
+      "Id": "steam-engines",
+      "Name": "Steam engines",
+      "Requires": [
+        "steelmaking",
+        "mechanical-workshops"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Drive factories and open the national Research Institute",
+      "Work": 80,
+      "Cost": {
+        "Gold": 7,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Materials": 0.08
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 9,
+      "Field": "Transport",
+      "Id": "rail-engineering",
+      "Name": "Rail engineering",
+      "Requires": [
+        "steam-engines",
+        "surveying"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Survey rails, build freight stations and dispatch locomotives",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Storage": 0.07
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 9,
+      "Field": "Agriculture",
+      "Id": "mechanised-farming",
+      "Name": "Mechanised farming",
+      "Requires": [
+        "mechanical-workshops"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Lease machinery to work farms with fewer labourers",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Military",
+      "Id": "rifling",
+      "Name": "Rifling",
+      "Requires": [
+        "gunpowder"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Refit line infantry with rifles and standard ammunition",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Military",
+      "Id": "industrial-artillery",
+      "Name": "Industrial artillery",
+      "Requires": [
+        "field-cannons",
+        "steelmaking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Field heavy guns that require road or rail support",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Navigation",
+      "Id": "steamships",
+      "Name": "Steamships",
+      "Requires": [
+        "steam-engines",
+        "bluewater-ships"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Fit powered engines and schedule reliable sea freight",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Engineering",
+      "Id": "structural-steel",
+      "Name": "Structural steel",
+      "Requires": [
+        "steelmaking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build steel-frame halls and industrial apartments",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Commerce",
+      "Id": "joint-stock",
+      "Name": "Joint stock",
+      "Requires": [
+        "insurance"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Fund shared industrial projects with limited claims",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Administration",
+      "Id": "labour-inspection",
+      "Name": "Labour inspection",
+      "Requires": [
+        "public-accounts"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Employ inspectors to identify unsafe workplaces",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Medicine",
+      "Id": "public-health",
+      "Name": "Public health",
+      "Requires": [
+        "anatomy"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build sanitation services and reduce neighbourhood illness",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Scholarship",
+      "Id": "research-labs",
+      "Name": "Research labs",
+      "Requires": [
+        "experimental-method"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Equip specialist laboratories for a selected discipline",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Culture",
+      "Id": "mass-education",
+      "Name": "Mass education",
+      "Requires": [
+        "universities"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Expand public schools and broaden access to education",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Communications",
+      "Id": "telegraph",
+      "Name": "Telegraph",
+      "Requires": [
+        "gazettes"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Install dispatch lines linking stations and government offices",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Stone": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Industry",
+      "Id": "standard-parts",
+      "Name": "Standard parts",
+      "Requires": [
+        "mechanical-workshops"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Exchange compatible service parts between workshops",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Transport",
+      "Id": "passenger-rail",
+      "Name": "Passenger rail",
+      "Requires": [
+        "rail-engineering"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Fit railway coaches and manage civilian and military seats",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Power",
+      "Id": "electricity",
+      "Name": "Electricity",
+      "Requires": [
+        "steam-engines",
+        "precision-tools"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Build fuelled power stations and supply nearby factories",
+      "Work": 90,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Industry": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 10,
+      "Field": "Communications",
+      "Id": "telephone",
+      "Name": "Telephone",
+      "Requires": [
+        "telegraph",
+        "electricity"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Connect staffed exchanges and improve dispatch between towns",
+      "Work": 90,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Scouting": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 10,
+      "Field": "Engineering",
+      "Id": "distribution-grid",
+      "Name": "Distribution grid",
+      "Requires": [
+        "electricity"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Extend substations and prioritise essential loads in outages",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 10,
+      "Field": "Agriculture",
+      "Id": "refrigeration",
+      "Name": "Refrigeration",
+      "Requires": [
+        "electricity"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Preserve local and transported food in powered cold stores",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Transport",
+      "Id": "automobiles",
+      "Name": "Automobiles",
+      "Requires": [
+        "standard-parts"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Replace carts with road trucks after a paid refit",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Military",
+      "Id": "motor-logistics",
+      "Name": "Motor logistics",
+      "Requires": [
+        "automobiles"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Maintain mobile supply columns that need fuel and spares",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Navigation",
+      "Id": "steel-hulls",
+      "Name": "Steel hulls",
+      "Requires": [
+        "steamships"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Add armoured cruisers and improve resistance to storms",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Industry",
+      "Id": "assembly-lines",
+      "Name": "Assembly lines",
+      "Requires": [
+        "electricity",
+        "standard-parts"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build vehicle plants with interchangeable production lines",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 10,
+      "Field": "Medicine",
+      "Id": "modern-hospitals",
+      "Name": "Modern hospitals",
+      "Requires": [
+        "electricity",
+        "public-health"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Replace infirmary wings with powered surgery and critical care",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Scholarship",
+      "Id": "technical-colleges",
+      "Name": "Technical colleges",
+      "Requires": [
+        "research-labs"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Train electrical engineers and expand applied research",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Commerce",
+      "Id": "retail-chains",
+      "Name": "Retail chains",
+      "Requires": [
+        "refrigeration"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Allow grocers to send surplus to short stores",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Administration",
+      "Id": "public-utilities",
+      "Name": "Public utilities",
+      "Requires": [
+        "electricity"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Fund minimum power service in vulnerable districts",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Culture",
+      "Id": "photography",
+      "Name": "Photography",
+      "Requires": [
+        "optics"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Record named civic projects in an illustrated town collection",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Power",
+      "Id": "turbines",
+      "Name": "Turbines",
+      "Requires": [
+        "electricity"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve generation efficiency under sustained demand",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Communications",
+      "Id": "radio",
+      "Name": "Radio",
+      "Requires": [
+        "electricity"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Broadcast warnings and extend military coordination using relay towers",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Transport",
+      "Id": "electric-transit",
+      "Name": "Electric transit",
+      "Requires": [
+        "distribution-grid"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Operate commuter trams between staffed stops",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Industry",
+      "Id": "motor-industry",
+      "Name": "Motor industry",
+      "Requires": [
+        "assembly-lines"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Produce serviced engines and vehicle chassis at scale",
+      "Work": 101,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Materials": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 11,
+      "Field": "Scholarship",
+      "Id": "applied-science",
+      "Name": "Applied science",
+      "Requires": [
+        "technical-colleges"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Commission multi-discipline research programmes",
+      "Work": 101,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Research": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 11,
+      "Field": "Transport",
+      "Id": "aviation",
+      "Name": "Aviation",
+      "Requires": [
+        "motor-industry"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Construct airfields and operate aircraft with fuel and landing slots",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 11,
+      "Field": "Military",
+      "Id": "armoured-warfare",
+      "Name": "Armoured warfare",
+      "Requires": [
+        "motor-industry"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Train tank crews with repair, terrain and supply requirements",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Military",
+      "Id": "air-support",
+      "Name": "Air support",
+      "Requires": [
+        "aviation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Operate reconnaissance and support squadrons from staffed bases",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Navigation",
+      "Id": "carriers",
+      "Name": "Carriers",
+      "Requires": [
+        "aviation",
+        "steel-hulls"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Embark aircraft on a carrier with finite sortie capacity",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Engineering",
+      "Id": "highways",
+      "Name": "Highways",
+      "Requires": [
+        "automobiles"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build controlled arterial roads for high-volume truck traffic",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Engineering",
+      "Id": "high-rises",
+      "Name": "High rises",
+      "Requires": [
+        "structural-steel",
+        "distribution-grid"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Construct vertical housing with utility demand",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Medicine",
+      "Id": "emergency-care",
+      "Name": "Emergency care",
+      "Requires": [
+        "modern-hospitals"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Dispatch ambulances and prioritise time-critical patients",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Agriculture",
+      "Id": "farm-cooperatives",
+      "Name": "Farm cooperatives",
+      "Requires": [
+        "mechanised-farming"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Share machinery across neighbouring agricultural districts",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Commerce",
+      "Id": "containerisation",
+      "Name": "Containerisation",
+      "Requires": [
+        "standard-parts"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Transfer sealed cargo between ships, trains and trucks",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Administration",
+      "Id": "welfare-services",
+      "Name": "Welfare services",
+      "Requires": [
+        "public-utilities"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Support displaced households from an explicit budget",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Culture",
+      "Id": "broadcasting",
+      "Name": "Broadcasting",
+      "Requires": [
+        "radio"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Fund public news and national cultural programming",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Communications",
+      "Id": "radar",
+      "Name": "Radar",
+      "Requires": [
+        "radio"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Detect visible approach corridors with powered stations",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Power",
+      "Id": "load-dispatch",
+      "Name": "Load dispatch",
+      "Requires": [
+        "distribution-grid"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Schedule plant output around industrial shifts",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 11,
+      "Field": "Transport",
+      "Id": "air-mail",
+      "Name": "Air mail",
+      "Requires": [
+        "aviation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Carry documents and small priority shipments over water",
+      "Work": 111,
+      "Cost": {
+        "Gold": 8,
+        "Wood": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Scholarship",
+      "Id": "atomic-science",
+      "Name": "Atomic science",
+      "Requires": [
+        "applied-science"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Establish a peaceful atomic research programme",
+      "Work": 112,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Research": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 12,
+      "Field": "Power",
+      "Id": "atomic-power",
+      "Name": "Atomic power",
+      "Requires": [
+        "atomic-science",
+        "load-dispatch"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Operate regulated civilian generating stations with maintenance and decommissioning",
+      "Work": 112,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Industry": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 12,
+      "Field": "Medicine",
+      "Id": "diagnostic-imaging",
+      "Name": "Diagnostic imaging",
+      "Requires": [
+        "applied-science"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Diagnose illness earlier at equipped hospitals",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Industry",
+      "Id": "semiconductors",
+      "Name": "Semiconductors",
+      "Requires": [
+        "electricity",
+        "applied-science"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Produce electronics for civil and industrial use",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Communications",
+      "Id": "television",
+      "Name": "Television",
+      "Requires": [
+        "broadcasting"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Provide televised public debates and emergency announcements",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Military",
+      "Id": "integrated-defence",
+      "Name": "Integrated defence",
+      "Requires": [
+        "radar"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Coordinate air-defence coverage and aircraft alerts",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Transport",
+      "Id": "jet-travel",
+      "Name": "Jet travel",
+      "Requires": [
+        "aviation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Expand flight range and civilian seat capacity",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Navigation",
+      "Id": "maritime-search",
+      "Name": "Maritime search",
+      "Requires": [
+        "radar"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve shipwreck location and rescue dispatch",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Agriculture",
+      "Id": "food-science",
+      "Name": "Food science",
+      "Requires": [
+        "refrigeration"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Raise shelf life through centralised processing",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Commerce",
+      "Id": "intermodal-ports",
+      "Name": "Intermodal ports",
+      "Requires": [
+        "containerisation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Automate transhipment scheduling at mixed ports",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Administration",
+      "Id": "disaster-planning",
+      "Name": "Disaster planning",
+      "Requires": [
+        "welfare-services"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Reserve powered shelter space for a region",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Engineering",
+      "Id": "resilient-structures",
+      "Name": "Resilient structures",
+      "Requires": [
+        "high-rises"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Retrofit tall buildings for storm and flood protection",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Culture",
+      "Id": "cultural-archives",
+      "Name": "Cultural archives",
+      "Requires": [
+        "photography"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Preserve recorded civic memory across political transitions",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "FrontierScience",
+      "Id": "atmospheric-observation",
+      "Name": "Atmospheric observation",
+      "Requires": [
+        "atomic-science"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Commission an early atmospheric observation programme",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Power",
+      "Id": "reserve-power",
+      "Name": "Reserve power",
+      "Requires": [
+        "load-dispatch"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Store a limited emergency electrical supply",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 12,
+      "Field": "Scholarship",
+      "Id": "computing",
+      "Name": "Computing",
+      "Requires": [
+        "semiconductors"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build computing centres and automate administrative workloads",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 4,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 13,
+      "Field": "Communications",
+      "Id": "networking",
+      "Name": "Networking",
+      "Requires": [
+        "computing",
+        "telephone"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Build data centres and an internet backbone",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Scouting": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 13,
+      "Field": "Scholarship",
+      "Id": "data-science",
+      "Name": "Data science",
+      "Requires": [
+        "computing"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Analyse known national records for better forecasts",
+      "Work": 124,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Research": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 13,
+      "Field": "Industry",
+      "Id": "programmable-factories",
+      "Name": "Programmable factories",
+      "Requires": [
+        "computing"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Convert a factory between compatible recipes with setup loss",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Transport",
+      "Id": "smart-dispatch",
+      "Name": "Smart dispatch",
+      "Requires": [
+        "networking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Route scheduled freight using current, permitted reports",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Navigation",
+      "Id": "port-networks",
+      "Name": "Port networks",
+      "Requires": [
+        "networking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Share trustworthy berth and transfer information",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Military",
+      "Id": "digital-command",
+      "Name": "Digital command",
+      "Requires": [
+        "integrated-defence",
+        "networking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Coordinate formations and logistics through operational command posts",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Medicine",
+      "Id": "telemedicine",
+      "Name": "Telemedicine",
+      "Requires": [
+        "networking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Extend staffed urban care to connected rural clinics",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Agriculture",
+      "Id": "precision-agriculture",
+      "Name": "Precision agriculture",
+      "Requires": [
+        "data-science"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Use soil and harvest records to schedule local inputs",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Administration",
+      "Id": "digital-administration",
+      "Name": "Digital administration",
+      "Requires": [
+        "networking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Process public services remotely during office closures",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Commerce",
+      "Id": "electronic-commerce",
+      "Name": "Electronic commerce",
+      "Requires": [
+        "networking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Match distant orders with stocked merchants and actual freight",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Engineering",
+      "Id": "intelligent-buildings",
+      "Name": "Intelligent buildings",
+      "Requires": [
+        "load-dispatch"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Meter apartment utilities and reduce avoidable demand",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Culture",
+      "Id": "digital-media",
+      "Name": "Digital media",
+      "Requires": [
+        "television",
+        "networking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Distribute performances to connected settlements",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Power",
+      "Id": "smart-grid",
+      "Name": "Smart grid",
+      "Requires": [
+        "networking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Balance intermittent supply and protect priority loads",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "FrontierScience",
+      "Id": "orbital-survey",
+      "Name": "Orbital survey",
+      "Requires": [
+        "atmospheric-observation"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Plan orbital mapping and use limited aerial survey passes pending launch",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Scholarship",
+      "Id": "simulation-labs",
+      "Name": "Simulation labs",
+      "Requires": [
+        "data-science"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Rehearse industrial layouts and reduce failed pilot runs",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Communications",
+      "Id": "remote-teaching",
+      "Name": "Remote teaching",
+      "Requires": [
+        "networking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Support geographically dispersed apprentices",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Industry",
+      "Id": "robotics",
+      "Name": "Robotics",
+      "Requires": [
+        "programmable-factories"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Build a robotics works and field industrial machines",
+      "Work": 137,
+      "Cost": {
+        "Gold": 10,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Materials": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 14,
+      "Field": "Scholarship",
+      "Id": "machine-intelligence",
+      "Name": "Machine intelligence",
+      "Requires": [
+        "data-science",
+        "simulation-labs"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Build supervised AI planning facilities and automate approved schedules",
+      "Work": 137,
+      "Cost": {
+        "Gold": 10,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Research": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 14,
+      "Field": "Industry",
+      "Id": "automated-industry",
+      "Name": "Automated industry",
+      "Requires": [
+        "robotics",
+        "machine-intelligence"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Operate automated factory lines with maintenance jobs",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Transport",
+      "Id": "driverless-freight",
+      "Name": "Driverless freight",
+      "Requires": [
+        "robotics",
+        "smart-dispatch"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Commission autonomous road vehicles with breakdown recovery",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Agriculture",
+      "Id": "autonomous-farms",
+      "Name": "Autonomous farms",
+      "Requires": [
+        "robotics",
+        "precision-agriculture"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Equip farms with serviceable robotic harvesters",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Medicine",
+      "Id": "assistive-care",
+      "Name": "Assistive care",
+      "Requires": [
+        "robotics"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Staff clinics with assisted rehabilitation devices",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Administration",
+      "Id": "transition-training",
+      "Name": "Transition training",
+      "Requires": [
+        "digital-administration"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Fund retraining for workers affected by automation",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Navigation",
+      "Id": "automated-ports",
+      "Name": "Automated ports",
+      "Requires": [
+        "robotics",
+        "port-networks"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Move cargo between piers and stores with powered cranes",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Military",
+      "Id": "rescue-drones",
+      "Name": "Rescue drones",
+      "Requires": [
+        "robotics"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Operate unarmed recovery drones for stranded crews",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Commerce",
+      "Id": "predictive-orders",
+      "Name": "Predictive orders",
+      "Requires": [
+        "machine-intelligence"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Predict shortages from accessible demand histories",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Culture",
+      "Id": "generative-design",
+      "Name": "Generative design",
+      "Requires": [
+        "digital-media"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Run public design commissions with named human curators",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Engineering",
+      "Id": "modular-housing",
+      "Name": "Modular housing",
+      "Requires": [
+        "robotics"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Assemble prefabricated housing modules from paid stock",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Construction": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Power",
+      "Id": "distributed-storage",
+      "Name": "Distributed storage",
+      "Requires": [
+        "smart-grid"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Attach emergency cells to essential facilities",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Communications",
+      "Id": "resilient-networks",
+      "Name": "Resilient networks",
+      "Requires": [
+        "networking"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Reroute services around failed relays",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "FrontierScience",
+      "Id": "autonomous-probes",
+      "Name": "Autonomous probes",
+      "Requires": [
+        "robotics",
+        "orbital-survey"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Prepare uncrewed survey probes and run field missions before spaceflight",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 14,
+      "Field": "Scholarship",
+      "Id": "specialist-models",
+      "Name": "Specialist models",
+      "Requires": [
+        "machine-intelligence"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Assist a selected scientific field with capped computational support",
+      "Work": 151,
+      "Cost": {
+        "Gold": 10,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "FrontierScience",
+      "Id": "spaceflight",
+      "Name": "Spaceflight",
+      "Requires": [
+        "autonomous-probes"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Build spaceports and manage civilian launch windows",
+      "Work": 150,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Research": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 15,
+      "Field": "Engineering",
+      "Id": "orbital-construction",
+      "Name": "Orbital construction",
+      "Requires": [
+        "spaceflight"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Assemble maintained orbital infrastructure from delivered modules",
+      "Work": 150,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Construction": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 15,
+      "Field": "Communications",
+      "Id": "satellites",
+      "Name": "Satellites",
+      "Requires": [
+        "spaceflight"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Launch relay satellites and replace expired coverage",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Scholarship",
+      "Id": "orbital-labs",
+      "Name": "Orbital labs",
+      "Requires": [
+        "orbital-construction"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Run research shifts on an orbital platform",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Power",
+      "Id": "orbital-solar",
+      "Name": "Orbital solar",
+      "Requires": [
+        "orbital-construction"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Provide reliable power during assigned ground-station windows",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Industry",
+      "Id": "orbital-industry",
+      "Name": "Orbital industry",
+      "Requires": [
+        "orbital-construction"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Process high-value industrial consignments in orbit and return them",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Transport",
+      "Id": "orbital-freight",
+      "Name": "Orbital freight",
+      "Requires": [
+        "spaceflight"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Schedule launches and recover cargo with finite payloads",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Agriculture",
+      "Id": "closed-farms",
+      "Name": "Closed farms",
+      "Requires": [
+        "autonomous-farms"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Establish high-reliability indoor farms with power dependency",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Navigation",
+      "Id": "global-rescue",
+      "Name": "Global rescue",
+      "Requires": [
+        "satellites"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Coordinate ocean rescue through an active satellite pass",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Military",
+      "Id": "orbital-warning",
+      "Name": "Orbital warning",
+      "Requires": [
+        "satellites"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Give limited warning of large observed mobilisations",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Medicine",
+      "Id": "remote-surgery",
+      "Name": "Remote surgery",
+      "Requires": [
+        "telemedicine",
+        "resilient-networks"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Staff field clinics using connected specialist teams",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Administration",
+      "Id": "orbital-charters",
+      "Name": "Orbital charters",
+      "Requires": [
+        "spaceflight"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Issue finite civilian station permits with inspection duties",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Commerce",
+      "Id": "launch-brokers",
+      "Name": "Launch brokers",
+      "Requires": [
+        "orbital-freight"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Sell launch capacity to known partners and settle on completion",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Culture",
+      "Id": "planetary-museum",
+      "Name": "Planetary museum",
+      "Requires": [
+        "cultural-archives"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Exhibit verified discoveries from multiple nations",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "FrontierScience",
+      "Id": "deep-surveys",
+      "Name": "Deep surveys",
+      "Requires": [
+        "spaceflight"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Reveal rare off-map industrial opportunities through paid expeditions",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 15,
+      "Field": "Power",
+      "Id": "fusion-power",
+      "Name": "Fusion power",
+      "Requires": [
+        "atomic-power",
+        "orbital-labs"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Operate a high-output experimental fusion grid",
+      "Work": 165,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Scholarship",
+      "Id": "frontier-theory",
+      "Name": "Frontier theory",
+      "Requires": [
+        "orbital-labs",
+        "specialist-models"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Convene a cross-disciplinary institute and select a frontier programme",
+      "Work": 164,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Research": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 16,
+      "Field": "Engineering",
+      "Id": "planetary-works",
+      "Name": "Planetary works",
+      "Requires": [
+        "frontier-theory"
+      ],
+      "Foundation": true,
+      "Eligibility": "common",
+      "Outcome": "Coordinate continent-scale public projects using contributions from towns",
+      "Work": 164,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Construction": 0.015
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 14
+    },
+    {
+      "Age": 16,
+      "Field": "FrontierScience",
+      "Id": "deep-space-observatory",
+      "Name": "Deep space observatory",
+      "Requires": [
+        "deep-surveys",
+        "frontier-theory"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Build a great observatory and commission recurring discoveries",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 10
+    },
+    {
+      "Age": 16,
+      "Field": "Power",
+      "Id": "stellar-collectors",
+      "Name": "Stellar collectors",
+      "Requires": [
+        "orbital-solar"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Support power-hungry projects using collector arrays",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Industry": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Industry",
+      "Id": "adaptive-fabrication",
+      "Name": "Adaptive fabrication",
+      "Requires": [
+        "orbital-industry"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Change advanced production lines while recovering part of setup inputs",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Agriculture",
+      "Id": "ecological-restoration",
+      "Name": "Ecological restoration",
+      "Requires": [
+        "closed-farms"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Repair depleted landscapes through long-lived restoration crews",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Medicine",
+      "Id": "longevity-care",
+      "Name": "Longevity care",
+      "Requires": [
+        "remote-surgery"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Improve healthy lifespans within demographic and housing limits",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Transport",
+      "Id": "skybridges",
+      "Name": "Skybridges",
+      "Requires": [
+        "orbital-freight"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Create high-capacity surface freight terminals using limited transit windows",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Military",
+      "Id": "civil-shields",
+      "Name": "Civil shields",
+      "Requires": [
+        "reserve-power"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Protect civilian shelters while powered with finite capacity and cooldown",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Navigation",
+      "Id": "ocean-arcologies",
+      "Name": "Ocean arcologies",
+      "Requires": [
+        "global-rescue"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Establish sea-based habitat extensions dependent on a staffed home port",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Communications",
+      "Id": "planetary-relay",
+      "Name": "Planetary relay",
+      "Requires": [
+        "satellites"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Maintain a resilient global civic network with terrestrial fallbacks",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Administration",
+      "Id": "intergenerational-trust",
+      "Name": "Intergenerational trust",
+      "Requires": [
+        "orbital-charters"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Endow a long project that survives succession and budget shocks",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Commerce",
+      "Id": "resource-recovery",
+      "Name": "Resource recovery",
+      "Requires": [
+        "adaptive-fabrication"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Recover capped materials from decommissioned assets",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Wood": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Culture",
+      "Id": "living-memory",
+      "Name": "Living memory",
+      "Requires": [
+        "planetary-museum"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Establish a public memory archive linked to actual people and places",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "FrontierScience",
+      "Id": "interstellar-mission",
+      "Name": "Interstellar mission",
+      "Requires": [
+        "deep-space-observatory"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Dispatch a civilian expedition as a national undertaking",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 16,
+      "Field": "Scholarship",
+      "Id": "synthesis",
+      "Name": "Synthesis",
+      "Requires": [
+        "frontier-theory"
+      ],
+      "Foundation": false,
+      "Eligibility": "common",
+      "Outcome": "Open advanced repeatable studies and a capstone research option",
+      "Work": 181,
+      "Cost": {
+        "Gold": 11,
+        "Stone": 4
+      },
+      "Facility": 6,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Administration",
+      "Id": "public-oaths",
+      "Name": "Public oaths",
+      "Requires": [
+        "civil-register"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Traditional",
+      "Outcome": "Let an incoming ruler reaffirm a town charter for a paid loyalty benefit",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Culture",
+      "Id": "public-lectures",
+      "Name": "Public lectures",
+      "Requires": [
+        "public-libraries"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Civic",
+      "Outcome": "Offer open lectures that train a learner outside the academic workforce",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Commerce",
+      "Id": "supplier-credit",
+      "Name": "Supplier credit",
+      "Requires": [
+        "banking"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Business",
+      "Outcome": "Advance a capped deposit on a booked shipment with settlement or refund on failure",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Culture",
+      "Id": "tournament-circuit",
+      "Name": "Tournament circuit",
+      "Requires": [
+        "public-games"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Competitive",
+      "Outcome": "Host a rotating inter-town competition to spread training and local income",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 4,
+      "Field": "Transport",
+      "Id": "trail-relays",
+      "Name": "Trail relays",
+      "Requires": [
+        "roadbeds"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Frontier",
+      "Outcome": "Stage one extra ration cache on a long land route",
+      "Work": 40,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Storage": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Military",
+      "Id": "reserve-drills",
+      "Name": "Reserve drills",
+      "Requires": [
+        "drill"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Military",
+      "Outcome": "Refresh one reserve formation in peacetime without occupying a barracks slot",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Navigation",
+      "Id": "tidal-almanac",
+      "Name": "Tidal almanac",
+      "Requires": [
+        "wayfinding"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Maritime",
+      "Outcome": "Improve safe port turnaround for repeat voyages with recent observations",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Medicine",
+      "Id": "sanctuary-care",
+      "Name": "Sanctuary care",
+      "Requires": [
+        "medicine"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Faith",
+      "Outcome": "Give a staffed communal hall a small emergency care capacity for displaced households",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Scholarship",
+      "Id": "visiting-fellows",
+      "Name": "Visiting fellows",
+      "Requires": [
+        "experimental-method"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Science",
+      "Outcome": "Exchange a consenting specialist on a time-limited appointment",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Culture",
+      "Id": "travelling-exhibits",
+      "Name": "Travelling exhibits",
+      "Requires": [
+        "civic-patronage"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Arts",
+      "Outcome": "Fund a travelling exhibition that boosts two towns on actual arrival",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 9,
+      "Field": "Industry",
+      "Id": "refit-standards",
+      "Name": "Refit standards",
+      "Requires": [
+        "standard-parts"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Industry",
+      "Outcome": "Salvage reusable components during scheduled machinery replacement",
+      "Work": 88,
+      "Cost": {
+        "Gold": 7,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Materials": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Agriculture",
+      "Id": "public-bakeries",
+      "Name": "Public bakeries",
+      "Requires": [
+        "windmills"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Food",
+      "Outcome": "Convert local grain into limited ready rations for relief crews",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Commerce",
+      "Id": "hidden-markets",
+      "Name": "Hidden markets",
+      "Requires": [
+        "ledger-books"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Outlaws",
+      "Outcome": "Operate a small irregular surplus outlet with explicit reputational risk",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Culture",
+      "Id": "living-legends",
+      "Name": "Living legends",
+      "Requires": [
+        "scriptoria"
+      ],
+      "Foundation": false,
+      "Eligibility": "group/Fantasy",
+      "Outcome": "Sponsor an epic about a real citizen to rally a recovering community",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Influence": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Military",
+      "Id": "rotating-command",
+      "Name": "Rotating command",
+      "Requires": [
+        "staff-college"
+      ],
+      "Foundation": false,
+      "Eligibility": "government/Directorate",
+      "Outcome": "Switch a serving officer without losing an established rally order",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Commerce",
+      "Id": "bonded-cargo",
+      "Name": "Bonded cargo",
+      "Requires": [
+        "insurance"
+      ],
+      "Foundation": false,
+      "Eligibility": "government/MerchantRepublic",
+      "Outcome": "Protect a capped trade deposit across one negotiated port closure",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Scholarship",
+      "Id": "peer-review",
+      "Name": "Peer review",
+      "Requires": [
+        "academies"
+      ],
+      "Foundation": false,
+      "Eligibility": "government/UniversitySenate",
+      "Outcome": "Have a second scholar accelerate a struggling project at a staff cost",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Stone": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 8,
+      "Field": "Navigation",
+      "Id": "prize-charts",
+      "Name": "Prize charts",
+      "Requires": [
+        "bluewater-ships"
+      ],
+      "Foundation": false,
+      "Eligibility": "government/PirateRepublic",
+      "Outcome": "Extract a dated navigational clue from a legitimately captured vessel",
+      "Work": 77,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 3
+      },
+      "Facility": 3,
+      "Effects": {
+        "Sailing": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 10,
+      "Field": "Medicine",
+      "Id": "clinical-network",
+      "Name": "Clinical network",
+      "Requires": [
+        "modern-hospitals"
+      ],
+      "Foundation": false,
+      "Eligibility": "government/MedicalCollege",
+      "Outcome": "Exchange surplus care slots across connected hospitals",
+      "Work": 99,
+      "Cost": {
+        "Gold": 8,
+        "Stone": 3
+      },
+      "Facility": 4,
+      "Effects": {
+        "Recovery": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Agriculture",
+      "Id": "field-kitchens",
+      "Name": "Field kitchens",
+      "Requires": [
+        "windmills"
+      ],
+      "Foundation": false,
+      "Eligibility": "government/Restaurant",
+      "Outcome": "Operate a paid mobile kitchen using delivered food",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Food": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Communications",
+      "Id": "replay-analysis",
+      "Name": "Replay analysis",
+      "Requires": [
+        "networking"
+      ],
+      "Foundation": false,
+      "Eligibility": "government/EsportOrganization",
+      "Outcome": "Train with recorded domestic engagements at a staffed data centre",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Scouting": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 13,
+      "Field": "Scholarship",
+      "Id": "interactive-models",
+      "Name": "Interactive models",
+      "Requires": [
+        "simulation-labs"
+      ],
+      "Foundation": false,
+      "Eligibility": "government/GameStudio",
+      "Outcome": "Turn local production records into an optional simulation exercise for apprentices",
+      "Work": 137,
+      "Cost": {
+        "Gold": 9,
+        "Stone": 4
+      },
+      "Facility": 5,
+      "Effects": {
+        "Research": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 5,
+      "Field": "Administration",
+      "Id": "civic-wards",
+      "Name": "Civic wards",
+      "Requires": [
+        "civil-register"
+      ],
+      "Foundation": false,
+      "Eligibility": "origin/aurelia",
+      "Outcome": "Give the capital a funded district office to shorten access to public services",
+      "Work": 49,
+      "Cost": {
+        "Gold": 4,
+        "Stone": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Growth": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 7,
+      "Field": "Commerce",
+      "Id": "seed-bourse",
+      "Name": "Seed bourse",
+      "Requires": [
+        "banking",
+        "seed-exchanges"
+      ],
+      "Foundation": false,
+      "Eligibility": "origin/verdant-league",
+      "Outcome": "Link an agricultural surplus sale to a partner’s seed recovery",
+      "Work": 67,
+      "Cost": {
+        "Gold": 6,
+        "Wood": 2
+      },
+      "Facility": 3,
+      "Effects": {
+        "Trade": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    },
+    {
+      "Age": 6,
+      "Field": "Military",
+      "Id": "relief-columns",
+      "Name": "Relief columns",
+      "Requires": [
+        "organisation"
+      ],
+      "Foundation": false,
+      "Eligibility": "origin/crimson-march",
+      "Outcome": "Train a reserve escort to meet an incoming relief convoy at a threatened gate",
+      "Work": 57,
+      "Cost": {
+        "Gold": 5,
+        "Wood": 2
+      },
+      "Facility": 2,
+      "Effects": {
+        "Training": 0.02
+      },
+      "Sight": 0,
+      "Capacity": 0,
+      "Priority": 6
+    }
+  ],
+  "Armaments": [
+    {
+      "Id": "spearcraft",
+      "Role": "Infantry",
+      "Name": "Spear guard",
+      "Cost": {
+        "Wood": 3
+      },
+      "Days": 1,
+      "March": 0.95,
+      "Strike": 1.04,
+      "Reload": 0,
+      "Reach": 0.45,
+      "Armour": 0
+    },
+    {
+      "Id": "shield-casting",
+      "Role": "Infantry",
+      "Name": "Shield guard",
+      "Cost": {
+        "Wood": 4,
+        "Stone": 2
+      },
+      "Days": 1,
+      "March": 0.9,
+      "Strike": 1,
+      "Reload": 0,
+      "Reach": 0.3,
+      "Armour": 0.16
+    },
+    {
+      "Id": "tempered-arms",
+      "Role": "Infantry",
+      "Name": "Iron guard",
+      "Cost": {
+        "Iron": 2
+      },
+      "Days": 2,
+      "March": 1,
+      "Strike": 1.16,
+      "Reload": 0,
+      "Reach": 0.2,
+      "Armour": 0.08
+    },
+    {
+      "Id": "plated-armour",
+      "Role": "Infantry",
+      "Name": "Men-at-arms",
+      "Cost": {
+        "Iron": 3,
+        "Gold": 3
+      },
+      "Days": 2,
+      "March": 0.86,
+      "Strike": 1.12,
+      "Reload": 0,
+      "Reach": 0.2,
+      "Armour": 0.24
+    },
+    {
+      "Id": "horsemanship",
+      "Role": "Scout",
+      "Name": "Mounted scout",
+      "Cost": {
+        "Food": 5,
+        "Gold": 2
+      },
+      "Days": 1,
+      "March": 1.28,
+      "Strike": 1,
+      "Reload": 0,
+      "Reach": 0,
+      "Armour": 0
+    },
+    {
+      "Id": "counterweights",
+      "Role": "Archer",
+      "Name": "Counterweight thrower",
+      "Cost": {
+        "Wood": 15,
+        "Stone": 4,
+        "Iron": 1
+      },
+      "Days": 3,
+      "March": 0.6,
+      "Strike": 1.25,
+      "Reload": 2.4,
+      "Reach": 4,
+      "Armour": 0
+    },
+    {
+      "Id": "gunpowder",
+      "Role": "Archer",
+      "Name": "Musketeer",
+      "Cost": {
+        "Iron": 2,
+        "Fuel": 1
+      },
+      "Days": 2,
+      "March": 0.92,
+      "Strike": 1.63,
+      "Reload": 1.4,
+      "Reach": 2,
+      "Armour": 0
+    },
+    {
+      "Id": "field-cannons",
+      "Role": "Archer",
+      "Name": "Field artillery",
+      "Cost": {
+        "Iron": 5,
+        "Fuel": 3,
+        "Wood": 5
+      },
+      "Days": 3,
+      "March": 0.68,
+      "Strike": 1.55,
+      "Reload": 1.95,
+      "Reach": 4,
+      "Armour": 0
+    },
+    {
+      "Id": "rifling",
+      "Role": "Archer",
+      "Name": "Rifle infantry",
+      "Cost": {
+        "Steel": 2,
+        "Fuel": 2
+      },
+      "Days": 2,
+      "March": 1,
+      "Strike": 1.48,
+      "Reload": 1,
+      "Reach": 3,
+      "Armour": 0.04
+    },
+    {
+      "Id": "industrial-artillery",
+      "Role": "Archer",
+      "Name": "Rail and road howitzer",
+      "Cost": {
+        "Steel": 7,
+        "Fuel": 3,
+        "Tools": 2
+      },
+      "Days": 3,
+      "March": 0.55,
+      "Strike": 2.35,
+      "Reload": 2.2,
+      "Reach": 7,
+      "Armour": 0
+    },
+    {
+      "Id": "motor-logistics",
+      "Role": "Scout",
+      "Name": "Motor scout",
+      "Cost": {
+        "Steel": 2,
+        "Fuel": 3,
+        "Tools": 1
+      },
+      "Days": 2,
+      "March": 1.5,
+      "Strike": 1.15,
+      "Reload": 0,
+      "Reach": 0.1,
+      "Armour": 0.08
+    },
+    {
+      "Id": "integrated-defence",
+      "Role": "Infantry",
+      "Name": "Defence section",
+      "Cost": {
+        "Steel": 3,
+        "Tools": 2
+      },
+      "Days": 3,
+      "March": 0.96,
+      "Strike": 1.27,
+      "Reload": 0,
+      "Reach": 0.4,
+      "Armour": 0.25
+    },
+    {
+      "Id": "digital-command",
+      "Role": "FlagBearer",
+      "Name": "Signals section",
+      "Cost": {
+        "Tools": 2,
+        "Gold": 4
+      },
+      "Days": 2,
+      "March": 1.2,
+      "Strike": 1,
+      "Reload": 0,
+      "Reach": 0,
+      "Armour": 0.12
+    }
+  ]
+}

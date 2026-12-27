@@ -21,7 +21,7 @@ public sealed partial class Simulation
     private readonly Dictionary<int, (int Count, float Factor)> _storageResearch = [];
     private float StorageResearch(int nation)
     {
-        if (!_inLocalTick) return ResearchFactor(nation, NationEffect.Storage);
+        if (!_inLocalTick||HasAges) return ResearchFactor(nation, NationEffect.Storage);
         int count = State.Nations[nation].Research.Completed.Count;
         if (_storageResearch.TryGetValue(nation, out var cached) && cached.Count == count)
             return cached.Factor;
@@ -38,7 +38,7 @@ public sealed partial class Simulation
         var rule = Rules.Buildings[store.Kind];
         float dedicated = material == Resource.Food ? rule.FoodStorage : 0;
         if (rule.DropOff == material && dedicated == 0) dedicated = 120;
-        float space = rule.Storage + dedicated + (LevelOf(store)?.Storage ?? 0);
+        float space = rule.Storage + dedicated + (LevelOf(store)?.Storage ?? 0)+ExtraStorage(store);
         if (space == 0) return 0;
         float capacity = space * Policy(store.Nation).Factor(NationEffect.Storage) * StorageResearch(store.Nation);
         // Keep the departure slots free until the settlers land. A crew loss

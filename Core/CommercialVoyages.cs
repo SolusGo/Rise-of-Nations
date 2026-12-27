@@ -156,7 +156,7 @@ public sealed partial class Simulation
         var (material, quantity) = SupplyCargo(treaty);
         if (Berth(destination.Position) is not Point water || ship.Position.DistanceTo(water) > 3.8f ||
             DepotCapacity(destination, material) - LocalStock(destination, material) < quantity ||
-            State.Nations[treaty.Proposer].Amount(Resource.Gold) < treaty.NetPrice || ship.Hold[(int)material] < quantity)
+            State.Nations[treaty.Proposer].Amount(Resource.Gold) < treaty.BalanceDue || ship.Hold[(int)material] < quantity)
         {
             ReturnCommercialVessel(ship, voyage);
             return;

@@ -38,7 +38,7 @@ public sealed partial class Game
         foreach (var site in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && Sim.Rules.Buildings[b.Kind].Recipe is not null))
         {
             var rule = Sim.Rules.Buildings[site.Kind];
-            var recipe = rule.Recipe!;
+            var recipe = Sim.Line(site)!;
             var op = site.Factory;
             var card = Ui.Column(facilities, 4);
             var row = Ui.Row(card, 8);
@@ -138,6 +138,7 @@ public sealed partial class Game
     internal void ShowResearch(string? message = null)
     {
         if (!_playing) return;
+        if (Sim.HasAges) { ShowAges(); return; }
         var body = CampaignPanel("Research", 491, 297);
         var top = Ui.Row(body, 8);
         var filter = new OptionButton();

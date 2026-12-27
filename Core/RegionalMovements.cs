@@ -161,14 +161,24 @@ public sealed partial class Simulation
         string name = IndependentName(town.Name);
         var profile = parent.Profile! with
         {
-            Name = name, Motto = "", Color = $"#{(0x486050u | (unchecked((uint)town.Id * 2654435761u) & 0xBFBFBFu)):X6}",
+            Name = name, Motto = "", OriginId=null, Color = $"#{(0x486050u | (unchecked((uint)town.Id * 2654435761u) & 0xBFBFBFu)):X6}",
             FlagStyle = FlagStyle.Diagonal, FlagPng = null, Government = Government.Commonwealth, Traits = [NationTrait.CommunalCare]
         };
         var country = new Nation { Id = successor, Name = name, Profile = profile, OriginNation = nation,
             Capital = seat.Position, SeatBuilding = seat.Id, Computer = true, ConstructionAutomation = true,
             MealCoverage = parent.MealCoverage,
             Tax = Math.Min(parent.Tax, Rules.Nations.Governments[profile.Government].MaxTax) };
-        country.Research.Completed.UnionWith(parent.Research.Completed);
+        if (State.World.Ages is {} settings)
+        {
+            country.Profile=profile=profile with { OriginId=null };
+            var inherited=country.Knowledge=FoundKnowledge(country,settings);
+            inherited.Age=CurrentAge(nation);
+            inherited.Chronicle.Clear();
+            inherited.Chronicle.Add(new(){Id="independence",Era=inherited.Age,Site=seat.Id,Day=Day,Source=parent.Name});
+            inherited.Entered[inherited.Age]=Day;
+            country.Research.Completed.UnionWith(parent.Research.Completed.Where(key=>AgeBook.Current.ById[key].Common));
+        }
+        else country.Research.Completed.UnionWith(parent.Research.Completed);
         if (_recon is not null) country.Intel.Explored = new byte[_recon.ByteCount];
         country.Intel.Nations.Add(nation);
         parent.Intel.Nations.Add(successor);
@@ -206,6 +216,12 @@ public sealed partial class Simulation
         }
         foreach (var ship in State.Vessels.Values.Where(ship => ship.Nation == nation))
             AssignPersonnel(ship.Crew.Concat(ship.Passengers), local.Contains(ship.HomePort));
+        if(HasAges)
+        {
+            foreach(var trip in Studies(nation).Trips)AssignPersonnel(trip.Riders,local.Contains(trip.From));
+            foreach(var wing in Studies(nation).Aviation)
+                if(wing.Flight is {} flight)AssignPersonnel(flight.Passengers,local.Contains(wing.Base));
+        }
         return people;
 
         void AssignPersonnel(IEnumerable<int> ids, bool transfer)
@@ -278,6 +294,27 @@ public sealed partial class Simulation
             site.EnlistRemaining = 0;
             site.EnlistRole = default;
             site.Rally = null;
+        }
+        if(HasAges)
+        {
+            // Transfer the vehicle and its manifest once, according to the
+            // departure terminal. Destination checks still run on the next tick.
+            var previous=Studies(nation);var next=Studies(successor);
+            foreach(var trip in previous.Trips.Where(t=>entireNation||local.Contains(t.From)).ToArray())
+            {
+                previous.Trips.Remove(trip);next.Trips.Add(trip);
+            }
+            foreach(var wing in previous.Aviation.Where(a=>entireNation||local.Contains(a.Base)||
+                a.Base<0&&vessels.Any(v=>v.Id==-a.Base)).ToArray())
+            {
+                previous.Aviation.Remove(wing);next.Aviation.Add(wing);
+            }
+            foreach(var b in sites)
+            {
+                var d=b.Design!;
+                d.Dispatch=false;d.Priority=false;
+                if(d.CargoUntil>0&&d.CargoOwner==nation)d.CargoOwner=successor;
+            }
         }
         // Resolve bookings before moving the ship and passengers to different
         // rosters. A new government cannot inherit an admission agreement.

@@ -32,13 +32,13 @@ public sealed partial class Simulation
 
     private float UseEquipment(Citizen soldier, bool shooting)
     {
-        if (!UsesFieldRations(soldier)) return 1;
+        if (!UsesFieldRations(soldier)&&soldier.Kit==null) return 1;
         float effect = 1 - Math.Max(0, soldier.EquipmentWear - RepairThreshold) * .005f;
         if (shooting)
         {
             soldier.ShotsUsed++;
             if (Arrows(soldier) == 6)
-                Tell(soldier.Nation, $"{soldier.PersonalName} has six arrows left. Bring wood to the supply depot.");
+                Tell(soldier.Nation, $"{soldier.PersonalName} has six shots left. Bring {Ammunition(soldier)} to the supply depot.");
         }
         else if (soldier.Unit == UnitKind.Archer) effect *= .38f;
         soldier.EquipmentWear = Math.Min(MaximumWear, soldier.EquipmentWear + 1);
@@ -59,7 +59,7 @@ public sealed partial class Simulation
 
     private void IssueKit(Citizen soldier, Resource kind)
     {
-        if (kind == Resource.Wood) soldier.ShotsUsed -= ArrowBundle;
+        if (kind is Resource.Wood or Resource.Steel) soldier.ShotsUsed -= ArrowBundle;
         else soldier.EquipmentWear = kind == Resource.Tools ? 0 : soldier.EquipmentWear - RepairThreshold;
         State.Nations[soldier.Nation].UsedToday[(int)kind]++;
     }
@@ -78,7 +78,7 @@ public sealed partial class Simulation
                 CollectKit(depot, kind, 1);
                 IssueKit(soldier, kind);
             }
-            while (NeedsArrows(soldier) && AvailableKit(depot, Resource.Wood) > 0) Issue(Resource.Wood);
+            while (NeedsArrows(soldier) && AvailableKit(depot, Ammunition(soldier)) > 0) Issue(Ammunition(soldier));
             if (NeedsRepair(soldier))
             {
                 if (AvailableKit(depot, Resource.Tools) > 0) Issue(Resource.Tools);
@@ -98,10 +98,13 @@ public sealed partial class Simulation
             2 * field.Max(c => c.Position.DistanceTo(depot.Position)) / Rules.WalkingSpeed);
         if (field.Min(FieldDays) < Math.Max(2.5f, 1 + 2 * roundTrip / Rules.SecondsPerDay)) return false;
         var report = InspectEquipment(force);
-        int wood = field.Where(NeedsArrows).Sum(p => p.ShotsUsed / ArrowBundle) - report.Wood;
+        int wood = field.Where(p=>!Firearm(p)&&NeedsArrows(p)).Sum(p => p.ShotsUsed / ArrowBundle) - report.Wood;
+        int rounds=field.Where(p=>Firearm(p)&&NeedsArrows(p)).Sum(p=>p.ShotsUsed/ArrowBundle);
+        if(rounds>0)rounds-=State.Citizens.Values.Where(p=>p.Resupply?.Company==force.Id&&p.CargoKind==Resource.Steel&&p.CargoAlreadyCounted).Sum(p=>(int)p.Cargo);
         int repairs = report.Worn - report.Spares;
         Resource kind;
         if (wood > 0 && AvailableKit(depot, Resource.Wood) > 0) kind = Resource.Wood;
+        else if(rounds>0&&AvailableKit(depot,Resource.Steel)>0)kind=Resource.Steel;
         else if (repairs > 0 && AvailableKit(depot, Resource.Tools) > 0) kind = Resource.Tools;
         else if (repairs > 0 && AvailableKit(depot, Resource.Iron) > 0) kind = Resource.Iron;
         else return false;
@@ -111,7 +114,7 @@ public sealed partial class Simulation
             if (worker.RouteFailures >= 3) ReportFailedDelivery(worker, force, "The equipment depot is unreachable");
             return true;
         }
-        int quantity = Math.Min(8, Math.Min(AvailableKit(depot, kind), kind == Resource.Wood ? wood : repairs));
+        int quantity = Math.Min(8, Math.Min(AvailableKit(depot, kind), kind == Resource.Wood ? wood : kind==Resource.Steel?rounds:repairs));
         CollectKit(depot, kind, quantity);
         worker.CargoKind = kind;
         worker.Cargo = quantity;
@@ -123,13 +126,13 @@ public sealed partial class Simulation
     }
 
     private IEnumerable<Citizen> EquipmentRecipients(Company force, Resource kind) =>
-        FieldMembers(force).Where(p => p.Nation == force.Nation && (kind == Resource.Wood ? NeedsArrows(p) : NeedsRepair(p)))
+        FieldMembers(force).Where(p => p.Nation == force.Nation && (kind is Resource.Wood or Resource.Steel ? NeedsArrows(p)&&Ammunition(p)==kind : NeedsRepair(p)))
             .OrderBy(p => kind == Resource.Wood ? Arrows(p) : -p.EquipmentWear).ThenBy(p => p.Id);
 
     private void DeliverKit(Citizen worker, Company force)
     {
         Resource kind = worker.CargoKind;
-        if (kind is not (Resource.Wood or Resource.Iron or Resource.Tools) || !worker.CargoAlreadyCounted || worker.Cargo < 1)
+        if (kind is not (Resource.Wood or Resource.Steel or Resource.Iron or Resource.Tools) || !worker.CargoAlreadyCounted || worker.Cargo < 1)
         {
             UnassignFreight(worker, "Returning an unsuitable load");
             return;

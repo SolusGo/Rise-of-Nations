@@ -44,6 +44,8 @@ public sealed partial class Game
                 Ui.Text(identity, $"Rations {supply.AverageDays:0.0} days average · {supply.LowestDays:0.0} lowest · {supply.AtRisk} at risk",
                     13, supply.AtRisk > 0 ? Ui.Gold : Ui.Muted);
             }
+            if(Sim.AlternateOfficer(0,force) is >0 and var next)
+                MenuButton(identity,"Pass command to "+Sim.State.Citizens[next].PersonalName,()=>{Sim.RotateOfficer(0,force.Id);ShowCompanies();});
             MenuButton(row, "Manage", () => ManageCompany(force), true);
             var commands = Ui.Row(card, 6);
             MenuButton(commands, "Select", () => SelectCompany(force)).Disabled = force.Members.Length == 0;
@@ -143,6 +145,7 @@ public sealed partial class Game
         body.AddChild(scroll);
         var options = Ui.Column(scroll, 6);
         options.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        if(Sim.HasAges)MenuButton(options,"Equipment and refits",()=>ShowRefits(company));
         var identity = Ui.Row(options, 6);
         var name = new LineEdit { Text = company.Name, MaxLength = 36, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         identity.AddChild(name);

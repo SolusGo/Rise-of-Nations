@@ -38,11 +38,20 @@ public readonly record struct CitizenIdentity(int? BirthNation, Culture Culture,
         { FurtherLanguages = person.FurtherLanguages?.ToImmutableArray() ?? default };
 }
 
+public sealed record AcademicRecord(ResearchField Field, float Work, int Discoveries, int Mentor, int ReviewWins)
+{
+    public static AcademicRecord? From(ScholarCareer? c) => c is null ? null :
+        new(c.Field, c.Work, c.Discoveries, c.Mentor, c.ReviewWins);
+    public string Rank => ScholarCareer.Title(Work);
+}
+
 public sealed record ArchivedCitizen(int Id, int Nation, string Name, string Family, int Parent, int Household, float Age,
     int LastDay, string Occupation, string Cause, int ServiceDays, int Battle, ImmutableArray<int> Heirs, float Estate)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Emigrated { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public AcademicRecord? Academic { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public CitizenIdentity? Identity { get; init; }
 }
@@ -155,6 +164,7 @@ public sealed partial class Simulation
         State.CitizenArchive[deceased.Id] = new ArchivedCitizen(deceased.Id, deceased.Nation, deceased.PersonalName, deceased.Family,
             deceased.Parent, deceased.Household, deceased.Age, Day, Occupation(deceased), deceased.DeathCause ?? "Unrecorded cause",
             deceased.ServiceDays, deceased.FinalBattle, heirs.Select(h => h.Id).ToImmutableArray(), deceased.Wealth)
-        { Identity = State.World.LivingPopulation ? CitizenIdentity.From(deceased) : null };
+        { Identity = State.World.LivingPopulation ? CitizenIdentity.From(deceased) : null,
+          Academic = AcademicRecord.From(deceased.CareerStudy) };
     }
 }

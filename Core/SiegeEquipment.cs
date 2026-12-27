@@ -10,6 +10,7 @@ public sealed partial class Simulation
 
     public string? EquipRam(int nation, IEnumerable<int> soldiers)
     {
+        if(HasAges&&!State.Nations[nation].Research.Completed.Contains("siege-carpentry"))return "Study Siege carpentry to assemble a ram.";
         var infantry = soldiers.Distinct().Select(id => State.Citizens.GetValueOrDefault(id)).OfType<Citizen>()
             .Where(c => c.Nation == nation && c.Unit == UnitKind.Infantry && c.Health > 0 && c.Embarked == 0)
             .OrderBy(c => c.Id).ToArray();

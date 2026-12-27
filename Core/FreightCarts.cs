@@ -12,7 +12,7 @@ public sealed partial class Simulation
     private bool CanHireCart(int nation, bool permitted, float floor = 0)
     {
         var owner = State.Nations[nation];
-        return (permitted || owner.Computer && !owner.Administration.Paused) &&
+        return (!HasAges||owner.Research.Completed.Contains("wheel")) && (permitted || owner.Computer && !owner.Administration.Paused) &&
             owner.Treasury >= CartFee + Math.Max(floor, owner.Computer ? 75 : 0);
     }
 

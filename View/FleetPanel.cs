@@ -87,6 +87,26 @@ public sealed partial class Game
             Ui.Text(identity, $"{hull.Name} #{ship.Id}", 18, Ui.Gold, true);
             Ui.Text(identity, $"{ship.Health:0}/{hull.Health:0} integrity · {ship.Crew.Length} crew · {ship.Passengers.Length}/{hull.Seats} passengers", 13);
             Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{hull.Cargo:0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
+            if(Sim.HasAges)
+            {
+                var knowledge=Sim.State.Nations[0].Research.Completed;
+                if(ship.Plating>0)Ui.Text(identity,$"Plating {ship.Plating:0.#}/60   ·   absorbs 40% of naval fire and halves storm delay",13,Ui.Gold);
+                else if(knowledge.Contains("steel-hulls"))
+                    MenuButton(identity,"Fit steel hull · 3 steel, 1 tool",()=>ShowFleet(port.GetSelectedId(),Sim.ProvisionVessel(0,ship.Id,true)??"Hull protected."));
+                if(ship.MedicalStores>0)Ui.Text(identity,$"Ship's surgeon   ·   {ship.MedicalStores} treatments left   ·   12 health each",13,Ui.Gold);
+                else if(knowledge.Contains("maritime-health"))
+                    MenuButton(identity,"Hire surgeon · 4 food, 2 gold",()=>ShowFleet(port.GetSelectedId(),Sim.ProvisionVessel(0,ship.Id,false)??"Four treatments ready."));
+            }
+            if(Sim.HasAges&&ship.TideUntil>Sim.Day&&Sim.Eligible(ship.Nation,AgeBook.Current.ById["tidal-almanac"]))
+                Ui.Text(identity,$"Tidal chart · port {ship.ObservedPort} · +30% manoeuvring for {ship.TideUntil-Sim.Day} days",13,Ui.Gold);
+            if(Sim.HasAges&&hull.Seats>0)
+            {
+                Ui.Text(identity,$"Rescue radius {Sim.RescueRadius(ship)} m   ·   {hull.Seats-ship.Passengers.Length} seats free"+(ship.RescueDrone?"   ·   drone ready":""),13,Ui.Muted);
+                if(!ship.RescueDrone&&Sim.State.Nations[0].Research.Completed.Contains("rescue-drones"))
+                    MenuButton(identity,"Fit recovery drone · 1 tool, 1 fuel",()=>ShowFleet(port.GetSelectedId(),Sim.CommissionDrone(0,ship.Id)??"Rescue radius extended by 12 m for one distant wreck."));
+            }
+            if(Sim.HasAges&&ship.Kind==VesselKind.Warship&&Sim.State.Nations[0].Research.Completed.Contains("carriers"))
+                FlightOrders(identity,-ship.Id,s=>ShowFleet(port.GetSelectedId(),s));
             if (ship.Ferry is { } ferry)
             {
                 var people = ferry.Group.Select(id => Sim.State.Citizens.GetValueOrDefault(id))

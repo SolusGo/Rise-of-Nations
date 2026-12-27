@@ -177,6 +177,7 @@ public sealed partial class Game : Node
             Sim.Sound += (cue, point, nation) =>
             {
                 if (cue is GameCue.Archer or GameCue.Infantry) return;
+                if(cue is GameCue.NewAge or GameCue.Discovery&&nation!=Sim.ObservationNation)return;
                 // Detailed workers already make a sound when the tool lands.
                 if (cue is GameCue.Wood or GameCue.Stone or GameCue.Food or GameCue.Hammer &&
                     _view.Units.HasToolContact(point)) return;
@@ -471,7 +472,7 @@ public sealed partial class Game : Node
                 case WorldAction.Industry when !Spectating: ShowIndustry(); break;
                 case WorldAction.Victory: ShowCampaignResult(); break;
                 case WorldAction.Chronicle: ShowChronicle(); break;
-                case WorldAction.Research when !Spectating: ShowResearch(); break;
+                case WorldAction.Research when !Spectating || Sim.HasAges: ShowResearch(); break;
                 case WorldAction.Council when !Spectating: ShowCouncil(); break;
                 case WorldAction.Freight when !Spectating && Sim.HasLocalInventories: ShowFreight(); break;
                 case WorldAction.Attack when !Spectating: ToggleAttack(); break;
@@ -752,9 +753,15 @@ public sealed partial class Game : Node
     private void InspectRuin(RuinedSite ruin)
     {
         ClearSelection();
-        var body = CampaignPanel($"{Sim.Rules.Buildings[ruin.Kind].Name} ruins", 315, 162);
+        var body = CampaignPanel($"{Sim.Rules.Buildings[ruin.Kind].Name} ruins", 315, ruin.Heritage is null ? 162 : 220);
         Ui.Text(body, $"{Sim.State.Nations[ruin.Nation].Name} · Lost {new CampaignDate(ruin.Day)}", 15, Ui.Muted);
         Ui.Text(body, $"Former level {ruin.Level} · {Art.ThemeName(ruin.Architecture)} architecture", 14);
+        if (ruin.Heritage is { } heritage)
+        {
+            NationText.Paragraph(body, $"Built in the {AgeBook.Name(heritage.Built)} Age · Rebuild as {Sim.DesignName(ruin.Kind, heritage.Installed)}", 14, Ui.Gold);
+            if (heritage.Subject != "" && (Spectating || ruin.Nation == 0))
+                NationText.Paragraph(body, $"In honour of {heritage.Subject}", 14, Ui.Muted);
+        }
         if (!Spectating && ruin.Nation == 0)
         {
             string stock = string.Join(" · ", Sim.SalvageRemaining(ruin)
@@ -850,6 +857,11 @@ public sealed partial class Game : Node
 
     internal void ChooseBuild(BuildingKind kind)
     {
+        if (Sim.HasAges && Sim.BuildLock(0,kind)!=null && Sim.Rules.Buildings[kind].Technology is {} topic)
+        {
+            ShowAges(topic);
+            return;
+        }
         ResetInfrastructure();
         Placement = Placement == kind ? null : kind;
         DrawingHousing = false;
@@ -1409,7 +1421,16 @@ public sealed partial class Game : Node
             presets.Selected = Enumerable.Range(0, presets.ItemCount).Single(i => presets.GetItemText(i) == "Lantern Privateers");
             Press(_overlay!, "Use");
             _designer!.Seed.Text = "42";
+            // This is the published Timeless script. Choose that campaign through the live picker.
+            Press(_overlay!,"Progression");
+            var progressionDialog=_overlay!.FindChildren("*","ConfirmationDialog",true,false).OfType<ConfirmationDialog>().Single(w=>w.Visible);
+            var modePicker=progressionDialog.FindChildren("*","OptionButton",true,false).OfType<OptionButton>().First();
+            if(modePicker.Selected!=0)throw new InvalidOperationException("Fresh campaigns must default to Ages.");
+            modePicker.Select(1);modePicker.EmitSignal(OptionButton.SignalName.ItemSelected,1);
+            progressionDialog.Hide();
+            progressionDialog.EmitSignal(AcceptDialog.SignalName.Confirmed);
             Press(_overlay!, "Start campaign");
+            if(Sim.HasAges)throw new InvalidOperationException("Timeless was not applied.");
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (Sim.State.Seed != 42 || Camera.PickGround(GetViewport().GetVisibleRect().Size / 2) is null)
                 throw new InvalidOperationException("Campaign or camera initialization failed.");
@@ -2221,12 +2242,36 @@ public sealed partial class Game : Node
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         }
+        if(args.Contains("--ages-gallery"))
+        {
+            try
+            {
+                string folder=args.First(a=>a.StartsWith("--gallery-folder="))["--gallery-folder=".Length..];
+                System.IO.Directory.CreateDirectory(folder);
+                for(int era=1;era<=16;era++)
+                {
+                    Mount(Simulation.New(_rules,DefaultSeed,world:new(Ages:new(Start:era))),true);
+                    SetSpeed(0);FrameNewCampaign();
+                    for(int f=0;f<7;f++)await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+                    using var frame=GetViewport().GetTexture().GetImage();
+                    var result=args.Contains("--gallery-jpg")
+                        ?frame.SaveJpg(System.IO.Path.Combine(folder,$"era-{era:D2}.jpg"),.86f)
+                        :frame.SavePng(System.IO.Path.Combine(folder,$"era-{era:D2}.png"));
+                    if(result!=Error.Ok)throw new InvalidOperationException("Capture failed");
+                    GD.Print("Captured "+AgeBook.Name(era));
+                }
+                GetTree().Quit(0);
+            }
+            catch(Exception problem){GD.PushError(problem.ToString());GetTree().Quit(1);}
+            return;
+        }
         if (args.FirstOrDefault(a => a.StartsWith("--campaign-save=")) is string source)
         {
             Mount(Simulation.LoadCheckpoint(_rules, source["--campaign-save=".Length..]), true);
             Speed = 0;
             int OptionId(string prefix) => int.TryParse(args.FirstOrDefault(a => a.StartsWith(prefix))?[prefix.Length..],
                 out int id) ? id : 0;
+            if(Spectating&&args.Any(a=>a.StartsWith("--viewer=")))Sim.SetObservationNation(OptionId("--viewer="));
             int person = OptionId("--person=");
             int date = OptionId("--date=");
             if (person > 0 && Sim.State.Citizens.TryGetValue(person, out var citizen) &&
@@ -2236,7 +2281,64 @@ public sealed partial class Game : Node
                 _followCitizen = person;
                 Camera.Zoom(6);
             }
-            if (args.Contains("--atlas")) ShowAtlas(date > 0 ? date : Sim.Day, person);
+            if(args.Contains("--ages-actions-check"))
+            {
+                try
+                {
+                    if(Spectating)
+                    {
+                        string saved=Sim.Save();
+                        ShowAges();Press(_overlay!,"History");Press(_overlay!,"Age");
+                        CloseOverlay();ShowAtlas(Sim.Day,0);CloseOverlay();
+                        if(saved!=Sim.Save())throw new InvalidOperationException("Viewing a nation changed the world");
+                        ShowAges();Press(_overlay!,"History");
+                    }
+                    else if(Sim.NextResearchLoad(0) is {} load)
+                    {
+                        var worker=Sim.IdleWorkers(0).First(c=>c.WorkOrder==WorkerOrder.Hold);
+                        Workers.Clear();Workers.Add(worker.Id);
+                        ShowAges(load.Project);Press(_overlay!,"Arrange delivery");
+                        if(worker.Freight?.ResearchProject!=load.Project)throw new InvalidOperationException("Missing shipment");
+                    }
+                    else if(Sim.State.Companies.Values.FirstOrDefault(c=>c.Nation==0&&c.Armour!=null) is {} company)
+                    {
+                        ManageCompany(company);Press(_overlay!,"Equipment and refits");
+                        Press(_overlay!,"Use as template");
+                        if(company.Templates is not {Count:>0})throw new InvalidOperationException("Template ignored");
+                        Press(_overlay!,"Preserve all current equipment");
+                        if(company.Templates!=null)throw new InvalidOperationException("Preservation ignored");
+                    }
+                    else if(Sim.State.Buildings.Values.FirstOrDefault(s=>s.Nation==0&&s.Design?.AutomationUntil>Sim.Day) is {} auto)
+                    {
+                        ShowDesign(auto);Press(_overlay!,"Change production line");
+                        if(auto.Design?.Flexible!=true)throw new InvalidOperationException("Factory failed to retool");
+                    }
+                    else
+                    {
+                        var old=Sim.State.Buildings.Values.First(s=>s.Nation==0&&s.Kind==BuildingKind.House&&s.Design?.Installed<Sim.CurrentAge(0));
+                        ShowDesign(old);Press(_overlay!,"Renovate this site");
+                        if(old.Improvement?.Kind!=ImprovementKind.Renovate)throw new InvalidOperationException("Missing renovation");
+                        Press(_overlay!,"Cancel and return unused materials");
+                        if(old.Improvement!=null)throw new InvalidOperationException("Could not cancel renovation");
+                    }
+                    GD.Print("Ages campaign actions check passed.");
+                }
+                catch(Exception err){GD.PushError(err.ToString());GetTree().Quit(1);return;}
+            }
+            else if (args.FirstOrDefault(a=>a.StartsWith("--ages-tab=")) is string chapter)
+            {
+                ShowAges();
+                Press(_overlay!,chapter["--ages-tab=".Length..]);
+            }
+            else if(args.FirstOrDefault(a=>a.StartsWith("--ages-site=")) is string focus)
+            {
+                var type=Enum.Parse<BuildingKind>(focus["--ages-site=".Length..]);
+                var site=Sim.State.Buildings.Values.First(b=>b.Nation==0&&b.Kind==type);
+                Camera.Focus(site.Position,true);
+                Camera.Zoom(6);
+                if(args.Contains("--site-orders"))ShowDesign(site);
+            }
+            else if (args.Contains("--atlas")) ShowAtlas(date > 0 ? date : Sim.Day, person);
             else if (args.Contains("--town-records-check")) VerifyTownRecords(args.Contains("--town-history"));
             else if (args.Contains("--supply-check"))
             {
@@ -2404,6 +2506,16 @@ public sealed partial class Game : Node
             }
             ShowDesigner();
             if (huge) _designer!.PreviewFullRoster();
+            if(args.Contains("--progression-check"))
+            {
+                Press(_overlay!,"Progression");
+                var setup=_overlay!.FindChildren("*","ConfirmationDialog",true,false).OfType<ConfirmationDialog>().Single(w=>w.Visible);
+                var pickers=setup.FindChildren("*","OptionButton",true,false).OfType<OptionButton>().ToArray();
+                if(pickers.Length<3||pickers[1].ItemCount!=16||pickers[2].ItemCount!=16)
+                    throw new InvalidOperationException("Age choices missing");
+                pickers[2].Select(5);pickers[2].EmitSignal(OptionButton.SignalName.ItemSelected,5);
+                if(args.Contains("--timeless")){pickers[0].Select(1);pickers[0].EmitSignal(OptionButton.SignalName.ItemSelected,1);}
+            }
             if (args.Contains("--signature-check")) VerifyGovernmentPicker();
             if (args.Contains("--government-popup"))
                 await OpenGovernmentPopup((OptionButton)_overlay!.FindChild("GovernmentPicker", true, false));
@@ -2411,9 +2523,16 @@ public sealed partial class Game : Node
         }
         else if (!menu)
         {
+            var agesTest=args.Contains("--ages-ui-check")||args.Contains("--ages");
+            int era=1;
+            if(args.FirstOrDefault(x=>x.StartsWith("--era=")) is {} which)
+            {
+                era=int.Parse(which[6..]);
+                agesTest=true;
+            }
             Mount(Simulation.New(_rules, huge ? 2412 : DefaultSeed, world: (huge ?
                     new WorldSettings(MapSize.Huge, WorldSettings.MaximumNations, Diplomacy: true) : WorldSettings.Standard) with
-                { Reconnaissance = OS.GetCmdlineUserArgs().Contains("--fog"),
+                { Ages = agesTest?new AgesSettings(Start:era):null, Reconnaissance = OS.GetCmdlineUserArgs().Contains("--fog"),
                     Spectator = OS.GetCmdlineUserArgs().Contains("--spectator"),
                     LocalStores = OS.GetCmdlineUserArgs().Contains("--rail"),
                     Geography = OS.GetCmdlineUserArgs().Contains("--archipelago") ? Geography.Archipelago : Geography.ClassicIsland }), true);
@@ -2434,6 +2553,82 @@ public sealed partial class Game : Node
                     ((SpinBox)_overlay!.FindChild("ImportTariff", true, false)).Value = 15;
             }
             if (args.Contains("--opening")) FrameNewCampaign();
+            if(agesTest) SetSpeed(0);
+            if(args.Contains("--ages-ui-check"))
+            {
+                try
+                {
+                    async System.Threading.Tasks.Task NextFrame() => await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                    ShowPause();Press(_overlay!,"Load campaign");Press(_overlay!,"Back");
+                    CloseOverlay();await NextFrame();
+                    var original=_performance;
+                    foreach(int ui in new[]{85,110,100})
+                    {
+                        _performance=_performance with {InterfaceScale=ui};
+                        ApplyInterfaceScale();
+                        await NextFrame();
+                        _UnhandledInput(new InputEventKey{PhysicalKeycode=Key.R,Keycode=Key.R,Pressed=true});
+                        await NextFrame();await NextFrame();
+                        var screen=GetViewport().GetVisibleRect();
+                        var search=_overlay!.FindChildren("*","LineEdit",true,false).OfType<LineEdit>().Single();
+                        search.GrabFocus();
+                        search.Text="steel";
+                        search.EmitSignal(LineEdit.SignalName.TextChanged,search.Text);
+                        var map=_overlay.FindChildren("*","Control",true,false).OfType<DiscoveryMap>().Single();
+                        if(map.Query!="steel")throw new InvalidOperationException("Search input did not reach the map");
+                        search.Text="";
+                        search.EmitSignal(LineEdit.SignalName.TextChanged,"");
+                        var pick=_overlay.FindChildren("*","OptionButton",true,false).OfType<OptionButton>().Single();
+                        pick.Select(2);pick.EmitSignal(OptionButton.SignalName.ItemSelected,2);
+                        if(map.Field!=1)throw new InvalidOperationException("Branch filter ignored");
+                        pick.Select(0);pick.EmitSignal(OptionButton.SignalName.ItemSelected,0);
+                        map.GrabFocus();
+                        map._GuiInput(new InputEventKey{Keycode=Key.Right,Pressed=true});
+                        await NextFrame();
+                        foreach(string label in new[]{"Queue to target","Assign scholar","Return"})
+                        {
+                            var action=_overlay.FindChildren("*","Button",true,false).OfType<Button>()
+                                .First(b=>b.IsVisibleInTree()&&b.Text==label);
+                            if(!screen.Encloses(action.GetGlobalRect()))
+                                throw new InvalidOperationException($"Clipped {label} at {ui}%");
+                        }
+                        CloseOverlay();
+                        await NextFrame();
+                    }
+                    _performance=original;ApplyInterfaceScale();
+                    var hearth=Sim.State.Buildings.Values.First(b=>b.Kind==BuildingKind.TownHall&&b.Nation==0);
+                    ShowDesign(hearth);
+                    Press(_overlay!,"Preserve landmark");
+                    if(!hearth.Design!.Protected)throw new InvalidOperationException("Heritage control missed the site");
+                    Press(_overlay!,"Remove protection");
+                    CloseOverlay();
+                    await NextFrame();
+                    _UnhandledInput(new InputEventKey{PhysicalKeycode=Key.R,Keycode=Key.R,Pressed=true});
+                    if(_overlay==null)throw new InvalidOperationException("Research input did not open the diagram.");
+                    var diagram=_overlay.FindChildren("*","Control",true,false).OfType<DiscoveryMap>().Single();
+                    diagram._GuiInput(new InputEventMouseButton{Position=new(102,100),ButtonIndex=MouseButton.WheelUp,Pressed=true});
+                    diagram._GuiInput(new InputEventMouseButton{Position=new(102,100),ButtonIndex=MouseButton.Left,Pressed=true});
+                    diagram._GuiInput(new InputEventMouseMotion{Position=new(160,110),Relative=new(58,10)});
+                    diagram._GuiInput(new InputEventMouseButton{Position=new(160,110),ButtonIndex=MouseButton.Left,Pressed=false});
+                    Press(_overlay!,"List / tree");
+                    Press(_overlay!,"Assign scholar");
+                    Press(_overlay!,"Queue to target");
+                    Press(_overlay!,"Cancel plan");
+                    CloseOverlay();
+                    ChooseBuild(BuildingKind.Foundry);
+                    Press(_overlay!,"Queue to target");
+                    if(Sim.Studies(0).Plan.Count<=8||Sim.State.Nations[0].Research.Queue.Count!=8)
+                        throw new InvalidOperationException("Long research plan did not persist");
+                    Press(_overlay!,"People");
+                    Press(_overlay!,"History");
+                    Press(_overlay!,"Age");
+                    Press(_overlay!,"Plan");
+                    Press(_overlay!,"Cancel plan");
+                    CloseOverlay();ChooseBuild(BuildingKind.Foundry);
+                    GD.Print("Ages UI check passed, including the foundry path.");
+                }
+                catch(Exception err){GD.PushError(err.ToString());GetTree().Quit(1);return;}
+            }
             if (args.Contains("--unit-detail")) StageUnitDetail();
             if (args.Contains("--combat-detail"))
             {
@@ -2738,7 +2933,7 @@ public sealed partial class Game : Node
         GD.Print($"Captured viewport {image.GetSize()}.");
         string output = OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith("--output="))?[9..]
             ?? ProjectSettings.GlobalizePath("user://sovereign-render.png");
-        var status = image.SavePng(output);
+        var status = output.EndsWith(".jpg",StringComparison.OrdinalIgnoreCase)?image.SaveJpg(output,.88f):image.SavePng(output);
         GD.Print($"Render capture: {status} {output}");
         if (status == Error.Ok && args.Contains("--motion"))
         {

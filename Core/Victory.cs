@@ -28,6 +28,11 @@ public sealed partial class Simulation
         float survival = count * 2;
         float wellbeing = happiness * .25f + employed * 12 + housed * 10 + meals * 12;
         float science = research * 5;
+        if(State.World.Ages is {} settings)
+        {
+            research=faction.Research.Completed.Count(key=>AgeBook.Current.ById[key] is {Common:true} d&&d.Age>=settings.Start);
+            science=125f*research/(16*(settings.Ceiling-settings.Start+1));
+        }
         float security = Math.Min(15, citizens.Count(c => c.Unit is not null)) * 1.5f;
         float influence = towns.Length * 12;
         float treaties = State.Treaties.Values.Count(t => t.Ended is null && Day < t.Expires && (t.Proposer == nation || t.Receiver == nation)) * 3;
@@ -62,6 +67,15 @@ public sealed partial class Simulation
                     $"Employment {employed:P0}/70% · meals {meals:P0}/99% · food {harvest:0.#}/{need:0.#} per day · {FoodDays(nation, count):0.0}/3 reserve days",
                     streak, 14, score);
             case VictoryMode.Scientific:
+                if(State.World.Ages is {} ages)
+                {
+                    var k=Studies(nation);var gate=GateProgress(nation);
+                    bool open=k.LastAttendance>0&&k.LastAttendance>=Day-1&&State.Buildings.Values.Any(b=>
+                        b.Nation==nation&&b.Complete&&b.Health>0&&TeachingTier(b)>=NeededTier(k.Age)&&Workers(b.Id)>0);
+                    string destination=k.Age==ages.Ceiling?$"{AgeBook.Name(k.Age)} ceiling":$"{AgeBook.Name(k.Age)} → {AgeBook.Name(ages.Ceiling)}";
+                    return new(nation,alive&&k.Age==ages.Ceiling&&k.Capstone&&gate.Common>=10&&gate.Fields>=5&&gate.Foundations==2&&open,
+                        $"{destination} · {gate.Summary} · Exhibition {(k.Capstone?"complete":"needed")} · {(open?"operating":"staff required")}",streak,10,score);
+                }
                 int fields = faction.Research.Completed.Where(Rules.Technologies.ContainsKey)
                     .Select(key => Rules.Technologies[key].Field).Distinct().Count();
                 bool institute = State.Buildings.Values.Any(b => b.Nation == nation && b.Kind == BuildingKind.ResearchInstitute &&

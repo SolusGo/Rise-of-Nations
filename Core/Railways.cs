@@ -346,7 +346,9 @@ public sealed partial class Simulation
             var line = State.Railways[train.Line];
             var route = TrainTrack(train);
             bool damaged = route.Health < 20 || route.FirstLeg?.Health < 20 || route.LastLeg?.Health < 20;
-            float next = train.Distance + Step * (damaged ? 5 : 13);
+            float priority=HasAges&&!damaged?Studies(line.Nation).Directions[2] switch
+            { 1 when train.Load>0=>1.1f,2 when train.Passengers is {Length:>0}=>1.25f,_=>1 }:1;
+            float next = train.Distance + Step * (damaged ? 5 : 13)*priority;
             if (State.World.Seasons && State.Weather.Count > 0 &&
                 FloodAt(RailPoint(route, train.Returning ? route.Length - next : next)))
             {

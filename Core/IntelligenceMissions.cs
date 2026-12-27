@@ -121,6 +121,8 @@ public sealed partial class Simulation
                     break;
                 case MissionStage.Returning when agent.Position.DistanceTo(mission.ReturnTo) < 1.3f:
                     mission.Stage = mission.ReturnOutcome;
+                    if(HasAges&&mission.Stage==MissionStage.Delivered&&mission.Subject==ReportSubject.Research)
+                        ExchangeLead(mission.Nation,mission.Target,"Intelligence",.18f);
                     agent.Reserved = false;
                     agent.AgentMission = 0;
                     Record(HistoricalEventKind.Intelligence, mission.Nation, agent.Id, agent.PersonalName,

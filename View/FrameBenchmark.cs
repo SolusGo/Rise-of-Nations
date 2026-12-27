@@ -22,6 +22,8 @@ public sealed partial class Game
             if (citizens < 20 || citizens % 20 != 0 || seconds < 3 || speed is not (1 or 2 or 4 or 5 or 10 or 20 or 50))
                 throw new InvalidOperationException("Choose a positive multiple of twenty citizens, at least three seconds, and a valid speed.");
             string? checkpoint = Setting("--benchmark-save=");
+            bool researchOverlay=OS.GetCmdlineUserArgs().Contains("--benchmark-tree");
+            bool agesWorld=researchOverlay||OS.GetCmdlineUserArgs().Contains("--benchmark-ages");
             string mode = Setting("--benchmark-mode=") ?? "combined";
             bool cameraPath = OS.GetCmdlineUserArgs().Contains("--benchmark-camera-path");
             bool continuous = OS.GetCmdlineUserArgs().Contains("--benchmark-continuous");
@@ -41,7 +43,7 @@ public sealed partial class Game
                 rules.StartingCitizens = citizens / 20;
                 rules.StartingStock[Resource.Food] = 84 * rules.StartingCitizens / 5f;
                 rules.Buildings[BuildingKind.TownHall].Housing = rules.StartingCitizens + 4;
-                simulation = Simulation.New(rules, 2412, world: new WorldSettings(MapSize.Huge, 20, Spectator: true), allComputer: true);
+                simulation = Simulation.New(rules, 2412, world: new WorldSettings(MapSize.Huge, 20, Spectator: true,Ages:agesWorld?new():null), allComputer: true);
             }
             else
             {
@@ -83,6 +85,11 @@ public sealed partial class Game
             _performance = PerformancePresets[preset];
             SetSpeed(mode == "render-only" || clash ? 0 : speed);
             _benchmarkSimulationOnly = mode == "simulation-only";
+            if(researchOverlay)
+            {
+                if(!Sim.HasAges||_benchmarkSimulationOnly)throw new ArgumentException("The discovery map requires a rendered Ages world.");
+                ShowAges("steelmaking");
+            }
             await ToSignal(GetTree().CreateTimer(3), SceneTreeTimer.SignalName.Timeout);
             // Start immediately before _Process, not partway through the
             // final warm-up frame. Sample only completed presentation work.
@@ -234,7 +241,7 @@ public sealed partial class Game
             var canvas = GetViewport().GetVisibleRect().Size;
             var stats = new
             {
-                Sim.State.Seed, requestedSpeed = speed, measuredSpeed = (Sim.Tick - ticks) / (rules.TickRate * elapsed),
+                Sim.State.Seed, ages=Sim.HasAges, researchOverlay, requestedSpeed = speed, measuredSpeed = (Sim.Tick - ticks) / (rules.TickRate * elapsed),
                 preset = _performance.Preset, stagedCompanies = staged, strikes, syntheticPointerEvents = probes, peakBatchedBuildings,
                 phaseTiming = phases.Select(p => p.Summary()).ToArray(), phaseUploadBytes,
                 continuous, housingPauseSeconds = elapsed - activeSeconds,

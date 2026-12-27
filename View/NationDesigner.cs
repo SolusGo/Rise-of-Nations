@@ -3,7 +3,7 @@ using Sovereign.Core;
 
 namespace Sovereign.View;
 
-internal sealed class NationDesigner
+internal sealed partial class NationDesigner
 {
     private readonly NationCatalog _catalog;
     private readonly NationProfile[] _drafts;
@@ -42,7 +42,7 @@ internal sealed class NationDesigner
         LocalStores: _stores.ButtonPressed, Diplomacy: _diplomacy.ButtonPressed, Spectator: _spectator.ButtonPressed,
         Victory: (VictoryMode)_victory.Selected, EnduranceDay: (int)_endurance.Value, Geography: (Geography)_geography.Selected,
         Seasons: _seasons.ButtonPressed, CalmWeather: _calmWeather.ButtonPressed, MonetaryEconomy: _money.ButtonPressed,
-        LivingPopulation: _communities.ButtonPressed);
+        LivingPopulation: _communities.ButtonPressed, Ages: _progression);
     internal LineEdit Seed { get; }
     private NationProfile Draft => _drafts[_seat];
     private static readonly GovernmentGroup[] GovernmentGroups = Enum.GetValues<GovernmentGroup>();
@@ -55,6 +55,8 @@ internal sealed class NationDesigner
         _catalog = catalog;
         _host = overlay;
         _drafts = catalog.CampaignProfiles(WorldSettings.MaximumNations, seed);
+        for(int i=0;i<_catalog.Defaults.Length;i++)
+            if(ReferenceEquals(_drafts[i],_catalog.Defaults[i])) _drafts[i]=_drafts[i] with {OriginId=AgeBook.Origins[i]};
         _textures = new Texture2D[WorldSettings.MaximumNations];
         var centered = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         overlay.AddChild(centered);
@@ -76,6 +78,10 @@ internal sealed class NationDesigner
         Ui.Button(header, "Shuffle presets", () => Randomize(false));
         Ui.Button(header, "Generate nations", () => Randomize(true));
 
+        var eraBar = Ui.Row(body, 8);
+        Ui.Button(eraBar,"Progression",()=>ConfigureProgression(panel));
+        _ageSummary=Ui.Text(eraBar,"",14,Ui.Gold);
+        AgeSummary();
         var configuration = Ui.Row(body, 8);
         Ui.Text(configuration, "Map size", 14, Ui.Muted);
         _mapSize = Picker(configuration, Enum.GetNames<MapSize>());
@@ -545,7 +551,7 @@ internal sealed class NationDesigner
 
     private void Reset()
     {
-        _drafts[_seat] = _seat < _catalog.Defaults.Length ? _catalog.Defaults[_seat] :
+        _drafts[_seat] = _seat < _catalog.Defaults.Length ? _catalog.Defaults[_seat] with {OriginId=AgeBook.Origins[_seat]} :
             _catalog.CampaignProfiles(WorldSettings.MaximumNations, 2412)[_seat];
         _textures[_seat] = NationFlags.Texture(Draft);
         _boundPresets[_seat] = null;

@@ -37,6 +37,12 @@ public sealed class Vessel
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Patrolling { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AvoidPatrols { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TakePrizes { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public float Plating {get;set;}
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int MedicalStores {get;set;}
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TreatmentDay {get;set;}
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RescueDrone {get;set;}
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ObservedPort {get;set;}
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TideUntil {get;set;}
     public bool Moving => Waypoint < Path.Count;
 }
 
@@ -325,12 +331,19 @@ public sealed partial class Simulation
                 if (vessel.Ferry is { } stranded) AdvanceFamilyShip(vessel, stranded);
                 continue;
             }
+            if(HasAges&&vessel.MedicalStores>0&&Tick%Rules.TickRate==0)InfirmaryAtSea(vessel);
             if (combat && vessel.Moving && (vessel.Kind is VesselKind.CargoShip or VesselKind.TroopTransport ||
                 SurveyingWaters(vessel))) CheckConvoyCourse(vessel);
             if (vessel.Escort is { } duty) FollowVessel(vessel, duty);
             bool underWay = vessel.Moving;
-            float budget = Step * rule.Speed * SailingWeather(vessel.Position) *
-                NearbyMonument(vessel.Nation, vessel.Position, BuildingKind.HarbourBeacon, 1.18f) * Policy(vessel.Nation).Factor(NationEffect.Sailing);
+            float sailing=SailingWeather(vessel.Position);
+            if(HasAges&&vessel.Plating>0)sailing=1-(1-sailing)*.5f;
+            float budget = Step * rule.Speed * sailing *
+                NearbyMonument(vessel.Nation, vessel.Position, BuildingKind.HarbourBeacon, 1.18f) * Policy(vessel.Nation).Factor(NationEffect.Sailing)*(HasAges?ResearchFactor(vessel.Nation,NationEffect.Sailing):1);
+            if(HasAges&&vessel.Moving&&vessel.TideUntil>Day&&HasService(State.Nations[vessel.Nation],"tidal-almanac")&&
+                State.Buildings.TryGetValue(vessel.ObservedPort,out var observed)&&observed.Health>0&&observed.Nation==vessel.Nation&&
+                vessel.Position.DistanceTo(observed.Position)<14&&!NavalBlockade(vessel.Nation,vessel.Position))
+                budget*=1.3f;
             while (budget > .0001f && vessel.Moving)
             {
                 Point next = vessel.Path[vessel.Waypoint];
@@ -354,6 +367,11 @@ public sealed partial class Simulation
             }
             if (underWay && !vessel.Moving && vessel.Escort is null)
                 Record(HistoricalEventKind.Voyage, vessel.Nation, vessel.Id, rule.Name, vessel.Position, "Voyage completed");
+            if(HasAges&&underWay&&!vessel.Moving&&HasService(State.Nations[vessel.Nation],"tidal-almanac")&&
+                State.Buildings.Values.FirstOrDefault(b=>IsPort(b.Kind)&&Docked(vessel,b.Id)!=null) is {} chart)
+            {
+                vessel.ObservedPort=chart.Id;vessel.TideUntil=Day+8;
+            }
             if (vessel.Passage is { } passage) AdvancePassage(vessel, passage);
             if (vessel.Ferry is { } ferry) AdvanceFamilyShip(vessel, ferry);
             if (Tick % Rules.TickRate == 0)
@@ -366,7 +384,7 @@ public sealed partial class Simulation
                 vessel.Position.DistanceTo(other.Position) <= rule.Range && Water.Clear(vessel.Position, other.Position));
             if (enemy is null) continue;
             var target = ScreenedTarget(vessel, enemy, rule.Range);
-            if (!TryTakePrize(vessel, target)) target.Health -= rule.Damage;
+            if (!TryTakePrize(vessel, target)) target.Health -= HasAges?NavalImpact(target,rule.Damage):rule.Damage;
         }
         if (!combat) return;
         foreach (var vessel in State.Vessels.Values.Where(ship => ship.Health <= 0).ToArray())

@@ -17,7 +17,7 @@ internal sealed class NationPresets
     {
         _path = path;
         _starting = catalog.Defaults.Select((profile, index) => new NationPreset(
-            new Guid(index + 1, 0, 0, new byte[8]), profile, true)).ToArray();
+            new Guid(index + 1, 0, 0, new byte[8]), profile with {OriginId=AgeBook.Origins[index]}, true)).ToArray();
         if (!File.Exists(path))
             return;
         var data = JsonSerializer.Deserialize<Library>(File.ReadAllText(path), Balance.Json);

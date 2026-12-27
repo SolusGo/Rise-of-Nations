@@ -139,6 +139,7 @@ public sealed partial class Simulation
             {
                 priority.RemoveAll(kind => kind is not (BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.Marketplace or BuildingKind.LumberCamp));
             }
+            if (HasAges) AgePriorities(nation, buildings, people.Length, priority);
             if (buildings.Count(b => !b.Complete && b.Kind != BuildingKind.House) < 2 ||
                 survival && !buildings.Any(b => !b.Complete && b.Kind is BuildingKind.Farm or BuildingKind.Farmhouse))
                 foreach (var kind in priority)
@@ -147,14 +148,14 @@ public sealed partial class Simulation
                         !buildings.Any(b => b.Kind == kind && !b.Complete) && buildings.Count(b => !b.Complete) == 2 &&
                         people.Count(p => CanOrder(p, nation.Id) && p.WorkOrder == WorkerOrder.Automatic && p.Workplace == 0 &&
                             p.Cargo == 0 && p.Migration is null && p.StrikeUntilDay <= Day) >= Rules.Buildings[kind].Builders + 4;
-                    if (survival && kind is not (BuildingKind.Farm or BuildingKind.Farmhouse) && !payday && buildings.Count(b => !b.Complete) >= 2)
+                    if (survival && kind is not (BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.GatheringCamp) && !payday && buildings.Count(b => !b.Complete) >= 2)
                         continue;
                     Point focus = kind switch
                     {
                         BuildingKind.Watchtower => Point.Lerp(nation.Capital, new Point(0, 0), 0.35f + 0.12f * Count(kind)),
                         BuildingKind.Farmhouse when remote is not null => remote.Position,
                         BuildingKind.PowerStation => buildings.Where(b => b.Factory is { LastWorkedDay: > 0 })
-                            .OrderByDescending(b => b.Factory!.LastWorkedDay).ThenBy(b => b.Id).First().Position,
+                            .OrderByDescending(b => b.Factory!.LastWorkedDay).ThenBy(b => b.Id).FirstOrDefault()?.Position ?? nation.Capital,
                         _ => nation.Capital
                     };
                     if (Plan(nation, kind, focus))
@@ -313,13 +314,17 @@ public sealed partial class Simulation
         float score = float.PositiveInfinity;
         float turn = RandomInt(nation.Id * 1823 + (int)Tick, 314) / 50f;
         var customers = kind != BuildingKind.PowerStation ? [] : State.Buildings.Values.Where(b =>
-            b.Nation == nation.Id && b.Health > 0 && b.Factory is { LastWorkedDay: > 0 } op &&
-            Day - op.LastWorkedDay <= 5 && b.Position.DistanceTo(focus) <= GridRadius + 33).ToArray();
+            b.Nation == nation.Id && b.Health > 0 && b.Position.DistanceTo(focus) <= GridRadius + 33 &&
+            (b.Factory is { LastWorkedDay: > 0 } op && Day - op.LastWorkedDay <= 5 ||
+             HasAges && b.Complete && b.Kind is BuildingKind.VehiclePlant or BuildingKind.Spaceport or BuildingKind.RoboticsWorks or
+                 BuildingKind.ComputingCentre or BuildingKind.Substation or BuildingKind.Hospital)).ToArray();
         Building[] airSensitive = rule.Recipe is null && (kind != BuildingKind.House || !nation.Computer) ? [] :
             State.Buildings.Values.Where(site => site.Health > 0 && site.Position.DistanceTo(focus) < 60 &&
                 (rule.Recipe is null ? Rules.Buildings[site.Kind].Recipe is not null : Capacity(site) > 0) &&
                 (site.Nation == nation.Id || VisibilityAt(nation.Id, site.Position) == Sight.Visible)).ToArray();
-        for (int i = 0; i < 90; i++)
+        // A full inner ring must not strand a nation without a school.
+        int search = HasAges && kind == College(NeededTier(CurrentAge(nation.Id))) ? 270 : 90;
+        for (int i = 0; i < search; i++)
         {
             var p = focus + Point.Polar(turn + i * 2.399963f, 1 + MathF.Sqrt(i) * 3.3f);
             if (kind == BuildingKind.House && nation.Computer && nation.HousingArea is HousingZone zone && !zone.Contains(p, rule.Radius))
@@ -336,7 +341,7 @@ public sealed partial class Simulation
             if (kind == BuildingKind.PowerStation)
             {
                 int served = customers.Count(b => p.DistanceTo(b.Position) <= GridRadius);
-                if (served < 2) continue;
+                if (served < 2 && !(HasAges && served == 1 && customers.Any(s=>s.Kind>BuildingKind.PowerStation&&p.DistanceTo(s.Position)<=GridRadius))) continue;
                 rank -= 12 * Math.Min(served, GridCapacity);
             }
             if (rank >= score)

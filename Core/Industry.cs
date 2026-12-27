@@ -85,7 +85,8 @@ public sealed partial class Simulation
 
     public string FactoryStatus(Building factory, bool findSource = false)
     {
-        if (Rules.Buildings[factory.Kind].Recipe is not { } recipe) return "";
+        if (Line(factory) is not { } recipe) return "";
+        if (factory.Design?.SetupUntil>Day) return "Changing production line until day "+factory.Design.SetupUntil;
         if (!factory.Complete || factory.Health <= 0) return "Facility unavailable";
         if (factory.Factory is { OperatorPause: true } && !State.Nations[factory.Nation].Computer)
             return "Production paused by order";
@@ -98,7 +99,8 @@ public sealed partial class Simulation
             if (findSource)
             {
                 var demand = GridCustomers(factory, null).ToArray();
-                if (demand.Length == 0) return "Standby · no working factory within 32 m";
+                if (demand.Length == 0)
+                    return HasAges&&GridArea(factory).Any()?"District supply · see site orders":"Standby · no working factory within 32 m";
                 if (demand.All(b => PowerSource(b) is > 0 and var source && source != factory.Id))
                     return "Standby · nearby factories already have power";
             }
@@ -171,7 +173,7 @@ public sealed partial class Simulation
     private bool ProcessBatch(Building site, FactoryOperation op, ProductionRecipe recipe, float speed)
     {
         op.Work += ResearchFactor(site.Nation, NationEffect.Materials) * LocalFactor(site, NationEffect.Materials)
-            * speed * Policy(site.Nation).Factor(NationEffect.Industry);
+            * speed * Policy(site.Nation).Factor(NationEffect.Industry)*(HasAges?ResearchFactor(site.Nation,NationEffect.Industry):1);
         if (op.Work < recipe.Work) return false;
         op.Work -= recipe.Work;
         op.Batches++;
@@ -189,13 +191,14 @@ public sealed partial class Simulation
         var grid = DispatchPower();
         foreach (var site in State.Buildings.Values)
         {
-            if (Rules.Buildings[site.Kind].Recipe is not { Product: { } product } recipe || !site.Complete || site.Health <= 0) continue;
+            if (Line(site) is not { Product: { } product } recipe || !site.Complete || site.Health <= 0) continue;
             var operation = site.Factory ??= new FactoryOperation();
             operation.Working = FactoryStatus(site).Length == 0;
             operation.PoweredBy = operation.Working ? grid?.GetValueOrDefault(site.Id) ?? 0 : 0;
             if (!operation.Working) continue;
             operation.LastWorkedDay = Day;
-            if (!ProcessBatch(site, operation, recipe, operation.PoweredBy != 0 ? 1.35f : 1)) continue;
+            float outputRate=CrewOutput(site,operation);
+            if (!ProcessBatch(site, operation, recipe, outputRate)) continue;
             var faction = State.Nations[site.Nation];
             if (HasLocalInventories)
             {
@@ -245,6 +248,7 @@ public sealed partial class Simulation
                 faction.Amount(Resource.Steel) >= 10 && faction.Amount(Resource.Gold) >= 72)
                 InstallFilter(site.Nation, site.Id);
             if (factory.AirPause == pause) continue;
+            if(HasAges&&!pause)Inspire(site.Nation,"Restored industrial air",.2f,"labour-inspection","public-health","resilient-structures");
             factory.AirPause = pause;
             if (pause) factory.Working = false;
             string message = pause ? "Production paused after unsafe air was measured at occupied homes" :
@@ -286,7 +290,7 @@ public sealed partial class Simulation
         foreach (var factory in buildings.Where(b => b.Complete && Rules.Buildings[b.Kind].Recipe is not null &&
                      b.Factory is not { AirPause: true } && b.Factory is not { OperatorPause: true }))
         {
-            var recipe = Rules.Buildings[factory.Kind].Recipe!;
+            var recipe = Line(factory)!;
             if (recipe.Product is { } product && LocalStock(factory, product) >= DepotCapacity(factory, product) - recipe.Output) continue;
             foreach (var (material, amount) in recipe.Inputs)
             {

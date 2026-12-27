@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum ResearchField { Agriculture, Administration, Engineering, Commerce, Navigation, Military, Industry }
+public enum ResearchField { Agriculture, Administration, Engineering, Commerce, Navigation, Military, Industry, Medicine, Scholarship, Culture, Transport, Power, Communications, FrontierScience }
 
 public sealed record TechnologyRule(string Name, ResearchField Field, string[] Requires, Dictionary<Resource, float> Cost,
     float Work, int Facility, Dictionary<NationEffect, float> Effects, float Sight = 0, float Capacity = 0);
@@ -41,6 +41,7 @@ public sealed partial class Simulation
     {
         var programme = State.Nations[nation].Research;
         if (!Rules.Technologies.TryGetValue(id, out var rule)) return "Unknown technology";
+        if(HasAges && Availability(nation,id).Blocks.FirstOrDefault(b=>b.Code!="discovery") is {} block)return block.Remedy;
         if (programme.Completed.Contains(id) || programme.Queue.Contains(id)) return "Already completed or queued";
         if (programme.Queue.Count >= 8) return "The research queue is full";
         if (rule.Requires.Any(prerequisite => !programme.Completed.Contains(prerequisite) && !programme.Queue.Contains(prerequisite)))
@@ -62,7 +63,14 @@ public sealed partial class Simulation
     public bool RemoveTechnology(int nation, string id)
     {
         var programme = State.Nations[nation].Research;
-        if (!programme.Queue.Remove(id)) return false;
+        if (!programme.Queue.Contains(id)) return false;
+        if(HasAges)
+        {
+            var lost=DependentOrders(nation,id);
+            Studies(nation).Plan.RemoveAll(lost.Contains);
+            programme.Queue.RemoveAll(lost.Contains);
+        }
+        programme.Queue.Remove(id);
         programme.Queue.RemoveAll(key => Rules.Technologies[key].Requires.Any(req =>
             !programme.Completed.Contains(req) && !programme.Queue.Contains(req)));
         return true;
@@ -75,7 +83,9 @@ public sealed partial class Simulation
         if (person.Health <= 0 || person.Unit is not null || person.Activity != Activity.Working ||
             !State.Buildings.TryGetValue(person.Workplace, out var office) || !office.Complete || office.Health <= 0 ||
             IsMonument(office.Kind) && !ActiveMonument(office)) return int.MinValue;
-        return Facility(office.Kind);
+        if(HasAges&&(person.Embarked!=0||office.Nation!=person.Nation||Studies(person.Nation).ReliefSeat==office.Id||
+            person.Position.DistanceTo(office.Position)>Rules.Buildings[office.Kind].Radius+1.5f))return int.MinValue;
+        return TeachingTier(office);
     }
 
     public int ResearchStaff(int nation, int required) =>
@@ -90,14 +100,24 @@ public sealed partial class Simulation
     {
         paymentLocation = default;
         var programme = State.Nations[nation].Research;
+        if(HasAges && Availability(nation,id).Problem is {} problem)return problem;
+        if(HasAges && Studies(nation).Commissioned)return "Working on "+ProjectTitle(nation);
         if (programme.Paused) return "Research paused";
         var rule = Rules.Technologies[id];
         if (rule.Requires.Any(key => !programme.Completed.Contains(key))) return "Waiting for prerequisites";
         if (staffedTier is int tier ? tier < rule.Facility : ResearchStaff(nation, rule.Facility) == 0)
-            return $"Needs a working scholar in a {FacilityName(rule.Facility)} or higher";
+            return $"Needs a working scholar in a {StudySiteName(rule.Facility)} or higher";
         if (programme.Funded.Contains(id)) return "";
-        if (HasLocalInventories) paymentLocation = ResearchLocation(nation, rule.Facility);
-        return CanPayNearby(nation, rule.Cost, paymentLocation) ? "" : UnfundedResearch;
+        if (HasLocalInventories)
+        {
+            paymentLocation = ResearchLocation(nation, rule.Facility);
+            if(HasAges&&!CanPayNearby(nation,StudyCost(nation,id),paymentLocation))
+                foreach(var lab in State.Buildings.Values)
+                    if(lab.Nation==nation&&lab.Complete&&lab.Health>0&&TeachingTier(lab)>=rule.Facility&&OnDuty(lab)&&
+                        (!IsMonument(lab.Kind)||ActiveMonument(lab))&&CanPayNearby(nation,StudyCost(nation,id),BuildingEntrance(lab)))
+                    {paymentLocation=BuildingEntrance(lab);break;}
+        }
+        return CanPayNearby(nation, StudyCost(nation,id), paymentLocation) ? "" : UnfundedResearch;
     }
 
     public string ResearchStatus(int nation, string id)
@@ -108,7 +128,7 @@ public sealed partial class Simulation
         var country = State.Nations[nation];
         var shortfalls = new List<string>();
         bool local = false;
-        foreach (var (material, amount) in rule.Cost)
+        foreach (var (material, amount) in StudyCost(nation,id))
         {
             float available = !HasLocalInventories || material == Resource.Gold ?
                 country.Amount(material) : AvailableNearby(nation, material, location);
@@ -136,7 +156,7 @@ public sealed partial class Simulation
     {
         float observatory = State.UniqueMonuments.TryGetValue(BuildingKind.MeridianObservatory, out int landmark) &&
             State.Buildings.TryGetValue(landmark, out var site) && site.Nation == nation && ActiveMonument(site) ? 1.12f : 1;
-        return staff * (PolicyActive(nation, CivicPolicy.Education) ? 1.2f : 1)
+        return (HasAges ? ScholarOutput(nation,staff) : staff) * (PolicyActive(nation, CivicPolicy.Education) ? 1.2f : 1)
             * observatory * Policy(nation).Factor(NationEffect.Research);
     }
 
@@ -144,15 +164,18 @@ public sealed partial class Simulation
     // a donor's completed technologies can all change in nation order.
     private struct ResearchStaffing
     {
-        private int _civic, _school, _university;
+        private int _civic, _school, _university, _institute, _computing, _orbital;
         public void Add(int tier)
         {
             if (tier >= 1) _civic++;
             if (tier >= 2) _school++;
             if (tier >= 3) _university++;
+            if(tier>=4)_institute++;
+            if(tier>=5)_computing++;
+            if(tier>=6)_orbital++;
         }
 
-        public readonly int At(int tier) => tier switch { 1 => _civic, 2 => _school, 3 => _university, _ => 0 };
+        public readonly int At(int tier) => tier switch { 1 => _civic, 2 => _school, 3 => _university, 4=>_institute,5=>_computing,6=>_orbital, _ => 0 };
     }
 
     private void CountResearchStaff(Span<ResearchStaffing> staff)
@@ -172,6 +195,7 @@ public sealed partial class Simulation
     {
         foreach (var institute in State.Buildings.Values.Where(b => b.Kind == BuildingKind.ResearchInstitute && b.Complete && b.Health > 0))
             if (OnDuty(institute)) institute.LastStaffedDay = Day;
+        if(HasAges)StudyProjects();
         if (!State.Nations.Any(n => n.Research.Queue.Count > 0 && !n.Research.Paused)) return;
         Span<ResearchStaffing> staff = stackalloc ResearchStaffing[State.Nations.Count];
         CountResearchStaff(staff);
@@ -188,16 +212,35 @@ public sealed partial class Simulation
             float rate = ResearchOutput(nation.Id, scholars);
             if (rate <= 0) continue;
             if (programme.Funded.Add(id))
-                foreach (var (material, amount) in definition.Cost) SpendNear(nation.Id, material, amount, location);
+            {
+                if(Hardship(nation,id))Studies(nation.Id).Bartered.Add(id);
+                foreach (var (material, amount) in StudyCost(nation.Id,id)) SpendNear(nation.Id, material, amount, location);
+                if(nation.Knowledge?.Insights.GetValueOrDefault(id)>0)
+                    programme.Progress[id]=Math.Min(definition.Work*.45f,nation.Knowledge.Insights[id]);
+            }
             float remaining = definition.Work - programme.Progress.GetValueOrDefault(id);
+            if (HasAges) Credit(nation,id,Math.Min(rate,remaining));
             if (remaining > rate && contributed is not null)
-                rate += ReceiveResearch(nation.Id, id, definition.Facility, remaining - rate, agreements, contributed, staff);
+            {
+                float allowance=remaining-rate;
+                if(nation.Knowledge is {} k)
+                {
+                    float external=k.Donations.GetValueOrDefault(id)+k.Insights.GetValueOrDefault(id);
+                    allowance=Math.Min(allowance,.45f*definition.Work-external);
+                }
+                if(allowance>0)
+                {
+                    float accepted=ReceiveResearch(nation.Id,id,definition.Facility,allowance,agreements,contributed,staff);
+                    rate+=accepted;
+                    if(accepted>0&&nation.Knowledge is {} studies)studies.Donations[id]=studies.Donations.GetValueOrDefault(id)+accepted;
+                }
+            }
             programme.Progress[id] = Math.Min(definition.Work, programme.Progress.GetValueOrDefault(id) + rate);
             if (programme.Progress[id] < definition.Work) continue;
             programme.Completed.Add(id);
             programme.Queue.RemoveAt(0);
             Record(HistoricalEventKind.Technology, nation.Id, 0, definition.Name, nation.Capital, "Research completed");
-            Tell(nation.Id, $"{definition.Name} researched.");
+            if(HasAges)Recognise(nation,AgeBook.Current.ById[id]);else Tell(nation.Id, $"{definition.Name} researched.");
         }
     }
 
@@ -209,7 +252,7 @@ public sealed partial class Simulation
             int partner = treaty.Proposer == recipient ? treaty.Receiver : treaty.Receiver == recipient ? treaty.Proposer : -1;
             if (partner < 0 || contributed.Contains(partner) || MayFight(recipient, partner)) continue;
             var donor = State.Nations[partner];
-            if (!donor.Research.Completed.Contains(id) || donor.Research.Queue.Count > 0 && !donor.Research.Paused ||
+            if (HasAges&&(donor.Research.Paused||TradeRestricted(recipient,partner)||Studies(partner).Commissioned||!Eligible(partner,AgeBook.Current.ById[id]))||!donor.Research.Completed.Contains(id) || donor.Research.Queue.Count > 0 && !donor.Research.Paused ||
                 staff[partner].At(facility) == 0) continue;
             float work = Math.Min(Math.Min(remaining, .35f), donor.Amount(Resource.Gold) / .30f);
             if (work < .001f) continue;
@@ -225,6 +268,7 @@ public sealed partial class Simulation
 
     private void PlanResearch(Nation nation, Citizen[] people, StrategicPlan strategy)
     {
+        if(HasAges){if(nation.Research.Queue.Count>0)PlanResearchFreight(nation,people,strategy);return;}
         if (nation.Research.Paused || nation.Amount(Resource.Gold) < Math.Max(28, strategy.GoldReserve)) return;
         if (nation.Research.Queue.Count > 0)
         {
@@ -267,10 +311,17 @@ public sealed partial class Simulation
         else PlanResearchFreight(nation, people, strategy);
     }
 
+    public Dictionary<Resource,float> StudyCost(int nation,string key)
+    {
+        var costs=Rules.Technologies[key].Cost;
+        if(!HasAges||!Hardship(State.Nations[nation],key))return costs;
+        return costs.Where(p=>p.Key!=Resource.Gold).ToDictionary(p=>p.Key,p=>p.Value);
+    }
+
     private Point ResearchLocation(int nation, int required)
     {
         var laboratory = State.Buildings.Values.FirstOrDefault(b => b.Nation == nation && b.Complete && b.Health > 0 &&
-            Facility(b.Kind) >= required && OnDuty(b) && (!IsMonument(b.Kind) || ActiveMonument(b)));
+            TeachingTier(b) >= required && OnDuty(b) && (!IsMonument(b.Kind) || ActiveMonument(b)));
         return laboratory is not null ? BuildingEntrance(laboratory) : State.Nations[nation].Capital;
     }
 
@@ -282,19 +333,30 @@ public sealed partial class Simulation
 
     // Completed technologies are additive during a tick, including
     // mergers. Key by count as well so a discovery takes effect immediately.
-    private readonly Dictionary<(int Nation, NationEffect Effect), (int Count, float Factor)> _researchFactors = [];
+    private readonly Dictionary<(int Nation, NationEffect Effect, Government Government), (int Count, float Factor)> _researchFactors = [];
     private bool _inTick;
 
-    private float ResearchFactor(int nation, NationEffect effect)
+    internal float ResearchFactor(int nation, NationEffect effect)
     {
         var completed = State.Nations[nation].Research.Completed;
         if (completed.Count == 0) return 1;
-        if (_inTick && _researchFactors.TryGetValue((nation, effect), out var prior) && prior.Count == completed.Count)
+        var cacheKey=(nation,effect,State.Nations[nation].Profile!.Government);
+        if (_inTick && _researchFactors.TryGetValue(cacheKey, out var prior) && prior.Count == completed.Count)
             return prior.Factor;
         float bonus = 1;
         foreach (string key in completed)
-            if (Rules.Technologies.TryGetValue(key, out var node)) bonus += node.Effects.GetValueOrDefault(effect);
-        if (_inTick) _researchFactors[(nation, effect)] = (completed.Count, bonus);
+            if (Rules.Technologies.TryGetValue(key, out var node) && (!HasAges||Eligible(nation,AgeBook.Current.ById[key]))) bonus += node.Effects.GetValueOrDefault(effect);
+        if(HasAges&&Studies(nation).Repeat>0)
+        {
+            AppliedCourse? course=effect switch
+            {
+                NationEffect.Storage=>AppliedCourse.Storage,NationEffect.Food=>AppliedCourse.Food,
+                NationEffect.Construction=>AppliedCourse.Construction,NationEffect.Recovery=>AppliedCourse.Recovery,
+                NationEffect.Research=>AppliedCourse.Research,_=>null
+            };
+            if(course.HasValue)bonus+=CourseBonus(CourseCount(nation,course.Value));
+        }
+        if (_inTick) _researchFactors[cacheKey] = (completed.Count, bonus);
         return bonus;
     }
 

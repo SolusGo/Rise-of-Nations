@@ -23,11 +23,11 @@ internal static class CampaignRunner
     {
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
         string[] parameters = ["seed", "size", "nations", "days", "controllers", "output", "checkpoint", "checkpoint-every", "resume",
-            "stress-citizens", "victory", "endurance-day", "geography", "warmup-days", "until-day", "checkpoint-slots", "trace-citizens"];
+            "stress-citizens", "victory", "endurance-day", "geography", "warmup-days", "until-day", "checkpoint-slots", "trace-citizens", "start-age", "max-age", "research-cost"];
         for (int i = 0; i < args.Length; i++)
         {
             string key = args[i].TrimStart('-');
-            if (key is "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
+            if (key is "ages" or "shared-frontier" or "no-diffusion" or "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
                 or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated"
                 or "crossing" or "stress-granaries" or "route-cache" or "no-route-cache" or "no-corridors" or "soak-log" or "audit-checkpoints" or "compress-checkpoints" or "plain-checkpoints")
                 options.Add(key, "true");
@@ -35,6 +35,9 @@ internal static class CampaignRunner
             else throw new ArgumentException($"Unknown campaign option or missing value: {args[i]}.");
         }
 
+        bool progression=options.Keys.Any(k=>k is "start-age" or "max-age" or "research-cost" or "no-diffusion" or "shared-frontier");
+        if (progression && !options.ContainsKey("ages") || options.ContainsKey("ages") && (options.ContainsKey("resume")||options.ContainsKey("frontier-scenario")))
+            throw new ArgumentException("Age options require --ages on a new standard campaign. Resumed rules cannot change.");
         int Number(string key, int fallback) => options.TryGetValue(key, out string? value)
             ? int.Parse(value, NumberStyles.Integer, CultureInfo.InvariantCulture) : fallback;
         if (options.ContainsKey("crossing") && !options.ContainsKey("frontier-scenario"))
@@ -83,7 +86,10 @@ internal static class CampaignRunner
                 options.ContainsKey("local-stores"), options.ContainsKey("diplomacy"), options.ContainsKey("hostile-start"),
                 Victory: victory, EnduranceDay: Number("endurance-day", 365), Geography: geography,
                 Seasons: options.ContainsKey("seasons") || options.ContainsKey("calm-weather"), CalmWeather: options.ContainsKey("calm-weather"),
-                MonetaryEconomy: options.ContainsKey("currency"), LivingPopulation: options.ContainsKey("communities")), allComputer: allAi);
+                MonetaryEconomy: options.ContainsKey("currency"), LivingPopulation: options.ContainsKey("communities"),
+                Ages: options.ContainsKey("ages")?new AgesSettings(Number("start-age",1),Number("max-age",16),
+                    !options.ContainsKey("shared-frontier"),float.Parse(options.GetValueOrDefault("research-cost","1"),CultureInfo.InvariantCulture),
+                    !options.ContainsKey("no-diffusion")):null), allComputer: allAi);
         if (options.TryGetValue("controllers", out string? controllers))
         {
             string[] choices = controllers.Split(',', StringSplitOptions.TrimEntries);
@@ -294,6 +300,17 @@ internal static class CampaignRunner
         var report = new
         {
             game.State.Seed, game.State.GenerationSeed, game.State.World, startDay, endDay = game.Day,
+            ages=game.HasAges?game.State.Nations.Select(n=>new
+            {
+                n.Id,n.Name,age=game.CurrentAge(n.Id),dates=n.Knowledge!.Entered,
+                residents=game.Population(n.Id),n.MealCoverage,treasury=n.Amount(Resource.Gold),
+                scholars=game.ResearchStaff(n.Id,Simulation.NeededTier(game.CurrentAge(n.Id))),
+                project=game.StudySummary(n.Id),blocker=game.ActiveBlock(n.Id),n.Knowledge.Goal,
+                discoveries=n.Research.Completed.Count(x=>AgeBook.Current.ById[x].Age>=n.Knowledge.Founded),
+                n.Knowledge.Capstone,n.Knowledge.Repeat,n.Knowledge.OperatingDays,
+                fields=n.Research.Completed.GroupBy(t=>AgeBook.Current.ById[t].Field).ToDictionary(g=>g.Key,g=>g.Count()),
+                victory=game.CampaignProgress(n.Id).Status
+            }).ToArray():null,
             synthetic = synthetic > 0, stressGranaries = granaries, warmupDays = warmup,
             startPopulation, endPopulation = game.State.Citizens.Count, minPopulation, maxPopulation,
             ticks = game.Tick - startTick, wallSeconds = clock.Elapsed.TotalSeconds,
@@ -344,6 +361,19 @@ internal static class CampaignRunner
         return new
         {
             nation.Id, nation.Name, nation.Computer, population = people.Length, standing = game.Standing(nation.Id),
+            progression=nation.Knowledge is {} k?new
+            {
+                k.Age, entered=k.Entered[k.Age], lag=game.State.Nations.Max(n=>n.Knowledge!.Age)-k.Age,
+                studies=nation.Research.Completed.Count(x=>AgeBook.Current.ById[x].Age>=k.Founded),
+                current=nation.Research.Queue.FirstOrDefault(), planned=k.Plan.Count,
+                staff=game.ResearchStaff(nation.Id,Simulation.NeededTier(k.Age)),k.LastStudied,
+                cause=game.ActiveBlock(nation.Id), k.Transition,k.Capstone,k.OperatingDays,k.Repeat,
+                upgrades=sites.Count(b=>b.Improvement?.Kind==ImprovementKind.Renovate),
+                shifts=sites.Sum(b=>b.Design?.Operations??0),power=sites.Count(game.Connected),
+                fieldKits=people.Count(c=>Simulation.Arm(c)!=null),sorties=k.Aviation.Sum(a=>a.Flights),
+                materialLoads=people.Count(c=>c.Freight?.ResearchProject!=null),
+                k.MissionStages,k.CreditBalance,k.RelayUntil
+            }:null,
             nation.MealCoverage, foodDays = game.FoodDays(nation.Id, people.Length),
             workers = eligible, employed = people.Count(p => p.Workplace != 0 || p.WorkOrder == WorkerOrder.Gather),
             completedSites = sites.Length, completedRoads = sites.Count(b => b.Kind == BuildingKind.Road),

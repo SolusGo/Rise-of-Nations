@@ -4,7 +4,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public const int SaveVersion = 24;
+    public const int SaveVersion = 25;
     public Balance Rules { get; }
     public SimulationProfile? ProfileTicks { get; set; }
     public Terrain Terrain { get; }
@@ -31,7 +31,7 @@ public sealed partial class Simulation
 
     private Simulation(Balance balance, GameState state)
     {
-        Rules = balance;
+        Rules = state.World.Ages is { } options ? balance.OriginalRules.ForAges(options) : balance.OriginalRules;
         State = state;
         Terrain = new Terrain(state.GenerationSeed ?? state.Seed, state.World);
         _traffic = new(3, Math.Clamp((int)(Terrain.Half / 3) + 1, 1, 150));
@@ -61,12 +61,13 @@ public sealed partial class Simulation
         WorldSettings? world, bool allComputer, int firstCapital)
     {
         world ??= WorldSettings.Standard;
+        balance=balance.OriginalRules;
         if (world.Problem is string problem)
             throw new ArgumentException(problem, nameof(world));
         profiles ??= balance.Nations.CampaignProfiles(world.Nations, seed);
         if (profiles.Count != world.Nations)
             throw new ArgumentException($"This campaign requires {world.Nations} nation profiles.", nameof(profiles));
-        var state = new GameState { Seed = seed, LastDay = 1, World = world };
+        var state = new GameState { Seed = seed, LastDay = 1, World = world, Frontier = world.Ages is { } start ? new() { Open=start.Start } : null };
         Simulation simulation = new(balance, state);
         if (!world.StandardGeometry)
         {
@@ -93,6 +94,12 @@ public sealed partial class Simulation
             foreach (var (resource, amount) in balance.StartingStock)
                 nation.Stock[(int)resource] = amount;
             state.Nations.Add(nation);
+            if(world.Ages is { } options)
+            {
+                int founding=Array.FindIndex(balance.Nations.Defaults,f=>ReferenceEquals(f,profiles[i]));
+                if(founding>=0) nation.Profile=profile with { OriginId=AgeBook.Origins[founding] };
+                nation.Knowledge=simulation.FoundKnowledge(nation,options);
+            }
             if (simulation._recon is not null) nation.Intel.Explored = new byte[simulation._recon.ByteCount];
             var hall = simulation.AddBuilding(i, BuildingKind.TownHall, capital, 1);
             for (int j = 0; j < balance.StartingCitizens; j++)
@@ -103,6 +110,7 @@ public sealed partial class Simulation
                 if (j < balance.Buildings[hall.Kind].Housing)
                     citizen.Home = hall.Id;
             }
+            if(world.Ages!=null)simulation.PrepareEra(nation,hall);
         }
         simulation.RefreshAssignments();
         simulation.RefreshPeople();
@@ -161,6 +169,7 @@ public sealed partial class Simulation
 
     private static Simulation RestoreWorld(Balance rules, GameState? state, bool localInventory)
     {
+        rules=rules.OriginalRules;
         if (state is null || state.Version is < 1 or > SaveVersion || state.World is null || state.World.Problem is not null ||
             state.Nations.Count < state.World.Nations || state.Nations.Count > 254 ||
             state.Nations.Where((nation, i) => nation.Id != i ||
@@ -238,6 +247,7 @@ public sealed partial class Simulation
                 person.Household = person.Parent != 0 && state.Citizens.TryGetValue(person.Parent, out var kin) && kin.Household != 0
                     ? kin.Household : person.Parent != 0 ? person.Parent : person.Id;
         if (state.Version < 18) ExpandMaterialLedgers(state);
+        ValidateProgression(state);
         bool migrateHousing = state.Version < 24;
         state.Version = SaveVersion;
         var simulation = new Simulation(rules, state);
@@ -292,7 +302,8 @@ public sealed partial class Simulation
             AssignJobsAndHomes();
             foreach (var field in State.Buildings.Values.Where(b => Rules.Buildings[b.Kind].Crops > 0 && b.Complete && b.Health > 0))
                 field.CropStock = Math.Min(Rules.Buildings[BuildingKind.Farm].Crops, field.CropStock + Rules.CropRegrowth *
-                    CropWeather(field.Position) * NearbyMonument(field.Nation, field.Position, BuildingKind.TerracedReservoir, 1.18f));
+                    (HasAges?FieldConditions(field):CropWeather(field.Position)) * NearbyMonument(field.Nation, field.Position, BuildingKind.TerracedReservoir, 1.18f) *
+                    (HasAges&&Studies(field.Nation).SeedDeliveryUntil>Day?1.25f:1));
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Workforce, profile);
         }
 
@@ -345,6 +356,7 @@ public sealed partial class Simulation
         int batch = Math.Min(4, Rules.TickRate);
         AdvanceMovement(batch);
         AdvanceVessels(combat);
+        if(HasAges){AirTraffic();AdvanceArmour();SurfaceTraffic();}
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Movement, profile);
         // The traffic pass collected IDs before vessel movement. Read live
         // embarkation and health now, including passengers who just landed.
@@ -442,7 +454,8 @@ public sealed partial class Simulation
     }
     public int Residents(int building) => _residents.GetValueOrDefault(building);
     public int Capacity(Building building) =>
-        (building.HousingCapacity ?? Rules.Buildings[building.Kind].Housing) + (LevelOf(building)?.Beds ?? 0);
+        (building.HousingCapacity ?? Rules.Buildings[building.Kind].Housing) + (LevelOf(building)?.Beds ?? 0) + ExtraBeds(building) +
+        (building.Design is {Habitat:true} d ? d.HabitatUntil>Day?4:Math.Min(4,State.Citizens.Values.Count(c=>c.Home==building.Id&&c.Health>0)):0);
 
     // Only the daily policy reviews share a census. All births and deaths
     // have already been processed. A cession or reunification can still
@@ -485,7 +498,7 @@ public sealed partial class Simulation
     {
         int beds = Capacity(site);
         _beds[site.Nation] += beds;
-        _storage[site.Nation] += Rules.Buildings[site.Kind].Storage + (LevelOf(site)?.Storage ?? 0);
+        _storage[site.Nation] += Rules.Buildings[site.Kind].Storage + (LevelOf(site)?.Storage ?? 0)+ExtraStorage(site);
         _foodStorage[site.Nation] += Rules.Buildings[site.Kind].FoodStorage;
         return beds;
     }

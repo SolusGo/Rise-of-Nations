@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Data/ages.json" LogicalName="Sovereign.ages.json" />
     <Compile Remove="Tests/**/*.cs" />
   </ItemGroup>
 </Project>

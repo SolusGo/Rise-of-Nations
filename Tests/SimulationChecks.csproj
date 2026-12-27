@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../Data/ages.json" LogicalName="Sovereign.ages.json" />
     <Compile Include="../Core/*.cs" Link="Core/%(Filename)%(Extension)" />
     <None Include="../Data/balance.json" Link="balance.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Data/nations.json" Link="nations.json" CopyToOutputDirectory="PreserveNewest" />

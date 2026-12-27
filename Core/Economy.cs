@@ -177,6 +177,16 @@ public sealed partial class Simulation
         if (resource == Resource.Gold) productivity *= LocalFactor(job, NationEffect.Trade) * ResearchFactor(c.Nation, NationEffect.Trade);
         float output = rule.Yield * c.Worked / Rules.SecondsPerDay * productivity;
         c.Worked = 0;
+        if(job.Design is {} design && job.Kind is BuildingKind.HuntingCamp or BuildingKind.GatheringCamp)
+        {
+            output*=ResearchFactor(c.Nation,NationEffect.Food);
+            if(job.Kind==BuildingKind.HuntingCamp)
+            {
+                output=Math.Min(output,design.Wildlife*12);
+                design.Wildlife=Math.Max(0,design.Wildlife-output/12);
+                if(output<=.01f)return;
+            }
+        }
         if (resource == Resource.Gold && job.Kind == BuildingKind.Marketplace)
         {
             EarnMarketIncome(State.Nations[c.Nation], output);
@@ -229,6 +239,7 @@ public sealed partial class Simulation
         TrackConstructionUse(site, site.Progress - previous);
         if (!site.Complete)
             return;
+        if (HasAges && !IsRouteSegment(site.Kind)) Studies(site.Nation).ImprovedDay=Day;
         site.CropStock = Rules.Buildings[site.Kind].Crops;
         OpenWorkplace(site);
         CompleteMonument(site);
@@ -459,6 +470,8 @@ public sealed partial class Simulation
                 c.GatherTarget = null;
             }
         }
+        if (HasAges && delivered > 0 && c.CargoKind is Resource.Wood or Resource.Stone or Resource.Iron or Resource.Tools)
+            Studies(c.Nation).MaterialDay=Day;
         if (delivered > 0) Sound?.Invoke(GameCue.Delivery, store.Position, c.Nation);
         c.NextAction = Time + (c.Cargo > 0 ? 1.4f : 0.25f);
         c.Storehouse = 0;
@@ -471,7 +484,11 @@ public sealed partial class Simulation
 
     private float WageDue(Nation nation, Citizen person) =>
         Rules.DailyWage * (HasMonetaryEconomy ? nation.Money.PricePressure : 1) *
+        (person.CareerStudy?.HigherPay==true&&StaffedTier(person)>0?1.5f:1) *
         (ActiveFactoryWorker(person) ? 1.22f * (PolicyActive(nation.Id, CivicPolicy.WorkerProtection) ? 1.15f : 1) : 1);
+
+    private float RestedHealth(Citizen c,NationPolicy policy) =>
+        Math.Min(c.Unit is UnitKind type ? Rules.Units[type].Health : 100, c.Health + 2 * ShortageFactor(c, .5f, 0) * policy.Factor(NationEffect.Recovery) * (HasAges?ResearchFactor(c.Nation,NationEffect.Recovery):1));
 
     private void NewDay()
     {
@@ -632,6 +649,26 @@ public sealed partial class Simulation
                     c.Wealth += gross - tax;
                     target += gross >= Rules.DailyWage * 0.8f ? 9 : -5;
                 }
+                if(nation.Knowledge is {} study)
+                {
+                    if(study.PressUntil>Day)target+=2;
+                    if(State.Buildings.GetValueOrDefault(c.Home)?.Design is {} homeService)
+                    {
+                        if(homeService.NewsUntil>Day)target+=3;
+                        if(homeService.WarmUntil>Day)target+=2;
+                        if(homeService.WaterUntil>Day)homeService.Pressure=Math.Max(0,homeService.Pressure-.15f);
+                    }
+                    if(study.FestivalUntil>Day)target+=4;
+                    if(study.RelayUntil>Day)target+=1;
+                    if(study.MissionStages>=3)target+=3;
+                    if(study.PublicBenefitUntil>Day)target+=2;
+                    if(c.Unit==null&&State.Buildings.GetValueOrDefault(c.Home)?.Design is {Pressure:>0} homeRisk)
+                    {
+                        target-=homeRisk.Pressure;
+                        if(homeRisk.Pressure>=3&&(Day+c.Id)%4==0)
+                            c.NextAction=Math.Max(c.NextAction,Time+Rules.SecondsPerDay*.15f);
+                    }
+                }
                 c.Happiness = Math.Clamp(c.Happiness + (target - c.Happiness) * 0.17f, 0, 100);
                 if (c.Hunger > 56)
                 {
@@ -640,12 +677,13 @@ public sealed partial class Simulation
                 }
                 else if (c.Age >= 76)
                 {
-                    c.Health -= (c.Age - 75) * 0.7f;
+                    bool supported=HasAges&&State.Buildings.GetValueOrDefault(c.Home)?.Design is {CareDay:>0} care&&care.CareDay>=Day-1;
+                    c.Health -= (c.Age - 75) * (supported?.42f:.7f);
                     if (c.Health <= 0) c.DeathCause ??= "Old age";
                 }
                 else
                 {
-                    c.Health = Math.Min(c.Unit is UnitKind type ? Rules.Units[type].Health : 100, c.Health + 2 * ShortageFactor(c, .5f, 0) * policy.Factor(NationEffect.Recovery));
+                    c.Health = RestedHealth(c,policy);
                     // An unpaid guard can recover in this same daily update.
                     if (c.Health > 0) c.DeathCause = null;
                 }

@@ -209,7 +209,8 @@ public sealed partial class Simulation
         if (c.Unit.HasValue)
         {
             speed *= Policy(c.Nation).Factor(NationEffect.March);
-            if (c.Unit == UnitKind.Scout) speed *= Policy(c.Nation).Factor(NationEffect.Scouting);
+            if(Arm(c) is {} arm&&(arm.Id!="motor-logistics"||c.Kit!.Fuel>0))speed*=arm.March;
+            if (c.Unit == UnitKind.Scout) speed *= Policy(c.Nation).Factor(NationEffect.Scouting)*(HasAges?ResearchFactor(c.Nation,NationEffect.Scouting):1);
         }
         else if (c.Cargo > 0) speed *= Policy(c.Nation).Factor(NationEffect.Hauling);
         if (c.RamBlows > 0) speed *= .78f;
@@ -270,6 +271,7 @@ public sealed partial class Simulation
             float sample = Math.Min(.44f, distance);
             float roadSpeed = roads.SpeedAt(c.Position + direction * (sample * .5f));
             float speed = baseSpeed * (c.CartInUse ? TeamSpeed(roadSpeed) : roadSpeed);
+            if(c.CartInUse&&c.Freight is {Motorised:true})speed*=roadSpeed>1?1.52f:1.12f;
             float traveled = Math.Min(sample, remaining * speed);
             Point next = c.Position + direction * traveled;
             ref var hints = ref c.StepHints;

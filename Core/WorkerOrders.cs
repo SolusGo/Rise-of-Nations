@@ -7,7 +7,7 @@ public readonly record struct GatherSource(Resource Resource, Point Position, fl
     public int Ruin { get; init; }
 }
 public sealed record WorkerTask(Point Destination, GatherSource? Resource = null, int Construction = 0);
-public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer }
+public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer, Discovery, NewAge, Launch }
 
 public sealed partial class Simulation
 {
@@ -186,6 +186,7 @@ public sealed partial class Simulation
             return new(Resource.Food, building.Position, Rules.Buildings[building.Kind].Radius, building.Id);
         if (Rules.Buildings[building.Kind].Deposit is not DepositKind kind)
             return null;
+        if(HasAges&&building.Kind is BuildingKind.LumberCamp or BuildingKind.Quarry&&!Terrain.NearDeposit(building.Position,kind))return null;
         var key = (building.Position, kind);
         if (_gatherSources.TryGetValue(key, out var cached)) return cached;
         var deposit = Terrain.Deposits.Where(d => d.Kind == kind).MinBy(d => d.Position.DistanceTo(building.Position));
@@ -295,6 +296,20 @@ public sealed partial class Simulation
         if (field is not null)
         {
             field.CropStock -= rate;
+            if(HasAges&&field.Kind==BuildingKind.Farm)
+            {
+                var k=Studies(worker.Nation);
+                if(k.ProductiveFarms.Count<20 && k.ProductiveFarms.Add(field.Id)&&k.ProductiveFarms.Count==20)
+                    Inspire(worker.Nation,"Working farmland",.2f,"mechanised-farming","precision-agriculture");
+                if(k.Directions[0]==1)
+                {
+                    float buffer=Math.Min(rate*.12f,Math.Max(0,24-k.SeedStores));
+                    rate-=buffer;k.SeedStores+=buffer;
+                    if(FoodDays(worker.Nation,Math.Max(1,Population(worker.Nation)))<3)
+                    {float release=Math.Min(2,k.SeedStores);k.SeedStores-=release;rate+=release;}
+                }
+                if(k.Directions[0]==2&&Workers(field.Id)>=2)rate*=1.14f;
+            }
             var nation = State.Nations[worker.Nation];
             if (!nation.Computer) nation.HarvestToday += rate;
         }

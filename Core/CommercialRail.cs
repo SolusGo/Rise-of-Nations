@@ -47,7 +47,7 @@ public sealed partial class Simulation
             FoodPressure(seller, Population(seller.Id))) return false;
         int days = ExportWindow(treaty);
         return days >= 4 && treaty.NetPrice * days >= LocomotiveCost[Resource.Gold] &&
-            State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.NetPrice;
+            State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.BalanceDue;
     }
 
     private Building? ExportStock(Building platform, Resource item, float target) =>
@@ -97,7 +97,7 @@ public sealed partial class Simulation
         if (line == null) return;
         var source = State.Buildings[line.From];
         if (line.Construction >= 1 && line.Health < 35 && ExportWindow(treaty) >= 2 &&
-            State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.NetPrice)
+            State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.BalanceDue)
             MaintainTrack(seller, line);
         if (line.Health < 20) return;
         if (!State.Trains.Values.Any(t => t.Line == line.Id && t.Material == material) && FinanceEngine(treaty))
@@ -235,7 +235,7 @@ public sealed partial class Simulation
             treaty.Receiver == line.Nation && IsSupplyTreaty(treaty.Kind) && treaty.Ended is null && Day < treaty.Expires &&
             !EmbargoApplies(treaty) && CommercialPassage(line.Nation, treaty.Proposer) &&
             RailStation(treaty.Proposer, line.To) && CommercialDestination(treaty, State.Buildings[line.To]) &&
-            SupplyCargo(treaty) == (train.Material, train.Load) && State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.NetPrice)
+            SupplyCargo(treaty) == (train.Material, train.Load) && State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.BalanceDue)
         {
             var stop = State.Buildings[line.To];
             if (OnDuty(stop) && DepotCapacity(stop, train.Material) - LocalStock(stop, train.Material) >= train.Load)
