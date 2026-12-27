@@ -2,7 +2,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    internal static void VerifyFamilyCrossings(Balance rules)
+    internal static void VerifyFamilyCrossings(Balance rules, bool generations = false)
     {
         static void Check(bool ok, string message)
         {
@@ -186,6 +186,7 @@ public sealed partial class Simulation
         Check(game.Save() == replay.Save() && adult.Nation == 1 && child.Nation == 1 && child.Home == home && adult.Home == home &&
             ship.Passengers.Length == 0 && ship.Ferry == null && child.Refuge?.Town == town.Id, "Arrival or replay diverged.");
         Wait(game, () => adult.Cargo == 0 && child.Cargo == 0, "Could not return surplus provisions.");
+        if (generations) game.StudyInExile(adult, child);
         var reverse = game.ProposeTreaty(1, 0, TreatyKind.MilitaryAccess, 24);
         Check(reverse.Offer != null && game.AnswerTreaty(0, reverse.Offer.Id, true) == null, reverse.Problem ?? "Reverse passage");
         state.Nations[1].Intel.Structures[source.Id] = game.Remember(source);
@@ -195,6 +196,7 @@ public sealed partial class Simulation
         Wait(game, () => adult.Migration == null, "Family did not get home.");
         Check(adult.Nation == 0 && child.Nation == 0 && adult.Refuge == null && child.Refuge == null &&
             adult.Home == child.Home && back.Ferry == null, "Return failed.");
+        if (generations) game.FollowDescendants(adult, child);
         Console.WriteLine("PASS household ports, manifest, recall, loss of passage, replay and return");
     }
 }

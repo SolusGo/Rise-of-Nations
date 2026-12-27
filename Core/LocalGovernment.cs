@@ -66,7 +66,16 @@ public sealed partial class Simulation
         }
     }
 
-    private void ReviewGovernor(Settlement town, Citizen[] residents)
+    private void RenewLocalMandates(int nation)
+    {
+        var residents = State.Citizens.Values.Where(p => p.Health > 0 && p.Nation == nation && State.Buildings.ContainsKey(p.Home))
+            .ToLookup(p => State.Buildings[p.Home].Settlement);
+        foreach (var town in State.Settlements.Values.Where(s => s.Nation == nation && s.AbandonedDay is null &&
+                     s.Tier >= SettlementTier.Town))
+            ReviewGovernor(town, residents[town.Id].ToArray(), true);
+    }
+
+    private void ReviewGovernor(Settlement town, Citizen[] residents, bool newMandate = false)
     {
         var office = town.Governor;
         if (town.Tier < SettlementTier.Town)
@@ -79,7 +88,11 @@ public sealed partial class Simulation
         bool Eligible(Citizen person) => person.Nation == town.Nation && person.Adult && !person.Reserved &&
             person.Unit is null && person.Embarked == 0 && person.Id != leader;
         bool incumbent = office is not null && residents.Any(p => p.Id == office.Citizen && Eligible(p));
-        if (incumbent && (office!.NextDay == 0 || Day < office.NextDay)) return;
+        var government = Policy(town.Nation).Government;
+        // Also reconcile older campaigns which retained a lifetime office
+        // under a government with finite terms, or the reverse.
+        if (incumbent && (office!.NextDay == 0) != (government.TermDays == 0)) newMandate = true;
+        if (incumbent && !newMandate && (office!.NextDay == 0 || Day < office.NextDay)) return;
         var eligible = residents.Where(Eligible).ToArray();
         if (eligible.Length > 1 && incumbent) eligible = eligible.Where(p => p.Id != office!.Citizen).ToArray();
         if (eligible.Length == 0)
@@ -88,7 +101,6 @@ public sealed partial class Simulation
             town.Governor = null;
             return;
         }
-        var government = Policy(town.Nation).Government;
         bool vote = UsesLocalBallots(government.Succession);
         Citizen governor = vote
             ? Ballot(eligible.OrderByDescending(p => p.Happiness + p.Wealth *.12f).Take(5), residents.Where(p => p.Adult))
@@ -96,7 +108,8 @@ public sealed partial class Simulation
         int next = government.TermDays > 0 ? Day + government.TermDays : 0;
         string reason = vote ? "Elected by local residents" : "Appointed by the government from established residents";
         if (governor.Id != office?.Citizen)
-            LeaveOffice(State.Nations[town.Nation], office, incumbent ? "Term ended" : "Succession", town);
+            LeaveOffice(State.Nations[town.Nation], office, newMandate ? "Local selection rules changed" : incumbent ? "Term ended" : "Succession", town);
+        if (newMandate) reason += " after a change of government";
         town.Governor = new Office(governor.Id, governor.PersonalName, Day, next, (office?.Sequence ?? 0) + 1, reason);
         Record(HistoricalEventKind.Governor, town.Nation, governor.Id, governor.PersonalName, town.Center, reason, town.Id);
         Tell(town.Nation, $"{governor.PersonalName} is governor of {town.Name}.");

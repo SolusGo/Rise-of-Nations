@@ -120,6 +120,48 @@ public sealed partial class Simulation
         return new(language, programme, hosted, teaching, exchange, residents.Length, plural, plans);
     }
 
+    public string? FamilyLessonPause(Citizen person)
+    {
+        if (person.Parent == 0 || person.Household <= 0 ||
+            !State.Citizens.TryGetValue(person.Parent, out var parent) || parent.Nation != person.Nation ||
+            parent.Home != person.Home || parent.Household != person.Household || !parent.Adult || parent.Health <= 0 ||
+            !State.Buildings.TryGetValue(person.Home, out var home) || !State.Settlements.TryGetValue(home.Settlement, out var town))
+            return "Needs a parent in the same household";
+        if (parent.Migration != null || person.Migration != null || parent.Embarked != 0 || person.Embarked != 0 ||
+            parent.Position.DistanceTo(town.Center) > 40 || person.Position.DistanceTo(town.Center) > 40)
+            return "Waiting for the family to return";
+        if (person.Hunger > 32 || parent.Hunger > 32) return "Needs food first";
+        return person.Happiness < 53 || parent.Happiness < 53 ? "Needs at least 53% happiness for both" : null;
+    }
+
+    private void LearnAtHome(Citizen person, Settlement town)
+    {
+        // A family can carry a language home after living abroad. Speaking
+        // it need not change anyone's cultural or religious affiliation.
+        if (person.Parent == 0 || FamilyLessonPause(person) != null) return;
+        var parent = State.Citizens[person.Parent];
+        Culture? subject = person.LearningLanguage is { } lesson && parent.Speaks(lesson) && !person.Speaks(lesson)
+            ? lesson : null;
+        if (subject == null && !person.Speaks(parent.Culture)) subject = parent.Culture;
+        if (subject == null && parent.CommunityCulture is { } local && !person.Speaks(local)) subject = local;
+        if (subject == null && parent.FurtherLanguages != null)
+            foreach (var item in parent.FurtherLanguages)
+                if (!person.Speaks(item)) { subject = item; break; }
+        if (subject is not Culture language) return;
+        if (person.LearningLanguage != language) person.Integration = 0;
+        person.LearningLanguage = language;
+        person.LearningAtHome = true;
+        person.Integration = Math.Min(1, person.Integration + .05f);
+        if (person.Integration < 1) return;
+        person.FurtherLanguages = [.. person.FurtherLanguages ?? [], language];
+        person.LearningAtHome = false;
+        person.LearningLanguage = null;
+        // A completed home lesson cannot grant immediate integration in a new town.
+        person.Integration = person.CommunityCulture == null ? 0 : 1;
+        Record(HistoricalEventKind.Community, person.Nation, person.Id, person.PersonalName, town.Center,
+            $"Learned {language} at home with {parent.PersonalName}", town.Id);
+    }
+
     internal void ReviewCommunities()
     {
         if (!State.World.LivingPopulation) return;
@@ -147,6 +189,7 @@ public sealed partial class Simulation
                     var plan = outlook.Students[index++];
                     if (plan.DailyGain > 0)
                     {
+                        resident.LearningAtHome = false;
                         resident.LearningLanguage = language;
                         learners++;
                         resident.Integration = Math.Min(1, plan.Progress + plan.DailyGain);
@@ -165,6 +208,7 @@ public sealed partial class Simulation
                         }
                     }
                 }
+                else if (resident.Speaks(language)) LearnAtHome(resident, town);
                 if (speaker is Belief guest && resident.Belief != guest && resident.Adult &&
                     resident.Happiness >= 65 && resident.Hunger < 27 &&
                     RandomInt(unchecked(Day * 1567 + resident.Id * 7159), resident.Belief == Belief.Unaffiliated ? 42 : 126) == 0)

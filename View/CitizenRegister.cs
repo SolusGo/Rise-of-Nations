@@ -9,6 +9,31 @@ public sealed partial class Game
         HistoricalEventKind.Promotion or HistoricalEventKind.Command or HistoricalEventKind.MilitaryService or
         HistoricalEventKind.Honour or HistoricalEventKind.Demobilisation;
 
+    private void StageHomeLessonCheck()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(LivingPopulation: true));
+        var people = game.State.Citizens.Values.Where(c => c.Nation == 0).Take(2).ToArray();
+        var learner = people[1];
+        var parent = people[0];
+        learner.Parent = parent.Id;
+        learner.Household = parent.Household;
+        learner.Home = parent.Home;
+        parent.CommunityCulture = Enum.GetValues<Culture>().First(l => l != learner.Culture);
+        parent.Happiness = learner.Happiness = 75;
+        for (int i = 0; i < 4; i++) game.ReviewCommunities();
+        parent.Hunger = 50;
+        game.ReviewCommunities();
+        Mount(game, true);
+        SetSpeed(0);
+        string previous = Sim.Save();
+        ShowBiography(learner.Id);
+        var labels = _overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Select(l => l.Text).ToArray();
+        if (!labels.Any(l => l.Contains("at home") && l.Contains("20%")) ||
+            !labels.Any(l => l.Contains("Needs food first")) || Sim.Save() != previous)
+            throw new InvalidOperationException("The register did not show the paused family lesson.");
+        GD.Print("Verified child biography, saved learning progress and paused language lesson.");
+    }
+
     private void StageDepartureCheck(bool previewOnly)
     {
         var game = Simulation.New(_rules, 42, world: new WorldSettings(Diplomacy: true, LocalStores: true, LivingPopulation: true));
@@ -271,7 +296,12 @@ public sealed partial class Game
                 if (record.FurtherLanguages is { IsDefaultOrEmpty: false } known)
                     NationText.Paragraph(details, $"Also speaks {string.Join(", ", known)}", 14, Ui.Green);
                 if (person?.LearningLanguage is { } language)
-                    NationText.Paragraph(details, $"Learning {language}   ·   {person.Integration * 100:0.#}%", 14, Ui.Muted);
+                {
+                    string context = person.LearningAtHome ? " at home" : "";
+                    NationText.Paragraph(details, $"Learning {language}{context}   ·   {person.Integration * 100:0.#}%", 14, Ui.Muted);
+                    if (person.LearningAtHome && Sim.FamilyLessonPause(person) is { } reason)
+                        NationText.Paragraph(details, $"Paused · {reason}", 14, Ui.Gold);
+                }
             }
             if (tab == 0 && person is not null)
             {

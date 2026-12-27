@@ -87,6 +87,7 @@ public sealed partial class Simulation
     {
         var nation = State.Nations[town.Nation];
         var prior = nation.Leader;
+        var formerRule = Policy(nation.Id).Government;
         if (replacement is Government government && government != nation.Profile!.Government)
         {
             var profile = nation.Profile;
@@ -105,6 +106,9 @@ public sealed partial class Simulation
             LeaveOffice(nation, place.Governor, "Took national office", place);
             place.Governor = null;
         }
+        if (formerRule.TermDays != rule.TermDays ||
+            UsesLocalBallots(formerRule.Succession) != UsesLocalBallots(rule.Succession))
+            RenewLocalMandates(nation.Id);
         foreach (int id in town.Labour.Signers)
             if (State.Citizens.TryGetValue(id, out var worker) && worker.Nation == nation.Id)
                 worker.StrikeUntilDay = Math.Min(worker.StrikeUntilDay, Day);

@@ -320,6 +320,7 @@ public sealed class Citizen
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Culture[]? FurtherLanguages { get; set; }
     public bool Speaks(Culture language) => Culture == language || CommunityCulture == language || FurtherLanguages?.Contains(language) == true;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Culture? LearningLanguage { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool LearningAtHome { get; set; }
     public float Integration { get; set; }
     public Belief Belief { get; set; }
     public int Parent { get; set; }

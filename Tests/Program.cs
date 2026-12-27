@@ -154,6 +154,15 @@ if (args.Contains("--observe-recovery"))
     return;
 }
 
+if (args.Contains("--generations"))
+{
+    var legacyRules = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    Simulation.VerifyLocalTransition(legacyRules);
+    Simulation.VerifyFamilyCrossings(legacyRules, generations: true);
+    return;
+}
+
 if (args.Contains("--rail-investment"))
 {
     Simulation.VerifyRailInvestment(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

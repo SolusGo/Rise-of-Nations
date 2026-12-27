@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.247 · Governors and family languages
+
+- A change between appointments and elections or a change in term length triggers fresh local selection. Towns show when the governor took office and when that term ends.
+- Families can pass on languages learned abroad after returning home. A pupil who speaks the town language can learn another from a resident parent over time, keeping their existing culture and faith.
+- The citizen register shows progress and explains interruptions such as hunger or a family member travelling.
+
 ## 0.11.246 · Building and keeping an export railway
 
 - AI sellers consider other staffed stations when their first choice is unsuitable. They check access time, fuel, food, the buyer's ability to pay and the cost of both track and locomotive before investing.

@@ -297,7 +297,9 @@ public sealed partial class Game
         if (town.Governor is Office office)
         {
             Ui.Text(details, $"Governor {office.Name}", 19, Ui.Gold, true);
-            Ui.Text(details, office.Reason + (office.NextDay == 0 ? "" : $" · Next term {new CampaignDate(office.NextDay)}"), 14);
+            NationText.Paragraph(details, office.Reason, 14);
+            Ui.Text(details, $"In office since {new CampaignDate(office.SinceDay)}" +
+                (office.NextDay == 0 ? " · No fixed term" : $" · Next term {new CampaignDate(office.NextDay)}"), 14, Ui.Muted);
             var policy = new OptionButton { Disabled = Spectating || town.Nation != 0 || town.FoodCharterDay > 0 };
             foreach (var priority in Enum.GetValues<LocalPriority>())
                 policy.AddItem(priority == LocalPriority.PublicWorks ? "Public works" : priority.ToString());

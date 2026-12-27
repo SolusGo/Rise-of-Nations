@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.247 · Governors and family languages
+
+**Living World C–D, M2, M4 and M8.** Previously an appointee could govern for life after electoral reform. National changes now review local offices when selection rules change. Existing campaigns with mismatched finite and indefinite terms reconcile at the next review. A household lesson uses existing language progress and an optional flag. If the town language still needs study it takes precedence.
+
+**Checks.** `--generations` reproduced the appointment error and missing tuition before the changes. It now checks a controlled agricultural town under monarchy, a Commonwealth election, industrial work and a return to appointments. A second branch uses the actual family crossing, controlled language classes abroad, a return trip and 32 days of normal daily reviews with a third generation introduced after the return. All 32 reloads matched. Vale identity and beliefs remained intact, Orchard was learned once. Separation and hunger interrupted tuition. Debug and Release builds, Living World, late campaign, foundations, governments and Godot `--home-lesson-check` passed. These are controlled branches, not observed rates in a random campaign. Next check control groups and the classic speed layout.
+
 ## 0.11.246 · Building and keeping an export railway
 
 **Living World B/E, Q4–Q5, M3 and M7.** The original seller built a track without fuel. Requiring crews then exposed a schedule conflict. A check every third day always missed the origin worker. Review now coincides with the daily shipment decision. No save schema change.
@@ -1906,7 +1912,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | --- | --- | --- |
 | Administration Q1–Q6 | Plot-by-plot access, paid manual placement, staffing, role-specific replacements, alert controls, military route previews and detours, ammunition, escorted freight a 24-day siege and a 48-day rotating blockade with repeated player orders. | Physical non-US keyboard testing and further mixed commands under fire. |
 | Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
-| Living World A–F | Physical trade, flooded relief, political transitions, recognition, evacuation and return by sea, multilingual households, island settlements, capital recovery and defensive coalitions in six unscripted campaigns under fog. | No separate AI truce arose in the six latest starts. Port and rail closures during cession now pass in controlled branches. Test extended integration across governments and examine the mature economy. |
+| Living World A–F | Physical trade, flooded relief, political transitions, recognition, evacuation and return by sea, multilingual households, island settlements, capital recovery and defensive coalitions in six unscripted campaigns under fog. | No separate AI truce arose in the six latest starts. Port and rail closures during cession now pass in controlled branches. A returned family now passes on a second language, and local officials are reselected when the rules change. Check how often these arise without staged conditions. |
 | Master milestones M1–M9 | Two identical five-citizen campaigns through victory, maritime grain, industrial rail, household budgets, field supply, siege, surrender, exile, political succession, a larger council agenda, service contracts and 1,066 years with 20 AI nations. | An AI seller now funds and serves an export railway for three years in a prepared industrial market. Check organic foreign development from an ordinary start. See 0.11.244 for mature disputes. |
 
 ### Reopen the original 1,000-year checkpoint
