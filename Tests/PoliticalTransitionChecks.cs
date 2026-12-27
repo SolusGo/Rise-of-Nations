@@ -77,7 +77,7 @@ public sealed partial class Simulation
             original.All(i => game.State.Citizens.TryGetValue(i, out var c) && c.Health > 0 && c.Nation == 0) &&
             game.State.History.Count(h => h.Kind == HistoricalEventKind.Reintegration && h.Subject == 3) == 1,
             $"Missing AI vote, reunion or survivors. Split day {split}, treaty {agreement?.Since}, population {game.Population(3)}.");
-        Console.WriteLine($"Briar Crossing · AI split day {split}, reunited day {agreement!.Since}, " +
+        Console.WriteLine($"Briar Crossing · seed {game.State.Seed} · AI split day {split}, reunited day {agreement!.Since}, " +
             $"ballots {agreement.ProposerYes}/{agreement.ProposerNo} and {agreement.ReceiverYes}/{agreement.ReceiverNo} yes/no, " +
             $"{original.Length} original residents safe, 31 daily reloads.");
 

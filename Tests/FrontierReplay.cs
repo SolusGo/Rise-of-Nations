@@ -48,13 +48,18 @@ internal static class FrontierReplay
                 if (recognise && !voted && town.Movement is { Stage: MovementStage.Referendum })
                 {
                     voted = true;
+                    var (leaving, staying) = game.ForecastIndependence(town);
                     Issue("Recognise the vote", g => g.RecogniseIndependence(0, townId));
+                    bool Matches(int nation, RegionalFood forecast) => game.Population(nation) == forecast.Population &&
+                        Math.Abs(game.State.Nations[nation].Amount(Resource.Food) - forecast.Stock) < .001f;
+                    if (town.Nation == 0 || !Matches(town.Nation, leaving) || !Matches(0, staying))
+                        throw new InvalidOperationException("National stocks after recognition differ from the referendum preview.");
                 }
                 if (!compared && response == "one-farm" && town.Nation != 0 &&
                     game.State.DiplomaticOffers.Values.FirstOrDefault(o => o.Proposer == town.Nation && o.Receiver == 0 &&
                         o.Kind == TreatyKind.GrainSupply && o.Status == OfferState.Pending) is { } request)
                 {
-                    CompareGrainReplies(game, rules, directory, key, request);
+                    CompareGrainReplies(game, rules, directory, key, request, negotiate);
                     compared = true;
                 }
                 var country = game.State.Nations[town.Nation];
@@ -106,9 +111,10 @@ internal static class FrontierReplay
 
     // An actual request to the old government after independence. The
     // other two suppliers and the weather continue without test orders.
-    private static void CompareGrainReplies(Simulation opening, Balance rules, string directory, string key, TreatyOffer bid)
+    private static void CompareGrainReplies(Simulation opening, Balance rules, string directory, string key, TreatyOffer bid, bool negotiated)
     {
         string state = opening.Save();
+        float alternative = 0;
         foreach (bool sign in new[] { false, true })
         {
             var game = Simulation.Load(rules, state);
@@ -135,9 +141,12 @@ internal static class FrontierReplay
                 log.Add(new { game.Day, delivered, other, town.MealCoverage, town.Money.GrainPrice,
                     Population = game.Population(buyer), Stock = town.Amount(Resource.Food), Treasury = town.Amount(Resource.Gold) });
             }
-            if (!sign && delivered != 0 || other <= 0 || game.Population(buyer) == 0 ||
+            if (!sign) alternative = other;
+            if ((sign && negotiated) != (delivered > 0) || other <= 0 || reserve.Ready ||
+                Math.Abs(other + delivered - alternative) > .001f || game.Population(buyer) == 0 ||
                 game.State.Nations[buyer].MealCoverage < .99f)
-                throw new InvalidOperationException("Grain refusal breached the contract or cut off alternative suppliers.");
+                throw new InvalidOperationException($"Inconsistent food reserves or deliveries in {key} with acceptance {sign}. " +
+                    $"Old government {delivered}, others {other}, refusal total {alternative}.");
             string reply = sign ? "signed" : "declined";
             File.WriteAllText(Path.Combine(directory, $"{key}-{reply}.json"), JsonSerializer.Serialize(new
                 { opening.Day, bid.Id, buyer, reply, reserve.Food, reserve.Required, reserve.Ready, log }, Balance.Json));

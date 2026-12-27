@@ -1,10 +1,53 @@
 # SOVEREIGN implementation status
 
+## 0.11.274 · What happens after an independence vote
+
+**Release scope.** Living World A, B, D, E and F and the nine original milestones have playable implementations and regression coverage. The release checks below passed. This assessment covers the documented scenarios. It does not certify every possible map or policy combination. Living World C and Administration P1–P6 remain paused by request. No optimisation changes or advancement of historical saves.
+
+**Issues found and corrected.** A national average hid a regional shortage. A crewman from the capital also followed a departing ship into the new country. `ForecastIndependence` now shares the actual transfer roster, apportions legacy reserves and counts depot stock. In the 20-country scenario the town's five residents became six with the crewman, leaving four in the parent. Both stock totals matched the transfer into country 21. Viewing the forecast left the save unchanged. Transferred vessels drop the previous government’s repairs and defensive orders. On the first 1280×720 capture the rejection button was partly below the visible panel. The installed check now asserts that both actions fit. The political test prints the scenario’s selected seed, **2412**. The earlier entry had used the first candidate, 42, which is the seed for the separate Mossfield campaign.
+
+**Verification.** 44 Release invocations passed on the final simulation code, including two archive checks and two all-AI comparisons. After adding stricter assertions for the grain totals, the political, connected Frontier and Living World suites passed again. Debug and Release compiled cleanly with .NET 8. The Windows game is in `.tools/supply/SOVEREIGN.exe`. Use **Play SOVEREIGN.cmd** from the project folder to launch from source.
+
+| Area | Observed results |
+| --- | --- |
+| M1, Living World A | Movement, gates, groups, camera controls, save interruption, private observation and government presets passed. All 144 governments, 576 signatures and 3,614 combinations passed. Standard seed 42 grew from 15 to 52 in 30 days. Huge seed 2412 grew from 100 to 202 in 12 days. Both matched daily reloads under fog with diplomacy and local stores. |
+| M2 | The five-worker mining replay matched the earlier day-145 save. Four additional governments repeated the mining-to-farming change and 570 reloads. |
+| M3, Living World B | An army completed 48 days with 35 deliveries and no missed meals. In six ordinary 20-nation starts under fog, 53 wars included six multi-defender wars. One ally left on day 84. Its principals made peace on day 91. No starvation deaths in these six runs. |
+| M4, Living World D3 and E3 | Household, commercial freight and relief checks passed. A three-generation family replay matched 32 daily reloads. The blocked family and its two reserved beds survived the eight-day maritime interruption. |
+| M5–M6, Living World D1–D2, E1–E2 and E5 | All six [Briar Crossing branches](Docs/Campaign/Briar-Crossing.md), four day-37 replies and the separate political crisis passed. Councils, intelligence, historical comparisons, treasury, mediation, independent peace and the retirement of outstanding motions passed. |
+| M7, Living World E4 | Research freight, monument custody, naval repairs, blockade relief, island settlement, a return voyage and the next generation on day 166 passed. |
+| M8 | A factory made ten steel batches by day ten after the train delivered 44 fuel. The 72-day international service, floods, diverted freight and interrupted signals passed. In a fresh 800-day game seed 19 opened a 186 m line on day 616 and paid for six food on each of days 678, 760 and 763. Earlier comparisons on the rail build found no international line on seeds 58 and 2412. |
+| M9, Living World F | [Mossfield](Docs/Campaign/README.md) reached day 160 with 88 residents and 263.3 points. All twelve files matched the earlier record byte for byte. The manual branch, extra shipping permit, victories, loss and continuation passed. Separate fresh libraries reopened day 1,494 and day 25,585 exactly. Plain and compressed saves recovered from interrupted writes and simulated disk exhaustion. |
+
+**Windows.** Godot 4.4.1 .NET passed project, staged export, installed headless and installed windowed smoke checks. The installed 1280×720 housing check passed with both inventory systems and the last button in a 30-company list at 110%. Eleven captures were inspected. The [vote](Docs/Campaign/Briar-vote.png) follows recorded scenario orders. The council uses a disposable day-123 story save and an added rationing proposal. The other captures are demonstrations or staged checks. The household, seller, railway, negotiation, successor standings, vote and council were 1280×720, repairs and the standings selector 1440×900, economy 1920×1080 and population density 2560×1080.
+
+**Replay from PowerShell.** These commands run the main suites and connected campaigns separately. Each scenario uses a fresh directory. The local archives and the exported game are outside Git.
+
+```powershell
+$run = Join-Path '.tools' ('gameplay-' + [guid]::NewGuid().ToString('N'))
+dotnet build Tests/SimulationChecks.csproj -c Release -o "$run/checks"
+$checks = "$run/checks/SimulationChecks.dll"
+dotnet $checks
+foreach ($test in 'foundations','late-campaign','living-world','administration','governments','political-transition','naval-relief','rail-weather','family-crossings','town-governments','island-replay','observe-coalitions','export-opening') {
+    dotnet $checks "--$test"
+    if ($LASTEXITCODE) { throw "Failed $test" }
+}
+dotnet $checks --frontier-replay "$run/frontier"
+dotnet $checks --campaign-story "$run/story"
+dotnet $checks --campaign-access "$run/story"
+dotnet $checks --campaign-overrides "$run/story"
+dotnet $checks --mining-town "$run/town.json"
+dotnet $checks --campaign --seed 42 --size Standard --nations 3 --days 30 --all-ai --diplomacy --reconnaissance --local-stores --compare --output "$run/standard.json"
+dotnet $checks --campaign --seed 2412 --size Huge --nations 20 --days 12 --all-ai --diplomacy --reconnaissance --local-stores --compare --output "$run/huge.json"
+```
+
+**Remaining evidence.** The prepared drought and blockade establish that the AI can resolve these situations. Their frequency in ordinary campaigns remains unmeasured. For further playtesting, retain independent unmodified openings and record the starting population, local coverage, available ports and sighted enemies before interpreting a missing split or dispatch. Physical non-US keyboard testing from Q6 remains outstanding. The [scope table](#current-scope-and-next-checks) distinguishes these limits from paused performance work.
+
 ## 0.11.273 · Local food, flooded railways and harbour defence
 
 **Living World B, D, E and F and M2–M8.** Workers in local storage games now use their town’s served meals for grievances. A failed food charter can lead to a new movement. A vacant governorship or lost electorate ends its mandate. Cession clears the old dispute. During reunification the former state's outstanding league matters are closed without payment.
 
-**Political checks.** In the prepared Frontier drought on seed 42, AI governments recognised independence on day 14 and reunited on day 28 after votes of 80–0 and 1–0. All 80 original district residents survived and 31 daily reloads matched. The initial third-party test lacked a funded league. The corrected `--political-transition` passed including a pending relief vote, a region without food, a controlled military refusal, five days of resistance, armed separation and peaceful withdrawal. These choices arose from staged conditions. They give no estimate of their frequency.
+**Political checks.** In the prepared Frontier drought on seed 2412, AI governments recognised independence on day 14 and reunited on day 28 after votes of 80–0 and 1–0. All 80 original district residents survived and 31 daily reloads matched. The initial third-party test lacked a funded league. The corrected `--political-transition` passed including a pending relief vote, a region without food, a controlled military refusal, five days of resistance, armed separation and peaceful withdrawal. These choices arose from staged conditions. They give no estimate of their frequency.
 
 **Local government.** In `--town-governments`, four further five-worker openings switched from mining to agriculture and reached town rank on day 177. Monarchy and Theocracy retained their appointments. Pirate Republic and Mining Syndicate changed governor on days 186 and 190. The four runs matched 570 daily reload comparisons. The day-145 Commonwealth save in `--mining-town` still matches the earlier Ashforge file byte for byte.
 
@@ -2197,8 +2240,8 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Area | Verified gameplay | Limits of the evidence |
 | --- | --- | --- |
 | Administration Q1–Q6 | Housing, construction and opening crews, reinforcement, company supply and mergers, repairs, searchable alert severity, independent acknowledgements, control groups, modifier previews, key swaps, campaign overrides and direct staffing from town records. | US layout with Godot viewport events and simulated AZERTY and QWERTZ legends. Physical non-US keyboards were unavailable. |
-| Living World A, B, D, E and F | Six Frontier branches, physical trade, reform, recognition, three generations, an autonomous separate peace and a family that kept both beds through a flood, fire and government change. | The family and election sequence used controlled events. The six coalition campaigns used normal AI decisions. |
-| Original M1–M9 | Five-worker victory, an organically founded mining hamlet and two governors, sea supply, household budgets, siege, exile, industrial rail, a self-funded cross-border export and archived campaigns. | Seed 19 shows that autonomous export rail can emerge. It does not establish its prevalence. The records distinguish player orders, prepared scenarios and unassisted starts. |
+| Living World A, B, D, E and F | Six Frontier branches with four additional grain replies, trade, reform, recognition, reunification, three generations, a separate peace, household relief and a naval response under fog. | Reunification, the garrison challenge and the blockades used prepared circumstances. The six coalition campaigns used ordinary AI starts. |
+| Original M1–M9 | Five-worker victory, mining towns across five governments, sea supply, household budgets, siege, exile, industrial rail, flood detours, funded international rail and archived campaigns. | One of three export starts built an international line by day 800. This small sample cannot establish its prevalence. See [Briar Crossing](Docs/Campaign/Briar-Crossing.md) and [Mossfield](Docs/Campaign/README.md) for recorded decisions. |
 | Optimisation paused | P1–P6 and Living World C retain their [prior measurements](PERFORMANCE.md). | No new tuning, profiling or historical campaign advancement in this release. |
 
 ### Reopen the original 1,000-year checkpoint

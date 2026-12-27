@@ -2602,7 +2602,20 @@ public sealed partial class Game : Node
                 SetSpeed(0);
                 var town = Sim.State.Settlements.Values.Single(t => t.Name == "Briar Crossing");
                 while (Sim.Day < 32 && town.Movement is null) Sim.Advance();
+                if (args.Contains("--vote-check"))
+                {
+                    foreach (var other in Sim.State.Settlements.Values.Where(t => t.Nation == 0 && t.Id != town.Id &&
+                        t.Labour.Stage is LabourStage.Strike or LabourStage.Petition))
+                        Sim.NegotiateLabourRelief(0, other.Id);
+                    Sim.OrderTownFarm(0, town.Id);
+                    while (Sim.Day < 45 && town.Movement?.Stage != MovementStage.Referendum) Sim.Advance();
+                    if (town.Movement?.Stage != MovementStage.Referendum)
+                        throw new InvalidOperationException("No referendum in the one-farm campaign.");
+                }
                 ShowTownDetails(town);
+                if (args.Contains("--vote-check") && !_overlay!.FindChildren("*", "Label", true, false)
+                        .OfType<Label>().Any(label => label.Text.StartsWith("Remaining nation ·")))
+                    throw new InvalidOperationException("Missing post-vote reserve projection.");
             }
             if (OS.GetCmdlineUserArgs().Contains("--event-report"))
             {
@@ -2673,6 +2686,20 @@ public sealed partial class Game : Node
         }
         for (int i = 0; i < 24; i++)
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        if (args.Contains("--vote-check"))
+        {
+            var vote = _overlay!.FindChildren("*", "Button", true, false).OfType<Button>()
+                .Where(b => b.Text is "Recognise independence" or "Reject the referendum").ToArray();
+            var panel = _overlay.FindChildren("*", "ScrollContainer", true, false).OfType<ScrollContainer>()
+                .FirstOrDefault(s => vote.Length == 2 && vote.All(b => s.IsAncestorOf(b)));
+            if (panel is null || vote.Any(b => !b.IsVisibleInTree() || !panel.GetGlobalRect().Encloses(b.GetGlobalRect())))
+            {
+                GD.PushError("The referendum actions were clipped.");
+                GetTree().Quit(1);
+                return;
+            }
+            GD.Print("Both referendum actions are visible.");
+        }
         using var image = GetViewport().GetTexture().GetImage();
         if (expected.HasValue && image.GetSize() != expected.Value)
         {

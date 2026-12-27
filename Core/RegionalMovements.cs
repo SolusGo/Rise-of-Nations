@@ -5,6 +5,11 @@ public enum MovementStage { Organising, Referendum, Conceded, Withdrawn, Recogni
 public sealed record RegionalMovement(int Leader, string Name, int StartedDay, int ReviewDay, int VotesFor, int Electorate,
     MovementStage Stage, int? Successor = null, int WeakDays = 0);
 
+public readonly record struct RegionalFood(int Population, float Stock, float Days, int Fields)
+{
+    public bool Supplied => Population > 0 && (Days >= 3 || Days >= .5f && Fields > 0);
+}
+
 public sealed partial class Simulation
 {
     private void ReviewRegionalMovements()
@@ -78,7 +83,8 @@ public sealed partial class Simulation
                     State.Citizens.Values.Count(p => p.Nation == town.Nation && p.Health > 0 && p.Unit is not null &&
                         p.Embarked == 0 && p.Happiness >= 50 && HomeTown(p.Home) != town.Id) >= 3;
                 if (resist) RejectIndependence(town.Nation, town.Id);
-                else if (CanFeedBothRegions(town)) RecogniseIndependence(town.Nation, town.Id);
+                else if (ForecastIndependence(town) is { Frontier.Supplied: true, Remainder.Supplied: true })
+                    RecogniseIndependence(town.Nation, town.Id);
                 else if (stage != movement.Stage)
                     Record(HistoricalEventKind.Unrest, town.Nation, town.Id, town.Name, town.Center,
                         "Recognition deferred. Both sides need three days of food, or farmland with half a day of food in reserve.", town.Movement.Leader);
@@ -91,24 +97,33 @@ public sealed partial class Simulation
         }
     }
 
-    // Do not leave either side without a harvest or a bridge to the next one.
-    // Only voluntary AI recognition waits. Players retain the final decision.
-    private bool CanFeedBothRegions(Settlement town)
+    // Use the same roster as the transfer. Crews and recruits can be
+    // assigned to a different district from their household.
+    private (Building[] Sites, HashSet<int> Local, Citizen[] Residents, HashSet<int> People) Partition(Settlement town)
     {
-        int population = Population(town.Nation);
-        float pooledDays = FoodDays(town.Nation, population);
-        if (!HasLocalInventories && pooledDays >= 3) return true;
-        var sites = State.Buildings.Values.Where(b => b.Nation == town.Nation && b.Complete && b.Health > 0)
-            .ToLookup(b => b.Settlement == town.Id);
-        bool Supplied(bool seceding, int count)
+        var sites = State.Buildings.Values.Where(b => b.Nation == town.Nation && b.Settlement == town.Id && b.Health > 0).ToArray();
+        var local = sites.Select(b => b.Id).ToHashSet();
+        var residents = State.Citizens.Values.Where(c => c.Nation == town.Nation && c.Health > 0).ToArray();
+        return (sites, local, residents, RegionalResidents(town.Nation, residents, local));
+    }
+
+    // Only the owner's settlement view and that government's AI see
+    // the projection. Count stored food before future harvests or trade.
+    public (RegionalFood Frontier, RegionalFood Remainder) ForecastIndependence(Settlement town)
+    {
+        var (_, local, residents, people) = Partition(town);
+        var parent = State.Nations[town.Nation];
+        float pooled = HasLocalInventories ? parent.LegacyReserve[(int)Resource.Food] : parent.Amount(Resource.Food);
+        float share = pooled * (people.Count / (float)Math.Max(1, residents.Length));
+        var stores = State.Buildings.Values.Where(b => b.Nation == town.Nation && b.Health > 0)
+            .ToLookup(b => local.Contains(b.Id));
+        RegionalFood Count(bool leaving, int count, float stock)
         {
-            if (count <= 0) return false;
-            float days = HasLocalInventories
-                ? sites[seceding].Sum(b => LocalStock(b, Resource.Food)) / (count * Rules.Meal)
-                : pooledDays;
-            return days >= 3 || days >= .5f && sites[seceding].Any(b => b.Kind is BuildingKind.Farm or BuildingKind.Pasture);
+            if (HasLocalInventories) stock += stores[leaving].Sum(b => LocalStock(b, Resource.Food));
+            int fields = stores[leaving].Count(b => b.Complete && b.Kind is BuildingKind.Farm or BuildingKind.Pasture);
+            return new(count, stock, count > 0 ? stock / (count * Rules.Meal) : 0, fields);
         }
-        return Supplied(true, town.Residents) && Supplied(false, population - town.Residents);
+        return (Count(true, people.Count, share), Count(false, residents.Length - people.Count, pooled - share));
     }
 
     public bool RejectIndependence(int nation, int settlement)
@@ -135,14 +150,11 @@ public sealed partial class Simulation
             movement.VotesFor * 5 < movement.Electorate * 3)
             return "A recognised vote and an unoccupied frontier settlement are required";
         if (State.Nations.Count >= 254) return "The historical atlas has no free country identifiers";
-        var sites = State.Buildings.Values.Where(site => site.Nation == nation && site.Settlement == settlement && site.Health > 0).ToArray();
+        var (sites, local, residents, people) = Partition(town);
         var seat = sites.FirstOrDefault(site => site.Complete && site.Kind is BuildingKind.TownHall or BuildingKind.CivicOffice);
         if (seat is null || !sites.Any(site => site.Complete && Rules.Buildings[site.Kind].Storage > 0))
             return "The settlement needs a completed seat and a general depot";
         var parent = State.Nations[nation];
-        var residents = State.Citizens.Values.Where(person => person.Nation == nation && person.Health > 0).ToArray();
-        var local = sites.Select(site => site.Id).ToHashSet();
-        var people = RegionalResidents(nation, residents, local);
         if (people.Count < 5 || people.Count == residents.Length)
             return "Both the successor and the parent need a resident population";
         int successor = State.Nations.Count;
@@ -206,20 +218,14 @@ public sealed partial class Simulation
     public bool CanCedeSettlement(Settlement town)
     {
         if (town.Capital || town.AbandonedDay is not null || town.Residents == 0) return false;
-        var local = State.Buildings.Values.Where(site => site.Settlement == town.Id && site.Nation == town.Nation && site.Health > 0)
-            .Select(site => site.Id).ToHashSet();
-        var citizens = State.Citizens.Values.Where(person => person.Nation == town.Nation && person.Health > 0).ToArray();
-        int transferred = RegionalResidents(town.Nation, citizens, local).Count;
-        return transferred > 0 && transferred < citizens.Length;
+        var (_, _, citizens, people) = Partition(town);
+        return people.Count > 0 && people.Count < citizens.Length;
     }
 
     private void CedeSettlement(Settlement town, int recipient)
     {
         int ceding = town.Nation;
-        var sites = State.Buildings.Values.Where(site => site.Settlement == town.Id && site.Nation == ceding && site.Health > 0).ToArray();
-        var local = sites.Select(site => site.Id).ToHashSet();
-        var residents = State.Citizens.Values.Where(person => person.Nation == ceding && person.Health > 0).ToArray();
-        var people = RegionalResidents(ceding, residents, local);
+        var (sites, local, residents, people) = Partition(town);
         town.OccupyingNation = null;
         town.OccupationDays = 0;
         town.Movement = null;
@@ -278,6 +284,14 @@ public sealed partial class Simulation
         foreach (var ship in vessels)
         {
             ship.Nation = successor;
+            // Budgets and combat deployments need the new owner's consent.
+            ship.Repair = null;
+            if (ship.DefendingPort != 0)
+            {
+                ship.DefendingPort = 0;
+                ship.Path.Clear();
+                ship.Waypoint = 0;
+            }
             if (ship.Commerce is not CommercialVoyage manifest) continue;
             // The old supplier's contract does not pass to a successor.
             // Keep the physical cargo and return it to the new owner's port.

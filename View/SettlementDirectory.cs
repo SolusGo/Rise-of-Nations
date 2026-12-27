@@ -332,14 +332,19 @@ public sealed partial class Game
             NationText.Paragraph(details, $"{movement.Name} represents {movement.VotesFor} of {movement.Electorate} residents of voting age.", 14);
             if (movement.Stage == MovementStage.Referendum && town.Nation == 0 && !Spectating && Sim.HasDiplomacy)
             {
-                float reserve = Sim.FoodDays(0, Sim.Population(0));
-                if (reserve < 2 || Sim.State.Nations[0].MealCoverage < .99f)
+                var (frontier, remainder) = Sim.ForecastIndependence(town);
+                Ui.Text(details, "Food after independence", 16, Ui.Gold, true);
+                void Supply(string label, RegionalFood food)
                 {
-                    int farms = Sim.State.Buildings.Values.Count(b => b.Nation == 0 && b.Settlement == town.Id &&
-                        b.Kind == BuildingKind.Farm && b.Complete && b.Health > 0);
-                    NationText.Paragraph(details, $"Food risk   ·   {farms} completed farms in this town. National stores cover {reserve:0.0} days. " +
-                        "Check food production before recognition. A new government must secure its own imports.", 14, Ui.Red);
+                    string warning = food.Supplied ? "" : " · Food risk";
+                    string land = food.Fields switch { 0 => "No farmland", 1 => "1 farm or pasture", _ => $"{food.Fields} farms or pastures" };
+                    NationText.Paragraph(details, $"{label} · Population {food.Population} · {food.Stock:0.#} food · " +
+                        $"{food.Days:0.0} days · {land}{warning}", 14, food.Supplied ? Ui.Paper : Ui.Red);
                 }
+                Supply("New state", frontier);
+                Supply("Remaining nation", remainder);
+                NationText.Paragraph(details, "Aim for three days of food on each side, or half a day with farmland. " +
+                    "The new state must negotiate its own imports.", 13, Ui.Muted);
                 var status = Ui.Text(details, "", 13, Ui.Red);
                 MenuButton(details, "Recognise independence", () =>
                 {
@@ -351,7 +356,15 @@ public sealed partial class Game
                 {
                     if (Sim.RejectIndependence(0, town.Id)) ShowTownDetails(town);
                 });
-                NationText.Paragraph(details, "A rejection can escalate if support remains high and the local garrison sides with the movement.", 13);
+                var consequences = NationText.Paragraph(details, "Rejection gives the government five days to restore support. A local garrison can back secession.", 13);
+                // Wait for wrapped labels to acquire their final heights before scrolling.
+                GetTree().ProcessFrame += FocusVote;
+                void FocusVote()
+                {
+                    GetTree().ProcessFrame -= FocusVote;
+                    if (IsInstanceValid(consequences) && consequences.IsVisibleInTree())
+                        scroll.CallDeferred(ScrollContainer.MethodName.EnsureControlVisible, consequences);
+                }
             }
         }
         if (Sim.State.World.LivingPopulation)

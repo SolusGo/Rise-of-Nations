@@ -1809,8 +1809,20 @@ internal static class LivingWorldChecks
         var league = world.FoundOrganisation(0, OrganisationKind.RegionalLeague)!;
         var motion = world.SubmitOrganisationMotion(0, league.Id, OrganisationProposal.Admit, 1)!;
         int count = world.State.Citizens.Count;
+        // A national average can hide a completely unprovisioned town.
+        // The forecast must include the distant crewman and his reserve share.
+        vessel.Repair = new HullRepair(port.Id, 1);
+        string unchanged = world.Save();
+        var preview = world.ForecastIndependence(region);
+        Check(world.Save() == unchanged && preview.Frontier.Population == 6 && preview.Remainder.Population == 4 &&
+            !preview.Frontier.Supplied && preview.Remainder.Supplied, "The crew follows its port into a town without stores");
+        world.State.Nations[0].LegacyReserve[(int)Resource.Food] += 10;
+        world.State.Nations[0].Stock[(int)Resource.Food] += 10;
+        preview = world.ForecastIndependence(region);
         Check(world.RecogniseIndependence(0, town) is null && world.Population(20) == 6 &&
-            world.State.Citizens.Count == count && vessel.Nation == 20 && crew.Nation == 20 &&
+            Math.Abs(world.State.Nations[20].Amount(Resource.Food) - preview.Frontier.Stock) < .001f &&
+            Math.Abs(world.State.Nations[0].Amount(Resource.Food) - preview.Remainder.Stock) < .001f &&
+            vessel.Repair is null && world.State.Citizens.Count == count && vessel.Nation == 20 && crew.Nation == 20 &&
             world.State.Citizens[residents[1]].Nation == 20 && vessel.Hold[(int)Resource.Wood] == 9 &&
             line.Closed && line.Nation == 20 && train.Moving && train.Load == 7 &&
             !league.Members.Contains(20) && !motion.Votes.ContainsKey(20), "A secession transfers crew and real cargo without copying votes");

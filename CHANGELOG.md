@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.274 · What happens after an independence vote
+
+- **Towns → Details** now compares the population, stored food, days of meals and farmland that each side would have after independence. The forecast follows the actual crew, recruitment and inventory rules. A national average could previously hide a shortage on one side.
+- Both referendum choices now scroll into view together, including at 1280×720. A ship changing ownership drops the previous government's repair budget and harbour defence order.
+- [Play the Briar Crossing branches](Docs/Campaign/Briar-Crossing.md) to see how to settle the petition or respond to an independent town’s first grain request.
+- Refreshed the local Windows build. Existing campaign saves and custom nation presets remain compatible.
+
 ## 0.11.273 · Local food, flooded railways and harbour defence
 
 - A food charter no longer silences a town indefinitely. Workers respond to local meal shortages, a new petition can lead to a vote, and AI governments consider whether both regions can feed themselves. Military governments with loyal troops outside town can contest a ballot.

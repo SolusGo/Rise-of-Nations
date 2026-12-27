@@ -181,6 +181,18 @@ Ordinary building collision uses continuous rectangle intersection. Fortificatio
 
 ## Living World
 
+### Food, allegiance and diplomacy
+
+`Simulation.Partition` derives a region’s sites and the people who would transfer from the current state. Home addresses give the initial membership. Queued recruits, crews and passengers follow their barracks, yard or home port. Cession, independence and the referendum preview use this rule. `ForecastIndependence` divides national stock or the legacy reserve by population share. In local mode it adds the stock held at each surviving site. Carried cargo stays with its carrier. This forecast changes no state and is only displayed for the player's own referendum. Recognition by the AI requires three days of food on both sides, or at least half a day and a farm or pasture on the side below three days. The player can accept a riskier result.
+
+Local ration coverage feeds the settlement’s loyalty and worker grievances. A charter preserves food priority across later disputes. Movements need current voters and a governor. On reunification, `RetireDelegation` ends third-party votes about the retired ID even if it never joined the organisation. The ID remains in historical records.
+
+### Interrupted journeys and freight
+
+`FamilyBooking.ReliefShip` is an optional order between two nearby stationary ships. The source hold pays for rations when the transfer takes place. A blocked receiving quay alone does not invalidate a legal home reservation. `Vessel.Repair` limits the wood that an approved repair can use. Each patch costs actual local or national wood. `Vessel.DefendingPort` identifies a relief mission against a visible blockade. A change of national ownership cancels these military and repair orders. All three optional fields are omitted when inactive.
+
+Flood checks use the existing weather calendar and rail geometry. Dispatch can choose a dry two-leg path. A loaded train retains its physical route, block reservation, paid fuel, people and goods while waiting. New export loads can seek other carriers. Only completed deliveries create payment. No new saved flood timer is needed.
+
 Protection uses the legal proposer as patron even when a subject initiates or counters the proposal. War settlement is tied to one conflict ID. The existing tribute ledger, defence checks and independence notices survive leadership changes. Court recognition is separate from travel. A sea journey references one leader and two ports on the transport. The ordinary crew and passenger manifests own the people. A ship checks clearance before embarking and again on passage. Loss of refuge initiates recall, and loss of the ship uses the same rescue rules as a normal voyage.
 
 The gross supply quote stays in `Tribute` for save compatibility. `NetPrice` deducts signed customs, which default to zero. National stores and the three local freight modes call `PayForShipment` only at transfer. The importing country retains its own duty and both treasuries book the same net gold at their respective domestic rates. Revocation invalidates an in-flight commercial cart on its next civilian review. Counted cargo remains with its carrier until it is deposited. A domestic staging order uses `ExportContract` separately.

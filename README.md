@@ -376,6 +376,10 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 
 **Plan staff before opening.** Open **Automation → Staffing** on an unfinished workplace. **Minimum builders** and **Maximum builders** apply to construction. **After construction** sets the regular workforce. A minimum gives the site hiring priority. A maximum of zero stops automatic hiring. The site still follows crew locks, worker availability and automation settings.
 
+[Play the six Briar Crossing branches](Docs/Campaign/Briar-Crossing.md) to compare relief, independence and a grain sale after the vote.
+
+**Towns → Details → Regional movement.** At a referendum, compare both populations, food stocks and farms after independence. The figures include people attached to ships and recruitment queues. Food carried on the road or at sea still has to arrive. You can recognise independence now or reject the referendum. Rejection gives you five days before a garrison can back secession. Paying relief or improving food supplies earlier can prevent a split.
+
 **Embassy → Grain supply.** Check the food reserve line when another government asks you to sell grain. The figure compares your stock with the amount needed to dispatch a shipment. The buyer still needs space and money. A signed contract pays on delivery.
 
 **Fleet → Repair hull.** Press G, stop a damaged ship at a friendly dock or shipyard and select that port. Leave a worker on duty and wood available. Each repair uses the wood shown as work proceeds. A blockade pauses work. Cancelling or sailing away stops further spending.

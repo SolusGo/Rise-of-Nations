@@ -28,15 +28,15 @@ Across the five continent starts on 0.11.261, three campaigns opened six domesti
 
 Seed 19 now connects the Crimson March and Aurelia by rail from an ordinary start. In `--export-opening`, both sides had to develop their own industries, negotiate passage and arrange a sale. The exporter laid 186 metres of track on day 616. The first train loaded on day 677 and the third payment arrived on day 763. Other seeds may keep using roads.
 
-## Next iterations
+## Current release
 
-1. Follow a family through a prolonged blockade. Families now reserve beds and move as a group in local weather emergencies. Controlled tests cover transfers of the departure and arrival towns, a closed quay and interrupted domestic rail freight on one voyage.
-2. Repeat the Ashforge mining-town campaign with other governments. The five-person branch now follows the same town through a change of industry and governor with 110 daily reload comparisons.
-3. Compare long expeditions on larger island maps. Current company checks include a 48-day rotating siege, a mixed unit withdrawing under fire, a paused merger and a full receiving company.
-4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.
-5. Compare the seed 19 export service with other climates, distances and trade partners. Record when freight switches back to road or sea.
+- A family held two beds during an eight-day blockade and landed together after a relief transfer. On a separate Large Archipelago map, a warship lifted a blockade and a supply ship delivered 7.4 food. Both ships made it home. The blockades were staged.
+- Five governments completed the mining-town opening. The original Commonwealth elected another governor. The Pirate Republic and Mining Syndicate held succession events on days 186 and 190. The other two governments retained their appointments.
+- Briar Crossing now shows how many people and how much stored food each government would receive. In a prepared drought the AI split peacefully on day 14 and reunited on day 28. Both sides had to ratify the return. Separately, the six recorded player branches cover two concessions and four recognitions.
+- Accepting a request to sell grain after a referendum can still leave shipments waiting for reserves. The four additional replies record population, meals, stock, treasury and deliveries from each side. Flooded lines can switch new loads to a dry rail connection, a road carrier or a ship.
+- Seed 19 repeated its three paid international trains. Seeds 58 and 2412 opened no export line by day 800. Each had one opportunity to survey a route. These starts are examples of different choices.
 
-Optimisation and checkpoint advancement are paused. Earlier [performance trials](PERFORMANCE.md) remain available. The milestone checklist, evidence and next implementation steps live in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+Optimisation and checkpoint advancement remain paused. Earlier [performance trials](PERFORMANCE.md) are available separately. See [the release checks](IMPLEMENTATION_STATUS.md) for reproduction and evidence by milestone.
 
 ## Living World validation and follow-through
 
@@ -44,7 +44,8 @@ Optimisation and checkpoint advancement are paused. Earlier [performance trials]
 
 The 0.11.36 replays covered all five seeds in Standard local-store and Archipelago campaigns with reconnaissance and diplomacy. All 30 nations survived 100 elapsed days. The island results include an autonomous iron dispute and ten combat deaths. Keep the national endurance campaign separate from the local-store campaign when resuming.
 
-1. Exercise strategic restraint and recovery across identical seed matrices, coastal campaigns, and hostile starts. A staged blockade and a natural mine war passed. Exercise autonomous naval deployment and relief on more island maps. A protected voyage, a merchant loss, a returning escort and two-way patrols pass controlled checks.
-2. The staged ballot, coup, divided railway, crew, passenger, reunification, repeated independence and neutral mediation checks pass. Observe organic movements and multi-party settlements in long campaigns.
-3. The opening now demonstrates unassisted cross-border rail service. Matched Frontier offers and autonomous mine conflict now use the same starting stock. Loaded grain now waits out a flood or diverts to another depot. Test repeated storms on a rail and sea route, local price effects and an organic political split.
-4. Investigate the lack of new wars since day 94 in the historic national campaign. Compare independent starts under the same rules and check for sources of unresolved tension, viable peaceful trade, reliable intelligence and the recovery of displaced governments. Keep performance work paused.
+The six 20-nation starts under fog produced 53 wars, six involving multiple defenders. One ally left early on day 84. The historical national campaign had no new wars after day 94. The earlier review found few current disputes and no active pressure in the last snapshot. The intervening days cannot all be explained from that snapshot. War remains a response to circumstances.
+
+### Further playtesting
+
+Use independent starts to measure how often governments separate, reunite or dispatch a blockade relief mission. The controlled tests demonstrate those choices under the right conditions. Recheck them after changes to food supply, elections or naval balance.
