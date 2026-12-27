@@ -3,7 +3,11 @@ namespace Sovereign.Core;
 // Only port IDs charted by the sending country are used in an offer.
 // The household's private address remains in its residence reservation.
 public sealed record FamilyCrossing(int Ship, int Origin, int Landing);
-public sealed record FamilyBooking(int Origin, int Landing, int[] Group, bool Recalled = false);
+public sealed record FamilyBooking(int Origin, int Landing, int[] Group, bool Recalled = false)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int ReliefShip { get; init; }
+}
 
 public sealed partial class Simulation
 {
@@ -217,6 +221,11 @@ public sealed partial class Simulation
         if (Tick % Rules.TickRate != 0) return;
         if (family.Length == 0) { ship.Ferry = null; return; }
         int nation = ship.Nation;
+        if (booking.ReliefShip != 0 || State.Nations[nation].Computer && !ship.Moving && ship.Passengers.Length > 0)
+        {
+            ReviewFamilyRelief(ship, booking, family);
+            booking = ship.Ferry!;
+        }
         bool admitted = FamilyAdmitted(family, out var home) && !booking.Recalled;
         if (family.All(p => p.Embarked == 0))
         {
@@ -274,6 +283,12 @@ public sealed partial class Simulation
         if (TryFamilyLanding(ship, booking, family) || !HasCrew(ship)) return;
         if (!booking.Recalled)
         {
+            // A temporary blockade at both ends is not a revocation of
+            // passage. Keep the beds until a safe berth reopens. Captured
+            // ports, lost housing and expired access still force a recall.
+            if (PassagePort(nation, home.Nation, booking.Landing, out _, out var landingWater, allowBlockade: true) &&
+                NavalBlockade(nation, landingWater) && !State.Buildings.Values.Any(port => port.Nation == nation &&
+                    IsPort(port.Kind) && PassagePort(nation, nation, port.Id, out _, out _))) return;
             BeginFamilyRecall(ship, booking, family);
             TryFamilyLanding(ship, ship.Ferry!, family);
         }

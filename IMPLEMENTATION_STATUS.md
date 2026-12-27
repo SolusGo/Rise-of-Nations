@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.272 · Food and shelter during a naval blockade
+
+**Living World D3, E3 and M4/M7.** Reproduced a lost booking when two blockades closed the only usable ports. The isolated Release `--family-crossings` check now keeps two beds reserved through eight days, transfers 7.8 food from an actual loaded ship and lands the parent and child at the original home when only the receiving berth reopens. Daily reloads and arrival matched. The fixture places hostile ships after boarding. It also tests paused automation, separation and foreign orders. Debug `--render-check --journey-check --family-aid` exercised the new order and cancellation at 1280×720. The optional relief ship ID is omitted on existing bookings. No version bump.
+
+**Next.** Check political transitions and alternate governments, rail weather and naval AI. Run the connected campaigns and Windows export on the combined build. Optimisation and historical saves remain paused.
+
 ## 0.11.271 · National overview warnings and pending key swaps
 
 **Administration and Quality of Life.** All six tracked sections have implementations and passing checks. The remaining device check is a physical non-US keyboard. P1–P6 and Living World C remain paused. Campaign data, nation presets, simulation rules and historical checkpoints are unchanged.

@@ -86,6 +86,7 @@ public sealed partial class Simulation
             game.ReservedBedsByHome().GetValueOrDefault(home) == 2 && adult.Nation == 0, "Travellers boarded separately.");
         Wait(game, () => ship.Position.DistanceTo(source.Position) > 18, "Stuck near berth.");
         string mid = game.Save();
+        Load(rules, mid).VerifyFamilyBlockade(ship.Id, source.Id, target.Id, home);
         var hostNeeds = game.HousingNeeds(1, target.Settlement);
         var outgoing = game.HousingNeeds(0, 0);
         var manifests = game.HouseholdJourneys(0);

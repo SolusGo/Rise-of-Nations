@@ -131,6 +131,27 @@ public sealed partial class Game
         if (Sim.Save() != before) throw new InvalidOperationException("Inspecting a voyage changed it.");
         if (OS.GetCmdlineUserArgs().Contains("--journey-check"))
         {
+            if (OS.GetCmdlineUserArgs().Contains("--family-aid"))
+            {
+                active.Path.Clear();
+                active.Waypoint = 0;
+                var owner = voyage.State;
+                var cargo = new Vessel { Id = owner.NextId++, Nation = 0, Kind = VesselKind.CargoShip,
+                    Health = 145, HomePort = source.Id, Position = active.Position };
+                owner.Vessels.Add(cargo.Id, cargo);
+                var sailor = new Citizen { Id = owner.NextId++, Nation = 0, Name = "Rowan", Age = 32,
+                    Embarked = cargo.Id, Health = 100, Position = active.Position };
+                owner.Citizens.Add(sailor.Id, sailor);
+                cargo.Crew = [sailor.Id];
+                cargo.Hold[(int)Sovereign.Core.Resource.Food] = 12;
+                foreach (var passenger in active.Passengers) owner.Citizens[passenger].Rations = _rules.Meal;
+                ShowJourneys(transport: active.Id);
+                Press(_overlay!, "Keep supplied from ship", false);
+                if (active.Ferry?.ReliefShip != cargo.Id) throw new InvalidOperationException("Standing supply failed.");
+                Press(_overlay!, "Stop supplies from ship", false);
+                if (active.Ferry?.ReliefShip != 0) throw new InvalidOperationException("Supply cancellation failed.");
+                GD.Print("Verified temporary family supply and cancellation from the journey manifest.");
+            }
             GD.Print("Verified household journeys, accounts, overview and fleet links.");
             return;
         }

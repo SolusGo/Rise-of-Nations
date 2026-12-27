@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.272 · Food and shelter during a naval blockade
+
+- When hostile ships block both ends of a crossing, a household keeps its legal destination and reserved beds. If the receiving harbour reopens first, the family continues together. Manual recall, loss of access and port capture still take precedence.
+- In **Overview → Journeys**, stop a loaded cargo ship within 6 m of a waiting transport. **Keep supplied** tops up the smallest packs first, using only food aboard the chosen ship. **Stop supplies** or moving away ends the order.
+
 ## 0.11.271 · National overview warnings and pending key swaps
 
 - **Overview (F3)** labels alerts **Urgent**, **Warning** or **Notice**. Type a label in the search box to find it. Company equipment and town alerts include their source number, so reading one leaves a similar report from another source unread.

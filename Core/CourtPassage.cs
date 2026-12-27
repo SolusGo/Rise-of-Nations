@@ -9,7 +9,7 @@ public sealed partial class Simulation
     public Vessel? CourtTransport(Citizen leader) => leader.Court is null ? null :
         State.Vessels.Values.FirstOrDefault(v => v.Passage?.Leader == leader.Id);
 
-    private bool PassagePort(int nation, int owner, int id, out Building port, out Point water)
+    private bool PassagePort(int nation, int owner, int id, out Building port, out Point water, bool allowBlockade = false)
     {
         water = default;
         port = State.Buildings.GetValueOrDefault(id)!;
@@ -17,7 +17,7 @@ public sealed partial class Simulation
             owner != nation && (MayFight(nation, owner) || KnownForeignStructure(nation, id) is not { Complete: true } known ||
                 known.Nation != owner || !IsPort(known.Kind)) ||
             SettlementOf(port) is { } town && Occupant(town) is not null ||
-            Berth(port.Position) is not Point berth || NavalBlockade(nation, berth)) return false;
+            Berth(port.Position) is not Point berth || !allowBlockade && NavalBlockade(nation, berth)) return false;
         water = berth;
         return true;
     }

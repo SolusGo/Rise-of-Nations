@@ -49,7 +49,7 @@ public sealed partial class Simulation
             else if (rescue != null && !rescue.Moving)
             {
                 issue = "Waiting offshore";
-                advice = "Open a safe berth or recall the ship. Bring a cargo ship with food within 6 m to replenish provisions.";
+                advice = "A safe berth is needed. Stop a cargo ship with food within 6 m to refill packs or keep this household supplied.";
             }
             else if (!booked && !recalled)
             {
@@ -80,6 +80,47 @@ public sealed partial class Simulation
 
     // Seaborne provisions have already left the national ledger when the
     // cargo ship was loaded. Never divert contracted goods, scouts or escorts.
+    private bool CanSupplyFamily(Vessel ship, Vessel v) =>
+        v.Nation == ship.Nation && v.Kind == VesselKind.CargoShip && v.Health > 0 && HasCrew(v) &&
+        !v.Moving && !v.Patrolling && v.Escort == null && v.Commerce == null && !ExpeditionShip(v) &&
+        !v.ReservedForPassage && v.Passengers.Length == 0 && v.Hold[(int)Resource.Food] > .001f &&
+        v.Position.DistanceTo(ship.Position) <= 6 && Water.Clear(v.Position, ship.Position);
+
+    // A standing order is limited to one stationary pair. It never reserves
+    // cargo or diverts a ship which has been ordered to do something else.
+    public bool SetFamilyRelief(int nation, int transport, int source)
+    {
+        if (!HasLocalInventories || !State.Vessels.TryGetValue(transport, out var ship) ||
+            ship.Nation != nation || ship.Health <= 0 || ship.Ferry is not { } booking) return false;
+        if (source != 0 && (ship.Moving || ship.Passengers.Length == 0 ||
+            !State.Vessels.TryGetValue(source, out var donor) || !CanSupplyFamily(ship, donor))) return false;
+        ship.Ferry = booking with { ReliefShip = source };
+        return true;
+    }
+
+    private void ReviewFamilyRelief(Vessel ship, FamilyBooking booking, Citizen[] family)
+    {
+        if (!HasLocalInventories) return;
+        var nation = State.Nations[ship.Nation];
+        if (booking.ReliefShip != 0 && (ship.Moving || !State.Vessels.TryGetValue(booking.ReliefShip, out var donor) ||
+            !CanSupplyFamily(ship, donor)))
+        {
+            ship.Ferry = booking with { ReliefShip = 0 };
+            return;
+        }
+        if (nation.Administration.Paused || !family.Any(p => p.Embarked == ship.Id && p.Rations < 2 * Rules.Meal)) return;
+        var offer = FamilyRelief(ship.Nation, ship.Id);
+        if (offer.Source != 0) RefillFamily(ship.Nation, ship.Id, offer);
+    }
+
+    public int FamilySupplyShip(int nation, int transport)
+    {
+        if (!HasLocalInventories || !State.Vessels.TryGetValue(transport, out var ship) || ship.Moving ||
+            ship.Nation != nation || ship.Health <= 0 || ship.Ferry is null || ship.Passengers.Length == 0) return 0;
+        return State.Vessels.Values.Where(v => CanSupplyFamily(ship, v))
+            .OrderByDescending(v => v.Hold[(int)Resource.Food]).ThenBy(v => v.Id).Select(v => v.Id).FirstOrDefault();
+    }
+
     public ReliefTransfer FamilyRelief(int nation, int transport)
     {
         if (!HasLocalInventories || !State.Vessels.TryGetValue(transport, out var ship) ||
@@ -87,10 +128,8 @@ public sealed partial class Simulation
         float need = BookedFamily(ship, crossing).Where(c => c.Embarked == ship.Id && c.Migration!.UsesProvisions)
             .Sum(c => Math.Max(0, RationCapacity - c.Rations));
         if (need <= .001f) return default;
-        var donor = State.Vessels.Values.Where(v => v.Nation == nation && v.Kind == VesselKind.CargoShip &&
-            v.Health > 0 && HasCrew(v) && !v.Moving && !v.Patrolling && v.Escort == null && v.Commerce == null &&
-            !ExpeditionShip(v) && !v.ReservedForPassage && v.Passengers.Length == 0 && v.Hold[(int)Resource.Food] > .001f &&
-            v.Position.DistanceTo(ship.Position) <= 6 && Water.Clear(v.Position, ship.Position))
+        var donor = State.Vessels.Values.Where(v => (crossing.ReliefShip == 0 || v.Id == crossing.ReliefShip) &&
+            CanSupplyFamily(ship, v))
             .OrderByDescending(v => Math.Min(need, v.Hold[(int)Resource.Food]))
             .ThenBy(v => v.Position.DistanceTo(ship.Position)).ThenBy(v => v.Id).FirstOrDefault();
         return donor == null ? default : new(donor.Id, Math.Min(need, donor.Hold[(int)Resource.Food]));
