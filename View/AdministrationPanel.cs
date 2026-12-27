@@ -423,7 +423,7 @@ public sealed partial class Game
         MenuButton(body, "Cancel", ShowAutomation);
     }
 
-    internal void ShowStaffing(Building site)
+    internal void ShowStaffing(Building site, Action? backToTown = null)
     {
         if (Spectating || site.Nation != 0) return;
         var policy = Sim.State.Nations[0].Administration;
@@ -448,7 +448,7 @@ public sealed partial class Game
         MenuButton(body, site.BlockAutomaticCrew ? "Allow automatic staffing" : "Lock to manual crews", () =>
         {
             Sim.SetCrewLock(site, !site.BlockAutomaticCrew);
-            ShowStaffing(site);
+            ShowStaffing(site, backToTown);
         });
         if (Simulation.NeedsConstruction(site))
         {
@@ -463,11 +463,11 @@ public sealed partial class Game
                     foreach (var (depot, available) in sources)
                         MenuButton(body, $"Locate {Sim.Rules.Buildings[depot.Kind].Name} #{depot.Id} · {available:0.#} {material} free", () => Locate(depot));
                 }
-            MenuButton(body, "Assign idle crew", () => { Sim.AssignIdleCrew(site); ShowStaffing(site); });
+            MenuButton(body, "Assign idle crew", () => { Sim.AssignIdleCrew(site); ShowStaffing(site, backToTown); });
             MenuButton(body, site.Priority == 0 ? "Prioritise construction" : "Clear priority", () =>
             {
                 Sim.TogglePriority(0, site.Id);
-                ShowStaffing(site);
+                ShowStaffing(site, backToTown);
             });
         }
         if (site.Kind == BuildingKind.Barracks && site.Complete)
@@ -491,8 +491,9 @@ public sealed partial class Game
                 CloseOverlay();
                 _hud?.Log($"Barracks rally set at {MapPoint(point)}.");
             });
-            MenuButton(body, "Clear recruit rally", () => { site.Rally = null; ShowStaffing(site); }).Disabled = site.Rally is null;
+            MenuButton(body, "Clear recruit rally", () => { site.Rally = null; ShowStaffing(site, backToTown); }).Disabled = site.Rally is null;
         }
+        if (backToTown != null) MenuButton(body, "Back to local jobs", backToTown);
         MenuButton(body, "Automation", ShowAutomation);
         MenuButton(body, "Locate", () => Locate(site));
     }

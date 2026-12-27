@@ -154,6 +154,7 @@ public sealed partial class Game
             return;
         }
         var rules = Sim.Rules.Settlements;
+        MenuButton(details, "Jobs and town history", () => ShowTownRecords(town, town.AbandonedDay != null));
         if (town.District is { } link && Sim.State.Settlements.TryGetValue(link.Hub, out var hub) && hub.Nation == town.Nation)
         {
             if (link.Joined)
@@ -296,7 +297,7 @@ public sealed partial class Game
         }
         if (town.Governor is Office office)
         {
-            Ui.Text(details, $"Governor {office.Name}", 19, Ui.Gold, true);
+            Ui.Text(details, $"Governor {office.Name} #{office.Citizen}", 19, Ui.Gold, true);
             NationText.Paragraph(details, office.Reason, 14);
             Ui.Text(details, $"In office since {new CampaignDate(office.SinceDay)}" +
                 (office.NextDay == 0 ? " · No fixed term" : $" · Next term {new CampaignDate(office.NextDay)}"), 14, Ui.Muted);

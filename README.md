@@ -366,6 +366,8 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 
 **International freight.** A freight station near an industrial buyer’s capital can receive road cargo before trains arrive. A foreign line needs a visible terminal, passage, a supply agreement and a gentle route over explored ground. If a signal is red, goods and fuel stay at the station. Check the railway panel for the wait and the remaining contract term.
 
+**Towns → Jobs and town history.** Select a town’s details to see who works locally, who commutes and which crews need more workers. **Staffing** opens a site’s controls. **Town history** lists changes in rank, specialisation and office. Select **Biography** to follow a governor’s life.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.

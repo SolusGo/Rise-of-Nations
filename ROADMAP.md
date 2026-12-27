@@ -31,7 +31,7 @@ Seed 19 now connects the Crimson March and Aurelia by rail from an ordinary star
 ## Next iterations
 
 1. Follow a family through a prolonged blockade. Families now reserve beds and move as a group in local weather emergencies. Controlled tests cover transfers of the departure and arrival towns, a closed quay and interrupted domestic rail freight on one voyage.
-2. Follow a remote settlement from a five-person opening through a change of industry and governor. The controlled district, upgrade, cultural architecture and salvage tests are in place.
+2. Repeat the Ashforge mining-town campaign with other governments. The five-person branch now follows the same town through a change of industry and governor with 110 daily reload comparisons.
 3. Compare long expeditions on larger island maps. Current company checks include a 48-day rotating siege, a mixed unit withdrawing under fire, a paused merger and a full receiving company.
 4. Extend the six recorded Briar Crossing replays to more weather and trade conditions. Check the effects of a failed grain negotiation after a change of government.
 5. Compare the seed 19 export service with other climates, distances and trade partners. Record when freight switches back to road or sea.

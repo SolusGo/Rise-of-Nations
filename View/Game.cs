@@ -2198,6 +2198,7 @@ public sealed partial class Game : Node
                 Camera.Zoom(6);
             }
             if (args.Contains("--atlas")) ShowAtlas(date > 0 ? date : Sim.Day, person);
+            else if (args.Contains("--town-records-check")) VerifyTownRecords(args.Contains("--town-history"));
             else if (args.Contains("--supply-check"))
             {
                 string before = Sim.Save();

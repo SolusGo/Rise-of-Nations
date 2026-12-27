@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.266 · Local jobs, commuters and town history
+
+**Q4–Q5, M2 and M6.** The town report follows real workplace and home links. A worker based elsewhere does not count as a local resident. A person with no home is listed separately. History follows settlement IDs through renaming. Governor events use the locality in the related field. The reports are restricted to the owner and unrestricted spectator. They add no saved state.
+
+**Ashforge.** `--mining-town` starts seed 42 with national stocks, diplomacy and the Commonwealth. Three nations have five residents each. This is a recorded player strategy, with no grants, placement overrides or population changes by the test. Builders completed an iron mine 43.6 metres from the capital. Automatic housing and paid building orders led to a hamlet on day 35, a mining specialisation on day 37, a village on day 53, mixed employment on day 59 and farming on day 71. At town rank on day 131, 76 residents included 30 local workers and six commuters working elsewhere. The first election selected citizen 222. Citizen 232 took office on day 141. The two share the name Bram Lark. All 110 daily comparisons from the founding save through day 145 matched.
+
+**Reproduction.** Add a new output file to `--mining-town`, for example `--mining-town .tools/ashforge-new.json`, to save day 145. In Godot pass `--render-check --campaign-save=.tools/ashforge-new.json --town-records-check` and optionally `--town-history`. The 1280×720 jobs and 1440×900 history screens passed staffing navigation, paging, biography and unchanged save checks. Next separate the opening workforce plan from builder limits and repeat the release checks.
+
 ## 0.11.265 · Swap keys and check alternate layouts
 
 **Administration Q6, Living World A2 and M1.** Conflict recovery works with both the dropdowns and press-to-bind. Exchanges require a free previous key and a valid destination for both assignments. The existing per-user file stores group and speed changes together. No campaign migration.

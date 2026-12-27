@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.266 · Local jobs, commuters and town history
+
+- Open **Towns → Details → Jobs and town history** to see local assignments, commuters, workers without settled homes and sites below their staffing minimum. Open Staffing for a workplace and return to the same page.
+- Follow a settlement’s growth, industries, district changes and governors. Officeholders link to their biographies and display their citizen numbers so two people with the same name are distinguishable.
+
 ## 0.11.265 · Swap keys and check alternate layouts
 
 - **Check key** now stays open for several key presses. Read the printed label, physical position, speed and group assignment. Press Esc to finish.

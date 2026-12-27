@@ -204,6 +204,13 @@ if (args is ["--campaign-overrides", string storyFolder])
     return;
 }
 
+if (args is ["--mining-town", ..] && args.Length <= 2)
+{
+    MiningTownChecks.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), args.Length == 2 ? args[1] : null);
+    return;
+}
+
 if (args is ["--campaign-story", string folder])
 {
     CampaignStory.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
