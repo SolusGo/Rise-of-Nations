@@ -27,7 +27,7 @@ public sealed partial class Simulation
     public bool CanCounter(int nation, TreatyOffer offer) => offer.Awaiting == nation && offer.Status == OfferState.Pending &&
         offer.CounterOf == 0 && offer.UntilDay > Day && offer.SettlementTerms is not { Surrender: true } &&
         offer.Kind is not (TreatyKind.Reintegration or TreatyKind.GrainRelief) &&
-        (offer.RenewalOf == 0 || CurrentRenewal(offer, out _));
+        CurrentFreightOffer(offer) && (offer.RenewalOf == 0 || CurrentRenewal(offer, out _));
 
     public (TreatyOffer? Offer, string? Problem) CounterTreaty(int nation, int id, int days, float gold, int? tariffPercent = null)
     {

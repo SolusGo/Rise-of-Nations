@@ -67,6 +67,16 @@ The player forms Home watch, keeps automatic reinforcement off, requests one sco
 
 On day 147 the country had 70 residents. House #198 was complete and scout #151 had joined Home watch. The replay reloaded a second copy daily. All 48 comparisons matched. This branch makes different decisions and does not contribute to the victory score above.
 
+## Keep a shipping route open
+
+From the original day-123 checkpoint, run the following branch.
+
+```powershell
+dotnet run --project Tests/SimulationChecks.csproj -c Release -- --campaign-access .tools/replay
+```
+
+On day 138 Aurelia offered to extend its grain contract by 16 days. After the supplier agreed, the contract lasted until day 161, but the permit still ended on day 149. The branch handed Aurelia to the AI on day 141. The buyer proposed 12 more days of commercial access and the seller accepted. Two more ships delivered 12 food after the original expiry. In the player branch that let access lapse, no additional food arrived after expiry. The test also checks refusal, a shorter counteroffer, cancellation, a fresh offer after expiry and the absence of military passage. The main campaign and its saves are unchanged.
+
 ## Recreate the images
 
 After the replay, use a Windows export built from this checkout or a Godot .NET console executable with the project open from its root. The commands below use the local Windows export. Each command mounts a real checkpoint at zero speed, captures the requested screen and exits.

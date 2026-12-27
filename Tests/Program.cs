@@ -109,6 +109,13 @@ if (args is ["--compare-checkpoints", string reference, string candidate])
     return;
 }
 
+if (args is ["--campaign-access", string sourceFolder])
+{
+    CampaignStory.CheckFreightAccess(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), sourceFolder);
+    return;
+}
+
 if (args is ["--campaign-overrides", string storyFolder])
 {
     ManualCampaign.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

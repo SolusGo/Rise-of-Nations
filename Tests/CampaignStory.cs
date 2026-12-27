@@ -1,6 +1,6 @@
 using Sovereign.Core;
 
-internal static class CampaignStory
+internal static partial class CampaignStory
 {
     private const int Seed = 42, Crisis = 123, Finish = 160, Witness = 77;
 

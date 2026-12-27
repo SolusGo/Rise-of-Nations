@@ -2532,6 +2532,7 @@ public sealed partial class Game : Node
             if (args.Contains("--shelter-controls-check")) StageShelterControlsCheck();
             if (args.Contains("--community-check")) StageCommunityCheck();
             if (args.Contains("--home-lesson-check")) StageHomeLessonCheck();
+            if (args.Contains("--permit-check")) StagePermitReview();
             if (args.Contains("--departure-check") || args.Contains("--shelter-check"))
                 StageDepartureCheck(args.Contains("--shelter-check"));
             if (OS.GetCmdlineUserArgs().Contains("--ration-check")) StagePersonalSupplyCheck();

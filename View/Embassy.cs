@@ -5,6 +5,32 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private void StagePermitReview()
+    {
+        var game = Simulation.New(_rules, 42, world: new WorldSettings(LocalStores: true, Diplomacy: true));
+        game.State.Nations[1].Computer = false;
+        int Sign(TreatyKind kind, int days, int price)
+        {
+            var offer = game.ProposeTreaty(0, 1, kind, days, price).Offer!;
+            if (game.AnswerTreaty(1, offer.Id, true) != null) throw new InvalidOperationException("No trade agreement.");
+            return offer.Id;
+        }
+        int permit = Sign(TreatyKind.FreightAccess, 5, 0);
+        int sale = Sign(TreatyKind.GrainSupply, 17, 4);
+        Mount(game, true);
+        SetSpeed(0);
+        string snapshot = Sim.Save();
+        ShowEmbassy(1);
+        if (Sim.Save() != snapshot) throw new InvalidOperationException("Inspecting the permit changed it.");
+        Press(_overlay!, "Offer 12 more days of access");
+        var pending = Sim.State.DiplomaticOffers.Values.Single(o => o.Status == OfferState.Pending);
+        if (pending.RenewalOf != permit || pending.SupplyAgreement != sale || Sim.State.Treaties[permit].Expires != 6 ||
+            Sim.MayUseGate(1, 0) || !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>()
+                .Any(l => l.Text.Contains("Waiting for a response")))
+            throw new InvalidOperationException("The proposal should need permission and cover freight only.");
+        GD.Print("Verified freight gap, pending extension and retained military border.");
+    }
+
     private void ShowEmbassy(int nation, string? result = null)
     {
         if (!Sim.HasDiplomacy || !Sim.KnowsNation(0, nation) || nation == 0) return;
@@ -138,7 +164,11 @@ public sealed partial class Game
                 NationText.Paragraph(records, ProtectionTerms(offer.Proposer, offer.Receiver, offer.Kind, offer.Tribute) +
                     (offer.SettlesWar != 0 ? " Signing ends the current war." : ""), 13);
             if (offer.Kind == TreatyKind.FreightAccess)
-                NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} permits the recipient's supply deliveries by road or sea.", 13);
+            {
+                NationText.Paragraph(records, $"{Sim.State.Nations[offer.Proposer].Name} permits supply deliveries by road, rail or sea.", 13);
+                if (offer.SupplyAgreement != 0 && Sim.State.Treaties.TryGetValue(offer.SupplyAgreement, out var covered))
+                    NationText.Paragraph(records, $"Covers the {Simulation.TreatyName(covered.Kind).ToLowerInvariant()}. Payment and military access stay unchanged.", 13, Ui.Muted);
+            }
             if (offer.Kind == TreatyKind.MilitaryAccess)
                 NationText.Paragraph(records, $"{Sim.State.Nations[offer.Receiver].Name} opens its gates to {Sim.State.Nations[offer.Proposer].Name}.", 13);
             if (offer.Kind == TreatyKind.Reintegration)
@@ -187,6 +217,17 @@ public sealed partial class Game
                     $" Total retained {agreement.DutiesRetained:0.####} gold.", 13, Ui.Gold);
             if (Sim.HasLocalInventories && agreement.Kind is TreatyKind.GrainSupply or TreatyKind.IronSupply)
             {
+                if (Sim.InspectFreightGap(0, agreement.Id) is { } gap)
+                {
+                    string expiry = gap.DaysLeft == 0 ? "Freight access is missing" :
+                        $"Freight access ends {gap.Uncovered} {(gap.Uncovered == 1 ? "day" : "days")} before the contract";
+                    string advice = gap.Blocker ?? (agreement.Proposer == 0 ? "The seller must agree." : "The buyer can offer access.");
+                    NationText.Paragraph(records, $"{expiry}. {advice}", 14, Ui.Gold);
+                    if (agreement.Proposer == 0 && gap.Blocker == null)
+                        MenuButton(records, gap.Permit == 0 ? $"Offer {gap.Duration} days of access" :
+                            $"Offer {gap.Duration} more days of access", () =>
+                            ShowEmbassy(nation, Sim.RequestFreightCover(0, agreement.Id) ?? "Freight proposal sent."));
+                }
                 var transport = Ui.Row(records, 8);
                 MenuButton(transport, agreement.PreferSea ? "Prefer sea · On" : "Prefer sea · Off", () =>
                     ShowEmbassy(nation, Sim.SetSeaPreference(0, agreement.Id, !agreement.PreferSea)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.250 · Keep trading permits in step with contracts
+
+- Embassies show when a permit runs out before an iron or grain agreement. The buyer can offer an extension or propose new access after a lapse. The seller can accept, decline or counter.
+- AI buyers check recent deliveries, diplomatic relations and affordability before seeking more time. Commercial access covers road, rail and sea deliveries. Military borders stay under separate control.
+- Added a playable campaign branch and a test covering renewal, refusal, cancellation, counteroffers, expiry and reload.
+
 ## 0.11.249 · Mossfield campaign and release checks
 
 - Updated the campaign report, orders, 160 daily entries and screenshots using the current Windows game. Aurelia accepted peace on day 114, restored full meals on day 125 and won with 88 residents on day 160.

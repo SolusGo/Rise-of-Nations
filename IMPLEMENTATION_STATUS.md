@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.250 · Keep trading permits in step with contracts
+
+**Living World B/E/F and M4–M5.** In the [Mossfield trade branch](Docs/Campaign/README.md#keep-a-shipping-route-open), the seller accepted an extension of the grain sale to day 161. Previously the AI let passage expire on day 149. Now an accepted offer covers the gap. Ships delivered 12 more food in two loads. The untouched branch had no post-expiry deliveries. All twelve main story artifacts still match 0.11.249. A linked offer has one optional contract ID. The player remains in control of player agreements.
+
+**Independent starts.** Ran five 365-day Standard Archipelago campaigns with seeds 2, 19, 42, 58 and 2412, three AI nations, reconnaissance, local stores, diplomacy, seasons, currency and living communities. Each completed the checkpoint audit. All 15 nations survived. On seed 58 the buyer requested four days on day 157. The active agreement delivered nine iron including a third shipment on day 161. The matched pre-change runner at 59da6b5 recorded six iron with the last shipment on day 156. No other linked renewal occurred. No international railway or war appeared in the five starts.
+
+**Checks.** Release `--campaign-access .tools/story250a`, normal story, manual branch, six Frontier cases, foundations, late campaign, Administration, generations, allied relief, coalition wars, international rail and both moving supply checks passed. The Godot embassy at 1280×720 showed the pending offer and preserved the military border. Next review food import selection under fog and sanctions. Rebuild Windows after the next change.
+
 ## 0.11.249 · Mossfield campaign and release checks
 
 **Release verification.** The installed Windows game is `.tools/supply/SOVEREIGN.exe`, built from the 0.11.248 sources. [Mossfield](Docs/Campaign/README.md) now includes the latest outcomes. All twelve artifacts were identical across two runs and all six screenshots were rendered from those checkpoints. The day-123 reload matched through day 160. The alternate orders branch matched for 48 days. The same starting strategy led to peace one day earlier, twelve sea deliveries instead of eleven, 435 food, 1,274 gold, 88 people and 263.3 points.

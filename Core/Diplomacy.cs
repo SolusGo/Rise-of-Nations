@@ -22,6 +22,7 @@ public sealed class TreatyOffer
     // Proposer and receiver are the legal parties. A counteroffer changes
     // who must sign, never who grants passage, pays or delivers goods.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int CounterOf { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SupplyAgreement { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RenewalOf { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int WithdrawalWar { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int SettlesWar { get; set; }
@@ -315,7 +316,7 @@ public sealed partial class Simulation
             Duration = duration, SettlesWar = settlementWar, WithdrawalWar = withdrawalWar, RequestedProtection = requestedProtection, TariffPercent = tariffPercent,
             Tribute = kind is TreatyKind.Tribute or TreatyKind.Vassalage or TreatyKind.WhitePeace || IsSupplyTreaty(kind) ? tribute : 0,
             UntilDay = Math.Min(Day + 4, renewal?.Expires ?? int.MaxValue), SettlementTerms = settlementTerms,
-            ExtraGrainLots = grainLots - 1, RenewalOf = renewal?.Id ?? 0, CounterOf = previous?.Id ?? 0, Aim = previous?.Aim };
+            ExtraGrainLots = grainLots - 1, RenewalOf = renewal?.Id ?? 0, CounterOf = previous?.Id ?? 0, SupplyAgreement = previous?.SupplyAgreement ?? 0, Aim = previous?.Aim };
         State.DiplomaticOffers.Add(offer.Id, offer);
         if (previous is not null)
         {
@@ -338,6 +339,11 @@ public sealed partial class Simulation
         if (!State.DiplomaticOffers.TryGetValue(id, out var offer) || offer.Awaiting != nation ||
             offer.Status != OfferState.Pending || offer.UntilDay <= Day)
             return "The offer has expired or is unavailable";
+        if (!CurrentFreightOffer(offer))
+        {
+            offer.Status = OfferState.Expired;
+            return "The supply agreement no longer needs this offer.";
+        }
         if (Population(offer.Proposer) == 0 || Population(offer.Receiver) == 0)
         {
             offer.Status = OfferState.Expired;
@@ -581,7 +587,7 @@ public sealed partial class Simulation
         foreach (var offer in RecentOffers.Where(o => o.Status == OfferState.Pending).ToArray())
         {
             if (Day >= offer.UntilDay || !populated.Contains(offer.Proposer) || !populated.Contains(offer.Receiver) ||
-                offer.RenewalOf != 0 && !CurrentRenewal(offer, out _) || !CurrentProtectionOffer(offer) || !ValidWithdrawal(offer) ||
+                offer.RenewalOf != 0 && !CurrentRenewal(offer, out _) || !CurrentFreightOffer(offer) || !CurrentProtectionOffer(offer) || !ValidWithdrawal(offer) ||
                 offer.Kind == TreatyKind.WhitePeace && !MayFight(offer.Proposer, offer.Receiver) ||
                 offer.SettlementTerms is { Surrender: true } demand && !ValidSettlementTerms(offer.Proposer, offer.Receiver, demand))
                 offer.Status = OfferState.Expired;
@@ -640,6 +646,7 @@ public sealed partial class Simulation
                 RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id, $"Tribute arrears {treaty.Arrears:0.##} gold");
             }
         }
+        ReviewTradeAccess();
         ReviewWarExhaustion();
         foreach (var peace in TreatyCandidates.Where(treaty => treaty.Ended is null && Day < treaty.Expires &&
                      treaty.SettlementTerms is { Demilitarise: true }))
