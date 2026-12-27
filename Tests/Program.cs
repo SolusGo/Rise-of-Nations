@@ -124,6 +124,20 @@ if (args.Contains("--supply-merge"))
     return;
 }
 
+if (args is ["--industrial-opening"])
+{
+    Simulation.ObserveIndustry(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), 2, 550, verify: true);
+    return;
+}
+
+if (args is ["--observe-industry", string industrySeed, string dayLimit])
+{
+    Simulation.ObserveIndustry(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), int.Parse(industrySeed), int.Parse(dayLimit));
+    return;
+}
+
 if (args.Contains("--industrial-fuel"))
 {
     Simulation.VerifyIndustrialFuel(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

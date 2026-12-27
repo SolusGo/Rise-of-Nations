@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.258 · A working railway from a five-citizen start
+
+**M8.1–M8.2, Living World F2.** Five Standard continent campaigns with three AI nations, diplomacy, local stores, reconnaissance, currency, communities and seasons passed their day 366 checkpoint audits. The first 365 days yielded two stations but no lines. Follow-up tests retained the original opening and ran 550 days. Seed 58 had four station sites and no railway. Seed 2 had 833 residents, three stations and one working line.
+
+**Evidence.** Run `--industrial-opening` with the Release runner. The Verdant League finished stations on days 379 and 435 and financed an 85.9 m railway on day 438. It opened on day 441. The first train carried 24 fuel on day 443. The save in transit matched uninterrupted play through unloading. The first observed delivery to mill 468 from station 857 was 10 fuel on day 445. The locomotive delivered 414 fuel in total. The mill received 219 fuel by road from the station, which also accepts other deliveries. It completed 191 more batches after the first handoff. Lifetime output was 450 batches with service and 428 in a separate branch closed with one legal order at completion. The difference applies to this campaign. No cargo attribution beyond observed transfers. Use `--observe-industry 58 550` for the contrasting seed. Industrial fuel, export investment, foundations, Living World and late campaign passed. Next expose the final delivery to the player in Railways.
+
 ## 0.11.257 · Bind and inspect keyboard shortcuts
 
 **Administration Q6, Living World A2 and M1.2.** Added direct capture and a read-only key inspector. The editor and the loader share the same allowable keys. A typed character never substitutes for a physical position. Changes stay in the form until Apply. The game cancels capture before closing, losing focus or moving to another tab.
@@ -1985,7 +1991,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Plot access, paid housing, staffing, reinforcement, alerts, field supplies, escorts, a 24-day siege, a 48-day blockade and a mixed company merging under fire. | Validate the simulated alternate keyboard checks on physical non-US hardware. |
 | Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
 | Living World A–F | Six Frontier branches, physical trade, tariff and transit extensions, political reform, recognition, evacuation, return, multilingual families, local mandates and defensive coalitions. | An unassisted truce now occurs in seed 2412. Relief after occupation has passed in controlled branches. Continue to check long-term cultural change and varied weather. Phase C stays paused. |
-| Master milestones M1–M9 | Repeatable five-citizen victory, maritime shipments, a three-year export railway, funded fuel trains, household budgets, supply, siege, exile, political succession and archived 1,066-year campaign. | Five nations reached rail engineering in the island sample. No ordinary start produced a railway. Check sustained demand for freight between distant industrial settlements and for cross-border trade. |
+| Master milestones M1–M9 | Repeatable five-citizen victory, maritime shipments, a three-year export railway, funded fuel trains, household budgets, supply, siege, exile, political succession and archived 1,066-year campaign. | Continent seed 2 now demonstrates autonomous domestic service over 550 days. Check for spontaneous international rail trade, separately from the prepared export tests. |
 
 ### Reopen the original 1,000-year checkpoint
 

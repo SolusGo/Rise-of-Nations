@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.258 · A working railway from a five-citizen start
+
+- Added a reproducible 550-day campaign check. The Verdant League built two stations, paid for its railway and ran a fuel service. A worker carried the first observed load from the receiving platform to the textile mill on day 445.
+- Added a second branch that closes the track when it opens. The mill completed 450 batches with service and 428 with the line closed. Both branches could still use roads. No changes to the economy or starting conditions.
+
 ## 0.11.257 · Bind and inspect keyboard shortcuts
 
 - Choose **Check key** in the pause menu’s keyboard editor to see the printed key, physical position and assigned command. Classic speed and group recall are shown together.
