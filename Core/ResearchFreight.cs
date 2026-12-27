@@ -1,12 +1,12 @@
 namespace Sovereign.Core;
 
-public sealed record ResearchLoad(string Project, Resource Material, float Quantity, int Origin, int Destination, float Target);
+public sealed record ProjectLoad(string Project, Resource Material, float Quantity, int Origin, int Destination, float Target);
 
 public sealed partial class Simulation
 {
     // Scholars still pay the full cost from stores they can actually walk to.
     // A plan is only an instruction to carry existing uncommitted stock.
-    public ResearchLoad? NextResearchLoad(int nation)
+    public ProjectLoad? NextResearchLoad(int nation)
     {
         var country = State.Nations[nation];
         if (country.Research.Queue.FirstOrDefault() is not string project ||
@@ -15,7 +15,7 @@ public sealed partial class Simulation
         return PrepareResearchLoad(country, project);
     }
 
-    private ResearchLoad? PrepareResearchLoad(Nation nation, string project)
+    private ProjectLoad? PrepareResearchLoad(Nation nation, string project)
     {
         var programme = nation.Research;
         int id = nation.Id;
@@ -24,14 +24,23 @@ public sealed partial class Simulation
             !rule.Cost.Keys.Any(Industrial) || rule.Requires.Any(key => !programme.Completed.Contains(key)) ||
             !nation.CanAfford(rule.Cost) || ResearchStaff(id, rule.Facility) == 0) return null;
 
-        var here = ResearchLocation(id, rule.Facility);
-        ResearchLoad? next = null;
-        foreach (var (material, cost) in rule.Cost.OrderBy(item => item.Key))
+        return ProjectShipment(id, project, ResearchLocation(id, rule.Facility), rule.Cost);
+    }
+
+    private static bool Industrial(Resource kind) => kind is Resource.Tools or Resource.Steel or Resource.Fuel;
+
+    // Count the same walking catchment and construction reservations used
+    // when paying. A rail project receives its cargo at the actual platform.
+    private ProjectLoad? ProjectShipment(int id, string project, Point here, Dictionary<Resource, float> costs,
+        Building? platform = null)
+    {
+        ProjectLoad? next = null;
+        foreach (var (material, cost) in costs.OrderBy(item => item.Key))
         {
             if (material == Resource.Gold) continue;
             float missing = cost - AvailableNearby(id, material, here);
             if (missing <= .001f) continue;
-            if (!Industrial(material)) return null;
+            if (platform == null && !Industrial(material)) return null;
 
             var depots = State.Buildings.Values.Where(b => b.Nation == id && DepotCapacity(b, material) > 0).ToArray();
             var nearby = depots.Where(b => StoreReachable(id, here, BuildingEntrance(b), LocalReach))
@@ -45,6 +54,7 @@ public sealed partial class Simulation
             bool possible = false;
             foreach (var store in nearby)
             {
+                if (platform != null && store != platform) continue;
                 float expected = LocalStock(store, material) + InboundFreight(store.Id, material) + InboundRail(store.Id, material);
                 if (DepotCapacity(store, material) < expected + missing) continue;
                 var candidates = depots.Except(nearby).Where(b => FactoryStock(b, material) > .05f)
@@ -59,7 +69,7 @@ public sealed partial class Simulation
                     available += FactoryStock(source, material);
                     if (available < missing - .001f) continue;
                     float quantity = Math.Min(Math.Max(.1f, missing), FactoryStock(first, material));
-                    next ??= new ResearchLoad(project, material, quantity, first.Id, store.Id, expected + quantity);
+                    next ??= new ProjectLoad(project, material, quantity, first.Id, store.Id, expected + quantity);
                     possible = true;
                     break;
                 }
@@ -68,11 +78,9 @@ public sealed partial class Simulation
             if (!possible) return null;
         }
         return next;
-
-        static bool Industrial(Resource kind) => kind is Resource.Tools or Resource.Steel or Resource.Fuel;
     }
 
-    public bool SendResearchLoad(int nation, int worker, ResearchLoad plan)
+    public bool SendResearchLoad(int nation, int worker, ProjectLoad plan)
     {
         if (NextResearchLoad(nation) != plan || !State.Citizens.TryGetValue(worker, out var person) ||
             !CanOrder(person, nation) || person.Cargo > .001f || person.Supply != null || person.Resupply != null ||

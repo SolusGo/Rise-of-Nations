@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.253 · Rail works and fuel deliveries
+
+**Living World B/E and M4.** AI track planning can stage distant, unreserved materials for a domestic or permitted export line. Freight orders carry an optional rail works flag. Available stock, access, food and finance checks still apply. Fuel deliveries now protect engine stock at stations. No rules or prices changed.
+
+**Evidence.** `--industrial-fuel` begins with a kiln, foundry and two staffed platforms but no accessible tools at the planned origin. A low-stock branch declined rail. The funded branch sent one worker to a remote warehouse, built track, commissioned a train and brought fuel to the factory by rail and on foot. By day 10 the train had delivered 44 fuel and 10 steel batches had finished. The tool carrier was released. The save mid-haul matched. `--rail-investment` retained 21/18/15 annual train deliveries and paid repairs. Research, Administration and foundations passed. The five ordinary island runs on the initial 0.11.253 build were identical to 0.11.252 at day 366. No one built a platform. Most working industries were close to their suppliers or had full inventories. Keep these observations distinct from the controlled rail checks. Next exercise company merges while supplies are in the field.
+
 ## 0.11.252 · Supplies for industrial research
 
 **Administration Q1, Living World B/E and M3–M5.** Added industrial research deliveries using the existing freight and payment systems. The only new saved field is an optional project key on the order. Players confirm each material. AI takes a spare hauler only after checking the reserve and remaining ingredients. Research still spends the original full cost from stores near scholars.

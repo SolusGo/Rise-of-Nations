@@ -88,6 +88,42 @@ public sealed partial class Simulation
         return false;
     }
 
+    // Only borrow the difference from distant depots. Keep normal road
+    // deliveries available while the station is awaiting track materials.
+    private bool RailBudgetReady(Nation country, Building origin, Dictionary<Resource, float> budget, Citizen[]? people = null)
+    {
+        int id = country.Id;
+        var door = BuildingEntrance(origin);
+        if (CanPayNearby(id, budget, door)) return true;
+        if (!country.Computer || country.Administration.Paused || !country.CanAfford(budget) ||
+            ProjectShipment(id, nameof(BuildingKind.FreightStation), door, budget, origin) is not { } trip) return false;
+        people ??= State.Citizens.Values.Where(p => p.Nation == id && p.Health > 0).ToArray();
+        if (people.Any(p => p.Freight is { } route && route.Destination == origin.Id &&
+            budget.ContainsKey(route.Material))) return false;
+        var source = State.Buildings[trip.Origin];
+        if (IndustrialHauler(country, people, source, origin) is { } carrier && carrier.PendingTasks is not { Count: > 0 } &&
+            carrier.AgentMission == 0 && carrier.Court == null && carrier.IslandCamp == 0 &&
+            TravelRoute(carrier.Position, Entrance(source, carrier.Id), id).Count > 0 &&
+            AssignFreight(id, [carrier.Id], source.Id, origin.Id, trip.Material, 0, trip.Target) == 1)
+            carrier.Freight!.RailWorks = true;
+        return false;
+    }
+
+    // Delivered fuel can feed a factory only after both legs of the service
+    // are covered. Protect outbound and return departures at shared stations.
+    private float FactoryPickupReserve(Building store, Resource material)
+    {
+        if (material != Resource.Fuel || store.Kind != BuildingKind.FreightStation) return 3;
+        float keep = 3;
+        foreach (var line in State.Railways.Values)
+        {
+            if (line.Nation != store.Nation || line.Closed || line.From != store.Id && line.To != store.Id ||
+                line.Construction < 1 || !State.Trains.Values.Any(t => t.Line == line.Id)) continue;
+            keep = Math.Max(keep, 2 * RailFuel(DispatchTrack(line)?.Length ?? line.Length));
+        }
+        return keep;
+    }
+
     // Estimate 40 units as four walks versus one train and four short
     // feeder journeys. Require the labour saving to pay back the track
     // and engine over a season of repeated deliveries.
@@ -96,7 +132,11 @@ public sealed partial class Simulation
     {
         float distance = source.Position.DistanceTo(factory.Position);
         if (distance < 18 || LocalStock(source, goods) < Math.Max(16, 4 * amount) ||
-            goods is Resource.Gold or Resource.Fuel || nation.Amount(Resource.Fuel) < 8) return false;
+            goods == Resource.Gold || nation.Amount(Resource.Fuel) < 8) return false;
+        // The train cannot consume the factory's entire consignment just
+        // getting there. Keep the last mile and short supplies on the road.
+        if (goods == Resource.Fuel && (source.Kind == BuildingKind.FreightStation ||
+            FactoryStock(source, goods) < 24 + 4 * RailFuel(distance))) return false;
         var stops = buildings.Where(b => b.Kind == BuildingKind.FreightStation).ToArray();
         Building? Nearest(Building b) => stops.Where(s => s.Position.DistanceTo(b.Position) <= 18)
             .OrderBy(s => s.Position.DistanceTo(b.Position)).ThenBy(s => s.Id).FirstOrDefault();
@@ -124,8 +164,8 @@ public sealed partial class Simulation
             float secondsSaved = 8 * (distance - approaches) / Rules.WalkingSpeed - 2 * plan.Length / 13;
             var budget = new Dictionary<Resource, float>(plan.Cost);
             foreach (var (item, cost) in LocomotiveCost) budget[item] = budget.GetValueOrDefault(item) + cost;
-            if (secondsSaved * 12 < budget.Values.Sum() || !CanPayNearby(id, budget, plan.Path[0]) ||
-                !CanRunRoundTrip(first, last, plan.Length, buildings)) return false;
+            if (secondsSaved * 12 < budget.Values.Sum() || !CanRunRoundTrip(first, last, plan.Length, buildings) ||
+                !RailBudgetReady(nation, first, budget, people)) return false;
             return BuildRail(id, first.Id, last.Id) is null;
         }
         if (line.Closed || !OnDuty(first) || !OnDuty(last)) return false;
@@ -135,12 +175,15 @@ public sealed partial class Simulation
         if (train is null)
         {
             if (nation.Amount(Resource.Gold) < 45 || !CanRunRoundTrip(first, last, track.Length, buildings) ||
-                CommissionTrain(id, line.Id, goods, 3) is not null) return false;
+                !RailBudgetReady(nation, first, LocomotiveCost, people) ||
+                CommissionTrain(id, line.Id, goods, goods == Resource.Fuel ? Math.Max(3, RailFuel(track.Length)) : 3) is not null) return false;
         }
         else if (train.Load > 0) return true;
         if (!CanRunRoundTrip(first, last, track.Length, buildings)) return false;
-        if (source == first || LocalStock(first, goods) >= amount + 3) return true;
-        return FeedStation(nation, people, source, first, goods, 4, Math.Max(24, 6 * amount));
+        float fuel = goods == Resource.Fuel ? RailFuel(track.Length) : 0;
+        float reserve = train?.Reserve ?? Math.Max(3, fuel);
+        if (source == first || FactoryStock(first, goods) >= amount + reserve + fuel) return true;
+        return FeedStation(nation, people, source, first, goods, 4, Math.Max(24, 6 * amount) + fuel * 2);
     }
 
     private bool CanRunRoundTrip(Building first, Building last, float length, Building[] buildings)

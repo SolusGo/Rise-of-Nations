@@ -84,9 +84,9 @@ public sealed partial class Simulation
                 var budget = new Dictionary<Resource, float>(survey.Cost);
                 foreach (var (item, cost) in LocomotiveCost) budget[item] = budget.GetValueOrDefault(item) + cost;
                 float fuel = 2 * RailFuel(survey.Length);
-                if (!CanPayNearby(id, budget, survey.Path[0]) ||
-                    FactoryStock(origin, Resource.Fuel) < fuel && ExportStock(origin, Resource.Fuel, 2 * fuel) == null ||
-                    FactoryStock(origin, material) < quantity && ExportStock(origin, material, 2 * quantity) == null) continue;
+                if (FactoryStock(origin, Resource.Fuel) < fuel && ExportStock(origin, Resource.Fuel, 2 * fuel) == null ||
+                    FactoryStock(origin, material) < quantity && ExportStock(origin, material, 2 * quantity) == null ||
+                    !RailBudgetReady(seller, origin, budget)) continue;
                 if (BuildRail(id, origin.Id, destination.Id) == null) return;
             }
             return;

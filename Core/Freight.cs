@@ -23,6 +23,7 @@ public sealed class FreightOrder
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExportContract { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int YardDeliveryUntil { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ReliefSupply { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RailWorks { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? ResearchProject { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IslandSupply { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TreatyId { get; set; }
@@ -89,6 +90,13 @@ public sealed partial class Simulation
 
     private void CarryFreight(Citizen worker, FreightOrder order)
     {
+        if (order.RailWorks && !order.Loaded && (!State.Nations[worker.Nation].Computer ||
+            State.Nations[worker.Nation].Administration.Paused || State.Nations[worker.Nation].MealCoverage < .98f))
+        {
+            Release(worker);
+            worker.WorkOrder = WorkerOrder.Automatic;
+            return;
+        }
         if (!order.Loaded && order.ResearchProject is string project && !NeedsResearchDelivery(worker.Nation, project, order))
         {
             EndResearchDelivery(worker);
@@ -170,7 +178,12 @@ public sealed partial class Simulation
             worker.Cargo = 0;
             worker.CargoAlreadyCounted = false;
             worker.NextAction = Time + .5f;
-            if (order.ResearchProject is string load && !NeedsResearchDelivery(worker.Nation, load, order))
+            if (order.RailWorks && LocalStock(target, order.Material) >= order.Target - .05f)
+            {
+                Release(worker);
+                worker.WorkOrder = WorkerOrder.Automatic;
+            }
+            else if (order.ResearchProject is string load && !NeedsResearchDelivery(worker.Nation, load, order))
                 EndResearchDelivery(worker);
             else if (order.FinishTrip) EndFreightRoute(worker.Nation, worker.Id);
             return;
@@ -184,7 +197,7 @@ public sealed partial class Simulation
                 EndResearchDelivery(worker);
                 return;
             }
-            if (order.ExportContract != 0 || order.RetailDelivery || order.ReliefSupply || order.YardDeliveryUntil > 0)
+            if (order.RailWorks || order.ExportContract != 0 || order.RetailDelivery || order.ReliefSupply || order.YardDeliveryUntil > 0)
             {
                 Release(worker);
                 worker.WorkOrder = WorkerOrder.Automatic;

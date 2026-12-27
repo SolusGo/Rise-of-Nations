@@ -293,13 +293,13 @@ public sealed partial class Simulation
                 if (LocalStock(factory, material) >= amount * 2 || people.Any(p => p.Freight is { } f &&
                     f.Destination == factory.Id && f.Material == material)) continue;
                 var source = buildings.Where(store => store.Id != factory.Id && store.Complete &&
-                        LocalStock(store, material) >= amount + 4)
+                        LocalStock(store, material) >= amount + 1 + FactoryPickupReserve(store, material))
                     .OrderBy(store => store.Position.DistanceTo(factory.Position)).ThenBy(store => store.Id).FirstOrDefault();
                 if (source is null) continue;
                 if (FactoryDeliveryPending(source, factory, material, amount)) continue;
                 if (rail && TryIndustrialRail(faction, buildings, people, source, factory, material, amount)) continue;
                 var worker = IndustrialHauler(faction, people, source, factory);
-                if (worker is not null && AssignFreight(faction.Id, [worker.Id], source.Id, factory.Id, material, 3, amount * 5) > 0)
+                if (worker is not null && AssignFreight(faction.Id, [worker.Id], source.Id, factory.Id, material, FactoryPickupReserve(source, material), amount * 5) > 0)
                     return;
             }
         }

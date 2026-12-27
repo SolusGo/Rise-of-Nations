@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.253 · Rail works and fuel deliveries
+
+- Spare workers can fetch distant construction materials for a viable railway. Track and locomotives still cost the full amount at the origin platform. Workers return to other jobs after the delivery.
+- AI trains can haul surplus kiln fuel to factories. Workers leave fuel for the locomotives. Short supplies stay on the road.
+- A new scenario covers tools brought by road, a paid train, fuel unloaded at a second platform, onward delivery and actual steel production.
+
 ## 0.11.252 · Supplies for industrial research
 
 - Research lists the missing quantities. Use **Find idle worker** and **Send selected worker** to bring an industrial ingredient to a store the scholars can reach. The worker waits for orders after delivery.
