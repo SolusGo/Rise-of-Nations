@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.11.246 · Building and keeping an export railway
+
+**Living World B/E, Q4–Q5, M3 and M7.** The original seller built a track without fuel. Requiring crews then exposed a schedule conflict. A check every third day always missed the origin worker. Review now coincides with the daily shipment decision. No save schema change.
+
+**Checks.** `--rail-investment` starts with staffed industrial facilities, a spare unstaffed station, freight access and a supply contract, without rails or engines. No order to build, commission or repair. Over 72 days train deliveries by year were 21, 18 and 15 iron. Mixed transport settled 192 iron and retained 64 gold in duties. The scenario matched each daily reload, spent metal and tools on damage, suspended service during closure and loss of permission, and resumed after renewal. Seven refusal cases cover food, fuel, tools, payment, crew, permission and player control. Godot passed `--rail --export-rail-check` at 1280×720. Foundations, Living World, late campaign, Frontier, coalition, allied relief and route checks passed. The industrial market is prepared. Ordinary-start railway growth remains unproven. Next check local terms and multilingual families across a change of national government.
+
 ## 0.11.245 · Supply on the march
 
 **Q2–Q5, Living World B and M5.** A moving company left a courier walking toward an abandoned position. Cancelling automatic work also lost the loaded runner's assignment. The new optional paused delivery is cleared by a replacement order, completed deposit or cancelled permission. No second charge on resume. Estimates use remaining paths, road and cart speeds. They are snapshots and exclude future reroutes.
@@ -1901,7 +1907,7 @@ M9.3. The revised runner and earlier runner wrote byte-identical saves on days 6
 | Administration Q1–Q6 | Plot-by-plot access, paid manual placement, staffing, role-specific replacements, alert controls, military route previews and detours, ammunition, escorted freight a 24-day siege and a 48-day rotating blockade with repeated player orders. | Physical non-US keyboard testing and further mixed commands under fire. |
 | Performance P1–P6 (paused) | Matched Windows trials, daily headless monitoring through 50,000 residents, route and traffic work, detached saves and display options. See [measurements](PERFORMANCE.md). | Day transition spikes, active production in very dense towns, longer graphical trials and memory growth. |
 | Living World A–F | Physical trade, flooded relief, political transitions, recognition, evacuation and return by sea, multilingual households, island settlements, capital recovery and defensive coalitions in six unscripted campaigns under fog. | No separate AI truce arose in the six latest starts. Port and rail closures during cession now pass in controlled branches. Test extended integration across governments and examine the mature economy. |
-| Master milestones M1–M9 | Two identical five-citizen campaigns through victory, maritime grain, industrial rail, household budgets, field supply, siege, surrender, exile, political succession, a larger council agenda, service contracts and 1,066 years with 20 AI nations. | The 22-day international supply test now includes two closures. Check multi-year investment in new lines and the response to disruption of mature trading relationships. See 0.11.243 for the quiet-border comparison. |
+| Master milestones M1–M9 | Two identical five-citizen campaigns through victory, maritime grain, industrial rail, household budgets, field supply, siege, surrender, exile, political succession, a larger council agenda, service contracts and 1,066 years with 20 AI nations. | An AI seller now funds and serves an export railway for three years in a prepared industrial market. Check organic foreign development from an ordinary start. See 0.11.244 for mature disputes. |
 
 ### Reopen the original 1,000-year checkpoint
 

@@ -10,7 +10,9 @@ public sealed partial class Simulation
     {
         int seller = treaty.Receiver, buyer = treaty.Proposer;
         var (material, quantity) = SupplyCargo(treaty);
-        if (State.Nations[seller].Computer && Day % 3 == seller % 3 && CommercialPassage(seller, buyer))
+        // The crews' rest cycle can coincide with every third day. Check
+        // both platforms when each shipment comes due.
+        if (State.Nations[seller].Computer && CommercialPassage(seller, buyer))
             PlanExportRail(treaty, material, quantity);
         if (!CommercialPassage(seller, buyer) || State.Nations[buyer].Amount(Resource.Gold) < treaty.NetPrice ||
             !CommercialSurplus(seller, material, quantity) || State.Citizens.Values.Any(person =>

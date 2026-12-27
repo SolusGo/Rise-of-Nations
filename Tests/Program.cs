@@ -154,6 +154,13 @@ if (args.Contains("--observe-recovery"))
     return;
 }
 
+if (args.Contains("--rail-investment"))
+{
+    Simulation.VerifyRailInvestment(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args.Contains("--mobile-siege"))
 {
     Simulation.VerifyMobileSiege(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

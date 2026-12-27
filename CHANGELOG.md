@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.246 · Building and keeping an export railway
+
+- AI sellers consider other staffed stations when their first choice is unsuitable. They check access time, fuel, food, the buyer's ability to pay and the cost of both track and locomotive before investing.
+- Commercial lines can receive paid maintenance. A crew's regular rest day no longer prevents an investment review indefinitely. Closures and lost access still stop shipments.
+- Railways now lists shipment size, net price and days left for each export agreement. It flags access permits that run out first.
+
 ## 0.11.245 · Supply on the march
 
 - Automatic carriers and replacement troops follow a company that moves away from its old position. A column can meet its food delivery on the road. Manual orders take priority.

@@ -1,5 +1,7 @@
 namespace Sovereign.Core;
 
+public sealed record ExportTerm(Resource Goods, float Quantity, float NetPrice, int Days, bool PermitEndsFirst);
+
 public sealed partial class Simulation
 {
     public bool RailDestination(int seller, int site, Resource? goods = null)
@@ -12,38 +14,101 @@ public sealed partial class Simulation
             (!goods.HasValue || SupplyCargo(treaty).Material == goods.Value));
     }
 
+    // Only count days when both the cargo contract and a passage permit
+    // apply. A longer supply agreement alone doesn't guarantee a market.
+    private int ExportWindow(Treaty treaty)
+    {
+        int seller = treaty.Receiver, buyer = treaty.Proposer;
+        int access = ActiveAgreements(seller, buyer).Where(t =>
+                t.Kind == TreatyKind.FreightAccess && t.Proposer == buyer ||
+                t.Kind == TreatyKind.MilitaryAccess && t.Proposer == seller)
+            .Select(t => t.Expires).DefaultIfEmpty(Day).Max();
+        return Math.Max(0, Math.Min(access, treaty.Expires) - Day);
+    }
+
+    public IEnumerable<ExportTerm> RailContracts(int viewer, int lineId)
+    {
+        if (!State.Railways.TryGetValue(lineId, out var line) || line.Nation != viewer ||
+            DomesticRail(line) || !State.Buildings.TryGetValue(line.To, out var stop) ||
+            !CanSeeBuilding(viewer, stop) || !RailDestination(viewer, line.To)) yield break;
+        foreach (var agreement in ActiveAgreements(viewer, stop.Nation).Where(t => t.Receiver == viewer &&
+                     IsSupplyTreaty(t.Kind) && CommercialDestination(t, stop) && !EmbargoApplies(t)).OrderBy(t => t.Id))
+        {
+            var (goods, quantity) = SupplyCargo(agreement);
+            int days = ExportWindow(agreement);
+            if (days > 0) yield return new(goods, quantity, agreement.NetPrice, days, days < agreement.Expires - Day);
+        }
+    }
+
+    private bool FinanceEngine(Treaty treaty)
+    {
+        var seller = State.Nations[treaty.Receiver];
+        if (!seller.Computer || seller.Amount(Resource.Gold) < Rules.Conflict.GoldReserve + LocomotiveCost[Resource.Gold] ||
+            FoodPressure(seller, Population(seller.Id))) return false;
+        int days = ExportWindow(treaty);
+        return days >= 4 && treaty.NetPrice * days >= LocomotiveCost[Resource.Gold] &&
+            State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.NetPrice;
+    }
+
+    private Building? ExportStock(Building platform, Resource item, float target) =>
+        State.Buildings.Values.Where(b => b.Nation == platform.Nation && b.Id != platform.Id && b.Health > 0 &&
+                b.Complete && FactoryStock(b, item) >= target + 4)
+            .OrderBy(b => b.Position.DistanceTo(platform.Position)).ThenBy(b => b.Id)
+            .FirstOrDefault(b => TravelRoute(BuildingEntrance(b), BuildingEntrance(platform), b.Nation).Count > 0);
+
     private void PlanExportRail(Treaty treaty, Resource material, float quantity)
     {
         var seller = State.Nations[treaty.Receiver];
         int id = seller.Id;
-        if (!seller.Research.Completed.Contains("rail-engineering") || seller.Amount(Resource.Gold) < 45 ||
+        if (!seller.Computer || !seller.Research.Completed.Contains("rail-engineering") ||
+            !CommercialPassage(id, treaty.Proposer) || EmbargoApplies(treaty) || treaty.Ended != null ||
             FoodPressure(seller, Population(id)) || !CommercialSurplus(id, material, quantity)) return;
-        var source = State.Buildings.Values.FirstOrDefault(site => site.Nation == id && site.Kind == BuildingKind.FreightStation &&
-            site.Complete && site.Health > 0);
-        if (source is null) return;
-        var stop = State.Buildings.Values.Where(site => site.Kind == BuildingKind.FreightStation &&
-                CommercialDestination(treaty, site) && RailDestination(id, site.Id, material))
-            .OrderBy(site => source.Position.DistanceTo(site.Position)).ThenBy(site => site.Id).FirstOrDefault();
-        if (stop is null) return;
-        var line = State.Railways.Values.FirstOrDefault(track => track.From == source.Id && track.To == stop.Id);
-        if (line is null)
+        // A temporary closure or shift change must not start a second
+        // construction project for the same customer.
+        var existing = State.Railways.Values.Where(r => r.Nation == id && RailStation(id, r.From) &&
+            RailStation(treaty.Proposer, r.To) && CommercialDestination(treaty, State.Buildings[r.To])).ToArray();
+        if (existing.Length == 0)
         {
-            if (treaty.Expires >= Day + 8 && seller.Amount(Resource.Wood) > 100 && seller.Amount(Resource.Steel) >= 32)
-                BuildRail(id, source.Id, stop.Id);
+            if (treaty.PreferSea || !FinanceEngine(treaty) || ExportWindow(treaty) < 8 ||
+                seller.Amount(Resource.Gold) < 45 || seller.Amount(Resource.Wood) <= 100 || seller.Amount(Resource.Steel) < 32) return;
+            var starts = State.Buildings.Values.Where(b => RailStation(id, b.Id) && OnDuty(b));
+            var stops = State.Buildings.Values.Where(b => CommercialDestination(treaty, b) &&
+                RailDestination(id, b.Id, material) && OnDuty(b)).ToArray();
+            var pairs = from origin in starts from destination in stops
+                        orderby origin.Position.DistanceTo(destination.Position), origin.Id, destination.Id
+                        select (origin, destination);
+            foreach (var (origin, destination) in pairs)
+            {
+                var survey = SurveyRail(id, origin.Id, destination.Id);
+                if (survey.Problem != null) continue;
+                var budget = new Dictionary<Resource, float>(survey.Cost);
+                foreach (var (item, cost) in LocomotiveCost) budget[item] = budget.GetValueOrDefault(item) + cost;
+                float fuel = 2 * RailFuel(survey.Length);
+                if (!CanPayNearby(id, budget, survey.Path[0]) ||
+                    FactoryStock(origin, Resource.Fuel) < fuel && ExportStock(origin, Resource.Fuel, 2 * fuel) == null ||
+                    FactoryStock(origin, material) < quantity && ExportStock(origin, material, 2 * quantity) == null) continue;
+                if (BuildRail(id, origin.Id, destination.Id) == null) return;
+            }
             return;
         }
-        if (line.Closed) return;
-        float fuel = 2 * RailFuel(line.Length);
-        foreach (var (item, target) in new[] { (Resource.Fuel, fuel * 2), (material, quantity * 2) })
+        var line = existing.Where(r => !r.Closed && RailDestination(id, r.To, material) && OnDuty(State.Buildings[r.From]))
+            .OrderByDescending(r => OnDuty(State.Buildings[r.To])).ThenByDescending(r => r.Health >= 20)
+            .ThenBy(r => r.Length).ThenBy(r => r.Id).FirstOrDefault();
+        if (line == null) return;
+        var source = State.Buildings[line.From];
+        if (line.Construction >= 1 && line.Health < 35 && ExportWindow(treaty) >= 2 &&
+            State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.NetPrice)
+            RepairRail(id, line.Id);
+        if (line.Health < 20) return;
+        float roundTrip = 2 * RailFuel(line.Length);
+        foreach (var (item, target) in new[] { (Resource.Fuel, roundTrip * 2), (material, quantity * 2) })
         {
             if (FactoryStock(source, item) >= target / 2 ||
                 State.Citizens.Values.Any(person => person.Nation == id && person.Freight is { } order &&
                     order.Destination == source.Id && order.Material == item)) continue;
             var hauler = AvailableHousingBuilders(id, 0).FirstOrDefault(worker => worker.Id != seller.Leader?.Citizen);
             if (hauler is null) return;
-            var supply = State.Buildings.Values.Where(site => site.Nation == id && site.Id != source.Id && site.Health > 0 &&
-                    site.Complete && FactoryStock(site, item) >= target + 4)
-                .OrderBy(site => site.Position.DistanceTo(source.Position)).ThenBy(site => site.Id).FirstOrDefault();
+            var supply = ExportStock(source, item, target);
             if (supply is not null && AssignFreight(id, [hauler.Id], supply.Id, source.Id, item, 4, target) > 0) return;
         }
     }
@@ -86,8 +151,7 @@ public sealed partial class Simulation
                 DepotCapacity(destination, material) - LocalStock(destination, material) -
                     InboundRail(destination.Id, material) - InboundFreight(destination.Id, material) < quantity) continue;
             var service = State.Trains.Values.Where(t => t.Line == line.Id && t.Material == material).ToArray();
-            if (service.Length == 0 && State.Nations[seller].Computer &&
-                State.Nations[seller].Amount(Resource.Gold) >= Rules.Conflict.GoldReserve + 16 &&
+            if (service.Length == 0 && FinanceEngine(treaty) &&
                 CommissionTrain(seller, line.Id, material, 0) is null)
                 service = [State.Trains.Values.Last()];
             var train = service.Where(t => !t.Moving && !t.Returning && t.TreatyId == 0 && t.Load == 0 &&

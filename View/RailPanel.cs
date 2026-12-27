@@ -21,7 +21,8 @@ public sealed partial class Game
         }
         string state = Sim.Save();
         ShowRailways();
-        if (Sim.ExportRailAdvice(0, train.Id) is null || Sim.Save() != state)
+        if (Sim.ExportRailAdvice(0, train.Id) is null || Sim.Save() != state ||
+            !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text.Contains("24 days left")))
             throw new InvalidOperationException("The export report must be read-only.");
         Press(_overlay!, "Close");
         if (!line.Closed) throw new InvalidOperationException("The player could not suspend export rail.");
@@ -95,6 +96,11 @@ public sealed partial class Game
                 if (line.Health < 100) supply += $"   ·   Repair costs {Ui.Cost(Simulation.RailRepairCost(line))}";
                 NationText.Paragraph(list, supply, 14, line.Health < 20 ? Ui.Gold : Ui.Muted);
             }
+            foreach (var terms in Sim.RailContracts(0, line.Id))
+                NationText.Paragraph(list, $"{terms.Quantity:0.#} {terms.Goods.ToString().ToLowerInvariant()} · " +
+                    $"{terms.NetPrice:0.##} gold net per shipment · {terms.Days} {(terms.Days == 1 ? "day" : "days")} left · " +
+                    (terms.PermitEndsFirst ? "Renew access first" : "Check supply terms at expiry"),
+                    14, terms.Days <= 4 ? Ui.Gold : Ui.Muted);
             foreach (var train in Sim.State.Trains.Values.Where(t => t.Line == line.Id))
             {
                 int station = train.Returning ? line.To : line.From;

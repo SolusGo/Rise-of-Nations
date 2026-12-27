@@ -340,6 +340,8 @@ When you help defend another nation, the embassy shows your meal coverage, avail
 
 **Companies → Supply.** Automatic deliveries follow the company on the march. Locate carrier centres the map on the next loaded runner. The estimate uses the current route, roads and cart speed. A change of course or enemy contact can delay the handover. A paused runner can resume with the original food until you give a new order or the load reaches storage.
 
+**Railways → International service.** Each export line shows the amount shipped, net payment and time left under the current agreements. Renew freight access if it runs out before the sale. The origin funds both legs and needs enough fuel for the train to come home. AI sellers consider the cost of the entire service before building.
+
 **Chronicle → Citizen register.** Search by name or #ID, filter by Leaders or Military service, then choose Biography. Family tree follows recorded parents and their descendants. Military service shows days served, engagements and honours. Five hits on enemy soldiers in one engagement earn one distinction. Return with Register to keep your place. Older saves begin recording the new details as they happen.
 
 With **Living communities**, filter the register by **Emigrated** for former residents, or **Immigrated** for current residents with an arrival on record. The origin keeps the person's last local details when the household reaches its new home. A return restores the live biography. Open **Family tree** on a deceased relative to follow heirs or see whether the treasury received the savings.
