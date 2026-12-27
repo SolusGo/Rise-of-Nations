@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.263 · Keep checking for shelter through a warning
+
+- **Weather → Check daily** retries evacuation from the following morning until the warning ends. Pause automation or use **Stop daily checks** to stop new departures. Families already travelling finish their journey.
+- With Living communities, a new danger at a booked home now makes the household change course before reaching that home. AI towns can retry blocked flood and wildfire evacuations.
+- Verified two successive emergencies for the same parent and child, including a change of government and a new local election during travel.
+
 ## 0.11.262 · Windows release and gameplay checks
 
 - Updated the local Windows game with key binding, separate peace, family evacuations and station deliveries. Launch with **Play SOVEREIGN.cmd** or the existing Windows shortcut.

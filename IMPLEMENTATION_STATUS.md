@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.11.263 · Keep checking for shelter through a warning
+
+**Living World D3/E3/F1 and Administration Q4–Q6.** The saved daily order is optional and belongs to one forecast. It honours the Administration pause, protected jobs, whole household reservations and safe walking paths. It expires with the warning. The individual Evacuate button still works immediately. A newly threatened destination now invalidates a family’s walk before arrival. No change to old saves with no order.
+
+**Evidence.** Release and Debug compiled cleanly. The 1280×720 Weather panel enabled and stopped the order, evacuated a family and followed their journey. `--weather-shelter` tested the first flood, simultaneous danger at the destination, rebooking and a later wildfire after the flood ended. In a controlled branch the same parent and child waited for new housing, left at the daily check and kept both beds through an appointment and a change to an elected governor. Interrupted runs matched, including before departure. Paused and cancelled branches stayed home. Living World and generations passed.
+
+**Export baseline.** Added `--observe-exports 58 650 Standard true` to follow real contracts and station eligibility without issuing orders. On 0.11.262 the first 550 days had ten financed seller/buyer days with both ends staffed, one day with a visible destination and no valid survey. Both paths on that day crossed steep terrain. With the new weather behaviour, eight such staffed days occurred through day 650 and none coincided with visibility. Next address freight destination choice, scouting, surveys and delivery, keeping the same legal limits.
+
 ## 0.11.262 · Windows release and gameplay checks
 
 **Build and scope.** The Windows game in `.tools/supply/SOVEREIGN.exe` includes gameplay through `333e3dc`. This entry updates documentation. Use **Play SOVEREIGN.cmd** or the installed executable. Administration Q1–Q6, Living World A–B and D–F, and M1–M9 remain the active scope. No optimisation, profiling or historical checkpoint advancement. The earlier percentage was an estimate. The [scope table](#current-scope-and-next-checks) records open checks.

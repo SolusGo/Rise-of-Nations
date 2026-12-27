@@ -7,6 +7,8 @@ public sealed record WeatherIncident(int Id, int Nation, WeatherHazard Kind, int
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Prepared { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DailyEvacuation { get; init; }
 }
 
 public sealed partial class Simulation
@@ -62,6 +64,9 @@ public sealed partial class Simulation
                     $"{hazard.Kind} reached the settlement.");
                 if (hazard.Kind == WeatherHazard.Flood) ReviseLocalRoutes(hazard.Center, 5);
             }
+            if (hazard.DailyEvacuation && State.World.LivingPopulation && Day > hazard.WarnedDay && Day < hazard.Ends &&
+                !State.Nations[hazard.Nation].Administration.Paused)
+                EvacuateWeather(hazard.Nation, hazard.Id);
             if (Day >= hazard.Starts && Day < hazard.Ends && hazard.Kind != WeatherHazard.Drought &&
                 State.Buildings.TryGetValue(hazard.Site, out var exposed) && exposed.Health > 1)
                 exposed.Health = Math.Max(1, exposed.Health - Rules.Buildings[exposed.Kind].Health * EffectiveSeverity(hazard) * .16f);
@@ -91,7 +96,12 @@ public sealed partial class Simulation
                     nation.Amount(Resource.Wood) >= 24 + response.Cost.GetValueOrDefault(Resource.Wood))
                     PrepareWeather(nation.Id, forecast.Id);
                 if (forecast.Kind is WeatherHazard.Flood or WeatherHazard.Wildfire)
-                    EvacuateWeather(nation.Id, forecast.Id);
+                {
+                    int moved = EvacuateWeather(nation.Id, forecast.Id);
+                    // Retry when a family could not find a safe home in the first wave.
+                    if (moved == 0 && WeatherShelter(nation.Id, forecast.Id) is { NoBeds: > 0 } or { NoRoute: > 0 })
+                        SetDailyEvacuation(nation.Id, forecast.Id, true);
+                }
             }
         }
     }

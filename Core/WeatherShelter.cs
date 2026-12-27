@@ -29,6 +29,17 @@ public sealed partial class Simulation
         return PlanWeatherShelter(hazard).Report;
     }
 
+    // This order belongs to one warning. It expires with that warning.
+    // Ending the order never recalls a household already on the road.
+    public bool SetDailyEvacuation(int nation, int warning, bool enabled)
+    {
+        if (!State.World.Seasons || State.World.CalmWeather || !State.World.LivingPopulation ||
+            !State.Weather.TryGetValue(warning, out var incident) || incident.Nation != nation ||
+            incident.Kind == WeatherHazard.Drought || Day < incident.WarnedDay || Day >= incident.Ends) return false;
+        State.Weather[warning] = incident with { DailyEvacuation = enabled };
+        return true;
+    }
+
     private bool SafeWeatherHome(int nation, Building site) =>
         site.Nation == nation && site.Complete && site.Health > 0 && Capacity(site) > 0 &&
         (SettlementOf(site) is not { } town || town.AbandonedDay == null && town.OccupyingNation == null && !UnderSiege(town)) &&
@@ -94,7 +105,7 @@ public sealed partial class Simulation
 
     private void ContinueWeatherJourney(Citizen person, ResidenceMove move, WeatherParty party)
     {
-        bool valid = AvailableResidence(person, move, out var home) && SafeWeatherHome(person.Nation, home) &&
+        bool valid = AvailableResidence(person, move, out var home) &&
             person.RouteFailures < 3;
         if (valid && person.Position.DistanceTo(HomePosition(home!, person.Id)) > .8f)
         {

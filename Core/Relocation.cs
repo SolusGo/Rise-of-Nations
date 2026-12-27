@@ -160,6 +160,7 @@ public sealed partial class Simulation
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Building? home) =>
         State.Buildings.TryGetValue(move.Destination, out home) && home.Nation == (move.AdmittedNation ?? person.Nation) &&
         home.Complete && home.Health > 0 && Capacity(home) > Residents(home.Id) &&
+        (move.Weather == null || SafeWeatherHome(person.Nation, home)) &&
         (!move.Returning || home.Settlement == move.FleeingTown && SettlementOf(home) is { AbandonedDay: null, OccupyingNation: null }) &&
         (move.FleeingTown == 0 || SettlementOf(home) is not { } target || !UnderSiege(target));
 

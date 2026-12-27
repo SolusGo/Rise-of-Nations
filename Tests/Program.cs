@@ -124,6 +124,14 @@ if (args.Contains("--supply-merge"))
     return;
 }
 
+if (args is ["--observe-exports", string exportSeed, string exportDays, string exportSize, string fogMode])
+{
+    Simulation.ObserveExportOpening(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))), int.Parse(exportSeed),
+        int.Parse(exportDays), Enum.Parse<MapSize>(exportSize), bool.Parse(fogMode), false);
+    return;
+}
+
 if (args is ["--industrial-opening"])
 {
     Simulation.ObserveIndustry(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

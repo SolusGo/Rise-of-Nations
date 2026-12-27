@@ -36,6 +36,11 @@ public sealed partial class Game
         ShowWeather();
         if (Sim.WeatherShelter(0, 1) is not { Children: 1, People: 2 } || before != Sim.Save())
             throw new InvalidOperationException($"Unexpected family preview {Sim.WeatherShelter(0, 1)}");
+        Press(_overlay!, "Check daily");
+        if (!Sim.State.Weather[1].DailyEvacuation || child.Migration != null)
+            throw new InvalidOperationException("Daily evacuation should start at the next review.");
+        Press(_overlay!, "Stop daily checks");
+        if (Sim.State.Weather[1].DailyEvacuation) throw new InvalidOperationException("Daily order did not cancel.");
         Press(_overlay!, "Evacuate");
         if (child.Migration?.Weather == null || adult.Migration?.Weather != child.Migration.Weather)
             throw new InvalidOperationException("Evacuation did not keep the family together.");
@@ -83,7 +88,22 @@ public sealed partial class Game
             {
                 var readiness = Sim.WeatherShelter(0, hazard.Id);
                 if (readiness != null)
+                {
                     NationText.Paragraph(list, readiness.Summary, 14, Ui.Muted);
+                    var automatic = new HFlowContainer();
+                    list.AddChild(automatic);
+                    MenuButton(automatic, hazard.DailyEvacuation ? "Stop daily checks" : "Check daily", () =>
+                    {
+                        bool enabled = !hazard.DailyEvacuation;
+                        bool changed = Sim.SetDailyEvacuation(0, hazard.Id, enabled);
+                        ShowWeather(!changed ? "This warning has ended." : enabled ?
+                            "Starting tomorrow, households will leave when safe beds are available." :
+                            "Daily checks stopped. Travelling households will finish their journey.");
+                    });
+                    Ui.Text(automatic, hazard.DailyEvacuation && Sim.State.Nations[0].Administration.Paused ?
+                        "Paused in Administration" : "Send eligible families until this warning ends", 14, Ui.Muted)
+                        .SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+                }
                 MenuButton(row, "Evacuate", () =>
                 {
                     int moved = Sim.EvacuateWeather(0, hazard.Id);
