@@ -6,10 +6,10 @@ pushd "%~dp0" || exit /b 1
 rem No arguments means double-click play. Command-line and editor launches
 rem keep using the source checkout below.
 if not "%~1"=="" goto source
-if not exist ".tools\untamed-0131\SOVEREIGN.exe" goto source
-if not exist ".tools\untamed-0131\SOVEREIGN.pck" goto source
-if not exist ".tools\untamed-0131\data_Sovereign_windows_x86_64\Sovereign.dll" goto source
-start "" ".tools\untamed-0131\SOVEREIGN.exe"
+if not exist ".tools\untamed-0132\SOVEREIGN.exe" goto source
+if not exist ".tools\untamed-0132\SOVEREIGN.pck" goto source
+if not exist ".tools\untamed-0132\data_Sovereign_windows_x86_64\Sovereign.dll" goto source
+start "" ".tools\untamed-0132\SOVEREIGN.exe"
 set "SOVEREIGN_EXIT=%ERRORLEVEL%"
 popd
 exit /b %SOVEREIGN_EXIT%

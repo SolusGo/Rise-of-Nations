@@ -422,8 +422,8 @@ internal sealed class GameAudio
         else _animalEmitters.Remove(emitter);
         float gain = cue switch
         {
-            GameCue.BeeHum or GameCue.Hooves or GameCue.LlamaHum or GameCue.BuffaloSnort => -15,
-            GameCue.TrawlerMotor or GameCue.OarStroke => -12,
+            GameCue.BeeHum or GameCue.Hooves or GameCue.LlamaHum => -15,
+            GameCue.TrawlerMotor or GameCue.OarStroke => -16,
             GameCue.FoxYelp or GameCue.Songbird or GameCue.ElephantTrumpet or GameCue.DonkeyBray => -20,
             _ when wildlife => -18,
             GameCue.Construction or GameCue.NewAge => -14, GameCue.Discovery or GameCue.Launch => -11, GameCue.Delivery or GameCue.Food => -10, _ => -7

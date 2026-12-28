@@ -1,6 +1,6 @@
 # The Untamed World — Food & Survival
 
-**SOVEREIGN v0.13.1** · [Play](../../Play%20SOVEREIGN.cmd) · [Implementation and test report](../../UNTAMED_STATUS.md) · [Recipes and facilities](Catalogue.md) · [Performance data](benchmarks-0.13.1.csv)
+**SOVEREIGN v0.13.2** · [Play](../../Play%20SOVEREIGN.cmd) · [Implementation and test report](../../UNTAMED_STATUS.md) · [Recipes and facilities](Catalogue.md) · [Performance data](benchmarks-0.13.2.csv) · [Simulation data](simulation-0.13.2.csv)
 
 ![Wildlife on the starting map](wildlife.jpg)
 
@@ -16,9 +16,19 @@
 
 [View the food setup dialog](setup.jpg) · [View the hunting controls](hunting.jpg)
 
+## Follow a fishing crew
+
+Click a fishing boat to select its worker. The crew can return with fish visible on the deck. Check the **Fishing** page for boats at sea and successful landings. The catch only enters inventory when it reaches a store.
+
+![A loaded boat on its return trip in the Windows game](fishing-crew.jpg)
+
 ## Change who does the work
 
 **Food → Policies** offers three starting points. Fully manual hands food decisions back to you. Assisted runs existing sites. Fully automatic may also spend resources on farms and processing upgrades. Use the individual switches to customise it. The administration pause and existing orders still matter. **Auto work** remains the separate control for construction you place.
+
+Use **Auto food** at the top of the ledger to pause and resume your custom settings, including company exceptions. Choosing a preset replaces the service switches. When automation is on but nothing moves, check whether administration is paused.
+
+With local stores, leave **Process** and **Redistribute** on for automatic ingredient deliveries. Check the **Distribution** and **Processing** pages for incoming goods, available space, workers and electricity. A pantry full of seeds or compost has little room left for meals. Keep a path open from your workshops to the homes they serve. A generator needs staff and supplies, and the workshop must be within grid coverage.
 
 Open the map selector at the foot of the ledger and choose **Show on map**. Use soil, water, wildlife, fishing and grazing layers to choose sites. Check shortages, storage and routes if food exists but a district is hungry. Choose **No food overlay** to clear the map.
 
@@ -39,8 +49,10 @@ Livestock travel in groups of up to six. Leave room at the buyer's pen. You can 
 - **Trade** offers a paid shipment or a gift between known peaceful partners. Check the quote when changing the buyer, product or quantity. Winter prices rise and harvest-season prices fall. Keep an idle worker and enough storage at the destination. Local trade requires freight passage. A carrier takes a load, food ages in transit, and payment settles on delivery. Use existing sea agreements for islands.
 - In later Ages, open a technology in the research panel for its food unlocks. Install a refrigerated warehouse where food is stored and keep the grid powered. Cold protection fades during an outage. The future production lines still require inputs and working facilities.
 
+[View the trade screen at 1024×768](trade-compact.jpg)
+
 ## Saves and launch
 
-Existing Timeless and Ages campaigns keep their original food rules. To play with wildlife, start a new campaign and save in a fresh slot. The updated build reads version 25 and 26 saves. Open new version 27 saves with v0.13.1 or later. Keep an older copy before resaving an old campaign.
+Existing Timeless and Ages campaigns keep their original food rules. To play with wildlife, start a new campaign and save in a fresh slot. The updated build reads version 25, 26 and 27 saves. Open new version 28 saves with v0.13.2 or later. Keep an older copy before resaving an old campaign.
 
-The local Windows package lives in `.tools/untamed-0130`. The prior v0.12.3 package stays in `.tools/ages-0123`. Executables and personal saves are excluded from Git. For a source checkout, use the [Windows setup instructions](../../README.md#build-and-run-on-windows).
+The local Windows package lives in `.tools/untamed-0132`. The earlier installations remain separate. Executables and personal saves are excluded from Git. For a source checkout, use the [Windows setup instructions](../../README.md#build-and-run-on-windows).

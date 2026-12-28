@@ -1,31 +1,33 @@
-# SOVEREIGN v0.13.1 · The Untamed World — Food & Survival
+# SOVEREIGN v0.13.2 · The Untamed World — Food & Survival
 
-[Player guide and screenshots](Docs/Untamed/README.md) · [Catalogue of facilities, recipes and species](Docs/Untamed/Catalogue.md) · [Matched runs](Docs/Untamed/benchmarks-0.13.1.csv) · [Patch notes](CHANGELOG.md)
+[Launch and player guide](Docs/Untamed/README.md) · [Facilities, recipes and species](Docs/Untamed/Catalogue.md) · [Windows runs](Docs/Untamed/benchmarks-0.13.2.csv) · [Fixed simulation runs](Docs/Untamed/simulation-0.13.2.csv) · [Patch notes](CHANGELOG.md)
 
-**Playable Windows build, approximately 97% of the brief.** The 18 phase estimates below have equal weight and average 96.5%. They represent a judgement of coverage. Tests use stated scenarios and cannot establish performance, balance or AI choices for every map. The original baseline is `85e78cd`. The last release is `fb6adde`. Both installations and personal campaigns were kept separate.
+**18 of 18 phases delivered.** The 25 acceptance questions below have implementation evidence. This is 100% of the F0–F17 release checklist. The evidence includes campaign outcomes, separate controlled scenarios and rendered Windows checks. Coverage is an engineering assessment of the tested paths. It cannot predict every combination of seed, government, policy, hardware and player strategy.
+
+Double-click **SOVEREIGN** or **Play SOVEREIGN.cmd** on this Windows installation. The local build lives in `.tools/untamed-0132`. Use a new game with **Food · Standard** for the new systems. Earlier builds, personal saves and nation presets were kept separate. New saves require version 28 support.
 
 ## Implementation checklist
 
-| Phase | State | Estimate | Evidence and limits |
-| --- | --- | ---: | --- |
-| F0 | Verified | 100 | Source and Windows baselines isolated. Prior installations and personal saves preserved. |
-| F1 | Implemented | 98 | 58 food commodities, 17 materials, one legacy provisions type. FEFO batches, pure quotes and queries, edible and bulk accounting, reservation and replay tests. |
-| F2 | Implemented | 97 | 40 wildlife profiles and regional populations. Tested predator feeding, movement, recovery, extinction, recolonisation and persistent removal. |
-| F3 | Partially verified | 96 | Tracking, joint hunts, actual attacks, carcass recovery, quotas, overlapping protected zones, byproducts, foraging and wild seeds. |
-| F4 | Partially verified | 95 | Shore and boat catches, nets, offshore fishing, population recovery, fish and shellfish aquaculture in both economies. Craft remain worker-operated. |
-| F5 | Implemented | 97 | 17 species, wild capture, taming, breeding, renewable production and labour. Four-season herd test, physical sales, returns, stranding and payment. Drives require land routes. |
-| F6 | Implemented | 97 | 13 field crops, seed, irrigation, soil, rotation, seasons, machinery and fallow. Seasonal settlements up to 785 people. At peak production some fields await pickup. |
-| F7 | Implemented | 99 | 29 paid additions plus community hearth. Tested every conversion, preservation, supply and grid failure. Additions share a host building. |
-| F8 | Implemented | 97 | All six allocation settings, progressive hunger, relief, locked reserves, short meals by household and actual menu. Four diet groups measured nationally. |
-| F9 | Implemented | 97 | Tested carried rations, new company reserves, convoy ambush, field orders and delivery. Independent soldiers use local supply. |
-| F10 | Implemented | 99 | 281 technologies across 16 Ages funded and studied in both inventory modes. Verified every workshop gate. 32 existing technology IDs used in food progression. No additional research IDs. |
-| F11 | Partially verified | 96 | 16 pages and 15 map layers. Rendered navigation, controls, boundaries and save purity verified at three resolutions. No complete manual playthrough. |
-| F12 | Partially verified | 94 | Seasonal quotes and paid deliveries, gifts, treaties, affordable imports, vulnerable rations, crop and livestock forecasts, preventive spending, winter, infestation, famine and relief. |
-| F13 | Implemented | 98 | Six AI nations reached Age 16 across two runs with war and food loss. Autonomous national production reached fabrication. Local industry installed powered additions. |
-| F14 | Partially verified | 91 | Distinct animal forms, grazing, field colour, boat and hunter movement and workshop details. Played and reviewed 17 field cues. Related species still share motions and sounds. |
-| F15 | Implemented | 99 | Six presets, custom controls, schema 27. Four v25 and four v26 generated test saves, two-day replay comparisons, previous campaign rules preserved. |
-| F16 | Partially verified | 91 | Regional simulation, spatial indexing, bounded histories, long campaigns and repeated Windows measurements through 10,000 citizens. Mixed timing results. |
-| F17 | Partially verified | 96 | Windows export, shortcut, input checks, release and campaign tests, guide and patch notes. Wider manual and large-scale testing remain. |
+| Phase | Delivered and tested |
+| --- | --- |
+| F0 | Isolated baselines at `85e78cd`, `fb6adde` and `1008b43`. Kept earlier launchable installations. |
+| F1 | 58 food commodities, 17 materials and legacy provisions. Expiry, reservations, read-only queries, cargo identity and stable withdrawal with 193 mixed lots. |
+| F2 | 40 wildlife profiles. Regional movement, predator feeding, recovery, extinction, recolonisation and persistent removal. |
+| F3 | Hunting orders, quotas, protected areas, joint attacks, carcass recovery, byproducts, foraging and seed collection. |
+| F4 | Shore, offshore and boat fishing, recoverable populations and fish and shellfish aquaculture. A worker steers each skiff. |
+| F5 | 17 livestock species, capture, breeding, renewable products and work. Grazing, physical sales, returns, stranding and payment. |
+| F6 | 13 field crops, seeds, irrigation, soil, rotation, seasons, improvements and fallow. Full meals for up to 785 people in a 24-day trial. |
+| F7 | 29 paid additions and a community hearth. All 58 recipes, fuel, preservation, refrigeration and grid failure exercised. Upgrades share host buildings. |
+| F8 | Six allocation policies, four diet groups, household meals, hunger, relief, reserve locks and fair competition for remote stock. |
+| F9 | Personal rations, company reserves, ambushes, escort routes, foraging and physical resupply. |
+| F10 | 281 technologies across 16 Ages. 32 existing projects link to food progression. No separate research IDs added. All 30 facility gates exercised. |
+| F11 | 16 pages, 15 map layers and three automation presets. Reversible pause, retained scroll and long-name tests on a populated ledger. |
+| F12 | Seasonal prices, paid sales, gifts, livestock drives, treaties, emergency imports, crop and herd warnings, precautions, famine and relief. |
+| F13 | AI grid siting, staffing, workshop freight and automated fabrication with pooled and local storage. War, trade and recovery after forced depletion. |
+| F14 | Animal shapes, size, gait, juveniles, pasture activity, field and workshop details, fishing crews and 35 positional sound cues. |
+| F15 | Six presets and configurable rules. Version 28 state, including in-flight freight and paused company orders. Tested 12 previous-version configurations. |
+| F16 | Regional groups, bounded histories, batched food queries, matched frame and tick tests, long campaigns and save comparisons. |
+| F17 | Balance, regression suite, separate Windows export, saved-game checks, launcher, guide, captures and patch notes. |
 
 ## Acceptance questions
 
@@ -39,7 +41,7 @@
 | 6 | Yes | Directed capture and acclimation of wild sheep passed with both inventory systems. |
 | 7 | Yes | Breeding, housing and milk production passed. A four-season test covered all 17 species with at least 136 animals and 294.6 feed consumed. |
 | 8 | Yes | Pasture controls, drawn grazing reserves and relocation use real site and herd state. |
-| 9 | Yes | The crop table drives plot and harvest state. The seasonal colony completed 66 and 61 harvests. |
+| 9 | Yes | The crop table drives plot and harvest state. The seasonal colony completed 66 and 60 harvests. |
 | 10 | Yes | Planting and harvest windows, seasonal growth, water and grazing are used by production. Cold and dry winter tests passed. |
 | 11 | Yes | Fish expired, compostable waste appeared and shipments aged. Five units lost in transit reconciled in the transport test. |
 | 12 | Yes | Drying, smoking, bottling, salting, jars and storage alter product life or decay. |
@@ -47,69 +49,100 @@
 | 14 | Yes | National or reachable local food supplies serve households at roll call. A locked emergency reserve can still cause hunger. |
 | 15 | Yes in local inventory mode | Company resupply, mobile delivery, depot priority and actual carrier delivery have automated coverage. |
 | 16 | Yes | The three levels of automation and individual switches support unattended work or direct orders. |
-| 17 | Yes in the national economy, partially verified locally | An AI economy built the chain through nutrient fabrication using its own workers and resources. Separate local campaigns installed powered packing and culture tanks. |
-| 18 | Yes for tested migrations | Old Timeless and Ages saves, pooled and local, matched the previous build after two further days. Four active v26 food campaigns also loaded with matching citizens, companies, lots, nations, sites and wildlife. Personal saves were not used. |
+| 17 | Yes in both economies | Three AI nations on seed 42 advanced to Age 16. The production chain reached nutrient fabrication in both runs. An additional local seed 47 run also made 24 fabricated meals. |
+| 18 | Yes for tested migrations | Twelve fixture configurations from versions 25–27, both economies and both campaign types, loaded and replayed. |
 | 19 | Yes for tested starts and progression | 16 fixed starts, both storage modes and two complete player-command replays. |
 | 20 | Yes up to 785 tested residents | 96 to 113, 384 to 401 and 768 to 785 with full meals in both inventory modes. The 10,000-person test measured frame and simulation performance only. |
-| 21 | Yes under controlled conditions | Staffed automatic work orders and advanced powered recipes including hydroponics, cultures and fabrication ran. |
+| 21 | Yes | Autonomous economies built and staffed powered lines. A separate controlled shipment test verified the ingredient cost and output through reload. |
 | 22 | Yes | Six presets, five complexity labels, density from zero to triple, predator settings, reproduction, migration, starters and food rules. |
 | 23 | Yes | Playable export, visible herds, player input, jobs, economy, AI, diplomacy, campaign replay and save/load all exercise the new state. |
 | 24 | Verified by system | 82 starting packages funded and credited all 281 projects in both stock modes. All 30 facilities unlocked, 29 additions were paid for and 58 recipes produced goods. Distribution, fishing, hunting and trade policies have direct checks. Interactions between every policy and government remain untested. |
 | 25 | Yes, with regressions | See the frame, simulation, allocation and memory measurements below. |
 
-## Verification record
+## Verification record for 0.13.2
 
-### Gameplay campaigns
+### Campaigns
 
-- **Scientific victory** used player orders, automatic study and advancement, and 0.25× research work. Seed 42 entered Age 16 on day 716 and won on day 809. Seed 43 won on day 654. Both ended with 38 residents and 170 discoveries. These are two paths through the full catalogue. Earlier tests caught a failed renovation and runaway feed production. Both were corrected.
-- **AI openings** covered two 48-day Standard and eight 24-day variant campaigns. Seed 43 Standard ended at 26/26/26 residents nationally and 26/26/25 locally. All 10 runs ended with full meal coverage. Standard save replay also matched. Other checks exercised all 144 governments and 16 fixed-Age openings in each inventory mode, along with Classic and old rules.
-- **Industrial starts** used three AI nations on seed 42, seasons, diplomacy and 0.25× research work for 144 days. National play reached Ages 12/13/12 with 88/98/94 people and 3,450 batches. Local play reached 11/10/11 with 97/25/89 people and 3,824 batches. Both stayed at or above 99% meal service for all 432 nation-days.
-- **Late-game disruption** used 192 days, three AI nations starting in Age 14, seasons, starting animals, 0.25× research work and diplomacy. The test arranged a first paid contract, a local freight pact, depletion of one country's food on day 16 and war on day 96. Subsequent production and purchase decisions were autonomous.
+- **Player-command progression.** Two automated Primitive-to-Transcendent playthroughs using 0.25× research work reached scientific victory on days 809 and 654. Both ended with 38 residents and 170 discoveries. Separate research checks paid for every project in the catalogue.
+- **Early survival.** Primitive hunters on seed 43 killed 40 animals and delivered 130.92 goods. Island fishers on seed 17 landed 118 fish on 25 trips. Both began with 25.2 provisions and grew from five to ten people in 20 days. Two 48-day Standard openings ended at 26/26/26 nationally and 22/24/26 locally. All eight shorter variants also ended with full meals. Opening tests covered all 144 governments for four days in each stock mode. Tests included fixed Ages 1–16, Timeless, Classic, cold and arid livestock settlements. Locked reserves induced famine on day 21 in both inventories, with relief by day 25.
+- **Industrial starts.** Seed 42, three AI nations for 144 days. National play reached Ages 12/13/12 with 88/98/94 people and 3,450 batches. Local play reached 10/13/10 with 96/95/95 people and 4,696 batches. National service was below 99% on zero of 432 nation-days, local service on one.
+- **Late game.** Three AI nations started in Age 14 with seasons, diplomacy and accelerated research on seed 42. The scenario arranged a first contract, local freight access, depletion on day 16 and war on day 96. The following results cover 192 days. Both economies reached nutrient fabrication with their own production.
 
-| Observed result | National | Local |
-| --- | ---: | ---: |
-| Age 16 reached after days | 81 / 77 / 95 | 81 / 104 / 161 |
-| Food removed at crisis | 177.8 | 143 |
-| First day of restored service | 18 | 17 |
-| Nation-days below 99% coverage | 2 / 576 | 3 / 576 |
-| Paid shipments including initial order | 3 | 4 |
-| Imported units | 236 | 123 |
-| Peak herd | 20 | 22 |
-| War days | 4 | 24 |
-| Soldier-days with short meals | 0 / 7,462 | 2 / 7,255 |
+| Observation | National | Local |
+| --- | --- | --- |
+| Age 16 entry days | 81, 77, 95 | 77, 99, 159 |
+| Final populations | 125, 138, 114 | 128, 136, 120 |
+| Food removed on day 16 | 177.8 | 156.1 |
+| First recovery day | 18 | 17 |
+| Nation-days below 99% meals | 2 | 1 |
+| Paid shipments | 3 | 5 |
+| Days at war | 4 | 19 |
+| Short soldier-days | 0 of 7,462 | 0 of 7,296 |
 
-The national campaign recorded automated hydroponics, algae, protein and fabricated meals. The local campaign produced fertiliser. Both used breeding, maintenance, emergency and sale goals and produced military rations. The AI fielded individual soldiers. Separate tests formed companies and exercised automatic supply, a convoy detour around an ambush, paid cargo, reload, arrival and all six allocation policies. A powered industry fixture provided technology, inputs and workers, advanced assigned construction and verified automatic selection and output through fabricated food.
+These armies used individual soldiers. Separate company tests exercised all six reserves, a real delivery, field gathering, ambush, detour and replay.
 
-### Industrial staffing and power
+### Autonomous industry
 
-Four additional 120-day campaigns started three AI nations at Age 16, with seasons and diplomacy. These starts had no forced shortage, building placements or stock grants beyond the normal founding package. Initially all four ran without a power station. Completed foundries had no operators and in some cases the only operator could not leave a shift to collect inputs. Well-fed computer nations can now commission a missing shift and draw on surplus automatic workers for deliveries. The power planner also counts active food workshops as potential customers. The reruns measured the following totals across 360 nation-days per scenario.
+Each run began in Age 16 with three AI nations and ran for 240 days. No facilities were placed for the AI. The test observes actual outputs. A local load here means an ingredient trip seen at a sampling point.
 
-| Seed | Storage | Days with a power station | Days with a kitchen in range of a station or substation | Days with an electric annex in range | Days below 99% meals |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 43 | National | 40 | 0 | 0 | 0 |
-| 43 | Local | 9 | 9 | 0 | 0 |
-| 47 | National | 18 | 18 | 4 | 0 |
-| 47 | Local | 11 | 11 | 7 | 0 |
+| Seed | Storage | Staffed grid nation-days | Observed local loads | Powered batches | Fabricated meals | Nation-days below 99% meals |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 43 | National | 9 | — | 19 | 24 | 0 |
+| 43 | Local | 13 | 20 | 34 | 0 | 1 |
+| 47 | National | 117 | — | 320 | 264 | 0 |
+| 47 | Local | 3 | 24 | 27 | 24 | 1 |
 
-Seed 47 installed a greenhouse and vertical farm nationally, and an automated packing line and culture tanks locally. An installation alone does not prove continuous powered production. The separate 192-day national campaign requires actual fabrication in the test.
+Seed 43's local economy used power without completing the last conversion. Completed stations previously sat idle or missed the kitchen. Operators can fill vacant shifts and retry a paid power cycle after a late delivery. The planner can choose sites near active workshops. A controlled local order traced seeds and compost from pickup through a mid-trip reload to 24 fabricated meals.
 
 ### Controlled simulations and regression tests
 
-- Two 20-day Primitive openings used five founders, local stores, 25.2 starting food, hunting gear and no seeds. Seed 43 delivered 130.92 wild goods from 40 kills. Seed 17 landed 118 fish from 25 catches. Both grew to ten with full meals. Predator feeding, disabled/local/permanent extinction, recolonisation, wild sheep capture and four aquaculture combinations passed.
-- Three winter economies in arid and cold climates ended with full meals. Two deliberate winter reserve locks caused famine by day 21. Emergency rations and releasing reserves restored service by day 25. Separate tests verified a 2:1 ration split, capped intake, recovery, menu attribution, pure stock queries, crop losses, livestock disease, a single prevention charge and automatic intervention.
-- **Age 16 colonies** used eight fields, 12 homes, six farmhouses and 32 directed workers per 96 initial residents. Each ran for 24 days. No final run had a day with less than 99% coverage. All produced more food than they ate.
+- **Remote districts.** One Age 16 nation with prebuilt sites and assigned crews on seed 42. Two agricultural districts were 70 metres apart with an outpost another 63 metres away. Freight stopped for days 19–26 while 16 eastern workers stood down. Over three years the population grew from 205 to 250. The outpost missed food for five days and then recorded 41 recovered days. The nation served at least 99% on 66 of 72 days, with a low of 96.3%. There were 201 harvests, 13,445.7 production, 10,559.5 consumption, 2,557.9 waste and 1,781.8 final stock. Absolute inventory drift was 0.01342 units. Reload matched forward simulation.
+- **Larger colonies.** At 96, 384 and 768 initial residents, all six 24-day runs had full service. They finished at 113, 401 and 785 respectively. Paired national/local harvest counts were 66/60, 204/192 and 387/328. The largest local colony produced 19,687 units and consumed 12,100.4. It finished with 28 fields waiting for pickup. These are controlled production tests.
+- **Targeted fixes.** Two competing households received their correct half shares. Relief reached an outpost with 6.50 delivered after the player order formerly failed before pickup. Unusable stores full of raw goods were skipped. A convoy lost only edible cheese, with the corresponding reduction in the actual lots. Seeds, compost and raw meat were ineligible. Pausing and resuming retained custom switches and company exceptions across a save.
+- **Accounting and animals.** All 58 recipes, 29 paid additions, fuel and cooling, freight expiry, replay, population recovery, hunting, harvesting, wild sheep capture, herd drives and all 17 livestock species passed. The four-season livestock scenario maintained at least 136 animals and used 294.6 feed.
+- **Research and packaging.** All 281 research projects were commissioned, funded, staffed, credited, dated and reloaded in both stock modes across 82 starting packages. All 30 facility gates passed. The Windows assembly matched 2,248 source values and 162,062 catalogue bytes.
+- **Compatibility.** Used generated fixtures with each Timeless/Ages and pooled/local pairing. Version 25 day 12 and 14 matched the earlier checkpoints. Version 26 and 27 day-21 active food worlds loaded and replayed consistently to day 23. Personal saves were never test fixtures.
+- **Regression command sets.** The default simulation checks and 16 focused suites passed. These covered the food economy, arrangements for emergency relief, military supply, administration, rail weather, freight routes, earlier Ages progression and full food research. Longer campaigns and Windows tests were run separately.
 
-| Residents | Starting food | Pooled harvests | Local harvests | Final pooled food | Final local food | Local waste |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 96 → 113 | 624 | 66 | 61 | 3,701.5 | 2,492.6 | 140.4 |
-| 384 → 401 | 2,508 | 204 | 190 | 10,185.4 | 7,516.6 | 365.3 |
-| 768 → 785 | 5,028 | 387 | 334 | 18,650.7 | 12,334.2 | 501.9 |
+### Windows checks and manual review
 
-The small local case previously completed 38 harvests. A worker now checks raw and edible bulk before choosing a depot. In the large local case, 97.1% meal service on day 24 exposed competition for the last accessible food at peripheral stores. Automatic distribution now prefers fuller depots where possible. Full service returned. Collection still queues under heavy production, with 35 of 64 local fields awaiting pickup on the last day.
+The updated shortcut opened the packaged game and passed the populated 1920×1080 ledger and campaign-purity checks. The Windows x64 export passed the headless game smoke test and a rendered 1280×720 input test for the Food button, hunting grounds, housing, roads, walls, company names, replay, visibility and borders. A returning fisher initially appeared twice. After the fix, the rendered selection test picked the crew on the water. See [the fishing boat](Docs/Untamed/fishing-crew.jpg).
 
-- **Research** used legal starts in each Age with 0.1× research work. Both inventories completed 281 projects with paid attendance, credited learners, dated entries and a reload in 82 test worlds. The embedded Windows data matched all 2,248 source values and 162,062 catalogue bytes. The food gates were checked before and after research. The controlled conversion test also verified fuel, refrigeration and loss of power.
-- **Compatibility** used generated fixtures. The v25 source at `85e78cd` supplied four day-12 and day-14 pairs. The new build matched nations, citizens, buildings and companies at both checkpoints. The v26 source at `fb6adde` supplied day-21 Standard food saves with each LocalStores and Ages combination. Food state, buildings, citizens, companies and nations matched on load and after two more days against an independently reloaded copy. New saves use version 27 to protect warnings and active livestock drives from older clients.
-- **Windows** ran isolated profiles. Checked the six designer presets, visible Apply, the Food tile, a hunting boundary, housing, interrupted road and wall drafts, borders, fog, speed controls, presets and campaign library. Clicked all 16 tabs, checked horizontal bounds for 93 controls, switched through 15 overlay layers, closed the panel and compared save state. Layout checks ran at 1024×768, 1280×720 and 1920×1080. Reviewed the game's own 17-cue sound mix and reduced harsh transients in harvesting, fishing and water effects. No full human campaign was played.
+The populated [1024×768 Archipelago trade screen](Docs/Untamed/trade-compact.jpg) used 80 lots, a herd, a field, companies and long names. The test clicked through 16 pages, checked the horizontal bounds of 200 controls, scrolled to the bottom, chose a lot, verified selection and scroll position, switched through 15 overlays and closed the ledger without changing the campaign. It also paused and resumed custom services. These are rendered input checks, supplemented by image and audio review.
+
+The Windows game played 35 wildlife and field cues through positional emitters. Listening to the first mix exposed overly percussive animal and rowing sounds. The second 45.66-second stereo recording used a smoother attack, more pitch in low animal calls and a quieter oar wash. Its peak was 23,997 out of 32,768. Both recordings passed the complete cue list. The review used the engine mix and downmixed previews, without measuring room or speaker acoustics.
+
+### Simulation timings
+
+[Raw results, all twelve runs](Docs/Untamed/simulation-0.13.2.csv). The Release harness used seed 2412, Huge, 20 AI nations, Standard food, starting provisions and housing scaled to the population, 32 warmup ticks and 128 measured ticks. The same harness ran on the old and new simulations with tiered compilation disabled. Values are per-column medians of three runs on this machine under variable development load. Each pair is **0.13.1 / 0.13.2**. The largest spikes, including the first heavy work assignment, are retained.
+
+| Citizens | Total ms | Tick median ms | Tick P95 ms | Worst tick ms | Food ms | Of which wildlife ms | Thread allocations MB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 357.34 / 348.60 | 0.337 / 0.326 | 4.10 / 2.55 | 225.8 / 243.0 | 92.1 / 77.8 | 23.0 / 18.9 | 9.59 / 9.22 |
+| 10,000 | 1,646.30 / 1,584.56 | 7.79 / 9.07 | 33.67 / 20.67 | 288.3 / 285.8 | 355.1 / 113.4 | 60.2 / 32.6 | 76.54 / 76.23 |
+
+Food time fell by about 68% at 10,000. The median tick took longer there even as total and P95 improved. For both populations the entire saved state matched byte for byte after accounting for the single schema number. The harness issued the same 534 and 304 route requests respectively. Run with `--food-profile 1000` or `--food-profile 10000`. To reproduce the state check, set `SOVEREIGN_PROFILE_SNAPSHOT` to a new disposable file per run and compare after normalising only the first version field.
+
+### Windows measurements for v0.13.2
+
+The [Windows CSV](Docs/Untamed/benchmarks-0.13.2.csv) includes medians, P95, P99 and maximum frame times, tick durations, allocations, memory, collections, pathfinding and actual speed. The table contains the first five-second sample for each build and workload. Each pair is **0.13.1 / 0.13.2**. Both used the same Windows machine and Radeon RX 5700 XT, 1280×720 Ultra, seed 2412, 20 AI nations, Standard food, Timeless at 1× or Ages with a moving camera at 4×. Benchmarks ran with dummy audio. The 0.13.2 build at `5189798` preceded a final sound-only adjustment. Food and wildlife counters include warmup. Camera movement, housing pauses and different start ticks after warmup affect comparison. GPU timing was unavailable.
+
+| Residents | Speed | FPS | Frame P95 ms | Tick P95 ms | Peak MB | Allocated MB | Actual speed | Food ms | Of which wildlife ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 1× | 119.8 / 122.7 | 9.3 / 9.0 | 21.6 / 20.7 | 446.2 / 447.3 | 8.4 / 9.2 | 1.0 / 1.0 | 4.1 / 3.6 | 2.8 / 2.8 |
+| 500 | 1× | 118.1 / 120.3 | 9.5 / 9.1 | 25.9 / 7.0 | 452.4 / 450.9 | 9.6 / 10.7 | 1.0 / 1.0 | 8.0 / 4.0 | 3.9 / 3.2 |
+| 1000 | 1× | 112.1 / 114.4 | 10.0 / 9.9 | 36.1 / 24.2 | 443.4 / 446.9 | 10.4 / 10.3 | 1.0 / 1.0 | 11.9 / 4.4 | 4.7 / 3.7 |
+| 2500 | 1× | 99.5 / 94.6 | 11.5 / 13.1 | 36.8 / 19.2 | 457.8 / 454.1 | 14.9 / 14.5 | 1.0 / 1.0 | 27.4 / 6.1 | 8.0 / 4.8 |
+| 5000 | 1× | 83.9 / 85.2 | 15.6 / 14.9 | 45.7 / 31.4 | 453.4 / 454.0 | 22.5 / 22.6 | 1.0 / 1.0 | 58.0 / 12.8 | 17.5 / 10.7 |
+| 10000 | 1× | 62.4 / 65.7 | 25.4 / 37.4 | 70.9 / 31.7 | 463.3 / 459.6 | 36.0 / 36.4 | 1.0 / 1.0 | 131.5 / 13.7 | 29.4 / 9.7 |
+| 1000 | 4× | 83.9 / 88.5 | 22.3 / 18.1 | 14.9 / 11.8 | 506.5 / 520.9 | 44.6 / 44.2 | 3.5 / 3.5 | 200.9 / 82.7 | 80.7 / 40.7 |
+| 5000 | 4× | 63.4 / 35.1 | 34.2 / 56.1 | 22.6 / 22.0 | 522.4 / 522.8 | 94.9 / 91.7 | 3.7 / 3.7 | 287.1 / 162.6 | 84.3 / 69.5 |
+
+At normal speed the largest average FPS loss was 4.9% at 2,500. The 10,000-person average rose from 62.4 to 65.7 FPS, though frame P95 rose from 25.4 to 37.4 ms. Frame consistency at high load remains a limitation.
+
+The 5,000-person accelerated sample was unusually variable. A second five-second comparison in reverse order measured 96.9 / 73.1 FPS. A longer matched 20-second comparison produced 109.44 / 103.57 FPS, a 5.4% decline, and about 3.5× actual speed in both games. The two builds advanced 561 / 560 ticks with 1,876 route requests each. Frame P95 measured 15.41 / 16.17 ms and the worst frames took 187.81 / 198.57 ms. Tick P95 improved from 9.46 to 6.97 ms and cumulative food time from 424.26 to 155.29 ms. Short runs varied in movement, presentation and save costs. The results do not establish a single cause or a guaranteed frame rate. All three pairs are in the CSV, including the two shorter runs that missed the 10% goal.
+
+## Historical results
 
 ### Windows measurements for v0.13.1
 
@@ -152,7 +185,7 @@ Each pair shows **v0.12.3 / v0.13.0**. Godot 4.4.1 .NET, Radeon RX 5700 XT, Wind
 - Extra scenarios, 1,000 citizens at 1×. Wildlife off retained 170 plant groups at 144.9 FPS. Double density generated 1,407 groups at 137.0 FPS. Four companies recorded 165 strikes at 128.8 FPS and 0.975×. The open ledger paused simulation as expected at 187.7 FPS.
 - [CSV](Docs/Untamed/benchmarks.csv) includes frame median, P95, P99 and maximum, tick times, working set, allocations, collection counts, route requests and simulation speed. Food and wildlife microseconds are cumulative profiled hook costs including warmup. Food includes wildlife. These counters exclude rendering and some shared worker and economy code. The existing harness does not measure GPU time separately.
 
-## Reproduction and continuation
+## Reproducing the checks
 
 Double-click **Play SOVEREIGN.cmd** or the **SOVEREIGN** shortcut. The verified package is in `.tools/untamed-0131`. The older `.tools/untamed-0130` and `.tools/ages-0123` installations are unchanged. New players should select Standard. Binaries, profiles, saves and benchmark working folders stay local.
 
@@ -162,18 +195,19 @@ Build `Tests/SimulationChecks.csproj` in Release. Use one argument set at a time
 | --- | --- |
 | Commodities, stock, trade, rationing, warnings, policy switches | `--food` |
 | Field supplies, hunting, animals, recipes and freight | `--food-field`, `--food-wild`, `--food-husbandry`, `--food-industry` |
-| Founders, climate and growth | `--food-openings`, `--food-campaigns`, `--food --large`, `--food --regional` |
+| Founders, climate and growth | `--food-openings`, `--food-campaigns`, `--food --large`, `--food --regional`, `--food-districts` |
 | Industrial AI, late war and recovery | `--food --frontier`, `--food --endgame`, `--food --power` |
 | Catalogue and player progression | `--ages-catalog`, `--ages-food-research`, `--ages-food-story --seed 42`, `--ages-food-story --seed 43` |
-| Isolated legacy fixtures | `--food --legacy .tools/food-legacy`, `--food --previous .tools/food-v26` |
-| Installed data | `--ages-package .tools/untamed-0131/data_Sovereign_windows_x86_64/Sovereign.dll` |
+| Isolated legacy fixtures | `--food --legacy .tools/food-legacy`, `--food --previous .tools/food-v26`, `--food --previous .tools/food-v27` |
+| Installed data | `--ages-package .tools/untamed-0132/data_Sovereign_windows_x86_64/Sovereign.dll` |
 
-To recreate the compatibility fixtures, use the commits above with all-computer seed 42, one run for each LocalStores and Ages pair. Name the v25 day-12 and day-14 files `old-{local}-{ages}.json` and `then-{local}-{ages}.json` with True/False spelling. For v26 set `Food=new FoodSettings()` and write the day-21 file under the same old-name convention in the second folder.
+To recreate the compatibility fixtures, use the commits above with all-computer seed 42, one run for each LocalStores and Ages pair. Name the v25 day-12 and day-14 files `old-{local}-{ages}.json` and `then-{local}-{ages}.json` with True/False spelling. For v26 and v27 set `Food=new FoodSettings()` and write the day-21 file under the same old-name convention in separate folders.
 
-Use isolated profiles for game tests. Arguments after Godot's `--` include `--smoke`, `--housing-check`, `--render-check --designer --food-setup`, `--render-check --ages --untamed-check --untamed-controls --untamed-history --untamed-panel=Nutrition` and `--wild-audition`. For the frame tests use `--frame-benchmark --seconds=5 --citizens=1000 --speed=1 --benchmark-food` and a JSON output path via `--output=`. The 4× case adds `--benchmark-ages --benchmark-camera-path`.
+Use isolated profiles for game tests. Arguments after Godot's `--` include `--smoke`, `--housing-check`, `--render-check --designer --food-setup`, `--render-check --ages --untamed-check --untamed-controls --untamed-history --untamed-panel=Nutrition` and `--wild-audition --wild-audition-wav`. Add `--untamed-populated --untamed-controls` to a render check to exercise long names and the stocked inventory, or `--untamed-boat --era=16` to select a fisher at sea. For the frame tests use `--frame-benchmark --seconds=5 --citizens=1000 --speed=1 --benchmark-food` and a JSON output path via `--output=`. The 4× case adds `--benchmark-ages --benchmark-camera-path`.
 
-### Remaining work
+### Scope and limitations
 
-1. Check local power, inputs and transport in the `--food --power` fixture. Trace delivery and demand beyond installation through finished food in local mode. Use `--food --endgame` as the national reference. The two additional seeds demonstrate why the power grid and the workshop must be tested together.
-2. Test larger, geographically separated agricultural settlements for several years, including convoy disruption, scarce labour and competition for peripheral food stocks. The largest sustainable production evidence here is 24 days. Investigate frame and simulation variation on a dedicated test machine.
-3. Review the longer player experience across map types. Check policy combinations and long names on populated pages. Wildlife remains group-based, fishing boats are worker-operated, livestock drives are over land, and some related species share animation or sound. Additional species-specific motion and longer listening tests would improve presentation.
+- No known release blocker remains in the tested paths. The prior open items, including local fabrication, sustained remote food service, comparative timings and populated screens, have dedicated checks above.
+- Group-level wildlife, worker-operated fishing craft, land-based herd drives and upgrades attached to hosts are design choices. Related animals share some animation and generated sounds. The game does not model each fish separately.
+- AI production choices depend on geography, trade, available operators and materials. It is possible to run out of food. One of four additional late starts did not complete the final recipe.
+- The 785-person trial tested production over one in-game year. The 10,000-person workload measured performance. Long campaigns used automated orders and accelerated research. No full manual campaign, every possible policy combination or independent hardware lab was available.

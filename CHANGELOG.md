@@ -7,8 +7,11 @@
 - **Auto food** now pauses and resumes your chosen services and remembers companies that opted out. The ledger keeps your place when inspecting lots, names ingredients in transit and fits longer names on small screens.
 - **Wildlife and fishing** add species-specific poses, grazing, juveniles, animal calls and work sounds. Fishing crews row or pilot their boat, set nets and bring their catch home. Select the boat to inspect its worker. The same fisher no longer appears on shore during a trip.
 - Food reviews reuse population counts within a stable phase. Checking a pantry no longer copies every batch. Withdrawals still use the earliest expiry first, including ties in large inventories.
+- Animal calls rise more gradually, and oars now make a quieter wash as they leave the water. The field sound check covers 35 positional effects.
 - **Campaigns** now use save version 28. Tested migration from versions 25, 26 and 27. Keep a separate slot to go back to an earlier build.
 - **Validation** covered a three-year supply disruption scenario, 785 residents fed in both economies, 281 research projects and automated fabrication under both national and local storage.
+- In a fixed 128-tick test at 10,000 citizens, median food processing time fell from 355 to 113 ms. Highly accelerated games can still have uneven frame times.
+- **Play on Windows** using the updated SOVEREIGN shortcut or double-click **Play SOVEREIGN.cmd**. Read the [guide](Docs/Untamed/README.md) and [test results and limitations](UNTAMED_STATUS.md).
 
 ## 0.13.1 · The Untamed World — Food security and livestock trade
 

@@ -5,9 +5,11 @@
 - [x] Follow ingredients through local freight, power and processing. Verify the results in operating bakeries and advanced facilities.
 - [x] Exercise distant settlements through repeated seasons, transport disruption, recovery and reload.
 - [x] Run the core regression matrix, 281 paid research projects, two scientific victories and v25–27 save fixtures.
-- [ ] Compare simulation and rendering at the six benchmark sizes. Check heavy food workloads and populated ledger screens.
-- [ ] Review wildlife, boats and herd animations and audition positional audio.
-- [ ] Check save migrations, build the new Windows installation, test its launcher and publish patch notes.
+- [x] Compare simulation and rendering at the six benchmark sizes. Check heavy food workloads and populated ledger screens.
+- [x] Review wildlife, boats and herd animations and audition positional audio.
+- [x] Check save migrations, build the new Windows installation, test its launcher and publish patch notes.
+
+[0.13.2 results and limitations](UNTAMED_STATUS.md) · [Player guide](Docs/Untamed/README.md) · [Windows performance](Docs/Untamed/benchmarks-0.13.2.csv)
 
 ## 0.13.1 · The Untamed World
 
