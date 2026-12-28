@@ -8,6 +8,7 @@ public sealed partial class Simulation
     // the possible sources and their doors, never the available quantities.
     private sealed class MealStores
     {
+        public float Buffer;
         public readonly List<(Building Site, Point Door)> Sources = [];
         public readonly List<(Building Site, Point Door)> Markets = [];
         public readonly List<(Building Site, Point Door, float Distance)> Nearby = [];
@@ -21,9 +22,14 @@ public sealed partial class Simulation
         candidates.Clear();
         foreach (var (site, door) in stores.Sources)
         {
-            if (LocalStock(site, Resource.Food) <= .001f) continue;
+            float stock = LocalStock(site, Resource.Food);
+            if (stock <= .001f) continue;
             float distance = home.DistanceTo(door);
-            if (distance <= LocalReach) candidates.Add((site, door, distance));
+            if (distance > LocalReach) continue;
+            // Leave a few days at peripheral depots for families with fewer
+            // choices. The buffer changes preference, never eligibility.
+            if (stock < stores.Buffer) distance += LocalReach * (1 - stock / stores.Buffer);
+            candidates.Add((site, door, distance));
         }
         candidates.Sort(static (a, b) =>
         {
@@ -55,12 +61,19 @@ public sealed partial class Simulation
                 site.LastStaffedDay > 0 && site.LastStaffedDay >= Day - 1)
                 stores.Markets.Add((site, BuildingEntrance(site)));
         }
+        if (HasFood && FoodPlan(nation.Id).Distribute && FoodPlan(nation.Id).Automation &&
+            !nation.Administration.Paused && stores.Sources.Count > 1)
+            stores.Buffer = Math.Min(60, 4 * diners * size / stores.Sources.Count);
         float floor = LockedReserve(nation.Id);
         float protectedStock = floor;
         foreach (var person in population)
             if (person.Supply is { Material: Resource.Food, Collected: false } order)
                 protectedStock += order.Quantity;
         float share = Math.Clamp((nation.Amount(Resource.Food) - protectedStock) / (diners * size), 0, 1);
+        var mode = HasFood ? FoodPlan(nation.Id).Distribution : FoodDistribution.Balanced;
+        var split = share < 1 && SplitMeals(nation.Id)
+            ? MealShares(diners, groups.Sum(g => g.Count(c => Favoured(c, mode))), share)
+            : (Regular: share, Priority: share);
         List<MealDraw>? draws = share == 1 && groups.Count > 1 ? new(groups.Count) : null;
         List<(int Home, Point Source, float Need, float Given)>? pending = null;
         // Stable ties retain the old order when no household is hungry.
@@ -69,9 +82,11 @@ public sealed partial class Simulation
             Point source = State.Buildings.TryGetValue(home.Key, out var residence) ? BuildingEntrance(residence) :
                 AccessiblePoint(nation.Id, nation.Capital, 6, nation.Capital + new Point(0, 5));
             float need = home.Count() * size;
+            float target = split.Regular == split.Priority ? share :
+                split.Regular + (split.Priority - split.Regular) * home.Count(c => Favoured(c, mode)) / home.Count();
             float purchased = HasMonetaryEconomy && stores.Markets.Count > 0
-                ? PurchaseForHome(nation, home, source, size, stores) : 0;
-            float remaining = need * share - purchased;
+                ? PurchaseForHome(nation, home, source, HasFood ? size * Math.Min(1, target / .30f) : size, stores) : 0;
+            float remaining = need * target - purchased;
             float given = purchased + (remaining > 0 ? SpendNear(nation.Id, Resource.Food, remaining, source, stores, draws) : 0);
             portions[home.Key] = given / need;
             if (given < need - .001f)

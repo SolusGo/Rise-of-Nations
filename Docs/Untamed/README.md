@@ -1,6 +1,6 @@
 # The Untamed World — Food & Survival
 
-**SOVEREIGN v0.13.0** · [Play](../../Play%20SOVEREIGN.cmd) · [Implementation and test report](../../UNTAMED_STATUS.md) · [Recipes and facilities](Catalogue.md) · [Performance data](benchmarks.csv)
+**SOVEREIGN v0.13.1** · [Play](../../Play%20SOVEREIGN.cmd) · [Implementation and test report](../../UNTAMED_STATUS.md) · [Recipes and facilities](Catalogue.md) · [Performance data](benchmarks.csv)
 
 ![Wildlife on the starting map](wildlife.jpg)
 
@@ -22,15 +22,23 @@
 
 Open the map selector at the foot of the ledger and choose **Show on map**. Use soil, water, wildlife, fishing and grazing layers to choose sites. Check shortages, storage and routes if food exists but a district is hungry. Choose **No food overlay** to clear the map.
 
+## Protect the next meal
+
+**Nutrition** lists the last menu, missed meals and homes needing help. Choose **Policies → Meal allocation → Vulnerable First** to give children, elders, injured residents and severely hungry people up to twice the ordinary share. The full meal is the cap. People cannot draw food from an unreachable depot or a locked emergency reserve. With **Distribute** enabled, households that can reach several stores try to leave food for those with fewer options.
+
+When a warning arrives, open **Food security** and locate the threatened field or pen. You have two days to pay for measures such as fencing, isolation or protective screens. The administrator will act when automatic precautions, Auto food and the relevant farming or herding service are on, administration is running and sufficient resources are available. A harvested crop collected before the damage arrives is safe. Rotation, irrigation, shelter and good pasture reduce risk. Change frequency and severity separately in the world designer.
+
+Livestock travel in groups of up to six. Leave room at the buyer's pen. You can recall a drive before it arrives. If a route is cut, returning animals need a reachable compatible pen within four days. Drives cannot cross open water.
+
 ## A shortage, an expedition or a trade route
 
 - **Food security** tracks the latest risk. Release locked reserves, shorten portions with Emergency allocation and review export rules. Local stores can dispatch an emergency delivery when there are supplies, an available carrier and a reachable destination.
 - **Military supplies** shows local company orders. Set days of provisions, auto resupply, preferred foods and optional field gathering. Expeditions can request 21 days. Conservation saves food at a morale cost. Foraging requires an idle soldier close to a permitted source.
-- **Trade** offers a paid shipment or a gift between peaceful partners. Keep an idle worker and enough storage at the destination. Local trade requires freight passage. A carrier takes a load, food ages in transit, and payment settles on delivery. Use existing sea agreements for islands.
+- **Trade** offers a paid shipment or a gift between known peaceful partners. Check the quote when changing the buyer, product or quantity. Winter prices rise and harvest-season prices fall. Keep an idle worker and enough storage at the destination. Local trade requires freight passage. A carrier takes a load, food ages in transit, and payment settles on delivery. Use existing sea agreements for islands.
 - In later Ages, open a technology in the research panel for its food unlocks. Install a refrigerated warehouse where food is stored and keep the grid powered. Cold protection fades during an outage. The future production lines still require inputs and working facilities.
 
 ## Saves and launch
 
-Existing Timeless and Ages campaigns keep their original food rules. To play with wildlife, start a new campaign and save in a fresh slot. Version 26 saves contain new data and should be opened with v0.13.0 or later. Keep an older copy before resaving an old campaign.
+Existing Timeless and Ages campaigns keep their original food rules. To play with wildlife, start a new campaign and save in a fresh slot. The updated build reads version 25 and 26 saves. Open new version 27 saves with v0.13.1 or later. Keep an older copy before resaving an old campaign.
 
 The local Windows package lives in `.tools/untamed-0130`. The prior v0.12.3 package stays in `.tools/ages-0123`. Executables and personal saves are excluded from Git. For a source checkout, use the [Windows setup instructions](../../README.md#build-and-run-on-windows).

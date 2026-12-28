@@ -396,10 +396,13 @@ public sealed partial class Simulation
             c.Resupply is null && c.PendingTasks is not { Count: > 0 } && !c.Reserved && Day - c.RestedDay >= 8;
         Point? overrideSlot = null;
         bool saturated = automatic && !HasLocalInventories && NationalStoreFull(c.Nation, c.CargoKind);
+        bool typed = HasFood && HasLocalInventories && c.CargoKind==Resource.Food;
+        bool Room(Building b) => typed ? FoodSpace(c.Nation,b.Id)>.001f :
+            DepotCapacity(b,c.CargoKind)>LocalStock(b,c.CargoKind);
         if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Nation != c.Nation ||
             saturated && !PlatformRoom(store, c) ||
             !store.Complete || store.Health <= 0 ||
-            HasLocalInventories && LocalStock(store, c.CargoKind) >= DepotCapacity(store, c.CargoKind))
+            HasLocalInventories && !Room(store))
         {
             var barrier = TravelBarrier(c.Nation);
             bool Reachable(Building depot)
@@ -414,14 +417,15 @@ public sealed partial class Simulation
             }
             store = DeliverySites(c.Nation).Where(b => b.Complete && b.Health > 0 &&
                 (!saturated || PlatformRoom(b, c)) &&
-                (HasLocalInventories ? DepotCapacity(b, c.CargoKind) > LocalStock(b, c.CargoKind) :
+                (HasLocalInventories ? Room(b) :
                     Rules.Buildings[b.Kind].Storage > 0 || Rules.Buildings[b.Kind].DropOff == c.CargoKind))
-                .OrderBy(b => b.Position.DistanceTo(c.Position) - (Rules.Buildings[b.Kind].DropOff == c.CargoKind ? 9 : 0))
+                .OrderByDescending(b => typed && FoodSpace(c.Nation,b.Id)>=c.Cargo-.001f)
+                .ThenBy(b => b.Position.DistanceTo(c.Position) - (Rules.Buildings[b.Kind].DropOff == c.CargoKind ? 9 : 0))
                 .FirstOrDefault(Reachable);
             // A local harvest that left the field before the last free
             // space was taken can wait on a compatible receiving platform.
             // Prefer any reachable open store, even if it is further away.
-            if (store is null && automatic && HasLocalInventories)
+            if (store is null && automatic && HasLocalInventories && !typed)
                 store = DeliverySites(c.Nation).Where(b => PlatformRoom(b, c) &&
                         DepotCapacity(b, c.CargoKind) > 0)
                     .OrderBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id)
@@ -429,8 +433,7 @@ public sealed partial class Simulation
             if (store is null && alternate)
             {
                 var options = DeliverySites(c.Nation).Where(b =>
-                        DepotCapacity(b, c.CargoKind) > 0 && (PlatformRoom(b, c) ||
-                            DepotCapacity(b, c.CargoKind) > LocalStock(b, c.CargoKind)))
+                        DepotCapacity(b, c.CargoKind) > 0 && (!typed && PlatformRoom(b,c) || Room(b)))
                     .OrderBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id).Take(3);
                 foreach (var candidate in options)
                 {
@@ -552,6 +555,7 @@ public sealed partial class Simulation
             float serving=Math.Max(0,nation.Amount(Resource.Food)-LockedReserve(nation.Id));
             float availableFood = population.Length == 0 ? 1 : Math.Clamp(serving /
                 (population.Length * sizeOfMeal), 0, 1);
+            AccountMeals(nation.Id, false);
             Dictionary<int, float>? localMeals = null;
             if (HasLocalInventories)
             {
@@ -568,6 +572,8 @@ public sealed partial class Simulation
                 nation.Spend(Resource.Food, Math.Min(serving,regular * sizeOfMeal));
             }
             else nation.Spend(Resource.Food, Math.Min(serving,population.Length * sizeOfMeal));
+            AccountMeals(nation.Id, true);
+            var individual = IndividualMeals(nation.Id, population, availableFood, localMeals);
             if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Meals", daily);
             int fieldShort = 0, localShort = 0;
             Point? firstShort = null;
@@ -589,7 +595,8 @@ public sealed partial class Simulation
                     c.WorkOrder = WorkerOrder.Automatic;
                     c.GatherTarget = null;
                 }
-                float meal = localMeals?.GetValueOrDefault(MealLocation(c)) ?? availableFood;
+                float meal = individual != null && individual.TryGetValue(c.Id, out float portion)
+                    ? portion : localMeals?.GetValueOrDefault(MealLocation(c)) ?? availableFood;
                 if (EatsProvisions(c))
                 {
                     float due = MealDue(c, sizeOfMeal);
@@ -607,6 +614,7 @@ public sealed partial class Simulation
                 }
                 if(HasFood)
                 {
+                    c.MealDeficit = Math.Clamp(1 - meal, 0, 1);
                     if(c.Unit!=null) FoodPlan(c.Nation).Service+=meal*sizeOfMeal;
                     if(FoodRules.Hunger<=0) meal=1;
                 }

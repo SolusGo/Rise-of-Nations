@@ -77,6 +77,7 @@ internal sealed partial class NationDesigner
             Choice("Spoilage",settings.Spoilage,[0,.5f,1,1.4f,2],["Disabled","Reduced","Normal","Increased","Realistic"],v=>settings=settings with{Spoilage=v});
             Choice("Seasonal effects",settings.Seasons,[0,.5f,1,1.6f],["Disabled","Mild","Normal","Severe"],v=>settings=settings with{Seasons=v});
             Choice("Disasters",settings.Disasters,[0,.35f,1,1.5f,3],["Disabled","Rare","Normal","Frequent","Extreme"],v=>settings=settings with{Disasters=v});
+            Choice("Disaster severity",settings.Severity,[.5f,1,1.5f,2],["Mild","Normal","Harsh","Severe"],v=>settings=settings with{Severity=v});
             Pick("Soil fertility",["Simplified","Standard","Detailed"],settings.Fertility,v=>settings=settings with{Fertility=v});
             Pick("Livestock care",["Simplified","Standard","Detailed"],settings.Livestock,v=>settings=settings with{Livestock=v});
             Choice("Hunger",settings.Hunger,[0,.65f,1,1.4f,2],["Disabled","Forgiving","Normal","Harsh","Survival"],v=>settings=settings with{Hunger=v});

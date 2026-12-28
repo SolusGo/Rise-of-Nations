@@ -37,6 +37,11 @@ internal sealed class GameAudio
         [GameCue.Launch] = new("field-ascent"),
         [GameCue.WildBow] = new("bow-snap"), [GameCue.Hooves] = new("field-step-0","field-step-3"),
         [GameCue.Songbird] = new("wild:bird"), [GameCue.Splash] = new("wild:splash"), [GameCue.Howl] = new("wild:wolf"),
+        [GameCue.Waterfowl] = new("wild:duck"), [GameCue.Lowing] = new("wild:cow"), [GameCue.Bleat] = new("wild:sheep"),
+        [GameCue.Growl] = new("wild:growl"), [GameCue.BeeHum] = new("wild:bees"), [GameCue.Whinny] = new("wild:horse"),
+        [GameCue.WildSpear] = new("wild:spear"), [GameCue.WildRifle] = new("wild:rifle"),
+        [GameCue.WildDress] = new("wild:knife"), [GameCue.WildForage] = new("wild:leaves"),
+        [GameCue.WildNet] = new("wild:net"), [GameCue.WildTrap] = new("wild:trap"),
         [GameCue.Infantry] = new("infantry"), [GameCue.Archer] = new("archer")
     };
     private readonly Takes _iron = new("iron-chip");
@@ -87,6 +92,7 @@ internal sealed class GameAudio
     private readonly Dictionary<string, AudioStreamWav> _voices = new();
     private readonly AudioListener3D _listener = new();
     private readonly AudioStreamPlayer3D[] _emitters;
+    private readonly HashSet<AudioStreamPlayer3D> _animalEmitters = [];
     private readonly Dictionary<Takes, ulong> _lastPlayed = [];
     private readonly Landscape _land;
     private readonly Simulation _sim;
@@ -140,11 +146,18 @@ internal sealed class GameAudio
         if (mix.Effects != _levels.Effects)
         {
             _orders.VolumeDb = -12 + SoundMix.Db(mix.Effects);
-            foreach (var player in _emitters)
-                if (mix.Effects == 0) player.Stop();
-                else if (player.Playing) player.VolumeDb += SoundMix.Db(mix.Effects) - SoundMix.Db(_levels.Effects);
             if (mix.Effects == 0) _orders.Stop();
         }
+        if (mix.Effects != _levels.Effects || mix.Ambience != _levels.Ambience)
+            foreach (var player in _emitters)
+            {
+                if (!player.Playing) continue;
+                bool animal = _animalEmitters.Contains(player);
+                int old = animal ? _levels.Ambience : _levels.Effects;
+                int level = animal ? mix.Ambience : mix.Effects;
+                if (level == 0) player.Stop();
+                else player.VolumeDb += SoundMix.Db(level)-SoundMix.Db(old);
+            }
         _voice.VolumeDb = -6 + SoundMix.Db(mix.Voices);
         if (mix.Voices == 0)
         {
@@ -317,6 +330,7 @@ internal sealed class GameAudio
         var emitter = _emitters.FirstOrDefault(e => !e.Playing);
         if (emitter is null) return;
         _lastBattle[index] = now;
+        _animalEmitters.Remove(emitter);
         emitter.Stream = _battle[index].Next();
         emitter.Position = origin;
         emitter.VolumeDb = (cue switch
@@ -354,6 +368,7 @@ internal sealed class GameAudio
         var emitter = _emitters.FirstOrDefault(e => !e.Playing);
         if (emitter is null) return;
         _lastStep = now;
+        _animalEmitters.Remove(emitter);
         emitter.Position = position;
         emitter.VolumeDb = -16 + SoundMix.Db(_levels.Effects);
         emitter.PitchScale = .95f + (now % 107) * .001f;
@@ -373,23 +388,27 @@ internal sealed class GameAudio
 
     public bool Play(GameCue cue, Point position, int nation, bool iron = false)
     {
-        if (EffectsOff) return false;
+        bool wildlife = cue is GameCue.Howl or GameCue.Songbird or GameCue.Hooves or GameCue.Waterfowl or
+            GameCue.Lowing or GameCue.Bleat or GameCue.Growl or GameCue.BeeHum or GameCue.Whinny;
+        if (_muted || (wildlife ? _levels.Ambience : _levels.Effects) == 0) return false;
         Vector3 origin = _land.Ground(position, 0.8f);
         if (origin.DistanceSquaredTo(_listener.Position) > 92 * 92) return false;
         ulong now = Time.GetTicksMsec();
         var takes = iron && cue == GameCue.Stone ? _iron : _worldClips[cue];
         uint delay = cue switch { GameCue.Infantry or GameCue.Archer => 95u, GameCue.Construction or GameCue.NewAge or GameCue.Discovery or GameCue.Launch => 1500u, _ => 220u };
-        if (cue is GameCue.Howl or GameCue.Songbird or GameCue.Hooves) delay = 9500;
+        if (wildlife) delay = 9500;
+        if (cue is GameCue.WildRifle or GameCue.WildForage or GameCue.WildNet or GameCue.WildDress) delay = 1250;
         if (_lastPlayed.TryGetValue(takes, out ulong last) && now - last < delay) return false;
         var emitter = _emitters.FirstOrDefault(e => !e.Playing);
         if (emitter is null) return false;
         _lastPlayed[takes] = now;
+        if (wildlife) _animalEmitters.Add(emitter);
+        else _animalEmitters.Remove(emitter);
         float gain = cue switch
         {
             GameCue.Construction or GameCue.NewAge => -14, GameCue.Discovery or GameCue.Launch => -11, GameCue.Delivery or GameCue.Food => -10, _ => -7
         };
         emitter.Position = origin;
-        bool wildlife = cue is GameCue.Howl or GameCue.Songbird or GameCue.Hooves;
         emitter.VolumeDb = (wildlife ? -18 : gain) - _duck - (nation == _sim.ObservationNation ? 0 : 3) +
             SoundMix.Db(wildlife ? _levels.Ambience : _levels.Effects);
         emitter.PitchScale = .94f + (now % 121) * .001f;

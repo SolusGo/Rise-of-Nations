@@ -147,6 +147,9 @@ public sealed partial class FoodPolicy
     public int NextGround { get; set; } = 1;
     public int Hunts { get; set; }
     public int Landings { get; set; }
+    public int FishStocked { get; set; }
+    public int ShellfishStocked { get; set; }
+    public int FishFeed { get; set; }
     public int Foraged { get; set; }
     public int WildLosses { get; set; }
     public float WildDistance { get; set; }

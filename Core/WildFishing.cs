@@ -119,14 +119,20 @@ public sealed partial class Simulation
             // has tended them and paid for feed from a local depot.
             int store = FoodStoreNear(n,beach);
             if (store >= 0 && FoodStock(n,store,FoodKind.AnimalFeed) >= 1 && TakeFood(n,store,FoodKind.AnimalFeed,1) > .99f)
-                g.Recruitment += Math.Min(amount,zone?.Rank >= 5 ? 22 : zone?.Rank >= 4 ? 14 : 6);
+            {
+                int young = Math.Min(amount,zone?.Rank >= 5 ? 22 : zone?.Rank >= 4 ? 14 : 6);
+                g.Recruitment += young;
+                plan.FishFeed++;
+                if (g.Traits.Form == WildForm.Shell) plan.ShellfishStocked+=young;
+                else plan.FishStocked+=young;
+            }
         }
         if (task.Boat != null)
         {
             task.Catch = amount;
             task.Caught = true;
             task.Started = Day;
-            Sound?.Invoke(GameCue.Splash,g.Position,n);
+            Sound?.Invoke(GameCue.WildNet,g.Position,n);
         }
         else { plan.Landings++; WildLoad(c,g.Traits.Yield,amount); }
     }

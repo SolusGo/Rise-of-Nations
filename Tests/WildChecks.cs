@@ -4,6 +4,7 @@ public static class WildChecks
 {
     public static void Run(Balance rules)
     {
+        if (Environment.GetEnvironmentVariable("SOVEREIGN_WILD_PROFILE")=="1") { Profile(rules); return; }
         if (Wildlife.Species.Count != 40) throw new InvalidOperationException("Missing wildlife profiles.");
         var settings = new FoodSettings { Automatic = false };
         var game = Simulation.New(rules,42,world:new WorldSettings(Food: settings));
@@ -16,11 +17,17 @@ public static class WildChecks
         var empty = Simulation.New(rules,53,world:new WorldSettings(Food: settings with { Density = 0 }));
         Require(empty.Food.Wildlife.All(g => g.Plant != null) && empty.Food.Wildlife.Count > 0,"Density option failed.");
         CheckPredation(rules);
+        CheckConservation(rules);
+        foreach (bool local in new[]{false,true})
+            foreach (var species in new[]{WildSpecies.CoastalFish,WildSpecies.Shellfish})
+                CheckAquaculture(rules,species,local);
         CheckFounders(rules,false);
         CheckFounders(rules,true);
         foreach (bool local in new[] { false,true })
         {
             var sim = Simulation.New(rules,42,world:new WorldSettings(MapSize.Small,1,LocalStores:local,Food:settings));
+            var sounds = new HashSet<GameCue>();
+            sim.Sound += (cue,_,_)=>sounds.Add(cue);
             var p = sim.State.Nations[0].Capital;
             var quarry = sim.NearbyWild(p,24).First(g => g.Plant == null && g.Traits.Crew == 1 && !g.Traits.Dangerous);
             int count = quarry.Count;
@@ -107,12 +114,88 @@ public static class WildChecks
             Until(sim,() => sim.FoodPlan(0).Landings > 0,3,"Boat did not return");
             while(copy.Tick<sim.Tick) copy.Advance();
             Require(sim.Save()==copy.Save(),"Catch replay diverged.");
+            Require(sounds.Contains(GameCue.WildDress) && sounds.Contains(GameCue.WildForage) &&
+                sounds.Contains(GameCue.WildNet) && sounds.Contains(GameCue.Splash) &&
+                sounds.Any(c=>c is GameCue.WildTrap or GameCue.WildRifle),"Field sound dispatch incomplete.");
             sim.ReleaseWorkers(0,[fisher.Id]);
             shoal.Count = 12;
             int day = sim.Day;
             Until(sim,()=>sim.Day>=day+6,7,"Calendar stalled");
             Require(shoal.Count > 12, "No shoal recovery.");
             Console.WriteLine($"PASS local={local}, protected zone, physical hunt and forage, loaded boat replay, fish recovery to {shoal.Count}.");
+        }
+    }
+
+    private static void CheckConservation(Balance rules)
+    {
+        foreach (int mode in new[]{0,1,2})
+        {
+            var sim=Simulation.New(rules,42,world:new WorldSettings(MapSize.Small,1,Food:new FoodSettings {
+                Automatic=false,Predators=0,Reproduction=0,Recolonise=mode==1,PermanentExtinction=mode==2 }));
+            var site=sim.Food.Wildlife.First(g=>g.Species==WildSpecies.CoastalFish);
+            var donor=sim.Food.Wildlife.Last(g=>g.Species==WildSpecies.CoastalFish);
+            donor.Home=donor.Position=site.Position;
+            donor.Count=20;
+            site.LastLoss=sim.Day;
+            site.Count=0;
+            var copy=Simulation.Load(rules,sim.Save());
+            Until(copy,()=>copy.Day>=site.LastLoss+5,6,"Extinction timeline stalled");
+            Require(copy.WildById(site.Id)!.Count==(mode==0 ? 1 : 0),"Premature return after extinction.");
+            Until(copy,()=>copy.Day>=site.LastLoss+6,2,"Recolonisation stalled");
+            Require(copy.WildById(site.Id)!.Count==(mode==2 ? 0 : 1),"Extinction policy failed.");
+        }
+        Console.WriteLine("PASS disabled, local and permanent extinction with save/reload.");
+    }
+
+    private static void CheckAquaculture(Balance rules,WildSpecies species,bool local)
+    {
+        var sim=Simulation.New(rules,42,world:new WorldSettings(MapSize.Small,1,LocalStores:local,
+            Ages:new AgesSettings(Start:11),Food:new FoodSettings { Automatic=false,Reproduction=0 }));
+        var group=sim.Food.Wildlife.Where(g=>g.Species==species && g.Beach!=null && sim.FoodStoreNear(0,g.Beach.Value)>=0)
+            .MinBy(g=>g.Position.DistanceTo(sim.State.Nations[0].Capital))!;
+        var beach=group.Beach!.Value;
+        int store=sim.FoodStoreNear(0,beach);
+        var plan=sim.FoodPlan(0);
+        var person=sim.State.Citizens.Values.First(c=>sim.CanOrder(c,0));
+        person.Position=beach;
+        var area=sim.SetWildZone(0,WildRole.Fish,group.Position-new Point(3,3),group.Position+new Point(3,3));
+        area.Only=species;
+        area.Rank=5;
+        area.Site=beach;
+        area.Quota=6;
+        plan.Fishing=FishMode.ProtectedWaters;
+        Require(sim.AssignWildZone(0,area,[person.Id])==0,"Protected waters fished.");
+        plan.Fishing=FishMode.Aquaculture;
+        Require(sim.PutFood(0,store,FoodKind.AnimalFeed,1)>.99f &&
+            sim.AssignWildZone(0,area,[person.Id])==1,"Unstaffed aquaculture.");
+        group=sim.WildById(person.Wild!.Target)!;
+        int start=group.Count;
+        Until(sim,()=>plan.FishFeed>0,3,"No feed used.");
+        Require((species==WildSpecies.Shellfish ? plan.ShellfishStocked : plan.FishStocked)==6 &&
+            group.Count==start-6 && sim.FoodStock(0,store,FoodKind.AnimalFeed)<.001f,"Farm restocking ledger failed.");
+        area.Suspended=true;
+        var copy=Simulation.Load(rules,sim.Save());
+        Until(sim,()=>group.Count==start && plan.Landings>0,3,"Stock failed to recover without natural growth.");
+        while (copy.Tick<sim.Tick) copy.Advance();
+        Require(copy.Save()==sim.Save(),"Aquaculture replay diverged.");
+        Console.WriteLine($"PASS local={local} {species} aquaculture, six replenished from one feed.");
+    }
+
+    private static void Profile(Balance rules)
+    {
+        // Full simulation including spatial queries and weather, with new
+        // production and other automation off so the ecological load dominates.
+        for (int sample=0;sample<4;sample++)
+        {
+            var sim=Simulation.New(rules,43,world:new WorldSettings(MapSize.Huge,1,Seasons:true,
+                Food:new FoodSettings { Automatic=false, Density=4, StartingFood=10 }));
+            Until(sim,()=>sim.Day>=3,4,"Profile warmup stalled.");
+            long before=GC.GetAllocatedBytesForCurrentThread();
+            var watch=System.Diagnostics.Stopwatch.StartNew();
+            Until(sim,()=>sim.Day>=15,13,"Profile stalled.");
+            watch.Stop();
+            long allocated=GC.GetAllocatedBytesForCurrentThread()-before;
+            Console.WriteLine($"Wildlife profile {sample}: {sim.Food.Wildlife.Count} groups, day 3 to 15, {watch.Elapsed.TotalMilliseconds:0.0} ms, {allocated/1048576.0:0.00} MiB.");
         }
     }
 

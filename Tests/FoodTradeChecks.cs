@@ -10,10 +10,44 @@ internal static class FoodTradeChecks
         {
             rules.SecondsPerDay = 180;
             foreach (bool local in new[] { false, true })
+            {
                 foreach (bool aid in new[] { false, true })
                     CheckDelivery(rules, local, aid);
+                CheckImport(rules,local);
+            }
         }
         finally { rules.SecondsPerDay = normalDay; }
+    }
+
+    private static void CheckImport(Balance rules,bool local)
+    {
+        var sim=Simulation.New(rules,42,world:new WorldSettings(Nations:2,LocalStores:local,Diplomacy:true,
+            Seasons:true,Food:new FoodSettings {Automatic=false}));
+        if(local)
+        {
+            int id=sim.State.NextId++;
+            sim.State.Treaties[id]=new Treaty{Id=id,Kind=TreatyKind.FreightAccess,Proposer=0,Receiver=1,Expires=90};
+        }
+        string before=sim.Save();
+        var spring=sim.FoodQuote(1,0,FoodKind.Nuts,4);
+        if(!spring.Contains("Spring")||before!=sim.Save())throw new Exception("Missing or impure quote "+spring);
+        var samples=new List<float>();
+        foreach(int season in new[]{2,3})
+        {
+            var test=Simulation.Load(rules,before);
+            test.State.Tick=(long)(season*6*rules.SecondsPerDay*rules.TickRate);
+            if(!test.SendFood(1,0,FoodKind.Nuts,4).StartsWith("Carrier dispatched"))throw new Exception("Seasonal sale unavailable");
+            samples.Add(test.State.Citizens.Values.Single(c=>c.Freight?.Contract!=null).Freight!.Contract!.Price);
+        }
+        if(samples[0]>=samples[1])throw new Exception("Winter and harvest price spread missing");
+        // A poor buyer can afford one or two units, never a full eight.
+        sim.State.Nations[0].Stock[(int)Resource.Gold]=4;
+        string result=sim.RequestFoodImport(0);
+        var purchase=sim.State.Citizens.Values.FirstOrDefault(c=>c.Freight?.Contract!=null)?.Freight?.Contract;
+        if(!result.StartsWith("Carrier dispatched")||purchase==null||purchase.Quantity>=8||
+            purchase.Price*purchase.Quantity>4||!sim.RequestFoodImport(0).Contains("already"))
+            throw new Exception("Emergency import fallback failed "+result);
+        Console.WriteLine($"Read-only quote, harvest and winter prices, affordable emergency loads passed. Local {local}");
     }
 
     private static void CheckDelivery(Balance rules, bool local, bool aid)
@@ -69,6 +103,16 @@ internal static class FoodTradeChecks
                 interrupted.FoodStock(0,source,kind)==6 && interrupted.FoodStock(1,target,kind)==0 &&
                 interrupted.State.Nations[0].Amount(Resource.Gold)==goldFrom &&
                 interrupted.State.Nations[1].Amount(Resource.Gold)==goldTo,"revoked passage failed to return cargo");
+        }
+        if(aid)
+        {
+            var perished=Simulation.Load(rules,loaded);
+            var carrier=perished.State.Citizens[worker.Id];
+            carrier.CargoLots!.Single().Freshness=.001f;
+            perished.State.Tick=(long)(rules.SecondsPerDay*rules.TickRate)-1;
+            for(int i=0;i<3;i++)perished.Advance();
+            Require(carrier.Cargo==0 && carrier.CargoLots==null && carrier.Freight==null &&
+                perished.FoodPlan(0).Waste>=4 && perished.FoodStock(1,target,kind)==0,"expired cargo still deliverable");
         }
         var resumed = Simulation.Load(rules,loaded);
         foreach (var sim in new[] { game,resumed })

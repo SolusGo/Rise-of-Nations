@@ -9,9 +9,24 @@ internal static class FoodChecks
     }
     public static void Run(Balance rules,string[] arguments)
     {
+        if(arguments is ["--food","--previous",string root])
+        {
+            Simulation.VerifyPreviousFood(rules,root);
+            return;
+        }
+        if(arguments is ["--food","--regional"])
+        {
+            foreach(bool local in new[]{false,true}) Simulation.VerifyColony(rules,local,8);
+            return;
+        }
         if(arguments is ["--food","--large"])
         {
             foreach(bool local in new[]{false,true}) Simulation.VerifyColony(rules,local,4);
+            return;
+        }
+        if(arguments is ["--food","--endgame"])
+        {
+            Simulation.VerifyFoodEndgame(rules);
             return;
         }
         if(arguments is ["--food","--frontier"])
@@ -48,6 +63,7 @@ internal static class FoodChecks
         }
         if(arguments.Contains("--food-campaigns")) { Campaigns(rules); return; }
         Console.WriteLine(string.Join(", ",FoodCatalog.All.GroupBy(d=>d.Group).Select(g=>$"{g.Key} {g.Count()}")));
+        Simulation.VerifyFoodSecurity(rules);
         FoodTradeChecks.Run(rules);
         Simulation.VerifyFoodTreaty(rules);
         foreach(bool local in new[]{false,true})

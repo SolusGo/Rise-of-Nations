@@ -79,13 +79,33 @@ public sealed partial class Simulation
                 float At(K k) => FoodStock(n.Id, b.Id, k);
                 bool coldNeeded = At(K.Fish) + At(K.Milk) + At(K.RawMeat) > 2;
                 bool grain = At(K.Barley) + At(K.Wheat) + At(K.Rice) > 3;
+                bool powered = !w.PowerOff && sitesWithPower(b);
+                bool industrial = powered && FoodUnlocked(n.Id,F.Greenhouse);
+                bool tools = industrial && (HasLocalInventories ?
+                    AvailableNearby(n.Id,Resource.Tools,BuildingEntrance(b)) : n.Amount(Resource.Tools)) >= .25f;
+                bool compost = tools && (At(K.Compost)>=1 || At(K.Manure)>=3 || At(K.OrganicWaste)>=3);
+                bool fertiliser = tools && (At(K.Fertiliser)>=1 || Installed(w,F.FertiliserPlant) &&
+                    (compost || w.Batches>0));
+                bool seed = tools && At(K.Seeds)>=1;
+                bool feeding = Installed(w,F.VerticalFarm) || At(K.HydroponicProduce)>=20;
+                bool protein = Installed(w,F.Cultures) || At(K.Algae)>=12;
                 foreach (var (f, rule) in FoodWorks.Facilities)
                 {
                     if (Installed(w, f) || !FoodUnlocked(n.Id, f) || n.Amount(Resource.Wood) - rule.Wood < 18 ||
                         n.Amount(Resource.Stone) < rule.Stone + 3 || n.Amount(Resource.Steel) < rule.Metal ||
-                        rule.Power && !sitesWithPower(b)) continue;
+                        rule.Power && !powered) continue;
                     float score = f switch
                     {
+                        // Plan the next stage before its input appears. Inputs
+                        // from earlier batches may be eaten between reviews.
+                        F.FertiliserPlant when compost && n.Amount(Resource.Fuel)>=.25f => 20,
+                        F.VerticalFarm when fertiliser && seed => 19,
+                        F.Cultures when fertiliser => 18,
+                        F.Bioreactor when tools && protein => 17,
+                        F.Fabricator when tools && feeding && (Installed(w,F.Bioreactor) || At(K.SyntheticProtein)>=4) => 17,
+                        F.ClosedFarm when compost && seed => 16,
+                        F.Greenhouse when compost && seed => 15,
+                        F.Laboratory when tools && (Installed(w,F.Greenhouse) || Installed(w,F.Distribution)) => 13,
                         F.Cache => plan.Focus==FoodFocus.Preservation?15:5,
                         F.ColdStore when coldNeeded => 14,
                         F.DryingRack when (coldNeeded || At(K.GameMeat) > 1) && plan.Preserve => 10,

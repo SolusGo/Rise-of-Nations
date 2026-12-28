@@ -63,7 +63,9 @@ public sealed partial class Simulation
     public bool CanProcessFood(int nation, int store, K ingredient) => HasFood && Food.Workshops.Any(pair =>
         (!HasLocalInventories || pair.Key == store) && State.Buildings.TryGetValue(pair.Key, out var site) &&
         KitchenSite(site) && site.Nation == nation && pair.Value.Order != FoodOrder.Suspended &&
+        (pair.Value.Order != FoodOrder.Automatic || FoodPlan(nation) is {Automation:true, Process:true}) &&
         FoodWorks.Recipes.Any(r => Installed(pair.Value, r.Facility) && FoodUnlocked(nation, r.Facility) &&
+            (pair.Value.Order == FoodOrder.Automatic || pair.Value.Recipe == r.Id) &&
             r.Inputs.Any(i => i.Kind == ingredient) && (!FoodWorks.Facilities[r.Facility].Power || FoodPowered(site, pair.Value))));
 
     public string? AdditionProblem(int owner, Building site, F facility)
@@ -75,10 +77,12 @@ public sealed partial class Simulation
         if (!FoodUnlocked(owner, facility))
         {
             string? tech = HasAges ? rule.Technology : rule.Power ? "electricity" : "mechanical-workshops";
+            string? name=tech==null ? null : HasAges ? AgeBook.Current.ById.GetValueOrDefault(tech)?.Name :
+                Rules.Technologies.GetValueOrDefault(tech)?.Name;
             return !HasAges && rule.Age > 10 ? "Available in Ages of Humanity" :
-                $"Requires {(HasAges ? AgeBook.Name(rule.Age) + " · " : "")}{(tech != null ? Rules.Technologies.GetValueOrDefault(tech)?.Name : "")}";
+                $"Requires {(HasAges ? AgeBook.Name(rule.Age) + " · " : "")}{name ?? tech}";
         }
-        if (facility == F.Watermill && !Enumerable.Range(0, 16).Any(i =>
+        if (facility == F.Watermill && site.Kind != BuildingKind.Dock && !Enumerable.Range(0, 16).Any(i =>
             Terrain.Height(site.Position + Point.Polar(i * MathF.Tau / 16, 8)) <= Terrain.Sea)) return "Needs a shoreline within 8 metres";
         return CanPayNearby(owner, rule.Cost(), BuildingEntrance(site)) ? null : "Deliver construction materials nearby";
     }
@@ -96,7 +100,7 @@ public sealed partial class Simulation
     }
 
     // Mature AI towns often have no idle residents at the daily review.
-    // Borrow a non-essential worker for one annex, keeping the last worker,
+    // Borrow a non-essential worker for an annex or one food shipment, keeping the last worker,
     // farmers, cargo, assigned crews and every human order in place.
     private IEnumerable<Citizen> KitchenCandidates(Nation nation)
     {
@@ -203,7 +207,11 @@ public sealed partial class Simulation
                 if (!auto && r.Id != w.Recipe || !Installed(w, r.Facility)) continue;
                 if (r.Facility == F.Hearth ? !hearth : !staff)
                 {
-                    if (!auto || !hearth) problem = "Waiting for a worker at the depot";
+                    bool supplied=true;
+                    foreach(var (kind,amount) in r.Inputs)
+                        if(stock[(int)kind]<amount) { supplied=false; break; }
+                    if (!auto || !hearth || supplied)
+                        problem = "Waiting for a worker at the depot";
                     continue;
                 }
                 if (!FoodUnlocked(b.Nation, r.Facility)) { problem = "Research this annex to operate it"; continue; }
@@ -318,6 +326,16 @@ public sealed partial class Simulation
         score = (FoodCatalog.Get(r.Output).Edible ? 30 : 0) + (r.Output == K.Flour ? 20 : 0) +
             (r.Facility != F.Hearth ? 6 : 0) + (IsPreserving(r) ? 7 : 0) + Math.Max(0, 20 - oldest) +
             (r.Output == K.Fertiliser ? 6 : 0);
+        // Balance the two fabrication inputs. Do not spend every unit of
+        // fertiliser on leafy greens when the protein line needs algae.
+        if (auto && Installed(w,F.Fabricator))
+        {
+            float greens=quantities[(int)K.HydroponicProduce]+quantities[(int)K.NutrientConcentrates];
+            float protein=quantities[(int)K.SyntheticProtein]+quantities[(int)K.Algae];
+            if (r.Output==K.FabricatedMeals) score+=26;
+            if (r.Output==K.NutrientConcentrates || r.Output==K.SyntheticProtein) score+=18;
+            if (r.Output==K.Algae && protein*5<=greens || r.Output==K.HydroponicProduce && protein*5>greens) score+=12;
+        }
         return true;
     }
 }

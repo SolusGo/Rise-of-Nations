@@ -10,7 +10,8 @@ public readonly record struct GatherSource(Resource Resource, Point Position, fl
 }
 public sealed record WorkerTask(Point Destination, GatherSource? Resource = null, int Construction = 0);
 public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer, Discovery, NewAge, Launch,
-    WildBow, Splash, Songbird, Howl, Hooves }
+    WildBow, Splash, Songbird, Howl, Hooves, Waterfowl, Lowing, Bleat, Growl, BeeHum, Whinny,
+    WildSpear, WildRifle, WildDress, WildForage, WildNet, WildTrap }
 
 public sealed partial class Simulation
 {
@@ -216,7 +217,8 @@ public sealed partial class Simulation
         // lumberjack. Give any previous load on its platform first claim.
         foreach (var depot in DeliverySites(worker.Nation))
         {
-            float room = DepotCapacity(depot, resource) - LocalStock(depot, resource)
+            float room = HasFood && resource==Resource.Food ? FoodSpace(worker.Nation,depot.Id) :
+                DepotCapacity(depot, resource) - LocalStock(depot, resource)
                 - (depot.WaitingHarvest?.GetValueOrDefault(resource) ?? 0);
             if (room >= load && SameShore(worker.Position, depot.Position) &&
                 TravelRoute(worker.Position, Entrance(depot, worker.Id), worker.Nation).Count > 0) return true;

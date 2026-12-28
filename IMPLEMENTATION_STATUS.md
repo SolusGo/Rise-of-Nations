@@ -1,5 +1,12 @@
 # SOVEREIGN implementation status
 
+## 0.13.1 · The Untamed World
+
+- [x] Household nutrition and vulnerable rations, prevention, seasonal contracts, livestock drives and advanced production chains.
+- [x] Correct mixed depot capacity and food access for outlying homes. A 768-person Age 16 settlement grew to 785 with full meals in each inventory mode.
+- [x] Validate 17 livestock species, wild recovery and extinction, aquaculture, pricing, delivery, protection and save replay. Check all 16 ledger tabs and 15 overlays in a rendered viewport.
+- [ ] Verify the versioned Windows package and repeat the matched measurements. [Expansion report](UNTAMED_STATUS.md)
+
 ## 0.13.0 · The Untamed World
 
 [Food and Survival checklist and verification](UNTAMED_STATUS.md)

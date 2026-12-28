@@ -4,6 +4,9 @@ public static class HusbandryChecks
     public static void Run(Balance rules)
     {
         foreach (bool local in new[]{false,true}) Simulation.VerifyHusbandry(rules,local);
+        Simulation.VerifyStockDrives(rules);
+        Simulation.VerifyStockIndustries(rules);
+        Simulation.VerifyHarvestSpace(rules);
         foreach (bool local in new[]{false,true}) Simulation.VerifyColony(rules,local);
     }
 }
@@ -78,7 +81,16 @@ namespace Sovereign.Core
                 while(game.Day==today) game.Advance();
                 minimum=Math.Min(minimum,nation.Amount(Resource.Food));
                 worst=Math.Min(worst,nation.MealCoverage);
-                if(nation.MealCoverage<.99f)shorts++;
+                if(nation.MealCoverage<.99f)
+                {
+                    shorts++;
+                    foreach(var group in game.State.Citizens.Values.Where(c=>c.Nation==0 && c.MealDeficit>.01f).GroupBy(MealLocation).Take(5))
+                    {
+                        Point here=game.State.Buildings.TryGetValue(group.Key,out var home)?game.BuildingEntrance(home):nation.Capital;
+                        var eligible=stores.Where(b=>game.StoreReachable(0,here,game.BuildingEntrance(b),LocalReach)).ToArray();
+                        Console.WriteLine($"Day {today} home {group.Key}: {group.Count()} missed, nearby edible {eligible.Sum(b=>game.LocalStock(b,Resource.Food)):N2}, stores {eligible.Length}/{stores.Count}, local room {eligible.Sum(b=>game.FoodSpace(0,b.Id)):N1}.");
+                    }
+                }
             }
             int harvests=game.Food.Fields.Values.Sum(f=>f.Harvests);
             Console.WriteLine($"Age 16, 24 days, local {local}, residents {start}->{game.Population(0)}, food {initial:0.0}->{nation.Amount(Resource.Food):0.0} min {minimum:0.0}, made {plan.History.Sum(d=>d.Made):0.0}, used {plan.History.Sum(d=>d.Eaten):0.0}, waste {plan.History.Sum(d=>d.Waste):0.0}, short days {shorts}, min service {worst:P1}, harvests {harvests}.");
@@ -136,11 +148,24 @@ namespace Sovereign.Core
             var stock = game.Food.Herds[other.Id];
             stock.Species=h.Species;
             int initial=h.Count;
-            Check(game.TradeStock(0,0,pen.Id,other.Id,1,0) && h.Count+stock.Count==initial &&
-                !game.TradeStock(0,0,pen.Id,other.Id,h.Adults,0),"Relocation duplicated livestock or broke the breeding reserve.");
+            Check(!game.TradeStock(0,0,pen.Id,other.Id,h.Adults,0),"Transfer broke the breeding reserve.");
+            Check(game.TradeStock(0,0,pen.Id,other.Id,1,0) && stock.Count==0 && h.Count+game.Food.Drives.Single().Count==initial &&
+                !game.TradeStock(0,0,pen.Id,other.Id,1,0) && !game.SetHerdSpecies(0,other.Id,StockKind.Goats),
+                "Transfer duplicated stock or overwrote reserved housing.");
+            var drive=game.Food.Drives.Single();
+            var start=drive.Position;
+            game.MoveStockDrives();
+            Check(drive.Position!=start && stock.Count==0,"No travel time was charged.");
             var copy = Load(rules, game.Save());
             Check(copy.Food.Herds[pen.Id].Adults==h.Adults && copy.Food.Fields[farm.Id].Crop==FoodKind.Potatoes,
                 "Lost a crop or animal after reload.");
+            for(int i=0;i<rules.TickRate*30 && game.Food.Drives.Count>0;i++)
+            {
+                game.MoveStockDrives();
+                copy.MoveStockDrives();
+            }
+            Check(game.Food.Drives.Count==0 && copy.Food.Drives.Count==0 && h.Count+stock.Count==initial &&
+                stock.Count==1 && copy.Food.Herds[other.Id].Count==1,"Livestock failed to arrive after reloading.");
             f.Soil=.2f;
             f.Stage=CropStage.Fallow;
             f.FallowUntil=game.Day+2;

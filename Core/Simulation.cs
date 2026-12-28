@@ -4,7 +4,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public const int SaveVersion = 26;
+    public const int SaveVersion = 27;
     public Balance Rules { get; }
     public SimulationProfile? ProfileTicks { get; set; }
     public Terrain Terrain { get; }

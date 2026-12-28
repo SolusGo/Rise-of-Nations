@@ -21,6 +21,9 @@ public sealed partial class Simulation
 
     private void TickFood()
     {
+        if(Food.Drives.Count>0)MoveStockDrives();
+        // These subsystems all run once per simulated second.
+        if(Tick%Rules.TickRate!=0 && Food.Plans.Count==State.Nations.Count)return;
         var start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
         if(Food.Plans.Count<State.Nations.Count)
             foreach(var n in State.Nations)if(!Food.Plans.ContainsKey(n.Id))AddFoodPlan(n);
@@ -56,7 +59,7 @@ public sealed partial class Simulation
         float climate=State.World.Seasons?CurrentSeason switch {Season.Summer=>.25f, Season.Winter=>-.25f,_=>0}:0;
         float level=FoodRules.Complexity switch {FoodComplexity.Simplified=>.6f,FoodComplexity.Realistic=>1.2f,_=>1f};
         return level*FoodRules.Spoilage*Math.Max(.25f,1+climate*intensity)*
-            (FoodPlan(n).CrisisUntil>=Day&&FoodPlan(n).Crisis=="Warehouse infestation"?1.5f:1);
+            (FoodPlan(n).CrisisUntil>=Day&&FoodPlan(n).Crisis=="Warehouse infestation"?1+.5f*FoodRules.Severity:1);
     }
     public float DaysLeft(FoodStore store,FoodLot lot)
     {
@@ -69,11 +72,12 @@ public sealed partial class Simulation
     {
         var p=FoodPlan(store.Nation);
         float lost=0;
+        float climate=ClimateDecay(store.Nation);
         foreach(var lot in store.Lots)
         {
             var d=FoodCatalog.Get(lot.Kind);
             if(d.Life<=0)continue;
-            float decay=ClimateDecay(store.Nation)/d.Life;
+            float decay=climate/d.Life;
             float protection=Preservation(store.Nation,store.Site,lot.Kind);
             if(lot.Freshness<=decay&&lot.Freshness>decay/protection)p.Preserved+=lot.Amount;
             lot.Freshness-=decay/protection;
@@ -116,6 +120,7 @@ public sealed partial class Simulation
                 if(freight.Count==0)
                 {
                     c.CargoLots=null;
+                    c.CargoAlreadyCounted=false;
                     c.Cargo=0;
                     if(c.Freight!=null) UnassignFreight(c,"Shipment expired in transit");
                 }
@@ -125,7 +130,7 @@ public sealed partial class Simulation
                 c.FoodFreshness=(c.FoodFreshness<=0?1:c.FoodFreshness)-decay/FoodCatalog.Get(kind).Life;
                 if(c.FoodFreshness>0)continue;
                 FoodPlan(c.Nation).Waste+=c.Cargo;
-                c.Cargo=0;c.FoodLoad=null;c.FoodFreshness=0;
+                c.Cargo=0;c.FoodLoad=null;c.FoodFreshness=0;c.CargoAlreadyCounted=false;
             }
         }
     }
@@ -171,6 +176,7 @@ public sealed partial class Simulation
             if(people==0)continue;
             var diversity=Math.Max(0,System.Numerics.BitOperations.PopCount((uint)p.Served)-1)/3f;
             p.Variety=Math.Clamp(p.Variety*.65f+diversity*.35f*n.MealCoverage,0,1);
+            p.LastMenu=p.Served;
             p.Served=Diet.None;
             p.History.Add(new(Day,n.Amount(Resource.Food),people,n.Production[0],n.Consumption[0],
                 p.Waste,p.Imports,p.Exports,p.Variety));
@@ -191,6 +197,7 @@ public sealed partial class Simulation
                 else if(State.World.Seasons&&CurrentSeason==Season.Autumn&&DaysToNextSeason==1&&days<6&&FoodRules.Seasons>0)
                     Crisis(n,"Winter shortage","Winter arrives tomorrow. Check stored food and grazing capacity.",5);
             }
+            ReviewFoodRisks(n,p);
             if(n.Administration.Paused||!p.Automation)continue;
             if(p.Build && p.Farm && (n.Id+Day)%3==0 && n.Amount(Resource.Wood)>40 &&
                 (days<p.ReserveDays||people>10)&&(!n.Computer||days<8)&&people>=5)

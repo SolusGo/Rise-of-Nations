@@ -2,7 +2,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    private readonly SpatialIndex<WildGroup> _range = new(16);
+    private readonly SpatialIndex<WildGroup> _range = new(16,26);
     private bool _rangeReady;
     private static readonly FoodKind[] Plants = [FoodKind.Berries, FoodKind.WildFruits, FoodKind.Nuts,
         FoodKind.Roots, FoodKind.Mushrooms, FoodKind.WildVegetables, FoodKind.Wheat, FoodKind.Honey, FoodKind.WildEggs];
@@ -190,10 +190,25 @@ public sealed partial class Simulation
             group.Pressure = Math.Max(0, group.Pressure - .22f);
             if (group.Count == 0)
             {
-                if (group.Plant != null || !FoodRules.PermanentExtinction && !FoodRules.Recolonise || !FoodRules.PermanentExtinction && FoodRules.Recolonise &&
-                    Day - group.LastLoss >= 6 && (NearbyWild(p,85).Any(g => g.Species == group.Species && g.Count > 2 &&
-                    g.Plant == null) || Day - group.LastLoss >= 24))
+                // Seeds and animal refuges survive a local harvest. Local
+                // extinctions wait for a neighbouring population to disperse.
+                if (group.Plant != null || !FoodRules.PermanentExtinction && !FoodRules.Recolonise)
                     group.Count = 1;
+                else if (!FoodRules.PermanentExtinction && Day - group.LastLoss >= 6)
+                {
+                    foreach (var donor in NearbyWild(p,85))
+                    {
+                        if (donor.Species != group.Species || donor.Plant != null || donor.Count <= 2 ||
+                            (traits.Aquatic ? !Water.Clear(donor.Position,p) : !SameShore(donor.Position,p))) continue;
+                        donor.Count--;
+                        group.Count=1;
+                        group.LastMeal=Day;
+                        return;
+                    }
+                    // Remote regions can also be repopulated from outside the
+                    // map after an entire year if local migration was impossible.
+                    if (Day-group.LastLoss >= 24) { group.Count=1; group.LastMeal=Day; }
+                }
                 return;
             }
             float conditions = State.World.Seasons ? CropWeather(p) : 1;
@@ -201,11 +216,7 @@ public sealed partial class Simulation
                 conditions *= Math.Clamp(1 - FoodRules.Seasons * (group.Region == WildRegion.Cold ? .20f : .40f),.18f,1);
             if (group.Plant is FoodKind.WildFruits or FoodKind.Wheat or FoodKind.Nuts && State.World.Seasons)
                 conditions *= CurrentSeason switch { Season.Winter => 0, Season.Autumn => 1.8f, _ => .7f };
-            int nearby = 0;
-            if (!traits.Aquatic)
-                foreach (var b in _sites.Around(p, 10))
-                    if (b.Health > 0 && b.Kind != BuildingKind.Road && b.Position.DistanceTo(p) < 10)
-                        nearby += b.Kind == BuildingKind.LumberCamp && group.Region == WildRegion.Forest ? 5 : 1;
+            int nearby = traits.Aquatic ? 0 : NearbyDevelopment(p,group.Region);
             int limit = Math.Max(1, (int)(group.Capacity * Math.Clamp(conditions - nearby * .09f,.25f,1)));
             if (traits.Predator && Day - group.LastMeal >= 5)
             {
@@ -214,8 +225,7 @@ public sealed partial class Simulation
             }
             if (group.Count > limit && Day % 3 == 0) Lose(group,1);
             if (group.Count >= limit || group.LastLoss == Day) return;
-            bool sanctuary = State.Nations.Any(n => Refuge(n.Id,group) ||
-                FoodPlan(n.Id).Grounds.Any(z=>z.Role==WildRole.Hunt && z.Rank>=4 && !z.Suspended && z.Contains(p)));
+            bool sanctuary = Sanctuary(group);
             float growth = group.Plant != null ? .24f : traits.Reproduction * FoodRules.Reproduction;
             group.Recruitment += growth * Math.Max(3,group.Count) * conditions * (sanctuary ? 1.6f : 1) /
                 (1 + group.Pressure * FoodRules.Pressure);
@@ -237,6 +247,23 @@ public sealed partial class Simulation
         if (!HasFood || Tick % Rules.TickRate != 0) return;
         if (!_rangeReady) IndexWild();
         long second = Tick / Rules.TickRate;
+        if (Sound != null)
+            foreach (var (site,herd) in Food.Herds)
+                if (herd.Count > 0 && (second+site*19)%51==0 && State.Buildings.TryGetValue(site,out var pen))
+                {
+                    var cue=herd.Species switch
+                    {
+                        StockKind.Cattle or StockKind.WaterBuffalo => GameCue.Lowing,
+                        StockKind.Sheep or StockKind.Goats or StockKind.Alpacas or StockKind.Llamas => GameCue.Bleat,
+                        StockKind.Ducks or StockKind.Geese => GameCue.Waterfowl,
+                        StockKind.Chickens => GameCue.Songbird,
+                        StockKind.Horses or StockKind.Donkeys or StockKind.Mules => GameCue.Whinny,
+                        StockKind.Bees => GameCue.BeeHum,
+                        StockKind.Dogs or StockKind.Pigs => GameCue.Growl,
+                        _ => GameCue.Hooves
+                    };
+                    Sound.Invoke(cue,pen.Position,-1);
+                }
         foreach (var g in Food.Wildlife)
         {
             if (g.Crew is { } party)
@@ -277,9 +304,9 @@ public sealed partial class Simulation
         if (here.DistanceTo(g.Home) > roam || t.Aquatic) angle = MathF.Atan2(g.Home.Y - here.Y,g.Home.X - here.X) + .65f;
         if (!t.Aquatic)
         {
-            var threat = _people.Around(here, 8).Where(c => c.Health > 0 && c.Embarked == 0 && c.Position.DistanceTo(here) < 8)
-                .MinBy(c => c.Position.DistanceTo(here));
-            var town = _sites.Around(here, 9).FirstOrDefault(b => b.Health > 0 && b.Kind != BuildingKind.Road && b.Position.DistanceTo(here) < 9);
+            SenseHerd(here,t);
+            var threat = _sense.Person;
+            var town = _sense.Site;
             if (town != null && t.Predator && town.Kind == BuildingKind.Pasture && Day > g.LastMeal &&
                 here.DistanceTo(town.Position) < 6 && FoodRules.Predators > .5f && !DogAssistance(town.Nation,here) && RaidPasture(town))
             {
@@ -299,7 +326,7 @@ public sealed partial class Simulation
                 Tell(threat.Nation,$"{threat.PersonalName} was injured by a {g.Name}.");
                 return;
             }
-            var predator = t.Predator ? null : NearbyWild(here,5).FirstOrDefault(p => p.Count > 0 && p.Traits.Predator);
+            var predator = _sense.Predator;
             Point? avoid = town?.Position ?? predator?.Position;
             if (threat != null && threat.Position.DistanceTo(here) < t.Fear && t.Aggression < .5f) avoid = threat.Position;
             if (avoid is Point danger)
@@ -310,8 +337,7 @@ public sealed partial class Simulation
             }
             else if (t.Predator && Day > g.LastMeal)
             {
-                var prey = NearbyWild(here,18).Where(a => a.Role == WildRole.Hunt && !a.Traits.Predator && a.Count > 0 &&
-                    a.Traits.Size < t.Size * 1.85f).MinBy(a => a.Position.DistanceTo(here));
+                var prey = NearbyPrey(here,t);
                 if (prey != null)
                 {
                     if (here.DistanceTo(prey.Position) < 2)
@@ -330,10 +356,16 @@ public sealed partial class Simulation
             State.Citizens.TryGetValue(id,out var worker) && worker.Wild is { Zone: > 0 } task &&
             FoodPlan(worker.Nation).Grounds.Any(z=>z.Id==task.Zone && z.Rank>=1 && z.Contains(here))))
             speed *= .15f;
-        if ((second + g.Id) % 174 == 0 && !t.Aquatic &&
-            (t.Form is WildForm.Bird or WildForm.Dog or WildForm.Deer or WildForm.Horse or WildForm.Bovine))
-            Sound?.Invoke(t.Form == WildForm.Bird ? GameCue.Songbird : t.Form == WildForm.Dog ?
-                GameCue.Howl : GameCue.Hooves,here,-1);
+        if (Sound != null && (second+g.Id)%174==0 && !t.Aquatic && t.Form is not WildForm.Rabbit)
+            Sound.Invoke(t.Form switch
+            {
+                WildForm.Bird => GameCue.Songbird, WildForm.Duck => GameCue.Waterfowl,
+                WildForm.Bovine => GameCue.Lowing, WildForm.Horse => GameCue.Whinny,
+                WildForm.Goat => GameCue.Bleat, WildForm.Bee => GameCue.BeeHum,
+                WildForm.Dog when g.Species==WildSpecies.Wolf => GameCue.Howl,
+                WildForm.Cat or WildForm.Bear or WildForm.Boar or WildForm.Dog => GameCue.Growl,
+                _ => GameCue.Hooves
+            },here,-1);
         Point next = here + Point.Polar(angle,speed);
         if (t.Aquatic ? Water.Clear(here,next) :
             Navigation.Clear(here,next) && At(next) == null && At(Point.Lerp(here,next,.5f)) == null)

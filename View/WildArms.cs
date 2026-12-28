@@ -16,8 +16,37 @@ internal sealed partial class UnitView
                 left = new(-.31f,-.15f,.42f);
                 right = new(.18f + .12f*swing,-.16f-.19f*contact,.31f+.37f*contact);
                 if (task.Role == WildRole.Forage)
+                {
+                    // Pick from the crown of a bush or stoop for roots, then
+                    // draw the hand back towards the basket on the left.
+                    float height = _sim.WildById(task.Target)?.Plant switch
+                    {
+                        FoodKind.Honey or FoodKind.WildFruits or FoodKind.Nuts => .41f,
+                        FoodKind.Mushrooms or FoodKind.Roots or FoodKind.WildEggs => -.59f, _ => -.17f
+                    };
+                    right=right.Lerp(new(.18f,height,.68f),contact).Lerp(new(-.22f,-.21f,.44f),Math.Max(0,-swing));
                     _basket.Put(chest*Offset(-.31f,-.35f,.45f),Colors.White);
-                else Segment(chest,left,right,.042f,String);
+                }
+                else
+                {
+                    var loop=right+new Vector3(.02f,.19f+.15f*swing,.31f);
+                    Segment(chest,left,right,.042f,String);
+                    for (int i=0;i<8;i++)
+                    {
+                        float arc=i*MathF.PI/4;
+                        Vector3 Knot(float a) => loop+new Vector3(MathF.Sin(a)*.33f,MathF.Cos(a)*.23f,.08f*MathF.Cos(a));
+                        Segment(chest,Knot(arc),Knot(arc+MathF.PI/4),.025f,String);
+                    }
+                }
+                break;
+            case WildRole.Fish when _sim.WildById(task.Target)?.Traits.Form==WildForm.Shell:
+                left=new(-.26f,-.24f,.41f);
+                right=new(.14f,-.14f-.27f*contact,.37f+.24f*contact);
+                _basket.Put(chest*Offset(-.3f,-.45f,.41f),Colors.White);
+                var tine=right+new Vector3(0,-.52f,.32f);
+                Segment(chest,right,tine,.052f,Boot);
+                for(int i=-1;i<=1;i++)
+                    Segment(chest,tine,tine+new Vector3(.09f*i,-.11f,.13f),.034f,Trouser);
                 break;
             case WildRole.Fish:
                 left = new(-.21f,-.16f,.24f+.43f*contact);

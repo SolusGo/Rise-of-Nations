@@ -11,6 +11,7 @@ public sealed partial class FoodWorld
     public SortedDictionary<int, FarmPlot> Fields { get; set; } = [];
     public SortedDictionary<int, Herd> Herds { get; set; } = [];
     public List<LandReserve> Reserves { get; set; } = [];
+    public List<StockDrive> Drives { get; set; } = [];
 }
 public sealed partial class FoodPolicy
 {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.1 · The Untamed World — Food security and livestock trade
+
+- **Nutrition** shows the last menu and locates households that missed food. **Vulnerable First** gives children, elders, injured people and severely hungry residents up to twice the ordinary share during a shortage. Only withdrawals for meals count toward the menu.
+- **Food security** warns of crop disease, dry spells, locusts, herd disease and predator raids. Pay for precautions or let administrators act automatically. Disaster frequency and severity are separate setup options.
+- **Livestock** sales now move herds over land. Follow or recall a drive. Payment waits for arrival. A blocked herd can return to shelter. **Trade** previews seasonal prices, travel time and freshness. Emergency buyers can request smaller affordable loads.
+- Harvest workers account for raw goods filling a store. Automatic distribution leaves supplies for outlying homes when central families have other choices. Industries can plan advanced processing chains and recruit available builders.
+- Fishing boats have moving oars, hull details and nets. More animals have distinct silhouettes and calls. Field jobs have new positional sounds. Wildlife updates reuse regional data.
+- Saves now use schema 27. Earlier campaigns retain their original food rules. Keep an older copy if you intend to play in 0.13.0.
+
 ## 0.13.0 · The Untamed World — Food & Survival
 
 - **Food** opens a 16-tab ledger with stock history, spoilage, farm and herd orders, military supplies, trade, policies and map overlays. The designer offers six starting presets and custom settings.

@@ -365,6 +365,7 @@ public sealed class Citizen
     public float Health { get; set; } = 100;
     public float Happiness { get; set; } = 65;
     public float Hunger { get; set; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public float MealDeficit {get;set;}
     public int Home { get; set; }
     public int Workplace { get; set; }
     public float Wealth { get; set; }

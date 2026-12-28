@@ -117,10 +117,31 @@ public sealed partial class Game
             else{issue="Check crops and storage before the next harvest.";Go(advice,"Storage","Storage");}
             Ui.Text(advice,issue,14);
             if(plan.CrisisUntil>=Sim.Day)Line($"{plan.Crisis} until day {plan.CrisisUntil}. Review emergency and export policies.",Ui.Red);
+            if(plan.Warning is {} alert && Sim.State.Buildings.TryGetValue(alert.Site,out var threatened) && threatened.Nation==id)
+            {
+                Line($"{alert.Threat}   ·   {threatened.Kind} #{alert.Site}   ·   Day {alert.Due}   ·   {(alert.Prepared?"Protected":"At risk")}",alert.Prepared?Ui.Gold:Ui.Red);
+                var choices=Ui.Row(content);
+                Locate(choices,threatened.Position);
+                if(!Spectating&&!alert.Prepared)
+                    Ui.Button(choices,$"{alert.Measure}   ·   {alert.Cost} {alert.Material}",()=>Say(Sim.ProtectFood(id)));
+            }
             if(tab=="Overview" && Sim.Day<=6)
                 Line("First steps   ·   Keep Auto food on or mark a boundary in Hunting or Fishing. Raw catches need a hearth. Once you learn cultivation, build a farm and a farmhouse.",Ui.Muted);
             if(tab=="Nutrition")
             {
+                Line($"Last menu   ·   {(plan.LastMenu==Diet.None?"No recorded meal":plan.LastMenu)}   ·   Meal policy   ·   {FoodCatalog.Label(plan.Distribution)}");
+                var hungry=workers.Where(c=>c.MealDeficit>.01f).GroupBy(c=>c.Home)
+                    .OrderByDescending(g=>g.Sum(c=>c.MealDeficit)).ToArray();
+                Line($"{hungry.Sum(g=>g.Count())} residents missed part of their last meal. {workers.Count(c=>c.Hunger>56)} are severely hungry.");
+                foreach(var family in hungry.Take(6))
+                {
+                    bool housed=Sim.State.Buildings.TryGetValue(family.Key,out var home);
+                    var row=Ui.Row(content);
+                    string dwelling=housed?$"{home!.Kind} #{home.Id}":"Away from home";
+                    Ui.Text(row,$"{dwelling}   ·   {family.Count()} affected   ·   {family.Sum(c=>c.MealDeficit):N1} meals short",15,Ui.Red);
+                    Locate(row,home?.Position??family.First().Position);
+                }
+                Go(content,"Change meal allocation","Policies");
                 Line($"Diet diversity   {plan.Variety:P0}   ·   Recent variety adds up to four happiness points. A single staple can sustain life.");
                 foreach(var diet in new[]{Diet.Staple,Diet.Protein,Diet.Produce,Diet.Fat})
                     Line($"{diet}   {lots.Where(x=>FoodCatalog.Get(x.lot.Kind) is {Edible:true} def&&def.Diet.HasFlag(diet)).Sum(x=>x.lot.Amount):N1} units in stock");

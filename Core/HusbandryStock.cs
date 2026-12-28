@@ -92,7 +92,7 @@ public sealed partial class Simulation
         bool directed=person.WorkOrder==WorkerOrder.Gather && person.GatherTarget?.Farm==pasture.Id;
         if (person.Wild?.Role != WildRole.Capture)
         {
-            if (!herd.Capture || herd.Count>=Math.Max(2,herd.Protected) || herd.Taming>0 ||
+            if (!herd.Capture || herd.Count>=Math.Max(2,herd.Protected) || herd.Taming>0 || ReservedStalls(pasture.Id)>0 ||
                 !directed && (!policy.Automation || !policy.Herd || State.Nations[person.Nation].Administration.Paused) ||
                 herd.Species == StockKind.Mules) return false;
             if (herd.Guide>0 && herd.Guide!=person.Id && State.Citizens.TryGetValue(herd.Guide,out var other) &&
@@ -125,7 +125,7 @@ public sealed partial class Simulation
     public bool SetHerdSpecies(int nation, int pen, StockKind kind)
     {
         if (!HasFood || !Enum.IsDefined(kind) || !Food.Herds.TryGetValue(pen,out var herd) || herd.Nation!=nation ||
-            herd.Count>0 || herd.Guide!=0 || herd.Taming>0 || herd.Products.Count>0) return false;
+            herd.Count>0 || herd.Guide!=0 || herd.Taming>0 || herd.Products.Count>0 || ReservedStalls(pen)>0) return false;
         herd.Species = kind;
         herd.Goal = HerdGoal.Maintain;
         herd.Breeding = 0;
@@ -198,7 +198,8 @@ public sealed partial class Simulation
         h.Pasture = Math.Min(1,h.Pasture+regrowth*.62f);
         if (h.Count==0 && h.Taming==0)
         {
-            if (h.Species==StockKind.Mules && cared && NearStock(n,pen.Position,StockKind.Horses) && NearStock(n,pen.Position,StockKind.Donkeys))
+            if (h.Species==StockKind.Mules && cared && ReservedStalls(pen.Id)==0 &&
+                NearStock(n,pen.Position,StockKind.Horses) && NearStock(n,pen.Position,StockKind.Donkeys))
                 h.Taming = 3;
             else
             {
@@ -290,7 +291,7 @@ public sealed partial class Simulation
             h.Health = Math.Max(h.Health,.72f);
         }
         if (h.Young>0 && Day>=h.Matures) { h.Adults+=h.Young; h.Young=0; }
-        bool fertile = h.Adults>=2 && h.Count<Math.Min(h.Housing,capacity) && h.Count<h.Workers*7 &&
+        bool fertile = h.Adults>=2 && h.Count+ReservedStalls(pen.Id)<Math.Min(h.Housing,capacity) && h.Count<h.Workers*7 &&
             h.Health>.58f && h.Species!=StockKind.Mules && (h.Goal==HerdGoal.Breed || h.Count<h.Limit ||
             h.Goal is HerdGoal.Meat or HerdGoal.Sell);
         if (fertile)
@@ -331,28 +332,26 @@ public sealed partial class Simulation
 
     public bool TradeStock(int seller,int buyer,int originPen,int destinationPen,int count,float price)
     {
-        if (!HasFood || originPen==destinationPen || !float.IsFinite(price) || price<0 || count<1 ||
+        if (!HasFood || originPen==destinationPen || !float.IsFinite(price) || price<0 || count is <1 or >6 ||
+            seller==buyer && price!=0 || ReservedStalls(originPen)>0 || ReservedStalls(destinationPen)>0 ||
             !Food.Herds.TryGetValue(originPen,out var from) || !Food.Herds.TryGetValue(destinationPen,out var to) ||
             seller!=from.Nation || buyer!=to.Nation || !KnowsFood(buyer,2,"domestication") ||
             !State.Buildings.TryGetValue(originPen,out var source) || !State.Buildings.TryGetValue(destinationPen,out var dest) ||
-            source.Nation!=seller || dest.Nation!=buyer || source.Health<=0 || dest.Health<=0 ||
-            from.Species!=to.Species || from.Adults-count<from.Protected || to.Count+count>to.Housing ||
-            to.Taming>0 || to.Guide!=0 || State.Nations[buyer].Amount(Resource.Gold)<price ||
+            source.Nation!=seller || dest.Nation!=buyer || !source.Complete || !dest.Complete || source.Health<=0 || dest.Health<=0 ||
+            from.Species!=to.Species || from.Adults-count<Math.Max(2,from.Protected) || to.Count+count>to.Housing ||
+            to.Taming>0 || to.Guide!=0 || from.Taming>0 || from.Guide!=0 ||
+            State.Nations[buyer].Amount(Resource.Gold)<price+Food.Drives.Where(d=>d.Buyer==buyer&&!d.Returning).Sum(d=>d.Price) ||
             !SameShore(source.Position,dest.Position)) return false;
-        if (seller!=buyer && (!KnowsNation(seller,buyer) || !KnowsNation(buyer,seller) ||
-            MayFight(seller,buyer) || TradeRestricted(seller,buyer) || FoodPlan(seller).Trade==FoodTrade.ExportBan ||
-            price>0 && (from.Goal!=HerdGoal.Sell || from.Adults-count<from.Limit || price!=8*count))) return false;
-        if (TravelRoute(BuildingEntrance(source),BuildingEntrance(dest),seller).Count==0) return false;
+        if (!StockPassage(seller,buyer) || price>0 && (from.Goal!=HerdGoal.Sell || from.Adults-count<from.Limit || price!=8*count))
+            return false;
+        Point start=BuildingEntrance(source);
+        var path=TravelRoute(start,BuildingEntrance(dest),seller);
+        if (path.Count==0) return false;
         from.Adults-=count;
-        to.Adults+=count;
-        to.Health = Math.Min(to.Health,from.Health);
         from.SoldDay=Day;
-        if (price>0 && buyer!=seller)
-        {
-            State.Nations[buyer].Spend(Resource.Gold,price);
-            State.Nations[seller].Store(Resource.Gold,price,float.PositiveInfinity);
-        }
-        Tell(buyer,$"{count} {from.Species} arrived at pasture #{destinationPen}.");
+        Food.Drives.Add(new StockDrive { Seller=seller,Buyer=buyer,Origin=originPen,Destination=destinationPen,
+            Target=destinationPen,Species=from.Species,Health=from.Health,Count=count,Price=price,Position=start,Route=path });
+        Tell(buyer,$"{count} {from.Species} left pasture #{originPen} for #{destinationPen}.");
         return true;
     }
 }

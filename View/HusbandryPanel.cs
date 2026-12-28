@@ -78,6 +78,16 @@ public sealed partial class Game
             var row = Ui.Row(body);
             Toggle(row,"Rotate",policy.RotateGrazing,v=>policy.RotateGrazing=v);
             Toggle(row,"Use feed",policy.WinterFeed,v=>policy.WinterFeed=v);
+            foreach(var drive in Sim.Food.Drives.Where(d=>d.Seller==nation || d.Buyer==nation && !d.Returning))
+            {
+                string state=drive.StrandedSince>0 ? $"Stranded · reopen route by day {drive.StrandedSince+4}" :
+                    drive.Returning ? "Returning" : drive.Price>0 ? $"{drive.Price:0} gold on arrival" : "In transit";
+                Line($"{drive.Count} {drive.Species}   ·   #{drive.Origin} → #{drive.Target}   ·   {state}",Ui.Gold);
+                var actions=Ui.Row(body);
+                Ui.Button(actions,"Locate herd",()=>{CloseOverlay();Camera.Focus(drive.Position);});
+                if (!readOnly && !drive.Returning)
+                    Ui.Button(actions,"Cancel shipment",()=>Refresh(Sim.RecallStock(nation,drive.Origin)?"Herd recalled.":"Shipment already complete."));
+            }
         }
         if (holdings.Length==0)
         {
@@ -133,7 +143,8 @@ public sealed partial class Game
         var kinds = Enum.GetValues<StockKind>();
         Choose(Ui.Row(body),kinds.Select(k=>FoodCatalog.Label(k)+(Sim.WildStockAvailable(nation,site.Position,k.ToString())?" · nearby":"")).ToArray(),
             (int)herd.Species,i=>Refresh(Sim.SetHerdSpecies(nation,id,kinds[i])?null:"Empty the pen and collect its output first."),
-            readOnly || herd.Count>0 || herd.Taming>0 || herd.Guide>0);
+            readOnly || herd.Count>0 || herd.Taming>0 || herd.Guide>0 ||
+            Sim.Food.Drives.Any(d=>d.Target==id || d.Origin==id));
         var goals = Simulation.StockGoals(herd.Species).ToArray();
         Choose(Ui.Row(body),goals.Select(g=>"Policy · "+FoodCatalog.Label(g)).ToArray(),Array.IndexOf(goals,herd.Goal),
             i=>{herd.Goal=goals[i];Refresh();},readOnly);
@@ -150,16 +161,16 @@ public sealed partial class Game
             var protectedCount=OptionNumber(body,"Protect breeding adults",Math.Min(8,herd.Housing),herd.Protected);
             protectedCount.MinValue=2;
             protectedCount.ValueChanged+=v=>{herd.Protected=(int)v;target.MinValue=v;herd.Limit=Math.Max(herd.Limit,(int)v);};
-            Line("Meat keeps two fewer than the target. Emergency slaughter stops at the protected count. Sell offers surplus to willing buyers.",Ui.Muted);
+            Line("Meat keeps two fewer than the target. Emergency slaughter stops at the protected count. Each pen can handle one shipment at a time. Cross-border sales need peaceful passage and payment on arrival.",Ui.Muted);
             foreach (var (otherId,other) in Sim.Food.Herds.Where(p=>p.Key!=id && p.Value.Species==herd.Species &&
                 Sim.State.Buildings.TryGetValue(p.Key,out var pen) && Sim.CanSeeBuilding(nation,pen)))
             {
                 string how = other.Nation==nation ? "Move" : "Gift";
                 Ui.Button(body,$"{how} one adult to {Sim.State.Nations[other.Nation].Name} #{otherId}",()=>
-                    Refresh(Sim.TradeStock(nation,other.Nation,id,otherId,1,0)?"Animal transferred.":"Check breeding reserve, housing, route and diplomacy."));
+                    Refresh(Sim.TradeStock(nation,other.Nation,id,otherId,1,0)?"Animal dispatched.":"Check breeding reserve, housing, route and diplomacy."));
                 if (other.Nation!=nation && other.Goal==HerdGoal.Sell && other.Adults>Math.Max(other.Limit,other.Protected))
                     Ui.Button(body,$"Buy one adult from {Sim.State.Nations[other.Nation].Name} #{otherId}   ·   8 gold",()=>
-                        Refresh(Sim.TradeStock(other.Nation,nation,otherId,id,1,8)?"Animal purchased.":"Check gold, surplus, housing, route and diplomacy."));
+                        Refresh(Sim.TradeStock(other.Nation,nation,otherId,id,1,8)?"Animal dispatched. Payment due on arrival.":"Check gold, surplus, housing, route and diplomacy."));
             }
         }
         Works(herd.Project,herd.WorkDays,(FarmWorks.Shelter,herd.Shelter),(FarmWorks.Trough,herd.Trough),(FarmWorks.FeedRack,herd.FeedRack));

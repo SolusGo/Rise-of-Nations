@@ -86,6 +86,7 @@ public sealed partial class Game : Node
         _music = new GameMusic(this, _mix.Music);
         Mount(Simulation.New(_rules, DefaultSeed), false);
         ShowFront();
+        if (OS.GetCmdlineUserArgs().Contains("--wild-audition")) CallDeferred(MethodName.WildAudition);
         if (!smoke && !renderCheck && !housingCheck && !frameBenchmark &&
             OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--open-checkpoint=")) is string path)
             _ = ImportCheckpoint(path["--open-checkpoint=".Length..]);
@@ -2796,6 +2797,11 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
             if (args.Contains("--settlement")) StageSettlement();
             if (args.Contains("--auto-work-demo")) StageAutoWork();
+            if (Sim.HasFood && args.Contains("--untamed-controls"))
+            {
+                try { await CheckFoodControls(); }
+                catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); return; }
+            }
             if (Sim.HasFood) StageFood(args);
             if (args.Contains("--pasture")) StagePasture();
             if (args.Contains("--market")) StageMarket();

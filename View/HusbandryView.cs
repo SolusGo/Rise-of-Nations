@@ -100,6 +100,13 @@ internal sealed partial class WorldView
             }
             ShowLivestock(pen,herd.Species.ToString(),herd.Count+(herd.Taming>0?1:0),centre,extent);
         }
+        foreach(var drive in _sim.Food.Drives)
+        {
+            if(drive.Position.DistanceTo(_camera.FocusPoint)>_camera.Size*1.4f ||
+                _sim.VisibilityAt(_sim.ObservationNation,drive.Position)!=Sight.Visible)continue;
+            var model=Wildlife.Species.FirstOrDefault(p=>p.Value.Domestic==drive.Species.ToString());
+            _grazing.Add((drive.Position,new Point(1.1f,1.1f),model.Value==null?WildSpecies.Donkey:model.Key,drive.Count,drive.Origin));
+        }
         _vines.End();
         _canopies.End();
     }

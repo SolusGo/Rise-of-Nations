@@ -69,6 +69,7 @@ public sealed partial class Simulation
         }
         if (g.Role == WildRole.Fish)
         {
+            if (plan.Fishing == FishMode.Aquaculture || zone?.Rank>=4) floor = Math.Max(floor,2);
             if (plan.Fishing == FishMode.Sustainable) floor = Math.Max(floor,g.Capacity / 3);
             if (plan.Fishing == FishMode.Balanced) floor = Math.Max(floor,g.Capacity / 6);
         }
@@ -336,7 +337,9 @@ public sealed partial class Simulation
             group.Action = WildAction.Fleeing;
             plan.Hunts++;
             task.Progress = 0;
-            Sound?.Invoke(ranged ? GameCue.WildBow : GameCue.Wood,c.Position,n);
+            Sound?.Invoke(zone?.Rank>=1 && traits.Size<.6f ? GameCue.WildTrap :
+                KnowsFood(n,7) ? GameCue.WildRifle : KnowsFood(n,2) ? GameCue.WildBow :
+                ranged ? GameCue.WildSpear : GameCue.Wood,c.Position,n);
             return true;
         }
         if ((task.Progress += dt) < (KnowsFood(n,1,"hideworking") ? 1 : 2)) return true;
@@ -355,7 +358,10 @@ public sealed partial class Simulation
         c.CargoAlreadyCounted = false;
         c.Worked = 0;
         WorkedAs(c, "Forager", 0);
-        Sound?.Invoke(c.Wild?.Role == WildRole.Fish ? GameCue.Splash : GameCue.Food,c.Position,c.Nation);
+        Sound?.Invoke(c.Wild?.Role switch
+        {
+            WildRole.Fish => GameCue.Splash, WildRole.Hunt => GameCue.WildDress, _ => GameCue.WildForage
+        },c.Position,c.Nation);
         Deliver(c);
     }
 

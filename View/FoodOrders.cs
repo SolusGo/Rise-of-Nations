@@ -72,9 +72,12 @@ public sealed partial class Game
                     Sim.SetAutomaticSupply(c,v&&Sim.HasLocalInventories);
             });
             if(!p.Automation||nation.Administration.Paused)Line("Automatic work is paused. Enable Auto food and resume administration in Overview to activate these services.",Ui.Gold);
+            Toggle(Ui.Row(body),"Automatic disaster precautions",p.Precautions,v=>p.Precautions=v);
+            Line("Spend nearby supplies to protect threatened farms or herds when automatic work is enabled and twice the cost is available.",Ui.Muted);
             Pick(body,"Preferred livelihood",p.Focus,v=>p.Focus=v);
             Pick(body,"Meal allocation",p.Distribution,v=>Sim.SetFoodDistribution(n,v));
             Line("Emergency portions stretch food by reducing meal size. Military priority reduces civilian portions and releases depot reserves for soldiers. Civilian priority protects three extra days of meals.",Ui.Muted);
+            Line("Vulnerable first gives children, elders, injured and severely hungry residents up to twice the ordinary share during shortages. No one receives more than a full meal.",Ui.Muted);
             Pick(body,"Exports and imports",p.Trade,v=>p.Trade=v);
             Line("Surplus protects at least five days. Protect keeps your full target. Import also requests emergency purchases. Free permits sales below the target. Export ban stops new shipments.",Ui.Muted);
             var goals=Ui.Row(body);
@@ -125,8 +128,8 @@ public sealed partial class Game
         if(tab=="Trade")
         {
             if(!Sim.HasDiplomacy){Line("Turn on diplomacy when creating a world to enable international food trade.");return;}
-            var partners=Sim.State.Nations.Where(o=>o.Id!=n&&o.AbsorbedBy==null&&!Sim.MayFight(n,o.Id)).ToArray();
-            if(partners.Length==0){Line("No nation is currently at peace with you.");return;}
+            var partners=Sim.State.Nations.Where(o=>o.Id!=n&&o.AbsorbedBy==null&&Sim.KnowsNation(n,o.Id)&&!Sim.MayFight(n,o.Id)).ToArray();
+            if(partners.Length==0){Line("No known nation is currently at peace with you.");return;}
             Line("Food contracts • a carrier delivers goods over land. A supply treaty can also send grain by sea. Freshness and distance affect prices. Payment is due on arrival.",Ui.Muted);
             var row=Ui.Row(body);
             var recipient=new OptionButton{SizeFlagsHorizontal=Control.SizeFlags.ExpandFill};
@@ -137,7 +140,15 @@ public sealed partial class Game
             row.AddChild(kind);
             foreach(var good in products)kind.AddItem(FoodCatalog.Get(good).Name);
             int quantity=3;
-            Target(row,"Units",quantity,1,10,v=>quantity=v);
+            var quote=NationText.Paragraph(body,"",14,Ui.Gold);
+            void RefreshQuote()
+            {
+                quote.Text=products.Length==0?"No goods available for export.":Sim.FoodQuote(n,partners[recipient.Selected].Id,products[kind.Selected],quantity);
+            }
+            recipient.ItemSelected+=_=>RefreshQuote();
+            kind.ItemSelected+=_=>RefreshQuote();
+            Target(row,"Units",quantity,1,10,v=>{quantity=v;RefreshQuote();});
+            RefreshQuote();
             var actions=Ui.Row(body);
             if(products.Length>0)foreach(bool gift in new[]{false,true})
                 ActionButton(actions,gift?"Send food aid":"Offer shipment",()=>say(Sim.SendFood(n,partners[recipient.Selected].Id,products[kind.Selected],quantity,gift)));

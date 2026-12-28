@@ -48,6 +48,7 @@ public sealed partial class Game
             Line($"{Sim.WildEquipment(nation,WildRole.Fish)}   ·   {plan.Landings} landings   ·   {workers.Count(c=>c.Wild?.Boat != null)} boats out");
             Pick(Ui.Row(body),Enum.GetValues<FishMode>().Select(v=>FoodCatalog.Label(v)),(int)plan.Fishing,i=>plan.Fishing=(FishMode)i);
             Line("Choose waters near a walkable beach. Crews use boats when available. Spring closure protects spawning grounds. Aquaculture uses one animal feed per catch from Age III.",Ui.Muted);
+            Line($"Aquaculture   ·   {plan.FishFeed} feed used   ·   {plan.FishStocked} fish and {plan.ShellfishStocked} shellfish stocked   ·   two adults kept for breeding.");
         }
         if (tab != "Wildlife" && !readOnly)
         {
@@ -126,6 +127,10 @@ public sealed partial class Game
             var g = entry.First();
             string yield = FoodCatalog.Get(g.Plant??g.Traits.Yield).Name;
             Line($"{FoodCatalog.Label(g.Name)}   ·   {entry.Sum(a=>a.Count)} ({entry.Sum(a=>a.Change):+0;-0;0})   ·   {yield}   ·   {g.Region}{(g.Traits.Dangerous?"   ·   dangerous":"")}");
+            if (g.Plant==null && entry.Any(a=>a.Count==0))
+                Line($"{entry.Count(a=>a.Count==0)} depleted populations. " + (Sim.FoodRules.PermanentExtinction ?
+                    "Permanent extinction is enabled." : Sim.FoodRules.Recolonise ?
+                    "Nearby wildlife can recolonise after six days." : "Wildlife returns at dawn."),Ui.Muted);
         }
     }
 }

@@ -130,14 +130,14 @@ public sealed partial class Simulation
     }
     // Adopt legacy debits (meals, wages, construction) exactly once, before a
     // typed operation can reserve or spend them again. No second pool of food.
-    private void Reconcile(FoodStore store)
+    private void Reconcile(FoodStore store,bool meals=false)
     {
         float actual=store.Site==0?State.Nations[store.Nation].Amount(Resource.Food):LocalStock(State.Buildings[store.Site],Resource.Food);
         float difference=actual-store.Edible;
         if(difference>.0001f)Append(store,FoodKind.Provisions,difference,1,store.Nation);
         if(difference<-.0001f)
             foreach(var portion in DrawLots(store,-difference,null))
-                FoodPlan(store.Nation).Served|=FoodCatalog.Get(portion.Kind).Diet;
+                if(meals)FoodPlan(store.Nation).Served|=FoodCatalog.Get(portion.Kind).Diet;
     }
     private void ChangeProjection(FoodStore s,float delta)
     {
@@ -157,26 +157,58 @@ public sealed partial class Simulation
     }
     public float FoodSpace(int nation,int store)
     {
-        var s=GetPantry(nation,store);
-        if(s==null)return 0;
-        Reconcile(s);
-        return FreeSpace(s);
+        // Reading capacity (including UI previews) must never create or debit a batch.
+        if(!HasFood)return 0;
+        bool local=HasLocalInventories;
+        var owner=State.Nations[nation];
+        float capacity,edible;
+        if(local)
+        {
+            if(!State.Buildings.TryGetValue(store,out var b)||b.Nation!=nation||!b.Complete||b.Health<=0)return 0;
+            capacity=DepotCapacity(b,Resource.Food);
+            if(capacity<=0)return 0;
+            edible=LocalStock(b,Resource.Food);
+        }
+        else {capacity=Storage(nation,Resource.Food);edible=owner.Amount(Resource.Food);}
+        var pantry=Food.Stores.GetValueOrDefault(local?store:-1-nation);
+        return Math.Max(0,capacity-edible-(pantry==null?0:Math.Max(0,pantry.Bulk-pantry.Edible)));
     }
-    public float FoodStock(int nation,int store,FoodKind kind)
+    // UI queries must not reconcile a campaign early. Project any pending
+    // generic debit on a private copy, in the same expiry order as a real draw.
+    private (float Amount,float Freshness) InspectFood(int nation,int site,FoodKind kind)
     {
-        var s=GetPantry(nation,store);
-        if(s==null)return 0;
-        Reconcile(s);
-        float amount=s.Lots.Where(l=>l.Kind==kind).Sum(l=>l.Amount);
-        return s.Site!=0&&FoodCatalog.Get(kind).Edible ? Math.Min(amount,Math.Max(0,s.Edible-ReservedAt(s.Site,Resource.Food))) : amount;
+        if(!HasFood)return default;
+        if(!HasLocalInventories)site=0;
+        else if(!State.Buildings.TryGetValue(site,out var b)||b.Nation!=nation||!b.Complete||b.Health<=0)return default;
+        var pantry=Food.Stores.GetValueOrDefault(site==0?-1-nation:site);
+        bool edible=FoodCatalog.Get(kind).Edible;
+        float actual=edible?(site==0?State.Nations[nation].Amount(Resource.Food):
+            LocalStock(State.Buildings[site],Resource.Food)):0;
+        float delta=edible?actual-(pantry?.Edible??0):0;
+        float amount=kind==FoodKind.Provisions && delta>.0001f?delta:0;
+        float freshness=1;
+        if(pantry!=null)
+        {
+            if(delta<-.0001f)
+            {
+                var copy=new FoodStore{Nation=nation,Site=site,Edible=pantry.Edible,Bulk=pantry.Bulk};
+                foreach(var l in pantry.Lots)
+                    copy.Lots.Add(new(){Kind=l.Kind,Amount=l.Amount,Origin=l.Origin,Freshness=l.Freshness});
+                DrawLots(copy,-delta,null);
+                pantry=copy;
+            }
+            foreach(var lot in pantry.Lots)
+            {
+                if(lot.Kind!=kind)continue;
+                amount+=lot.Amount;
+                freshness=Math.Min(freshness,lot.Freshness);
+            }
+        }
+        if(site!=0&&edible)amount=Math.Min(amount,Math.Max(0,actual-ReservedAt(site,Resource.Food)));
+        return (amount,amount>0?freshness:0);
     }
-    public float FoodFreshness(int nation,int store,FoodKind kind)
-    {
-        var s=GetPantry(nation,store);
-        if(s==null)return 0;
-        Reconcile(s);
-        return s.Lots.Where(l=>l.Kind==kind).Select(l=>l.Freshness).DefaultIfEmpty(0).Min();
-    }
+    public float FoodStock(int nation,int store,FoodKind kind)=>InspectFood(nation,store,kind).Amount;
+    public float FoodFreshness(int nation,int store,FoodKind kind)=>InspectFood(nation,store,kind).Freshness;
     public float PutFood(int nation,int store,FoodKind kind,float amount,float freshness=1) =>
         CreditFood(nation,store,kind,amount,freshness,nation,true);
     private float CreditFood(int nation,int store,FoodKind kind,float amount,float freshness,int source,bool production)

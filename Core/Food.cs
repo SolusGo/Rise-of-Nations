@@ -19,7 +19,7 @@ public enum FoodKind
 public enum FoodGroup { Wild, Animal, Farm, Prepared, Industrial, Advanced, Materials, Legacy }
 [Flags] public enum Diet { None=0, Staple=1, Protein=2, Produce=4, Fat=8 }
 public enum FoodComplexity { Classic, Simplified, Standard, Advanced, Realistic }
-public enum FoodDistribution { Balanced, CiviliansFirst, MilitaryFirst, EqualRations, Emergency }
+public enum FoodDistribution { Balanced, CiviliansFirst, MilitaryFirst, EqualRations, Emergency, VulnerableFirst }
 public enum FoodTrade { Surplus, Free, Protect, ExportBan, Import }
 public enum FoodFocus { Balanced, Hunting, Fishing, Crops, Livestock, Preservation }
 public sealed record FoodSettings
@@ -32,6 +32,7 @@ public sealed record FoodSettings
     public float Spoilage {get;init;}=1;
     public float Seasons {get;init;}=1;
     public float Disasters {get;init;}=1;
+    public float Severity {get;init;}=1;
     public float Hunger {get;init;}=1;
     public float StartingFood {get;init;}=1;
     public bool Regional {get;init;}=true;
@@ -119,6 +120,7 @@ public sealed class FoodStore
 public sealed record FoodSample(int Day,float Edible,int People,float Made,float Eaten,float Waste,float Imports,float Exports,float Variety);
 public sealed partial class FoodPolicy
 {
+    public Diet LastMenu {get;set;}
     public bool Automation {get;set;}=true;
     public bool Hunt {get;set;}=true;
     public bool Forage {get;set;}=true;
