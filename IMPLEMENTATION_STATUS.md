@@ -1,5 +1,16 @@
 # SOVEREIGN implementation status
 
+## 0.12.3 · Auto work and the command interface
+
+[Play on Windows](Play%20SOVEREIGN.cmd) · [Controls and screenshots from the Windows build](Docs/Graphics/Command/README.md)
+
+- Auto work uses the saved `StaffManualConstruction` preference. Enabling it dispatches idle workers to eligible foundations immediately. The normal workforce review handles newly placed sites and free workers. Auto housing and manual orders remain independent. No campaign or preset migration is required.
+- The title screen, nation designer, HUD and building catalogue use the new theme. The queue shows progress, crew sizes and waiting sites. The release gallery contains 1600×900 captures.
+- Debug build, Windows x64 export, Administration checks, mining-town checks and Ages story passed. The release package matches all 281 technology definitions.
+- In an isolated profile run `--headless -- --smoke` to exercise the HUD toggle, save and reload, crew limits, held and reserved workers, locks and manual orders. A three-site test pauses administration before placement and verifies completion after resuming with both inventory settings.
+- Run `--windowed --resolution 1280x720 -- --housing-check` to exercise actual button clicks at 85%, 100% and 110% interface scale. Run `-- --render-check --ages-ui-check` for Ages navigation or `-- --render-check --auto-work-demo` for the construction queue. All three passed on the release build.
+- Local launchers point to `.tools/ages-0123`. Previous builds remain available. Binaries, the local shortcut, profiles and saves are excluded from Git.
+
 ## 0.12.2 · Architecture
 
 [Play on Windows](Play%20SOVEREIGN.cmd) · [Designer and all ten style groups](Docs/Architecture/README.md)

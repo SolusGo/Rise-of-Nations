@@ -132,7 +132,7 @@ public sealed partial class Game
             ShowHousing();
         });
         if (!Spectating)
-            MenuButton(contents, owner.StaffManualConstruction ? "Auto staff my construction on" : "Auto staff my construction off", () =>
+            MenuButton(contents, owner.StaffManualConstruction ? "Auto work on" : "Auto work off", () =>
             {
                 Sim.SetManualConstructionStaffing(nation, !owner.StaffManualConstruction);
                 ShowHousing();

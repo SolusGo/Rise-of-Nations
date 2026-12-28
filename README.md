@@ -4,13 +4,13 @@ SOVEREIGN is an original real-time nation-building strategy game for Windows. Go
 
 [See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
-**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
+**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
 
 Open **Nation designer → Identity → Architecture** to browse 57 styles, turn the models or preview a different Age. Choose **Progression** in the designer to pick a starting Age, a ceiling or Timeless. Keep old saves in separate slots.
 
 ## Build and run on Windows
 
-In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.12.2 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
+In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.12.3 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
 
 A fresh Git checkout contains source and assets. Without the Windows package, the launcher looks for portable Godot or prompts for your Godot .NET executable and builds the project if needed. Use the editor instructions below to run source changes while a package is installed.
 
@@ -40,7 +40,7 @@ Choose **New campaign** to open the nation designer. Enter a seed and choose a m
 
    Local markets review prices daily, moving 20% toward a target based on available stock, funded demand, labour time and the cost of completed freight. Base quotes stay within 1.05–2.65 gold for grain and 0.70–5 for textiles before currency effects. Grain sales need Currency. Unfilled requests cost nothing. Each purchase moves money to the treasury. Staff at the counter share 3% of completed sales after shopping, reported separately from taxable wages. With no staff present the treasury keeps all receipts. Freight costs guide prices and do not incur a second wage charge.
 
-4. Build houses to add beds. AI nations can also expand full homes near jobs when several workers are missing rest. Toggle **Auto housing** to let citizens start houses themselves. Use **Housing area** to draw one or more zones. Your own sites wait for manual crews unless you enable **Auto staff my construction**.
+4. Build houses to add beds. AI nations can also expand full homes near jobs when several workers are missing rest. Toggle **Auto housing** to let citizens start houses themselves. Use **Housing area** to draw one or more zones. To have free workers build the sites you place, switch on **Auto work** beside **Idle workers**. Open **Queue** to see progress and crew sizes. Select a row to visit its site.
 5. Build a Barracks to recruit, including a **Flag Bearer** that boosts nearby soldiers' morale and damage. Drag to place connected **Stone Walls** and assign workers to build the run. Walls can join nearby Watchtowers. Place a **Gate** in a gap or over a wall segment, then lock it from its inspection panel as needed.
 6. Build housing near a remote workplace to support a new hamlet. Open **Towns** to inspect or rename settlements. Larger towns gain governors who can prioritise food, trade, public works or defence at a cost to another local activity.
 7. Inspect a house, road or civic building to see upgrade costs and requirements. Queue an upgrade or repair, then assign workers with a right-click. Inspect historic rubble to rebuild a lost structure. A staffed **Windmill** improves nearby crop harvests, and workers can gather renewable food in **Pastures**.
@@ -56,6 +56,7 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Place a building | Open a construction tab and pick a building, then click suitable ground. Switching tabs cancels the current placement |
 | Place several copies or plan infrastructure | Shift-click for repeated buildings. Drag with Road or Stone Wall selected to preview cost and joins. Release to queue the route |
 | Pave a connected road route | Select workers and right-click one segment. They continue along connected queued sections and stop when the route is complete |
+| Staff unfinished sites | Toggle **Auto work** beside **Idle workers**. Select held workers and click **Release** to make them available. Manual orders, crew locks, town rules and worker reserves still apply. |
 | Designate a housing area | Click **Housing area** and drag a rectangle. Turn on **Auto housing** to let residents build within it |
 | Find queued construction | Click **Queue** beside the housing controls, then select a site or route to focus it |
 | Fortify a settlement | Drag walls, assign builders, and place gates for friendly traffic. Select a gate to lock or reopen it |

@@ -66,6 +66,12 @@ public sealed partial class Game
                         preview.GetSize() != new Vector2I(288, 180))
                         throw new InvalidOperationException("Campaign thumbnails must be readable 288 × 180 JPEGs.");
                 }
+                await ClickControl("Auto work");
+                if (!Sim.State.Nations[0].StaffManualConstruction || Sim.State.Nations[0].ConstructionAutomation)
+                    throw new InvalidOperationException("Auto work was unreachable or changed Auto housing.");
+                await ClickControl("Auto work");
+                if (Sim.State.Nations[0].StaffManualConstruction)
+                    throw new InvalidOperationException("Could not disable Auto work.");
                 await ClickControl("Auto housing:");
                 if (!Sim.State.Nations[0].ConstructionAutomation) throw new InvalidOperationException("The HUD did not receive the Auto housing click.");
                 await ClickControl("Housing area");

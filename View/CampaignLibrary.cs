@@ -145,7 +145,9 @@ public sealed partial class Game
         CloseOverlay();
         _overlay = Ui.Layer(_canvas);
         AddScrim(_overlay, new Color("#0b131bdc"));
-        var body = Ui.Column(Ui.Card(_overlay, .5f, .5f, .5f, .5f, -halfWidth, -halfHeight, halfWidth, halfHeight), 9);
+        var panel = Ui.Card(_overlay, .5f, .5f, .5f, .5f, -halfWidth, -halfHeight, halfWidth, halfHeight);
+        panel.Ornate = true;
+        var body = Ui.Column(panel, 9);
         Ui.Text(body, title, 28, Ui.Gold, true).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         return body;
     }

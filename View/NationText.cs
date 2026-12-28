@@ -103,7 +103,7 @@ internal static class NationText
         {
             CustomMinimumSize = new Vector2(width, 0), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
-        card.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#1d2a30"), edge ?? new Color("#4d534a"), 1, 15, 12));
+        card.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#162b39"), edge ?? new Color("#47616b"), 1, 15, 12));
         parent.AddChild(card);
         return Ui.Column(card, 7);
     }

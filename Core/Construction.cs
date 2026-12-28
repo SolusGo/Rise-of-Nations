@@ -166,6 +166,45 @@ public sealed partial class Simulation
     {
         State.Nations[nation].StaffManualConstruction = enabled;
         if (!enabled) ReleaseIneligibleConstructionCrews(nation);
+        else DispatchIdleBuilders(State.Nations[nation]);
+    }
+
+    // Auto work shares the existing saved construction policy. It may fill
+    // vacancies on placed foundations, never authorise or spend on new ones.
+    private bool ReadyToBuild(Citizen c) =>
+        c.WorkOrder == WorkerOrder.Automatic && c.Workplace == 0 && c.Cargo <= 0 &&
+        !c.Moving && c.Activity == Activity.Idle && c.PendingTasks is not { Count: > 0 } &&
+        c.Supply is null && c.Resupply is null && c.Freight is null && c.Court is null &&
+        c.Migration is null && c.IslandCamp == 0 && c.AgentMission == 0 && c.RescuedFrom == 0 &&
+        c.StrikeUntilDay <= Day;
+
+    // Fill the first crews immediately, including while paused. Subsequent
+    // jobs and newly free workers use the ordinary once-per-second review.
+    private void DispatchIdleBuilders(Nation owner)
+    {
+        var admin = owner.Administration;
+        if (owner.Computer || admin.Paused) return;
+        var ready = IdleWorkers(owner.Id).Where(ReadyToBuild).ToList();
+        if (ready.Count <= admin.FreeWorkers) return;
+        RefreshAssignments();
+        var sites = State.Buildings.Values.Where(b => b.Nation == owner.Id && b.Health > 0 &&
+                !b.Complete && !b.AutoStaffConstruction && CanAutoStaff(b) && Workers(b.Id) < StaffingLimit(b))
+            .OrderByDescending(b => admin.EmergencyFood && owner.MealCoverage < .99f && FoodWork(b))
+            .ThenByDescending(b => Workers(b.Id) < b.MinimumWorkers)
+            .ThenByDescending(b => admin.Priorities.GetValueOrDefault(b.Kind))
+            .ThenByDescending(b => b.Priority).ThenBy(b => b.Id);
+        foreach (var site in sites)
+        {
+            int slots = StaffingLimit(site) - Workers(site.Id);
+            if (ready.Count <= admin.FreeWorkers) break;
+            foreach (var worker in ready.Where(c => SameShore(c.Position,site.Position))
+                .OrderBy(c => (c.Position-site.Position).LengthSquared).ThenBy(c => c.Id)
+                .Take(Math.Min(slots, ready.Count-admin.FreeWorkers)).ToArray())
+            {
+                Assign(worker,site);
+                ready.Remove(worker);
+            }
+        }
     }
 
     public void TogglePriority(int nation, int site)
@@ -387,6 +426,8 @@ public sealed partial class Simulation
                     ? jobs.FirstOrDefault(b => (!buildersOnly || !b.Complete) && SameShore(c.Position, b.Position))
                     : buildersOnly ? jobs.FirstOrDefault(b => !b.Complete) : jobs[0];
                 if (job is null) continue;
+                if (!nation.Computer && !job.Complete && !job.AutoStaffConstruction && !ReadyToBuild(c))
+                    continue;
                 Assign(c, job);
                 available--;
                 if (Workers(job.Id) >= AutomaticLimit(job)) jobs.Remove(job);

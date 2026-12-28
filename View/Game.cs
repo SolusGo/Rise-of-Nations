@@ -138,10 +138,15 @@ public sealed partial class Game : Node
         AddChild(_world);
         Camera = new StrategyCamera { Terrain = sim.Terrain };
         _world.AddChild(Camera);
-        Camera.Focus(live ? sim.State.Nations[0].Capital : Point.Lerp(sim.State.Nations[0].Capital, new Point(0, 0), 0.58f), true);
+        Point capital = sim.State.Nations[0].Capital;
+        Camera.Focus(live ? capital : capital + new Point(-6, 1), true);
         if (!live)
-            Camera.Zoom(-4);
+        {
+            Camera.Zoom(10);
+            Camera.Animate(1, Vector2.Zero, 0);
+        }
         _view = new WorldView(_world, Sim, Camera);
+        if (!live) _view.ShowSettlementSigns = false;
         Speed = _resumeSpeed = 1;
         _accumulator = 0;
         _previousFrame = 0;
@@ -953,6 +958,19 @@ public sealed partial class Game : Node
         _hud?.Log("Workers released to civic duties.");
     }
 
+    internal void ToggleAutoWork()
+    {
+        if (Spectating) return;
+        var owner = Sim.State.Nations[0];
+        bool enabled = !owner.StaffManualConstruction;
+        Sim.SetManualConstructionStaffing(0, enabled);
+        _audio?.Select();
+        _hud?.Log(!enabled ? "Auto work off. Manual crews keep their orders." :
+            owner.Administration.Paused ? "Auto work is ready. Resume automation in Overview." :
+            "Auto work on. Free workers will build your unfinished sites.");
+        _hud?.Refresh(true);
+    }
+
     internal void ToggleConstructionAutomation()
     {
         bool enabled = !Sim.State.Nations[0].ConstructionAutomation;
@@ -1102,26 +1120,55 @@ public sealed partial class Game : Node
     {
         CloseOverlay();
         _overlay = Ui.Layer(_canvas);
-        AddScrim(_overlay, new Color("#0c151b65"));
-        var panel = Ui.Card(_overlay, 0, 0.5f, 0, 0.5f, 49, -192, 550, 147);
-        panel.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#142027f2"), new Color("#a48c5d"), 1, 29, 25));
-        var body = Ui.Column(panel, 13);
-        Ui.Text(body, "SOVEREIGN", 51, Ui.Gold, true);
-        Ui.Text(body, "A real-time nation-building strategy game", 17, Ui.Paper);
-        Ui.Button(body, "New campaign", ShowDesigner, primary: true);
-        Ui.Button(body, "Frontier scenario", ShowFrontierScenario);
+        var shade = new TextureRect
+        {
+            MouseFilter = Control.MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            Texture = new GradientTexture2D
+            {
+                Width = 256, Height = 2, FillFrom = new(0,0), FillTo = new(1,0),
+                Gradient = new Gradient
+                {
+                    Offsets = [0, .36f, .72f, 1],
+                    Colors = [new("#030e1be3"),new("#07192699"),new("#0b1b240b"),new("#08141f44")]
+                }
+            }
+        };
+        _overlay.AddChild(shade);
+        shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
         var latest = _campaignSaves.List(_rules).FirstOrDefault(entry => entry.Slot is not null);
-        if (latest is not null) Ui.Button(body, "Continue", () => OpenSlot(latest.Id));
-        Ui.Button(body, "Load campaign", () => ShowCampaignLibrary());
+        int half = latest is null ? 251 : 277;
+        var panel = Ui.Card(_overlay, 0, .5f, 0, .5f, 68, -half, 566, half);
+        panel.Ornate = true;
+        panel.AddThemeStyleboxOverride("panel", Ui.Frame(new("#0b1a2bf5"), new("#bc965c"), 36, 25));
+        var body = Ui.Column(panel, 9);
+        body.Alignment = BoxContainer.AlignmentMode.Center;
+        body.AddChild(new Regalia());
+        Ui.Text(body, "S O V E R E I G N", 45, Ui.Gold, true).HorizontalAlignment = HorizontalAlignment.Center;
+        Ui.Text(body, "T H E    A G E S    O F    H U M A N I T Y", 14, Ui.Paper).HorizontalAlignment = HorizontalAlignment.Center;
+        body.AddChild(new Control { CustomMinimumSize = new(0, 6) });
+
+        Button Command(string label, Action action, string icon, bool primary = false)
+        {
+            var command = MenuButton(body, label, action, primary);
+            command.CustomMinimumSize = new(0, primary ? 49 : 41);
+            command.Icon = Heraldry.Icon(icon, 25);
+            command.AddThemeFontSizeOverride("font_size", primary ? 20 : 17);
+            return command;
+        }
+        Command("New campaign", ShowDesigner, "compass", true);
+        if (latest is not null) Command("Continue", () => OpenSlot(latest.Id), "crown");
+        Command("Frontier scenario", ShowFrontierScenario, "tower");
+        Command("Load campaign", () => ShowCampaignLibrary(), "book");
         var settings = Ui.Row(body, 8);
-        Ui.Button(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        MusicButton(settings);
-        Ui.Button(body, "Quit", () => GetTree().Quit());
+        MenuButton(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        MusicButton(settings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        MenuButton(settings, "Quit", () => GetTree().Quit()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         if (error is not null) Ui.Text(body, error, 13, Ui.Red).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var note = Ui.Text(_overlay, $"{Shortcut(WorldAction.PanUp)}/{Shortcut(WorldAction.PanLeft)}/{Shortcut(WorldAction.PanDown)}/{Shortcut(WorldAction.PanRight)}  Pan     " +
             $"{Shortcut(WorldAction.TurnLeft)}/{Shortcut(WorldAction.TurnRight)}  Rotate     Wheel  Zoom     {Shortcut(WorldAction.Pause)}  Pause", 14, Ui.Paper);
         note.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft);
-        note.OffsetLeft = 50;
+        note.OffsetLeft = 68;
         note.OffsetTop = -46;
     }
 
@@ -1325,7 +1372,7 @@ public sealed partial class Game : Node
         };
     }
 
-    private void MusicButton(Node parent)
+    private Button MusicButton(Node parent)
     {
         var music = _music!;
         static string Caption(GameMusic player) => player.Muted ? "Unmute music" : "Mute music";
@@ -1335,6 +1382,7 @@ public sealed partial class Game : Node
             music.Toggle();
             button!.Text = Caption(music);
         });
+        return button;
     }
 
     private static void AddScrim(Control parent, Color color)
@@ -1512,6 +1560,7 @@ public sealed partial class Game : Node
             for (int i = 0; i < 40; i++) Sim.Advance();
             if (pending.Progress != 0 || Sim.Workers(pending.Id) != 0 || Sim.State.Nations[0].ConstructionAutomation)
                 throw new InvalidOperationException("Player construction did not stay unstaffed.");
+            VerifyAutoWork(pending);
             var worker = Sim.State.Citizens.Values.First(c => Sim.CanOrder(c, 0));
             Soldiers.Add(worker.Id);
             AttackArmed = true;
@@ -2717,6 +2766,7 @@ public sealed partial class Game : Node
             }
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
             if (args.Contains("--settlement")) StageSettlement();
+            if (args.Contains("--auto-work-demo")) StageAutoWork();
             if (args.Contains("--pasture")) StagePasture();
             if (args.Contains("--market")) StageMarket();
             if (args.Contains("--district-drag")) StageHousingDrag(args);

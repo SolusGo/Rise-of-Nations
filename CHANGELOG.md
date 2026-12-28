@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.3 · Auto work and the command interface
+
+- **Auto work** beside **Idle workers** sends available workers to unfinished sites you placed. It fills open slots immediately and keeps checking for waiting sites as workers become free. Turn it off to release automatic builders. Manual crews keep their orders.
+- The switch uses your campaign's existing construction staffing preference. New campaigns start with it off. **Auto housing** remains independent. Worker reserves, crew locks, town overrides and the automation pause still apply.
+- Open **Queue** to see building icons, progress bars, crew sizes and sites waiting for builders. Select a row to jump to the site.
+- The title screen now frames a live town hall. The nation designer, resource bar, building catalogue and campaign panels share a navy and gold theme. Hover over a large resource total for the exact amount and daily flows.
+- [See the interface and controls](Docs/Graphics/Command/README.md).
+
 ## 0.12.2 · Architecture
 
 - Added [50 architecture styles](Docs/Architecture/README.md) for a total of 57. From stepped Dutch gables to the glazed roof of Solar Modern, each addition pairs a roof profile with distinct façade details.

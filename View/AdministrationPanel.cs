@@ -328,7 +328,7 @@ public sealed partial class Game
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             filters.Add((hint, "evacuate shelter return households", 0, false));
         }
-        Option("Auto staff my construction", nation.StaffManualConstruction, enabled => Sim.SetManualConstructionStaffing(0, enabled));
+        Option("Auto work · staff my construction", nation.StaffManualConstruction, enabled => Sim.SetManualConstructionStaffing(0, enabled));
         Option("Repair damaged buildings", admin.Repair, enabled => admin.Repair = enabled);
         Option("Fill open service jobs", admin.AllocateJobs, enabled => admin.AllocateJobs = enabled);
         Option("Gather at lumber camps, quarries and mines", admin.Gather, enabled => admin.Gather = enabled);

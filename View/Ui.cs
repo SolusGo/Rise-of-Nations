@@ -6,13 +6,13 @@ namespace Sovereign.View;
 
 internal static class Ui
 {
-    public static readonly Color Gold = new("#dec18a");
-    public static readonly Color Paper = new("#f1e5cb");
-    public static readonly Color Muted = new("#aab5b3");
-    public static readonly Color Green = new("#90c6a9");
+    public static readonly Color Gold = new("#efc982");
+    public static readonly Color Paper = new("#f4ecda");
+    public static readonly Color Muted = new("#a9c1ca");
+    public static readonly Color Green = new("#8cdbb4");
     public static readonly Color Red = new("#f29682");
-    private static readonly Color Panel = new("#162025f3");
-    private static readonly Color Border = new("#746448");
+    private static readonly Color Panel = new("#101f2cf8");
+    private static readonly Color Border = new("#9b8051");
     private static readonly SystemFont Sans = new() { FontNames = ["Segoe UI", "Arial"] };
     private static readonly SystemFont Serif = new() { FontNames = ["Georgia", "Cambria"] };
 
@@ -20,18 +20,62 @@ internal static class Ui
     {
         var theme = new Theme { DefaultFont = Sans, DefaultFontSize = 15 };
         theme.SetColor("font_color", "Label", Paper);
-        theme.SetColor("font_color", "Button", Paper);
-        theme.SetColor("font_hover_color", "Button", Colors.White);
-        theme.SetColor("font_pressed_color", "Button", new Color("#191e20"));
-        theme.SetColor("font_disabled_color", "Button", new Color("#7b8585"));
-        theme.SetStylebox("normal", "Button", Style(new Color("#28343a"), new Color("#54605b"), 1, 8, 5));
-        theme.SetStylebox("hover", "Button", Style(new Color("#3e4947"), Gold, 1, 8, 5));
-        theme.SetStylebox("pressed", "Button", Style(new Color("#d4b779"), Gold, 1, 8, 5));
-        theme.SetStylebox("disabled", "Button", Style(new Color("#21292d"), new Color("#384348"), 1, 8, 5));
-        theme.SetStylebox("focus", "Button", Style(Colors.Transparent, Gold, 1, 8, 5));
-        theme.SetStylebox("normal", "LineEdit", Style(new Color("#11191e"), Border, 1, 11, 7));
-        theme.SetStylebox("focus", "LineEdit", Style(Colors.Transparent, Gold, 1, 11, 7));
+        foreach(string type in new[]{"Button", "OptionButton"})
+        {
+            theme.SetColor("font_color", type, Paper);
+            theme.SetColor("font_hover_color", type, new Color("#fff3c8"));
+            theme.SetColor("font_pressed_color", type, new Color("#13202c"));
+            theme.SetColor("font_hover_pressed_color", type, new Color("#13202c"));
+            theme.SetColor("font_disabled_color", type, new Color("#899ca5"));
+            theme.SetStylebox("normal", type, ButtonSkin(new("#203744"),new("#47626e")));
+            theme.SetStylebox("hover", type, ButtonSkin(new("#314e59"),Gold));
+            theme.SetStylebox("pressed", type, ButtonSkin(new("#e3bd78"),new("#ffdc90")));
+            theme.SetStylebox("hover_pressed", type, ButtonSkin(new("#f6d492"),new("#ffe4a1")));
+            theme.SetStylebox("disabled", type, Style(new("#152632"),new("#2e4351"),1,8,5));
+            theme.SetStylebox("focus", type, Style(Colors.Transparent,Gold,1,8,5));
+        }
+        theme.SetStylebox("normal", "LineEdit", Style(new("#0a1824"),new("#526673"),1,11,7));
+        theme.SetStylebox("focus", "LineEdit", Style(Colors.Transparent, Gold,1,11,7));
+        theme.SetStylebox("panel","TooltipPanel",Frame(new("#0c1d2c"),Gold,11,8));
+        theme.SetColor("font_color","TooltipLabel",Paper);
+        theme.SetStylebox("panel","PopupMenu",Frame(new("#102333"),new("#967c50"),6,4));
+        theme.SetStylebox("hover","PopupMenu",Style(new("#345564"),Gold,1,4,3));
+        theme.SetColor("font_color","PopupMenu",Paper);
+        theme.SetStylebox("background","ProgressBar",Style(new("#0b1722"),new("#415664"),1,0,0));
+        theme.SetStylebox("fill","ProgressBar",Style(new("#60b7a5"),Colors.Transparent,0,0,0));
+        var track=Style(new("#0d1c28"),new("#405660"),1,0,2);
+        var filled=Style(new("#cca462"),new("#f8d99b"),1,0,2);
+        theme.SetStylebox("slider","HSlider",track);
+        theme.SetStylebox("grabber_area","HSlider",filled);
+        theme.SetStylebox("grabber_area_highlight","HSlider",filled);
         return theme;
+    }
+
+    internal static StyleBoxFlat ButtonSkin(Color fill, Color border, int x=8, int y=5)
+    {
+        var style=Style(fill,border,1,x,y);
+        style.SetCornerRadiusAll(4);
+        style.ShadowSize=1;
+        style.ShadowColor=new("#00070f70");
+        style.ShadowOffset=new(0,1);
+        return style;
+    }
+
+    internal static StyleBoxFlat Frame(Color fill, Color border, int x, int y)
+    {
+        var style=Style(fill,border,1,x,y);
+        style.ShadowSize=5;
+        style.ShadowColor=new("#03091180");
+        style.ShadowOffset=new(0,3);
+        return style;
+    }
+
+    internal static void Accent(Button button)
+    {
+        button.AddThemeStyleboxOverride("pressed",ButtonSkin(new("#155048"),new("#74d7b2")));
+        button.AddThemeStyleboxOverride("hover_pressed",ButtonSkin(new("#22685c"),new("#afe5c1")));
+        button.AddThemeColorOverride("font_pressed_color",new("#c6f8d7"));
+        button.AddThemeColorOverride("font_hover_pressed_color",Colors.White);
     }
 
     public static StyleBoxFlat Style(Color fill, Color edge, int thickness, int horizontal, int vertical)
@@ -43,7 +87,7 @@ internal static class Ui
         return box;
     }
 
-    public static PanelContainer Card(Control parent, float ax, float ay, float bx, float by,
+    public static CourtPanel Card(Control parent, float ax, float ay, float bx, float by,
         float left, float top, float right, float bottom, bool transparent = false)
     {
         var panel = PanelCard(parent, transparent);
@@ -52,10 +96,10 @@ internal static class Ui
         return panel;
     }
 
-    public static PanelContainer PanelCard(Control parent, bool transparent = false)
+    public static CourtPanel PanelCard(Control parent, bool transparent = false)
     {
-        var panel = new PanelContainer { MouseFilter = transparent ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop };
-        panel.AddThemeStyleboxOverride("panel", Style(transparent ? new Color("#162025cf") : Panel, Border, 1, 13, 10));
+        var panel = new CourtPanel { MouseFilter = transparent ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop };
+        panel.AddThemeStyleboxOverride("panel", Frame(transparent ? new Color("#0f202ee8") : Panel, Border, 13, 10));
         parent.AddChild(panel);
         return panel;
     }
@@ -91,7 +135,9 @@ internal static class Ui
         var button = new Button { Text = text, TooltipText = tooltip, FocusMode = Control.FocusModeEnum.None };
         if (primary)
         {
-            button.AddThemeStyleboxOverride("normal", Style(new Color("#d0b071"), Gold, 1, 10, 7));
+            button.AddThemeStyleboxOverride("normal", ButtonSkin(new Color("#e4be7b"), new("#fbe1a6"), 10, 7));
+            button.AddThemeStyleboxOverride("hover", ButtonSkin(new Color("#ffdc96"),new("#fff1bc"),10,7));
+            button.AddThemeColorOverride("font_hover_color", new Color("#1a2630"));
             button.AddThemeColorOverride("font_color", new Color("#192128"));
         }
         button.Pressed += action;

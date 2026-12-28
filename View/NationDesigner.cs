@@ -64,9 +64,11 @@ internal sealed partial class NationDesigner
         bool compact = overlay.GetWindow().ContentScaleSize.Y < 880;
         var panel = Ui.PanelCard(centered);
         panel.CustomMinimumSize = new Vector2(1290, 730);
-        panel.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#152127fa"), Ui.Gold.Darkened(0.38f), 1, 23, compact ? 10 : 18));
+        panel.Ornate = true;
+        panel.AddThemeStyleboxOverride("panel", Ui.Frame(new("#0d1b2afa"), new("#bc965c"), 23, compact ? 10 : 18));
         var body = Ui.Column(panel, compact ? 6 : 12);
         var header = Ui.Row(body, 10);
+        Heraldry.Mark(header,"crown",35);
         Ui.Text(header, "Nation designer", 36, Ui.Gold, true);
         Ui.Space(header);
         Ui.Text(header, "World seed", 14, Ui.Muted);
@@ -140,7 +142,13 @@ internal sealed partial class NationDesigner
         var columns = Ui.Row(body, 11);
         columns.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         var identity = NationText.Section(columns, 342);
-        Ui.Text(identity, "Identity", 22, Ui.Paper, true);
+        void SectionHeading(Node parent, string symbol, string title)
+        {
+            var row = Ui.Row(parent, 9);
+            Heraldry.Mark(row, symbol, 24);
+            Ui.Text(row, title, 22, Ui.Gold, true);
+        }
+        SectionHeading(identity, "shield", "Identity");
         var flagBacking = new PanelContainer { CustomMinimumSize = new Vector2(0, 150) };
         flagBacking.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#10181e"), new Color("#5d5a48"), 1, 8, 8));
         identity.AddChild(flagBacking);
@@ -171,7 +179,7 @@ internal sealed partial class NationDesigner
         var rules = NationText.Section(columns, 446);
         if (compact) rules.AddThemeConstantOverride("separation", 5);
         var heading = Ui.Row(rules, 9);
-        Ui.Text(heading, "Government", 21, Ui.Paper, true);
+        Ui.Text(heading, "Government", 21, Ui.Gold, true);
         _matches = Ui.Text(heading, "", 13, Ui.Gold);
         _governmentSearch = Entry(heading, 60, "Name, trait or effect…");
         _governmentSearch.Name = "GovernmentSearch";
@@ -223,7 +231,7 @@ internal sealed partial class NationDesigner
         _traitPreview.CustomMinimumSize = new Vector2(0, 38);
 
         var library = NationText.Section(columns, 306);
-        Ui.Text(library, "Campaign effects", 22, Ui.Paper, true);
+        SectionHeading(library, "scroll", "Campaign effects");
         var effectScroll = new ScrollContainer
         {
             SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
@@ -232,7 +240,7 @@ internal sealed partial class NationDesigner
         _effects = Ui.Column(effectScroll, 3);
         _effects.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         library.AddChild(new HSeparator());
-        Ui.Text(library, "Saved nations", 22, Ui.Paper, true);
+        SectionHeading(library, "book", "Saved nations");
         _presetSelect = Picker(library, []);
         _presetSelect.Name = "NationPresetPicker";
         _presetSelect.ItemSelected += _ => SetPresetButtons();
