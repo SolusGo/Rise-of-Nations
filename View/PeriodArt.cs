@@ -24,11 +24,7 @@ internal static partial class Art
                 AppointPost(a);
             }
             void AppointPost(float a)=>Box(m,new(.11f,.8f*r,.11f),new(MathF.Sin(a)*r,.4f*r,MathF.Cos(a)*r),Wood.Darkened(.28f),a);
-            for(int i=0;i<5;i++)
-            {
-                float baseR=r*(1.18f-i*.19f);
-                Cone(m,baseR,baseR-r*.24f,r*.21f,new(0,r*(.81f+.166f*i),0),straw.Darkened(.035f*(i%2)));
-            }
+            Roundhouse(m,r,age,seat,colour,straw);
             Cone(m,r*.23f,0,r*.25f,new(0,r*1.64f,0),age==3?brass:tile);
             Box(m,new(.64f*r,.72f*r,.22f),new(0,.38f*r,r),Dark);
             Box(m,new(.8f*r,.11f,.61f),new(0,.76f*r,r+.2f),colour);
@@ -38,7 +34,7 @@ internal static partial class Art
             {
                 Flag(m,flag,new(2.88f,5.6f,1.13f));
                 for(int i=0;i<8;i++)Box(m,new(.45f,.26f,.26f),new(-1.4f+MathF.Sin(i*.785f)*.68f,.21f,3.08f+MathF.Cos(i*.785f)*.68f),Stone,i*.785f);
-                Cone(m,.48f,.09f,.96f,new(-1.4f,.62f,3.08f),new("#fb913b"));
+                Cone(m,.49f,.42f,.14f,new(-1.4f,.24f,3.08f),new("#4d3024"));
                 if(age==3)for(int i=0;i<4;i++)
                     Box(m,new(.2f,2.53f,.18f),new(1.6f+i*.7f,1.27f,-2.65f),brass);
             }
@@ -58,12 +54,13 @@ internal static partial class Art
                 Box(m,new(width+.22f,.13f,z+.21f),new(0,y+1.06f,0),i%3==0?colour:edge);
                 foreach(int s in new[]{-1,1})
                 {
-                    Box(m,new(width-.46f,.57f,.06f),new(0,y+.57f,s*(z*.5f+.04f)),age>=13?glass.Lightened(.17f):Dark);
-                    Box(m,new(.08f,.54f,z-.57f),new(s*(width*.5f+.04f),y+.59f,0),glass);
+                    Glaze(m,new(width-.46f,.57f,.06f),new(0,y+.57f,s*(z*.5f+.04f)),age>=13?glass.Lightened(.17f):Dark);
+                    Glaze(m,new(.08f,.54f,z-.57f),new(s*(width*.5f+.04f),y+.59f,0),glass);
                     for(int j=1;j<(seat?7:4);j++)Box(m,new(.12f,.78f,.13f),new(width*(j/(seat?7f:4f)-.5f),y+.57f,s*(z*.5f+.04f)),edge);
                 }
             }
             float h=floors*1.1f+.43f;
+            CityFront(m,age,seat,w,z,h,edge,colour);
             if(age==9)Roof(m,w+.24f,z+.18f,1,new(0,h,0),tile);
             if(age is 9 or 10)Box(m,new(.44f,2.2f,.43f),new(-w*.32f,h+.9f,-.71f),wall);
             if(age is 11 or 12 or 13)Box(m,new(w*.59f,.78f,z*.48f),new(-.19f,h+.39f,0),colour);

@@ -38,6 +38,26 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
     private float _lastSun = -1;
     private readonly List<ShaderMaterial> _weather = [];
     private float _windTime;
+    private readonly List<ShaderMaterial> _seasonal = [];
+    internal float? PreviewDay { get; set; }
+    private float _phenology = -1;
+    internal Vector3 SeasonBlend { get; private set; }
+
+    private void UpdateSeasons()
+    {
+        // Derive foliage and snow from campaign time, including on a paused load.
+        float date=PreviewDay ?? (game.State.World.Seasons ? game.Date.DayOfYear-1+game.Calendar%1 : 2.5f);
+        if(Math.Abs(date-_phenology)<.034f)return;
+        _phenology=date;
+        float Peak(float centre,float width)
+        {
+            float distance=Math.Abs(centre-date);
+            return 1-Mathf.SmoothStep(1,width,Math.Min(distance,24-distance));
+        }
+        SeasonBlend=new(Peak(8.9f,5.6f),Peak(15,5.25f),Peak(20.9f,4.92f));
+        foreach(var material in _seasonal)material.SetShaderParameter("season_mix",SeasonBlend);
+        Art.BuildingFinish.SetShaderParameter("snowpack",SeasonBlend.Z);
+    }
 
     public void Animate(float dt, bool reduced)
     {
@@ -197,6 +217,7 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
 
     public void UpdateLight(bool daylight)
     {
+        UpdateSeasons();
         float time = daylight ? .53f : game.Calendar % 1;
         if (MathF.Abs(time - _lastSun) < .0025f) return;
         _lastSun = time;
@@ -204,12 +225,13 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         float day = Mathf.SmoothStep(-.20f, .28f, height);
         Night = day < .46f;
         _sun.RotationDegrees = new Vector3(-20 - Math.Max(0, height) * 30, -147 + time * 215, 0);
-        _sun.LightEnergy = Mathf.Lerp(.37f, .89f, day);
+        Art.BuildingFinish.SetShaderParameter("window_night",1-day);
+        _sun.LightEnergy = Mathf.Lerp(.39f, 1.04f, day);
         float sunset = day * (1 - Mathf.SmoothStep(.06f, .56f, height));
         _sun.LightColor = new Color("#b6cceb").Lerp(new Color("#fff3dc"), day).Lerp(new Color("#ffa267"), sunset);
         _sky.FogLightColor = new Color("#41517c").Lerp(new Color("#a4c2cb"), day).Lerp(new Color("#efb48d"), sunset);
-        _sky.AmbientLightColor = new Color("#9abff2").Lerp(new Color("#bfd9ee"), day);
-        _sky.AmbientLightEnergy = Mathf.Lerp(.77f, .69f, day);
+        _sky.AmbientLightColor = new Color("#9abff2").Lerp(new Color("#b4d3ed"), day);
+        _sky.AmbientLightEnergy = Mathf.Lerp(.73f, .56f, day);
         _sky.BackgroundColor = new Color("#122632").Lerp(new Color("#183e50"), day);
     }
 
@@ -265,6 +287,7 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                 uniform float span;
                 uniform float season_time;
                 varying vec3 ground;
+                uniform vec3 season_mix;
                 varying float slope;
                 void vertex() {
                     ground = VERTEX;
@@ -283,6 +306,9 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                     vec3 grass = COLOR.rgb * mix(vec3(.54,.81,.76), vec3(1.29,1.075,.85), straw);
                     grass += vec3(.035,.034,.002) * smoothstep(.52,.81,dry);
                     grass *= .845 + .27 * leaf.g + .17 * (patch.g-.5) + blade * .38;
+                    float gold = smoothstep(.27,.72,patch.g*.46+leaf.g*.54);
+                    grass = mix(grass,grass*vec3(1.4,1.07,.78),season_mix.x*(.36+.58*gold));
+                    grass = mix(grass,vec3(.35,.224,.078)*(.54+.79*leaf.g),season_mix.y*(.42+.48*gold));
                     float grit = .75 + .30 * grain.g + .14 * leaf.g + .13 * (grain.a-.5);
                     vec3 soil = mix(vec3(.235,.144,.072),vec3(.55,.382,.202), dry) * grit;
                     float path = smoothstep(.23,.91,wear.r + .40*(leaf.g-.5) + .37*(patch.g-.5) + .16*blade);
@@ -291,11 +317,17 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                     land = mix(land, vec3(.33,.316,.28)*grit, rock * .72);
                     float beach = 1.-smoothstep(1.55,3.55,ground.y + .61 * patch.g + leaf.r * .64);
                     vec3 sand = mix(vec3(.25,.21,.144),vec3(.76,.567,.34), smoothstep(.02,1.27,ground.y + grain.r*.2));
-                    land = mix(land,sand * grit,beach);
+                    float wet = 1.-smoothstep(.09,.62,ground.y + .32*(grain.g-.5));
+                    land = mix(land,sand * grit*(1.-wet*.29),beach);
+                    float snow = smoothstep(.32,.78,season_mix.z+.4*(patch.g-.5)+.33*(hill.g-.5)-.45*path-.62*beach-.26*rock);
+                    land = mix(land,vec3(.531,.625,.699)*(.81+.24*grain.g),snow);
+                    float slope_detail = 1. - smoothstep(.045,.28,length(fwidth(p)));
+                    vec2 bump = (grain.rg-.50)*.23 + (leaf.ga-.5)*.085;
+                    NORMAL_MAP = vec3(.5 + bump*slope_detail*(1.-.55*snow),1.);
                     float light = texture(strokes, p * .0037 + season_time * vec2(.003,.0016)).r;
-                    ALBEDO = land * mix(.78,1.09,smoothstep(.24,.7,light)) * (1. - .67 * wear.g);
-                    ROUGHNESS = .96;
-                    SPECULAR = .14;
+                    ALBEDO = land * mix(.68,1.07,smoothstep(.24,.73,light + .065*hill.g)) * (1. - .67 * wear.g);
+                    ROUGHNESS = mix(.94,.38,wet);
+                    SPECULAR = .16 + wet*.28;
                 }
                 """
         };
@@ -306,6 +338,7 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         turf.SetShaderParameter("plots", _plots);
         turf.SetShaderParameter("span", Terrain.Half * 2);
         _weather.Add(turf);
+        _seasonal.Add(turf);
         root.AddChild(new MeshInstance3D { Mesh = mesh.Commit(), MaterialOverride = turf });
     }
 
@@ -371,7 +404,16 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                     float lattice = smoothstep(.77,.98,abs(sin(5.1*wind.g + 6.8*froth.r + ripple*.28)));
                     sea += vec3(.032,.061,.054)*lattice*shallows;
                     vec3 water = sea + vec3(.009,.015,.019)*wave + vec3(.54,.74,.83)*sparkle*.47;
-                    ALBEDO = mix(water, vec3(.74,.862,.799), min(.86,foam));
+                    // Refracted light breaks into crossing filaments on the sand shelf.
+                    vec2 caustic = p*.78 + vec2(sin(t*.44+p.y*.67),cos(t*.43+p.x*.52))*.51;
+                    float lace_a=abs(sin(caustic.x+2.83*wind.r)+sin(caustic.y+2.2*froth.g));
+                    float lace_b=abs(sin(caustic.x*1.66+t*.34)+cos(caustic.y*1.29+3.1*wind.g));
+                    float filament = 1.-smoothstep(.02,.29,min(lace_a,lace_b));
+                    float fine = 1.-smoothstep(.09,.43,length(fwidth(p)));
+                    water += vec3(.054,.142,.116)*filament*shallows*fine*(1.-bar);
+                    float comb=smoothstep(.56,.82, wind.g*.63+swell.r*.37+.12*ripple);
+                    water += vec3(.21,.37,.44)*comb*comb*fine;
+                    ALBEDO = mix(water, vec3(.78,.91,.871), min(.89,foam));
                     ROUGHNESS = .265 + .112*swell.r;
                     SPECULAR = .52;
                     NORMAL_MAP = vec3(.50 + .11 * sin(p.x*.62 + p.y*.43 + t) + .085 * (wind.g-.5),
@@ -565,6 +607,7 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
             uniform vec4 tint : source_color;
             uniform float sway;
             uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
+            uniform vec3 season_mix;
             varying vec3 tree_position;
             varying float warmth;
             uniform float season_time;
@@ -577,14 +620,27 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                 float height = VERTEX.y - base.y;
                 float weight = clamp(sway > .12 ? height * 2. : .50 + height * .43, 0., 1.);
                 float gust = sin(phase - season_time * 1.72) + .38 * sin(phase * 2.3 + season_time * 3.38);
-                VERTEX.xz += vec2(1.,.43) * weight * sway * gust;
+                float breeze = .52 + .48*sin(.094*base.x-.65*season_time+.026*base.z);
+                VERTEX.xz += vec2(1.,.43) * weight * sway * gust * (.68+1.35*breeze);
+                VERTEX.z += .135 * sway * weight * sin(dot(VERTEX.xz,vec2(3.1,2.1))+season_time*4.74);
                 light = .72 + weight * .50 + .06 * sin(phase * 3.27);
+                // The original tuft and wildflower meshes share this shader
+                // with the taller trees. Sink only short cover into deep snow.
+                if (sway > .12) VERTEX = mix(VERTEX,base,smoothstep(.27,.76,season_mix.z));
             }
             void fragment() {
                 vec2 p = tree_position.xz + tree_position.y * vec2(.32,.68);
                 vec4 fleck = texture(strokes, p * .15);
                 vec3 variation = mix(vec3(.72,.93,1.11), vec3(1.23,1.03,.74), warmth);
-                ALBEDO = tint.rgb * COLOR.rgb * light * variation * (.76 + .51 * fleck.g + .32 * (fleck.b-.45));
+                vec3 leaf = tint.rgb * COLOR.rgb * light * variation * (.7 + .61 * fleck.g + .4 * (fleck.b-.45));
+                float deciduous = smoothstep(.09,.108,sway);
+                vec3 maple = mix(vec3(.42,.102,.021),vec3(.96,.51,.057),warmth);
+                leaf = mix(leaf,leaf*vec3(1.23,1.04,.78),season_mix.x);
+                leaf = mix(leaf,maple*light*(.5+.62*fleck.g),deciduous*season_mix.y*.96);
+                leaf *= 1.-season_mix.z*.43;
+                float snow = smoothstep(.62,1.53,season_mix.z*.84 + .7*(light-.99)+.58*(fleck.g-.4));
+                ALBEDO = mix(leaf,vec3(.67,.79,.84)*(.75+.24*fleck.r),snow);
+                if (sway > .12) BACKLIGHT = leaf * .47;
                 ROUGHNESS = .94;
                 SPECULAR = .16;
             }
@@ -594,6 +650,7 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         material.SetShaderParameter("sway", wind);
         material.SetShaderParameter("strokes", SurfaceDetail.Tile);
         _weather.Add(material);
+        _seasonal.Add(material);
         return material;
     }
 

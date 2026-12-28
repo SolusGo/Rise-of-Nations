@@ -18,7 +18,9 @@ internal sealed partial class UnitView
         public Transform3D Pole;
         public bool Backhand;
         public Vector3? BladeTip;
-        public float Wheel;
+        public float Wheel, Axle;
+        public Vector3? Muzzle;
+        public float AlertAge = 10;
         public float Stride;
         public float Pace;
         public float Work;
@@ -153,6 +155,7 @@ internal sealed partial class UnitView
     private readonly Batch _limb, _hand, _boot, _shield, _sword, _knife, _bow, _quiver, _axe, _pick, _hammer, _sickle, _bundle, _timber, _basket;
     private readonly Batch _shade, _dust, _foot, _gaiter, _sleeve, _vambrace, _pauldron, _sunHat;
     private readonly ShaderMaterial _mantle = UnitModels.MovingCloth();
+    private readonly Batch _plume, _bag, _cartridges, _bedroll, _sash;
     private readonly Batch[] _single;
     private static readonly Color Boot = new("#433631"), Trouser = new("#58524a"), String = new("#c8bb9b");
     private static readonly Color[] WorkerCloth = [new("#b9a383"), new("#72847a"), new("#a17e68"), new("#77879a"), new("#c8b78b")];
@@ -167,6 +170,12 @@ internal sealed partial class UnitView
     private readonly HashSet<Point> _toolPositions = [];
     public bool HasToolContact(Point point) => _toolPositions.Contains(point);
     internal event Action<Vector3>? Footfall;
+    internal event Action<Vector3,int>? StandardRaised;
+    internal Vector3? Muzzle(int id) => _motion.TryGetValue(id,out var state) ? state.Muzzle : null;
+    internal void Acknowledge(int id)
+    {
+        if (_motion.TryGetValue(id,out var motion)) motion.AlertAge=0;
+    }
     internal event Action<GameCue, Point, int, bool>? Impact;
     internal int DrawnCount => _drawnCitizens.Count;
     internal int FullDetailCount { get; private set; }
@@ -204,7 +213,12 @@ internal sealed partial class UnitView
         _pick = new(root, UnitModels.Tool(true, false)); _hammer = new(root, UnitModels.Tool(false, true));
         _sickle = new(root, UnitModels.Sickle()); _bundle = new(root, UnitModels.Bundle());
         _timber = new(root, UnitModels.Timber()); _basket = new(root, UnitModels.Basket());
-        _single = [_body, _head, _cap, _hair, _helmet, _hood, _vest, _belt, _apron, _cloak, _shield, _sword, _knife, _bow, _quiver,
+        _plume = new(root, UnitModels.Plume());
+        _bag = new(root, UnitModels.FieldBag());
+        _cartridges = new(root, UnitModels.CartridgeBelt());
+        _bedroll = new(root, UnitModels.ScoutRoll());
+        _sash = new(root, UnitModels.HonourSash());
+        _single = [_plume, _bag, _cartridges, _bedroll, _sash, _body, _head, _cap, _hair, _helmet, _hood, _vest, _belt, _apron, _cloak, _shield, _sword, _knife, _bow, _quiver,
             _axe, _pick, _hammer, _sickle, _bundle, _timber, _basket,
             _shade, _dust, _foot, _gaiter, _sleeve, _vambrace, _pauldron, _sunHat];
     }
@@ -410,6 +424,7 @@ internal sealed partial class UnitView
         }
         state.Frame = _frame;
         state.BladeTip = null;
+        state.Muzzle = null;
         bool building = citizen.Activity == Activity.Building;
         bool fight = citizen.Activity == Activity.Fighting;
         Resource? product = citizen.Activity == Activity.Gathering ? citizen.GatherTarget?.Resource :
@@ -468,7 +483,11 @@ internal sealed partial class UnitView
             state.StepAge += dt;
             state.StrikeAge += dt;
             state.HitAge += dt;
+            if (state.RallyAge < .18f && state.RallyAge + dt >= .18f && citizen.Unit==UnitKind.FlagBearer)
+                StandardRaised?.Invoke(_land.Ground(state.Position,2.3f),citizen.Nation);
             state.RallyAge += dt;
+            state.AlertAge += dt;
+            state.Axle = (state.Axle + distance/.355f) % Mathf.Tau;
             state.ChipAge += dt;
         }
         if (citizen.CartInUse && citizen.Cargo > 0)
@@ -501,7 +520,9 @@ internal sealed partial class UnitView
         float windup = bow ? 0 : Windup(state.StrikeAge, scout);
         float hit = state.HitAge is >= 0 and < .32f ? Mathf.Sin(state.HitAge / .32f * Mathf.Pi) : 0;
         float idle = ClothFlags.ReducedMotion ? 0 : (1 - state.Pace) * (1 - state.Work) * (1 - state.Ready);
-        float breath = .016f * Mathf.Sin(_time * 2.15f + citizen.Id * .67f) * idle;
+        float attention=ClothFlags.ReducedMotion?0:Mathf.SmoothStep(0,.17f,state.AlertAge)*(1-Mathf.SmoothStep(.32f,.74f,state.AlertAge));
+        float check = idle * Mathf.SmoothStep(.87f,.99f,Mathf.Sin(_time*.59f+citizen.Id*2.39f));
+        float breath = attention*.035f + .016f * Mathf.Sin(_time * 2.15f + citizen.Id * .67f) * idle;
         float sway = Mathf.Sin(state.Stride) * state.Pace;
         float twist = Mathf.Cos(state.Stride) * state.Pace;
         float bob = breath - Mathf.Cos(state.Stride * 2) * .041f * state.Pace
@@ -516,10 +537,10 @@ internal sealed partial class UnitView
         ground.Y += pavement;
         var root = new Transform3D(yaw.Scaled(Vector3.One * stature), ground);
         if (_fine) _shade.Put(root * Offset(0,.025f,0), Colors.White);
-        float lean = state.Pace * (.105f + state.Run * .145f) - .13f * state.Brake + .14f * state.Work + .40f * contact
+        float lean = -attention*.085f + (scout?.19f:.035f)*check + state.Pace * (.105f + state.Run * .145f) - .13f * state.Brake + .14f * state.Work + .40f * contact
             + .28f * cut - .19f * swing - hit * .23f + recoil * .16f - .09f * state.Carry;
         float hand = state.Backhand && citizen.Unit == UnitKind.Infantry && citizen.RamBlows == 0 ? -.45f : 1;
-        float turn = -.19f * twist * (1 - state.Carry) + .36f * swing - .23f * contact +
+        float turn = .22f*check + (product==Resource.Wood?.26f:0)*(swing-contact) - .19f * twist * (1 - state.Carry) + .36f * swing - .23f * contact +
             .26f * state.Ready + hand * (.39f * windup - (scout ? .47f : .76f) * recoil);
         float lunge = (scout ? .37f : .21f) * recoil - .11f * windup - .15f * hit;
         var chest = root * new Transform3D(Basis.FromEuler(new Vector3(lean, turn, .059f * sway + hit * .18f - .19f * state.Bank + .082f * swing)),
@@ -547,9 +568,22 @@ internal sealed partial class UnitView
         float glance = idle * .54f * Mathf.Sin(_time * .91f + citizen.Id) *
             Mathf.SmoothStep(.16f, .78f, Mathf.Sin(_time * 1.31f + citizen.Id * 3));
         var head = chest * new Transform3D(Basis.FromEuler(new Vector3(-lean * .55f + contact * .2f + breath * 3,
-            glance - turn * .73f, -.05f * sway + breath * 2)),
+            glance - turn * .73f + check*.39f, -.05f * sway + breath * 2 - .08f*attention)),
             new Vector3(0, .59f, .015f));
         _head.Put(head, skin);
+        if (_fine)
+        {
+            if (citizen.Unit == UnitKind.Infantry)
+            {
+                float bend = ClothFlags.ReducedMotion ? 0 : .09f * Mathf.Sin(5 * _time + citizen.Id) + .14f * state.Pace;
+                var crest = new Transform3D(new Basis(Vector3.Right,-bend), new(0,.125f,0));
+                _plume.Put(head * crest, banner.Lightened(.19f));
+            }
+            else if (citizen.Unit == UnitKind.FlagBearer) _sash.Put(chest, Colors.White);
+            else if (scout) _bedroll.Put(chest, Colors.White);
+            else if (Simulation.Firearm(citizen)) _cartridges.Put(chest, Colors.White);
+            else if (citizen.Adult) _bag.Put(chest, Colors.White);
+        }
         if (citizen.Unit == UnitKind.Infantry)
         {
             _helmet.Put(head * Offset(0, .125f, 0), Colors.White);
@@ -557,11 +591,13 @@ internal sealed partial class UnitView
         }
         else if (scout || citizen.Unit is UnitKind.Archer or UnitKind.FlagBearer)
         {
-            _hood.Put(head * Offset(0, .043f, -.024f), banner.Lerp(cloth, .43f).Darkened(.12f));
+            if(Simulation.Firearm(citizen))
+                _helmet.Put(head * Offset(0,.125f,0), Colors.White);
+            else _hood.Put(head * Offset(0, .043f, -.024f), banner.Lerp(cloth, .43f).Darkened(.12f));
             float flutter = ClothFlags.ReducedMotion ? 0 : Mathf.Sin(_time * 6 + citizen.Id) * (.04f + state.Pace * .12f);
             _cloak.Put(chest * new Transform3D(Basis.FromEuler(new(state.Pace * .31f + flutter, -.23f * state.Bank, .065f * sway)), new Vector3(0, .05f, -.02f)),
                 scout ? banner.Darkened(.16f) : cloth.Darkened(.12f));
-            if (citizen.Unit == UnitKind.Archer)
+            if (citizen.Unit == UnitKind.Archer && !Simulation.RangedKit(citizen))
                 _quiver.Put(chest * new Transform3D(new Basis(Vector3.Forward, -.25f), new Vector3(.18f, -.035f, -.26f)), Colors.White);
         }
         else
@@ -666,6 +702,20 @@ internal sealed partial class UnitView
         Vector3 right = new(.34f + .065f * stride, -.40f + bend - .093f*stride, .08f - swingArm);
         bool carrying = !citizen.CartInUse && citizen.Cargo > 0 && !labor && citizen.Unit is null;
         bool fight = citizen.Activity == Activity.Fighting;
+        if (_fine && !ClothFlags.ReducedMotion && !labor && !carrying && !fight && !citizen.CartInUse)
+        {
+            float salute = Mathf.SmoothStep(0,.21f,pose.AlertAge)*(1-Mathf.SmoothStep(.35f,.72f,pose.AlertAge));
+            float look = Mathf.SmoothStep(.87f,.99f,Mathf.Sin(_time*.59f+citizen.Id*2.39f))*(1-pose.Pace);
+            if(citizen.Unit is null)
+            {
+                right = right.Lerp(new(.34f+.1f*Mathf.Sin(pose.AlertAge*19),.60f,.24f),salute);
+                left = left.Lerp(new(-.25f,-.21f,.1f),look);
+            }
+            else if(citizen.Unit==UnitKind.Scout)
+                left=left.Lerp(new(-.053f,.72f,.236f),Math.Max(salute,look));
+            else if(citizen.Unit==UnitKind.Infantry)
+                right=right.Lerp(new(.28f,.27f,.27f),salute);
+        }
         if (carrying)
         {
             float heave = -.18f - (1 - pose.Carry) * .23f + .025f * stride;
@@ -712,47 +762,69 @@ internal sealed partial class UnitView
             bool wooden=citizen.Kit.Equipped=="counterweights";
             var oak=new Color("916037");
             var iron=new Color("434a50");
-            float gunRecoil=ClothFlags.ReducedMotion?0:1-Mathf.SmoothStep(0,.56f,pose.StrikeAge);
-            right=new(.24f,-.14f,.42f);left=new(-.22f,-.13f,.43f);
-            Vector3 axle=new(0,-.45f,.84f);
-            foreach(int side in new[]{1,-1})
+            float elapsed=pose.StrikeAge;
+            float kick=ClothFlags.ReducedMotion?0:Mathf.SmoothStep(.075f,.14f,elapsed)*(1-Mathf.SmoothStep(.17f,.65f,elapsed));
+            float load=Mathf.SmoothStep(.26f,.56f,elapsed)*(1-Mathf.SmoothStep(.6f,.96f,elapsed));
+            right=new(.24f,-.14f+.27f*load,.42f+.25f*load);left=new(-.22f,-.13f,.43f);
+            // Running gear follows the road independently of the gunner's shoulders.
+            var carriage=new Transform3D(new Basis(Vector3.Up,pose.Heading).Scaled(Vector3.One*chest.Basis.X.Length()),
+                _land.Ground(pose.Position,.024f+_land.RoadLift(pose.Position)));
+            Vector3 axle=new(0,.405f,.91f-.085f*kick);
+            for(int side=-1;side<=1;side+=2)
             {
-                var end=axle+new Vector3(side*.46f,0,0);
-                Segment(chest,new(side*.26f,-.49f,.1f),end,.13f,oak);
-                for(int i=0;i<8;i++)
+                var end=axle+new Vector3(side*.51f,0,0);
+                Segment(carriage,new(side*.27f,.854f,.41f),end,.112f,oak);
+                Vector3 Rim(int j)=>end+new Vector3(0,.355f*Mathf.Cos(j*Mathf.Pi/6+pose.Axle),.355f*Mathf.Sin(j*Mathf.Pi/6+pose.Axle));
+                for(int i=0;i<12;i++)
                 {
-                    Vector3 Rim(int j)=>end+new Vector3(0,.33f*Mathf.Cos(j*Mathf.Pi/4),.33f*Mathf.Sin(j*Mathf.Pi/4));
-                    Segment(chest,Rim(i),Rim(i+1),.07f,iron);
-                    if(i%2==0)Segment(chest,end,Rim(i),.04f,oak);
+                    Segment(carriage,Rim(i),Rim(i+1),.079f,iron);
+                    if(i%2==0)Segment(carriage,end,Rim(i),.046f,oak);
                 }
+                Segment(carriage,end,end+Vector3.Right*side*.119f,.155f,CapTrim);
             }
-            Segment(chest,axle+Vector3.Left*.49f,axle+Vector3.Right*.49f,.16f,iron);
+            Segment(carriage,axle+Vector3.Left*.52f,axle+Vector3.Right*.52f,.16f,iron);
             if(wooden)
             {
-                var pivot=axle+Vector3.Up*.68f;
-                Segment(chest,axle,pivot,.15f,oak);
-                var beam=new Vector3(0,.71f-.52f*gunRecoil,.41f+.53f*gunRecoil);
-                Segment(chest,pivot-beam*.54f,pivot+beam,.11f,oak);
-                Segment(chest,pivot-beam*.54f,pivot-beam*.54f+Vector3.Down*.28f,.27f,iron);
+                var pivot=axle+Vector3.Up*.77f;
+                Segment(carriage,axle,pivot,.15f,oak);
+                float launch=Mathf.SmoothStep(0,.115f,elapsed)*(1-Mathf.SmoothStep(.36f,1.08f,elapsed));
+                var beam=new Vector3(0,MathF.Sin(.09f+2.57f*launch),-MathF.Cos(.09f+2.57f*launch))*.96f;
+                Segment(carriage,pivot-beam*.54f,pivot+beam,.11f,oak);
+                Segment(carriage,pivot-beam*.54f,pivot-beam*.54f+Vector3.Down*.29f,.29f,iron);
+                Vector3 pouch=pivot+beam;
+                Segment(carriage,pouch-Vector3.Right*.14f,pouch+Vector3.Right*.14f,.16f,new("#674025"));
+                if(elapsed<.09f||elapsed>.84f)
+                    Segment(carriage,pouch,pouch+Vector3.Up*.21f,.216f,iron.Lightened(.29f));
+                pose.Muzzle=carriage*pouch;
             }
             else
             {
-                var tube=axle+new Vector3(0,.24f,-.26f*gunRecoil);
-                var tip=tube+new Vector3(0,.24f,citizen.Kit.Equipped=="industrial-artillery"?1.55f:1.04f);
-                Segment(chest,tube+Vector3.Forward*.34f,tip,.28f,iron);
-                if(gunRecoil>.75f)Segment(chest,tip,tip+Vector3.Back*.47f,.32f,new("#f6c570"));
+                var tube=axle+new Vector3(0,.34f,-.26f*kick);
+                var tip=tube+new Vector3(0,.24f+.105f*kick,citizen.Kit.Equipped=="industrial-artillery"?1.55f:1.04f);
+                Segment(carriage,tube+Vector3.Forward*.34f,tip,.275f,iron);
+                Segment(carriage,tip.Lerp(tube,.093f),tip,.33f,iron.Lightened(.08f));
+                Segment(carriage,tube,tube.Lerp(tip,.092f),.34f,CapTrim);
+                Segment(carriage,tube.Lerp(tip,.62f),tube.Lerp(tip,.67f),.306f,CapTrim);
+                Vector3 bore=(tip-tube).Normalized();
+                Segment(carriage,tip,tip+bore*.028f,.225f,new("#1d1d22"));
+                Segment(carriage,axle+Vector3.Up*.26f,axle,.23f,oak);
+                pose.Muzzle=carriage*tip;
             }
         }
-        else if(Simulation.Firearm(citizen)&&Simulation.Arrows(citizen)>0)
+        else if(Simulation.Firearm(citizen)&&(Simulation.Arrows(citizen)>0||pose.StrikeAge<.77f&&pose.RangedStrike))
         {
-            var kick=.13f*(1-Mathf.SmoothStep(0,.34f,pose.StrikeAge));
-            right=new(.18f,.14f,.31f-kick);
-            left=new(-.04f,.24f,.75f-kick);
-            Vector3 stock=new(.25f,.19f,.02f-kick);
-            Vector3 muzzle=new(-.08f,.32f,1.11f-kick);
-            Segment(chest,stock,left,.115f,new("#875331"));
-            Segment(chest,right,muzzle,.07f,new("#475052"));
-            if(kick>.095f&&!ClothFlags.ReducedMotion)Segment(chest,muzzle,muzzle+Vector3.Back*.25f,.15f,new("#f6c570"));
+            float age=pose.StrikeAge;
+            float kick=Mathf.SmoothStep(.07f,.11f,age)*(1-Mathf.SmoothStep(.13f,.33f,age));
+            float load=Mathf.SmoothStep(.22f,.43f,age)*(1-Mathf.SmoothStep(.58f,.88f,age));
+            float rest=(1-pose.Ready)*(.87f+.11f*stride);
+            Vector3 stock=new(.25f,.24f-.34f*rest,.03f-.136f*kick);
+            Vector3 muzzle=stock+new Vector3(-.29f-.14f*rest,.084f+.164f*kick-.24f*load+.46f*rest,1.06f-.39f*rest);
+            right=stock.Lerp(muzzle,.24f)+new Vector3(.03f,-.084f,.14f*load);
+            left=stock.Lerp(muzzle,.66f-.29f*load)+Vector3.Down*.044f;
+            Segment(chest,stock,stock.Lerp(muzzle,.63f),.115f,new("#875331"));
+            Segment(chest,stock.Lerp(muzzle,.21f)+Vector3.Up*.07f,muzzle,.064f,new("#475052"));
+            Segment(chest,muzzle,muzzle+Vector3.Up*.067f,.042f,CapTrim);
+            pose.Muzzle=chest*muzzle;
         }
         else if (UsingBow(citizen, pose))
         {
@@ -782,7 +854,7 @@ internal sealed partial class UnitView
         }
         else if (citizen.Unit == UnitKind.FlagBearer)
         {
-            float lift = RaiseStandard(pose);
+            float lift = Math.Max(RaiseStandard(pose),ClothFlags.ReducedMotion?0:Mathf.SmoothStep(0,.24f,pose.AlertAge)*(1-Mathf.SmoothStep(.38f,.81f,pose.AlertAge)));
             right = new(.397f - .126f * lift, -.06f + .30f * lift, .24f);
             float sway = ClothFlags.ReducedMotion ? 0 : .042f * stride;
             var pole = Basis.FromEuler(new(.11f * lift - .09f * pose.Pace, 0, sway - .12f * lift));

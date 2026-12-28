@@ -1,5 +1,15 @@
 # SOVEREIGN implementation status
 
+## 0.12.1 · Seasons and soldiers
+
+[Windows launcher](Play%20Ages%20of%20Humanity.cmd) · [Gallery and audio](Docs/Graphics/Field/README.md) · [Changes](CHANGELOG.md)
+
+The new presentation is in the Windows package at `.tools/ages-0121`. The 0.12.0 build remains at `.tools/ages-012`. No simulation rules, campaign formats or custom presets changed.
+
+- Compiled the debug game and exported Windows x64. Ran the packaged smoke suite outside the checkout with a separate profile. Verified voice selection, equipment-specific launch and hit cues, rifle reloads, pause, cleanup and unchanged saved state.
+- Verified the 281-technology catalogue in the release assembly. The Ages forces, integration and story checks passed. The story check reached its ending on day 250.
+- Checked 73 new WAVs for format, peak levels and duration. The flag bearer uses six new combinations of existing lines because the new recording was unavailable.
+
 ## 0.12.0 · The Ages of Humanity
 
 A0 through A10 are implemented locally. [Play the Windows build](Play%20Ages%20of%20Humanity.cmd) · [Release ledger](Docs/Ages/Progress.md) · [Guide](Docs/Ages/README.md) · [Reproduction, validation and performance limitations](Docs/Ages/Testing.md).

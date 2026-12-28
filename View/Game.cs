@@ -170,6 +170,7 @@ public sealed partial class Game : Node
             var audio = new GameAudio(_world, _view.Land, Sim, _mix);
             _audio = audio;
             _view.Units.Footfall += audio.Footfall;
+            _view.Units.StandardRaised += (at, owner) => audio.Battle(BattleCue.Banner, at, owner);
             _view.Combat.Sound += audio.Battle;
             _view.Units.Impact += (cue, point, nation, iron) => audio.Play(cue, point, nation, iron);
             audio.Follow(Camera);
@@ -717,13 +718,15 @@ public sealed partial class Game : Node
             {
                 Soldiers.Add(person.Id);
                 _audio?.Select();
-                _audio?.SoldierReply(person.Unit.Value, MilitaryReply.Select);
+                _view.Units.Acknowledge(person.Id);
+                _audio?.SoldierReply(person.Unit.Value, MilitaryReply.Select, person);
                 Person = additive ? 0 : person.Id;
             }
             else if (!Spectating && Sim.CanOrder(person, 0))
             {
                 Workers.Add(person.Id);
                 _audio?.Select();
+                _view.Units.Acknowledge(person.Id);
                 _audio?.CitizenReply(person.Id, Reply.Select);
                 Person = additive ? 0 : person.Id;
             }
@@ -828,7 +831,12 @@ public sealed partial class Game : Node
         {
             _audio?.Select();
             if (Soldiers.Count > 0) MilitaryVoice(MilitaryReply.Select);
-            else _audio?.CitizenReply(Workers.First(), Reply.Select);
+            else
+            {
+                int speaker = Workers.First();
+                _view.Units.Acknowledge(speaker);
+                _audio?.CitizenReply(speaker, Reply.Select);
+            }
         }
         _hud?.Refresh();
     }
@@ -1037,7 +1045,8 @@ public sealed partial class Game : Node
             if (Sim.State.Citizens.TryGetValue(id, out var soldier) && soldier is { Nation: 0, Health: > 0, Embarked: 0, Unit: UnitKind kind } &&
                 (reply != MilitaryReply.Explore || kind == UnitKind.Scout))
             {
-                _audio?.SoldierReply(kind, reply);
+                if(reply==MilitaryReply.Select)_view.Units.Acknowledge(id);
+                _audio?.SoldierReply(kind, reply, soldier);
                 return;
             }
     }
@@ -2294,6 +2303,15 @@ public sealed partial class Game : Node
                 Camera.Zoom(6);
             }
             if(args.Contains("--ages-daylight"))_visualOptions=_visualOptions with {Daylight=true};
+            if(args.Contains("--close-capital") || args.Contains("--district-view"))
+            {
+                Camera.Focus(Sim.State.Nations[0].Capital + new Point(0,.65f),true);
+                Camera.Zoom(args.Contains("--close-capital") ? 9 : 3.5f);
+                Camera.Animate(1,Vector2.Zero,0);
+                _hud!.Root.Hide();
+            }
+            if(args.Contains("--autumn-view"))_view.Land.PreviewDay=15;
+            if(args.Contains("--winter-view"))_view.Land.PreviewDay=21;
             if(args.FirstOrDefault(a=>a.StartsWith("--ages-discovery=")) is string discovery)
                 ShowAges(discovery["--ages-discovery=".Length..]);
             else if(args.Contains("--ages-actions-check"))
@@ -2668,7 +2686,8 @@ public sealed partial class Game : Node
             if (args.Contains("--unit-detail")) StageUnitDetail();
             if (args.Contains("--combat-detail"))
             {
-                actors = StageCombat();
+                actors = StageCombat(args.Contains("--field-gun") ? "industrial-artillery" :
+                    args.Contains("--rifles") ? "rifling" : null);
                 if (!args.Contains("--motion"))
                     for (int i = 0; i < 8; i++) CombatFrame(1 / 30f);
             }
@@ -3610,13 +3629,13 @@ public sealed partial class Game : Node
         if (Sim.Save() != saved) throw new InvalidOperationException("Animation changed campaign data.");
         GD.Print("Worker interpolation verified four frame samples, mid-step pause and unchanged campaign data.");
         foreach (var reply in Enum.GetValues<Reply>())
-            foreach (var speaker in new[] { 1, 3 })
+            foreach (var speaker in new[] { 1, 2, 3 })
                 for (int i = 0; i < 3; i++)
                     if (!_audio!.CitizenReply(speaker, reply)) throw new InvalidOperationException($"Missing {reply} reply.");
-        GD.Print("Worker animation smoke verified contacts, footsteps, pause and both citizen voice sets.");
+        GD.Print("Worker animation smoke verified contacts, footsteps, pause and all three citizen voice sets.");
     }
 
-    private Citizen[] StageCombat()
+    private Citizen[] StageCombat(string? kit = null)
     {
         var crew = StageWorkers();
         Point center = Camera.FocusPoint;
@@ -3626,6 +3645,7 @@ public sealed partial class Game : Node
         {
             var soldier = crew[i];
             soldier.Unit = roles[i];
+            if (i == 0 && kit != null) soldier.Kit = new() { Equipped = kit };
             soldier.Nation = i is 2 or 4 ? 1 : 0;
             soldier.Cargo = 0;
             soldier.GatherTarget = null;
@@ -3663,7 +3683,7 @@ public sealed partial class Game : Node
                 if (!_audio!.SoldierReply(kind, action)) throw new InvalidOperationException($"Missing {kind} {action}.");
         var cues = new List<BattleCue>();
         _view.Combat.Sound += (cue, _, _) => cues.Add(cue);
-        StageCombat();
+        var crew = StageCombat();
         var before = Sim.Save();
         CombatFrame(.1f);
         int launched = cues.Count;
@@ -3674,6 +3694,30 @@ public sealed partial class Game : Node
         if (cues.Count(c => c == BattleCue.ArrowHit) != 1 || !cues.Contains(BattleCue.Knife) ||
             !cues.Any(c => c is BattleCue.Shield or BattleCue.Parry) || _view.Combat.Count != 0 || before != Sim.Save())
             throw new InvalidOperationException("Combat cue timing, cleanup or world isolation failed.");
+        var original = crew[0].Kit;
+        foreach (var (equipment, launch, hit) in new[] {
+            ("rifling", BattleCue.Rifle, BattleCue.Pierce),
+            ("counterweights", BattleCue.Sling, BattleCue.Shield),
+            ("field-cannons", BattleCue.Cannon, BattleCue.Shield),
+            ("industrial-artillery", BattleCue.Cannon, BattleCue.Shield) })
+        {
+            crew[0].Kit = new() { Equipped = equipment };
+            before = Sim.Save();
+            cues.Clear();
+            StageStrikes(crew, [0]);
+            for (int i = 0; i < 52; i++) CombatFrame(i is > 2 and < 8 ? 0 : 1 / 30f);
+            if (cues.Count(c => c == launch) != 1 || cues.Count(c => c == hit) != 1 ||
+                cues.Contains(BattleCue.Release) || cues.Contains(BattleCue.ArrowHit) ||
+                cues.Count(c => c == BattleCue.Bolt) != (launch == BattleCue.Rifle ? 1 : 0) ||
+                _view.Combat.Count != 0 || before != Sim.Save())
+                throw new InvalidOperationException($"Unexpected {equipment} presentation {string.Join(", ", cues)}");
+            foreach (var order in Enum.GetValues<MilitaryReply>())
+                for (int i = 0; i < 6; i++)
+                    if (!_audio!.SoldierReply(UnitKind.Archer, order, crew[0]))
+                        throw new InvalidOperationException($"Missing {equipment} response to {order}.");
+        }
+        crew[0].Kit = original;
+        GD.Print("Verified rifle, artillery and counterweight audio, timing and world isolation.");
         var members = Sim.State.Citizens.Values.Where(person => person.Nation == 0 && person.Unit.HasValue).Select(person => person.Id);
         var guard = Sim.FormCompany(0, members, "Test guard") ?? throw new InvalidOperationException("Forming test guard failed.");
         var hall = Sim.State.Buildings.Values.First(site => site.Nation == 0 && site.Kind == BuildingKind.TownHall);

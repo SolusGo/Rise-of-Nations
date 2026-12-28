@@ -37,8 +37,8 @@ public sealed partial class Game
         SetProcess(false);
         bool march = args.Contains("--march");
         if (!(march || args.Contains("--combat-detail") || args.Contains("--work-detail") ||
-              args.Contains("--settlement") || args.Contains("--pasture")))
-            throw new ArgumentException("Select a march, combat, worker, settlement or pasture scene for motion capture.");
+              args.Contains("--settlement") || args.Contains("--pasture") || args.Contains("--close-capital")))
+            throw new ArgumentException("Select a march, combat, worker, capital, settlement or pasture scene for motion capture.");
         string before = Sim.Save();
         long tick = Sim.Tick;
         using var bytes = new MemoryStream();

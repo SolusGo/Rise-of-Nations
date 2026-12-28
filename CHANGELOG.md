@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.1 · Seasons and soldiers
+
+- Snow settles on roofs, fields and trees. Meadows bend in the wind, broadleaf trees turn gold in autumn and light moves across the shallows.
+- Early halls have tied thatch, timber porches and a fire with drifting sparks. Watch for swallows by day and fireflies after dark. Later districts gain glazed façades, lit windows, rooftop collectors and antennas.
+- Workers wave and swing their tools, scouts shield their eyes and flag bearers lift their standards. Zoom in to see satchels, crests, bedrolls, decorated sashes and cartridge belts.
+- Gunners now move with the carriage, the wheels turn as it travels and the barrel recoils. Rifles, cannons, counterweights and bows have distinct launch and impact animations and sounds.
+- Added 55 voiced takes for workers, infantry, scouts and archers, six flag-bearer combinations using the existing recordings and 12 effects. Ranged units call for the weapon they carry. Background sounds soften under speech.
+
+[Watch the animations and hear the new clips](Docs/Graphics/Field/README.md)
+
 ## 0.12.0 · The Ages of Humanity
 
 - New campaigns can progress across 16 Ages, set a permanent ceiling or select Timeless. Existing campaigns continue under classic rules.

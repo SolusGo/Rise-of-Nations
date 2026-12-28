@@ -37,11 +37,13 @@ internal static class ClothFlags
                     float position = MODEL_MATRIX[3].x * .13 + MODEL_MATRIX[3].z * .075;
                     float phase = sovereign_flag_time * 3.1 + position;
                     float gust = .5 + .5 * sin(sovereign_flag_time * 1.23 + position);
-                    float fold = phase - UV.x * 8.9 + UV.y * 2.4;
+                    float billow = sin(phase*.69 - UV.x*4.7 + sin(position+UV.y));
+                    float fold = phase - UV.x * 8.9 + UV.y * 2.4 + .68*billow;
                     float crest = sin(fold);
                     float ripple = sin(sovereign_flag_time * 6.37 - UV.x * 19. + UV.y * 1.8 + position);
                     float pull = free_edge * motion_scale;
-                    VERTEX.z += (crest * (.11+.075*gust) + ripple * .038) * pull;
+                    VERTEX.z += (crest * (.11+.075*gust) + ripple * .038 + .064*billow) * pull;
+                    VERTEX.y += .056*billow*pull*pull*(1.-UV.y);
                     VERTEX.y -= free_edge * (.09*free_edge + (.067 - gust*.09 + .032*ripple) * pull);
                     VERTEX.x -= free_edge * .026 * (1. + pull * (1. - gust + crest));
                     flutter_light = .94 + pull * (.19*cos(fold) - .035*ripple);
@@ -50,7 +52,14 @@ internal static class ClothFlags
                     vec4 cloth = texture(banner, UV);
                     if (cloth.a < .42) discard;
                     float weave = sin(UV.x * 410.0) * sin(UV.y * 267.0) * .021;
-                    ALBEDO = cloth.rgb * (flutter_light + weave);
+                    vec2 margin=min(UV,1.-UV);
+                    float seam=min(margin.x*1.53,margin.y);
+                    float pixel=max(fwidth(seam),.002);
+                    float hem=1.-smoothstep(.0,.017+pixel,seam);
+                    float thread=1.-smoothstep(.0,.004+pixel,abs(seam-.026));
+                    float detail=1.-smoothstep(.007,.037,pixel);
+                    ALBEDO = cloth.rgb * (flutter_light - hem*.19*detail + weave*detail)
+                           + vec3(.16,.12,.06)*thread*detail;
                 }
                 """
         };
@@ -76,7 +85,7 @@ internal static class ClothFlags
 
     private static Mesh MakeMesh()
     {
-        const int columns = 20, rows = 8;
+        const int columns = 26, rows = 10;
         var mesh = new SurfaceTool();
         mesh.Begin(Godot.Mesh.PrimitiveType.Triangles);
         void Vertex(int x, int y)

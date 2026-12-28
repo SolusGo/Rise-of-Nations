@@ -5,7 +5,7 @@ namespace Sovereign.View;
 
 internal enum Reply { Select, Move, Build, Gather, Wood, Stone, Iron, Food, Release, Queue }
 internal enum MilitaryReply { Select, Move, Attack, Hold, Patrol, Explore, Defend, Passive }
-internal enum BattleCue { Swing, Parry, Shield, Knife, Release, ArrowHit, Armour }
+internal enum BattleCue { Swing, Parry, Shield, Knife, Release, ArrowHit, Armour, Rifle, Cannon, Bolt, Pierce, Sling, Banner }
 
 internal enum SurveyCue { Open, Pin, Save, Cancel, Place }
 
@@ -26,14 +26,14 @@ internal sealed class GameAudio
 
     private readonly Dictionary<GameCue, Takes> _worldClips = new()
     {
-        [GameCue.Wood] = new("wood-split", "wood-chunk", "wood"),
+        [GameCue.Wood] = new("wood-split", "field-chip", "wood-chunk", "wood"),
         [GameCue.Stone] = new("stone-break", "stone"),
         [GameCue.Food] = new("harvest-cut", "harvest-lift", "food"),
-        [GameCue.Delivery] = new("unload", "delivery"),
+        [GameCue.Delivery] = new("field-crate", "unload", "delivery"),
         [GameCue.Hammer] = new("hammer-frame", "hammer"),
         [GameCue.Construction] = new("dedication"),
-        [GameCue.Discovery] = new("map-pin"), [GameCue.NewAge] = new("dedication"),
-        [GameCue.Launch] = new("placement"),
+        [GameCue.Discovery] = new("field-journal"), [GameCue.NewAge] = new("field-age-bell"),
+        [GameCue.Launch] = new("field-ascent"),
         [GameCue.Infantry] = new("infantry"), [GameCue.Archer] = new("archer")
     };
     private readonly Takes _iron = new("iron-chip");
@@ -50,19 +50,24 @@ internal sealed class GameAudio
     private ulong _lastStep, _lastPlacement;
     private AudioStreamWav? _pending;
     private float _pendingPitch;
-    private readonly Dictionary<(bool, Reply), int> _rotation = [];
+    private readonly Dictionary<(int, Reply), int> _rotation = [];
     private static readonly string[][] Calls =
     [
         ["ready", "select", "orders"], ["move", "march", "go"], ["attack", "charge", "rally"],
         ["hold", "stand"], ["patrol", "explore"], ["explore"], ["defend"], ["passive"]
     ];
-    private readonly Dictionary<(UnitKind, MilitaryReply), int> _militaryRotation = [];
+    private readonly Dictionary<(UnitKind, MilitaryReply, int), int> _militaryRotation = [];
+    private static readonly int[][] Willow = [[0,1],[2,3],[4,5],[13,6],[7],[8],[9],[10],[11],[12]];
+    private static readonly int[][] Company = [[0,1],[2,3],[4,5],[6,7],[8],[9],[10],[11]];
+    private static readonly int[] BannerAnswer = [0,1,2,3,4,-1,5,-1];
+    private readonly Dictionary<string,AudioStreamWav[]> _lines = new();
     private static readonly string[] Regiments = ["infantry", "archer", "scout", "standard"];
     private readonly Takes[] _battle =
     [
-        new("sabre", "battle-swing"), new("blade-ring", "blade-bind", "battle-parry"),
+        new("sabre", "battle-swing"), new("field-clash", "blade-ring", "blade-bind", "battle-parry"),
         new("guard-hit", "battle-buckler"), new("quick-cut", "battle-knife"),
-        new("bow-snap", "battle-loose"), new("shaft-hit", "battle-arrow-hit"), new("mail-turn", "battle-mail")
+        new("bow-snap", "battle-loose"), new("shaft-hit", "battle-arrow-hit"), new("mail-turn", "battle-mail"),
+        new("field-rifle"), new("field-cannon"), new("field-bolt"), new("field-pierce"), new("field-clatter"), new("field-flag")
     ];
     private readonly ulong[] _lastBattle = new ulong[Enum.GetValues<BattleCue>().Length];
     private static readonly string[][] Lark =
@@ -114,6 +119,9 @@ internal sealed class GameAudio
             _voices.Add("lark-" + line, Load("lark-" + line));
         foreach (string line in Reed.SelectMany(pool => pool).Distinct())
             _voices.Add("reed-" + line, Load("reed-" + line));
+        foreach (var (role, count) in new[] {("willow",14),("infantry",13),("archer",16),("scout",12),("standard",6)})
+            _lines[role] = Enumerable.Range(0,count)
+                .Select(i=>Load($"field-{role}-{i:00}")).ToArray();
         _emitters = new AudioStreamPlayer3D[12];
         for (int i = 0; i < _emitters.Length; i++)
         {
@@ -238,20 +246,61 @@ internal sealed class GameAudio
     {
         if (_muted) return false;
         // A citizen keeps the same voice across selections and save loads.
-        bool reed = id % 3 == 0;
-        var pool = (reed ? Reed : Lark)[(int)action];
-        int index = _rotation.GetValueOrDefault((reed, action));
-        _rotation[(reed, action)] = (index + 1) % pool.Length;
-        return Speak(_voices[(reed ? "reed-" : "lark-") + pool[index]], (reed ? 1.10f : 1f) + (id % 5 - 2) * .014f);
+        int voice = id % 3;
+        int index = _rotation.GetValueOrDefault((voice, action));
+        _rotation[(voice, action)] = index + 1;
+        if (voice == 2)
+        {
+            var options = Willow[(int)action];
+            return Speak(_lines["willow"][options[index % options.Length]], .985f + (id % 5 - 2) * .011f);
+        }
+        var pool = (voice==0 ? Reed : Lark)[(int)action];
+        return Speak(_voices[(voice==0 ? "reed-" : "lark-") + pool[index % pool.Length]], (voice==0 ? 1.10f : 1f) + (id % 5 - 2) * .014f);
     }
 
-    public bool SoldierReply(UnitKind kind, MilitaryReply action)
+    public bool SoldierReply(UnitKind kind, MilitaryReply action, Citizen? speaker = null)
     {
         if (_muted) return false;
-        var pool = Calls[(int)action];
-        int index = _militaryRotation.GetValueOrDefault((kind, action));
-        _militaryRotation[(kind, action)] = (index + 1) % pool.Length;
-        return Speak(_voices[Regiments[(int)kind] + "-" + pool[index]], 1.04f);
+        string role=Regiments[(int)kind];
+        int weapon = kind != UnitKind.Archer ? 0 : speaker?.Kit?.Equipped switch
+        {
+            "field-cannons" or "industrial-artillery" => 3, "counterweights" => 4,
+            null or "" => 1, _ => 2
+        };
+        var key=(kind,action,weapon);
+        int index=_militaryRotation.GetValueOrDefault(key);
+        _militaryRotation[key]=index+1;
+        if (kind==UnitKind.FlagBearer)
+        {
+            int signal=BannerAnswer[(int)action];
+            if(signal>=0 && index%3==0)return Speak(_lines[role][signal],1);
+            if(signal>=0)index-=1+index/3;
+        }
+        else
+        {
+            // A marksman with later equipment must never call for bows or arrows.
+            var takes=Company[(int)action];
+            int interval = 0, special = -1;
+            if (kind==UnitKind.Archer && action==MilitaryReply.Attack && weapon!=4)
+                (interval,special)=(3,11+weapon);
+            else if (kind==UnitKind.Archer && action==MilitaryReply.Select && weapon==1)
+                (interval,special)=(4,15);
+            else if (kind==UnitKind.Infantry && action==MilitaryReply.Attack)
+                (interval,special)=(5,12);
+            else if (kind!=UnitKind.Scout && action==MilitaryReply.Patrol)
+                (interval,special)=(4,9);
+            if (special>=0)
+            {
+                if (index%interval==0) return Speak(_lines[role][special],1);
+                // The interleaved cue doesn't consume a take from the regular pool.
+                index-=1+index/interval;
+            }
+            if (index%2==0 || weapon>1)
+                return Speak(_lines[role][takes[(weapon>1 ? index : index/2)%takes.Length]],kind==UnitKind.Scout?.96f:1);
+            index/=2;
+        }
+        var pool=Calls[(int)action];
+        return Speak(_voices[role+"-"+pool[index%pool.Length]],1.025f);
     }
 
     public void Battle(BattleCue cue, Vector3 origin, int nation)
@@ -259,7 +308,9 @@ internal sealed class GameAudio
         if (EffectsOff || origin.DistanceSquaredTo(_listener.Position) > 68 * 68) return;
         ulong now = Time.GetTicksMsec();
         int index = (int)cue;
-        if (now - _lastBattle[index] < (cue == BattleCue.Armour ? 370u : 115u)) return;
+        uint separation = cue switch { BattleCue.Banner => 2400u, BattleCue.Cannon => 280u,
+            BattleCue.Bolt or BattleCue.Armour => 370u, _ => 115u };
+        if (_lastBattle[index] != 0 && now - _lastBattle[index] < separation) return;
         var emitter = _emitters.FirstOrDefault(e => !e.Playing);
         if (emitter is null) return;
         _lastBattle[index] = now;
@@ -267,8 +318,9 @@ internal sealed class GameAudio
         emitter.Position = origin;
         emitter.VolumeDb = (cue switch
         {
+            BattleCue.Banner => -19, BattleCue.Cannon => -5, BattleCue.Rifle => -8, BattleCue.Bolt => -14,
             BattleCue.Swing => -15, BattleCue.Armour => -14, BattleCue.Release or BattleCue.Knife => -7, _ => -10
-        }) - (nation == _sim.ObservationNation ? 0 : 3) + SoundMix.Db(_levels.Effects);
+        }) - (nation == _sim.ObservationNation ? 0 : 3) - _duck + SoundMix.Db(_levels.Effects);
         emitter.PitchScale = .94f + (now % 141) * .001f;
         emitter.Play();
     }
@@ -333,7 +385,7 @@ internal sealed class GameAudio
             GameCue.Construction or GameCue.NewAge => -14, GameCue.Discovery or GameCue.Launch => -11, GameCue.Delivery or GameCue.Food => -10, _ => -7
         };
         emitter.Position = origin;
-        emitter.VolumeDb = gain - (nation == _sim.ObservationNation ? 0 : 3) + SoundMix.Db(_levels.Effects);
+        emitter.VolumeDb = gain - _duck - (nation == _sim.ObservationNation ? 0 : 3) + SoundMix.Db(_levels.Effects);
         emitter.PitchScale = .94f + (now % 121) * .001f;
         emitter.Stream = takes.Next();
         emitter.Play();

@@ -369,7 +369,7 @@ public sealed partial class Game
                     bool sent = Sim.OrderPersonalSupply(0, soldier.Id, site.Id);
                     CloseOverlay();
                     AttackArmed = PatrolArmed = _choosingFieldTarget = false;
-                    if (sent) _audio?.SoldierReply(soldier.Unit!.Value, stop.InReach ? MilitaryReply.Hold : MilitaryReply.Move);
+                    if (sent) _audio?.SoldierReply(soldier.Unit!.Value, stop.InReach ? MilitaryReply.Hold : MilitaryReply.Move, soldier);
                     _hud?.Log(sent ? $"{soldier.PersonalName} ordered to resupply at depot #{site.Id}." :
                         "Supply order declined. Check the soldier, route and stock.");
                     _hud?.Refresh();
@@ -443,7 +443,7 @@ public sealed partial class Game
                     }
                     int recalled = Sim.Command(0, [lowest.Id], Order.Move, Sim.BuildingEntrance(store), Formation.Column);
                     CloseOverlay();
-                    if (recalled > 0) _audio?.SoldierReply(lowest.Unit!.Value, MilitaryReply.Move);
+                    if (recalled > 0) _audio?.SoldierReply(lowest.Unit!.Value, MilitaryReply.Move, lowest);
                     _hud?.Log(recalled > 0 ? $"{lowest.PersonalName} is returning to depot #{store.Id}." : "No route to that depot.");
                 }).Disabled = depots.ItemCount == 0;
             }

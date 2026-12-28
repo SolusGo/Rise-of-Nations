@@ -39,11 +39,15 @@ internal static partial class Art
     public static ShaderMaterial BuildingFinish => _masonry ??= Surface("""
         shader_type spatial;
         uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
+        uniform float window_night = 0.;
+        uniform float snowpack = 0.;
+        varying float slope_up;
         varying vec3 local;
         varying vec3 side;
         void vertex() {
             local = VERTEX;
             side = abs(NORMAL);
+            slope_up = NORMAL.y;
         }
         // Fade seams before individual courses become subpixel.
         float seam(vec2 coord, float width, vec2 pixel) {
@@ -61,7 +65,24 @@ internal static partial class Art
             vec4 wear = texture(strokes, (wall + MODEL_MATRIX[3].xz)*.134);
             vec3 base = COLOR.rgb;
             float shade = (.83 + wear.g*.24 + wear.a*.10) * mix(.64,1.,smoothstep(0.,.68,local.y));
-            if (UV.x > 2.5) {
+            float sheen = 0.;
+            vec3 glow = vec3(0.);
+            if (UV.x > 4.5) {
+                vec2 panes = wall * vec2(1.44,.91);
+                float pane = fract(sin(dot(floor(panes)+MODEL_MATRIX[3].xz, vec2(74.51,38.31))) * 2841.);
+                float mullion = seam(panes,.025,fwidth(panes));
+                float sky = smoothstep(.12,.91,abs(dot(NORMAL,VIEW)));
+                shade = (.72+.53*pane+.46*sky)*(1.-.83*mullion);
+                sheen = .86;
+                glow = vec3(1.,.52,.165)*window_night*step(.53,pane)*(1.-mullion)*(.27+.56*pane);
+            } else if (UV.x > 3.5) {
+                float angle = atan(local.z,local.x);
+                float straw = texture(strokes,vec2(angle*1.27324,local.y*.042)).g;
+                float cords = sin(angle*97.+wear.r*.63);
+                float lod = 1.-smoothstep(.07,.42,max(tile_px.x,tile_px.y));
+                shade = (.61+straw*.65+wear.g*.18+cords*.094*lod)*(.88+.17*wear.r);
+                base *= vec3(1.18,1.06,.81);
+            } else if (UV.x > 2.5) {
                 // Lime mortar, in staggered courses on the plinths and walls.
                 course.x += .5 * mod(floor(course.y),2.);
                 float brick = fract(47.613 * fract(dot(floor(course),vec2(.0671,.0537))));
@@ -81,9 +102,14 @@ internal static partial class Art
             } else if (UV.x > .5) {
                 shade *= .9 + .22*wear.r - .29*seam(plank,.016,board_px);
             }
-            ALBEDO = base * shade;
-            ROUGHNESS = .84;
-            SPECULAR = .2;
+            // Snow collects on upward-facing surfaces above the foundations.
+            float roof = smoothstep(.34,.89,slope_up) * smoothstep(.77,1.65,local.y);
+            float cap = roof * smoothstep(.28,.96,snowpack + .51*(wear.r-.48));
+            sheen *= 1.-cap;
+            ALBEDO = mix(base * shade, vec3(.57,.656,.745)*(.80+.29*wear.g),cap*.92);
+            EMISSION = glow;
+            ROUGHNESS = mix(.84,.21,sheen);
+            SPECULAR = mix(.2,.76,sheen);
         }
         """);
 

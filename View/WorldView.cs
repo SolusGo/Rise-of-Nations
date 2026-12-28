@@ -15,6 +15,8 @@ internal sealed partial class WorldView
     private readonly UnitView _units;
     private readonly UnitView.Batch _walls, _roofs;
     private readonly ChimneySmoke _smoke;
+    private readonly SettlementLife _life;
+    private bool _stillLife;
     private bool _wide;
     private readonly List<SiteModel> _activeSites = [];
     private int _selectedSite;
@@ -75,6 +77,7 @@ internal sealed partial class WorldView
         _walls = new UnitView.Batch(root, Art.Shape("box", Vector3.One));
         _roofs = new UnitView.Batch(root, Art.Shape("plain", Vector3.One));
         _smoke = new ChimneySmoke(root);
+        _life = new SettlementLife(root);
         _ghost = new ConstructionGhost(root, Land, sim, Nations);
         _settlements = new SettlementMarkers(root, Land, sim, Nations);
         _recon = new ReconView(root, sim, Land, Nations);
@@ -130,13 +133,15 @@ internal sealed partial class WorldView
         var samples = buildingDetail >= 2 ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled;
         if (viewport.Msaa3D != samples) viewport.Msaa3D = samples;
         Land.SetTreeScale(metresPerPixel);
+        Land.Meadow(_camera,buildingDetail);
         Land.SetShadows(shadows, shadowQuality);
         clock = Mark("ShadowSettings", clock);
         Land.Animate(speed > 0 ? dt : 0, reducedEffects);
+        _stillLife = reducedEffects || buildingDetail == 0 || _wide;
+        Land.UpdateLight(constantDaylight);
         AnimateSites(speed > 0 ? dt : 0, speed);
         if(_sim.HasAges){RenderFlights();RenderArmour();RenderSurface();}
         clock = Mark("Terrain", clock);
-        Land.UpdateLight(constantDaylight);
         RenderWindows();
         _smoke.Render(_camera, _sim, speed, dt, !_wide && !reducedEffects && !ClothFlags.ReducedMotion);
         clock = Mark("Lighting", clock);
@@ -167,6 +172,7 @@ internal sealed partial class WorldView
     {
         bool still = ClothFlags.ReducedMotion;
         float advance = dt * Math.Min(2, 1 + .32f * (speed - 1));
+        _life.Draw(_sim,Land,_camera,advance,_stillLife);
         foreach (var view in _activeSites)
         {
             var part = view.Animated!;
@@ -199,6 +205,7 @@ internal sealed partial class WorldView
         _walls.Begin();
         _roofs.Begin();
         _smoke.Clear();
+        _life.Clear();
         _activeSites.Clear();
         Land.BeginPlots();
         BatchedBuildings = 0;
@@ -243,8 +250,9 @@ internal sealed partial class WorldView
             }
             if (!_wide && site.Complete && site.Health > 0)
             {
-                if(site.Kind==BuildingKind.TownHall&&site.Design?.Installed==1)
-                    _smoke.Add(view.Root.Position+new Vector3(-1.1f,1,2.25f),site.Id,false);
+                if(site.Kind==BuildingKind.TownHall) _life.Add(view.Root.Position,site.Id,site.Design?.Installed??0);
+                if(site.Kind==BuildingKind.TownHall&&site.Design?.Installed is >=1 and <=3)
+                    _smoke.Add(view.Root.Position+new Vector3(-1.4f,1,3.08f),site.Id,false);
                 else if (site.Kind == BuildingKind.House && _sim.Residents(site.Id) > 0&&site.Design?.Installed is not (>=9))
                     _smoke.Add(view.Root.Position + new Vector3(.94f, site.Level >= 4 ? 4.74f : 3.19f, -.5f), site.Id, false);
                 else if (site.Factory is { Working: true, AirPause: false } && Art.ChimneyHeight(site.Kind) > 0)

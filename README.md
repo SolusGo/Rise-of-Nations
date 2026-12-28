@@ -4,7 +4,7 @@ SOVEREIGN is an original real-time nation-building strategy game for Windows. Go
 
 [See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
-**[Play The Ages of Humanity](Play%20Ages%20of%20Humanity.cmd)** · [v0.12.0 guide, screenshots and test results](Docs/Ages/README.md)
+**[Play The Ages of Humanity](Play%20Ages%20of%20Humanity.cmd)** · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
 
 The packaged Windows game runs directly in this checkout. For a fresh source checkout use the build instructions below. Choose **Progression** in the designer to pick a starting Age, a ceiling or Timeless. Keep old saves in separate slots.
 

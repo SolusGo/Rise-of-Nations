@@ -69,6 +69,7 @@ internal static partial class Art
         Mesh mesh = shape switch
         {
             "box" => new BoxMesh { Size = size },
+            "thatch" => new CylinderMesh { BottomRadius = size.X, TopRadius = size.Y, Height = size.Z, RadialSegments = 28, Rings = 1 },
             "cone" => new CylinderMesh { BottomRadius = size.X, TopRadius = size.Y, Height = size.Z, RadialSegments = 7, Rings = 0 },
             "wheat" => Wheat(),
             "stone" => new SphereMesh { Radius = 1, Height = 1.45f, RadialSegments = 5, Rings = 2, IsHemisphere = false },
