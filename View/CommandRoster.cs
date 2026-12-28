@@ -18,7 +18,7 @@ public sealed partial class Game
         string company=Sim.State.Companies.GetValueOrDefault(c.Company)?.Name??"Independent";
         string role=c.Unit!=null?$"{Simulation.UnitRole(c)}   ·   {company}   ·   {Sim.Rank(c)}\n"+
             $"Morale {Sim.Morale(c):0}%   ·   {c.Kit?.Equipped??"Standard kit"}"+
-            (c.Unit==UnitKind.Archer?$"   ·   {Simulation.Arrows(c)} arrows":"")+
+            (c.Unit==UnitKind.Archer?$"   ·   {Simulation.Arrows(c)} shots":"")+
             (Sim.HasLocalInventories?$"   ·   {Sim.FieldDays(c):0.0} days of food":""):
             $"{Sim.Occupation(c)}   ·   {Sim.EmploymentStatus(c)}";
         return $"{c.PersonalName}   #{c.Id}   ·   {Sim.HealthRatio(c):P0} HP   ·   Hunger {c.Hunger:0}%\n{role}\n"+

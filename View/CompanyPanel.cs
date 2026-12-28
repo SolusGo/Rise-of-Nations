@@ -114,8 +114,8 @@ public sealed partial class Game
         int transfers = members.Count(id => Sim.State.Citizens[id].Company != 0);
         void Apply()
         {
-            int count = Sim.AddCompanyMembers(0, company.Id, members);
-            _hud?.Log($"{count} soldiers joined {company.Name}.");
+            Sim.AddCompanyMembers(0, company.Id, members);
+            CompanyReport("Join company",company,members,company.Id);
             ShowCompanies();
         }
         if (transfers == 0 && !Sim.HasLocalInventories)
@@ -301,6 +301,7 @@ public sealed partial class Game
         MenuButton(roster, "Remove selected", () =>
         {
             Sim.RemoveCompanyMembers(0, company.Id, selected);
+            CompanyReport("Leave company",company,selected,0);
             ManageCompany(company);
         }).Disabled = selected.Length == 0;
         MenuButton(roster, "Split selected", () => FormSelectedCompany(selected)).Disabled = selected.Length == 0;
@@ -382,8 +383,12 @@ public sealed partial class Game
         var actions = Ui.Row(body, 6);
         MenuButton(actions, merge ? "Merge and archive" : "Disband", () =>
         {
-            if (destination is not null) Sim.MergeCompanies(0, company.Id, destination.GetSelectedId(), carry is { ButtonPressed: true, Disabled: false });
+            var soldiers=company.Members.ToArray();
+            var point=CompanyLocation(company)??company.Rally;
+            int target=destination?.GetSelectedId()??0;
+            if (destination is not null) Sim.MergeCompanies(0, company.Id, target, carry is { ButtonPressed: true, Disabled: false });
             else Sim.ArchiveCompany(0, company.Id);
+            CompanyReport(merge?"Merge":"Disband",company,soldiers,target,point,company.Archived?null:"Company change refused");
             ShowCompanies();
         }).Disabled = destination?.ItemCount == 0;
         MenuButton(actions, "Back", () => ManageCompany(company));
@@ -665,7 +670,11 @@ public sealed partial class Game
         {
             var company = Sim.FormCompany(0, members, name.Text);
             if (company is null) status.Text = "Select active soldiers and enter a unique company name.";
-            else SelectCompany(company);
+            else
+            {
+                CompanyReport("Muster",company,eligible,company.Id);
+                SelectCompany(company);
+            }
         }
         MenuButton(actions, "Muster", Create, true);
         MenuButton(actions, "Back", ShowCompanies);

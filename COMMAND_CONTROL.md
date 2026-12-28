@@ -1,4 +1,4 @@
-# SOVEREIGN 0.14.0 · Command & Control
+# SOVEREIGN 0.14.1 · Command & Control
 
 Double-click **SOVEREIGN** or **Play SOVEREIGN.cmd** in the local installation. For a source checkout, see [Build and run](README.md#build-and-run-on-windows). Start a campaign or load an existing one. No restart of a campaign is required.
 
@@ -10,9 +10,24 @@ Double-click **SOVEREIGN** or **Play SOVEREIGN.cmd** in the local installation. 
 4. Click the result beside **Command** to review the log. Click a reason to select affected survivors. **Locate** takes you to the destination. Use **Previous** to recover your group. Right-click **Log** for alerts about workers, military units and buildings.
 5. Choose **Civilians** or select an idle worker. Hover over a completed Hunting Camp, check vacancies, then right-click. If two posts are open and you send five workers, two become hunters and the other three keep their orders. Right-click the resource itself to gather directly. Use **Release** to return a manual worker to automation.
 
-![Tactical view with 40 assigned positions and active routes](Docs/Command/orders-tactical.jpg)
+![Tactical view with 40 assigned positions and active routes](Docs/Command/v141-tactical.jpg)
 
 [Mixed group](Docs/Command/orders-selection.jpg) · [Dragging a formation](Docs/Command/orders-placement.jpg) · [Issued move](Docs/Command/orders.jpg) · [Waypoints](Docs/Command/queue.jpg) · [Order history](Docs/Command/orders-history.jpg) · [Staffing a camp](Docs/Command/orders-work.jpg) · [Full workplace](Docs/Command/orders-rejected.jpg) · [Rally](Docs/Command/orders-rally.jpg)
+
+## Reading a large order
+
+With markers enabled, a move, attack-move, patrol or defence order for 200 or more people can show **Checking** before the result arrives. A pending marker confirms the click. The final markers and log show which orders were accepted and where each person is going. Another input finishes the previous command first. When paused, route searches can span several display frames without advancing campaign time.
+
+Zoom out to see company size, health and supplies for the friendly troops in view. Hold **Alt** to inspect individuals, including rank, morale and ammunition where applicable. **Menu → Command & Control → Tactical** lets you change the overlays. The log includes company changes, building batches and queue edits. **Ctrl+R** finds an eligible order to repeat and rechecks its targets. It skips administrative changes.
+
+## Planning a voyage
+
+1. Select a ship. Right-click water or a friendly berth to sail. Shift-right-click the map or minimap to add a stop. The active leg has its own route. You can queue eight more destinations.
+2. Click **Orders**, press **F4** or use **Course** in the fleet panel. Click a stop to locate it. Insert, replace, reorder or remove future stops. On the map, drag a numbered stop to move it or right-click its number to delete it.
+3. Pause the queue to let the current leg finish. Clear the queue to discard future stops, cancel the active leg to skip ahead, or use **Ctrl+S** to stop the ship and clear its orders.
+4. Each leg gets a new route at departure. If a patrol blocks the route, read the reason and edit or resume the paused course. For a ship on a cargo voyage, under repair, patrolling or escorting, review the takeover prompt before sailing. Passengers and cargo remain aboard. Reserved crossings and committed operations stay protected.
+
+[Checking 500 routes](Docs/Command/v141-receipt.jpg) · [Company summary](Docs/Command/v141-company.jpg) · [Numbered sea route](Docs/Command/v141-course.jpg) · [Sailing orders](Docs/Command/v141-sea-orders.jpg)
 
 ## Default controls
 
@@ -27,6 +42,7 @@ Double-click **SOVEREIGN** or **Play SOVEREIGN.cmd** in the local installation. 
 | Inspect portraits | Click isolates, Shift-click removes, Ctrl-click toggles, double-click centres, right-click opens commands |
 | Act on a target | Right-click for context, Alt+right-click to force movement, Ctrl+Alt+right-click for choices. Shift+right-click appends. Right-click the minimap for distant orders |
 | Form up | F cycles shapes. Right-drag sets placement, Ctrl+wheel changes spacing, Alt locks facing, Shift+F reverses, Ctrl+F reforms |
+| Manage vessels | G fleet, F4 sailing orders for a selected ship, Shift+right-click appends, Ctrl+S stops |
 | Manage orders | F4 queue, Ctrl+S stop, Ctrl+R repeat, Ctrl+H home, X release workers |
 | Manoeuvre | T attack-move, H hold, Ctrl+D defend, Ctrl+E escort, Alt+T retreat, Ctrl+U resupply, Alt+G regroup. Ctrl+Alt+right-click a friendly unit for follow and escort |
 | Manage sites | Shift-click adds or removes a building, Ctrl+B selects equivalents nationally. **Batch** applies compatible actions. Right-click a destination for a selected barracks or port |
@@ -42,12 +58,55 @@ Double-click **SOVEREIGN** or **Play SOVEREIGN.cmd** in the local installation. 
 - Formation choices include line, column, wedge, automatic, box, square, staggered, loose, tight, defensive, marching, mixed arms and custom. Free, loose, standard, strict and protect-support cohesion affect how far faster units may pull ahead. Obstacles can change final slots. Pick the formation range display for a combined outline, or inspect individual ranges.
 - **Batch** lets compatible sites share orders. Rally flags can be paused or cleared. A role-specific flag takes precedence over the common flag. Company assignments take precedence over recruitment building flags. Recruitment still requires a deliberate training order or an existing reinforcement policy.
 - Manual staffing works with automatic food staffing off. Workers retain a valid post through normal breaks. Repair costs, locks, reservations, crew limits, food and cargo checks still apply. Choose how builders finish a project under **Workers**. Direct staffing and **Auto work** for unfinished sites are separate options.
-- The queue holds up to eight pending instructions per unit. A future job reserves no vacancy or materials. It is checked again when it starts. Use the order book to save pending moves or loop a compatible military route. The recent log is bounded and session-only. Repeat rechecks availability.
+- The queue holds up to eight pending instructions per unit. A future job reserves no vacancy or materials. It is checked again when it starts. Use the order book to save pending moves or loop a compatible military route. Estimates use the remaining active route and current travel conditions. Future stops have no guaranteed arrival time. The recent log is bounded and session-only. Repeat rechecks availability.
 - Choose Standard RTS, Classic, Competitive RTS, Tactical Commander, Cinematic or Custom. Classic disables several new gestures and overlays. In **Display** adjust contrast, colour cues, motion, flashes and marker sizes. Configure layers, health, labels, paths, warning thresholds, alerts, acknowledgements, voice levels and command sounds independently. Mouse and keyboard preferences are stored separately from campaigns.
 
-## Implementation and validation record
+## 0.14.1 implementation and verification
 
-**Assessment · about 94%**. All phases have working code in the game. This is an engineering estimate of feature and verification coverage. It is not a count of test cases. The controls are playable with remaining limitations below.
+**Implemented** · All C0–C22 phases have working game code. This release closes the outstanding items from 0.14.0 covering large orders, detailed status and icons, naval editing, the command log, active travel estimates and integration checks. It reuses the existing configurable F4, Ctrl+S, Ctrl+R and queue bindings. Existing bindings are unchanged.
+
+**Verified in simulation** · 33 Release invocations passed, including the default run and all 29 switches in the archive below plus `--command-edges`, `--naval-orders` and `--family-crossings`. Coverage includes changing commanders and merging companies in transit, closing a gate after an order, saving a blocked retry and continuing through the reopened gate. Naval cases exercise queue capacity, edits, lost access, patrol avoidance, paused reload, cargo and passenger reservations. Existing food, AI, government, campaign and military logistics suites also ran.
+
+**Save compatibility** · Format 29. Two disposable saves created with the previous Windows assembly, one Classic and one Ages, included a marching company, queued moves, a company group and a bookmark. The 0.14.1 Windows assembly loaded each and produced the same serialized game as 0.14.0 after 15 simulated seconds. An older ship path remains the active journey. New numbered stops start after it.
+
+**Verified in Windows** · Debug build, Windows x64 export, packaged smoke test and rendered checks passed. Both local launchers point to the new build. The shortcut target ran the 500-unit test. Only isolated test profiles were used.
+
+- Tested 50 mixed units, the 40-soldier and 10-worker filters and selection restoration. A five-worker order filled two Hunting Camp vacancies with automatic staffing off. The other three workers could be selected from the rejection report.
+- Checked portraits, minimap, controls and cursor bounds. Tested all six window sizes in the archive below, including 2560×1080, plus fullscreen and 85% and 110% interface scaling. Opened Orders and Command history at both scales. The 49 command and status symbols produced distinct images at 14 and 40 pixels.
+- Verified distant company summaries and individual inspection, keyboard and mouse conflicts, company tracking, multi-building staffing, rally controls, queue changes and history. Exercised boarding, occupied holds, landing, minimap sailing, editing a live course and confirmed takeover.
+- Compared formation previews with the simulation's assigned destinations and displayed markers at 40, 100 and 500 troops. Verified ten rapid replacements, ordered results and a 4× command before tick advancement. The paused test measures assigned positions. Separate movement tests check arrival and recovery.
+
+### Windows formation measurements
+
+Same 500-soldier paused drag, 1920×1080, Godot 4.4.1 .NET, OpenGL compatibility renderer, Radeon RX 5700 XT. The baseline was remeasured with the previous packaged build before editing. Times start at release and end at the indicated engine event.
+
+| Windows build | Release handler | First pending frame | Final result frame | Mean of 10 replacement orders |
+| --- | ---: | ---: | ---: | ---: |
+| 0.14.0 | 120.39 ms | No separate acknowledgement | 223.31 ms | 20.21 ms |
+| 0.14.1 | 0.43 ms | 45.93 ms | 213.45 ms | 22.86 ms |
+
+An intermediate build took 291.39 ms for the full result because four extra frames added up on a busy display. The release stops yielding extra frames for route preparation after 50 ms from submission. That limit applies only to optional work. The simulation still validates every destination. This run counted 587 route calls including preparation, 329 cache hits and 89.52 ms in routing. It shared 442 nearby segments, then restored individual paths. A box covering 188 visible people took 7.69 ms including refresh. The selected HUD refreshed in 1.01 ms on average.
+
+| Paused view, 55 frames each | 0.14.0 FPS | 0.14.1 FPS | 0.14.1 median / p95 / worst ms |
+| --- | ---: | ---: | --- |
+| Endpoints | 28.7 | 28.3 | 35.54 / 47.13 / 60.47 |
+| Detailed paths | 37.7 | 36.5 | 24.80 / 45.13 / 58.71 |
+| Tactical | 34.7 | 33.4 | 25.86 / 52.38 / 57.06 |
+| Tactical without icons | — | 40.1 | 24.56 / 29.95 / 51.87 |
+
+The earlier build of this patch drew the ring, background and pictogram separately and recorded 27.5 tactical FPS. The shipped version caches each combined badge. This run measured 33.4 tactical FPS against 34.7 in the previous release, with somewhat slower rapid replacements. You can switch off **Status icons** under **Tactical**. With the icons hidden, this sample recorded 40.1 FPS. A separate launch through the shortcut target with a receipt capture measured 27.7 FPS with icons and 29.6 without. The 100-person run measured 51.4 with icons and 42.8 without. These short, sequential runs include the entire scene and fluctuate with machine load. They cannot establish a general speedup or isolate the exact cost of each icon. With 55 frames, p99 is the worst frame.
+
+To reproduce, use the Windows console executable and arguments under **Test coverage** below. Set both resolution arguments to 1920x1080 for the 500-person run or 1600x900 for 100. Run `--layouts` at 1280x720. Add `--capture-receipt` to the large selection check for a screenshot in a separate run. Reading the framebuffer can affect timings.
+
+### Scope of verification
+
+- **Partially verified** · The main command flows, shortcut capture, accessibility controls and representative failures were exercised. Button and modifier combinations, languages, mixed occupations and control discoverability have limited coverage.
+- **Unverified** · Personal or modded saves, physical speaker playback, OS-level high-DPI combinations and sustained performance on other hardware. The rendered checks use the dummy audio driver.
+- **Remaining limitations** · Detailed routes can overlap. A cold search can still take multiple frames. Estimates are for resolved legs and will change when access, road conditions or pace change. No known blocking gameplay defect remains from the follow-up cases. I estimate **about 99%** completion across implementation and verification. The remaining uncertainty is test coverage.
+
+## 0.14.0 validation archive
+
+The phase table, test list and benchmarks below record the original implementation. See the release checks above for 0.14.1.
 
 | Phase | Implemented | Evidence |
 | --- | --- | --- |
@@ -126,10 +185,3 @@ The separate Release CPU drill used seed 42, line formation, normal route caches
 | 500 | .110 | .050 | .920 | 2.210 | 1.069 |
 | 1,000 | .326 | .144 | 3.230 | 8.454 | 2.226 |
 | 1,500 | .173 | .089 | 4.767 | 18.828 | 4.298 |
-
-### Limits and continuation
-
-- **Partially verified** · Automated checks exercise the main interactions and representative failures. They do not exercise every button, modifier, mixed company, reservation, transport, language, terrain or accessibility combination. There is no usability study of discoverability. Tests cover ordinary legacy data, save recovery and simulated campaigns. They do not certify every historical modded save.
-- **Unverified** · Sustained late-game frame pacing on other hardware, the full tactical HUD across every fullscreen and high-DPI setting, physical speaker output, extended high-speed warfare, every older personal campaign and every possible keyboard layout. The synthetic pointer timing includes normal input processing. Marquee and portrait rendering were checked in the running HUD but their individual CPU costs were not isolated.
-- **Incomplete** · Very large first orders can still stall while formation slots and routes resolve synchronously. The press marker or drag preview can appear first. Acceptance waits for simulation results. Some related actions share icon artwork with text labels. Large formations use compact status markers and company summaries in the desk. Detailed route mode can be crowded. Ship courses support appending, while the full numbered queue editor applies to citizens. Some older management actions use their existing notifications. Arrival estimates cover resolved travel legs only.
-- **Next checks** · Use the 500-unit profile above to separate first-route and first-draw costs, then verify results remain identical under rapid replacement and paused inputs. Extend the rendered fixture in `View/CommandChecks.cs` to mixed coastal boarding and obstruction after issue. Check company changes during transit and the remaining buttons at high DPI. Keep cost, cargo, fog and recruitment rules in the simulation. Run the four new suites and the packaged smoke and rendered checks after any changes.

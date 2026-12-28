@@ -229,6 +229,7 @@ public sealed partial class Game : Node
     {
         if (_world is null)
             return;
+        MarchFrame();
         if (_autosaveWrite is not null) PumpAutosaves();
         if (_preview is { } trial && Time.GetTicksMsec() >= trial.Expires) ShowPerformance();
         float dt = Math.Min(0.12f, (float)delta);
@@ -246,7 +247,7 @@ public sealed partial class Game : Node
         UpdateCameraTracking(pan);
         Camera.Animate(dt, pan, rotation);
         _audio?.Follow(Camera, dt);
-        if (active && Speed != 0)
+        if (active && Speed != 0 && _pendingMarch==null)
         {
             bool unlimited = Speed < 0;
             bool limitBatch = unlimited || _accumulator >= 2 * Sim.Step;
@@ -395,13 +396,15 @@ public sealed partial class Game : Node
 
     public override void _Input(InputEvent input)
     {
+        if (_pendingMarch!=null && input is InputEventKey {Pressed:true} or InputEventMouseButton {Pressed:true})
+            FinishMarch();
         if (CaptureShortcut(input)) return;
         if (input is InputEventKey advanced && AdvancedKey(advanced))
         {
             GetViewport().SetInputAsHandled();
             return;
         }
-        if ((_dragSelection || _rightStart != null || _waypointDrag != null) &&
+        if ((_dragSelection || _rightStart != null || _waypointDrag != null || DraggingCourse) &&
             input is InputEventMouseButton {Pressed:false} up && DragBlocked(up.Position))
         {
             CancelCommand();
@@ -767,9 +770,8 @@ public sealed partial class Game : Node
         else if (!Spectating && Camera.PickGround(screen) is Point water && Sim.State.Vessels.Values.FirstOrDefault(ship => ship.Nation == 0 &&
                      ship.Health > 0 && ship.Position.DistanceTo(water) < 3) is Vessel vessel)
         {
-            ClearSelection();
-            _selectedVessel = vessel.Id;
-            _hud?.Log($"Right-click navigable water to sail. Press {Shortcut(WorldAction.Fleet)} for fleet orders.");
+            SelectVessel(vessel);
+            _hud?.Log($"Right-click water to sail. {ModText(Mod("Queue"))}right-click adds a stop. Orders [{OrdersShortcut}] edits the course.");
         }
         else if (Camera.PickGround(screen) is Point at && Sim.VisibilityAt(Sim.ObservationNation, at) == Sight.Visible && Sim.RuinAt(at) is RuinedSite ruin)
             InspectRuin(ruin);
@@ -872,6 +874,7 @@ public sealed partial class Game : Node
         PatrolArmed = false;
         _planningSeaPatrol = _choosingFieldTarget = false;
         _selectedVessel = 0;
+        _courseEdit = null;
     }
 
     internal void ChooseBuild(BuildingKind kind)

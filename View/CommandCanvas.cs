@@ -22,23 +22,15 @@ public sealed partial class Game
     private readonly List<Vector2> _formationPoints=[];
     private int _drawnDestinations, _sharedSegments;
     private Vector2 Project(Point p) => Camera.UnprojectPosition(_view.Land.Ground(p,.18f));
-    private static string Symbol(string name) => name switch
-    {
-        "Attack" or "Focus" or "Attack move"=>"sword","Build" or "Repair"=>"hammer","Hunt"=>"tent","Study"=>"book",
-        "Staff" or "Follow"=>"crew","Farm" or "Forage"=>"Food","Fish" or "Embark" or "Disembark" or "Sail"=>"ship",
-        "Wood"=>"Wood","Mine"=>"mine","Stone"=>"Stone","Home" or "Residence"=>"hall","Resupply"=>"market",
-        "Escort" or "Hold" or "Defend"=>"shield","Rally"=>"tower","Patrol"=>"compass","Retreat"=>"road",
-        _=>"compass"
-    };
     private Color Tint(string name)
     {
         bool alternate=_options.Colourblind;
         return name switch
         {
-            "Invalid" or "Attack" or "Focus"=>alternate?new("#ff63bd"):new("#ff7064"),
+            "Invalid" or "Restricted" or "Attack" or "Focus"=>alternate?new("#ff63bd"):new("#ff7064"),
             "Patrol"=>new("#c199ff"),
-            "Retreat" or "Attack move" or "Hunt"=>new("#ffa245"),
-            "Build" or "Repair" or "Defend" or "Hold" or "Escort" or "Fish" or "Embark"=>Frost,
+            "Retreat" or "Attack move" or "Attack Move" or "Hunt"=>new("#ffa245"),
+            "Build" or "Repair" or "Defend" or "Hold" or "Escort" or "Fish" or "Embark" or "Disembark" or "Sail"=>Frost,
             "Move" or "Force move" or "Follow" or "Regroup"=>alternate?new("#53e6ff"):Jade,
             _=>Ui.Gold
         };
@@ -61,6 +53,9 @@ public sealed partial class Game
         int marker=CountSelected>=250?3:5;
         _drawnDestinations=0;
         _labels.Clear();
+        _summaries.Clear();
+        _statusCells.Clear();
+        _statusCount=0;
         _lines.Clear();
         _dots.Clear();
         _formationPoints.Clear();
@@ -184,11 +179,44 @@ public sealed partial class Game
         }
         if(outline && _formationPoints.Count>2)
             d.DrawPolyline(Geometry2D.ConvexHull(_formationPoints.ToArray()),new Color(Jade,.7f),2,true);
-        if(_selectedVessel!=0 && Sim.State.Vessels.TryGetValue(_selectedVessel,out var ship) && ship.Moving)
+        if(CommandVessel is {} ship)
         {
-            Vector2 prev=Project(ship.Position);
-            for(int i=ship.Waypoint;i<ship.Path.Count;i++) { var q=Project(ship.Path[i]); Segment(prev,q,Frost); prev=q; }
-            d.DrawArc(prev,7,0,Mathf.Tau,20,Frost,2);
+            Vector2 prev=SeaScreen(ship.Position);
+            if (_options.Rings) d.DrawArc(prev,17,0,Mathf.Tau,28,Ui.Gold,2,true);
+            if(ship.Moving && (paths || _options.Paths==RouteStyle.Standard))
+                for(int i=ship.Waypoint;i<ship.Path.Count;i++)
+                {
+                    var q=SeaScreen(ship.Path[i]);
+                    Segment(prev,q,Frost);
+                    prev=q;
+                }
+            if(ship.Moving && _options.Markers!=MarkerStyle.Disabled)
+            {
+                var goal=SeaScreen(ship.Path[^1]);
+                d.DrawArc(goal,8,0,Mathf.Tau,20,Ink,4,true);
+                d.DrawArc(goal,8,0,Mathf.Tau,20,Jade,2,true);
+                if (inspect) Caption(goal,SailingLeg(ship),Jade);
+            }
+            // Pending stops have no resolved path yet. Drawing a chord between
+            // them could imply a passage through land or a hostile blockade.
+            if (ShowSeaStops && ship.SeaOrders is {} stops)
+            {
+                var pointer=GetViewport().GetMousePosition();
+                int hover=CourseHit(ship,pointer);
+                for(int i=0;i<stops.Count;i++)
+                {
+                    var point=SeaScreen(stops[i]);
+                    if (!screen.HasPoint(point)) continue;
+                    Color edge=i==0 && ship.SeaBlock!=null?Ui.Red:ship.PauseSeaOrders?Ui.Gold:Frost;
+                    d.DrawCircle(point,11,Ink);
+                    d.DrawArc(point,11,0,Mathf.Tau,24,edge,i==hover?3:1.5f,true);
+                    Text(point+new Vector2(-4,5),(i+1).ToString(),Ui.Paper,14);
+                }
+                if (DraggingCourse)
+                    d.DrawArc(pointer,13,0,Mathf.Tau,24,_hover?.Block==null?Jade:Ui.Red,2,true);
+                if (ship.SeaBlock!=null && stops.Count>0 && screen.HasPoint(SeaScreen(stops[0])))
+                    Caption(SeaScreen(stops[0]),ship.SeaBlock,Ui.Red);
+            }
         }
         if (_previewPlan is {} plan && _previewSlots is {} slots)
         {
@@ -236,22 +264,15 @@ public sealed partial class Game
         }
         if (_hover!=null && _rightStart==null && !_dragSelection && !WorldInputBlocked && !DragBlocked(GetViewport().GetMousePosition()))
         {
-            var mouse=GetViewport().GetMousePosition();
-            int size=_options.Cursor;
-            var spot=mouse+new Vector2(16,18);
-            Color col=Tint(_hover.Block!=null?"Invalid":_hover.Action);
-            d.DrawCircle(spot,size*.63f,new Color(Ink,_options.HighContrast?1:.88f));
-            d.DrawArc(spot,size*.63f,0,Mathf.Tau,20,col,1.6f,true);
-            if (_hover.Block!=null) Cross(spot);
-            else d.DrawTextureRect(Heraldry.Icon(Symbol(_hover.Action),size),new Rect2(spot-Vector2.One*size*.5f,Vector2.One*size),false);
-            if (_hint!="" && _clock>=_hintAt) Caption(mouse+new Vector2(0,24),_hint,col);
-            else Text(spot+new Vector2(size*.74f,4),_hover.Action,col,13);
+            if (DrawCommandCursor(d,_hover,out var hue) is Vector2 anchor)
+                Caption(anchor,_hint,hue);
         }
         float age=(_clock-_pulseAt)*2200/_options.Duration;
         if (age>=0 && age<1.1f && _options.Markers!=MarkerStyle.Disabled && CanShow)
         {
-            var at=Project(_pulse);
-            Color col=Tint(_pulseType);
+            var at=Sim.Water.Open(_pulse)?SeaScreen(_pulse):Project(_pulse);
+            string symbol=CommandIcons.Key(_pulseType);
+            Color col=Tint(symbol);
             float t=Math.Min(1,age/.7f), ease=1-(1-t)*(1-t);
             float fade=Math.Clamp((1.1f-age)*2,0,1)*alpha;
             float radius=(_options.ReducedMotion?18:8+20*ease)*scale*_options.Marker*.01f;
@@ -259,10 +280,9 @@ public sealed partial class Game
             if(!_options.ReducedFlash && age<.17f) d.DrawCircle(at,radius,new Color(col,.24f*(1-age/.17f)));
             d.DrawArc(at,radius,0,Mathf.Tau,36,new Color(Ink,.75f*fade),4,true);
             d.DrawArc(at,radius,0,Mathf.Tau,36,paint,2,true);
-            if (_pulseType=="Invalid") Cross(at);
-            else
+            if (symbol!="Invalid")
             {
-                if (_pulseType is "Move" or "Force move" or "Retreat" or "Attack move" or "Regroup")
+                if (symbol is "Move" or "Force move" or "Retreat" or "Attack move" or "Regroup")
                     for(int i=0;i<4;i++)
                     {
                         var normal=Vector2.Right.Rotated(i*Mathf.Pi*.5f);
@@ -272,21 +292,30 @@ public sealed partial class Game
                         d.DrawPolyline([tip+tail+side*5,tip,tip+tail-side*5],paint,2,true);
                         if (_pulseType=="Force move") d.DrawPolyline([tip+tail*2+side*5,tip+tail,tip+tail*2-side*5],paint,2,true);
                     }
-                if(_pulseType is "Attack" or "Attack move" or "Focus")
+                if(symbol is "Attack" or "Attack move" or "Focus")
                 {
                     d.DrawLine(at-Vector2.Right*18,at+Vector2.Right*18,paint,2);
                     d.DrawLine(at-Vector2.Down*18,at+Vector2.Down*18,paint,2);
                 }
-                else if(_pulseType!="Move")
-                    d.DrawTextureRect(Heraldry.Icon(Symbol(_pulseType),22),new Rect2(at-Vector2.One*11,new Vector2(22,22)),false,new Color(Colors.White,fade));
-                else d.DrawCircle(at,4,paint);
             }
+            if (symbol=="Invalid" || !ShowSeaStops || CommandVessel?.SeaOrders?.Contains(_pulse)!=true)
+                DrawBadge(d,symbol,at,col,Math.Clamp(Mathf.RoundToInt(18*scale*_options.Marker*.01f),14,40),fade);
             if (_pulseCaption!="" && !WorldInputBlocked)
             {
                 if (_history.LastOrDefault() is {} last && last.Order.Site!=0 && Sim.State.Buildings.TryGetValue(last.Order.Site,out var b))
                     Circle(b.Position,Sim.Rules.Buildings[b.Kind].Radius,col,fade);
                 Caption(at+new Vector2(8,-80),_pulseCaption,col);
             }
+        }
+        CompanyLabels(d);
+        if (_pendingMarch is {} march)
+        {
+            var here=Project(march.Order.At);
+            d.DrawArc(here,21,0,Mathf.Tau,32,Ink,5,true);
+            d.DrawArc(here,21,-Mathf.Pi*.5f,Mathf.Pi,24,Ui.Gold,3,true);
+            string progress=march.NextRoute>0?$"{march.NextRoute}/":"";
+            Caption(here+new Vector2(5,-66),$"{march.Order.Action}  ·  checking {progress}{march.Recipients.Length} routes",Ui.Gold);
+            march.Painted=true;
         }
         if (_rightStart is Vector2 down && _previewPlan==null)
         {
@@ -393,7 +422,15 @@ public sealed partial class Game
                 (inspect || _options.Supply is Supplies.Always || _options.Supply==Supplies.Selected && selected ||
                 _options.Supply==Supplies.Low && Sim.FieldDays(c)<1 || _options.Supply==Supplies.Critical && c.Rations<=0);
             bool hazard=c.RouteFailures>0 || c.RouteDeferredAt>0 || c.Hunger>=80 || c.TrafficWait>8;
-            if(!bars && !label && !supply && !hazard) return;
+            bool badge=_options.StatusIcons && (inspect || tactical && _options.ShowOrders && selected || hazard);
+            if (!inspect && _options.CompanyBars && Camera.ViewSize>=105 && c.Company>0 && c.Unit!=null &&
+                (tactical || selected) && c.Embarked==0 && Sim.State.Companies.TryGetValue(c.Company,out var company) && !company.Archived)
+            {
+                if (bars || label || supply || hazard || badge)
+                    CountCompany(c,at,hp,bars,supply,hazard);
+                return;
+            }
+            if(!bars && !label && !supply && !hazard && !badge) return;
             if (large && selected && !inspect && !injured && !label && !supply && !hazard && _options.Health==Bars.Selected &&
                 !_labels.Add(((int)at.X/76,-20000-(int)at.Y/44))) return;
             float width=_options.Bar;
@@ -409,9 +446,16 @@ public sealed partial class Game
                 d.DrawRect(new Rect2(start+Vector2.Down*5,new Vector2(width,3)),Ink);
                 d.DrawRect(new Rect2(start+Vector2.Down*5,new Vector2(width*Math.Clamp(Sim.FieldDays(c)/3,0,1),2)),Frost);
             }
-            if(hazard && (selected || inspect || tactical)) Text(start-Vector2.Right*10,c.Hunger>=80?"!":c.RouteDeferredAt>0?"…":"×",Ui.Red,15);
-            if(label && _labels.Add(((int)start.X/144,10000+(int)start.Y/21)))
-                Text(start+Vector2.Up*4,$"{Simulation.UnitRole(c)}  {StateLabel(c)}"+(inspect && c.Unit!=null?$"  M{Sim.Morale(c):0}  {Sim.FieldDays(c):0.#}d  #{c.Company}":""),Ui.Paper,_options.Label);
+            if(badge && _statusCells.Add(((int)(at.X/32),(int)(at.Y/27))))
+            {
+                string symbol=StatusSymbol(c,injured);
+                var color=hazard || symbol=="Wound"?Ui.Red:Tint(symbol);
+                d.DrawTexture(CommandIcons.FieldBadge(symbol,color,_options.HighContrast),(start-new Vector2(23,8)).Round());
+                _statusCount++;
+            }
+            else if(hazard && (selected || inspect || tactical)) Text(start-Vector2.Right*10,c.Hunger>=80?"!":c.RouteDeferredAt>0?"…":"×",Ui.Red,15);
+            if(label && _labels.Add(((int)start.X/(inspect?320:156),10000+(int)start.Y/28)))
+                Text(start+Vector2.Up*4,MapStatusLabel(c,inspect),Ui.Paper,_options.Label);
         }
 
         void Arrow(Vector2 at,Vector2 v,float length,Color col)

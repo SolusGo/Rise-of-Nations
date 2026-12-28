@@ -135,8 +135,8 @@ public sealed partial class Game
             joining.Length == 0 ? "Select soldiers from outside this company" : RationChange(joining)).Disabled = joining.Length == 0;
         Chip(actions, $"Remove {marked.Length}", () =>
         {
-            int count = Sim.RemoveCompanyMembers(0, company.Id, marked);
-            _hud?.Log($"{count} soldiers now independent. Their rations stay with them.");
+            Sim.RemoveCompanyMembers(0, company.Id, marked);
+            CompanyReport("Leave company",company,marked,0);
             CompanyDesk(company);
         }, marked.Length == 0 ? "Select members of this company first" : "Return selected soldiers to independent service. " + RationChange(marked))
             .Disabled = marked.Length == 0;
@@ -165,7 +165,7 @@ public sealed partial class Game
             var point = Camera.FocusPoint;
             bool applied = Sim.SetCompanyRally(0, company.Id, point);
             CloseOverlay();
-            _hud?.Log(applied ? $"{company.Name} rally set." : "Centre the camera on walkable ground clear of buildings.");
+            CompanyReport("Company rally",company,ids,company.Id,point,applied?null:"Centre the camera on walkable ground clear of buildings.");
             Pulse(point, applied ? "Rally" : "Invalid");
             if (applied) PulseMap(point);
         }, "Set this company's rally point at the camera centre");

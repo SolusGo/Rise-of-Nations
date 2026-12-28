@@ -269,6 +269,7 @@ public sealed partial class Simulation
         simulation.RestoreCommandCharts();
         simulation.ValidateItineraries();
         simulation.RestoreTactics();
+        simulation.RestoreSeaOrders();
         if (simulation.State.Atlas.Count == 0) simulation.ArchiveAtlas();
         return simulation;
     }

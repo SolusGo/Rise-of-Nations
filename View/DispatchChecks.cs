@@ -50,6 +50,8 @@ public sealed partial class Game
             Require(yards.All(b=>b.MaximumWorkers==1),"Batch staffing limit");
             Press(_overlay!,"Fill vacancies");
             Require(yards.All(b=>Sim.Workers(b.Id)==1),"Batch idle assignment");
+            Require(_history[^1] is { Kind: Participants.Buildings, Accepted:2 } && !Repeatable(_history[^1]),
+                "Batch actions must appear in history without repeat");
             Press(_overlay!,"Rally points");
             Press(_overlay!,"Place on map");
             Require(_rallyArmed,"Rally not armed");

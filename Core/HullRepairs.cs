@@ -8,7 +8,7 @@ public sealed partial class Simulation
 {
     private float HullPatch(int nation) => 8 * Policy(nation).Factor(NationEffect.Shipbuilding);
 
-    private bool FreeForRepairs(Vessel ship) => !ship.Moving && !ship.Patrolling && !ship.ReservedForPassage &&
+    private bool FreeForRepairs(Vessel ship) => !ship.Moving && ship.SeaOrders is null && !ship.Patrolling && !ship.ReservedForPassage &&
         ship.Commerce is null && ship.Escort is null && ship.DefendingPort == 0 && !ExpeditionShip(ship) &&
         (State.Nations[ship.Nation].Raid is not { } raid || raid.Ship != ship.Id && raid.Escort != ship.Id) &&
         !State.Wars.Values.Any(w => w.Ended is null && w.BlockadeShip == ship.Id);

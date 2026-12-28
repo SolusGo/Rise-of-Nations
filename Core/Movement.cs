@@ -294,9 +294,7 @@ public sealed partial class Simulation
             direction *= 1 / distance;
             float sample = Math.Min(.44f, distance);
             float roadSpeed = roads.SpeedAt(c.Position + direction * (sample * .5f));
-            float speed = baseSpeed * (c.CartInUse ? TeamSpeed(roadSpeed) : roadSpeed);
-            if(c.CartInUse&&c.Freight is {Motorised:true})speed*=roadSpeed>1?1.52f:1.12f;
-            if (c.Tactics is not null) speed = EffectivePace(c, speed);
+            float speed = TravelPace(c, baseSpeed, roadSpeed);
             float traveled = Math.Min(sample, remaining * speed);
             Point next = c.Position + direction * traveled;
             ref var hints = ref c.StepHints;

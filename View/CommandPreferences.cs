@@ -153,6 +153,8 @@ public sealed partial class Game
                 Pick(info,"Health",o.Health,x=>o.Health=x);
                 Pick(info,"Labels",o.Names,x=>o.Names=x);
                 Pick(info,"Supply",o.Supply,x=>o.Supply=x);
+                Check(info,"Company summaries at distance",o.CompanyBars,x=>o.CompanyBars=x);
+                Check(info,"Status icons",o.StatusIcons,x=>o.StatusIcons=x);
                 break;
             case 4:
                 Section("Workplace orders","Right-click a finished workplace to fill real vacancies. Manual jobs take priority over ordinary automation. Eating and resting preserve the job. Auto work covers unfinished sites only.");

@@ -85,6 +85,7 @@ public sealed partial class Simulation
         ReleaseEscorts(target);
         if(HasAges&&HasService(State.Nations[attacker.Nation],"prize-charts"))
             Inspire(attacker.Nation,"Prize chart from ship "+target.Id,.22f,"star-charts","bluewater-ships","dry-docks","steamships","maritime-search");
+        ResetSeaQueue(target);
         target.Nation = attacker.Nation;
         target.HomePort = attacker.HomePort;
         target.AvoidPatrols = true;

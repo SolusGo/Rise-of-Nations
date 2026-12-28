@@ -172,7 +172,40 @@ public sealed partial class Simulation
         return changed;
     }
 
-    public float MoveSpeed(Citizen person) => EffectivePace(person, BaseTravelSpeed(person) * Paving.SpeedAt(person.Position));
+    public float MoveSpeed(Citizen person) => TravelPace(person,BaseTravelSpeed(person),Paving.SpeedAt(person.Position));
+
+    private static float TravelPace(Citizen person,float baseSpeed,float roadSpeed)
+    {
+        float speed=baseSpeed*(person.CartInUse ? TeamSpeed(roadSpeed) : roadSpeed);
+        if (person.CartInUse && person.Freight is {Motorised:true}) speed*=roadSpeed>1?1.52f:1.12f;
+        return EffectivePace(person,speed);
+    }
+
+    // Read only the remaining physical legs. Pending jobs have no resolved
+    // path yet. Sample road coverage without creating a new route or booking.
+    public (float Metres, float? Seconds) RemainingMarch(Citizen person)
+    {
+        float metres=0, seconds=0;
+        var prev=person.Position;
+        float pace=BaseTravelSpeed(person);
+        var roads=Paving;
+        for(int i=person.Waypoint;i<person.Path.Count;i++)
+        {
+            var next=person.Path[i];
+            float distance=prev.DistanceTo(next);
+            metres+=distance;
+            int steps=Math.Clamp((int)MathF.Ceiling(distance/.75f),1,128);
+            for(int k=0;k<steps;k++)
+            {
+                float surface=roads.SpeedAt(Point.Lerp(prev,next,(k+.5f)/steps));
+                float speed=TravelPace(person,pace,surface);
+                seconds+=speed>.01f?distance/steps/speed:float.PositiveInfinity;
+            }
+            prev=next;
+        }
+        return (metres,person.Moving && person.RouteFailures==0 && person.RouteDeferredAt==0 &&
+            person.TrafficWait<Rules.TickRate && float.IsFinite(seconds) ? seconds : null);
+    }
 
     private static float EffectivePace(Citizen person, float speed) =>
         person.Tactics is { } state ? Math.Min(speed, state.Pace) : speed;

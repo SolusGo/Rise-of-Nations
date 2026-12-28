@@ -239,7 +239,9 @@ internal sealed class Hud
         }
         _company = Ui.Button(_dispatch, "Companies", game.ShowCompanies);
         var orders = Ui.Button(_dispatch, "Orders", game.ShowSelectedOrders);
-        orders.MouseEntered += () => orders.TooltipText = $"Orders [{game.OrdersShortcut}] · Ctrl + right-click to escort a worker or focus an enemy";
+        orders.MouseEntered += () => orders.TooltipText = game.CommandVessel is {} ship ?
+            ship.SeaBlock ?? $"Sailing orders [{game.OrdersShortcut}] · Edit numbered stops and manage the active leg" :
+            $"Orders [{game.OrdersShortcut}] · Ctrl + right-click to escort a worker or focus an enemy";
         _releaseWorkers = Ui.Button(_dispatch, "Release", game.ReleaseWorkers, "Return selected workers to civic assignments");
         if (game.Sim.HasLocalInventories)
             _freight = Ui.Button(_dispatch, "Freight", game.ShowFreight, "Assign selected workers to a depot-to-depot delivery route");
@@ -602,8 +604,10 @@ internal sealed class Hud
         _minimap.CustomMinimumSize = new Vector2(mapSide, mapSide);
         _minimap.Political = _game.Political;
         _minimap.QueueRedraw();
-        _dispatch.Visible = _game.Soldiers.Count > 0 || _game.Workers.Count > 0;
-        _ordersCaption.Text = _game.HoveredConstruction is Building target ? $"BUILD {sim.Rules.Buildings[target.Kind].Name.ToUpperInvariant()}" :
+        var vessel = _game.CommandVessel;
+        _dispatch.Visible = _game.Soldiers.Count > 0 || _game.Workers.Count > 0 || vessel != null;
+        _ordersCaption.Text = vessel != null ? _game.CourseLabel(vessel) :
+            _game.HoveredConstruction is Building target ? $"BUILD {sim.Rules.Buildings[target.Kind].Name.ToUpperInvariant()}" :
             _game.HoveredResource is { Ruin: > 0 } salvage ? $"SALVAGE {salvage.Resource.ToString().ToUpperInvariant()}" :
             _game.HoveredResource is GatherSource gather ? $"GATHER {gather.Resource.ToString().ToUpperInvariant()}" :
             _game.Workers.Count > 0 ? $"{_game.Workers.Count} WORKERS" : "ORDERS";

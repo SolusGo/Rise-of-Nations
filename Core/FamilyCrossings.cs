@@ -14,7 +14,7 @@ public sealed partial class Simulation
     private bool EmptyTransport(Vessel ship, int nation, int seats) =>
         ship.Nation == nation && ship.Kind == VesselKind.TroopTransport &&
         Rules.Vessels[ship.Kind].Seats >= seats && ship.Health > 0 && ship.Ferry is null &&
-        ship.Passage is null && !ship.Moving && !ship.Patrolling && ship.Escort is null &&
+        ship.Passage is null && !ship.Moving && ship.SeaOrders is null && !ship.Patrolling && ship.Escort is null &&
         ship.Commerce is null && !ExpeditionShip(ship) && State.Nations[nation].Raid?.Ship != ship.Id &&
         ship.Passengers.Length == 0 && ship.Hold.All(x => x <= .001f) &&
         LivingCrew(ship).Length >= Rules.Vessels[ship.Kind].Crew;

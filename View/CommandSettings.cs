@@ -49,6 +49,8 @@ internal sealed class CommandOptions
     public bool ShowPaths {get;set;} = true;
     public bool ShowHealth {get;set;} = true;
     public bool ShowEnemies {get;set;} = true;
+    public bool CompanyBars {get;set;} = true;
+    public bool StatusIcons {get;set;} = true;
     public bool ShowRallies {get;set;} = true;
     public bool ShowSupply {get;set;} = true;
     public bool ShowWork {get;set;}
@@ -219,7 +221,11 @@ public sealed partial class Game
             case "Company": SelectWholeCompanies(); break;
             case "EquivalentSites": if (Sim.State.Buildings.TryGetValue(Site,out var b) && b.Nation==0) EquivalentSites(b,false); break;
             case "Tactical": _options.Tactical=!_options.Tactical; _hud?.Log(_options.Tactical?"Tactical display on":"Tactical display off"); break;
-            case "Repeat": RepeatReport(_history.LastOrDefault()); break;
+            case "Repeat": RepeatReport(_history.LastOrDefault(Repeatable)); break;
+            case "Stop" when CommandVessel is {} ship:
+                _courseEdit = null;
+                CourseResult(ship, ship.Position, "Stop", Sim.CancelSeaOrder(0,ship.Id,clear:true), "Vessel stopped.");
+                break;
             case "Stop": case "Home": case "Regroup": case "Resupply": Direct(Enum.Parse<Tactic>(name)); break;
             case "Defend": case "Escort": Arm(Enum.Parse<Tactic>(name)); break;
             case "Retreat": if (_options.Refuge==RetreatTo.Selected) Arm(Tactic.Retreat); else Direct(Tactic.Retreat); break;

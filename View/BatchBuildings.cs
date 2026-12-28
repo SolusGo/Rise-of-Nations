@@ -165,6 +165,10 @@ public sealed partial class Game
             var reasons = rejected.GroupBy(r => r.Problem).Select(g => $"{g.Count()} {g.Key}");
             string note = $"{Words(action)} · {answers.Count-rejected.Length}/{answers.Count} accepted";
             if (rejected.Length > 0) note += " · " + string.Join(" · ",reasons);
+            var results=answers.Select(r=>new OrderReceipt(r.Site,
+                Sim.State.Buildings.GetValueOrDefault(r.Site)?.Position??anchor.Position,r.Problem)).ToList();
+            RememberReport(new(++_serial,_clock,Sim.Date.ToString(),new(Words(action),anchor.Position),
+                results,note,Participants.Buildings));
             _hud?.Refresh(true);
             _hud?.Log(note);
             SiteOrders(note,page,rejected.Select(r => r.Site).ToArray());

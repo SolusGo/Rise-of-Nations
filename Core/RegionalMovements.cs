@@ -322,6 +322,7 @@ public sealed partial class Simulation
         ReviewPassageTransfers(nation, local, entireNation);
         foreach (var ship in vessels)
         {
+            ResetSeaQueue(ship);
             ship.Nation = successor;
             // Budgets and combat deployments need the new owner's consent.
             ship.Repair = null;

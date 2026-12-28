@@ -87,6 +87,11 @@ public sealed partial class Game
             Ui.Text(identity, $"{hull.Name} #{ship.Id}", 18, Ui.Gold, true);
             Ui.Text(identity, $"{ship.Health:0}/{hull.Health:0} integrity · {ship.Crew.Length} crew · {ship.Passengers.Length}/{hull.Seats} passengers", 13);
             Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{Sim.CargoLimit(ship):0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
+            MenuButton(identity, $"Course · {ship.SeaOrders?.Count ?? 0} queued", () =>
+            {
+                SelectVessel(ship);
+                CoursePanel(ship);
+            }).TooltipText = ship.SeaBlock ?? $"Manage sailing orders, waypoints and current travel [{OrdersShortcut}]";
             if(Sim.HasAges)
             {
                 var knowledge=Sim.State.Nations[0].Research.Completed;
@@ -219,14 +224,11 @@ public sealed partial class Game
             }
             MenuButton(commands, "Sail", () =>
             {
-                ClearSelection();
-                _selectedVessel = ship.Id;
-                Placement = null;
+                SelectVessel(ship);
                 Camera.Focus(ship.Position);
                 CloseOverlay();
-                _hud?.Log(ship.Repair is not null ? "Right-click navigable water to sail and stop repairs." :
-                    ship.Commerce is null ? "Right-click navigable water to sail." :
-                    "A manual sailing order replaces the shipment route. Cargo stays aboard.");
+                _hud?.Log(Sim.CanReplaceSeaDuty(0,ship.Id) ? "Right-click water to review taking command." :
+                    Sim.SeaOrderProblem(0,ship.Id) ?? $"Right-click to sail. {ModText(Mod("Queue"))}right-click adds a stop.");
             }, true);
 
             if (ship.Kind is VesselKind.Escort or VesselKind.Warship or VesselKind.CoastalScout)
@@ -238,10 +240,8 @@ public sealed partial class Game
                         ShowFleet(port.GetSelectedId(), Sim.OrderSeaPatrol(0, ship.Id, null) ?? $"Vessel #{ship.Id} holding position.");
                         return;
                     }
-                    ClearSelection();
-                    _selectedVessel = ship.Id;
+                    SelectVessel(ship);
                     _planningSeaPatrol = true;
-                    Placement = null;
                     Camera.Focus(ship.Position);
                     CloseOverlay();
                     _hud?.Log("Right-click the other end of the patrol. The ship will return along the same route. Esc cancels.");

@@ -192,6 +192,14 @@ public sealed partial class Simulation
         return route;
     }
 
+    internal bool CanPrepareMarch(int nation) => ReuseRoutes && !TravelBarrier(nation).HasRamparts;
+
+    internal void PrepareMarchRoute(Point from, Point to, int nation)
+    {
+        if (_recentRouteRevision!=State.RoadRevision || !_recentRoutes.ContainsKey((from,to,nation)))
+            TravelRoute(from,to,nation);
+    }
+
     private List<Point> FindTravelRoute(Point from, Point to, int nation)
     {
         var obstacles = TravelBarrier(nation);

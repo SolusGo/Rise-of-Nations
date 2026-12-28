@@ -37,6 +37,12 @@ public sealed partial class Game
 
     private void SyncSelection()
     {
+        if (_selectedVessel != 0 && CommandVessel == null)
+        {
+            _selectedVessel = 0;
+            _courseEdit = null;
+            _planningSeaPatrol = false;
+        }
         if (!_memory.Current(Workers,Soldiers))
         {
             _memory.Prune();

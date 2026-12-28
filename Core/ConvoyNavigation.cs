@@ -87,9 +87,17 @@ public sealed partial class Simulation
             // recovery logic has a safe, reachable berth with sufficient room.
             if (!charter && ship.Commerce is null)
             {
+                string reason = "Holding position. No safe passage past a sighted enemy patrol.";
+                if (ship.SeaOrders != null || !country.Computer && SeaOrderProblem(ship.Nation, ship.Id) == null)
+                {
+                    // Never skip the current stop, strand cargo, or restart
+                    // a blocked course each tick. Resume retries this leg.
+                    (ship.SeaOrders ??= []).Insert(0, end);
+                    ship.PauseSeaOrders = true;
+                    ship.SeaBlock = reason;
+                }
                 ship.Path.Clear();
                 ship.Waypoint = 0;
-                string reason = "Holding position. No safe passage past a sighted enemy patrol.";
                 Record(HistoricalEventKind.Voyage, ship.Nation, ship.Id, name, ship.Position, reason);
                 Tell(ship.Nation, $"{name} #{ship.Id} · {reason}");
                 return;

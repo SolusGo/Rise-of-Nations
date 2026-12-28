@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.1 · Command & Control follow-up
+
+- Large formation orders show a pending indicator before final route results. Route preparation starts during a steady drag and reuses the existing path cache. New orders and saves respect the original input sequence.
+- Select a ship and open **Orders** to edit up to eight future stops. Drag numbered stops on water, reorder, pause or clear the route. Replacing an eligible active duty requires confirmation. Reserved crossings remain protected.
+- Added 49 distinct command and status symbols, edge-aware cursor labels and distant company summaries. Each field badge is cached as one image. **Menu → Command & Control → Tactical** controls the new overlays.
+- Active travel estimates now use the remaining route and current pace. The command log also records company changes, building batches and queue edits. **Ctrl+R** repeats the most recent eligible order.
+- Updated the Windows build and both local launchers. Classic and Ages campaigns from 0.14.0 continue using save format 29.
+- Added coverage for transfers and mergers during a march, interrupted routes, coastal boarding, naval queue editing, retained cargo and recovery from saved campaigns. [Controls and verification](COMMAND_CONTROL.md).
+
 ## 0.14.0 · Command & Control
 
 - Filter mixed selections without losing the original group. Inspect units, companies and supply needs in **Command**.

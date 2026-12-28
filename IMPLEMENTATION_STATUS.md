@@ -1,5 +1,17 @@
 # SOVEREIGN implementation status
 
+## 0.14.1 · Command & Control follow-up
+
+Completed the known follow-up work from 6cd372b. See the [controls, release measurements, screenshots and test limits](COMMAND_CONTROL.md) for C0–C22.
+
+- [x] Add numbered ship orders, drag and queue editing, route checks at departure, patrol recovery, takeover confirmation and saved crossing protections.
+- [x] Show pending orders before committing large land formations. Keep recipients stable, honour rapid replacements and commit before the next simulation tick. Limit optional route preparation to avoid extra frames on slower displays.
+- [x] Add 49 distinct symbols, individual status and distant company displays, cursor placement at screen edges, active route estimates and order history for queues, batches and company changes.
+- [x] Pass 33 Release simulation checks, packaged smoke, six window sizes, fullscreen, 85% and 110% UI scales, 40, 100 and 500 assigned destinations, control conflicts, mixed boarding, transfers, blocked and recovered movement, rapid replacement and 4× simulation.
+- [x] Preserve format 29. Compare two generated 0.14.0 campaigns against the new Windows assembly after 15 seconds of identical simulation. Export 0.14.1 and update both local launchers.
+
+The final 500-soldier Windows test showed pending feedback in 45.93 ms and the full result in 213.45 ms. Caching the status badges brought the short tactical sample from 27.5 to 33.4 FPS, against 34.7 on the prior release. With status icons disabled it measured 40.1 FPS. Further checks would cover OS-level display scaling, real audio output and sustained performance on other hardware. Personal campaigns and modded saves were untouched.
+
 ## 0.14.0 · Command & Control
 
 Follow the [C0–C22 implementation and verification record](COMMAND_CONTROL.md) for the current work, test coverage and handoff.

@@ -9,7 +9,7 @@ public sealed partial class Game
     private sealed record Request(string Action, Point At, Tactic? Tactic=null, int Target=0,
         int Site=0, GatherSource? Source=null, FieldTarget? Contact=null, int Ground=0, string? Block=null,
         bool Distribute=false, int Ship=0);
-    private enum Participants { Citizens, Buildings, Vessel }
+    private enum Participants { Citizens, Buildings, Vessel, Company, Queue }
     private sealed record Report(long Id,float When,string Time,Request Order,List<OrderReceipt> Units,string Message,
         Participants Kind=Participants.Citizens)
     {
@@ -70,6 +70,7 @@ public sealed partial class Game
 
     private void UnmountCommands()
     {
+        _pendingMarch=null;
         CancelCommand();
         if (_ink == null) return;
         _ink.Painter=null;
@@ -93,20 +94,36 @@ public sealed partial class Game
             if (!WorldInputBlocked && !DrawingHousing && !Placement.HasValue && !_dragSelection &&
                 _rightStart==null && (CountSelected>0 || _rallyArmed || _selectedVessel!=0) && !DragBlocked(cursor) && Camera.PickGround(cursor) is Point p)
             {
-                if (_selectedVessel!=0 && Sim.State.Vessels.TryGetValue(_selectedVessel,out var ship))
+                if (CommandVessel is {} ship)
                 {
                     var dock=Sim.At(p);
-                    if(dock is {Nation:0} && Sim.CanLandAt(ship,dock.Id)) _hover=new("Disembark",p);
-                    else _hover=new(_planningSeaPatrol?"Patrol":"Sail",p,Block:Sim.Water.Open(p) || dock is {Nation:0} && Simulation.IsPort(dock.Kind)?null:"Choose open water or a friendly port");
+                    bool append=MouseModHeld("Queue");
+                    int stop=CourseHit(ship,cursor);
+                    bool takeover=!_planningSeaPatrol && !append && _courseEdit==null && Sim.CanReplaceSeaDuty(0,ship.Id);
+                    if (_courseEdit==null && !append && !_planningSeaPatrol && stop>=0)
+                        _hover=new("Queue",p,Block:null);
+                    else if (_courseEdit==null && !_planningSeaPatrol && !append && dock is {Nation:0} && Sim.CanLandAt(ship,dock.Id))
+                        _hover=new("Disembark",p);
+                    else
+                        _hover=new(_planningSeaPatrol?"Patrol":_courseEdit!=null || append?"Queue":"Sail",p,
+                            Block:(_planningSeaPatrol || takeover?null:Sim.SeaOrderProblem(0,ship.Id)) ??
+                                (Sim.Water.Open(_planningSeaPatrol?p:BerthOrWater(p))?null:"Choose open water or a friendly port"));
+                    if (_options.Preview && takeover && _hover.Action=="Sail" && _hover.Block==null)
+                        _hint="Review taking command of this vessel";
+                    if (_options.Preview && stop>=0 && _hover.Action=="Queue" && !append && _courseEdit==null)
+                        _hint=$"Stop {stop+1}   ·   drag to move\nClick for orders   ·   right-click to remove";
                 }
                 else _hover=Resolve(cursor,p,ForceDown());
                 if (old?.Action!=_hover.Action || old?.Site!=_hover.Site || old?.Ground!=_hover.Ground)
                     _hintAt=_clock+_options.Hover*.001f;
-                if (_options.Preview) _hint=Hint(_hover);
+                if (_options.Preview && _hint=="") _hint=Hint(_hover);
             }
             MaintainSignals();
         }
-        if (_rightStart!=null && _previewPlan!=null && _clock>=_nextPreview) PreviewPlacement(_lastPointer);
+        if (_rightStart!=null && _previewPlan!=null && _clock>=_nextPreview &&
+            (_plannedPointer!=_lastPointer || _nextPreview==0 || _previewTick!=Sim.Tick))
+            PreviewPlacement(_lastPointer);
+        PrepareMarch();
         if (_ink!=null)
         {
             // Godot retains the last draw list. Paused maps and frames between
@@ -115,10 +132,11 @@ public sealed partial class Game
             var signature=HashCode.Combine(Camera.GlobalTransform,Camera.Size,viewport.GetVisibleRect(),Sim.Tick,
                 HashCode.Combine(Tactical,HeldKey("Status"),HeldKey("Ranges"),HeldKey("Paths"),CountSelected,
                     Site,_selectedVessel,_signals.Count),
-                HashCode.Combine(_options.Health,_options.Paths,_options.Names,_options.Layers,_options.Markers,_options.RangeScope),
+                HashCode.Combine(_options.Health,_options.Paths,_options.Names,_options.Layers,_options.Markers,_options.RangeScope,
+                    _options.CompanyBars,_options.StatusIcons),
                 WorldInputBlocked,HashCode.Combine(_hover?.Action,_hover?.Block,_hover==null?default:viewport.GetMousePosition(),_clock>=_hintAt));
             bool animation=_clock-_pulseAt<_options.Duration*.00052f || _dragSelection ||
-                _rightStart!=null || _waypointDrag!=null || _sites.Count>0 || Tactical && _options.ShowRallies && _options.ReducedMotion==false &&
+                _rightStart!=null || _waypointDrag!=null || DraggingCourse || _sites.Count>0 || Tactical && _options.ShowRallies && _options.ReducedMotion==false &&
                 Sim.State.Buildings.Values.Any(b=>b.Nation==0 && (b.Rally!=null || b.RallyOrders!=null));
             if(_ink.Dirty || animation || signature!=_canvasSignature || _wasAnimated)
             {
@@ -153,7 +171,8 @@ public sealed partial class Game
 
     private bool CancelCommand()
     {
-        bool had=_rightStart!=null || _armed!=null || _rallyArmed || _waypointDrag!=null || _insertStop!=null;
+        bool had=_rightStart!=null || _armed!=null || _rallyArmed || _waypointDrag!=null || _insertStop!=null || _courseEdit!=null;
+        _courseEdit=null;
         _rightStart=null;
         _previewSlots=null;
         _previewPlan=null;
@@ -259,6 +278,7 @@ public sealed partial class Game
 
     private bool CommandMouse(InputEventMouseButton click)
     {
+        if (Placement==null && _coastalLanding==0 && CommandVessel is {} ship && CourseClick(click,ship)) return true;
         if (_rightStart!=null && click.Pressed && click.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
         {
             if (Modified(click,"Spacing"))
@@ -284,7 +304,8 @@ public sealed partial class Game
             if (_rightStart==null) return false;
             var pos=_rightStart.Value;
             bool drag=pos.DistanceTo(click.Position)>_options.Threshold;
-            if (drag && (_previewPlan==null || _plannedPointer!=click.Position || _nextPreview<=_clock)) PreviewPlacement(click.Position);
+            if (drag && (_previewPlan==null || _plannedPointer!=click.Position || _nextPreview==0 || _previewTick!=Sim.Tick))
+                PreviewPlacement(click.Position);
             var plan=_previewPlan;
             _rightStart=null;
             _previewPlan=null;
@@ -342,10 +363,13 @@ public sealed partial class Game
         else if (_clock>=_nextPreview) PreviewPlacement(motion.Position);
     }
 
+    private long _previewTick;
     private void PreviewPlacement(Vector2 cursor)
     {
         if (Camera.PickGround(cursor) is not Point end) return;
         _plannedPointer=cursor;
+        _previewTick=Sim.Tick;
+        _previewRoute=0;
         var across=end-_origin;
         var face=new Point(-across.Y,across.X);
         if (face.Length>.001f) face*=1/face.Length;
@@ -370,7 +394,8 @@ public sealed partial class Game
 
     private void MapOrder(Point position,bool queue)
     {
-        if (_selectedVessel!=0) VesselOrder(position,queue);
+        if (_courseEdit is {} edit && CommandVessel is {} ship) CommitCourseEdit(ship,edit,position);
+        else if (_selectedVessel!=0) VesselOrder(position,queue);
         else if (_rallyArmed || CountSelected==0 && _sites.Count!=0) Execute(new("Rally",position));
         else if (CountSelected>0)
         {
@@ -382,7 +407,7 @@ public sealed partial class Game
 
     private void VesselOrder(Point point,bool queue)
     {
-        if(!Sim.State.Vessels.TryGetValue(_selectedVessel,out var ship) || ship.Nation!=0)
+        if(CommandVessel is not {} ship)
         { _hud?.Log("Vessel unavailable."); return; }
         string? problem;
         string message;
@@ -394,7 +419,7 @@ public sealed partial class Game
             name="Patrol";
             if(problem==null) ClearSelection();
         }
-        else if(Sim.At(point) is { Nation:0 } dock && Sim.CanLandAt(ship,dock.Id))
+        else if(!queue && Sim.At(point) is { Nation:0 } dock && Sim.CanLandAt(ship,dock.Id))
         {
             int count=Sim.Disembark(0,ship.Id,dock.Id);
             problem=count==0?"Passengers cannot land here":null;
@@ -403,20 +428,17 @@ public sealed partial class Game
         }
         else
         {
-            if(Sim.At(point) is {Nation:0} port && Simulation.IsPort(port.Kind) && Sim.Berth(port.Position) is Point berth)
-                point=berth;
+            point=BerthOrWater(point);
             name="Sail";
-            message=queue?"Course extended.":"Vessel under way.";
-            problem=queue?Sim.ExtendCourse(0,ship.Id,point):Sim.Sail(0,ship.Id,point)?null:
-                ship.AvoidPatrols?"No safe route. Check depth, crew and enemy patrols.":"Choose reachable water with enough depth.";
+            if (!queue && Sim.Water.Open(point) && Sim.CanReplaceSeaDuty(0,ship.Id))
+            {
+                ConfirmSailing(ship,point);
+                return;
+            }
+            problem=queue?Sim.ExtendCourse(0,ship.Id,point):Sim.SailTo(0,ship.Id,point);
+            message=queue && ship.SeaOrders is { Count:>0 } stops ? $"Stop {stops.Count} queued." : "Vessel under way.";
         }
-        RememberReport(new(++_serial,_clock,Sim.Date.ToString(),new(name,point,Ship:ship.Id),
-            [new(ship.Id,point,problem)],problem??message,Participants.Vessel));
-        Pulse(point,problem==null?name:"Invalid");
-        _pulseCaption=problem??message;
-        if(problem==null) PulseMap(point);
-        if(CanHear) _audio?.Survey(problem==null?SurveyCue.Save:SurveyCue.Cancel);
-        _hud?.Log(problem??message);
+        CourseResult(ship,point,name,problem,message);
     }
 
     private void Direct(Tactic action, Point? target=null,int follow=0) =>
@@ -432,6 +454,7 @@ public sealed partial class Game
     private void Execute(Request r,bool queue=false,FormationPlan? plan=null,bool confirmed=false)
     {
         if (Spectating) return;
+        FinishMarch();
         if (r.Action=="Rally") { ApplyRally(r.At,r.Target); return; }
         if (CountSelected==0) { _hud?.Log("Select units first."); return; }
         _armed=null;
@@ -448,6 +471,7 @@ public sealed partial class Game
             MenuButton(panel,"Cancel",CloseOverlay);
             return;
         }
+        if (StartMarch(r,queue,plan??Plan)) return;
         var results=new List<OrderReceipt>(CountSelected);
         string? detail=null;
         if (r.Block!=null) results.AddRange(Selection.Select(id=>new OrderReceipt(id,r.At,r.Block)));
@@ -592,6 +616,26 @@ public sealed partial class Game
             if (!c.Moving && _clock-signal.When>.65f || _clock-signal.When>_options.Duration*.001f && !_options.Persistent)
                 _signals.Remove(id);
         }
+    }
+
+    private void CompanyReport(string action,Company company,IEnumerable<int> members,int expectedCompany,
+        Point? marker=null,string? failure=null)
+    {
+        Point at=marker??CompanyLocation(company)??company.Rally;
+        var results=new List<OrderReceipt>();
+        int applied=0;
+        foreach (int id in members)
+        {
+            string? problem=failure;
+            if (!Sim.State.Citizens.TryGetValue(id,out var c) || c.Nation!=0 || c.Health<=0) problem="Unavailable";
+            else if (c.Company!=expectedCompany) problem="Membership unchanged";
+            if (problem==null) applied++;
+            results.Add(new(id,at,problem));
+        }
+        string summary=$"{company.Name} · {applied}/{results.Count} affected";
+        if(results.Count==0) { _hud?.Log(failure??$"{company.Name} · {action}"); return; }
+        RememberReport(new(++_serial,_clock,Sim.Date.ToString(),new(action,at),results,summary,Participants.Company));
+        _hud?.Log(failure??$"{action} · {summary}");
     }
 
     private void RememberReport(Report report)

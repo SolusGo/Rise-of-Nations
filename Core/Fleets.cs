@@ -26,6 +26,10 @@ public sealed class Vessel
     public int[] Passengers { get; set; } = [];
     public List<Point> Path { get; set; } = [];
     public int Waypoint { get; set; }
+    // Navigation owns Path. Only player-ordered, unstarted destinations are editable.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<Point>? SeaOrders { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PauseSeaOrders { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? SeaBlock { get; set; }
     public float[] Hold { get; set; } = new float[Sovereign.Core.Nation.ResourceCount];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<FoodLot>? CargoLots { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int FoodPort { get; set; }
@@ -106,31 +110,12 @@ public sealed partial class Simulation
     public bool CanLandAt(Vessel vessel,int port) => !vessel.ReservedForPassage &&
         vessel.Passengers.Length>0 && Docked(vessel,port)!=null;
 
-    // A manual course is already a serialised list of verified water legs.
-    // Extend only a free vessel's course, without diverting a booked crossing.
-    public string? ExtendCourse(int nation,int id,Point target)
-    {
-        if(!State.Vessels.TryGetValue(id,out var ship) || ship.Nation!=nation || ship.Health<=0 || !HasCrew(ship))
-            return "An available crew and vessel are required";
-        if(ship.ReservedForPassage || ship.Commerce!=null || ship.Escort!=null || ship.Patrolling ||
-            ship.DefendingPort!=0 || ship.Repair!=null)
-            return "End the current naval duty before adding a course";
-        if(!ship.Moving) return Sail(nation,id,target)?null:"No navigable water route";
-        var from=ship.Path[^1];
-        var leg=ship.AvoidPatrols?ConvoyRoute(nation,from,target):Water.Route(from,target);
-        if(leg.Count==0) return "No navigable route from the last waypoint";
-        if(ship.Path.Count-ship.Waypoint+leg.Count>512) return "Course is full";
-        if(ship.Waypoint>0) ship.Path.RemoveRange(0,ship.Waypoint);
-        ship.Waypoint=0;
-        ship.Path.AddRange(leg);
-        return null;
-    }
-
     public bool Sail(int nation, int id, Point target)
     {
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 ||
             ship.ReservedForPassage || !HasCrew(ship)) return false;
         if (!SetCourse(ship, target, ship.AvoidPatrols)) return false;
+        ResetSeaQueue(ship);
         ship.Repair = null;
         ship.DefendingPort = 0;
         ship.Commerce = null;
@@ -155,6 +140,7 @@ public sealed partial class Simulation
         }
         if (ship.Commerce is not null || !HasCrew(ship) || State.Wars.Values.Any(w => w.Ended is null && w.BlockadeShip == id))
             return "The vessel needs a crew and must be free of other duties";
+        if (ship.SeaOrders is not null) return "Clear queued sailing orders before starting a patrol";
         if (target.DistanceTo(ship.Position) < 4) return "Choose a point at least four metres from the ship";
         var route = Water.Route(ship.Position, target);
         if (route.Count == 0) return "Choose a reachable patrol point in open water";
@@ -352,6 +338,25 @@ public sealed partial class Simulation
         port.VesselWork = null;
     }
 
+    public float SailingSpeed(Vessel vessel) => SailingDistance(vessel, 1f);
+
+    private float SailingDistance(Vessel vessel, float seconds)
+    {
+        var rule = Rules.Vessels[vessel.Kind];
+        float sailing = SailingWeather(vessel.Position);
+        if (HasAges && vessel.Plating > 0) sailing = 1 - (1 - sailing) * .5f;
+        float speed = seconds * rule.Speed * sailing *
+            NearbyMonument(vessel.Nation, vessel.Position, BuildingKind.HarbourBeacon, 1.18f) *
+            Policy(vessel.Nation).Factor(NationEffect.Sailing) * (HasAges ? ResearchFactor(vessel.Nation, NationEffect.Sailing) : 1);
+        if (HasAges && vessel.Moving && vessel.Commerce is { Returning:true } &&
+            HasService(State.Nations[vessel.Nation], "navigation-tables")) speed *= 1.15f;
+        if (HasAges && vessel.Moving && vessel.TideUntil > Day && HasService(State.Nations[vessel.Nation], "tidal-almanac") &&
+            State.Buildings.TryGetValue(vessel.ObservedPort, out var observed) && observed.Health > 0 && observed.Nation == vessel.Nation &&
+            vessel.Position.DistanceTo(observed.Position) < 14 && !NavalBlockade(vessel.Nation, vessel.Position))
+            speed *= 1.3f;
+        return speed;
+    }
+
     private void AdvanceVessels(bool combat)
     {
         foreach (var vessel in State.Vessels.Values)
@@ -361,6 +366,7 @@ public sealed partial class Simulation
             if (!HasCrew(vessel))
             {
                 if (vessel.Passage is not null) EndPassage(vessel, "The transport lost its crew");
+                ResetSeaQueue(vessel);
                 vessel.Path.Clear();
                 vessel.Waypoint = 0;
                 vessel.Commerce = null;
@@ -374,16 +380,7 @@ public sealed partial class Simulation
                 SurveyingWaters(vessel))) CheckConvoyCourse(vessel);
             if (vessel.Escort is { } duty) FollowVessel(vessel, duty);
             bool underWay = vessel.Moving;
-            float sailing=SailingWeather(vessel.Position);
-            if(HasAges&&vessel.Plating>0)sailing=1-(1-sailing)*.5f;
-            float budget = Step * rule.Speed * sailing *
-                NearbyMonument(vessel.Nation, vessel.Position, BuildingKind.HarbourBeacon, 1.18f) * Policy(vessel.Nation).Factor(NationEffect.Sailing)*(HasAges?ResearchFactor(vessel.Nation,NationEffect.Sailing):1);
-            if(HasAges&&vessel.Moving&&vessel.Commerce is {Returning:true}&&
-                HasService(State.Nations[vessel.Nation],"navigation-tables"))budget*=1.15f;
-            if(HasAges&&vessel.Moving&&vessel.TideUntil>Day&&HasService(State.Nations[vessel.Nation],"tidal-almanac")&&
-                State.Buildings.TryGetValue(vessel.ObservedPort,out var observed)&&observed.Health>0&&observed.Nation==vessel.Nation&&
-                vessel.Position.DistanceTo(observed.Position)<14&&!NavalBlockade(vessel.Nation,vessel.Position))
-                budget*=1.3f;
+            float budget = SailingDistance(vessel, Step);
             while (budget > .0001f && vessel.Moving)
             {
                 Point next = vessel.Path[vessel.Waypoint];
@@ -412,6 +409,8 @@ public sealed partial class Simulation
             {
                 vessel.ObservedPort=chart.Id;vessel.TideUntil=Day+8;
             }
+            if (!vessel.Moving && vessel.SeaOrders is not null && !vessel.PauseSeaOrders)
+                StartSeaOrder(vessel);
             if (vessel.Passage is { } passage) AdvancePassage(vessel, passage);
             if (vessel.Ferry is { } ferry) AdvanceFamilyShip(vessel, ferry);
             if (Tick % Rules.TickRate == 0)

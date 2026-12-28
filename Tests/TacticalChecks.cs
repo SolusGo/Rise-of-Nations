@@ -308,8 +308,8 @@ public sealed partial class Simulation
         var ship = State.Vessels.Values.Single();
         if (!ship.Moving || ship.Path[^1]!=target || !ship.Crew.SequenceEqual(crew))
             throw new InvalidOperationException("New vessel did not depart for the naval rally with its crew");
-        if (ExtendCourse(0,ship.Id,berth)!=null || ship.Path[^1]!=berth || !ship.Path.Contains(target) ||
-            ExtendCourse(0,ship.Id,State.Nations[0].Capital)==null || ship.Path[^1]!=berth)
+        if (ExtendCourse(0,ship.Id,berth)!=null || ship.Path[^1]!=target || ship.SeaOrders?.Single()!=berth ||
+            ExtendCourse(0,ship.Id,State.Nations[0].Capital)==null || ship.Path[^1]!=target || ship.SeaOrders?.Single()!=berth)
             throw new InvalidOperationException("Queued water leg must preserve prior orders and reject land");
     }
 }

@@ -4,7 +4,7 @@ SOVEREIGN is an original real-time nation-building strategy game for Windows. Go
 
 [See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
-**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Command & Control · v0.14.0](COMMAND_CONTROL.md) · [Larger maps](#play) · [103 nation presets](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
+**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Command & Control · v0.14.1](COMMAND_CONTROL.md) · [Larger maps](#play) · [103 nation presets](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
 
 Choose **Food · Standard** in the nation designer to set wildlife, seasons and food management. In a new campaign, click the **Food** tile for hunting grounds, crops, herds, processing and supplies. Older saves keep Classic rules. [Read the validation report](UNTAMED_STATUS.md).
 
@@ -12,7 +12,7 @@ Open **Nation designer → Identity → Architecture** to browse 57 styles, turn
 
 ## Build and run on Windows
 
-In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.14.0 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
+In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.14.1 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
 
 A fresh Git checkout contains source and assets. Without the Windows package, the launcher looks for portable Godot or prompts for your Godot .NET executable and builds the project if needed. Use the editor instructions below to run source changes while a package is installed.
 
@@ -35,6 +35,8 @@ To use the editor, run **& $godot --editor --path .** and press **F5** after the
 ## Play
 
 **[Command & Control](COMMAND_CONTROL.md)** adds a selection panel, draggable formations and direct staffing. Box-select a mixed group, choose **Military**, then right-drag on open ground to line up the soldiers. **Restore** brings back the original group. Open **Command** for filters and orders. Click **Log** or the recent result to select units that need attention. **Views** on the minimap opens the camera and map controls.
+
+With a ship selected, open **Orders** to plan a voyage. Shift-right-click water to append a stop. With large armies, the pending marker confirms your click while routes are checked. Zoom out for company health and supplies, or hold **Alt** to inspect individual units.
 
 Use **Menu → Command & Control** to search shortcuts, pick a control preset, change mouse modifiers or adjust tactical displays. The original **Keyboard shortcuts** editor still controls existing bindings.
 
@@ -98,7 +100,7 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Command companies | K opens named companies. Shift+right-click queues orders |
 | Open the chronicle and atlas | Y opens the event register, biographies and dated maps |
 | Research and council | R opens research. V opens the national council |
-| Manage vessels | G opens the fleet and coastal yards |
+| Manage vessels | G opens the fleet and coastal yards. Select a ship and press F4 for **Orders**. Shift-right-click to append up to eight stops. Drag a numbered stop to move it |
 | Read territorial ownership | M toggles the political view. Click or drag the minimap to pan |
 | Inspect nations | N or **Nations** shows flags, leaders, succession, traits and tax limits. **Locate capital** moves the camera |
 | Inspect settlements | J or **Towns** opens the searchable settlement directory |
@@ -288,7 +290,7 @@ Crowded town layouts can leave narrow paths around houses. Workers and local foo
 
 A non-aggression pact can become the foundation for a defensive alliance. Keeping it in force for four days under the default rules helps both sides consider the proposal. A pact alone promises no military assistance. Player recipients retain the decision.
 
-**Boarding.** Open Fleet and turn Boarding on for a warship with four sailors. Sail within five metres of a hostile cargo ship at half integrity or less. A close escort can intercept. Passengers prevent capture. The defending crew must have a friendly berth or enough seats on one rescue ship nearby. Two of your sailors bring the ship home and unload once there is room. A manual sailing order takes over the return trip and leaves the cargo aboard. Board civilian workers at a friendly port and use Crew from passengers to fill vacancies.
+**Boarding.** Open Fleet and turn Boarding on for a warship with four sailors. Sail within five metres of a hostile cargo ship at half integrity or less. A close escort can intercept. Passengers prevent capture. The defending crew must have a friendly berth or enough seats on one rescue ship nearby. Two of your sailors bring the ship home and unload once there is room. Confirm a manual sailing order to take over a commercial return trip. The cargo stays aboard. Board civilian workers at a friendly port and use Crew from passengers to fill vacancies.
 
 In Companies, open Supply to distinguish food seized by raiders from cargo lost with a carrier. Find the carrier in the Chronicle to see where the delivery failed. Loaded workers continue to their company after losing the depot. Automatic resupply can send a replacement when an eligible worker and provisions are available.
 
@@ -448,7 +450,7 @@ Select soldiers, open **Orders**, choose **Escort or focus**, then click a frien
 
 Choose **Patrol** in **Fleet**, then right-click open water at least four metres away. The ship travels from its position at confirmation to that point and back until reassigned. Escape cancels point selection. **End patrol** stops at the current position.
 
-In **Fleet**, select a cargo ship or troop transport under the guard’s name and press **Escort**. **Stand down** stops the guard. A valid **Sail** order takes it off escort duty. Guards need crews and a reachable route. A guard following a ship beyond a headland may fall behind. A guard under blockade orders is unavailable.
+In **Fleet**, select a cargo ship or troop transport under the guard’s name and press **Escort**. **Stand down** stops the guard. To take over an escort, right-click open water and confirm **Take command and sail**. An unreachable destination leaves the current escort duty in place. Guards need crews and a reachable route. A guard following a ship beyond a headland may fall behind. A guard under blockade orders is unavailable.
 
 When a computer-controlled food carrier is still waiting four days after its last action was due, the worker can try a different receiving site. The worker must walk there with the original load. The rule leaves your delivery orders intact.
 

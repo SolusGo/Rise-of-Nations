@@ -84,7 +84,12 @@ public sealed partial class Game
             Camera.Focus(centre+new Point(6,6),true);
             await Frame();
             Rect2 viewport=GetViewport().GetVisibleRect();
+            var selectionClock=System.Diagnostics.Stopwatch.StartNew();
             SelectArea(viewport,false);
+            GD.Print($"Box selection including refresh · {CountSelected} visible · {selectionClock.Elapsed.TotalMilliseconds:0.00} ms");
+            selectionClock.Restart();
+            for(int i=0;i<12;i++) _hud!.Refresh();
+            GD.Print($"Selected HUD refresh · {selectionClock.Elapsed.TotalMilliseconds/12:0.00} ms average");
             if(count==40) Require(CountSelected==50,"Mixed box selected "+CountSelected);
             else ChooseUnits(units.Select(c=>c.Id));
             KeyPress(Key.Tab,true);
@@ -95,6 +100,7 @@ public sealed partial class Game
             Require(CountSelected==count+10,"Snapshot restoration");
             if(count==40)
             {
+                CommandIconChecks();
                 Require(BoxMembers(viewport,"Workers",true).Length==10 && BoxMembers(viewport,"Military").Length==count,"Filtered drag");
                 int removed=_tiles[0].Members.Length;
                 using var remove=new InputEventMouseButton{ButtonIndex=MouseButton.Left,ShiftPressed=true,Pressed=true};
@@ -129,8 +135,60 @@ public sealed partial class Game
                             Require(viewportNow.Encloses(tile.Button.GetGlobalRect()) && !tile.Button.GetGlobalRect().Intersects(_chartMap.GetGlobalRect()),"Portrait clipped "+size);
                         await Shot($"layout-{size.X}-{size.Y}");
                     }
-                    window.Size=restore;
-                    await Frame();await Frame();
+                    var oldPerformance=_performance;
+                    var mode=window.Mode;
+                    var position=window.Position;
+                    bool borderless=window.Borderless;
+                    try
+                    {
+                        foreach(int scale in new[]{85,110})
+                        {
+                            window.Size=new Vector2I(1920,1080);
+                            _performance=oldPerformance with {InterfaceScale=scale};
+                            ApplyInterfaceScale();
+                            await Frame();await Frame();await Frame();
+                            _hud!.Refresh(true);
+                            await Frame();await Frame();
+                            var bounds=GetViewport().GetVisibleRect().Grow(1);
+                            Require(bounds.Encloses(_chartMap.GetGlobalRect()) &&
+                                _tiles.All(t=>bounds.Encloses(t.Button.GetGlobalRect()) &&
+                                    !t.Button.GetGlobalRect().Intersects(_chartMap.GetGlobalRect())),"Scaled HUD clipped at "+scale);
+                            ShowRoster();
+                            await Frame();await Frame();
+                            Press(_overlay!,"Orders");
+                            await Frame();await Frame();
+                            Press(_overlay!,"Command history");
+                            Press(_overlay!,"Return");
+                            Require(_overlay==null,"Scaled navigation failed");
+                        }
+                        // Enter from an ordinary decorated window like a player.
+                        // The capture harness uses a synthetic borderless desktop.
+                        window.Size=new Vector2I(1280,720);
+                        window.Borderless=false;
+                        window.Position=DisplayServer.ScreenGetUsableRect(window.CurrentScreen).Position+new Vector2I(50,60);
+                        await Frame();await Frame();
+                        window.Mode=Window.ModeEnum.Fullscreen;
+                        await ToSignal(GetTree().CreateTimer(.32),SceneTreeTimer.SignalName.Timeout);
+                        await Frame();await Frame();await Frame();
+                        _hud!.Refresh(true);
+                        await Frame();await Frame();
+                        await Shot("fullscreen");
+                        var view=GetViewport().GetVisibleRect().Grow(1);
+                        GD.Print($"Fullscreen {window.Mode} {window.Size} · view {view} map {_chartMap.GetGlobalRect()} portraits {string.Join(", ",_tiles.Select(t=>t.Button.GetGlobalRect()))}");
+                        Require(window.Mode==Window.ModeEnum.Fullscreen && view.Encloses(_chartMap.GetGlobalRect()) &&
+                            _tiles.All(t=>view.Encloses(t.Button.GetGlobalRect())),"Fullscreen HUD");
+                        GD.Print("PASS 85% and 110% UI, Command to Orders to History, fullscreen map and portraits");
+                    }
+                    finally
+                    {
+                        _performance=oldPerformance;
+                        ApplyInterfaceScale();
+                        window.Mode=mode;
+                        window.Borderless=borderless;
+                        window.Size=restore;
+                        window.Position=position;
+                    }
+                    await Frame();await Frame();await Frame();
                     viewport=GetViewport().GetVisibleRect();
                 }
                 await Shot("selection");
@@ -148,9 +206,31 @@ public sealed partial class Game
             Require(_previewSlots?.Count==count,"Formation preview missing");
             await Shot("placement");
             var spots=_previewSlots!.ToDictionary(s=>s.Id,s=>s.Position);
+            long atRelease=Sim.Tick;
+            var timings=new SimulationProfile();
+            Sim.ProfileTicks=timings;
             var dispatchTimer=System.Diagnostics.Stopwatch.StartNew();
             Mouse(MouseButton.Right,false,edge);
             double issued=dispatchTimer.Elapsed.TotalMilliseconds;
+            if(count>=200)
+            {
+                Require(_pendingMarch?.Recipients.Length==count && _history.Count==0,"Premature order result");
+                await Frame();
+                GD.Print($"Receipt painted · {dispatchTimer.Elapsed.TotalMilliseconds:0.00} ms after release");
+                Require(_pendingMarch is { Painted:true } && _history.Count==0,$"Pending frame {(_pendingMarch?.HadFrame)}, painted {_pendingMarch?.Painted}, history {_history.Count}");
+                using var receipt=args.Contains("--capture-receipt")?GetViewport().GetTexture().GetImage():null;
+                int frames=0;
+                while(_pendingMarch!=null && frames++<5) await Frame();
+                GD.Print($"Resolved frame · {dispatchTimer.Elapsed.TotalMilliseconds:0.00} ms from release in {frames} further frame(s)");
+                if (receipt!=null)
+                {
+                    var folder=Path.GetDirectoryName(output)!;
+                    if(receipt.SaveJpg(Path.Combine(folder,Path.GetFileNameWithoutExtension(output)+"-receipt.jpg"),.92f)!=Error.Ok)
+                        throw new IOException("Cannot save receipt capture");
+                }
+            }
+            Sim.ProfileTicks=null;
+            Require(Sim.Tick==atRelease && _pendingMarch==null,"Paused order crossed a simulation tick");
             Require(_history.Count>0 && _history[^1].Accepted>0,"Release failed");
             var report=_history[^1];
             foreach(var entry in report.Units.Where(x=>x.Accepted))
@@ -159,8 +239,12 @@ public sealed partial class Game
                 Require(entry.Destination.DistanceTo(spots[entry.Id])<.01f,"Preview differs from execution");
             }
             Speed=0;
-            await Frame();
-            GD.Print($"Command to first rendered frame · {count} selected, {issued:0.00} ms release, {dispatchTimer.Elapsed.TotalMilliseconds:0.00} ms to post-draw");
+            if(count<200)
+            {
+                await Frame();
+                GD.Print($"Command to first rendered frame · {count} selected, {dispatchTimer.Elapsed.TotalMilliseconds:0.00} ms to post-draw");
+            }
+            GD.Print($"Release · {count} selected · {issued:0.00} ms handler, {timings.RouteRequests} route calls, {timings.RouteHits} cached, {timings.RouteSources.Values.Sum(t=>t.TotalMs):0.00} ms routing");
             Require(_drawnDestinations==report.Accepted && (count!=40 || report.Accepted==40),
                 $"Markers {_drawnDestinations} / accepted {report.Accepted} of {count}");
             await Shot();
@@ -182,9 +266,10 @@ public sealed partial class Game
             _options.Tactical=false;
             if(args.Contains("--command-profile"))
             {
-                foreach(string mode in new[]{"Endpoints","Paths","Tactical"})
+                foreach(string mode in new[]{"Endpoints","Paths","Tactical","Tactical without icons"})
                 {
-                    _options.Tactical=mode=="Tactical";
+                    _options.Tactical=mode.StartsWith("Tactical",StringComparison.Ordinal);
+                    _options.StatusIcons=mode!="Tactical without icons";
                     _options.Persistent=true;
                     _options.Paths=mode=="Endpoints"?RouteStyle.Minimal:RouteStyle.Detailed;
                     var frames=new double[55];
@@ -198,13 +283,30 @@ public sealed partial class Game
                     Array.Sort(frames);
                     GD.Print($"Frames {mode} · {count} selected · {1000/frames.Average():0.0} fps · median {frames[27]:0.00} p95 {frames[52]:0.00} p99/worst {frames[54]:0.00} ms.");
                 }
+                _options.StatusIcons=true;
                 _options.Tactical=false;
                 var watch=System.Diagnostics.Stopwatch.StartNew();
                 for(int i=0;i<10;i++) Direct(Tactic.Move,target+new Point(i*.21f,0));
+                FinishMarch();
+                Require(_history[^1].Order.At==target+new Point(9*.21f,0) && _history[^1].Units.Count==count &&
+                    _history.TakeLast(10).Select(h=>h.Id).Distinct().Count()==10,"Replacements lost or reordered");
+                foreach(var receipt in _history[^1].Units.Where(r=>r.Accepted))
+                    Require(Sim.State.Citizens[receipt.Id].Destination==receipt.Destination,"Stale destination after rapid input");
                 GD.Print($"Rapid replacement · {watch.Elapsed.TotalMilliseconds/10:0.00} ms per order, {_signals.Count} retained destinations");
                 Require(_signals.Count<=count,"Unbounded markers");
                 SetSpeed(4);
                 long tick=Sim.Tick;
+                if(count>=200)
+                {
+                    long serial=_history[^1].Id;
+                    Direct(Tactic.Move,target);
+                    await Frame();
+                    Require(_pendingMarch is {Painted:true} && Sim.Tick==tick,"World advanced before pending dispatch");
+                    await Frame();
+                    Require(_pendingMarch==null && _history[^1].Id==serial+1 && _history[^1].Accepted>0,
+                        "Running formation did not commit before advancing");
+                    GD.Print("PASS rapid replacement, paused recipients and 4x order boundary");
+                }
                 for(int i=0;i<35;i++) await Frame();
                 Require(Sim.Tick>tick,"Accelerated simulation stalled");
                 SetSpeed(0);
@@ -234,6 +336,44 @@ public sealed partial class Game
                 Reports(); await Shot("history");
                 Press(_overlay!,"Queued at issue 1");
                 Require(CountSelected==1 && Soldiers.Contains(leader.Id),"Queue receipt selected the wrong unit");
+                var company=Sim.FormCompany(0,units.Take(count).Select(c=>c.Id),"King's Guard")!;
+                Require(company!=null,"Missing test company");
+                ChooseUnits(company!.Members);
+                _options.Tactical=true;
+                _options.ShowPaths=false;
+                _options.ShowRanges=false;
+                _options.Health=Bars.Selected;
+                _options.Supply=Supplies.Selected;
+                _signals.Clear();
+                _pulseAt=-100;
+                Camera.Zoom(-10);
+                Camera.Animate(1,Vector2.Zero,0);
+                await Shot("company");
+                Require(Camera.ViewSize>=105 && _summaries.TryGetValue(company.Id,out var banner) && banner.Count==count &&
+                    _summaryBounds.Count==1,"Missing or incomplete company summary");
+                _options.CompanyBars=false;
+                await Frame();
+                await Frame();
+                Require(_summaries.Count==0 && _statusCount>0,"Individual status icons not restored");
+                _options.StatusIcons=false;
+                await Frame();await Frame();
+                Require(_statusCount==0,"Status icons still displayed while disabled");
+                _options.StatusIcons=true;
+                _options.CompanyBars=true;
+                var changed=company.Members.Take(2).ToArray();
+                ChooseUnits(changed);
+                CompanyDesk(company);
+                Press(_overlay!,"Remove 2");
+                Require(_history[^1] is {Kind:Participants.Company,Accepted:2} && !Repeatable(_history[^1]) &&
+                    changed.All(id=>Sim.State.Citizens[id].Company==0),"Company removal result");
+                CloseOverlay();
+                AddSelectedToCompany(company);
+                Require(_history[^1] is {Kind:Participants.Company,Accepted:2} &&
+                    changed.All(id=>Sim.State.Citizens[id].Company==company.Id),"Company return result");
+                CloseOverlay();
+                _options.Tactical=false;
+                _options.ShowPaths=_options.ShowRanges=true;
+                GD.Print("PASS company aggregation, individual status and distance controls");
                 var food=Simulation.New(_rules,42,world:new WorldSettings(MapSize.Small,1,Ages:new(),Food:new(){Automatic=false}));
                 foreach (var tech in food.Rules.Technologies.Keys) food.State.Nations[0].Research.Completed.Add(tech);
                 foreach (var resource in Enum.GetValues<Sovereign.Core.Resource>()) food.State.Nations[0].Stock[(int)resource]=500;
@@ -281,6 +421,7 @@ public sealed partial class Game
                 await Shot("rally");
                 ShowSites(); await Frame(); CloseOverlay();
                 ShowRally(); await Frame(); CloseOverlay();
+                await NavalChecks(Frame,Shot);
                 _options.Colourblind=_options.ReducedMotion=_options.ReducedFlash=true;
                 _options.Tactical=true;
                 await Frame();

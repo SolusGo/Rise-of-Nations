@@ -19,6 +19,7 @@ public sealed partial class Simulation
             StandDown(guard, false);
             return null;
         }
+        if (guard.SeaOrders is not null) return "Clear queued sailing orders before assigning an escort";
         if (!HasCrew(guard) || guard.Commerce is not null ||
             State.Wars.Values.Any(w => w.Ended is null && w.BlockadeShip == guardId))
             return "The guard needs a crew and must be free of other duties";
