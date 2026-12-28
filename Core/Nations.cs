@@ -316,6 +316,8 @@ public sealed partial class Simulation
         var customers = kind != BuildingKind.PowerStation ? [] : State.Buildings.Values.Where(b =>
             b.Nation == nation.Id && b.Health > 0 && b.Position.DistanceTo(focus) <= GridRadius + 33 &&
             (b.Factory is { LastWorkedDay: > 0 } op && Day - op.LastWorkedDay <= 5 ||
+             HasFood && HasAges && b.Complete && Food.Workshops.TryGetValue(b.Id,out var kitchen) &&
+                 kitchen.Batches>=10 && !kitchen.PowerOff && FoodPlan(nation.Id).Process ||
              HasAges && b.Complete && b.Kind is BuildingKind.VehiclePlant or BuildingKind.Spaceport or BuildingKind.RoboticsWorks or
                  BuildingKind.ComputingCentre or BuildingKind.Substation or BuildingKind.Hospital)).ToArray();
         Building[] airSensitive = rule.Recipe is null && (kind != BuildingKind.House || !nation.Computer) ? [] :

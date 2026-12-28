@@ -64,18 +64,23 @@ internal static partial class AgesChecks
         LearnedCatalogue(rules,seed);
     }
 
-    private static void LearnedCatalogue(Balance rules,int seed)
+    private static void LearnedCatalogue(Balance rules,int seed,bool food=false)
     {
         // Found at each legal Age with its standard starting campus. Prior
         // common knowledge never counts as observed work in these fixtures.
         HashSet<(string Key,bool Local)> learned=[];
         var diary=new List<string>{"age,id,stock,government,day,site,lead,contributors,credited_work,required_work,hardship"};
         int trials=0;
+        HashSet<(FoodFacility Kind,bool Local)> facilities=[];
         foreach(bool local in new[]{false,true})
         {
         void Study(NationProfile profile,int age,Discovery[] targets)
         {
-            var w=Simulation.New(rules,seed,[profile],new(Nations:1,LocalStores:local,Ages:new(age,age,Cost:.1f)));
+            var w=Simulation.New(rules,seed,[profile],new(Nations:1,LocalStores:local,Ages:new(age,age,Cost:.1f),Food:food?new FoodSettings():null));
+            if(food)
+                foreach(var (kind,rule) in FoodWorks.Facilities)
+                    if(rule.Age>age || targets.Any(d=>d.Id==rule.Technology))
+                        Check(!w.FoodUnlocked(0,kind),$"Early food access to {kind} in Age {age}.");
             var n=w.State.Nations[0];var k=w.Studies(0);
             Check(w.AppointLearner(0)==null,"Campus "+age);
             if(targets.Length>1)
@@ -121,6 +126,13 @@ internal static partial class AgesChecks
             var saved=w.Save();
             var reopened=Simulation.Load(rules,saved);
             Check(saved==reopened.Save(),"Completed project reload "+targets[0].Id);
+            if(food && targets.Length>1)
+                foreach(var (kind,rule) in FoodWorks.Facilities)
+                {
+                    if(rule.Age>age || rule.Technology!=null && AgeBook.Current.ById[rule.Technology].Age>age)continue;
+                    Check(reopened.FoodUnlocked(0,kind),$"Missing {kind} after Age {age} studies.");
+                    facilities.Add((kind,local));
+                }
             foreach(var d in targets)
             {
                 Check(n.Research.Funded.Contains(d.Id)&&n.Research.Progress[d.Id]==w.Rules.Technologies[d.Id].Work&&
@@ -149,6 +161,11 @@ internal static partial class AgesChecks
             }
             Study(profile,d.Age,[d]);
         }
+        }
+        if(food)
+        {
+            Check(facilities.Count==FoodWorks.Facilities.Count*2,"Incomplete food facility coverage");
+            Console.WriteLine($"All {facilities.Count/2} food facilities reached through Age and study gates in both stock modes.");
         }
         Check(learned.Count==562&&trials==82,"Incomplete catalogue attendance");
         if(_captureFolder!=null)File.WriteAllLines(Path.Combine(_captureFolder,"attendance.csv"),diary);

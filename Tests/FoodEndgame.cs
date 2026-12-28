@@ -2,6 +2,58 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    // Observe unassisted investment independently of the controlled recipe test.
+    // A factory cannot be expected when an economy lacks fuel, metals or a grid.
+    internal static void ObserveFoodIndustry(Balance rules)
+    {
+        foreach(int seed in new[]{43,47})
+        foreach(bool local in new[]{false,true})
+        {
+            var sim=New(rules,seed,world:new WorldSettings(Nations:3,LocalStores:local,Seasons:true,
+                Diplomacy:true,Food:new(),Ages:new(16,16,true,.25f)),allComputer:true);
+            int rich=0,foundry=0,starters=0,kiln=0,mines=0,quarry=0;
+            int plantDays=0,gridDays=0,crewDays=0,affordable=0,annexDays=0,shortDays=0;
+            var recipes=new HashSet<string>();
+            var installations=new HashSet<FoodFacility>();
+            for(int day=1;day<=120;day++)
+            {
+                while(sim.Day==day)
+                {
+                    sim.Advance();
+                    if(sim.Tick%rules.TickRate==0)
+                        foreach(var workshop in sim.Food.Workshops.Values)
+                            if(workshop.LastRecipe.Length>0)recipes.Add(workshop.LastRecipe);
+                }
+                foreach(var n in sim.State.Nations.Where(n=>!n.AbsorbedBy.HasValue))
+                {
+                    if(n.MealCoverage<.99f)shortDays++;
+                    var sites=sim.State.Buildings.Values.Where(b=>b.Nation==n.Id && b.Complete && b.Health>0).ToArray();
+                    if(sites.Any(b=>b.Kind==BuildingKind.Foundry))foundry++;
+                    if(sites.Any(b=>b.Kind==BuildingKind.CharcoalKiln))kiln++;
+                    if(sites.Any(b=>b.Kind==BuildingKind.IronMine))mines++;
+                    if(sites.Any(b=>b.Kind==BuildingKind.Quarry))quarry++;
+                    if(n.CanAfford(sim.Rules.Buildings[BuildingKind.PowerStation].Cost))rich++;
+                    if(n.CanAfford(sim.Rules.Buildings[BuildingKind.Foundry].Cost))starters++;
+                    var grid=sites.Where(b=>b.Kind is BuildingKind.PowerStation or BuildingKind.Substation).ToArray();
+                    if(grid.Any(b=>b.Kind==BuildingKind.PowerStation))plantDays++;
+                    var kitchens=sites.Where(b=>KitchenSite(b) && sim.Food.Workshops.ContainsKey(b.Id)).ToArray();
+                    foreach(var b in kitchens)installations.UnionWith(sim.Food.Workshops[b.Id].Installed);
+                    var nearby=kitchens.Where(b=>grid.Any(s=>s.Position.DistanceTo(b.Position)<=GridRadius)).ToArray();
+                    if(nearby.Length==0)continue;
+                    gridDays++;
+                    if(sim.KitchenCandidates(n).Any())crewDays++;
+                    if(nearby.Any(b=>sim.AdditionProblem(n.Id,b,FoodFacility.FertiliserPlant)==null))affordable++;
+                    if(nearby.Any(b=>sim.Food.Workshops[b.Id].Installed.Any(f=>FoodWorks.Facilities[f].Power)))annexDays++;
+                }
+            }
+            Console.WriteLine("Factory status by owner · "+string.Join(" / ",sim.State.Buildings.Values.Where(b=>b.Kind is BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks).Select(b=>$"{b.Nation} {b.Kind} ×{b.Factory?.Batches} workers {sim.Workers(b.Id)} {sim.FactoryStatus(b)}")));
+            Console.WriteLine($"Costs {seed} {local} · quarry {quarry}, iron {mines}, kiln {kiln}, foundry {foundry}, can afford foundry {starters}, can afford grid {rich}. End wood/stone/iron/fuel/steel/tools/gold "+string.Join("  ",sim.State.Nations.Select(n=>string.Join('/',new[]{Resource.Wood,Resource.Stone,Resource.Iron,Resource.Fuel,Resource.Steel,Resource.Tools,Resource.Gold}.Select(k=>(int)n.Amount(k))))));
+            Console.WriteLine($"Seed {seed}, local {local}, nation-days with plant {plantDays}, nearby grid {gridDays}, available builder {crewDays}, fertiliser order possible {affordable}, electric annex {annexDays}, short meals {shortDays}. Annexes {string.Join(',',installations.Order())}. Recipes {string.Join(',',recipes.Order())}.");
+            if(sim.State.Nations.Any(n=>sim.Population(n.Id)==0&&!n.AbsorbedBy.HasValue)||recipes.Count==0)
+                throw new InvalidOperationException("Final Age population or processing collapsed.");
+        }
+    }
+
     // Start one paid sale and agree local freight access. Remove ready supplies
     // on day 16 and declare war on day 96. All other decisions are autonomous.
     internal static void VerifyFoodEndgame(Balance rules)
@@ -81,6 +133,7 @@ public sealed partial class Simulation
             Console.WriteLine($"Local {local} · Age 16 entered {string.Join(',',entered)}, removed {removed:0.#} food day {lossDay}, reduced service {daysLow} days, first recovery {recovered}. {below} nation-days below 99%, {imports:0.#} imports, {paid} paid shipments, {warDays} war days, {companyDays} company-days, {service:0.#} military food, {shortSoldiers}/{soldiers} short soldier-days, peak herd {peakHerd}, goals {string.Join(',',goals.Order())}, annexes {string.Join(',',annexes)}, recipes {string.Join(',',prepared.Order())}.");
             foreach(var n in game.State.Nations.Where(n=>game.CurrentAge(n.Id)<16))
                 Console.WriteLine(game.StudySummary(n.Id));
+            if(!local && !prepared.Contains("fabricate"))throw new InvalidOperationException("Paid AI food chain did not reach fabrication.");
             if(entered.Any(d=>d==0) || contract is not {Price:>0} || paid<2 || imports<=0 ||
                 removed<=0 || daysLow==0 || recovered==0 || recovered>lossDay+12 || below>58 ||
                 warDays==0 || soldiers==0 || service<=0 || shortSoldiers>soldiers*.1f ||

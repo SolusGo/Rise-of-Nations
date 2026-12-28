@@ -7,14 +7,22 @@ public sealed partial class Simulation
     public float FoodReserved(int site)=>site==0?0:ReservedAt(site,Resource.Food);
     private float LockedReserve(int id) => !HasFood||FoodPlan(id).ReleaseReserve ? 0 :
         FoodPlan(id).EmergencyDays*Rules.Meal*Population(id);
+    private float CivilianMealReserve(int nation) => Rules.Meal * Population(nation) *
+        (FoodPlan(nation).Distribution switch
+        {
+            FoodDistribution.MilitaryFirst => 0,
+            FoodDistribution.CiviliansFirst => 4,
+            FoodDistribution.EqualRations => .5f,
+            _ => 1
+        });
+
     public void SetFoodDistribution(int id,FoodDistribution distribution)
     {
         var p=FoodPlan(id);
         p.Distribution=distribution;
         foreach(var c in State.Companies.Values.Where(c=>c.Nation==id&&!c.Archived))
         {
-            c.CivilianFoodReserve=Rules.Meal*Population(id)*(distribution switch{
-                FoodDistribution.MilitaryFirst=>0, FoodDistribution.CiviliansFirst=>4, FoodDistribution.EqualRations=>.5f,_=>1});
+            c.CivilianFoodReserve=CivilianMealReserve(id);
             c.SupplyReviewTick=0;
         }
     }

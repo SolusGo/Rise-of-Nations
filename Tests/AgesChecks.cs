@@ -112,6 +112,9 @@ internal static partial class AgesChecks
         switch(args[0])
         {
             case "--ages-governments":GovernmentOpenings(rules,seed);break;
+            case "--ages-food-research":
+                LearnedCatalogue(rules,seed,true);
+                break;
             case "--ages-catalog":
                 DamagedBooks();
                 CatalogueLocks(rules,seed);

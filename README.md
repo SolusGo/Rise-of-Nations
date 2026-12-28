@@ -4,7 +4,7 @@ SOVEREIGN is an original real-time nation-building strategy game for Windows. Go
 
 [See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
-**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [The Untamed World · v0.13.0](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
+**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [The Untamed World · v0.13.1](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
 
 Choose **Food · Standard** in the nation designer to set wildlife, seasons and food management. In a new campaign, click the **Food** tile for hunting grounds, crops, herds, processing and supplies. Older saves keep Classic rules. [Read the validation report](UNTAMED_STATUS.md).
 
@@ -12,7 +12,7 @@ Open **Nation designer → Identity → Architecture** to browse 57 styles, turn
 
 ## Build and run on Windows
 
-In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.13.0 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
+In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.13.1 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
 
 A fresh Git checkout contains source and assets. Without the Windows package, the launcher looks for portable Godot or prompts for your Godot .NET executable and builds the project if needed. Use the editor instructions below to run source changes while a package is installed.
 

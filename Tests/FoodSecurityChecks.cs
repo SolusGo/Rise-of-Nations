@@ -46,6 +46,7 @@ public sealed partial class Simulation
                 Check(diners.All(c=>c.MealDeficit<.001f),"Missed recovery.");
             }
             var g=Start();
+            VerifyFoodPolicies(g);
             var n=g.State.Nations[0];
             var farm=g.AddBuilding(0,BuildingKind.Farm,n.Capital+new Point(9,0),1);
             var pen=g.AddBuilding(0,BuildingKind.Pasture,n.Capital+new Point(0,10),1);
@@ -78,6 +79,43 @@ public sealed partial class Simulation
             Check(p.Warning!.Prepared,"Automatic protection failed.");
             Console.WriteLine($"Local {local}: weighted ration conservation, recovery, read-only queries, meal attribution, warnings and protection passed.");
         }
+    }
+
+    private static void VerifyFoodPolicies(Simulation sim)
+    {
+        var n=sim.State.Nations[0];
+        var plan=sim.FoodPlan(0);
+        var before=n.Stock.ToArray();
+        float daily=sim.Population(0)*sim.Rules.Meal;
+        foreach(var trade in Enum.GetValues<FoodTrade>())
+        {
+            plan.Trade=trade;
+            float floor=trade switch { FoodTrade.Free=>0, FoodTrade.Protect=>daily*plan.ReserveDays,
+                FoodTrade.ExportBan=>float.MaxValue,_=>daily*5 };
+            if(sim.FoodFloor(0)!=floor)throw new InvalidOperationException($"Trade reserve failed for {trade}.");
+        }
+        var group=new WildGroup{Position=n.Capital,Count=24,Capacity=24,Species=WildSpecies.Deer};
+        foreach(var mode in Enum.GetValues<HuntMode>())
+        {
+            plan.Hunting=mode;
+            bool allowed=mode is not (HuntMode.Conservation or HuntMode.PredatorControl);
+            int floor=mode switch { HuntMode.Sustainable=>8,HuntMode.Emergency or HuntMode.Balanced=>4,_=>0 };
+            if(sim.OpenSeason(0,group,null,true)!=allowed||sim.SafeCount(0,group,null)!=floor)
+                throw new InvalidOperationException($"Hunt policy {mode}");
+        }
+        plan.Hunting=HuntMode.Emergency;
+        n.MealCoverage=.4f;
+        if(sim.SafeCount(0,group,null)!=0)throw new InvalidOperationException("Emergency hunt blocked.");
+        n.MealCoverage=1;
+        group.Species=WildSpecies.CoastalFish;
+        foreach(var mode in Enum.GetValues<FishMode>())
+        {
+            plan.Fishing=mode;
+            int floor=mode switch { FishMode.Sustainable=>8,FishMode.Balanced=>4,FishMode.Aquaculture=>2,_=>0 };
+            if(sim.SafeCount(0,group,null)!=floor || sim.OpenSeason(0,group,null,true)!=(mode!=FishMode.ProtectedWaters))
+                throw new InvalidOperationException($"Fish policy {mode}");
+        }
+        if(!before.SequenceEqual(n.Stock))throw new InvalidOperationException("Changing policies changed stocks.");
     }
 
     internal static void VerifyPreviousFood(Balance rules,string folder)

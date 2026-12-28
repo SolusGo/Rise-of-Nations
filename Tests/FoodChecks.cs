@@ -24,6 +24,11 @@ internal static class FoodChecks
             foreach(bool local in new[]{false,true}) Simulation.VerifyColony(rules,local,4);
             return;
         }
+        if(arguments is ["--food","--power"])
+        {
+            Simulation.ObserveFoodIndustry(rules);
+            return;
+        }
         if(arguments is ["--food","--endgame"])
         {
             Simulation.VerifyFoodEndgame(rules);

@@ -1,6 +1,6 @@
 # The Untamed World — Food & Survival
 
-**SOVEREIGN v0.13.1** · [Play](../../Play%20SOVEREIGN.cmd) · [Implementation and test report](../../UNTAMED_STATUS.md) · [Recipes and facilities](Catalogue.md) · [Performance data](benchmarks.csv)
+**SOVEREIGN v0.13.1** · [Play](../../Play%20SOVEREIGN.cmd) · [Implementation and test report](../../UNTAMED_STATUS.md) · [Recipes and facilities](Catalogue.md) · [Performance data](benchmarks-0.13.1.csv)
 
 ![Wildlife on the starting map](wildlife.jpg)
 
@@ -23,6 +23,8 @@
 Open the map selector at the foot of the ledger and choose **Show on map**. Use soil, water, wildlife, fishing and grazing layers to choose sites. Check shortages, storage and routes if food exists but a district is hungry. Choose **No food overlay** to clear the map.
 
 ## Protect the next meal
+
+![The Nutrition page in the Windows game](nutrition.jpg)
 
 **Nutrition** lists the last menu, missed meals and homes needing help. Choose **Policies → Meal allocation → Vulnerable First** to give children, elders, injured residents and severely hungry people up to twice the ordinary share. The full meal is the cap. People cannot draw food from an unreachable depot or a locked emergency reserve. With **Distribute** enabled, households that can reach several stores try to leave food for those with fewer options.
 

@@ -109,7 +109,7 @@ public sealed partial class Simulation
             var plan=FoodPlan(nation);
             company.AutoResupply=HasLocalInventories&&plan.Automation&&plan.Military;
             company.ProvisionDays=plan.ArmyDays;
-            company.CivilianFoodReserve=plan.Distribution==FoodDistribution.MilitaryFirst?0:Rules.Meal*Population(nation);
+            company.CivilianFoodReserve=CivilianMealReserve(nation);
         }
         State.Companies.Add(company.Id, company);
         AddCompanyMembers(nation, company.Id, members);

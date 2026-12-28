@@ -305,6 +305,14 @@ public sealed partial class Simulation
                 if (FactoryDeliveryPending(source, factory, material, amount)) continue;
                 if (rail && TryIndustrialRail(faction, buildings, people, source, factory, material, amount)) continue;
                 var worker = IndustrialHauler(faction, people, source, factory);
+                // A single operator cannot both stay on shift and fetch inputs.
+                // Permit a surplus automatic worker to supply a stalled line.
+                if (worker==null && HasFood && HasAges && faction.Computer && CurrentAge(faction.Id)>=10 &&
+                    !faction.Administration.Paused && FoodPlan(faction.Id) is {Automation:true,Distribute:true,Process:true} &&
+                    factory.Kind is (BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.PowerStation) &&
+                    Workers(factory.Id)>0 && LocalStock(factory,material)<amount && FoodDays(faction.Id,people.Length)>=8)
+                    worker=IndustrialReliefCrew(faction).OrderBy(c=>c.Position.DistanceTo(source.Position))
+                        .FirstOrDefault(c=>TravelRoute(c.Position,Entrance(source,c.Id),faction.Id).Count>0);
                 if (worker is not null && AssignFreight(faction.Id, [worker.Id], source.Id, factory.Id, material, FactoryPickupReserve(source, material), amount * 5) > 0)
                     return;
             }

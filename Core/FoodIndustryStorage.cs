@@ -55,6 +55,38 @@ public sealed partial class Simulation
         return 1 + protection / Math.Max(capacity, stock);
     }
 
+    private IEnumerable<Citizen> IndustrialReliefCrew(Nation owner) =>
+        KitchenCandidates(owner).Where(c=>c.Workplace==0 ||
+            State.Buildings[c.Workplace] is {BlockAutomaticCrew:false,Priority:<=0} donor &&
+            Rules.Buildings[donor.Kind].Recipe==null);
+
+    // The first industrial shift can be blocked indefinitely when every adult
+    // already has an assignment. Start one missing link per review. Leave
+    // essential crews, reserved workers, manual orders and food jobs alone.
+    private void StaffFoodIndustry(Nation n)
+    {
+        if (!n.Computer || !HasAges || CurrentAge(n.Id)<10 || n.MealCoverage<.99f ||
+            Population(n.Id)<32 || FoodDays(n.Id,Population(n.Id))<8) return;
+        foreach (var site in State.Buildings.Values)
+        {
+            if (site.Nation!=n.Id || !site.Complete || site.Health<=0 || site.BlockAutomaticCrew ||
+                site.Kind is not (BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.PowerStation) ||
+                site.Factory is { AirPause:true } or { OperatorPause:true } || Workers(site.Id)>0 ||
+                StaffingLimit(site)<1 || Line(site) is not {} line) continue;
+            if (line.Product is {} output && n.Amount(output)>=48) continue;
+            if (line.Inputs.Any(i=>n.Amount(i.Key)<i.Value)) continue;
+            foreach (var worker in IndustrialReliefCrew(n)
+                .OrderBy(c=>c.Workplace!=0).ThenBy(c=>c.Position.DistanceTo(site.Position)))
+            {
+                if (!SameShore(worker.Position,site.Position) ||
+                    TravelRoute(worker.Position,WorkPosition(site,worker),n.Id).Count==0) continue;
+                Release(worker);
+                Assign(worker,site);
+                return;
+            }
+        }
+    }
+
     private void DayIndustry()
     {
         RefreshWorkshops();
@@ -66,7 +98,9 @@ public sealed partial class Simulation
             var plan = FoodPlan(n.Id);
             if (n.Administration.Paused || !plan.Automation || !plan.Build || !plan.Process || !(n.Computer || plan.AutoAnnexes) ||
                 Day % 3 != n.Id % 3 || n.Amount(Resource.Wood) < 55 || n.MealCoverage < .75f ||
-                Population(n.Id)<12 || !KitchenCandidates(n).Any()) continue;
+                Population(n.Id)<12) continue;
+            StaffFoodIndustry(n);
+            if (!KitchenCandidates(n).Any()) continue;
             var sites = Food.Workshops.Keys.Select(id => State.Buildings[id]).Where(b => b.Nation == n.Id).ToArray();
             if (sites.Any(b => b.Improvement?.Addition != null)) continue;
             Building? bestSite = null;

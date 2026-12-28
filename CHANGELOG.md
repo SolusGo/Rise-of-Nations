@@ -7,6 +7,9 @@
 - **Livestock** sales now move herds over land. Follow or recall a drive. Payment waits for arrival. A blocked herd can return to shelter. **Trade** previews seasonal prices, travel time and freshness. Emergency buyers can request smaller affordable loads.
 - Harvest workers account for raw goods filling a store. Automatic distribution leaves supplies for outlying homes when central families have other choices. Industries can plan advanced processing chains and recruit available builders.
 - Fishing boats have moving oars, hull details and nets. More animals have distinct silhouettes and calls. Field jobs have new positional sounds. Wildlife updates reuse regional data.
+- Well-fed AI nations can staff idle kilns, foundries, toolworks and power stations and send a spare worker for missing inputs. Power station planners account for active food workshops. In testing, an AI nation progressed from unstaffed factories to automated nutrient fabrication.
+- New military companies inherit the same civilian reserve as existing companies. Changing policy preserves stock. Tested all six settings.
+- The Windows launcher now opens v0.13.1. Checked all 281 research projects with food enabled, three ledger resolutions and 24 days of meals for up to 785 residents. See the [campaign and performance results](UNTAMED_STATUS.md).
 - Saves now use schema 27. Earlier campaigns retain their original food rules. Keep an older copy if you intend to play in 0.13.0.
 
 ## 0.13.0 · The Untamed World — Food & Survival

@@ -5,7 +5,10 @@
 - [x] Household nutrition and vulnerable rations, prevention, seasonal contracts, livestock drives and advanced production chains.
 - [x] Correct mixed depot capacity and food access for outlying homes. A 768-person Age 16 settlement grew to 785 with full meals in each inventory mode.
 - [x] Validate 17 livestock species, wild recovery and extinction, aquaculture, pricing, delivery, protection and save replay. Check all 16 ledger tabs and 15 overlays in a rendered viewport.
-- [ ] Verify the versioned Windows package and repeat the matched measurements. [Expansion report](UNTAMED_STATUS.md)
+- [x] Confirm all 281 research projects in 82 starting worlds with food enabled. Verify the embedded catalogue and the separate Windows build, update the launcher and repeat the matched measurements.
+- [x] Verify new companies respect all six civilian reserve settings, including Civilian First and Equal Rations.
+- [x] Verify autonomous nutrient fabrication in the national economy, four unassisted 120-day industrial scenarios and two 192-day shortage and war campaigns. All scenarios developed power or processed food using available labour and supplies.
+- [ ] Remaining validation includes full powered production with local freight across additional maps and the source of large-world tick variation. [Expansion report](UNTAMED_STATUS.md)
 
 ## 0.13.0 · The Untamed World
 
