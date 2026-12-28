@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="SOVEREIGN"
-config/version="0.12.3"
+config/version="0.13.0"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.4", "C#", "GL Compatibility")
 

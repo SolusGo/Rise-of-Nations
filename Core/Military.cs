@@ -15,7 +15,7 @@ public sealed partial class Simulation
     }
 
     public float Morale(Citizen soldier) => Math.Clamp(soldier.Happiness + (StandardNear(soldier)?.StandardMorale ?? 0) +
-        CommandMorale(soldier) + (int)Rank(soldier) * 3 - soldier.Fatigue * .16f - (UsesFieldRations(soldier) ? soldier.Hunger * .20f + soldier.ShortMeals * 2 : 0), 0, 100);
+        CommandMorale(soldier) + (int)Rank(soldier) * 3 - soldier.Fatigue * .16f - (UsesFieldRations(soldier) ? soldier.Hunger * .20f + soldier.ShortMeals * 2 + (Conserving(soldier) ? 4 : 0) : 0), 0, 100);
     public static string UnitName(UnitKind unit) => unit == UnitKind.FlagBearer ? "Flag Bearer" : unit.ToString();
 
     private void ReviewEnlistment(Nation nation, Building[] sites)

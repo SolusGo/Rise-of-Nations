@@ -140,6 +140,7 @@ public sealed partial class Simulation
     {
         var faction = State.Nations[hauler.Nation];
         var material = hauler.CargoKind;
+        if (HasFood && material == Resource.Food) return DepositHarvest(hauler, store);
         if (!HasLocalInventories) return faction.Store(material, hauler.Cargo, Storage(hauler.Nation, material));
         float received = Math.Min(hauler.Cargo, Math.Max(0, DepotCapacity(store, material) - LocalStock(store, material)));
         if (received <= 0) return 0;

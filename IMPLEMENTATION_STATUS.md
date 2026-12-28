@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.13.0 · The Untamed World
+
+[Food and Survival checklist and verification](UNTAMED_STATUS.md)
+
 ## 0.12.3 · Auto work and the command interface
 
 [Play on Windows](Play%20SOVEREIGN.cmd) · [Controls and screenshots from the Windows build](Docs/Graphics/Command/README.md)

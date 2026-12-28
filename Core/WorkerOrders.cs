@@ -4,10 +4,13 @@ public enum WorkerOrder { Automatic, Hold, Gather, Build, Freight, Resupply }
 public readonly record struct GatherSource(Resource Resource, Point Position, float Radius, int Farm = 0)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int WildGroup { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int Ruin { get; init; }
 }
 public sealed record WorkerTask(Point Destination, GatherSource? Resource = null, int Construction = 0);
-public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer, Discovery, NewAge, Launch }
+public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer, Discovery, NewAge, Launch,
+    WildBow, Splash, Songbird, Howl, Hooves }
 
 public sealed partial class Simulation
 {
@@ -22,6 +25,7 @@ public sealed partial class Simulation
             return SourceForBuilding(farm);
         if (State.Ruins.Count != 0 && RuinAt(p) is { } ruin && SalvageSource(nation, ruin.Id) is { } salvage)
             return salvage;
+        if (HasFood && WildAt(p,nation) is { } target) return target;
         Deposit? match = null;
         float nearest = float.PositiveInfinity;
         foreach (var deposit in Terrain.Deposits)
@@ -73,6 +77,12 @@ public sealed partial class Simulation
 
     public int OrderWorkers(int nation, IEnumerable<int> ids, Point destination, GatherSource? source = null, bool preserveQueue = false)
     {
+        if (HasFood && source is { WildGroup: > 0 } selected && WildById(selected.WildGroup) is { } wild)
+        {
+            if (!CanOrderWild(nation,wild)) return 0;
+            destination = Recoverable(nation,wild) ? wild.KillSite : wild.Beach ?? wild.Position;
+            source = selected with { Position = destination };
+        }
         if (source is { Ruin: not 0 } request)
         {
             source = SalvageSource(nation, request.Ruin);
@@ -216,6 +226,11 @@ public sealed partial class Simulation
 
     private void Harvest(Citizen worker, GatherSource source, Point target, float dt)
     {
+        if (HasFood && source is { Resource: Resource.Food, Farm: 0, Ruin: 0 })
+        {
+            StartForager(worker,source);
+            return;
+        }
         if (worker.WorkOrder == WorkerOrder.Automatic && !HasLocalInventories &&
             NationalStoreFull(worker.Nation, source.Resource))
         {
@@ -247,6 +262,16 @@ public sealed partial class Simulation
         {
             ReleaseWorkers(worker.Nation, [worker.Id]);
             return;
+        }
+        if (HasFood && field!=null)
+        {
+            if (field.Nation!=worker.Nation || field.Health<=0 || !field.Complete)
+            {
+                ReleaseWorkers(worker.Nation,[worker.Id]);
+                return;
+            }
+            if (worker.WorkOrder==WorkerOrder.Gather && field.Kind==BuildingKind.Pasture && GuideLivestock(worker,field))
+                return;
         }
         target = AccessiblePoint(worker.Nation, target, 3.3f, worker.Position);
         if (worker.Position.DistanceTo(target) > 0.75f)
@@ -285,7 +310,8 @@ public sealed partial class Simulation
                 if (mill) rate *= 1 + wind.ProcessingBonus;
             }
             rate = Math.Min(rate, field.CropStock);
-            if (rate < 0.25f)
+            if (HasFood) rate = HarvestLot(field, rate);
+            if (rate < (HasFood ? .001f : .25f))
             {
                 worker.NextAction = Time + 0.75f;
                 return;
@@ -304,6 +330,7 @@ public sealed partial class Simulation
         if (field is not null)
         {
             field.CropStock -= rate;
+            if (HasFood) LoadHarvest(worker, field, rate);
             if(HasAges&&field.Kind==BuildingKind.Farm)
             {
                 var k=Studies(worker.Nation);

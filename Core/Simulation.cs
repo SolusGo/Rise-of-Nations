@@ -4,7 +4,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public const int SaveVersion = 25;
+    public const int SaveVersion = 26;
     public Balance Rules { get; }
     public SimulationProfile? ProfileTicks { get; set; }
     public Terrain Terrain { get; }
@@ -118,6 +118,7 @@ public sealed partial class Simulation
         simulation.ReviewLeadership();
         simulation.EstablishCapitals(record: true);
         if (simulation.HasLocalInventories) simulation.SeedInventories();
+        simulation.InitFood();
         simulation.Survey();
         if (simulation.HasDiplomacy && world.HostileStart)
             foreach (var nation in state.Nations)
@@ -263,6 +264,7 @@ public sealed partial class Simulation
         if (addCapitals) simulation.EstablishCapitals(record: false);
         if (migrateHousing) simulation.MigrateHousingDistricts();
         if (migrateInventory) simulation.SeedInventories(existingConstruction: true);
+        simulation.RestoreFood(migrateInventory);
         if (simulation.State.Atlas.Count == 0) simulation.ArchiveAtlas();
         return simulation;
     }
@@ -300,7 +302,7 @@ public sealed partial class Simulation
         if (second)
         {
             AssignJobsAndHomes();
-            foreach (var field in State.Buildings.Values.Where(b => Rules.Buildings[b.Kind].Crops > 0 && b.Complete && b.Health > 0))
+            if (!HasFood) foreach (var field in State.Buildings.Values.Where(b => Rules.Buildings[b.Kind].Crops > 0 && b.Complete && b.Health > 0))
                 field.CropStock = Math.Min(Rules.Buildings[BuildingKind.Farm].Crops, field.CropStock + Rules.CropRegrowth *
                     (HasAges?FieldConditions(field):CropWeather(field.Position)) * NearbyMonument(field.Nation, field.Position, BuildingKind.TerracedReservoir, 1.18f) *
                     (HasAges&&Studies(field.Nation).SeedDeliveryUntil>Day?1.25f:1));
@@ -316,7 +318,9 @@ public sealed partial class Simulation
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Weather, profile);
             ReviewIndustrialAir();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Air, profile);
+            if (HasFood) BeginFoodDay();
             NewDay();
+            if (HasFood) EndFoodDay();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.DailyEconomy, profile);
             ReviewSettlements();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.SettlementLinks, profile);
@@ -355,6 +359,7 @@ public sealed partial class Simulation
         }
         int batch = Math.Min(4, Rules.TickRate);
         AdvanceMovement(batch);
+        if (HasFood) TickFood();
         AdvanceVessels(combat);
         if(HasAges){AirTraffic();AdvanceArmour();SurfaceTraffic();}
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Movement, profile);

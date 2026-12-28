@@ -23,7 +23,7 @@ public sealed partial class Simulation
     {
         int seller = treaty.Receiver, buyer = treaty.Proposer;
         var receiving = State.Buildings.Values.Where(port => CommercialDestination(treaty, port) && IsPort(port.Kind) &&
-                DepotCapacity(port, material) - LocalStock(port, material) >= quantity)
+                CargoSpace(port, material) >= quantity)
             .Select(port => (Port: port, Water: Berth(port.Position))).Where(landing => landing.Water is not null).ToArray();
         if (receiving.Length == 0) return false;
         var ships = State.Vessels.Values.Where(ship => ship.Nation == seller && ship.Kind == VesselKind.CargoShip &&
@@ -155,13 +155,20 @@ public sealed partial class Simulation
         if (ship.Moving) return;
         var (material, quantity) = SupplyCargo(treaty);
         if (Berth(destination.Position) is not Point water || ship.Position.DistanceTo(water) > 3.8f ||
-            DepotCapacity(destination, material) - LocalStock(destination, material) < quantity ||
+            CargoSpace(destination, material) < quantity ||
             State.Nations[treaty.Proposer].Amount(Resource.Gold) < treaty.BalanceDue || ship.Hold[(int)material] < quantity)
         {
             ReturnCommercialVessel(ship, voyage);
             return;
         }
         if (NavalBlockade(ship.Nation, water) || NavalBlockade(treaty.Proposer, water)) return;
+        if (HasFood && material == Resource.Food)
+        {
+            UnpackFood(destination, ship.CargoLots, quantity);
+            FoodPlan(destination.Nation).Imports += quantity;
+            FoodPlan(ship.Nation).Exports += quantity;
+            if (ship.CargoLots is { Count: 0 }) { ship.CargoLots = null; ship.FoodPort = 0; }
+        }
         ship.Hold[(int)material] -= quantity;
         if (++treaty.SeaDeliveries == 1 && treaty.LastDeliveryDay != 0)
             RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id,

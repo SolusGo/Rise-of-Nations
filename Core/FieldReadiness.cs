@@ -13,7 +13,7 @@ public sealed partial class Simulation
     }
 
     private float MealDue(Citizen person, float standard) =>
-        UsesFieldRations(person) ? standard * (1 + person.FieldEffort) : standard;
+        UsesFieldRations(person) ? standard * ((Conserving(person) ? .85f : 1) + person.FieldEffort) : standard;
 
     public float FieldMeal(Citizen soldier) => MealDue(soldier,
         Rules.Meal * (PolicyActive(soldier.Nation, CivicPolicy.Rationing) ? .86f : 1));

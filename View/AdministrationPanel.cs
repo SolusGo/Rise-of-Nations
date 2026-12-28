@@ -402,7 +402,7 @@ public sealed partial class Game
             Option($"{town.Name} · staff my sites", local.ManualSites, enabled => local.ManualSites = enabled);
         }
         foreach (var site in Sim.State.Buildings.Values.Where(b => b.Nation == 0 && b.Health > 0 &&
-            (Simulation.NeedsConstruction(b) || Sim.Rules.Buildings[b.Kind].Jobs > 0 || b.Health < Sim.MaxStructureHealth(b)))
+            (Simulation.NeedsConstruction(b) || Sim.StaffingCapacity(b) > 0 || b.Health < Sim.MaxStructureHealth(b)))
             .OrderByDescending(b => b.Priority).ThenByDescending(Simulation.NeedsConstruction))
         {
             var row = Ui.Row(rows, 6);
@@ -449,7 +449,7 @@ public sealed partial class Game
         var rule = Sim.Rules.Buildings[site.Kind];
         var panel = CampaignPanel($"{rule.Name} #{site.Id}", 332, 270);
         var body = AdministrationRows(panel);
-        int limit = site.Complete ? rule.Jobs : rule.Builders;
+        int limit = Sim.StaffingCapacity(site);
         Ui.Text(body, $"{Sim.Workers(site.Id)} assigned · {limit} positions · limits apply to new assignments", 14, Ui.Muted);
         MenuButton(body, "View assigned workers", () => ShowWorkforce(worksite: site.Id));
         if (limit > 0)

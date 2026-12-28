@@ -147,7 +147,9 @@ public sealed partial class Simulation
         return key switch
         {
             "beacon-lines" when !District(b,46).Any(t=>t.Kind==BuildingKind.Watchtower&&t!=b)=>"Requires another tower within 46 m",
-            "seed-exchanges" when !District(b).Any(f=>f.Kind==BuildingKind.Farm&&f.CropStock<Rules.Buildings[f.Kind].Crops*.5f)=>"No depleted farms nearby",
+            "seed-exchanges" when !District(b).Any(f=>f.Kind==BuildingKind.Farm && (HasFood
+                ? Food.Fields.TryGetValue(f.Id,out var plot) && plot.Stage==CropStage.Sow && plot.SavedSeeds<CropRule.For(plot.Crop).Seed
+                : f.CropStock<Rules.Buildings[f.Kind].Crops*.5f))=>"No depleted farms nearby",
             "ecological-restoration" when !District(b).Any(s=>s.Kind==BuildingKind.HuntingCamp||s.Factory!=null)=>"Requires local industrial or hunting grounds",
             "irrigation" when d.WaterUntil>Day=>"Channels already maintained",
             "orchards" when d.OrchardUntil>Day=>"Orchard is bearing fruit",
@@ -294,7 +296,9 @@ public sealed partial class Simulation
             case "closed-farms":d.IndoorUntil=Day+30;break;
             case "seed-exchanges":
                 foreach(var f in District(b).Where(s=>s.Kind==BuildingKind.Farm))
-                    f.CropStock=Math.Max(f.CropStock,Rules.Buildings[f.Kind].Crops*.5f);
+                    if (!HasFood) f.CropStock=Math.Max(f.CropStock,Rules.Buildings[f.Kind].Crops*.5f);
+                    else if (Food.Fields.TryGetValue(f.Id,out var plot) && plot.Stage==CropStage.Sow)
+                        plot.SavedSeeds=Math.Max(plot.SavedSeeds,CropRule.For(plot.Crop).Seed);
                 break;
             case "signal-fires":case "autonomous-probes":d.SignalUntil=Day+6;break;
             case "beacon-lines":case "radio":

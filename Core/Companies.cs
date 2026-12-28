@@ -11,6 +11,10 @@ public sealed record PlannedOrder(Order Order, Point Destination, Formation Form
 public sealed class Company
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FieldOrders? FieldFood { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int ProvisionDays {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ArmouredSupport? Armour {get;set;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<UnitKind,string>? Templates {get;set;}
@@ -100,6 +104,13 @@ public sealed partial class Simulation
         {
             Id = State.NextCompanyId++, Nation = nation, Name = name, Rally = State.Nations[nation].Capital
         };
+        if(HasFood)
+        {
+            var plan=FoodPlan(nation);
+            company.AutoResupply=HasLocalInventories&&plan.Automation&&plan.Military;
+            company.ProvisionDays=plan.ArmyDays;
+            company.CivilianFoodReserve=plan.Distribution==FoodDistribution.MilitaryFirst?0:Rules.Meal*Population(nation);
+        }
         State.Companies.Add(company.Id, company);
         AddCompanyMembers(nation, company.Id, members);
         Record(HistoricalEventKind.Company, nation, company.Id, name, company.Rally, "Company mustered", company.Commander, members.Length);

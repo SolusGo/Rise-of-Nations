@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum ImprovementKind { Upgrade, Repair, Renovate }
+public enum ImprovementKind { Upgrade, Repair, Renovate, FoodAddition }
 
 public sealed record LevelRule(string Name, int Residents = 0, int Beds = 0, int Storage = 0,
     float RoadBonus = 0, float Wood = 0, float Stone = 0, float Gold = 0, float Seconds = 1, float Maintenance = 0,
@@ -9,6 +9,8 @@ public sealed record LevelRule(string Name, int Residents = 0, int Beds = 0, int
 public sealed class BuildingImprovement
 {
     public ImprovementKind Kind { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FoodFacility? Addition { get; set; }
     public float Progress { get; set; }
     public float Seconds { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -37,6 +39,7 @@ public sealed partial class Simulation
         if (site.Improvement is not null)
             return "A crew already has a project here";
         if(!Enum.IsDefined(kind))return "Unknown project";
+        if (kind == ImprovementKind.FoodAddition) return "Choose an annex in Food & Agriculture";
         if(kind==ImprovementKind.Renovate)
         {
             if(site.Design is not {} design || design.Installed>=CurrentAge(nation))return "No later design";
@@ -139,7 +142,8 @@ public sealed partial class Simulation
         }
         site.Improvement = null;
         _improvementCrews.Remove(site.Id);
-        string action = project.Kind==ImprovementKind.Renovate?"Renovated · "+DesignName(site):project.Kind == ImprovementKind.Upgrade ? $"Upgraded to level {site.Level}" : "Repairs completed";
+        string action = project.Addition is FoodFacility annex ? CompleteFoodAddition(site, annex) :
+            project.Kind==ImprovementKind.Renovate?"Renovated · "+DesignName(site):project.Kind == ImprovementKind.Upgrade ? $"Upgraded to level {site.Level}" : "Repairs completed";
         Record(HistoricalEventKind.StructureImproved, site.Nation, site.Id, Rules.Buildings[site.Kind].Name, site.Position, action, person.Id);
         Tell(site.Nation, $"{Rules.Buildings[site.Kind].Name}. {action}.");
         foreach (var crew in State.Citizens.Values.Where(p => p.Workplace == site.Id && p.WorkOrder == WorkerOrder.Build))

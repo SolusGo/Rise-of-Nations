@@ -12,8 +12,7 @@ public sealed partial class Simulation
             float quantity = ship.Hold[i];
             if (quantity <= .001f) continue;
             var resource = (Resource)i;
-            float space = HasLocalInventories ? ReceivingCapacity(port, resource, ship.Id) - LocalStock(port, resource) :
-                Storage(ship.Nation, resource) - State.Nations[ship.Nation].Amount(resource);
+            float space = CargoSpace(port, resource, ship.Id);
             if (space < quantity) return false;
         }
         return true;

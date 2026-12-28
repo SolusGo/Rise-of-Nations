@@ -4,6 +4,7 @@ namespace Sovereign.Core;
 
 public sealed class FreightOrder
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public FoodContract? Contract {get;set;}
     public int Origin { get; set; }
     public int Destination { get; set; }
     public Resource Material { get; set; }
@@ -96,6 +97,7 @@ public sealed partial class Simulation
 
     private void CarryFreight(Citizen worker, FreightOrder order)
     {
+        if (HasFood && order.Contract is {} exchange) { DeliverContract(worker,order,exchange); return; }
         if (order.RailWorks && !order.Loaded && !NeedsRailDelivery(worker.Nation, order))
         {
             Release(worker);
@@ -295,6 +297,8 @@ public sealed partial class Simulation
 
     private void LoadFreight(Citizen worker, FreightOrder order, Building source, float shipment)
     {
+        if (HasFood && order.Material == Resource.Food)
+            worker.CargoLots = PackFood(worker.Nation,source.Id,shipment);
         source.Inventory![(int)order.Material] -= shipment;
         TransferFromStores(worker.Nation, order.Material, shipment);
         worker.Cargo = shipment;

@@ -47,7 +47,8 @@ internal static class CampaignSnapshot
         type == typeof(System.Collections.Immutable.ImmutableArray<Culture>) ||
         (type.IsValueType || type == typeof(HistoricalEvent) || type == typeof(ArchivedCitizen) ||
          type == typeof(NationAtDate) || type == typeof(TownAtDate) || type == typeof(NationStatistics) ||
-         type == typeof(LivingStatistics) || type == typeof(AcademicRecord)) &&
+         type == typeof(LivingStatistics) || type == typeof(WildTraits) || type == typeof(FoodSample) ||
+         type == typeof(FoodSettings) || type == typeof(AcademicRecord)) &&
         type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
             .All(field => (type.IsValueType || field.IsInitOnly) && Immutable(field.FieldType));
 

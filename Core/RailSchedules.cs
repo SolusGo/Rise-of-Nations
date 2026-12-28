@@ -47,6 +47,9 @@ public sealed partial class Simulation
         if (capped) capacity = Math.Min(capacity, train.Schedule!.Target);
         float space = capacity - LocalStock(target, train.Material) - InboundRail(line.To, train.Material, train) -
             InboundFreight(line.To, train.Material);
+        if (HasFood && train.Material == Resource.Food)
+            space = Math.Min(space, CargoSpace(target, train.Material) - InboundRail(line.To, train.Material, train) -
+                InboundFreight(line.To, train.Material));
         float local = FactoryStock(origin, train.Material) - train.Reserve - (train.Material == Resource.Fuel ? entryFuel : 0);
         float delay = FreightDelay(train);
         bool held = train.Schedule?.Hold == true;
@@ -62,6 +65,8 @@ public sealed partial class Simulation
                 train.Passengers is null ? "Waiting for scheduled freight" : "Waiting for freight or passengers";
             return false;
         }
+        if (HasFood && train.Material == Resource.Food)
+            train.CargoLots = PackFood(line.Nation, origin.Id, train.Load);
         origin.Inventory![(int)train.Material] -= train.Load;
         TransferFromStores(line.Nation, train.Material, train.Load);
         train.LastPickup = Tick;

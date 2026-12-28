@@ -51,6 +51,39 @@ public sealed partial class Game
         try
         {
             if (DisplayServer.GetName() == "headless") throw new InvalidOperationException("Housing input checks need an interactive viewport.");
+            {
+                Mount(Simulation.New(_rules,42,world:new WorldSettings(Food:new(),Ages:new())),true);
+                SetSpeed(0);
+                await NextFrame();
+                await NextFrame();
+                var ledger=(Control)_hud!.Root.FindChild("FoodLedger",true,false);
+                var foodCenter=ledger.GetGlobalRect().GetCenter();
+                MovePointer(foodCenter);
+                await NextFrame();
+                Button(foodCenter,true);
+                Button(foodCenter,false);
+                await NextFrame();
+                if(_overlay==null)throw new InvalidOperationException("Food tile did not open the ledger");
+                Press(_overlay,"Hunting");
+                Press(_overlay!,"Mark Hunt");
+                await NextFrame();
+                Point home=Sim.State.Nations[0].Capital;
+                var from=Camera.UnprojectPosition(_view.Land.Ground(home+new Point(-20,-13)));
+                var to=Camera.UnprojectPosition(_view.Land.Ground(home+new Point(-9,-2)));
+                MovePointer(from);
+                Button(from,true);
+                await NextFrame();
+                MovePointer(to);
+                await NextFrame();
+                if(_view.HousingMap.Purpose==null||_view.HousingMap.Plots!=0)
+                    throw new InvalidOperationException("Housing plots leaked into the hunting preview");
+                Button(to,false);
+                await NextFrame();
+                if(Sim.FoodPlan(0).Grounds.Count!=1||DrawingHousing||Sim.State.Nations[0].HousingArea!=null)
+                    throw new InvalidOperationException("Hunting boundary was not committed separately from housing");
+                CloseOverlay();
+                GD.Print("Food tile and hunting boundary input passed.");
+            }
             foreach (int scale in new[] { 100, 110, 85 })
             foreach (bool localStores in new[] { false, true })
             {

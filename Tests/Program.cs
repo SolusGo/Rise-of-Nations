@@ -1,5 +1,21 @@
 using Sovereign.Core;
 
+if (args is ["--food-field" or "--food-openings" or "--food-wild" or "--food-industry" or "--food-husbandry" or "--food" or "--food-campaigns", ..])
+{
+    var foodBalance = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")));
+    switch(args[0])
+    {
+        case "--food-field": FieldFoodChecks.Run(foodBalance); break;
+        case "--food-openings": FoodOpenings.Run(foodBalance); break;
+        case "--food-wild": WildChecks.Run(foodBalance); break;
+        case "--food-industry": IndustryChecks.Run(foodBalance); break;
+        case "--food-husbandry": HusbandryChecks.Run(foodBalance); break;
+        default: FoodChecks.Run(foodBalance,args); break;
+    }
+    return;
+}
+
 if (args.Length>0 && args[0].StartsWith("--ages-",StringComparison.Ordinal))
 {
     AgesChecks.Run(args, Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"balance.json")),

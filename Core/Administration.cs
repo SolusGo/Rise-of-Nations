@@ -247,10 +247,12 @@ public sealed partial class Simulation
         site.MinimumWorkers = order == null ? 0 : Math.Clamp(order.Minimum, 0, StaffingLimit(site));
     }
 
+    public int StaffingCapacity(Building site) => site.Complete
+        ? Math.Max(Rules.Buildings[site.Kind].Jobs, FoodJobs(site)) : Rules.Buildings[site.Kind].Builders;
+
     public int StaffingLimit(Building site)
     {
-        var rule = Rules.Buildings[site.Kind];
-        int capacity = site.Complete ? rule.Jobs : rule.Builders;
+        int capacity = StaffingCapacity(site);
         return Math.Clamp(site.MaximumWorkers ?? capacity, 0, capacity);
     }
 
@@ -263,7 +265,9 @@ public sealed partial class Simulation
         var local = StaffingOverride(nation, site);
         return site.Kind switch
         {
-            BuildingKind.GatheringCamp or BuildingKind.HuntingCamp or BuildingKind.Farm or BuildingKind.Pasture => local?.Food ?? (policy.ProduceFood || policy.EmergencyFood && nation.MealCoverage < .99f),
+            BuildingKind.GatheringCamp or BuildingKind.HuntingCamp or BuildingKind.Farm or BuildingKind.Pasture => local?.Food ?? (policy.ProduceFood || policy.EmergencyFood && nation.MealCoverage < .99f ||
+                HasFood && FoodPlan(nation.Id) is { Automation:true } food && (site.Kind switch {
+                    BuildingKind.Farm=>food.Farm, BuildingKind.Pasture=>food.Herd, BuildingKind.GatheringCamp=>food.Forage, _=>food.Hunt })),
             BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine => local?.Gathering ?? policy.Gather,
             _ => local?.Jobs ?? policy.AllocateJobs
         };

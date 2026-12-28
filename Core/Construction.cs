@@ -12,6 +12,8 @@ public sealed partial class Simulation
         var replacing = kind == BuildingKind.Gate ? WallAt(nation, p) : null;
         if (replacing is not null) p = replacing.Position;
         var rule = Rules.Buildings[kind];
+        if (HasFood && ReservedForOtherUse(nation, kind, p, rule.Radius))
+            return "Reserved land. Change the designation in Agriculture first.";
         // Most late-game search points are already occupied. The planner
         // needs a yes/no answer. Keep normal feedback order for player previews.
         if (planning && FootprintOccupied(kind, p, rule.Radius, replacing)) return "This footprint overlaps construction";
@@ -114,7 +116,7 @@ public sealed partial class Simulation
             State.Ruins[original] = ruin with { RestoredBy = site.Id };
         }
         if (autonomous)
-            Tell(nation, "Residents started a new home.");
+            Tell(nation, kind==BuildingKind.House?"Residents started a new home.":$"Food programme · {Rules.Buildings[kind].Name} started.");
         return true;
     }
 
@@ -142,7 +144,8 @@ public sealed partial class Simulation
 
     public bool CanAutoStaff(Building building) =>
         !building.BlockAutomaticCrew && !State.Nations[building.Nation].Administration.Paused && (building.AutoStaffConstruction
-            ? State.Nations[building.Nation].ConstructionAutomation
+            ? HasFood && building.Kind is BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.Pasture or BuildingKind.Granary or BuildingKind.GatheringCamp or BuildingKind.HuntingCamp
+                ? FoodPlan(building.Nation) is { Automation:true, Build:true } : State.Nations[building.Nation].ConstructionAutomation
             : StaffingOverride(State.Nations[building.Nation], building)?.ManualSites ?? State.Nations[building.Nation].StaffManualConstruction);
 
     public void SetConstructionAutomation(int nation, bool enabled)
@@ -172,7 +175,7 @@ public sealed partial class Simulation
     // Auto work shares the existing saved construction policy. It may fill
     // vacancies on placed foundations, never authorise or spend on new ones.
     private bool ReadyToBuild(Citizen c) =>
-        c.WorkOrder == WorkerOrder.Automatic && c.Workplace == 0 && c.Cargo <= 0 &&
+        c.WorkOrder == WorkerOrder.Automatic && c.Wild==null && c.Workplace == 0 && c.Cargo <= 0 &&
         !c.Moving && c.Activity == Activity.Idle && c.PendingTasks is not { Count: > 0 } &&
         c.Supply is null && c.Resupply is null && c.Freight is null && c.Court is null &&
         c.Migration is null && c.IslandCamp == 0 && c.AgentMission == 0 && c.RescuedFrom == 0 &&
@@ -275,6 +278,8 @@ public sealed partial class Simulation
 
     private static void ClearJob(Citizen c)
     {
+        c.Wild = null;
+        if (c.Cargo <= 0) { c.FoodLoad = null; c.FoodFreshness = 0; }
         c.HarvestShiftEnds = 0;
         c.GuardDestination = 0;
         c.RouteDeferredAt = 0;
@@ -298,7 +303,8 @@ public sealed partial class Simulation
             c.Court = null;
             c.WorkOrder = WorkerOrder.Automatic;
         }
-        if (c.WorkOrder == WorkerOrder.Build) c.WorkOrder = c.AutomaticRepair || c.Cargo > 0 ? WorkerOrder.Automatic : WorkerOrder.Hold;
+        if (c.WorkOrder == WorkerOrder.Build) c.WorkOrder = c.AutomaticRepair || c.KitchenBuilder || c.Cargo > 0 ? WorkerOrder.Automatic : WorkerOrder.Hold;
+        c.KitchenBuilder=false;
         c.AutomaticRepair = false;
     }
 
@@ -359,7 +365,10 @@ public sealed partial class Simulation
             var policy = nation.Administration;
             int available = nation.Computer || policy.FreeWorkers + policy.DedicatedBuilders == 0 ? int.MaxValue :
                 citizens.Count(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic && c.Workplace == 0 && c.Cargo == 0);
-            bool foodPressure = nation.Computer && FoodPressure(nation, citizens.Count);
+            bool relief = HasFood && !nation.Computer && !policy.Paused &&
+                FoodPlan(nation.Id) is { Automation:true, Farm:true } &&
+                FoodDays(nation.Id,citizens.Count)<7 && FoodPressure(nation,citizens.Count);
+            bool foodPressure = relief || nation.Computer && FoodPressure(nation, citizens.Count);
             bool wagePressure = nation.Computer && citizens.Count >= 12 &&
                 nation.Amount(Resource.Gold) < citizens.Count * Rules.DailyWage * 3 &&
                 nation.Production[(int)Resource.Gold] < citizens.Count * Rules.DailyWage;
@@ -377,6 +386,11 @@ public sealed partial class Simulation
             int AutomaticLimit(Building site)
             {
                 int slots=StaffingLimit(site);
+                if(HasFood && site.Complete && site.Priority==0 && site.MinimumWorkers==0 &&
+                    FoodPlan(nation.Id).Automation && !urgentFood && citizens.Count<18)
+                    slots=site.Kind switch {
+                        BuildingKind.GatheringCamp or BuildingKind.HuntingCamp or BuildingKind.Pasture=>Math.Min(slots,1),
+                        BuildingKind.Farm=>Math.Min(slots,Math.Max(2,citizens.Count/5)), _=>slots };
                 if(!HasAges||!site.Complete||TeachingTier(site)==0||site.Priority>0||site.MinimumWorkers>0||citizens.Count>=14)return slots;
                 if(site.Kind==BuildingKind.TownHall&&(!nation.Computer||CurrentAge(nation.Id)>3))return 0;
                 return Math.Min(slots,1);
@@ -435,7 +449,10 @@ public sealed partial class Simulation
                     jobs = RankJobs(jobs);
             }
 
-            Building? provision = foodPressure ? jobs.FirstOrDefault(FoodWork) : null;
+            // During a player shortage, draw only from surplus automatic jobs
+            // once a day. Leave builders, explicit orders and minimum crews alone.
+            Building? provision = relief ? (Day>State.LastDay ? jobs.FirstOrDefault(b=>b.Complete&&b.Kind==BuildingKind.Farm) : null) :
+                foodPressure ? jobs.FirstOrDefault(FoodWork) : null;
             provision ??= wagePressure ? jobs.FirstOrDefault(site => site.Kind == BuildingKind.Marketplace) : null;
             if (provision is not null)
             {
@@ -444,6 +461,7 @@ public sealed partial class Simulation
                 var worker = citizens.Where(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic &&
                         c.Cargo <= .001f && c.Migration is null && c.StrikeUntilDay <= Day && SameShore(c.Position, provision.Position) &&
                         State.Buildings.TryGetValue(c.Workplace, out var current) && !FoodWork(current) &&
+                        (!relief || current.Complete && current.Priority<=0 && Workers(current.Id)>Math.Max(1,current.MinimumWorkers)) &&
                         (current.Kind != BuildingKind.Marketplace || !wagePressure &&
                             Workers(current.Id) > (urgentHarvest ? Math.Max(1, current.MinimumWorkers) : 2)) &&
                         (current.Kind != BuildingKind.LumberCamp || Workers(current.Id) > 1))

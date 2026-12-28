@@ -28,6 +28,7 @@ public sealed partial class Simulation
         if (HasLocalInventories) port.SiteMaterials = new float[Nation.ResourceCount];
         foreach (var (material, amount) in Rules.Buildings[BuildingKind.Dock].Cost)
         {
+            if (material == Resource.Food) UnpackFood(null, ship.CargoLots, amount);
             ship.Hold[(int)material] -= amount;
             if (HasLocalInventories) port.SiteMaterials![(int)material] = amount;
         }

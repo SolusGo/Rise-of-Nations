@@ -112,6 +112,7 @@ public sealed partial class Simulation
             BuildAt(c, supplied, dt);
             return;
         }
+        if (HasFood && c.Wild != null && WildWork(c,dt)) return;
         if (c.Cargo > 0)
         {
             Deliver(c);
@@ -148,6 +149,15 @@ public sealed partial class Simulation
             }
             c.NextAction = Time + 1 + c.Id % 7 * 0.11f;
             return;
+        }
+        if (HasFood && job.Complete)
+        {
+            if (job.Kind == BuildingKind.Pasture && GuideLivestock(c,job)) return;
+            if (job.Kind is BuildingKind.GatheringCamp or BuildingKind.HuntingCamp)
+            {
+                CampWild(c,job);
+                return;
+            }
         }
         if (job.Complete && SourceForBuilding(job) is GatherSource source)
         {
@@ -242,7 +252,7 @@ public sealed partial class Simulation
         if (!site.Complete)
             return;
         if (HasAges && !IsRouteSegment(site.Kind)) Studies(site.Nation).ImprovedDay=Day;
-        site.CropStock = Rules.Buildings[site.Kind].Crops;
+        site.CropStock = HasFood && site.Kind is BuildingKind.Farm or BuildingKind.Pasture ? 0 : Rules.Buildings[site.Kind].Crops;
         OpenWorkplace(site);
         CompleteMonument(site);
         if (!IsRouteSegment(site.Kind))
@@ -452,8 +462,9 @@ public sealed partial class Simulation
             return;
         }
         float delivered = AcceptDelivery(c, store);
+        if (HasFood && delivered > 0 && c.CargoKind == Resource.Food) WildDelivery(c, store, delivered);
         c.Cargo -= delivered;
-        if (automatic && (!HasLocalInventories || delivered <= 0) && c.Cargo > .001f && PlatformRoom(store, c))
+        if (!(HasFood && c.CargoKind == Resource.Food) && automatic && (!HasLocalInventories || delivered <= 0) && c.Cargo > .001f && PlatformRoom(store, c))
         {
             store.WaitingHarvest ??= [];
             store.WaitingHarvest[c.CargoKind] = store.WaitingHarvest.GetValueOrDefault(c.CargoKind) + c.Cargo;
@@ -462,6 +473,9 @@ public sealed partial class Simulation
         if (c.Cargo <= .001f)
         {
             c.Cargo = 0;
+            c.FoodLoad = null;
+            c.FoodFreshness = 0;
+            c.CargoLots = null;
             c.CargoAlreadyCounted = false;
             c.PausedDelivery = null;
             c.CartInUse = false;
@@ -533,9 +547,10 @@ public sealed partial class Simulation
             bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);
             float wageTax = EffectiveWageTax(nation.Id);
             bool safeguards = PolicyActive(nation.Id, CivicPolicy.WorkerProtection);
-            float sizeOfMeal = Rules.Meal * (rationed ? .86f : 1);
+            float sizeOfMeal = Rules.Meal * (rationed ? .86f : 1) * FoodPortion(nation.Id);
             float congestion = Math.Max(0, population.Length - Beds(nation.Id)) / (float)Math.Max(1, Beds(nation.Id));
-            float availableFood = population.Length == 0 ? 1 : Math.Clamp(nation.Amount(Resource.Food) /
+            float serving=Math.Max(0,nation.Amount(Resource.Food)-LockedReserve(nation.Id));
+            float availableFood = population.Length == 0 ? 1 : Math.Clamp(serving /
                 (population.Length * sizeOfMeal), 0, 1);
             Dictionary<int, float>? localMeals = null;
             if (HasLocalInventories)
@@ -549,10 +564,10 @@ public sealed partial class Simulation
             else if (State.World.SeparateShores && population.Any(p => p.IslandCamp != 0))
             {
                 int regular = population.Count(c => !EatsProvisions(c));
-                availableFood = regular == 0 ? 1 : Math.Min(1, nation.Amount(Resource.Food) / (regular * sizeOfMeal));
-                nation.Spend(Resource.Food, regular * sizeOfMeal);
+                availableFood = regular == 0 ? 1 : Math.Min(1, serving / (regular * sizeOfMeal));
+                nation.Spend(Resource.Food, Math.Min(serving,regular * sizeOfMeal));
             }
-            else nation.Spend(Resource.Food, population.Length * sizeOfMeal);
+            else nation.Spend(Resource.Food, Math.Min(serving,population.Length * sizeOfMeal));
             if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Meals", daily);
             int fieldShort = 0, localShort = 0;
             Point? firstShort = null;
@@ -590,6 +605,11 @@ public sealed partial class Simulation
                     meal = eaten / due;
                     if (UsesFieldRations(c)) ReviewFieldMeal(c, meal);
                 }
+                if(HasFood)
+                {
+                    if(c.Unit!=null) FoodPlan(c.Nation).Service+=meal*sizeOfMeal;
+                    if(FoodRules.Hunger<=0) meal=1;
+                }
                 RecordTownMeal(c, meal);
                 if (meal < .99f)
                 {
@@ -598,8 +618,10 @@ public sealed partial class Simulation
                     if (UsesFieldRations(c)) fieldShort++;
                     else localShort++;
                 }
-                c.Hunger = Math.Clamp(c.Hunger + 22 - meal * (rationed ? 29 : 34), 0, 100);
-                float target = 79 + policy.Adjustment(NationEffect.Happiness) - c.Hunger * 0.65f -
+                float deficit=22-meal*(rationed?29:34);
+                if(HasFood&&deficit>0) deficit*=FoodRules.Hunger*(FoodRules.Protection&&Day<=5?.5f:1);
+                c.Hunger = Math.Clamp(c.Hunger + deficit, 0, 100);
+                float target = 79 + (HasFood ? FoodPlan(nation.Id).Variety * 4 : 0) + policy.Adjustment(NationEffect.Happiness) - c.Hunger * 0.65f -
                     (c.Home == 0 ? 21 : 0) - wageTax * 42 * policy.Factor(NationEffect.TaxDiscontent) - (rationed ? 6 : 0);
                 float exposure = 0;
                 if (nearbyIndustry.Length > 0 && !householdExposure.TryGetValue(c.Home, out exposure))

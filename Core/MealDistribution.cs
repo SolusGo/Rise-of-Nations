@@ -55,7 +55,8 @@ public sealed partial class Simulation
                 site.LastStaffedDay > 0 && site.LastStaffedDay >= Day - 1)
                 stores.Markets.Add((site, BuildingEntrance(site)));
         }
-        float protectedStock = 0;
+        float floor = LockedReserve(nation.Id);
+        float protectedStock = floor;
         foreach (var person in population)
             if (person.Supply is { Material: Resource.Food, Collected: false } order)
                 protectedStock += order.Quantity;
@@ -79,9 +80,9 @@ public sealed partial class Simulation
         if (pending is not null)
             foreach (var home in pending)
             {
-                if (nation.Amount(Resource.Food) < .001f) break;
+                if (nation.Amount(Resource.Food) < floor+.001f) break;
                 float extra = draws is null
-                    ? SpendNear(nation.Id, Resource.Food, home.Need - home.Given, home.Source, stores)
+                    ? SpendNear(nation.Id, Resource.Food, Math.Min(home.Need-home.Given,nation.Amount(Resource.Food)-floor), home.Source, stores)
                     : ReassignMeals(nation.Id, home.Source, home.Need - home.Given, stores, draws);
                 portions[home.Home] = (home.Given + extra) / home.Need;
             }

@@ -31,7 +31,7 @@ public sealed partial class Simulation
 
     private bool RedirectMovingSupply(Citizen worker, Company company, FiringZone[] threats)
     {
-        var recipients = FieldMembers(company).Where(p => p.Nation == worker.Nation && p.Rations < RationCapacity - .1f)
+        var recipients = FieldMembers(company).Where(p => p.Nation == worker.Nation && p.Rations < PackTarget(p) - .1f)
             .OrderBy(FieldDays).ThenBy(p => p.Position.DistanceTo(worker.Position)).ThenBy(p => p.Id).ToArray();
         if (recipients.Length == 0) return false;
         // Don't interrupt the last steps to a hungrier soldier just

@@ -42,7 +42,7 @@ public sealed partial class Simulation
             if (site.Settlement != townId || site.Nation != town.Nation || site.Health <= 0) continue;
             var counts = assignments.GetValueOrDefault(site.Id);
             int assigned = counts.Local + counts.Inbound + counts.Unsettled;
-            if (assigned == 0 && !NeedsConstruction(site) && Rules.Buildings[site.Kind].Jobs == 0) continue;
+            if (assigned == 0 && !NeedsConstruction(site) && StaffingCapacity(site) == 0) continue;
             int minimum = Math.Min(site.MinimumWorkers, StaffingLimit(site));
             sites.Add(new(site.Id, assigned, counts.Local, counts.Inbound, Math.Max(0, minimum - assigned)));
         }

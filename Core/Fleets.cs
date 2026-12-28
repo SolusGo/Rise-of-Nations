@@ -27,6 +27,8 @@ public sealed class Vessel
     public List<Point> Path { get; set; } = [];
     public int Waypoint { get; set; }
     public float[] Hold { get; set; } = new float[Sovereign.Core.Nation.ResourceCount];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<FoodLot>? CargoLots { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int FoodPort { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CommercialVoyage? Commerce { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EscortDuty? Escort { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CourtPassage? Passage { get; set; }
@@ -247,14 +249,23 @@ public sealed partial class Simulation
         {
             float available = HasLocalInventories ? Math.Max(0, LocalStock(landing, material) - ReservedAt(landing.Id, material)) : faction.Amount(material);
             float moved = Math.Clamp(amount, 0, Math.Max(0, Math.Min(available, CargoLimit(ship) - ship.Hold.Sum())));
+            if (HasFood && material == Resource.Food && moved > 0)
+            {
+                ship.FoodPort = ship.CargoLots is not { Count: > 0 } || ship.FoodPort == port ? port : 0;
+                (ship.CargoLots ??= []).AddRange(PackFood(nation, port, moved));
+            }
             if (HasLocalInventories && moved > 0) landing.Inventory![index] -= moved;
             TransferFromStores(nation, material, moved);
             ship.Hold[index] += moved;
             return moved;
         }
-        float room = HasLocalInventories ? ReceivingCapacity(landing, material, ship.Id) - LocalStock(landing, material) :
-            Storage(nation, material) - faction.Amount(material);
+        float room = CargoSpace(landing, material, ship.Id);
         float unloaded = Math.Clamp(amount, 0, Math.Max(0, Math.Min(room, ship.Hold[index])));
+        if (material == Resource.Food && unloaded > 0)
+        {
+            UnpackFood(landing, ship.CargoLots, unloaded);
+            if (unloaded == ship.Hold[index]) { ship.CargoLots = null; ship.FoodPort = 0; }
+        }
         if (HasLocalInventories && unloaded > 0)
         {
             landing.Inventory ??= new float[Nation.ResourceCount];

@@ -14,7 +14,8 @@ internal sealed class GameAudio
     // Each action rotates independently, without consuming any campaign random numbers.
     private sealed class Takes(params string[] names)
     {
-        private readonly AudioStreamWav[] _clips = Array.ConvertAll(names, Load);
+        private readonly AudioStreamWav[] _clips = Array.ConvertAll(names, name =>
+            name.StartsWith("wild:", StringComparison.Ordinal) ? WildAudio.Make(name[5..]) : Load(name));
         private int _index;
         public AudioStreamWav Next()
         {
@@ -34,6 +35,8 @@ internal sealed class GameAudio
         [GameCue.Construction] = new("dedication"),
         [GameCue.Discovery] = new("field-journal"), [GameCue.NewAge] = new("field-age-bell"),
         [GameCue.Launch] = new("field-ascent"),
+        [GameCue.WildBow] = new("bow-snap"), [GameCue.Hooves] = new("field-step-0","field-step-3"),
+        [GameCue.Songbird] = new("wild:bird"), [GameCue.Splash] = new("wild:splash"), [GameCue.Howl] = new("wild:wolf"),
         [GameCue.Infantry] = new("infantry"), [GameCue.Archer] = new("archer")
     };
     private readonly Takes _iron = new("iron-chip");
@@ -376,6 +379,7 @@ internal sealed class GameAudio
         ulong now = Time.GetTicksMsec();
         var takes = iron && cue == GameCue.Stone ? _iron : _worldClips[cue];
         uint delay = cue switch { GameCue.Infantry or GameCue.Archer => 95u, GameCue.Construction or GameCue.NewAge or GameCue.Discovery or GameCue.Launch => 1500u, _ => 220u };
+        if (cue is GameCue.Howl or GameCue.Songbird or GameCue.Hooves) delay = 9500;
         if (_lastPlayed.TryGetValue(takes, out ulong last) && now - last < delay) return false;
         var emitter = _emitters.FirstOrDefault(e => !e.Playing);
         if (emitter is null) return false;
@@ -385,7 +389,9 @@ internal sealed class GameAudio
             GameCue.Construction or GameCue.NewAge => -14, GameCue.Discovery or GameCue.Launch => -11, GameCue.Delivery or GameCue.Food => -10, _ => -7
         };
         emitter.Position = origin;
-        emitter.VolumeDb = gain - _duck - (nation == _sim.ObservationNation ? 0 : 3) + SoundMix.Db(_levels.Effects);
+        bool wildlife = cue is GameCue.Howl or GameCue.Songbird or GameCue.Hooves;
+        emitter.VolumeDb = (wildlife ? -18 : gain) - _duck - (nation == _sim.ObservationNation ? 0 : 3) +
+            SoundMix.Db(wildlife ? _levels.Ambience : _levels.Effects);
         emitter.PitchScale = .94f + (now % 121) * .001f;
         emitter.Stream = takes.Next();
         emitter.Play();

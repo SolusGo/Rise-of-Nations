@@ -142,7 +142,7 @@ public sealed partial class Simulation
         var (material, quantity) = SupplyCargo(treaty);
         var buyer = State.Nations[treaty.Proposer];
         var seller = State.Nations[treaty.Receiver];
-        if (buyer.Amount(Resource.Gold) < treaty.BalanceDue || DepotCapacity(destination, material) - LocalStock(destination, material) < quantity)
+        if (buyer.Amount(Resource.Gold) < treaty.BalanceDue || CargoSpace(destination, material) < quantity)
         {
             UnassignFreight(worker, "The buyer lacks payment or storage for this shipment");
             return;
@@ -171,6 +171,13 @@ public sealed partial class Simulation
             return;
         }
 
+        if (HasFood && material==Resource.Food)
+        {
+            UnpackFood(destination,worker.CargoLots,quantity);
+            worker.CargoLots=null;
+            FoodPlan(buyer.Id).Imports+=quantity;
+            FoodPlan(seller.Id).Exports+=quantity;
+        }
         worker.Cargo -= quantity;
         if (worker.Cargo <= .001f) worker.CargoAlreadyCounted = false;
         Release(worker);
@@ -193,7 +200,8 @@ public sealed partial class Simulation
 
     private bool CommercialSurplus(int seller, Resource material, float quantity) =>
         State.Nations[seller].Amount(material) >= 2 * quantity &&
-        (material != Resource.Food || FoodDays(seller, Population(seller)) >= 5);
+        (material != Resource.Food || FoodDays(seller, Population(seller)) >= 5 &&
+            (!HasFood || State.Nations[seller].Amount(material)-quantity>=FoodFloor(seller)));
 
     private static (Resource Material, float Quantity) SupplyCargo(Treaty treaty) =>
         treaty.Kind switch

@@ -127,6 +127,7 @@ public sealed partial class Simulation
                 person.IslandCamp = landing.Id;
                 float food = Math.Min(LandingFood / plan.Settlers.Length, ship.Hold[(int)Resource.Food]);
                 person.Rations += food;
+                UnpackFood(null, ship.CargoLots, food);
                 ship.Hold[(int)Resource.Food] -= food;
             }
             return;

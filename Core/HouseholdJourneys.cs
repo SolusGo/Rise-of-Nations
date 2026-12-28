@@ -154,6 +154,7 @@ public sealed partial class Simulation
         }
         float moved = approval.Quantity - left;
         if (moved <= 0) return false;
+        UnpackFood(null, donor.CargoLots, moved);
         donor.Hold[(int)Resource.Food] -= moved;
         NoteCrossing(ship, $"Received {moved:0.##} food from cargo ship #{donor.Id} for the household.");
         return true;

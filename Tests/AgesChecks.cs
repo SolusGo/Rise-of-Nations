@@ -139,6 +139,7 @@ internal static partial class AgesChecks
             case "--ages-ai":Frontier(rules,seed);break;
             case "--ages-diplomacy":Exchange(rules,seed);Simulation.CheckCharters(rules,seed,Evidence);break;
             case "--ages-reload":Archives(rules,seed);break;
+            case "--ages-food-story": Story(rules,seed,true);break;
             case "--ages-story": Story(rules,seed);break;
             case "--ages-victory":
                 FoundationChecks.Victory(rules,new(15,16),seed);

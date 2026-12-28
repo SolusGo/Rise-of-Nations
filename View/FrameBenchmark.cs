@@ -43,7 +43,8 @@ public sealed partial class Game
                 rules.StartingCitizens = citizens / 20;
                 rules.StartingStock[Resource.Food] = 84 * rules.StartingCitizens / 5f;
                 rules.Buildings[BuildingKind.TownHall].Housing = rules.StartingCitizens + 4;
-                simulation = Simulation.New(rules, 2412, world: new WorldSettings(MapSize.Huge, 20, Spectator: true,Ages:agesWorld?new():null), allComputer: true);
+                simulation = Simulation.New(rules, 2412, world: new WorldSettings(MapSize.Huge, 20, Spectator: true,Ages:agesWorld?new():null,
+                    Food:OS.GetCmdlineUserArgs().Contains("--benchmark-food")?new FoodSettings{Density=Number("--wild-percent=",100)*.01f}:null), allComputer: true);
             }
             else
             {
@@ -85,6 +86,11 @@ public sealed partial class Game
             _performance = PerformancePresets[preset];
             SetSpeed(mode == "render-only" || clash ? 0 : speed);
             _benchmarkSimulationOnly = mode == "simulation-only";
+            if(OS.GetCmdlineUserArgs().Contains("--benchmark-food-panel"))
+            {
+                if(!Sim.HasFood||_benchmarkSimulationOnly)throw new ArgumentException("A food panel requires rendered food rules.");
+                ShowFood("Overview");
+            }
             if(researchOverlay)
             {
                 if(!Sim.HasAges||_benchmarkSimulationOnly)throw new ArgumentException("The discovery map requires a rendered Ages world.");
@@ -243,6 +249,7 @@ public sealed partial class Game
             {
                 Sim.State.Seed, ages=Sim.HasAges, researchOverlay, requestedSpeed = speed, measuredSpeed = (Sim.Tick - ticks) / (rules.TickRate * elapsed),
                 preset = _performance.Preset, stagedCompanies = staged, strikes, syntheticPointerEvents = probes, peakBatchedBuildings,
+                foodUs=Sim.FoodMicroseconds, wildlifeUs=Sim.WildlifeMicroseconds, groups=Sim.HasFood?Sim.Food.Wildlife.Count:0,
                 phaseTiming = phases.Select(p => p.Summary()).ToArray(), phaseUploadBytes,
                 continuous, housingPauseSeconds = elapsed - activeSeconds,
                 speedOutsideHousing = (Sim.Tick - ticks) / (rules.TickRate * activeSeconds),

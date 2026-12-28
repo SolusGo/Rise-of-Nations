@@ -9,11 +9,29 @@ internal static partial class AgesChecks
         var hall=w.State.Buildings.Values.Single(b=>b.Kind==BuildingKind.TownHall);
         var houses=w.State.Buildings.Values.Where(b=>b.Kind==BuildingKind.House).OrderBy(b=>b.Id).ToArray();
         Check(houses.Length>=3,"Missing the founding residential district");
+        if(w.HasFood)
+        {
+            w.SetTax(0,.3f);
+            w.State.Nations[0].Administration.Gather=false;
+            foreach(var market in w.State.Buildings.Values.Where(s=>s.Kind==BuildingKind.Marketplace))
+                market.MinimumWorkers=6;
+            w.ReconcileWorkforce(0);
+            w.SetFoodDistribution(0,FoodDistribution.Emergency);
+            Until(w,()=>w.State.Nations[0].Amount(Resource.Gold)>=55&&w.FoodDays(0,w.Population(0))>=6,90,"Funding the housing renovation");
+            w.SetFoodDistribution(0,FoodDistribution.Balanced);
+        }
         int before=w.Beds(0);
         int orders=w.RenewDistrict(0,houses[0],true);
         Check(orders>0,"No funded housing renewals");
         foreach(var house in houses.Where(b=>b.Improvement!=null))
         {
+            if(w.HasFood)
+            {
+                int[] hands=w.State.Citizens.Values.Where(c=>w.CanOrder(c,0)&&c.WorkOrder==WorkerOrder.Automatic&&c.Cargo==0)
+                    .OrderBy(c=>c.Position.DistanceTo(house.Position)).Take(2).Select(c=>c.Id).ToArray();
+                Check(w.OrderConstruction(0,hands,house.Id)>0,"No renovation crew");
+                continue;
+            }
             var builders=w.State.Citizens.Values.Where(c=>c.Workplace!=0&&
                 w.State.Buildings.GetValueOrDefault(c.Workplace)?.Kind==BuildingKind.LumberCamp)
                 .Take(1).Select(c=>c.Id).ToArray();
@@ -28,9 +46,9 @@ internal static partial class AgesChecks
 
     // Only commands available to a founding player. Replaying a seed reuses
     // each order at the same prerequisite, placement and roster boundaries.
-    private static void Story(Balance rules,int seed)
+    private static void Story(Balance rules,int seed,bool food=false)
     {
-        var w=Simulation.New(rules,seed,[rules.Nations.Defaults[0]],new(Nations:1,Victory:VictoryMode.Scientific,
+        var w=Simulation.New(rules,seed,[rules.Nations.Defaults[0]],new(Nations:1,Victory:VictoryMode.Scientific,Food:food?new():null,
             Ages:new(Cost:.25f,Management:StudyManagement.Automatic,Advancement:AdvancementPolicy.Automatic)));
         var n=w.State.Nations[0];var k=w.Studies(0);
         n.Administration.ProduceFood=true;n.Administration.Gather=true;
@@ -75,6 +93,8 @@ internal static partial class AgesChecks
                 Check(landmark.Design.Protected&&landmark.Design.Built==1&&w.State.Buildings.ContainsKey(landmark.Id),"Lost the founding district");
                 if(last is 1 or 2 or 5 or 6 or 9 or 10 or 13 or 14 or 16)Evidence(w,"enter-"+last);
                 Console.WriteLine($"Day {w.Day} {AgeBook.Name(last)} {w.Population(0)} people {n.Research.Completed.Count} discoveries {n.Amount(Resource.Gold):0} gold");
+                if(food) Console.WriteLine($"Food days {w.FoodDays(0,w.Population(0)):0.0}, wood {n.Amount(Resource.Wood):0.0}, stone {n.Amount(Resource.Stone):0.0}, meal {n.MealCoverage:P0}, food {n.Production[0]:0.0}/{n.Consumption[0]:0.0}, fields {w.Food.Fields.Count}.");
+                if(food&&k.Age==16)Console.WriteLine("Stored supplies "+string.Join(", ",w.Food.Stores.Values.SelectMany(s=>s.Lots).GroupBy(l=>l.Kind).Select(g=>$"{g.Key} {g.Sum(l=>l.Amount):0.0}")));
                 if(seed==42&&k.Age==16)RenewCapital(rules,w);
                 if(k.Age==2)w.ChooseDirection(0,0,1);
                 if(k.Age==5)w.ChooseDirection(0,1,2);
@@ -101,6 +121,8 @@ internal static partial class AgesChecks
                     }
                     else Order(BuildingKind.Marketplace);
                 }
+                else if(food&&k.Age>=6&&n.Amount(Resource.Gold)<55&&w.State.Buildings.Values.Count(s=>s.Kind==BuildingKind.Marketplace)<2)
+                    Order(BuildingKind.Marketplace);
                 else if(w.Beds(0)<32&&w.Population(0)>=w.Beds(0)-1&&n.Amount(Resource.Food)>36)Order(BuildingKind.House);
                 else if(n.Amount(Resource.Food)<36&&w.State.Buildings.Values.Count(b=>b.Kind==BuildingKind.Farm)<3)Order(BuildingKind.Farm);
             }

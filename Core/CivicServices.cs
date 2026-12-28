@@ -207,7 +207,7 @@ public sealed partial class Simulation
         (b.Kind is BuildingKind.Hospital or BuildingKind.ComputingCentre or BuildingKind.RoboticsWorks
             or BuildingKind.Spaceport or BuildingKind.VehiclePlant or BuildingKind.Substation||
             b.Kind==BuildingKind.Watchtower&&State.Nations[b.Nation].Research.Completed.Contains("radar")||
-            b.Kind==BuildingKind.House&&b.Design.Installed>=11||TransitPower(b)||DistrictLoad(b));
+            b.Kind==BuildingKind.House&&b.Design.Installed>=11||TransitPower(b)||DistrictLoad(b)||FoodGridLoad(b));
 
     public float GridReach(Building station)=>station.Kind==BuildingKind.Substation?25:GridRadius;
     public int ServiceCapacity(Building station)

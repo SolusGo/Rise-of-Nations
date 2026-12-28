@@ -28,6 +28,8 @@ public sealed class FreightTrain
     public Resource Material { get; set; }
     public float Reserve { get; set; }
     public float Load { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<FoodLot>? CargoLots { get; set; }
     public float Delivered { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public RailSchedule? Schedule { get; set; }
@@ -285,7 +287,7 @@ public sealed partial class Simulation
                 {
                     var home = State.Buildings[line.From];
                     if (Tick - train.ReadySince < Rules.TickRate * Rules.SecondsPerDay ||
-                        DepotCapacity(home, train.Material) - LocalStock(home, train.Material) < train.Load)
+                        CargoSpace(home, train.Material) < train.Load)
                     {
                         train.Status = "Destination full · waiting for space or a return trip";
                         continue;
@@ -316,8 +318,10 @@ public sealed partial class Simulation
 
     private void DischargeTrain(FreightTrain train, Building station, bool returned = false)
     {
-        float delivered = Math.Min(train.Load, Math.Max(0, DepotCapacity(station, train.Material) - LocalStock(station, train.Material)));
+        float delivered = Math.Min(train.Load, Math.Max(0, CargoSpace(station, train.Material)));
         if (delivered <= 0) return;
+        UnpackFood(station, train.CargoLots, delivered);
+        if (delivered == train.Load) train.CargoLots = null;
         station.Inventory ??= new float[Nation.ResourceCount];
         station.Inventory[(int)train.Material] += delivered;
         State.Nations[station.Nation].Stock[(int)train.Material] += delivered;

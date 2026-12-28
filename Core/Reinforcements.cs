@@ -112,12 +112,13 @@ public sealed partial class Simulation
                      .OrderByDescending(c => c.RecruitmentPriority).ThenBy(c => c.Id))
         {
             var faction = State.Nations[company.Nation];
-            if (faction.Administration.Paused || !faction.Administration.AllowDefensiveOrders || !company.ReturnWhenCritical)
+            bool recall = HasFood && HasLocalInventories && company.FieldFood?.ReturnHungry==true && faction.Administration.Supply;
+            if (faction.Administration.Paused || (!faction.Administration.AllowDefensiveOrders || !company.ReturnWhenCritical) && !recall)
                 foreach (int id in company.Members)
                     if (State.Citizens.TryGetValue(id, out var soldier)) EndRetreat(soldier);
             if (faction.Administration.Paused) continue;
-            if (faction.Administration.AllowDefensiveOrders && (company.DefendRally || company.ReturnWhenCritical || company.GarrisonSite != 0))
-                ReviewDefence(company);
+            if (recall || faction.Administration.AllowDefensiveOrders && (company.DefendRally || company.ReturnWhenCritical || company.GarrisonSite != 0))
+                ReviewDefence(company,recall);
             if (!company.MaintainStrength || !faction.Administration.Reinforce) continue;
             // Keep the one-per-review admission limit, but a missing resource
             // for the first role must not prevent all later roles from training.
@@ -142,10 +143,12 @@ public sealed partial class Simulation
         soldier.ReturningToSafety = false;
     }
 
-    private void ReviewDefence(Company company)
+    private void ReviewDefence(Company company,bool recall=false)
     {
+        bool defence=!recall || State.Nations[company.Nation].Administration.AllowDefensiveOrders;
+        bool general=defence && company.ReturnWhenCritical;
         Building? post = null;
-        if (company.GarrisonSite != 0 &&
+        if (defence && company.GarrisonSite != 0 &&
             (!State.Buildings.TryGetValue(company.GarrisonSite, out post) || post.Nation != company.Nation ||
                 !post.Complete || post.Health <= 0))
         {
@@ -167,10 +170,11 @@ public sealed partial class Simulation
             float morale = Morale(soldier);
             float meals = UsesFieldRations(soldier) ? FieldDays(soldier) : float.PositiveInfinity;
             bool critical = health < company.MinimumHealth || morale < company.MinimumMorale || meals < company.MinimumMeals;
-            if (soldier.ReturningToSafety && (!company.ReturnWhenCritical ||
+            if (soldier.ReturningToSafety && (general ?
                 health >= Math.Min(100, company.MinimumHealth + 10) && morale >= Math.Min(100, company.MinimumMorale + 5) &&
-                meals >= Math.Min(4, company.MinimumMeals + 1))) EndRetreat(soldier);
-            if (company.ReturnWhenCritical && critical && !soldier.ReturningToSafety)
+                meals >= Math.Min(4, company.MinimumMeals + 1) : !recall || meals>=1)) EndRetreat(soldier);
+            if ((general && critical || recall && meals<1 && soldier.Activity!=Activity.Fighting && !soldier.Reserved &&
+                soldier.Objective==null && soldier.GuardDestination==0 && !soldier.Moving) && !soldier.ReturningToSafety)
             {
                 soldier.PreRetreatStance = soldier.Stance;
                 soldier.ReturningToSafety = true;
@@ -192,7 +196,7 @@ public sealed partial class Simulation
                 budget--;
                 continue;
             }
-            if (!soldier.ReturningToSafety && (!company.DefendRally || soldier.Moving ||
+            if (!soldier.ReturningToSafety && (!defence || !company.DefendRally || soldier.Moving ||
                 soldier.Position.DistanceTo(company.Rally) <= company.DefenceRadius)) continue;
             if (soldier.ReturningToSafety && soldier.Moving && soldier.Stance == SoldierStance.Passive) continue;
             if (budget-- <= 0) break;
@@ -213,6 +217,12 @@ public sealed partial class Simulation
                     break;
                 }
                 if (routed) continue;
+                if (recall && !general)
+                {
+                    EndRetreat(soldier);
+                    company.FieldFood!.Status="No safe stocked depot reachable";
+                    continue;
+                }
             }
             if (FindEnemy(company.Nation, company.Rally, 10, true) is null &&
                 Command(company.Nation, [id], Order.Move, company.Rally, Formation.Column, preserveQueue: true) > 0)

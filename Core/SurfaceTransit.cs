@@ -10,6 +10,8 @@ public sealed class SurfaceTrip
     public int[] Riders {get;set;}=[];
     public Resource Material {get;set;}
     public float Load {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<FoodLot>? CargoLots {get;set;}
     public Point Position {get;set;}
     public List<Point> Route {get;set;}=[];
     public int Next {get;set;}
@@ -122,10 +124,15 @@ public sealed partial class Simulation
         if(!s.Passenger)
         {
             float available=harvest?from.CropStock:FactoryStock(from,material)-(material==Resource.Fuel?s.Fuel:0);
-            load=Math.Min(s.Capacity,Math.Min(available,FactoryFreeSpace(to,material)));
+            if (HasFood && harvest) available = HarvestLot(from, available);
+            load=Math.Min(s.Capacity,Math.Min(available,CargoSpace(to,material)));
             if(load<1)return "Need unreserved stock and room at the destination";
         }
         foreach(var (r,v) in cost)SpendNear(owner,r,v,start);
+        List<FoodLot>? lots=null;
+        if (HasFood && material == Resource.Food && load > 0)
+            lots = harvest ? [new() { Kind=Food.Fields[from.Id].Crop, Amount=load, Origin=owner }]
+                : PackFood(owner, source, load);
         if(harvest)from.CropStock-=load;
         else if(load>0)
         {
@@ -138,7 +145,7 @@ public sealed partial class Simulation
             c.Embarked=-source;c.Activity=Activity.Resting;c.WorkOrder=WorkerOrder.Hold;c.Position=start;
         }
         k.Trips.Add(new(){From=source,To=target,Service=service,Position=start,Route=route,Riders=people,
-            Material=material,Load=load,Loading=Rules.TickRate*2,Revision=State.RoadRevision});
+            Material=material,Load=load,CargoLots=lots,Loading=Rules.TickRate*2,Revision=State.RoadRevision});
         from.Design.DepartAfter=Day+(service=="skybridges"?3:1);
         return null;
     }
@@ -151,9 +158,11 @@ public sealed partial class Simulation
         if(NavalBlockade(n.Id,berth))return "The fishing beach is under blockade";
         if(n.Amount(Resource.Gold)<s.Gold||FactoryFreeSpace(home,Resource.Food)<s.Capacity)
             return "Need a gold for the crew and space for five food";
+        var fish = HasFood ? ReedShoal(n.Id,berth) : null;
+        if (HasFood && fish == null) return "No visible, open shoal with five fish to spare";
         for(int i=0;i<16;i++)
         {
-            Point shoal=berth+Point.Polar(i*MathF.Tau/16,8);
+            Point shoal=fish?.Position ?? berth+Point.Polar(i*MathF.Tau/16,8);
             if(!Water.Open(shoal)||!Water.Clear(berth,shoal)||NavalBlockade(n.Id,shoal))continue;
             n.Spend(Resource.Gold,s.Gold);
             home.Design!.DepartAfter=Day+2;
@@ -182,7 +191,13 @@ public sealed partial class Simulation
             t.Heading=MathF.Atan2(diff.X,diff.Y);
             if(t.Position==target&&++t.Next==1)
             {
+                if (HasFood && !HarvestReeds(n.Id,target))
+                {
+                    Tell(n.Id,"Reed boat missed the shoal. No fish landed.");
+                    return true;
+                }
                 t.Load=s.Capacity;
+                if (HasFood) t.CargoLots = [new() { Kind=FoodKind.Fish, Amount=t.Load, Origin=n.Id }];
                 t.Loading=Rules.TickRate*3;
             }
             return false;
@@ -192,7 +207,13 @@ public sealed partial class Simulation
             t.Stranded=true;t.Loading=Rules.TickRate;
             return false;
         }
-        if(HasLocalInventories)
+        if (HasFood)
+        {
+            if (FoodSpace(n.Id,home.Id) < t.Load) { t.Stranded=true; t.Loading=Rules.TickRate; return false; }
+            PutFood(n.Id,home.Id,FoodKind.Fish,t.Load,t.CargoLots?.FirstOrDefault()?.Freshness ?? 1);
+            FoodPlan(n.Id).Landings++;
+        }
+        else if(HasLocalInventories)
         {
             home.Inventory??=new float[Nation.ResourceCount];
             home.Inventory[(int)Resource.Food]+=t.Load;
@@ -201,7 +222,7 @@ public sealed partial class Simulation
         }
         else n.Store(Resource.Food,t.Load,Storage(n.Id,Resource.Food));
         home.Design!.LastActive=Day;
-        Tell(n.Id,"Reed boat landed five food at the shore.");
+        Tell(n.Id,HasFood ? "Reed boat landed five fish for cooking." : "Reed boat landed five food at the shore.");
         return true;
     }
 
@@ -233,7 +254,7 @@ public sealed partial class Simulation
         // until a real route and accepting store become available.
         foreach(var b in State.Buildings.Values.Where(b=>Terminal(b,n.Id)&&
             (t.Service!="autonomous-farms"||b.Kind is BuildingKind.Farmhouse or BuildingKind.TownHall or BuildingKind.Granary or BuildingKind.Warehouse)&&
-            FactoryFreeSpace(b,t.Material)>=t.Load)
+            CargoSpace(b,t.Material)>=t.Load)
             .OrderByDescending(b=>b.Id==t.From).ThenBy(b=>b.Position.DistanceTo(t.Position)).ThenBy(b=>b.Id))
         {
             var goal=BuildingEntrance(b);
@@ -282,7 +303,7 @@ public sealed partial class Simulation
                     }
                     open=false;
                 }
-                if(!open||t.Load>0&&FactoryFreeSpace(to!,t.Material)<t.Load)
+                if(!open||t.Load>0&&CargoSpace(to!,t.Material)<t.Load)
                 {
                     RecoverLoad(n,t);
                     if(t.Riders.Length==0)continue;
@@ -291,7 +312,12 @@ public sealed partial class Simulation
                 else if(t.Riders.Length!=0)Unseat(n,t);
                 else
                 {
-                    if(HasLocalInventories)
+                    if (HasFood && t.CargoLots is { Count: > 0 } food)
+                    {
+                        foreach (var lot in food)
+                            CreditFood(n.Id,to!.Id,lot.Kind,lot.Amount,lot.Freshness,lot.Origin,s.Source==BuildingKind.Farm);
+                    }
+                    else if(HasLocalInventories)
                     {
                         to!.Inventory??=new float[Nation.ResourceCount];to.Inventory[(int)t.Material]+=t.Load;
                         n.Stock[(int)t.Material]+=t.Load;

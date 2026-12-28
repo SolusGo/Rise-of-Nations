@@ -274,7 +274,7 @@ public sealed partial class Simulation
             n.ProducedToday[(int)material]+=amount;
             return amount;
         }
-        float food=Add(Resource.Food,5),wood=Add(Resource.Wood,10);
+        float food=HasFood ? EmergencyHarvest(n,seat) : Add(Resource.Food,5),wood=Add(Resource.Wood,10);
         Tell(n.Id,$"Foragers brought home {food:0.#} food and {wood:0.#} wood. {3-k.ReliefDays} shifts remain.");
     }
     private void StudyProjects()

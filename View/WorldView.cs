@@ -174,6 +174,13 @@ internal sealed partial class WorldView
         bool still = ClothFlags.ReducedMotion;
         float advance = dt * Math.Min(2, 1 + .32f * (speed - 1));
         _life.Draw(_sim,Land,_camera,advance,_stillLife);
+        if (_sim.HasFood)
+        {
+            RenderHusbandry(dt,speed);
+            RenderWild(dt,speed);
+            RenderIndustry(dt,speed);
+            RenderFoodHints();
+        }
         foreach (var view in _activeSites)
         {
             var part = view.Animated!;
@@ -276,6 +283,11 @@ internal sealed partial class WorldView
                 works.Damage.Visible = staged && damaged;
             }
             view.Structure.Visible = site.Complete || site.Progress >= (staged ? .76f : .43f);
+            if (_sim.HasFood && site.Kind is BuildingKind.Farm or BuildingKind.Pasture && view.Animated is not null)
+            {
+                view.Animated.Visible = false;
+                continue;
+            }
             if (site.Kind == BuildingKind.Farm && view.Animated is Node3D crops)
                 crops.Scale = new Vector3(1, Math.Max(.08f, site.CropStock / _sim.Rules.Buildings[site.Kind].Crops), 1);
             if (view.Animated is null || site.Kind == BuildingKind.Farm) continue;

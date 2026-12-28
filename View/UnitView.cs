@@ -724,6 +724,8 @@ internal sealed partial class UnitView
             Batch load = citizen.CargoKind switch { Resource.Wood => _timber, Resource.Food => _basket, _ => _bundle };
             load.Put(chest * Offset(0, heave + .04f, .42f), Colors.White);
         }
+        else if (labor && citizen.Activity != Activity.Building && citizen.Wild is { } fieldTask)
+            FieldArms(citizen, fieldTask, chest, swing, contact, ref left, ref right);
         else if (labor)
         {
             _toolPositions.Add(citizen.Position);

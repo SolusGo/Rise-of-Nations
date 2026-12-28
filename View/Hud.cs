@@ -27,6 +27,7 @@ internal sealed class Hud
     private readonly Button _mode, _attack, _hold, _formation, _queueButton;
     private readonly Button _autoHousing, _autoWork;
     private readonly Label _crewStatus;
+    private readonly Button _foodMap;
     private readonly Button _housingArea;
     private readonly Label _foodStatus;
     private readonly ProgressBar _populationFill;
@@ -83,8 +84,23 @@ internal sealed class Hud
             top.AddChild(tile);
             var resourceCell = Ui.Column(tile, 0);
             var caption = resource == Resource.Gold ? "TREASURY" : resource.ToString().ToUpperInvariant();
-            Ui.Text(resourceCell, caption, 12, hue).HorizontalAlignment = HorizontalAlignment.Center;
+            Ui.Text(resourceCell, caption+(resource==Resource.Food&&game.Sim.HasFood?"  ▾":""), 12, hue).HorizontalAlignment = HorizontalAlignment.Center;
+            if(resource==Resource.Food&&game.Sim.HasFood)
+            {
+                tile.Name="FoodLedger";
+                tile.MouseDefaultCursorShape=Control.CursorShape.PointingHand;
+                tile.TooltipText="Food and agriculture · open inventory, farming, hunting and supplies";
+                tile.GuiInput+=input=>{
+                    if(input is InputEventMouseButton { ButtonIndex:MouseButton.Left, Pressed:true })
+                    {
+                        tile.AcceptEvent();
+                        game.ShowFood("Overview");
+                    }
+                };
+            }
             var value=Ui.Row(resourceCell,5);
+            value.MouseFilter=Control.MouseFilterEnum.Pass;
+            resourceCell.MouseFilter=Control.MouseFilterEnum.Pass;
             value.Alignment=BoxContainer.AlignmentMode.Center;
             Heraldry.Mark(value,resource.ToString(),23);
             _stocks[resource] = Ui.Text(value, "", 21, Ui.Paper, true);
@@ -152,6 +168,8 @@ internal sealed class Hud
             overview.MouseEntered += () => overview.TooltipText = $"National overview [{game.OverviewShortcut}]";
         }
         Ui.Button(dispatchHeader, "Chronicle", game.ShowChronicle);
+        _foodMap=Ui.Button(reportsBody,"",()=>game.ShowFoodMap("No food overlay"),"Large rings mean more supply, gold rings indicate low levels and diamonds warn of hazards.");
+        _foodMap.Visible=false;
         _message = Ui.Text(reportsBody, "", 13, Ui.Paper);
         _message.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 
@@ -297,7 +315,7 @@ internal sealed class Hud
             var rule = game.Sim.Rules.Buildings[kind];
             float time = rule.Seconds / game.Sim.Policy(0).Factor(NationEffect.Construction);
             var button = Ui.Button(_buildTabs[CategoryOf(kind)].Buildings, rule.Name, () => game.ChooseBuild(kind),
-                $"{rule.Description}\n{Ui.Cost(rule.Cost)} · {time:0.#}s with {rule.Builders} builders");
+                $"{SiteDescription(kind,rule.Description)}\n{Ui.Cost(rule.Cost)} · {time:0.#}s with {rule.Builders} builders");
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             button.CustomMinimumSize = new Vector2(154,40);
             button.Icon = Heraldry.Icon(Heraldry.Symbol(kind),26);
@@ -442,6 +460,17 @@ internal sealed class Hud
     }
 
     // Large stockpiles should never push the speed and menu controls off screen.
+    private string SiteDescription(BuildingKind kind,string original) => !_game.Sim.HasFood ? original : kind switch
+    {
+        BuildingKind.Farm=>"Plant, tend and harvest crops. Set seed reserves, irrigation and rotation under Food → Agriculture.",
+        BuildingKind.Pasture=>"House and breed livestock. Set the herd size and grazing area under Food → Livestock.",
+        BuildingKind.Farmhouse=>"Receive harvests and animal products. Add stores or workshops under Food → Processing.",
+        BuildingKind.GatheringCamp=>"Organise foraging. Select a worker and right-click a wild plant, or mark foraging grounds under Food → Hunting.",
+        BuildingKind.HuntingCamp=>"Support local hunts. Set quotas and safe hunting grounds under Food → Hunting.",
+        BuildingKind.TownHall or BuildingKind.Warehouse or BuildingKind.Granary=>original+" Manage food and equipment from the Food tile.",
+        _=>original
+    };
+
     private static string LedgerValue(double amount, bool rate = false)
     {
         double magnitude = Math.Abs(amount);
@@ -455,6 +484,8 @@ internal sealed class Hud
     {
         var sim = _game.Sim;
         RefreshMinimapLegend(sim);
+        _foodMap.Visible=_game.ActiveFoodLayer!=null;
+        if(_foodMap.Visible)_foodMap.Text=_game.ActiveFoodLayer+"   ×";
         var nation = sim.State.Nations[Math.Max(0, sim.ObservationNation)];
         _watchRate.Visible = _game.Spectating || _game.PerformanceReadout;
         _watchRate.Text = _game.PerformanceReadout ? _game.PerformanceSummary :
@@ -480,6 +511,13 @@ internal sealed class Hud
             string capacity = resource == Resource.Gold ? "Treasury" : $"Capacity {sim.Storage(nation.Id, resource):0}";
             _stocks[resource].TooltipText = sim.ObservationNation < 0 ? $"{resource} · World total {balance:N2}" :
                 $"{resource} {balance:N2}  ·  {capacity}\nYesterday   +{nation.Production[i]:N2}   −{nation.Consumption[i]:N2}";
+            if(resource==Resource.Food&&sim.HasFood&&sim.ObservationNation>=0)
+            {
+                var days=sim.FoodRisk(nation.Id);
+                _flows[resource].Text=$"{(days<4?"! ":"")}{nation.Production[0]-nation.Consumption[0]:+0.#;-0.#;0}/d · {days:0}d";
+                _flows[resource].AddThemeColorOverride("font_color",days<4?Ui.Red:Ui.Green);
+                _stocks[resource].TooltipText+="\nOpen Food and agriculture";
+            }
             if (resource == Resource.Gold && sim.ObservationNation >= 0)
                 _stocks[resource].TooltipText += $"\nOutside market earnings yesterday {nation.Money.LastMarketIncome:N2} gold" +
                     $"\nCurrent rate {sim.MarketRate(nation):P0} · Full reserve {sim.MarketReserve(nation):N0} gold" +
@@ -531,7 +569,7 @@ internal sealed class Hud
                 var rule = sim.Rules.Buildings[type];
                 var heading = lockReason is null ? button.Text : $"{button.Text} · {lockReason}";
                 float seconds = rule.Seconds / constructionSpeed;
-                button.TooltipText = $"{heading}\n{rule.Description}\n{Ui.Cost(rule.Cost)} · {seconds:0.#}s with {rule.Builders} builders";
+                button.TooltipText = $"{heading}\n{SiteDescription(type,rule.Description)}\n{Ui.Cost(rule.Cost)} · {seconds:0.#}s with {rule.Builders} builders";
             }
         }
         _autoHousing.Text = nation.ConstructionAutomation ? "Auto housing: On" : "Auto housing: Off";
@@ -594,9 +632,9 @@ internal sealed class Hud
         }
         else if (_game.DrawingHousing)
         {
-            _sitePreviewTitle.Text = "Housing area";
+            _sitePreviewTitle.Text = _game.FoodAreaLabel ?? "Housing area";
             _sitePreviewDetails.Text = _game.HousingDraft is HousingZone draft
-                ? $"{draft.Max.X - draft.Min.X:0.#} × {draft.Max.Y - draft.Min.Y:0.#} m\n{_game.HousingPreview}"
+                ? $"{draft.Max.X - draft.Min.X:0.#} × {draft.Max.Y - draft.Min.Y:0.#} m\n{(_game.FoodAreaLabel!=null?"Release to confirm the boundary.":_game.HousingPreview)}"
                 : "Drag on the map to draw the boundaries. Esc cancels.";
             _sitePreviewDetails.AddThemeColorOverride("font_color", Ui.Muted);
         }
@@ -824,7 +862,7 @@ internal sealed class Hud
             var rule = sim.Rules.Buildings[site.Kind];
             _title.Text = sim.DesignName(site);
             string work = site.Complete && rule.DropOff is Resource material
-                ? $"Worker drop-off  ·  {material}" : site.Complete ? $"{sim.Workers(site.Id)} / {rule.Jobs} jobs filled" :
+                ? $"Worker drop-off  ·  {material}" : site.Complete ? $"{sim.Workers(site.Id)} / {sim.StaffingCapacity(site)} jobs filled" :
                 $"{site.Progress:P0} built · {sim.Workers(site.Id)} / {rule.Builders} builders";
             if (site is { Nation: 0, Complete: false } && sim.Workers(site.Id) == 0 && !sim.CanAutoStaff(site))
                 work += "\nSelect workers and right-click this site.";
@@ -906,7 +944,7 @@ internal sealed class Hud
             if (site.WaitingHarvest is { Count: > 0 } waiting &&
                 (site.Nation == sim.ObservationNation || sim.ObservationNation < 0))
                 work += "\nWaiting for storage  " + string.Join(" · ", waiting.Select(item => $"{item.Value:0.#} {item.Key}"));
-            _summary.Text = $"{sim.State.Nations[site.Nation].Name} · {site.Health:0} integrity\n\n{rule.Description}\n\n{work}" +
+            _summary.Text = $"{sim.State.Nations[site.Nation].Name} · {site.Health:0} integrity\n\n{SiteDescription(site.Kind,rule.Description)}\n\n{work}" +
                 (sim.SettlementOf(site) is Settlement town ? $"\nSettlement  {town.Name}" : "") +
                 (rule.Housing > 0 ? $"\nResidents {sim.Residents(site.Id)} / {sim.Capacity(site)}" : "") +
                 (rule.FoodStorage > 0 ? $"\nFood storage +{rule.FoodStorage}" : "") +

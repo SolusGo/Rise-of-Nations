@@ -155,6 +155,7 @@ public sealed partial class Game : Node
         ResetInfrastructure();
         _housingStart = null;
         HousingDraft = null;
+        ResetFoodArea();
         DrawingHousing = false;
         _editHousingDistrict = _selectedHousingDistrict = 0;
         _readAlerts.Clear();
@@ -355,6 +356,7 @@ public sealed partial class Game : Node
         long presentationStart = frameStart == 0 ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         _view.Land.SetGroundCover(_performance.Foliage);
         _view.WindowLights = _performance.WindowLights;
+        _view.HousingMap.Purpose=FoodAreaLabel;
         _view.Render(renderDt, active ? Speed < 0 ? 1 : Speed : 0, Political, Soldiers, Workers, Person, Site, preview, Placement, PlacementMessage is null,
             HoveredResource, HousingDraft, InfrastructureDraft, InfrastructureOrigin, InvalidSegment,
             constantDaylight: _visualOptions.Daylight || !_playing, reducedEffects: _visualOptions.ReduceEffects || !_performance.Effects,
@@ -442,6 +444,7 @@ public sealed partial class Game : Node
                     PatrolArmed = false;
                     if (DrawingHousing) _audio?.Survey(SurveyCue.Cancel);
                     DrawingHousing = false;
+                    ResetFoodArea();
                     _housingStart = null;
                     _coastalLanding = 0;
                     _choosingFieldTarget = false;
@@ -519,6 +522,17 @@ public sealed partial class Game : Node
             }
             else if (_housingStart is Point start && Camera.PickGround(click.Position) is Point end)
             {
+                if (_foodArea is {} mark)
+                {
+                    DrawingHousing=false;
+                    ResetFoodArea();
+                    _housingStart=null;
+                    HousingDraft=null;
+                    mark(start,end);
+                    _view.RefreshFoodLayer();
+                    _hud?.Refresh(true);
+                    return;
+                }
                 if (Sim.DesignateHousing(0, start, end, _editHousingDistrict))
                 {
                     DrawingHousing = false;
@@ -877,6 +891,7 @@ public sealed partial class Game : Node
         }
         ResetInfrastructure();
         Placement = Placement == kind ? null : kind;
+        ResetFoodArea();
         DrawingHousing = false;
         _housingStart = null;
         AttackArmed = false;
@@ -983,6 +998,7 @@ public sealed partial class Game : Node
     internal void ToggleHousingArea()
     {
         if (Spectating) return;
+        ResetFoodArea();
         DrawingHousing = !DrawingHousing;
         _audio?.Survey(DrawingHousing ? SurveyCue.Open : SurveyCue.Cancel);
         _editHousingDistrict = 0;
@@ -1145,7 +1161,7 @@ public sealed partial class Game : Node
         body.Alignment = BoxContainer.AlignmentMode.Center;
         body.AddChild(new Regalia());
         Ui.Text(body, "S O V E R E I G N", 45, Ui.Gold, true).HorizontalAlignment = HorizontalAlignment.Center;
-        Ui.Text(body, "T H E    A G E S    O F    H U M A N I T Y", 14, Ui.Paper).HorizontalAlignment = HorizontalAlignment.Center;
+        Ui.Text(body, "T H E    U N T A M E D    W O R L D", 14, Ui.Paper).HorizontalAlignment = HorizontalAlignment.Center;
         body.AddChild(new Control { CustomMinimumSize = new(0, 6) });
 
         Button Command(string label, Action action, string icon, bool primary = false)
@@ -2590,6 +2606,19 @@ public sealed partial class Game : Node
             }
             ShowDesigner();
             if (huge) _designer!.PreviewFullRoster();
+            if(args.Contains("--food-setup"))
+            {
+                Press(_overlay!,"Food ·",exact:false);
+                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+                var window=(ConfirmationDialog)_overlay!.FindChild("FoodSetup",true,false);
+                if(!window.Visible||window.Position.Y<0||window.Position.Y+window.Size.Y>GetViewport().GetVisibleRect().Size.Y||
+                    window.GetOkButton().GetGlobalRect().End.Y>window.Size.Y)
+                    throw new InvalidOperationException($"Food controls off screen {window.Position} {window.Size}");
+                var options=window.FindChildren("*","OptionButton",true,false).OfType<OptionButton>().First();
+                if(options.ItemCount!=6)throw new InvalidOperationException("Missing food preset");
+                GD.Print($"Verified six presets and visible controls at {window.Size}.");
+            }
             if(args.Contains("--progression-check"))
             {
                 Press(_overlay!,"Progression");
@@ -2632,7 +2661,7 @@ public sealed partial class Game : Node
             }
             Mount(Simulation.New(_rules, huge ? 2412 : DefaultSeed, world: (huge ?
                     new WorldSettings(MapSize.Huge, WorldSettings.MaximumNations, Diplomacy: true) : WorldSettings.Standard) with
-                { Ages = agesTest?new AgesSettings(Start:era):null, Reconnaissance = OS.GetCmdlineUserArgs().Contains("--fog"),
+                { Food=args.Any(a=>a.StartsWith("--untamed"))?new FoodSettings():null, Ages = agesTest?new AgesSettings(Start:era):null, Reconnaissance = OS.GetCmdlineUserArgs().Contains("--fog"),
                     Spectator = OS.GetCmdlineUserArgs().Contains("--spectator"),
                     LocalStores = OS.GetCmdlineUserArgs().Contains("--rail"),
                     Geography = OS.GetCmdlineUserArgs().Contains("--archipelago") ? Geography.Archipelago : Geography.ClassicIsland }), true);
@@ -2767,6 +2796,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
             if (args.Contains("--settlement")) StageSettlement();
             if (args.Contains("--auto-work-demo")) StageAutoWork();
+            if (Sim.HasFood) StageFood(args);
             if (args.Contains("--pasture")) StagePasture();
             if (args.Contains("--market")) StageMarket();
             if (args.Contains("--district-drag")) StageHousingDrag(args);

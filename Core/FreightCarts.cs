@@ -19,7 +19,7 @@ public sealed partial class Simulation
 
     private float LoadTeam(Citizen worker, float demand, bool hire, float floor = 0)
     {
-        float pack = PackCapacity(worker.Nation);
+        float pack = PackCapacity(worker.Nation)*(HasFood?PackAnimalBonus(worker.Nation,worker.Position):1);
         worker.CartInUse = demand > pack + .001f && CanHireCart(worker.Nation, hire, floor);
         if (!worker.CartInUse) return Math.Min(pack, demand);
         State.Nations[worker.Nation].Spend(Resource.Gold, CartFee);

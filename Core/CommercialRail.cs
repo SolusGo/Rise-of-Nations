@@ -175,7 +175,7 @@ public sealed partial class Simulation
             // before paying round-trip fuel. Other transport can still serve.
             if (!CommercialDestination(treaty, destination) || !OnDuty(source) || !OnDuty(destination) ||
                 FactoryStock(source, Resource.Fuel) < fuel || FactoryStock(source, material) < quantity ||
-                DepotCapacity(destination, material) - LocalStock(destination, material) -
+                CargoSpace(destination, material) -
                     InboundRail(destination.Id, material) - InboundFreight(destination.Id, material) < quantity) continue;
             var service = State.Trains.Values.Where(t => t.Line == line.Id && t.Material == material).ToArray();
             if (service.Length == 0 && FinanceEngine(treaty) &&
@@ -195,6 +195,8 @@ public sealed partial class Simulation
             // never strand a train or charge the other nation for its return.
             source.Inventory![(int)Resource.Fuel] -= fuel;
             State.Nations[seller].Spend(Resource.Fuel, fuel);
+            if (HasFood && material == Resource.Food)
+                train.CargoLots = PackFood(seller, source.Id, quantity);
             source.Inventory[(int)material] -= quantity;
             TransferFromStores(seller, material, quantity);
             train.Load = quantity;
@@ -238,8 +240,15 @@ public sealed partial class Simulation
             SupplyCargo(treaty) == (train.Material, train.Load) && State.Nations[treaty.Proposer].Amount(Resource.Gold) >= treaty.BalanceDue)
         {
             var stop = State.Buildings[line.To];
-            if (OnDuty(stop) && DepotCapacity(stop, train.Material) - LocalStock(stop, train.Material) >= train.Load)
+            if (OnDuty(stop) && CargoSpace(stop, train.Material) >= train.Load)
             {
+                UnpackFood(stop, train.CargoLots, train.Load);
+                train.CargoLots = null;
+                if (HasFood && train.Material == Resource.Food)
+                {
+                    FoodPlan(stop.Nation).Imports += train.Load;
+                    FoodPlan(line.Nation).Exports += train.Load;
+                }
                 CompleteCommercialDelivery(treaty, line.From, stop, train.Material, train.Load, "rail freight");
                 RecordRailReceipt(train, train.Load);
                 train.Load = 0;

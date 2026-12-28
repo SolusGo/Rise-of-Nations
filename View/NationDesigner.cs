@@ -42,7 +42,8 @@ internal sealed partial class NationDesigner
         LocalStores: _stores.ButtonPressed, Diplomacy: _diplomacy.ButtonPressed, Spectator: _spectator.ButtonPressed,
         Victory: (VictoryMode)_victory.Selected, EnduranceDay: (int)_endurance.Value, Geography: (Geography)_geography.Selected,
         Seasons: _seasons.ButtonPressed, CalmWeather: _calmWeather.ButtonPressed, MonetaryEconomy: _money.ButtonPressed,
-        LivingPopulation: _communities.ButtonPressed, Ages: _progression);
+        LivingPopulation: _communities.ButtonPressed, Ages: _progression,
+        Food: _foodRules.Complexity==FoodComplexity.Classic?null:_foodRules);
     internal LineEdit Seed { get; }
     private NationProfile Draft => _drafts[_seat];
     private static readonly GovernmentGroup[] GovernmentGroups = Enum.GetValues<GovernmentGroup>();
@@ -82,7 +83,10 @@ internal sealed partial class NationDesigner
 
         var eraBar = Ui.Row(body, 8);
         Ui.Button(eraBar,"Progression",()=>ConfigureProgression(panel));
+        _foodButton=Ui.Button(eraBar,"Food · Standard",()=>ConfigureFood(panel),"Wildlife, farming, survival and starting supplies");
         _ageSummary=Ui.Text(eraBar,"",14,Ui.Gold);
+        _ageSummary.ClipText=true;
+        _ageSummary.SizeFlagsHorizontal=Control.SizeFlags.ExpandFill;
         AgeSummary();
         var configuration = Ui.Row(body, 8);
         Ui.Text(configuration, "Map size", 14, Ui.Muted);
@@ -121,6 +125,7 @@ internal sealed partial class NationDesigner
         simulationOptions.AddChild(_money);
         simulationOptions.AddChild(_communities);
         _seasons.Toggled += enabled => _calmWeather.Disabled = !enabled;
+        _seasons.ButtonPressed=true;
         _seatStrip = new ScrollContainer { CustomMinimumSize = new Vector2(0, 51),
             VerticalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
         body.AddChild(_seatStrip);

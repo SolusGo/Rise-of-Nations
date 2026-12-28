@@ -81,6 +81,27 @@ public sealed partial class Game
             }
             P(string.Join("   ",rule.Effects.Select(x=>$"{x.Key} +{x.Value:P1}"))+
                 (d.Sight>0?$"   Sight +{d.Sight:0.#}":"")+(d.Capacity>0?$"   Cargo +{d.Capacity:0.#}":""));
+            if(Sim.HasFood)
+            {
+                foreach(var works in FoodWorks.Facilities.Values.Where(f=>f.Technology==d.Id))
+                    P($"Food and agriculture · {works.Name} (Age {works.Age})  ·  {works.Use}");
+                string? practice=d.Id switch
+                {
+                    "crop-selection"=>"Collect planting seed from wild grain, berries, vegetables, nuts, roots and fruit.",
+                    "domestication"=>"Tame wild stock, keep breeding pairs and collect renewable products.",
+                    "spearcraft"=>"Equip hunters with throwing spears and fish from shore.",
+                    "hideworking"=>"Recover more hides and fur from each successful hunt.",
+                    "game-trails"=>"Extend the search for visible game to 54 metres.",
+                    "reed-boats"=>"Send crews out to fishing grounds by boat.",
+                    "cultivation"=>"Plant crops, keep seed and bring the harvest to a store.",
+                    "irrigation"=>"Irrigate fields to improve water availability.",
+                    "crop-rotation"=>"Rotate crops and let tired soil recover.",
+                    "precision-agriculture"=>"Improve the harvested yield of each field by 8%.",
+                    "mechanised-farming"=>"Equip fields with agricultural machinery.",
+                    _=>null
+                };
+                if(practice!=null)P("Food and agriculture · "+practice);
+            }
             foreach(var kind in book.Unlocks.Where(x=>x.Value==d.Id).Select(x=>x.Key))
             {
                 var site=Sim.Rules.Buildings[kind];

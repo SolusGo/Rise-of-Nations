@@ -8,6 +8,9 @@ public sealed partial class Simulation
 {
     private bool UsesFieldRations(Citizen c) => HasLocalInventories && c.Unit is not null && c.Embarked == 0;
     public float RationCapacity => Rules.Meal * 4;
+    public float PackTarget(Citizen soldier) => HasFood && State.Companies.TryGetValue(
+        soldier.JoiningCompany!=0 ? soldier.JoiningCompany : soldier.Company,out var company)
+        ? Rules.Meal*Math.Clamp(company.ProvisionDays>0 ? company.ProvisionDays : FoodPlan(soldier.Nation).ArmyDays,1,21) : RationCapacity;
 
     // At roll call a returning soldier can be surrounded by friendly
     // guards, yet unable to reach the door. Check spare field rations
@@ -108,7 +111,7 @@ public sealed partial class Simulation
             bool independent = (owner.Computer || CanFetchOwnRations(soldier, owner)) && soldier.Company == 0 &&
                 soldier.JoiningCompany == 0 && soldier.DeploymentRally is null && soldier.Orders.Count == 0 &&
                 !soldier.ManualMilitaryOrder && !soldier.Reserved;
-            float threshold = Math.Min(RationCapacity, FieldMeal(soldier) *
+            float threshold = HasFood && soldier.Company!=0 ? PackTarget(soldier) : Math.Min(PackTarget(soldier), FieldMeal(soldier) *
                 (independent && soldier.Unit == UnitKind.Scout ? 3 : 2));
             Point? pickup = soldier.Rations < threshold ? RefillNearbyRations(soldier) : null;
             if (!independent) continue;
@@ -329,7 +332,7 @@ public sealed partial class Simulation
         // supplying this meal. Leave further top-ups to the regular review.
         foreach (var depot in depots)
         {
-            float collected = CollectRations(depot.Site, RationCapacity - soldier.Rations, reserve);
+            float collected = CollectRations(depot.Site, PackTarget(soldier) - soldier.Rations, reserve, joining);
             soldier.Rations += collected;
             if (collected > 0) pickup = depot.Door;
             if (soldier.Rations >= Rules.Meal) break;
@@ -351,10 +354,11 @@ public sealed partial class Simulation
                 return;
     }
 
-    private float CollectRations(Building depot, float requested, float reserve = 0)
+    private float CollectRations(Building depot, float requested, float reserve = 0, Company? company = null)
     {
         float amount = Math.Min(requested, RationStock(depot, reserve));
         if (amount <= 0) return 0;
+        if(HasFood)amount=PackFood(depot.Nation,depot.Id,amount,company?.FieldFood?.SoonestExpiry!=true).Sum(l=>l.Amount);
         depot.Inventory![(int)Resource.Food] -= amount;
         TransferFromStores(depot.Nation, Resource.Food, amount);
         return amount;
@@ -375,7 +379,7 @@ public sealed partial class Simulation
         {
             daily += FieldMeal(soldier);
             float due = meals == 0 ? 0 : MealDue(soldier, standard) + (meals - 1) * standard;
-            missing += RationCapacity - Math.Max(0, soldier.Rations - due);
+            missing += Math.Max(0,PackTarget(soldier) - Math.Max(0, soldier.Rations - due));
         }
         float inbound = 0;
         foreach (var other in State.Citizens.Values)
@@ -408,7 +412,7 @@ public sealed partial class Simulation
         }
         if (worker.Cargo <= 0 && DispatchKit(worker, company, depot!)) return;
         var needy = company.Members.Where(State.Citizens.ContainsKey).Select(id => State.Citizens[id])
-            .Where(c => c.Health > 0 && UsesFieldRations(c) && c.Rations <= RationCapacity - .1f)
+            .Where(c => c.Health > 0 && UsesFieldRations(c) && c.Rations <= PackTarget(c) - .1f)
             .OrderBy(FieldDays).ThenBy(c => c.Id).ToArray();
         if (needy.Length == 0)
         {
@@ -426,11 +430,11 @@ public sealed partial class Simulation
             worker.CargoKind = Resource.Food;
             float payload = CartCapacity(worker.Nation);
             float request = assignment.Automatic ? DispatchLoad(company, needy, payload)
-                : Math.Min(payload, needy.Sum(c => RationCapacity - c.Rations));
+                : Math.Min(payload, needy.Sum(c => PackTarget(c) - c.Rations));
             float reserve = assignment.Automatic ? company.CivilianFoodReserve : 0;
             float available = Math.Min(request, RationStock(depot!, reserve));
             float load = LoadTeam(worker, available, company.HireCarts, company.ReserveTreasury);
-            worker.Cargo = CollectRations(depot!, load, reserve);
+            worker.Cargo = CollectRations(depot!, load, reserve, company);
             worker.CargoAlreadyCounted = worker.Cargo > 0;
             if (worker.Cargo > 0)
             {
@@ -448,7 +452,7 @@ public sealed partial class Simulation
         {
             foreach (var soldier in recipients)
             {
-                float goal = pass == 4 ? RationCapacity : Math.Min(RationCapacity, FieldMeal(soldier) * pass);
+                float goal = pass == 4 ? PackTarget(soldier) : Math.Min(PackTarget(soldier), FieldMeal(soldier) * pass);
                 float moved = Math.Min(worker.Cargo, goal - soldier.Rations);
                 if (moved <= 0) continue;
                 soldier.Rations += moved;
@@ -465,7 +469,7 @@ public sealed partial class Simulation
             worker.NextAction = Time + .6f;
             return;
         }
-        var front = needy.Where(c => c.Rations <= RationCapacity - .1f)
+        var front = needy.Where(c => c.Rations <= PackTarget(c) - .1f)
             .OrderBy(FieldDays).ThenBy(c => c.Position.DistanceTo(worker.Position)).FirstOrDefault();
         if (front is null) { worker.NextAction = Time + 1; return; }
         worker.Activity = Activity.Hauling;
@@ -565,7 +569,7 @@ public sealed partial class Simulation
             // Allow one meal of slack for a moving front or delayed pickup.
             if (best is not null)
             {
-                float packDays = RationCapacity / soldiers.Max(FieldMeal);
+                float packDays = PackTarget(soldiers[0]) / soldiers.Max(FieldMeal);
                 // If a full pack won't last for the round trip, leave another
                 // shift at the depot for the next load while runners return.
                 float coverage = Math.Max(1, packDays - (company.ExpectedRoundTrip > packDays * Rules.SecondsPerDay ? 2 : 1));

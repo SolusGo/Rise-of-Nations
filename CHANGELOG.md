@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0 · The Untamed World — Food & Survival
+
+- **Food** opens a 16-tab ledger with stock history, spoilage, farm and herd orders, military supplies, trade, policies and map overlays. The designer offers six starting presets and custom settings.
+- Workers track and recover game, collect wild plants and fish from shore or from boats. Drag grounds on the map to set limits and protect populations.
+- Cultivate 13 crops and keep 17 kinds of livestock. Fields and herds respond to soil, water, grazing pressure, seasons and labour. Automatic planting accounts for milled animal feed as well as fodder.
+- Store food in batches. Process raw goods, preserve a surplus and keep refrigerated stores powered. The 58 recipes range from hearth cooking to advanced fabrication.
+- Manage reserves, rations, field foraging, carrier deliveries, food aid and paid shipments. Auto food can move eligible automatic workers into understaffed farms during shortages.
+- Version 26 keeps older campaigns on their original rules. The separate Windows package leaves v0.12.3 in place. See the [player guide](Docs/Untamed/README.md) and [verification report and limits](UNTAMED_STATUS.md).
+
 ## 0.12.3 · Auto work and the command interface
 
 - **Auto work** beside **Idle workers** sends available workers to unfinished sites you placed. It fills open slots immediately and keeps checking for waiting sites as workers become free. Turn it off to release automatic builders. Manual crews keep their orders.

@@ -776,11 +776,23 @@ public sealed partial class Simulation
         var seller = State.Nations[treaty.Receiver];
         float capacity = Storage(buyer.Id, material);
         if (treaty.ExtraGrainLots > 0 && !CanExportGrain(seller.Id, shipment)) return;
-        if (buyer.Amount(Resource.Gold) < treaty.BalanceDue || seller.Amount(material) < 2 * shipment ||
-            capacity - buyer.Amount(material) < shipment ||
-            material == Resource.Food && FoodDays(seller.Id, Population(seller.Id)) < 5) return;
-        seller.Spend(material, shipment);
-        buyer.Store(material, shipment, capacity);
+        if (buyer.Amount(Resource.Gold) < treaty.BalanceDue || !CommercialSurplus(seller.Id, material, shipment) ||
+            capacity - buyer.Amount(material) < shipment) return;
+        if (HasFood && material == Resource.Food)
+        {
+            if(FoodSpace(buyer.Id,0)<shipment)return;
+            var cargo=PackFood(seller.Id,0,shipment);
+            seller.Spend(material,shipment);
+            foreach(var lot in cargo)
+                CreditFood(buyer.Id,0,lot.Kind,lot.Amount,lot.Freshness,lot.Origin,false);
+            FoodPlan(buyer.Id).Imports+=shipment;
+            FoodPlan(seller.Id).Exports+=shipment;
+        }
+        else
+        {
+            seller.Spend(material, shipment);
+            buyer.Store(material, shipment, capacity);
+        }
         PayForShipment(treaty);
         RecordSupplyDelivery(treaty, material, shipment);
     }

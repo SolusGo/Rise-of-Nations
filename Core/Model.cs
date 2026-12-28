@@ -319,6 +319,11 @@ public sealed class Training
 
 public sealed class Citizen
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool KitchenBuilder {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public WildTask? Wild {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public FoodKind? FoodLoad {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public float FoodFreshness {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public List<FoodLot>? CargoLots {get;set;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public ScholarCareer? CareerStudy {get;set;}
     public int Id { get; set; }
     public int Nation { get; set; }
@@ -434,6 +439,7 @@ public sealed class Citizen
 
 public sealed class GameState
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public FoodWorld? Food {get;set;}
     public int Version { get; set; } = Simulation.SaveVersion;
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public FrontierState? Frontier {get;set;}
     public int RoadRevision { get; set; }
