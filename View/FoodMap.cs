@@ -33,6 +33,26 @@ public sealed partial class Game
         }
         if(args.FirstOrDefault(a=>a.StartsWith("--untamed-panel=")) is string panel)ShowFood(panel.Split('=')[1]);
         if(args.FirstOrDefault(a=>a.StartsWith("--untamed-map=")) is string map)ShowFoodMap(map.Split('=')[1]);
+        if(args.Contains("--untamed-boat"))
+        {
+            var p=Sim.State.Nations[0].Capital;
+            var water=Sim.Food.Wildlife.Where(g=>g.Species==WildSpecies.CoastalFish&&g.Beach!=null&&g.Count>3&&g.Position.DistanceTo(g.Beach.Value)>7)
+                .MinBy(g=>g.Beach!.Value.DistanceTo(p))??throw new InvalidOperationException("No coastal fishing site");
+            var fisher=Sim.State.Citizens.Values.First(c=>c.Nation==0&&!c.Reserved&&c.Unit==null);
+            Sim.ReleaseWorkers(0,[fisher.Id]);
+            fisher.Position=water.Beach!.Value;
+            var net=Sim.SetWildZone(0,WildRole.Fish,fisher.Position-new Point(20,20),fisher.Position+new Point(20,20));
+            net.Only=WildSpecies.CoastalFish;
+            if(Sim.AssignWildZone(0,net,[fisher.Id])!=1)throw new InvalidOperationException("Fishing order rejected");
+            for(int i=0;i<4*Sim.Rules.TickRate*Sim.Rules.SecondsPerDay&&fisher.Wild?.Catch is not >0;i++)Sim.Advance();
+            if(fisher.Wild?.Catch is not >0||fisher.Wild.Boat is not Point boat)throw new InvalidOperationException("Fishing trip failed");
+            Camera.Focus(boat,true);
+            Camera.Zoom(10); Camera.Animate(1,Vector2.Zero,0);
+            if(PickCitizen(Camera.UnprojectPosition(_view.PersonPoint(fisher)))!=fisher)
+                throw new InvalidOperationException("Unable to select the fishing crew");
+            GD.Print("Selected the returning fishing crew on the water.");
+            _hud?.Refresh(true);
+        }
         if(args.Contains("--untamed-close"))
         {
             var group=Sim.Food.Wildlife.Where(g=>g.Role==WildRole.Hunt&&!g.Traits.Dangerous&&g.Count>1&&g.Traits.Size>.6f&&Sim.VisibilityAt(0,g.Position)==Sight.Visible)

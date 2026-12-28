@@ -24,6 +24,7 @@ public static class IndustryChecks
         }
         Simulation.VerifyFoodIndustry(rules);
         Simulation.VerifyAutomaticFoodChain(rules);
+        Simulation.VerifyLocalFoodChain(rules);
         Simulation.VerifyFoodTransport(rules);
     }
 }

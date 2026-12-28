@@ -304,7 +304,7 @@ internal sealed partial class UnitView
         IEnumerable<Citizen> candidates = indexed ? _neighbourhoods.Around(camera.FocusPoint, reach) : population;
         foreach (var citizen in candidates)
         {
-            if (citizen.Embarked != 0 || (citizen.Position - camera.FocusPoint).LengthSquared > reachSquared ||
+            if (citizen.Embarked != 0 || citizen.Wild?.Boat != null || (citizen.Position - camera.FocusPoint).LengthSquared > reachSquared ||
                 !_sim.CanSeeCitizen(_sim.ObservationNation, citizen)) continue;
             if (!InView(citizen.Position) && (!_motion.TryGetValue(citizen.Id, out var pose) ||
                 pose.Position == citizen.Position || !InView(pose.Position))) continue;

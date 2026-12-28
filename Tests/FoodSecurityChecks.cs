@@ -47,6 +47,8 @@ public sealed partial class Simulation
             }
             var g=Start();
             VerifyFoodPolicies(g);
+            CheckFoodPause(rules,Start());
+            CheckFoodDrawOrder(Start());
             var n=g.State.Nations[0];
             var farm=g.AddBuilding(0,BuildingKind.Farm,n.Capital+new Point(9,0),1);
             var pen=g.AddBuilding(0,BuildingKind.Pasture,n.Capital+new Point(0,10),1);
@@ -78,6 +80,48 @@ public sealed partial class Simulation
             g.ReviewFoodRisks(n,p);
             Check(p.Warning!.Prepared,"Automatic protection failed.");
             Console.WriteLine($"Local {local}: weighted ration conservation, recovery, read-only queries, meal attribution, warnings and protection passed.");
+        }
+    }
+
+    private static void CheckFoodPause(Balance rules,Simulation game)
+    {
+        var policy=game.FoodPlan(0);
+        policy.Automation=policy.Hunt=policy.Military=true;
+        policy.Fish=policy.Build=false;
+        var soldiers=game.State.Citizens.Values.Where(c=>c.Nation==0&&!c.Reserved).Take(2).ToArray();
+        foreach(var member in soldiers)member.Unit=UnitKind.Infantry;
+        var first=game.FormCompany(0,[soldiers[0].Id],"First watch")!;
+        var second=game.FormCompany(0,[soldiers[1].Id],"Second watch")!;
+        game.SetAutomaticSupply(second,false);
+        game.SetFoodAutomation(0,false);
+        game.SetFoodAutomation(0,false);
+        if(first.AutoResupply||second.AutoResupply||policy.Automation||!policy.PausedByPlayer)
+            throw new InvalidOperationException("Failed to pause food management.");
+        var replay=Load(rules,game.Save());
+        replay.SetFoodAutomation(0,true);
+        var p=replay.FoodPlan(0);
+        if(!p.Automation || p.PausedByPlayer || p.Fish || p.Build || !p.Hunt || !p.Military ||
+            replay.State.Companies[first.Id].AutoResupply!=game.HasLocalInventories || replay.State.Companies[second.Id].AutoResupply)
+            throw new InvalidOperationException("Service preferences changed on resume.");
+    }
+
+    private static void CheckFoodDrawOrder(Simulation sim)
+    {
+        int site=sim.FoodStoreNear(0,sim.State.Nations[0].Capital);
+        var store=sim.GetPantry(0,site)!;
+        // Cross the small-buffer boundary and include exact expiry ties.
+        FoodKind[] foods=[FoodKind.Nuts,FoodKind.Bread,FoodKind.Provisions];
+        for(int i=0;i<193;i++)sim.CreditFood(0,site,foods[i%3],.25f,(i%7+1)/8f,100+i,false);
+        if(store.Lots.Count<129)throw new InvalidOperationException("Insufficient lots.");
+        foreach(bool military in new[]{true,false})
+        {
+            var expected=store.Lots.Where(l=>FoodCatalog.Get(l.Kind).Edible)
+                .OrderByDescending(l=>military && FoodCatalog.Get(l.Kind).Military).ThenBy(Remaining).Take(43)
+                .Select(l=>l.Origin).ToArray();
+            var actual=sim.PackFood(0,site,10.75f,military);
+            if(!expected.SequenceEqual(actual.Select(l=>l.Origin)) || actual.Sum(l=>l.Amount)!=10.75f)
+                throw new InvalidOperationException("Out-of-order food withdrawal.");
+            sim.ChangeProjection(store,-10.75f);
         }
     }
 
@@ -128,11 +172,11 @@ public sealed partial class Simulation
             var game=Load(rules,json);
             string Describe(GameState s)=>JsonSerializer.Serialize(new{s.Food,s.Citizens,s.Companies,s.Buildings,s.Nations},Balance.Json);
             if(!game.HasFood || game.HasAges!=ages || game.HasLocalInventories!=local || Describe(original)!=Describe(game.State))
-                throw new InvalidOperationException($"Version 26 content changed on load. Local {local}, Ages {ages}.");
+                throw new InvalidOperationException($"Version {original.Version} content changed on load. Local {local}, Ages {ages}.");
             var reload=Load(rules,game.Save());
             while(game.Day<23){game.Advance();reload.Advance();}
             if(Describe(game.State)!=Describe(reload.State))throw new InvalidOperationException("Replay diverged.");
-            Console.WriteLine($"v26, local {local}, Ages {ages}: day 21 load and day 23 replay matched.");
+            Console.WriteLine($"v{original.Version}, local {local}, Ages {ages}: day 21 load and day 23 replay matched.");
         }
     }
 }

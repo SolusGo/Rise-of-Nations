@@ -608,6 +608,7 @@ public sealed partial class Simulation
 
     public void SetAutomaticSupply(Company company, bool enabled)
     {
+        company.ResumeFoodSupply = false;
         company.AutoResupply = enabled;
         company.SupplyReviewTick = company.SurplusCarrierSince = 0;
         company.DeliveredSinceReview = company.DeliveredPerDay = 0;

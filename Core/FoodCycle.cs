@@ -35,10 +35,12 @@ public sealed partial class Simulation
         var start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
         if(Food.Plans.Count<State.Nations.Count)
             foreach(var n in State.Nations)if(!Food.Plans.ContainsKey(n.Id))AddFoodPlan(n);
+        _inFoodReview=true;
         TickWild();
         if(start!=0) WildlifeMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
         TickHusbandry();
         TickIndustry();
+        FinishFoodReview();
         if(start!=0)FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
     }
 
@@ -163,15 +165,18 @@ public sealed partial class Simulation
         AgeFreight();
         AgeFoodTransport();
         var wildStart=start==0?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        _inFoodReview=true;
         DayWild();
         if(start!=0)WildlifeMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(wildStart).TotalMicroseconds;
         ReviewFieldFood();
         DayHusbandry();
         DayIndustry();
+        FinishFoodReview();
         if(start!=0)FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
     }
     private void EndFoodDay()
     {
+        _inFoodReview=true;
         var start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
         foreach(var store in Food.Stores.Values)
             if(store.Site==0||State.Buildings.ContainsKey(store.Site))Reconcile(store);
@@ -221,6 +226,7 @@ public sealed partial class Simulation
             if(HasLocalInventories&&p.Distribute && Day>p.LastRelief+1)RequestFoodRelief(n.Id);
             if((n.Computer||p.Trade==FoodTrade.Import)&&days< Math.Min(10,p.ReserveDays)&&HasDiplomacy)RequestFoodImport(n.Id);
         }
+        FinishFoodReview();
         if(start!=0)FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
     }
 
@@ -249,25 +255,44 @@ public sealed partial class Simulation
 
     public string RequestFoodRelief(int nation)
     {
+        if(!HasFood || !HasLocalInventories)return "The national stockpile already serves all households.";
         var p=FoodPlan(nation);
-        if(!HasLocalInventories)return "The national stockpile already serves all households.";
         var n=State.Nations[nation];
-        var porter=IdleWorkers(nation).Where(ReadyToBuild).Where(c=>c.Wild==null).Skip(n.Administration.FreeWorkers).FirstOrDefault();
-        if(porter==null)return "No free carrier. Release a worker or lower the workforce reserve.";
-        var stores=DeliverySites(nation).Where(b=>DepotCapacity(b,Resource.Food)>0).ToArray();
-        float Need(Building site)=>Math.Max(3,_people.Around(site.Position,20).Count(c=>c.Nation==nation)*Rules.Meal);
-        var routes=stores.Select(s=>(Site:s,Daily:Need(s),Stock:LocalStock(s,Resource.Food))).ToArray();
-        foreach(var dest in routes.Where(r=>r.Stock<2*r.Daily && !r.Site.BlockAutomaticCrew).OrderBy(r=>r.Stock/r.Daily))
+        var porters=IdleWorkers(nation).Where(ReadyToBuild).Skip(n.Administration.FreeWorkers).ToArray();
+        if(porters.Length==0)return "No free carrier. Release a worker or lower the workforce reserve.";
+        var stores=DeliverySites(nation).Where(b=>b.Health>0 && b.Complete && DepotCapacity(b,Resource.Food)>0 &&
+            SettlementOf(b)?.OccupyingNation==null).Select(b=>(Site:b,Door:BuildingEntrance(b),
+                Free:LocalStock(b,Resource.Food)-ReservedAt(b.Id,Resource.Food),Room:FoodSpace(nation,b.Id))).ToArray();
+        // Count residents at their meal location, including workers away at
+        // their jobs. A household with several depots contributes demand once.
+        var demand=new Dictionary<int,float>();
+        foreach(var home in State.Citizens.Values.Where(c=>c.Nation==nation && c.Health>0 && !EatsProvisions(c)).GroupBy(MealLocation))
         {
-            if(!_people.Around(dest.Site.Position,20).Any(c=>c.Nation==nation&&c.Home!=0)||
-                State.Citizens.Values.Any(c=>c.Freight?.Destination==dest.Site.Id&&c.Freight.Material==Resource.Food))continue;
-            var source=routes.Where(r=>r.Stock>r.Daily*5+5&&SameShore(r.Site.Position,dest.Site.Position))
-                .OrderBy(r=>r.Site.Position.DistanceTo(dest.Site.Position)).FirstOrDefault();
-            if(source.Site==null)continue;
-            if(AssignFreight(nation,[porter.Id],source.Site.Id,dest.Site.Id,Resource.Food,source.Daily*4,dest.Daily*5,true)==0)continue;
-            porter.Freight!.ReliefSupply=true;
-            p.LastRelief=Day;
-            return $"Food dispatched to {dest.Site.Kind} #{dest.Site.Id}.";
+            Point door=State.Buildings.TryGetValue(home.Key,out var b)?BuildingEntrance(b):n.Capital;
+            var nearest=stores.Where(s=>s.Door.DistanceTo(door)<=LocalReach && (s.Free>0 || s.Room>=1))
+                .OrderBy(s=>s.Door.DistanceTo(door)).ThenBy(s=>s.Site.Id)
+                .FirstOrDefault(s=>StoreReachable(nation,door,s.Door,LocalReach));
+            if(nearest.Site!=null)
+                demand[nearest.Site.Id]=demand.GetValueOrDefault(nearest.Site.Id)+home.Count()*Rules.Meal;
+        }
+        var routes=stores.Select(s=>(s.Site,s.Door,s.Free,s.Room,Daily:demand.GetValueOrDefault(s.Site.Id))).ToArray();
+        foreach(var dest in routes.Where(r=>r.Daily>0 && r.Free<2*r.Daily && r.Room>=1 && !r.Site.BlockAutomaticCrew)
+            .OrderBy(r=>r.Free/r.Daily).ThenBy(r=>r.Site.Id))
+        {
+            if(State.Citizens.Values.Any(c=>c.Freight?.Destination==dest.Site.Id&&c.Freight.Material==Resource.Food))continue;
+            foreach(var source in routes.Where(r=>r.Free>Math.Max(3,r.Daily)*5+5 && SameShore(r.Door,dest.Door))
+                .OrderBy(r=>r.Door.DistanceTo(dest.Door)).ThenBy(r=>r.Site.Id))
+            {
+                if(TravelRoute(source.Door,dest.Door,nation).Count==0)continue;
+                var porter=porters.OrderBy(c=>c.Position.DistanceTo(source.Door)).ThenBy(c=>c.Id)
+                    .FirstOrDefault(c=>SameShore(c.Position,source.Door)&&TravelRoute(c.Position,Entrance(source.Site,c.Id),nation).Count>0);
+                float target=dest.Daily*5+ReservedAt(dest.Site.Id,Resource.Food);
+                if(porter==null || AssignFreight(nation,[porter.Id],source.Site.Id,dest.Site.Id,Resource.Food,
+                    Math.Max(3,source.Daily)*4,target,true)==0)continue;
+                porter.Freight!.ReliefSupply=true;
+                p.LastRelief=Day;
+                return $"Food dispatched to {dest.Site.Kind} #{dest.Site.Id}.";
+            }
         }
         return "No accessible depot has both spare food and a nearby shortage.";
     }

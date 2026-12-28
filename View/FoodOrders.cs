@@ -6,10 +6,19 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private void ToggleFoodAutomation(int id)
+    {
+        var plan=Sim.FoodPlan(id);
+        if (!plan.Automation && !plan.PausedByPlayer &&
+            !(plan.Hunt||plan.Forage||plan.Fish||plan.Herd||plan.Farm||plan.Process||plan.Build||plan.Distribute||plan.Military))
+            SetFoodMode(id,2);
+        else Sim.SetFoodAutomation(id,!plan.Automation);
+    }
     private void SetFoodMode(int id,int mode)
     {
         var p=Sim.FoodPlan(id);
         bool active=mode!=0;
+        p.PausedByPlayer=false;
         p.Automation=p.Fish=p.Forage=p.Hunt=p.Herd=p.Farm=p.Process=p.Preserve=p.Distribute=p.Military=active;
         p.Build=p.AutoAnnexes=mode==2;
         foreach(var company in Sim.State.Companies.Values.Where(c=>!c.Archived&&c.Nation==id))
@@ -69,7 +78,10 @@ public sealed partial class Game
             Toggle(routes,"Supply army",p.Military,v=>{
                 p.Military=v;
                 foreach(var c in Sim.State.Companies.Values.Where(c=>c.Nation==n&&!c.Archived))
-                    Sim.SetAutomaticSupply(c,v&&Sim.HasLocalInventories);
+                {
+                    Sim.SetAutomaticSupply(c,v&&p.Automation&&Sim.HasLocalInventories);
+                    c.ResumeFoodSupply=v&&!p.Automation&&Sim.HasLocalInventories;
+                }
             });
             if(!p.Automation||nation.Administration.Paused)Line("Automatic work is paused. Enable Auto food and resume administration in Overview to activate these services.",Ui.Gold);
             Toggle(Ui.Row(body),"Automatic disaster precautions",p.Precautions,v=>p.Precautions=v);
@@ -98,7 +110,7 @@ public sealed partial class Game
                 Ui.Text(row,$"{s.Edible:0.#} edible   ·   {s.Bulk-s.Edible:0.#} raw and material   ·   {Sim.FoodReserved(s.Site):0.#} committed");
             }
             foreach(var c in Sim.State.Citizens.Values.Where(c=>c.Nation==n&&c.Freight?.Material==Resource.Food))
-                Line($"{c.PersonalName}   ·   #{c.Freight!.Origin} → #{c.Freight.Destination}   ·   {c.Cargo:0.#} carried");
+                Line($"{c.PersonalName}   ·   #{c.Freight!.Origin} → #{c.Freight.Destination}   ·   {c.Cargo:0.#} {FoodCatalog.Get(c.Freight.Workshop?.Ingredient??c.CargoLots?.FirstOrDefault()?.Kind??FoodKind.Provisions).Name} carried");
         }
         if(tab=="Military supplies")
         {
@@ -113,8 +125,11 @@ public sealed partial class Game
                 {
                     var supply=Sim.FieldSupply(c);
                     var row=Ui.Row(body);
-                    Ui.Text(row,c.Name,17,Ui.Gold,true);
-                    Ui.Space(row);
+                    var name=Ui.Text(row,c.Name,17,Ui.Gold,true);
+                    name.SizeFlagsHorizontal=Control.SizeFlags.ExpandFill;
+                    name.TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis;
+                    name.TooltipText=c.Name;
+                    name.MouseFilter=Control.MouseFilterEnum.Pass;
                     Toggle(row,"Auto resupply",c.AutoResupply,v=>Sim.SetAutomaticSupply(c,v));
                     foreach(int days in new[]{3,7,14,21})
                         ActionButton(row,days==21?"Expedition":$"{days} days",()=>{c.ProvisionDays=days;c.SupplyReviewTick=0;ShowFood(tab);});
@@ -132,7 +147,8 @@ public sealed partial class Game
             if(partners.Length==0){Line("No known nation is currently at peace with you.");return;}
             Line("Food contracts • a carrier delivers goods over land. A supply treaty can also send grain by sea. Freshness and distance affect prices. Payment is due on arrival.",Ui.Muted);
             var row=Ui.Row(body);
-            var recipient=new OptionButton{SizeFlagsHorizontal=Control.SizeFlags.ExpandFill};
+            var recipient=new OptionButton{SizeFlagsHorizontal=Control.SizeFlags.ExpandFill, FitToLongestItem=false,
+                ClipText=true,TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis};
             foreach(var o in partners)recipient.AddItem(o.Name);
             row.AddChild(recipient);
             var products=Sim.Food.Stores.Values.Where(s=>s.Nation==n).SelectMany(s=>s.Lots).Select(l=>l.Kind).Distinct().Order().ToArray();
@@ -143,6 +159,7 @@ public sealed partial class Game
             var quote=NationText.Paragraph(body,"",14,Ui.Gold);
             void RefreshQuote()
             {
+                recipient.TooltipText=partners[recipient.Selected].Name;
                 quote.Text=products.Length==0?"No goods available for export.":Sim.FoodQuote(n,partners[recipient.Selected].Id,products[kind.Selected],quantity);
             }
             recipient.ItemSelected+=_=>RefreshQuote();

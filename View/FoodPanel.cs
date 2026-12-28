@@ -12,6 +12,8 @@ public sealed partial class Game
     private string _foodNotice="";
     private FoodKind? _foodDetail;
     private int _foodPlot;
+    private ScrollContainer? _ledgerScroll;
+    private string? _lastFoodTab;
     private Action<Point,Point>? _foodArea;
     internal string? FoodAreaLabel {get;private set;}
     private void ResetFoodArea(){_foodArea=null;FoodAreaLabel=null;}
@@ -34,6 +36,9 @@ public sealed partial class Game
         int id=Math.Max(0,Sim.ObservationNation);
         var n=Sim.State.Nations[id];
         var plan=Sim.FoodPlan(id);
+        int previousScroll=tab==_lastFoodTab && _foodNotice.Length==0 &&
+            GodotObject.IsInstanceValid(_ledgerScroll) && _ledgerScroll!.IsInsideTree() ? _ledgerScroll.ScrollVertical : 0;
+        _lastFoodTab=tab;
         var body=CampaignPanel("Food and agriculture",614,367);
         var frame=Ui.Row(body,16);
         frame.SizeFlagsVertical=Control.SizeFlags.ExpandFill;
@@ -54,17 +59,23 @@ public sealed partial class Game
         var col=Ui.Column(panel,9);
         var heading=Ui.Row(col,8);
         Ui.Text(heading,tab,23,Ui.Gold,true);
-        Ui.Space(heading);
-        Ui.Text(heading,$"{n.Name}  ·  Day {Sim.Day}  ·  {Sim.FoodRules.Complexity}",15,Ui.Muted);
+        var title=Ui.Text(heading,n.Name,15,Ui.Muted);
+        title.SizeFlagsHorizontal=Control.SizeFlags.ExpandFill;
+        title.HorizontalAlignment=HorizontalAlignment.Right;
+        title.TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis;
+        title.TooltipText=n.Name;
+        title.MouseFilter=Control.MouseFilterEnum.Pass;
+        Ui.Text(heading,$"·  Day {Sim.Day}  ·  {Sim.FoodRules.Complexity}",15,Ui.Muted);
         if(!Spectating)
         {
             var master=Ui.Button(heading,plan.Automation?"Auto food · On":"Auto food · Off",()=>{
-                SetFoodMode(id,plan.Automation?0:2); ShowFood(tab);
-            },"Automatic food management · change individual services under Policies");
+                ToggleFoodAutomation(id); ShowFood(tab);
+            },"Pause or resume your current services. Use Policies to replace the settings.");
             master.ToggleMode=true;master.SetPressedNoSignal(plan.Automation);Ui.Accent(master);
         }
         var scroll=new ScrollContainer{HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled,SizeFlagsVertical=Control.SizeFlags.ExpandFill};
         col.AddChild(scroll);
+        _ledgerScroll=scroll;
         var content=Ui.Column(scroll,8);
         content.SizeFlagsHorizontal=Control.SizeFlags.ExpandFill;
         if(_foodNotice!=""){NationText.Paragraph(content,_foodNotice,15,Ui.Gold);_foodNotice="";}
@@ -204,6 +215,8 @@ public sealed partial class Game
         footer.AddChild(maps);
         MenuButton(footer,"Show on map",()=>ShowFoodMap(FoodLayers[maps.Selected]));
         MenuButton(footer,"Return to campaign",CloseOverlay,true);
+        if(previousScroll>0)
+            scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical,previousScroll);
     }
 }
 

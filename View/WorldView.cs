@@ -163,7 +163,9 @@ internal sealed partial class WorldView
         Mark("MarkersAndEffects", clock);
     }
 
-    public Vector3 PersonPoint(Citizen citizen) => Land.Ground(_units.At(citizen), 1.16f);
+    public Vector3 PersonPoint(Citizen citizen) => citizen.Wild?.Boat is Point boat
+        ? Land.Ground(_boatsLast.TryGetValue(citizen.Id,out var skiff) ? skiff.Centre : boat,1.16f)
+        : Land.Ground(_units.At(citizen), 1.16f);
     public string HousingPreview => _overlays.PreviewMessage;
     internal HousingOverlay HousingMap => _overlays.HousingMap;
 
@@ -579,7 +581,7 @@ internal sealed partial class WorldView
             }
         }
         foreach (int id in selected)
-            if (_units.TryPosition(id, out var p))
+            if (TryPersonPosition(id, out var p))
             {
                 Ring(mesh, p, 0.83f, 0.16f, new Color("#ffe9a5"), 16);
                 if (_sim.State.Citizens[id].Unit == UnitKind.FlagBearer)
@@ -591,9 +593,9 @@ internal sealed partial class WorldView
                     }
             }
         foreach (int id in workers)
-            if (_units.TryPosition(id, out var worker))
+            if (TryPersonPosition(id, out var worker))
                 Ring(mesh, worker, 0.83f, 0.16f, new Color("#9be4ba"), 16);
-        if (person != 0 && !selected.Contains(person) && _units.TryPosition(person, out var individual))
+        if (person != 0 && !selected.Contains(person) && TryPersonPosition(person, out var individual))
             Ring(mesh, individual, 0.96f, 0.18f, new Color("#fff2bc"), 16);
         if (_sim.State.Buildings.TryGetValue(site, out var building))
             Ring(mesh, building.Position, _sim.Rules.Buildings[building.Kind].Radius + 0.45f, 0.21f, new Color("#ffe6a1"), 34);

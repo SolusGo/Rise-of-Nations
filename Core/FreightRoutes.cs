@@ -39,7 +39,9 @@ public sealed partial class Simulation
         float incoming = InboundFreight(receiver.Id, material);
         if (receiver.Kind == BuildingKind.FreightStation) incoming += InboundRail(receiver.Id, material);
         float free = LocalStock(source, material) - reserve - ReservedAt(source.Id, material);
-        return Math.Min(free, Math.Min(target, DepotCapacity(receiver, material)) - LocalStock(receiver, material) - incoming);
+        float room = Math.Min(target, DepotCapacity(receiver, material)) - LocalStock(receiver, material);
+        if(HasFood && material==Resource.Food) room=Math.Min(room,FoodSpace(receiver.Nation,receiver.Id));
+        return Math.Min(free, room - incoming);
     }
 
     // Never change the destination of a paid load. Ties rotate after each

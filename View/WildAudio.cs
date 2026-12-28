@@ -4,11 +4,21 @@ namespace Sovereign.View;
 
 // Short original field sounds generated once. Playback and distance
 // attenuation share the world's existing bounded 3D emitter pool.
-internal static class WildAudio
+internal static partial class WildAudio
 {
+    private static readonly Dictionary<string,AudioStreamWav> Cache = [];
+
     internal static AudioStreamWav Make(string source)
     {
+        if (!Cache.TryGetValue(source,out var clip)) Cache[source]=clip=Generate(source);
+        return clip;
+    }
+
+    private static AudioStreamWav Generate(string source)
+    {
         const int rate = 22050;
+        if (Calls.TryGetValue(source,out var call))
+            return new AudioStreamWav { Format = (AudioStreamWav.FormatEnum)1, MixRate=rate, Data=CallSamples(call,rate) };
         int count = source switch { "wolf" => rate*2, "cow" or "horse" => rate*3/2,
             "growl" or "bees" or "sheep" => rate, "splash" or "net" => rate*2/3, "bird" or "duck" or "rifle" => rate/2, _ => rate/3 };
         var samples = new byte[count * 2];

@@ -98,7 +98,13 @@ public sealed partial class Simulation
     private static void Append(FoodStore s,FoodKind kind,float amount,float freshness,int origin)
     {
         if(amount<=0)return;
-        var batch=s.Lots.FirstOrDefault(l=>l.Kind==kind&&l.Origin==origin&&Math.Abs(l.Freshness-freshness)<.045f);
+        FoodLot? batch=null;
+        foreach(var lot in s.Lots)
+            if(lot.Kind==kind && lot.Origin==origin && Math.Abs(lot.Freshness-freshness)<.045f)
+            {
+                batch=lot;
+                break;
+            }
         if(batch==null)s.Lots.Add(new(){Kind=kind,Amount=amount,Freshness=freshness,Origin=origin});
         else
         {
@@ -109,24 +115,64 @@ public sealed partial class Simulation
         if(FoodCatalog.Get(kind).Edible)s.Edible+=amount;
     }
     private static float Remaining(FoodLot l)=>l.Freshness*FoodCatalog.Get(l.Kind).Life;
+    // Keep insertion order for expiry ties. Freight, meals and read-only
+    // previews use the same selection, including the military pack preference.
+    private readonly record struct LotRank(int Index, float RemainingLife, bool Preferred) : IComparable<LotRank>
+    {
+        public int CompareTo(LotRank other)
+        {
+            int order=other.Preferred.CompareTo(Preferred);
+            if(order==0) order=RemainingLife.CompareTo(other.RemainingLife);
+            return order!=0?order:Index.CompareTo(other.Index);
+        }
+    }
+
+    private static int RankLots(FoodStore store,Span<LotRank> order,FoodKind? kind,bool military)
+    {
+        int count=0;
+        for(int i=0;i<store.Lots.Count;i++)
+        {
+            var lot=store.Lots[i];
+            var def=FoodCatalog.Get(lot.Kind);
+            if(kind!=null?lot.Kind!=kind:!def.Edible)continue;
+            order[count++]=new(i,Remaining(lot),military&&def.Military);
+        }
+        order[..count].Sort();
+        return count;
+    }
+
     private static List<FoodLot> DrawLots(FoodStore store,float amount,FoodKind? kind,bool military=false)
     {
         List<FoodLot> result=[];
-        if(amount<=0)return result;
-        var eligible=store.Lots.Where(l=>kind!=null?l.Kind==kind:FoodCatalog.Get(l.Kind).Edible)
-            .OrderByDescending(l=>military && FoodCatalog.Get(l.Kind).Military).ThenBy(Remaining).ToArray();
-        foreach(var lot in eligible)
+        WithdrawLots(store,amount,kind,military,result,out _);
+        return result;
+    }
+
+    private static float WithdrawLots(FoodStore store,float amount,FoodKind? kind,bool military,
+        List<FoodLot>? transfer,out Diet diet)
+    {
+        diet=Diet.None;
+        if(amount<=0 || store.Lots.Count==0)return 0;
+        int size=store.Lots.Count;
+        Span<LotRank> order=size<=128?stackalloc LotRank[size]:new LotRank[size];
+        int count=RankLots(store,order,kind,military);
+        double total=0;
+        foreach(var rank in order[..count])
         {
+            var lot=store.Lots[rank.Index];
             float moved=Math.Min(lot.Amount,amount);
-            result.Add(new(){Kind=lot.Kind,Freshness=lot.Freshness,Amount=moved,Origin=lot.Origin});
+            transfer?.Add(new(){Kind=lot.Kind,Freshness=lot.Freshness,Amount=moved,Origin=lot.Origin});
             lot.Amount-=moved;
+            total+=moved;
             store.Bulk=Math.Max(0,store.Bulk-moved);
-            if(FoodCatalog.Get(lot.Kind).Edible)store.Edible=Math.Max(0,store.Edible-moved);
+            var def=FoodCatalog.Get(lot.Kind);
+            if(def.Edible)store.Edible=Math.Max(0,store.Edible-moved);
+            diet|=def.Diet;
             amount-=moved;
             if(amount<=0)break;
         }
-        store.Lots.RemoveAll(l=>l.Amount<=0);
-        return result;
+        store.Lots.RemoveAll(static l=>l.Amount<=0);
+        return (float)total;
     }
     // Adopt legacy debits (meals, wages, construction) exactly once, before a
     // typed operation can reserve or spend them again. No second pool of food.
@@ -136,8 +182,10 @@ public sealed partial class Simulation
         float difference=actual-store.Edible;
         if(difference>.0001f)Append(store,FoodKind.Provisions,difference,1,store.Nation);
         if(difference<-.0001f)
-            foreach(var portion in DrawLots(store,-difference,null))
-                if(meals)FoodPlan(store.Nation).Served|=FoodCatalog.Get(portion.Kind).Diet;
+        {
+            WithdrawLots(store,-difference,null,false,null,out var diet);
+            if(meals)FoodPlan(store.Nation).Served|=diet;
+        }
     }
     private void ChangeProjection(FoodStore s,float delta)
     {
@@ -174,7 +222,7 @@ public sealed partial class Simulation
         return Math.Max(0,capacity-edible-(pantry==null?0:Math.Max(0,pantry.Bulk-pantry.Edible)));
     }
     // UI queries must not reconcile a campaign early. Project any pending
-    // generic debit on a private copy, in the same expiry order as a real draw.
+    // generic debit on temporary quantities without cloning or changing the lots.
     private (float Amount,float Freshness) InspectFood(int nation,int site,FoodKind kind)
     {
         if(!HasFood)return default;
@@ -189,18 +237,29 @@ public sealed partial class Simulation
         float freshness=1;
         if(pantry!=null)
         {
-            if(delta<-.0001f)
+            int size=pantry.Lots.Count;
+            int pending=delta<-.0001f?size:0;
+            Span<float> used=pending<=128?stackalloc float[pending]:new float[pending];
+            if(pending>0)
             {
-                var copy=new FoodStore{Nation=nation,Site=site,Edible=pantry.Edible,Bulk=pantry.Bulk};
-                foreach(var l in pantry.Lots)
-                    copy.Lots.Add(new(){Kind=l.Kind,Amount=l.Amount,Origin=l.Origin,Freshness=l.Freshness});
-                DrawLots(copy,-delta,null);
-                pantry=copy;
+                used.Clear();
+                Span<LotRank> order=size<=128?stackalloc LotRank[size]:new LotRank[size];
+                int count=RankLots(pantry,order,null,false);
+                foreach(var rank in order[..count])
+                {
+                    float moved=Math.Min(pantry.Lots[rank.Index].Amount,-delta);
+                    used[rank.Index]=moved;
+                    delta+=moved;
+                    if(delta>=0)break;
+                }
             }
-            foreach(var lot in pantry.Lots)
+            for(int i=0;i<size;i++)
             {
+                var lot=pantry.Lots[i];
                 if(lot.Kind!=kind)continue;
-                amount+=lot.Amount;
+                float remaining=lot.Amount-(pending>0?used[i]:0);
+                if(remaining<=0)continue;
+                amount+=remaining;
                 freshness=Math.Min(freshness,lot.Freshness);
             }
         }
@@ -235,7 +294,7 @@ public sealed partial class Simulation
         Reconcile(s);
         bool edible=FoodCatalog.Get(kind).Edible;
         if(edible && s.Site!=0)amount=Math.Min(amount,Math.Max(0,s.Edible-ReservedAt(s.Site,Resource.Food)));
-        float taken=DrawLots(s,amount,kind).Sum(l=>l.Amount);
+        float taken=WithdrawLots(s,amount,kind,false,null,out _);
         if(edible)ChangeProjection(s,-taken);
         return taken;
     }

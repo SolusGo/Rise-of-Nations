@@ -36,6 +36,30 @@ public sealed record WildTraits(WildForm Form, string Habitats, float Size, int 
 public static class Wildlife
 {
     public static readonly IReadOnlyDictionary<WildSpecies, WildTraits> Species = Build();
+    private static readonly IReadOnlyDictionary<StockKind, WildSpecies> DomesticModels = Species
+        .Where(entry => entry.Value.Domestic != null).ToDictionary(entry => Enum.Parse<StockKind>(entry.Value.Domestic!),entry=>entry.Key);
+
+    public static WildSpecies Model(StockKind kind) => kind==StockKind.Mules ? WildSpecies.Donkey : DomesticModels[kind];
+    public static GameCue Voice(StockKind kind) => kind==StockKind.Dogs ? GameCue.DogBark : Voice(Model(kind));
+    public static GameCue Voice(WildSpecies species) => species switch
+    {
+        WildSpecies.WildBird => GameCue.Songbird, WildSpecies.Chicken => GameCue.HenCluck,
+        WildSpecies.Duck => GameCue.Waterfowl, WildSpecies.Goose => GameCue.GooseHonk,
+        WildSpecies.WildBoar => GameCue.PigGrunt, WildSpecies.WildSheep => GameCue.Bleat,
+        WildSpecies.WildGoat => GameCue.GoatCall, WildSpecies.Llama => GameCue.LlamaHum,
+        WildSpecies.Alpaca => GameCue.AlpacaChirp, WildSpecies.WildCattle => GameCue.Lowing,
+        WildSpecies.WaterBuffalo or WildSpecies.Buffalo or WildSpecies.Bison => GameCue.BuffaloSnort,
+        WildSpecies.Reindeer => GameCue.ReindeerClick,
+        WildSpecies.Elk or WildSpecies.Moose => GameCue.StagCall,
+        WildSpecies.Elephant or WildSpecies.Mammoth => GameCue.ElephantTrumpet,
+        WildSpecies.WildHorse => GameCue.Whinny, WildSpecies.Donkey => GameCue.DonkeyBray,
+        WildSpecies.Camel => GameCue.CamelGrumble, WildSpecies.Bee => GameCue.BeeHum,
+        WildSpecies.Wolf => GameCue.Howl, WildSpecies.Fox => GameCue.FoxYelp,
+        WildSpecies.Tiger => GameCue.TigerChuff, WildSpecies.Lion => GameCue.LionRoar,
+        WildSpecies.WildCat or WildSpecies.Bear or WildSpecies.Crocodile => GameCue.Growl,
+        WildSpecies.Deer or WildSpecies.Antelope => GameCue.Hooves,
+        _ => GameCue.Splash
+    };
     private static Dictionary<WildSpecies, WildTraits> Build()
     {
         Dictionary<WildSpecies, WildTraits> all = [];

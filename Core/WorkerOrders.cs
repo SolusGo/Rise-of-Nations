@@ -11,7 +11,10 @@ public readonly record struct GatherSource(Resource Resource, Point Position, fl
 public sealed record WorkerTask(Point Destination, GatherSource? Resource = null, int Construction = 0);
 public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer, Discovery, NewAge, Launch,
     WildBow, Splash, Songbird, Howl, Hooves, Waterfowl, Lowing, Bleat, Growl, BeeHum, Whinny,
-    WildSpear, WildRifle, WildDress, WildForage, WildNet, WildTrap }
+    WildSpear, WildRifle, WildDress, WildForage, WildNet, WildTrap,
+    HenCluck, GooseHonk, DogBark, PigGrunt, GoatCall, DonkeyBray, CamelGrumble, LlamaHum,
+    AlpacaChirp, StagCall, ElephantTrumpet, LionRoar, FoxYelp, BuffaloSnort, ReindeerClick, TigerChuff,
+    OarStroke, TrawlerMotor }
 
 public sealed partial class Simulation
 {

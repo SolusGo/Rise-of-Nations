@@ -4,7 +4,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public const int SaveVersion = 27;
+    public const int SaveVersion = 28;
     public Balance Rules { get; }
     public SimulationProfile? ProfileTicks { get; set; }
     public Terrain Terrain { get; }
@@ -287,7 +287,7 @@ public sealed partial class Simulation
             _projectCarriers.Clear();
             _storageResearch.Clear();
             _inTick = false;
-            _policyPopulation = null;
+            FinishFoodReview();
             _tickTreaties = null;
             _tickOffers = null;
             _researchFactors.Clear();
@@ -462,10 +462,17 @@ public sealed partial class Simulation
         (building.HousingCapacity ?? Rules.Buildings[building.Kind].Housing) + (LevelOf(building)?.Beds ?? 0) + ExtraBeds(building) +
         (building.Design is {Habitat:true} d ? d.HabitatUntil>Day?4:Math.Min(4,State.Citizens.Values.Count(c=>c.Home==building.Id&&c.Health>0)):0);
 
-    // Only the daily policy reviews share a census. All births and deaths
-    // have already been processed. A cession or reunification can still
-    // transfer residents during ratification and discards the snapshot.
+    // Policy reviews and food processing run in separate, short census
+    // windows. Never carry a head count across a birth, death or transfer.
     private int[]? _policyPopulation;
+    private int[] _foodPopulation = [];
+    private bool _inFoodReview;
+
+    private void FinishFoodReview()
+    {
+        _policyPopulation = null;
+        _inFoodReview = false;
+    }
 
     private void CountPolicyPopulation()
     {
@@ -479,6 +486,14 @@ public sealed partial class Simulation
 
     public int Population(int nation)
     {
+        if (_inFoodReview && _policyPopulation == null)
+        {
+            if (_foodPopulation.Length != State.Nations.Count) _foodPopulation = new int[State.Nations.Count];
+            else Array.Clear(_foodPopulation);
+            foreach (var c in State.Citizens.Values)
+                if (c.Health > 0) _foodPopulation[c.Nation]++;
+            _policyPopulation = _foodPopulation;
+        }
         if (_policyPopulation is not { } counts || (uint)nation >= counts.Length) return CountLiving(nation);
         System.Diagnostics.Debug.Assert(counts[nation] == CountLiving(nation));
         return counts[nation];

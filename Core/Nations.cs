@@ -320,6 +320,10 @@ public sealed partial class Simulation
                  kitchen.Batches>=10 && !kitchen.PowerOff && FoodPlan(nation.Id).Process ||
              HasAges && b.Complete && b.Kind is BuildingKind.VehiclePlant or BuildingKind.Spaceport or BuildingKind.RoboticsWorks or
                  BuildingKind.ComputingCentre or BuildingKind.Substation or BuildingKind.Hospital)).ToArray();
+        var kitchens=kind==BuildingKind.PowerStation && HasFood && HasAges && FoodPlan(nation.Id).Process
+            ? customers.Where(KitchenSite).ToArray() : [];
+        Point? sharedGrid=null;
+        float sharedScore=float.PositiveInfinity,sharedExposure=0,bestExposure=0;
         Building[] airSensitive = rule.Recipe is null && (kind != BuildingKind.House || !nation.Computer) ? [] :
             State.Buildings.Values.Where(site => site.Health > 0 && site.Position.DistanceTo(focus) < 60 &&
                 (rule.Recipe is null ? Rules.Buildings[site.Kind].Recipe is not null : Capacity(site) > 0) &&
@@ -345,11 +349,19 @@ public sealed partial class Simulation
                 int served = customers.Count(b => p.DistanceTo(b.Position) <= GridRadius);
                 if (served < 2 && !(HasAges && served == 1 && customers.Any(s=>s.Kind>BuildingKind.PowerStation&&p.DistanceTo(s.Position)<=GridRadius))) continue;
                 rank -= 12 * Math.Min(served, GridCapacity);
+                // Keep the factory and air-quality tests. If the best site
+                // misses every active workshop, prefer a comparable shared grid.
+                if(rank<sharedScore && kitchens.Any(b=>b.Position.DistanceTo(p)<=GridRadius))
+                    (sharedGrid,sharedScore,sharedExposure)=(p,rank,exposure);
             }
             if (rank >= score)
                 continue;
             (score, best) = (rank, p);
+            bestExposure=exposure;
         }
+        if(best is Point chosen && sharedGrid!=null && sharedScore<=score+28 &&
+            sharedExposure<=bestExposure+.05f && !kitchens.Any(b=>b.Position.DistanceTo(chosen)<=GridRadius))
+            best=sharedGrid;
         return best is Point at && (nation.Computer || CanPayNearby(nation.Id, rule.Cost, at)) &&
             Place(nation.Id, kind, at, out _, autonomous);
     }

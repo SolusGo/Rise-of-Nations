@@ -96,6 +96,7 @@ public sealed partial class Simulation
         foreach (var n in State.Nations)
         {
             var plan = FoodPlan(n.Id);
+            RunLocalFoodIndustry(n);
             if (n.Administration.Paused || !plan.Automation || !plan.Build || !plan.Process || !(n.Computer || plan.AutoAnnexes) ||
                 Day % 3 != n.Id % 3 || n.Amount(Resource.Wood) < 55 || n.MealCoverage < .75f ||
                 Population(n.Id)<12) continue;
@@ -103,6 +104,14 @@ public sealed partial class Simulation
             if (!KitchenCandidates(n).Any()) continue;
             var sites = Food.Workshops.Keys.Select(id => State.Buildings[id]).Where(b => b.Nation == n.Id).ToArray();
             if (sites.Any(b => b.Improvement?.Addition != null)) continue;
+            // Concentrate the first advanced line where there is room for its
+            // output. Remote inputs trigger real deliveries, never a pooled draw.
+            var hub=HasLocalInventories && n.Computer && plan.Distribute && FoodUnlocked(n.Id,F.VerticalFarm)
+                ? sites.Where(b=>!b.BlockAutomaticCrew && Food.Workshops[b.Id] is {PowerOff:false,Order:FoodOrder.Automatic} &&
+                    InFoodGrid(b) && FoodSpace(n.Id,b.Id)>=24)
+                    .OrderByDescending(b=>Food.Workshops[b.Id].Installed.Count(AdvancedLine))
+                    .ThenByDescending(b=>Installed(Food.Workshops[b.Id],F.FertiliserPlant))
+                    .ThenByDescending(b=>DepotCapacity(b,Resource.Food)).ThenBy(b=>b.Id).FirstOrDefault() : null;
             Building? bestSite = null;
             F best = F.Hearth;
             float priority = 0;
@@ -110,10 +119,11 @@ public sealed partial class Simulation
             {
                 if (b.Improvement != null || b.BlockAutomaticCrew) continue;
                 var w = Food.Workshops[b.Id];
-                float At(K k) => FoodStock(n.Id, b.Id, k);
+                float At(K k) => b==hub && k is K.Compost or K.Manure or K.Seeds or K.Fertiliser
+                    ? sites.Max(site=>FoodStock(n.Id,site.Id,k)) : FoodStock(n.Id,b.Id,k);
                 bool coldNeeded = At(K.Fish) + At(K.Milk) + At(K.RawMeat) > 2;
                 bool grain = At(K.Barley) + At(K.Wheat) + At(K.Rice) > 3;
-                bool powered = !w.PowerOff && sitesWithPower(b);
+                bool powered = !w.PowerOff && InFoodGrid(b);
                 bool industrial = powered && FoodUnlocked(n.Id,F.Greenhouse);
                 bool tools = industrial && (HasLocalInventories ?
                     AvailableNearby(n.Id,Resource.Tools,BuildingEntrance(b)) : n.Amount(Resource.Tools)) >= .25f;
@@ -127,6 +137,7 @@ public sealed partial class Simulation
                 {
                     if (Installed(w, f) || !FoodUnlocked(n.Id, f) || n.Amount(Resource.Wood) - rule.Wood < 18 ||
                         n.Amount(Resource.Stone) < rule.Stone + 3 || n.Amount(Resource.Steel) < rule.Metal ||
+                        hub!=null && b!=hub && (AdvancedLine(f) || f==F.FertiliserPlant) ||
                         rule.Power && !powered) continue;
                     float score = f switch
                     {
@@ -164,9 +175,6 @@ public sealed partial class Simulation
             if (bestSite != null) AddFoodFacility(n.Id, bestSite.Id, best);
         }
 
-        bool sitesWithPower(Building b) => _sites.Around(b.Position, GridRadius).Any(s => s.Nation == b.Nation &&
-            s.Kind is BuildingKind.PowerStation or BuildingKind.Substation && s.Complete && s.Health > 0 &&
-            s.Position.DistanceTo(b.Position) <= GridRadius);
     }
 
     // Timeless has industrial stations, but no district grid. Buy a day

@@ -242,8 +242,8 @@ public sealed partial class Game : Node
         if (_followCitizen != 0 && !WorldInputBlocked)
         {
             if (pan != Vector2.Zero || !Sim.State.Citizens.TryGetValue(_followCitizen, out var tracked) ||
-                !Sim.CanSeeCitizen(Sim.ObservationNation, tracked)) _followCitizen = 0;
-            else Camera.Focus(tracked.Position);
+                !_view.VisiblePerson(tracked)) _followCitizen = 0;
+            else Camera.Focus(tracked.Wild?.Boat ?? tracked.Position);
         }
         Camera.Animate(dt, pan, rotation);
         _audio?.Follow(Camera, dt);
@@ -310,7 +310,7 @@ public sealed partial class Game : Node
         Workers.RemoveWhere(id => !Sim.State.Citizens.TryGetValue(id, out var worker) || !Sim.CanOrder(worker, 0));
         if (Person != 0 && !Sim.State.Citizens.ContainsKey(Person)) Person = 0;
         if (Site != 0 && !Sim.State.Buildings.ContainsKey(Site)) Site = 0;
-        if (Person != 0 && !Sim.CanSeeCitizen(Sim.ObservationNation, Sim.State.Citizens[Person])) Person = 0;
+        if (Person != 0 && !_view.VisiblePerson(Sim.State.Citizens[Person])) Person = 0;
         if (Site != 0 && !Sim.CanSeeBuilding(Sim.ObservationNation, Sim.State.Buildings[Site])) Site = 0;
         if (_dragCamera && !Input.IsMouseButtonPressed(MouseButton.Middle)) _dragCamera = false;
         if (_dragSelection && !Input.IsMouseButtonPressed(MouseButton.Left)) StopMarquee();
@@ -722,7 +722,7 @@ public sealed partial class Game : Node
     }
 
     private Citizen? PickCitizen(Vector2 screen) =>
-        Sim.State.Citizens.Values.Where(c => c.Health > 0 && c.Embarked == 0 && Sim.CanSeeCitizen(Sim.ObservationNation, c) &&
+        Sim.State.Citizens.Values.Where(c => c.Health > 0 && c.Embarked == 0 && _view.VisiblePerson(c) &&
                 !Camera.IsPositionBehind(_view.PersonPoint(c)))
             .Select(c => (Citizen: c, Distance: Camera.UnprojectPosition(_view.PersonPoint(c)).DistanceTo(screen)))
             .Where(c => c.Distance <= 9).OrderBy(c => c.Distance).FirstOrDefault().Citizen;
@@ -2653,8 +2653,9 @@ public sealed partial class Game : Node
         }
         else if (!menu)
         {
-            var agesTest=args.Contains("--ages-ui-check")||args.Contains("--ages");
-            int era=1;
+            bool fullLedger=args.Contains("--untamed-populated");
+            var agesTest=fullLedger||args.Contains("--ages-ui-check")||args.Contains("--ages");
+            int era=fullLedger?16:1;
             if(args.FirstOrDefault(x=>x.StartsWith("--era=")) is {} which)
             {
                 era=int.Parse(which[6..]);
@@ -2664,7 +2665,8 @@ public sealed partial class Game : Node
                     new WorldSettings(MapSize.Huge, WorldSettings.MaximumNations, Diplomacy: true) : WorldSettings.Standard) with
                 { Food=args.Any(a=>a.StartsWith("--untamed"))?new FoodSettings():null, Ages = agesTest?new AgesSettings(Start:era):null, Reconnaissance = OS.GetCmdlineUserArgs().Contains("--fog"),
                     Spectator = OS.GetCmdlineUserArgs().Contains("--spectator"),
-                    LocalStores = OS.GetCmdlineUserArgs().Contains("--rail"),
+                    LocalStores = fullLedger || OS.GetCmdlineUserArgs().Contains("--rail"),
+                    Seasons=fullLedger, Diplomacy=fullLedger||huge,
                     Geography = OS.GetCmdlineUserArgs().Contains("--archipelago") ? Geography.Archipelago : Geography.ClassicIsland }), true);
             if (huge)
             {
@@ -2797,6 +2799,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--road-entrance")) StageRoadEntrance();
             if (args.Contains("--settlement")) StageSettlement();
             if (args.Contains("--auto-work-demo")) StageAutoWork();
+            if (Sim.HasFood && fullLedger) PopulateFoodScreen();
             if (Sim.HasFood && args.Contains("--untamed-controls"))
             {
                 try { await CheckFoodControls(); }

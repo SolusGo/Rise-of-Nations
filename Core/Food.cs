@@ -120,6 +120,8 @@ public sealed class FoodStore
 public sealed record FoodSample(int Day,float Edible,int People,float Made,float Eaten,float Waste,float Imports,float Exports,float Variety);
 public sealed partial class FoodPolicy
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PausedByPlayer {get;set;}
     public Diet LastMenu {get;set;}
     public bool Automation {get;set;}=true;
     public bool Hunt {get;set;}=true;

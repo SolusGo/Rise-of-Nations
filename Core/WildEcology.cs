@@ -251,18 +251,7 @@ public sealed partial class Simulation
             foreach (var (site,herd) in Food.Herds)
                 if (herd.Count > 0 && (second+site*19)%51==0 && State.Buildings.TryGetValue(site,out var pen))
                 {
-                    var cue=herd.Species switch
-                    {
-                        StockKind.Cattle or StockKind.WaterBuffalo => GameCue.Lowing,
-                        StockKind.Sheep or StockKind.Goats or StockKind.Alpacas or StockKind.Llamas => GameCue.Bleat,
-                        StockKind.Ducks or StockKind.Geese => GameCue.Waterfowl,
-                        StockKind.Chickens => GameCue.Songbird,
-                        StockKind.Horses or StockKind.Donkeys or StockKind.Mules => GameCue.Whinny,
-                        StockKind.Bees => GameCue.BeeHum,
-                        StockKind.Dogs or StockKind.Pigs => GameCue.Growl,
-                        _ => GameCue.Hooves
-                    };
-                    Sound.Invoke(cue,pen.Position,-1);
+                    Sound.Invoke(Wildlife.Voice(herd.Species),pen.Position,-1);
                 }
         foreach (var g in Food.Wildlife)
         {
@@ -357,15 +346,7 @@ public sealed partial class Simulation
             FoodPlan(worker.Nation).Grounds.Any(z=>z.Id==task.Zone && z.Rank>=1 && z.Contains(here))))
             speed *= .15f;
         if (Sound != null && (second+g.Id)%174==0 && !t.Aquatic && t.Form is not WildForm.Rabbit)
-            Sound.Invoke(t.Form switch
-            {
-                WildForm.Bird => GameCue.Songbird, WildForm.Duck => GameCue.Waterfowl,
-                WildForm.Bovine => GameCue.Lowing, WildForm.Horse => GameCue.Whinny,
-                WildForm.Goat => GameCue.Bleat, WildForm.Bee => GameCue.BeeHum,
-                WildForm.Dog when g.Species==WildSpecies.Wolf => GameCue.Howl,
-                WildForm.Cat or WildForm.Bear or WildForm.Boar or WildForm.Dog => GameCue.Growl,
-                _ => GameCue.Hooves
-            },here,-1);
+            Sound.Invoke(Wildlife.Voice(g.Species),here,-1);
         Point next = here + Point.Polar(angle,speed);
         if (t.Aquatic ? Water.Clear(here,next) :
             Navigation.Clear(here,next) && At(next) == null && At(Point.Lerp(here,next,.5f)) == null)

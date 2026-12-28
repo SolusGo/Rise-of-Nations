@@ -74,7 +74,7 @@ public sealed partial class Simulation
         var split = share < 1 && SplitMeals(nation.Id)
             ? MealShares(diners, groups.Sum(g => g.Count(c => Favoured(c, mode))), share)
             : (Regular: share, Priority: share);
-        List<MealDraw>? draws = share == 1 && groups.Count > 1 ? new(groups.Count) : null;
+        List<MealDraw>? draws = (share == 1 || HasFood && share > 0) && groups.Count > 1 ? new(groups.Count) : null;
         List<(int Home, Point Source, float Need, float Given)>? pending = null;
         // Stable ties retain the old order when no household is hungry.
         foreach (var home in groups.OrderByDescending(group => group.Max(c => c.Hunger)))
@@ -88,6 +88,14 @@ public sealed partial class Simulation
                 ? PurchaseForHome(nation, home, source, HasFood ? size * Math.Min(1, target / .30f) : size, stores) : 0;
             float remaining = need * target - purchased;
             float given = purchased + (remaining > 0 ? SpendNear(nation.Id, Resource.Food, remaining, source, stores, draws) : 0);
+            // Under rationing a home with two pantries can claim the only
+            // reachable stock of a peripheral family. Replace its draw before
+            // distributing leftovers, without increasing either allocation.
+            if (share<1 && draws!=null && given+.001f<need*target)
+            {
+                float missing=Math.Min(need*target-given,nation.Amount(Resource.Food)-floor);
+                if(missing>.001f)given+=ReassignMeals(nation.Id,source,missing,stores,draws);
+            }
             portions[home.Key] = given / need;
             if (given < need - .001f)
                 (pending ??= []).Add((home.Key, source, need, given));
@@ -96,9 +104,9 @@ public sealed partial class Simulation
             foreach (var home in pending)
             {
                 if (nation.Amount(Resource.Food) < floor+.001f) break;
-                float extra = draws is null
+                float extra = share<1 || draws is null
                     ? SpendNear(nation.Id, Resource.Food, Math.Min(home.Need-home.Given,nation.Amount(Resource.Food)-floor), home.Source, stores)
-                    : ReassignMeals(nation.Id, home.Source, home.Need - home.Given, stores, draws);
+                    : ReassignMeals(nation.Id, home.Source, Math.Min(home.Need-home.Given,nation.Amount(Resource.Food)-floor), stores, draws);
                 portions[home.Home] = (home.Given + extra) / home.Need;
             }
         return portions;

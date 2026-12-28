@@ -1,5 +1,14 @@
 # SOVEREIGN implementation status
 
+## 0.13.2 · The Untamed World
+
+- [x] Follow ingredients through local freight, power and processing. Verify the results in operating bakeries and advanced facilities.
+- [x] Exercise distant settlements through repeated seasons, transport disruption, recovery and reload.
+- [x] Run the core regression matrix, 281 paid research projects, two scientific victories and v25–27 save fixtures.
+- [ ] Compare simulation and rendering at the six benchmark sizes. Check heavy food workloads and populated ledger screens.
+- [ ] Review wildlife, boats and herd animations and audition positional audio.
+- [ ] Check save migrations, build the new Windows installation, test its launcher and publish patch notes.
+
 ## 0.13.1 · The Untamed World
 
 - [x] Household nutrition and vulnerable rations, prevention, seasonal contracts, livestock drives and advanced production chains.

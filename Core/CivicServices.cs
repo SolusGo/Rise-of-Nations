@@ -234,6 +234,16 @@ public sealed partial class Simulation
         site.Design.CellInstalled=true;
         return null;
     }
+    private bool BuyDistrictPower(Nation n,Building source,int capacity)
+    {
+        var price=new Dictionary<Resource,float>{{Resource.Fuel,n.Research.Completed.Contains("turbines")?1:2}};
+        if(capacity>=8)price[Resource.Tools]=.25f;
+        var door=BuildingEntrance(source);
+        if(!CanPayNearby(n.Id,price,door)){source.Design!.Block="Fuel or maintenance shortage";return false;}
+        foreach(var (r,v) in price)SpendNear(n.Id,r,v,door);
+        return true;
+    }
+
     private void DistrictPower(Nation n, Building[] sites)
     {
         var known=n.Research.Completed;
@@ -241,6 +251,7 @@ public sealed partial class Simulation
             .OrderByDescending(b=>known.Contains("smart-grid")&&b.Design!.Priority)
             .ThenByDescending(b=>b.Kind==BuildingKind.Hospital)
             .ThenByDescending(b=>known.Contains("public-utilities")&&b.Kind==BuildingKind.House&&b.Design!.Pressure>1)
+            .ThenByDescending(b=>n.Computer && HasLocalInventories && FoodGridLoad(b) && OnDuty(b))
             .ThenByDescending(b=>known.Contains("load-dispatch")&&b.Design!.Order!="")
             .ThenBy(b=>b.Id).ToArray();
         foreach(var b in loads)b.Design!.FedBy=0;
@@ -278,14 +289,7 @@ public sealed partial class Simulation
                     Inspire(n.Id,"Outage bridged",.2f,"reserve-power","smart-grid","resilient-networks");
                 }
             }
-            else
-            {
-                var price=new Dictionary<Resource,float>{{Resource.Fuel,known.Contains("turbines")?1:2}};
-                if(capacity>=8)price[Resource.Tools]=.25f;
-                var door=BuildingEntrance(source);
-                if(!CanPayNearby(n.Id,price,door)){design.Block="Fuel or maintenance shortage";continue;}
-                foreach(var (r,v) in price)SpendNear(n.Id,r,v,door);
-            }
+            else if(!BuyDistrictPower(n,source,capacity))continue;
             design.Block="";design.LastActive=Day;design.Operations++;
             foreach(var b in served){b.Design!.PoweredUntil=Day;b.Design.FedBy=source.Id;}
         }

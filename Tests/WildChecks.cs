@@ -6,6 +6,14 @@ public static class WildChecks
     {
         if (Environment.GetEnvironmentVariable("SOVEREIGN_WILD_PROFILE")=="1") { Profile(rules); return; }
         if (Wildlife.Species.Count != 40) throw new InvalidOperationException("Missing wildlife profiles.");
+        var herds = Enum.GetValues<StockKind>();
+        Require(herds.All(h=>h==StockKind.Mules || Wildlife.Species[Wildlife.Model(h)].Domestic==h.ToString()),
+            "Missing domestic animal model.");
+        Require(herds.Select(h=>Wildlife.Voice(h)).Distinct().Count()==herds.Length-1 &&
+            Wildlife.Voice(StockKind.Mules)==Wildlife.Voice(StockKind.Donkeys) &&
+            Wildlife.Voice(WildSpecies.Fox)!=Wildlife.Voice(WildSpecies.Wolf) &&
+            Wildlife.Voice(StockKind.Dogs)!=Wildlife.Voice(WildSpecies.Wolf),
+            "Domestic sound routing mismatch.");
         var settings = new FoodSettings { Automatic = false };
         var game = Simulation.New(rules,42,world:new WorldSettings(Food: settings));
         if (game.Food.Wildlife.Any(g => g.Species == WildSpecies.Mammoth))
@@ -114,7 +122,7 @@ public static class WildChecks
             Until(sim,() => sim.FoodPlan(0).Landings > 0,3,"Boat did not return");
             while(copy.Tick<sim.Tick) copy.Advance();
             Require(sim.Save()==copy.Save(),"Catch replay diverged.");
-            Require(sounds.Contains(GameCue.WildDress) && sounds.Contains(GameCue.WildForage) &&
+            Require(sounds.Contains(GameCue.OarStroke) && sounds.Contains(GameCue.WildDress) && sounds.Contains(GameCue.WildForage) &&
                 sounds.Contains(GameCue.WildNet) && sounds.Contains(GameCue.Splash) &&
                 sounds.Any(c=>c is GameCue.WildTrap or GameCue.WildRifle),"Field sound dispatch incomplete.");
             sim.ReleaseWorkers(0,[fisher.Id]);
@@ -156,6 +164,13 @@ public static class WildChecks
         var beach=group.Beach!.Value;
         int store=sim.FoodStoreNear(0,beach);
         var plan=sim.FoodPlan(0);
+        int motors=0;
+        sim.Sound+=(cue,position,nation)=>
+        {
+            if (cue!=GameCue.TrawlerMotor) return;
+            Require(nation==0 && sim.Water.Open(position),"Trawler sounded away from the water.");
+            motors++;
+        };
         var person=sim.State.Citizens.Values.First(c=>sim.CanOrder(c,0));
         person.Position=beach;
         var area=sim.SetWildZone(0,WildRole.Fish,group.Position-new Point(3,3),group.Position+new Point(3,3));
@@ -171,6 +186,7 @@ public static class WildChecks
         group=sim.WildById(person.Wild!.Target)!;
         int start=group.Count;
         Until(sim,()=>plan.FishFeed>0,3,"No feed used.");
+        Require(motors==(species==WildSpecies.Shellfish ? 0 : 1),"Unexpected trawler launch sound.");
         Require((species==WildSpecies.Shellfish ? plan.ShellfishStocked : plan.FishStocked)==6 &&
             group.Count==start-6 && sim.FoodStock(0,store,FoodKind.AnimalFeed)<.001f,"Farm restocking ledger failed.");
         area.Suspended=true;

@@ -14,6 +14,8 @@ public sealed class Company
     public FieldOrders? FieldFood { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int ProvisionDays {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ResumeFoodSupply {get;set;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ArmouredSupport? Armour {get;set;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -108,6 +110,7 @@ public sealed partial class Simulation
         {
             var plan=FoodPlan(nation);
             company.AutoResupply=HasLocalInventories&&plan.Automation&&plan.Military;
+            company.ResumeFoodSupply=HasLocalInventories&&!plan.Automation&&plan.Military;
             company.ProvisionDays=plan.ArmyDays;
             company.CivilianFoodReserve=CivilianMealReserve(nation);
         }

@@ -13,16 +13,30 @@ public sealed partial class Simulation
                 Diplomacy:true,Food:new(),Ages:new(16,16,true,.25f)),allComputer:true);
             int rich=0,foundry=0,starters=0,kiln=0,mines=0,quarry=0;
             int plantDays=0,gridDays=0,crewDays=0,affordable=0,annexDays=0,shortDays=0;
+            int activeDays=0,poweredBatches=0,meals=0;
+            var pickups=new HashSet<(int Id,long Tick)>();
+            var counts=new Dictionary<int,int>();
             var recipes=new HashSet<string>();
             var installations=new HashSet<FoodFacility>();
-            for(int day=1;day<=120;day++)
+            for(int day=1;day<=240;day++)
             {
                 while(sim.Day==day)
                 {
                     sim.Advance();
+                    if(local && sim.Tick%rules.TickRate==0)
+                        foreach(var person in sim.State.Citizens.Values)
+                            if(person.Freight is {Loaded:true,Workshop.Ingredient:not null} shipment)
+                                pickups.Add((person.Id,shipment.LoadedTick));
                     if(sim.Tick%rules.TickRate==0)
-                        foreach(var workshop in sim.Food.Workshops.Values)
-                            if(workshop.LastRecipe.Length>0)recipes.Add(workshop.LastRecipe);
+                        foreach(var (id,workshop) in sim.Food.Workshops)
+                        {
+                            if(workshop.Batches<=counts.GetValueOrDefault(id))continue;
+                            counts[id]=workshop.Batches;
+                            recipes.Add(workshop.LastRecipe);
+                            var recipe=FoodWorks.Recipes.Single(r=>r.Id==workshop.LastRecipe);
+                            if(FoodWorks.Facilities[recipe.Facility].Power)poweredBatches++;
+                            if(recipe.Output==FoodKind.FabricatedMeals)meals+=(int)recipe.Yield;
+                        }
                 }
                 foreach(var n in sim.State.Nations.Where(n=>!n.AbsorbedBy.HasValue))
                 {
@@ -38,15 +52,27 @@ public sealed partial class Simulation
                     if(grid.Any(b=>b.Kind==BuildingKind.PowerStation))plantDays++;
                     var kitchens=sites.Where(b=>KitchenSite(b) && sim.Food.Workshops.ContainsKey(b.Id)).ToArray();
                     foreach(var b in kitchens)installations.UnionWith(sim.Food.Workshops[b.Id].Installed);
-                    var nearby=kitchens.Where(b=>grid.Any(s=>s.Position.DistanceTo(b.Position)<=GridRadius)).ToArray();
+                    var nearby=kitchens.Where(b=>grid.Any(s=>s.Position.DistanceTo(b.Position)<=sim.GridReach(s))).ToArray();
                     if(nearby.Length==0)continue;
                     gridDays++;
                     if(sim.KitchenCandidates(n).Any())crewDays++;
                     if(nearby.Any(b=>sim.AdditionProblem(n.Id,b,FoodFacility.FertiliserPlant)==null))affordable++;
                     if(nearby.Any(b=>sim.Food.Workshops[b.Id].Installed.Any(f=>FoodWorks.Facilities[f].Power)))annexDays++;
+                    if(nearby.Any(b=>sim.FoodGridLoad(b)&&sim.Connected(b)&&sim.OnDuty(b)))activeDays++;
+                    if(local && day%30==0)
+                    {
+                        foreach(var b in nearby)
+                        {
+                            var w=sim.Food.Workshops[b.Id];
+                            string goods=string.Join("/",new[]{FoodKind.Compost,FoodKind.Fertiliser,FoodKind.Seeds,FoodKind.Algae,FoodKind.HydroponicProduce}.Select(k=>sim.FoodStock(n.Id,b.Id,k).ToString("0.#")));
+                            Console.WriteLine($"D{day} N{n.Id} {b.Kind}#{b.Id} {string.Join(',',w.Installed)} crew {sim.Workers(b.Id)} power {sim.Connected(b)} nearby tools {sim.AvailableNearby(n.Id,Resource.Tools,sim.BuildingEntrance(b)):0.#} compost/fertiliser/seeds/algae/greens {goods} free {sim.FoodSpace(n.Id,b.Id):0} {w.LastRecipe} {w.Reason}");
+                        }
+                        foreach(var station in grid)
+                            Console.WriteLine($"D{day} N{n.Id} station {station.Id} workers {sim.Workers(station.Id)} duty {sim.OnDuty(station)} operations {station.Design?.Operations} {station.Design?.Block}");
+                    }
                 }
             }
-            Console.WriteLine("Factory status by owner · "+string.Join(" / ",sim.State.Buildings.Values.Where(b=>b.Kind is BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks).Select(b=>$"{b.Nation} {b.Kind} ×{b.Factory?.Batches} workers {sim.Workers(b.Id)} {sim.FactoryStatus(b)}")));
+            Console.WriteLine($"Seed {seed} local {local} · staffed grid nation-days {activeDays}, ingredient loads observed {pickups.Count}, powered batches {poweredBatches}, fabricated meals {meals}.");
             Console.WriteLine($"Costs {seed} {local} · quarry {quarry}, iron {mines}, kiln {kiln}, foundry {foundry}, can afford foundry {starters}, can afford grid {rich}. End wood/stone/iron/fuel/steel/tools/gold "+string.Join("  ",sim.State.Nations.Select(n=>string.Join('/',new[]{Resource.Wood,Resource.Stone,Resource.Iron,Resource.Fuel,Resource.Steel,Resource.Tools,Resource.Gold}.Select(k=>(int)n.Amount(k))))));
             Console.WriteLine($"Seed {seed}, local {local}, nation-days with plant {plantDays}, nearby grid {gridDays}, available builder {crewDays}, fertiliser order possible {affordable}, electric annex {annexDays}, short meals {shortDays}. Annexes {string.Join(',',installations.Order())}. Recipes {string.Join(',',recipes.Order())}.");
             if(sim.State.Nations.Any(n=>sim.Population(n.Id)==0&&!n.AbsorbedBy.HasValue)||recipes.Count==0)

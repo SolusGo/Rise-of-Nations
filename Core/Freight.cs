@@ -5,6 +5,7 @@ namespace Sovereign.Core;
 public sealed class FreightOrder
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public FoodContract? Contract {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public WorkshopRun? Workshop {get;set;}
     public int Origin { get; set; }
     public int Destination { get; set; }
     public Resource Material { get; set; }
@@ -72,7 +73,7 @@ public sealed partial class Simulation
         c.Activity == Activity.Hauling && c.Cargo > 0 && c.CargoAlreadyCounted && c.Unit is null &&
         c.Embarked == 0 && !c.Reserved && c.PendingTasks is not { Count: > 0 } &&
         c.Freight is { Loaded: true, LoadedDay: > 0, TreatyId: 0, ExportContract: 0 } trip &&
-        (trip.RetailDelivery || trip.ReliefSupply) && trip.Material == c.CargoKind && Day - trip.LoadedDay >= 8 &&
+        (trip.RetailDelivery || trip.ReliefSupply || trip.Workshop!=null) && trip.Material == c.CargoKind && Day - trip.LoadedDay >= 8 &&
         State.Nations[c.Nation].Computer && !State.Nations[c.Nation].Administration.Paused;
 
     // Several rows of service positions share the same receiving door. An
@@ -122,7 +123,7 @@ public sealed partial class Simulation
             return;
         }
         if (!order.Loaded && (order.IslandSupply && State.Nations[worker.Nation].Expedition is null ||
-            order.ReliefSupply && (order.Delivered > 0 || !State.Nations[worker.Nation].Computer)))
+            order.ReliefSupply && (order.Delivered > 0 || !HasFood && !State.Nations[worker.Nation].Computer)))
         {
             Release(worker);
             worker.WorkOrder = WorkerOrder.Automatic;
@@ -200,7 +201,7 @@ public sealed partial class Simulation
             worker.Cargo = 0;
             worker.CargoAlreadyCounted = false;
             worker.NextAction = Time + .5f;
-            if (order.RailWorks && LocalStock(target, order.Material) >= order.Target - .05f)
+            if (order.Workshop!=null || order.RailWorks && LocalStock(target, order.Material) >= order.Target - .05f)
             {
                 Release(worker);
                 worker.WorkOrder = WorkerOrder.Automatic;
@@ -211,7 +212,8 @@ public sealed partial class Simulation
             return;
         }
 
-        float shipment = FreightDemand(source, target, order.Material, order.Reserve, order.Target);
+        float shipment = order.Workshop is {} run ? WorkshopDemand(source,target,order,run) :
+            FreightDemand(source, target, order.Material, order.Reserve, order.Target);
         if (shipment <= .05f)
         {
             if (order.ResearchProject != null)
@@ -219,7 +221,7 @@ public sealed partial class Simulation
                 EndResearchDelivery(worker);
                 return;
             }
-            if (order.RailWorks || order.ExportContract != 0 || order.RetailDelivery || order.ReliefSupply || order.YardDeliveryUntil > 0)
+            if (order.Workshop!=null || order.RailWorks || order.ExportContract != 0 || order.RetailDelivery || order.ReliefSupply || order.YardDeliveryUntil > 0)
             {
                 Release(worker);
                 worker.WorkOrder = WorkerOrder.Automatic;
@@ -297,10 +299,21 @@ public sealed partial class Simulation
 
     private void LoadFreight(Citizen worker, FreightOrder order, Building source, float shipment)
     {
-        if (HasFood && order.Material == Resource.Food)
-            worker.CargoLots = PackFood(worker.Nation,source.Id,shipment);
-        source.Inventory![(int)order.Material] -= shipment;
-        TransferFromStores(worker.Nation, order.Material, shipment);
+        if (HasFood && order.Workshop?.Ingredient is {} kind)
+        {
+            var pantry=GetPantry(worker.Nation,source.Id)!;
+            Reconcile(pantry);
+            worker.CargoLots=DrawLots(pantry,shipment,kind);
+            shipment=worker.CargoLots.Sum(l=>l.Amount);
+            if(FoodCatalog.Get(kind).Edible)ChangeProjection(pantry,-shipment);
+        }
+        else
+        {
+            if (HasFood && order.Material == Resource.Food)
+                worker.CargoLots = PackFood(worker.Nation,source.Id,shipment);
+            source.Inventory![(int)order.Material] -= shipment;
+            TransferFromStores(worker.Nation, order.Material, shipment);
+        }
         worker.Cargo = shipment;
         worker.CargoKind = order.Material;
         worker.CargoAlreadyCounted = true;

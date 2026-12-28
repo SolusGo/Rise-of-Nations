@@ -23,10 +23,15 @@ public sealed partial class Game
             label.AddThemeConstantOverride("outline_size",6);
             label.AddThemeFontSizeOverride("font_size",22);
             _canvas.AddChild(label);
-            GameCue[] sequence = [GameCue.Songbird,GameCue.Waterfowl,GameCue.BeeHum,GameCue.Bleat,
-                GameCue.Lowing,GameCue.Hooves,GameCue.Whinny,GameCue.Growl,GameCue.Howl,GameCue.WildForage,
+            GameCue[] sequence = [GameCue.Songbird,GameCue.HenCluck,GameCue.Waterfowl,GameCue.GooseHonk,GameCue.BeeHum,
+                GameCue.Bleat,GameCue.GoatCall,GameCue.PigGrunt,GameCue.Lowing,GameCue.BuffaloSnort,
+                GameCue.LlamaHum,GameCue.AlpacaChirp,GameCue.CamelGrumble,GameCue.Whinny,GameCue.DonkeyBray,
+                GameCue.Hooves,GameCue.ReindeerClick,GameCue.StagCall,GameCue.DogBark,GameCue.FoxYelp,
+                GameCue.Growl,GameCue.TigerChuff,GameCue.LionRoar,GameCue.Howl,GameCue.ElephantTrumpet,GameCue.WildForage,
                 GameCue.WildSpear,GameCue.WildBow,GameCue.WildRifle,GameCue.WildTrap,GameCue.WildDress,
-                GameCue.WildNet,GameCue.Splash];
+                GameCue.OarStroke,GameCue.TrawlerMotor,GameCue.WildNet,GameCue.Splash];
+            if (!sequence.ToHashSet().SetEquals(Enum.GetValues<GameCue>().Where(c=>(int)c>=(int)GameCue.WildBow)))
+                throw new InvalidOperationException("Missing wildlife sound in audition.");
             await ToSignal(GetTree().CreateTimer(.7),SceneTreeTimer.SignalName.Timeout);
             using var capture = new AudioEffectRecord();
             bool save = OS.GetCmdlineUserArgs().Contains("--wild-audition-wav");
@@ -38,12 +43,16 @@ public sealed partial class Game
             int index=0;
             foreach (var cue in sequence)
             {
-                label.Text=$"Field sounds    {++index} / {sequence.Length}    {FoodCatalog.Label(cue)}";
+                string side = ++index%2==1 ? "Left" : "Right";
+                label.Text=$"Field sounds    {index} / {sequence.Length}    {FoodCatalog.Label(cue)}    ·    {side}";
                 GD.Print(label.Text);
-                if (_audio != audio || !audio.Play(cue, Camera.FocusPoint, Sim.ObservationNation))
+                var point=Camera.FocusPoint+Point.Polar(-Camera.Rotation.Y,side=="Left" ? -5 : 5);
+                if (_audio != audio || !audio.Play(cue, point, Sim.ObservationNation,audition:true))
                     throw new InvalidOperationException($"No emitter accepted {cue}.");
                 double spacing=cue switch { GameCue.Howl => 2.4, GameCue.Lowing or GameCue.Whinny => 2,
-                    GameCue.Growl or GameCue.BeeHum or GameCue.Bleat => 1.5, _ => 1.05 };
+                    GameCue.Growl or GameCue.BeeHum or GameCue.Bleat or GameCue.StagCall or GameCue.ElephantTrumpet or
+                        GameCue.CamelGrumble or GameCue.LlamaHum => 1.5,
+                    GameCue.TrawlerMotor or GameCue.DonkeyBray or GameCue.LionRoar => 1.85, _ => 1.05 };
                 await ToSignal(GetTree().CreateTimer(spacing), SceneTreeTimer.SignalName.Timeout);
             }
             if (save)

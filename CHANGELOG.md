@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.2 · The Untamed World — From field to table
+
+- **Local food production** moves specific ingredients, compost and fuel to the workshops that need them. Carriers keep cargo age and identity through travel and saves. AI planners site generators near kitchens, fill empty shifts and retry power after late deliveries without billing a second time.
+- **Relief** protects the only food an outlying family can reach. A manually ordered delivery now survives pickup. The dispatcher checks for real space, including stores packed with raw goods. Convoy raids consume edible lots and leave seeds, compost and uncooked meat alone.
+- **Auto food** now pauses and resumes your chosen services and remembers companies that opted out. The ledger keeps your place when inspecting lots, names ingredients in transit and fits longer names on small screens.
+- **Wildlife and fishing** add species-specific poses, grazing, juveniles, animal calls and work sounds. Fishing crews row or pilot their boat, set nets and bring their catch home. Select the boat to inspect its worker. The same fisher no longer appears on shore during a trip.
+- Food reviews reuse population counts within a stable phase. Checking a pantry no longer copies every batch. Withdrawals still use the earliest expiry first, including ties in large inventories.
+- **Campaigns** now use save version 28. Tested migration from versions 25, 26 and 27. Keep a separate slot to go back to an earlier build.
+- **Validation** covered a three-year supply disruption scenario, 785 residents fed in both economies, 281 research projects and automated fabrication under both national and local storage.
+
 ## 0.13.1 · The Untamed World — Food security and livestock trade
 
 - **Nutrition** shows the last menu and locates households that missed food. **Vulnerable First** gives children, elders, injured people and severely hungry residents up to twice the ordinary share during a shortage. Only withdrawals for meals count toward the menu.

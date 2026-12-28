@@ -65,6 +65,7 @@ public sealed partial class Simulation
         var receivers = new List<(Building Site, float Priority, float Target)>();
         foreach (var depot in depots)
         {
+            if (HasFood && FoodSpace(id,depot.Id)<1) continue;
             if (people.Any(p => p.Freight is { Material: food } trip && trip.Destination == depot.Id)) continue;
             Point door = BuildingEntrance(depot);
             float daily = 0, priority = 0;

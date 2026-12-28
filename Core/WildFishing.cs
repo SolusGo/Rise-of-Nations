@@ -66,6 +66,7 @@ public sealed partial class Simulation
                 { DropWild(c); return; }
                 task.Launch = launch;
                 task.Boat = launch;
+                Sound?.Invoke(KnowsFood(n,10) ? GameCue.TrawlerMotor : GameCue.OarStroke,launch,n);
             }
         }
         c.Activity = Activity.Gathering;

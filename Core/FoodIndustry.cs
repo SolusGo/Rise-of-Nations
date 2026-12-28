@@ -169,6 +169,7 @@ public sealed partial class Simulation
     private void TickIndustry()
     {
         if (Tick % Rules.TickRate != 0) return;
+        if(HasAges && HasLocalInventories)RetryWorkshopPower();
         Span<float> stock = stackalloc float[FoodCatalog.All.Length];
         Span<float> freshness = stackalloc float[FoodCatalog.All.Length];
         foreach (var (id, w) in Food.Workshops)
@@ -330,6 +331,7 @@ public sealed partial class Simulation
         // fertiliser on leafy greens when the protein line needs algae.
         if (auto && Installed(w,F.Fabricator))
         {
+            if(HasLocalInventories && State.Nations[n].Computer && AdvancedLine(r.Facility))score+=25;
             float greens=quantities[(int)K.HydroponicProduce]+quantities[(int)K.NutrientConcentrates];
             float protein=quantities[(int)K.SyntheticProtein]+quantities[(int)K.Algae];
             if (r.Output==K.FabricatedMeals) score+=26;

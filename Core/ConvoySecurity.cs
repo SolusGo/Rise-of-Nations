@@ -78,8 +78,21 @@ public sealed partial class Simulation
         if (attacker.Unit is not (UnitKind.Scout or UnitKind.Infantry) || !UsesFieldRations(attacker) ||
             !CarriesConvoyFood(carrier) || !Navigation.Clear(attacker.Position, carrier.Position, TravelBarrier(attacker.Nation)))
             return false;
-        float taken = Math.Min(carrier.Cargo, RationCapacity - attacker.Rations);
+        float available=carrier.Cargo;
+        if(HasFood && carrier.CargoLots is {Count:>0} cargo)
+        {
+            // Depot freight can carry seed, compost and raw commodities as
+            // well as meals. Only ready portions can refill a soldier's pack.
+            if(cargo.Any(l=>!FoodCatalog.Get(l.Kind).Edible))return false;
+            available=Math.Min(available,cargo.Sum(l=>l.Amount));
+        }
+        float taken = Math.Min(available, RationCapacity - attacker.Rations);
         if (taken < .001f) return false;
+        if(HasFood && carrier.CargoLots is {} lots)
+        {
+            UnpackFood(null,lots,taken);
+            if(lots.Count==0)carrier.CargoLots=null;
+        }
         attacker.Rations += taken;
         carrier.Cargo -= taken;
         carrier.CargoAlreadyCounted = carrier.Cargo > 0;

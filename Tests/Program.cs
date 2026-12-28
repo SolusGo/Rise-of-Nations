@@ -1,6 +1,6 @@
 using Sovereign.Core;
 
-if (args is ["--food-field" or "--food-openings" or "--food-wild" or "--food-industry" or "--food-husbandry" or "--food" or "--food-campaigns", ..])
+if (args is ["--food-field" or "--food-openings" or "--food-wild" or "--food-industry" or "--food-husbandry" or "--food-districts" or "--food-profile" or "--food" or "--food-campaigns", ..])
 {
     var foodBalance = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"balance.json")),
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")));
@@ -10,6 +10,8 @@ if (args is ["--food-field" or "--food-openings" or "--food-wild" or "--food-ind
         case "--food-openings": FoodOpenings.Run(foodBalance); break;
         case "--food-wild": WildChecks.Run(foodBalance); break;
         case "--food-industry": IndustryChecks.Run(foodBalance); break;
+        case "--food-profile": FoodLoadChecks.Run(foodBalance,int.Parse(args[1])); break;
+        case "--food-districts": HusbandryDistrictChecks.Run(foodBalance); break;
         case "--food-husbandry": HusbandryChecks.Run(foodBalance); break;
         default: FoodChecks.Run(foodBalance,args); break;
     }
