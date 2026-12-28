@@ -33,8 +33,8 @@ public sealed partial class Simulation
         if (company.ReinforcementBarracks == 0 && company.AlternateBarracks == 0) return "Assign a barracks.";
         float price = unit.Cost.GetValueOrDefault(Resource.Gold);
         float spent = company.RecruitmentDay == Day ? company.RecruitmentSpent : 0;
-        if (faction.Amount(Resource.Gold) - price < company.ReserveTreasury) return "Treasury reserve protects this gold.";
-        if (spent + price > company.DailyRecruitmentBudget) return "Today's recruitment budget has been reached.";
+        if (price > 0 && faction.Amount(Resource.Gold) - price < company.ReserveTreasury) return "Treasury reserve protects this gold.";
+        if (price > 0 && spent + price > company.DailyRecruitmentBudget) return "Today's recruitment budget has been reached.";
         if (faction.MealCoverage < company.MinimumMealCoverage) return "Food coverage is below the recruitment threshold.";
         int reserve = Math.Max(company.ReserveWorkers, faction.Administration.FreeWorkers + faction.Administration.DedicatedBuilders);
         if (AvailableHousingBuilders(nation, 0).Take(reserve + 1).Count() <= reserve)

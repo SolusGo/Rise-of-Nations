@@ -20,6 +20,8 @@ public sealed partial class Simulation
         MilitaryDoctrine.ProfessionalArmy => "Professional army", _ => type.ToString()
     };
 
+    private static int HomeGuardLimit(int population) => Math.Clamp(population / 12, 1, 3);
+
     private int SustainableForce(Nation nation, Citizen[] people, DoctrineRule doctrine)
     {
         if (people.Length < 6 || nation.MealCoverage < .97f || nation.Amount(Resource.Food) < people.Length * 1.6f)
@@ -30,6 +32,8 @@ public sealed partial class Simulation
         float perSoldier = .74f * Policy(nation.Id).Factor(NationEffect.Upkeep);
         float netGold = Math.Max(0, nation.Production[(int)Resource.Gold] - nation.Consumption[(int)Resource.Gold]);
         int affordable = (int)((nation.Amount(Resource.Gold) / 10 + netGold) / perSoldier);
+        // A small, fed home guard can be supported even if the treasury is empty.
+        affordable = Math.Max(affordable, HomeGuardLimit(people.Length));
         int preference = Math.Max(1, (int)(people.Length * doctrine.Recruitment));
         return Math.Max(0, Math.Min(Math.Min(replacements, affordable), preference));
     }

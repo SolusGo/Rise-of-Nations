@@ -13,7 +13,7 @@ public enum BuildingKind
     GatheringCamp, HuntingCamp, EldersCircle, Forge, Granary, Clinic, Hospital, Bank, PrintingHouse,
     VehiclePlant, ComputingCentre, Substation, Airfield, RoboticsWorks, Spaceport, Observatory
 }
-public enum UnitKind { Infantry, Archer, Scout, FlagBearer }
+public enum UnitKind { Infantry, Archer, Scout, FlagBearer, Militia, Spearman, Slinger, Clubman }
 public enum Order { Move, AttackMove, Hold, Explore, Patrol, Escort, Focus }
 public enum Formation { Line, Column, Wedge }
 public enum Activity { Idle, GoingToWork, Building, Working, Hauling, GoingHome, Resting, Training, Marching, Guarding, Fighting, Gathering, Migrating }

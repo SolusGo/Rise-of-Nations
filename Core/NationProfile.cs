@@ -364,7 +364,7 @@ public sealed class NationPolicy
         float special = kind switch
         {
             UnitKind.Archer => Factor(NationEffect.Archery),
-            UnitKind.Infantry => Factor(NationEffect.Infantry),
+            UnitKind.Infantry or UnitKind.Spearman or UnitKind.Militia or UnitKind.Clubman => Factor(NationEffect.Infantry),
             _ => 1
         };
         return Factor(NationEffect.Damage) * special * (structure ? Factor(NationEffect.Siege) : 1);

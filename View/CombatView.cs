@@ -7,6 +7,7 @@ namespace Sovereign.View;
 internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera camera, Landscape land, UnitView units)
 {
     private const float Release = .09f;
+    internal const float SlingRelease = .27f;
     private readonly UnitView.Batch _pieces = new(root, new BoxMesh { Size = Vector3.One }, true);
     private readonly UnitView.Batch _shot = new(root, new SphereMesh { Radius=.5f, Height=1, RadialSegments=9, Rings=5 });
     private readonly UnitView.Batch _smoke = new(root, new QuadMesh { Size=Vector2.One },true, Powder());
@@ -39,7 +40,10 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
     private static readonly Color Steel = new("#cbe7ee"), Gold = new("#ffd171"), Dust = new("#bfa57e");
     private readonly record struct Blow(CombatStrike Event, int Viewer, Vector3 From, Vector3 To,
         BattleCue Launch, BattleCue Contact, float Due, float Age, bool Launched, bool Landed,
-        Vector3? Tip = null, Vector3? Tail = null);
+        bool HandSling, Vector3? Tip = null, Vector3? Tail = null)
+    {
+        public float ReleaseTime => HandSling ? SlingRelease : Release;
+    }
     public event Action<BattleCue, Vector3, int>? Sound;
     internal int Count => _active.Count;
 
@@ -51,8 +55,10 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
         if (!source && !destination) return;
         var shooter=sim.State.Citizens.GetValueOrDefault(strike.Attacker);
         var kind=shooter?.Unit;
+        bool handSling = strike.Ranged && kind == UnitKind.Slinger;
         BattleCue launch = !strike.Ranged ? BattleCue.Swing : shooter?.Kit?.Equipped switch
         {
+            _ when handSling => BattleCue.Sling,
             "industrial-artillery" or "field-cannons" => BattleCue.Cannon,
             "counterweights" => BattleCue.Sling,
             _ when shooter!=null && Simulation.Firearm(shooter) => BattleCue.Rifle,
@@ -61,6 +67,7 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
         bool scout = kind == UnitKind.Scout;
         float distance = strike.From.DistanceTo(strike.To);
         float due = strike.Ranged ? Release + Mathf.Clamp(distance / 34, .13f, .5f) : scout ? .14f : .21f;
+        if (handSling) due = SlingRelease + Mathf.Clamp(distance / 23, .12f, .48f);
         if(launch==BattleCue.Rifle)due=Release+Mathf.Clamp(distance/135,.065f,.18f);
         if(launch==BattleCue.Cannon)due=Release+Mathf.Clamp(distance/53,.14f,.46f);
         units.Strike(strike, due, source, destination);
@@ -70,12 +77,12 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
         var to = land.Ground(strike.To, 1.13f + land.RoadLift(strike.To));
         if (strike.Defender != 0 && distance > 1)
             to += (from - to).Normalized() * (strike.Ranged ? .27f : .46f);
-        bool shield = sim.State.Citizens.GetValueOrDefault(strike.Defender)?.Unit == UnitKind.Infantry;
+        bool shield = sim.State.Citizens.GetValueOrDefault(strike.Defender)?.Unit is UnitKind.Infantry or UnitKind.Militia;
         var cue = strike.Ranged ? BattleCue.ArrowHit : scout ? BattleCue.Knife :
             strike.Defender == 0 || shield && (sim.Tick / 4 + strike.Attacker) % 2 == 0 ? BattleCue.Shield : BattleCue.Parry;
         if (launch==BattleCue.Rifle)cue=BattleCue.Pierce;
-        else if (launch is BattleCue.Cannon or BattleCue.Sling)cue=BattleCue.Shield;
-        _active.Add(new(strike, viewer, from, to, launch, cue, due, 0, !source, !destination));
+        else if (launch is BattleCue.Cannon or BattleCue.Sling || kind == UnitKind.Clubman)cue=BattleCue.Shield;
+        _active.Add(new(strike, viewer, from, to, launch, cue, due, 0, !source, !destination, handSling));
     }
 
     public void Render(float dt, bool reduced)
@@ -95,7 +102,7 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
             }
             bool source = sim.VisibilityAt(blow.Viewer, strike.From) == Sight.Visible;
             bool target = sim.VisibilityAt(blow.Viewer, strike.To) == Sight.Visible;
-            if (dt > 0 && !blow.Launched && age >= (strike.Ranged ? Release : .025f))
+            if (dt > 0 && !blow.Launched && age >= (strike.Ranged ? blow.ReleaseTime : .025f))
             {
                 if(source)
                 {
@@ -120,9 +127,9 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
                 Sound?.Invoke(BattleCue.Bolt,blow.From,strike.Nation);
             if (source && target && !reduced)
             {
-                if (strike.Ranged && blow.Launch!=BattleCue.Release && age>=Release)
+                if (strike.Ranged && blow.Launch!=BattleCue.Release && age>=blow.ReleaseTime)
                     Ballistics(blow,age);
-                else if (strike.Ranged && age >= Release && age < blow.Due)
+                else if (strike.Ranged && age >= blow.ReleaseTime && age < blow.Due)
                     Arrow(blow.From, blow.To, (age - Release) / (blow.Due - Release));
                 else if (!strike.Ranged && age < blow.Due + .08f)
                 {
@@ -158,7 +165,7 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
 
     private void Ballistics(Blow blow,float age)
     {
-        float elapsed=age-Release;
+        float elapsed=age-blow.ReleaseTime;
         var forward=(blow.To-blow.From).Normalized();
         bool cannon=blow.Launch==BattleCue.Cannon;
         bool stone=blow.Launch==BattleCue.Sling;
@@ -171,11 +178,19 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
         }
         if(age<blow.Due)
         {
-            float t=elapsed/(blow.Due-Release);
-            var pos=blow.From.Lerp(blow.To,t)+Vector3.Up*(4*t*(1-t)*(stone?2.9f:cannon?.82f:0));
+            float t=elapsed/(blow.Due-blow.ReleaseTime);
+            float rise=blow.HandSling ? Mathf.Clamp(blow.From.DistanceTo(blow.To)*.105f,.2f,1.1f)
+                : stone?2.9f:cannon?.82f:0;
+            var pos=blow.From.Lerp(blow.To,t)+Vector3.Up*(4*t*(1-t)*rise);
             if(cannon||stone)
             {
-                var scale = stone ? new Vector3(.32f,.26f,.29f) : Vector3.One*.197f;
+                var scale = blow.HandSling ? Vector3.One*Mathf.Clamp(camera.Size*.0038f,.143f,.24f)
+                    : stone ? new Vector3(.32f,.26f,.29f) : Vector3.One*.197f;
+                if (blow.HandSling)
+                {
+                    var tangent = (blow.To-blow.From + Vector3.Up*(4*rise*(1-2*t))).Normalized();
+                    Stroke(pos-tangent*Math.Min(.38f,elapsed*14),pos,.033f,Dust.Lightened(.38f));
+                }
                 _shot.Put(new Transform3D(Basis.Identity.Scaled(scale),pos),stone?Dust:new("#474348"));
             }
             else Stroke(pos-forward*Math.Min(elapsed*100,1.43f),pos,.042f,Gold);
@@ -183,7 +198,7 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
         if(camera.Size>84)return;
         if(!stone)Cloud(blow.From+forward*.19f,elapsed,size,forward,new("#dad7c8"));
         if((cannon||stone)&&age>=blow.Due)
-            Cloud(blow.To,age-blow.Due,1.91f,-forward,new("#bc986f"));
+            Cloud(blow.To,age-blow.Due,blow.HandSling ? .39f : 1.91f,-forward,new("#bc986f"));
     }
 
     private void Cloud(Vector3 centre,float age,float size,Vector3 drift,Color tint)

@@ -160,6 +160,7 @@ internal sealed partial class UnitView
     private static readonly Color Boot = new("#433631"), Trouser = new("#58524a"), String = new("#c8bb9b");
     private static readonly Color[] WorkerCloth = [new("#b9a383"), new("#72847a"), new("#a17e68"), new("#77879a"), new("#c8b78b")];
     private static readonly Color Uniform = new("#3b4650"), CapTrim = new("#d0ad71");
+    private static readonly Color AshWood = new("#ae7546"), Hide = new("#75472f"), Flint = new("#c3c9bf");
     private static readonly Color[] Skin = Enumerable.Range(0, 7)
         .Select(i => new Color("#e7c39c").Lerp(new Color("#8c593c"), i / 8f)).ToArray();
     private static readonly Color[] Hair = Enumerable.Range(0, 6)
@@ -518,6 +519,11 @@ internal sealed partial class UnitView
         float cut = product == Resource.Food ? state.Work : 0;
         float recoil = bow ? 0 : Attack(state.StrikeAge, scout);
         float windup = bow ? 0 : Windup(state.StrikeAge, scout);
+        if (citizen.Unit == UnitKind.Slinger)
+        {
+            windup = Mathf.SmoothStep(0, .14f, state.StrikeAge) * (1 - Mathf.SmoothStep(.14f, CombatView.SlingRelease, state.StrikeAge));
+            recoil = Mathf.SmoothStep(.15f, CombatView.SlingRelease, state.StrikeAge) * (1 - Mathf.SmoothStep(.31f, .57f, state.StrikeAge));
+        }
         float hit = state.HitAge is >= 0 and < .32f ? Mathf.Sin(state.HitAge / .32f * Mathf.Pi) : 0;
         float idle = ClothFlags.ReducedMotion ? 0 : (1 - state.Pace) * (1 - state.Work) * (1 - state.Ready);
         float attention=ClothFlags.ReducedMotion?0:Mathf.SmoothStep(0,.17f,state.AlertAge)*(1-Mathf.SmoothStep(.32f,.74f,state.AlertAge));
@@ -542,6 +548,12 @@ internal sealed partial class UnitView
         float hand = state.Backhand && citizen.Unit == UnitKind.Infantry && citizen.RamBlows == 0 ? -.45f : 1;
         float turn = .22f*check + (product==Resource.Wood?.26f:0)*(swing-contact) - .19f * twist * (1 - state.Carry) + .36f * swing - .23f * contact +
             .26f * state.Ready + hand * (.39f * windup - (scout ? .47f : .76f) * recoil);
+        if (citizen.Unit == UnitKind.Spearman)
+        {
+            // Keep the long shaft lined up with the target through the lunge.
+            turn *= 1 - .83f * state.Ready;
+            lean *= 1 - .73f * state.Ready;
+        }
         float lunge = (scout ? .37f : .21f) * recoil - .11f * windup - .15f * hit;
         var chest = root * new Transform3D(Basis.FromEuler(new Vector3(lean, turn, .059f * sway + hit * .18f - .19f * state.Bank + .082f * swing)),
             new Vector3(shift, 1.03f + bob, .075f * contact - .08f * cut + lunge));
@@ -562,6 +574,10 @@ internal sealed partial class UnitView
             if (citizen.RamBlows > 0) DrawRam(chest, 0, banner, true);
             else if (citizen.Unit == UnitKind.Infantry) _shield.Put(chest * Offset(-.37f, -.28f, .1f), banner);
             else if (citizen.Unit == UnitKind.Archer&&!Simulation.RangedKit(citizen)) _quiver.Put(chest * Offset(.18f, -.035f, -.26f), Colors.White);
+            else if (citizen.Unit == UnitKind.Militia) MilitiaShield(chest, new(-.35f, -.16f, .18f), banner, 0);
+            else if (citizen.Unit == UnitKind.Spearman) DrawSpear(chest, state, recoil, banner, out _, out _);
+            else if (citizen.Unit == UnitKind.Clubman) DrawClub(chest, state, recoil, banner, out _, out _);
+            else if (citizen.Unit == UnitKind.Slinger) DrawSling(chest, state, recoil, out _, out _);
             return;
         }
         _belt.Put(chest * Offset(0, -.25f, 0), Colors.White);
@@ -589,7 +605,18 @@ internal sealed partial class UnitView
             _helmet.Put(head * Offset(0, .125f, 0), Colors.White);
             _vest.Put(chest, Colors.White);
         }
-        else if (scout || citizen.Unit is UnitKind.Archer or UnitKind.FlagBearer)
+        else if (citizen.Unit == UnitKind.Spearman)
+        {
+            _helmet.Put(head * Offset(0, .125f, 0), CapTrim);
+            _sash.Put(chest, Colors.White);
+        }
+        else if (citizen.Unit is UnitKind.Militia or UnitKind.Clubman)
+        {
+            _hair.Put(head, Hair[citizen.Id % Hair.Length]);
+            if (citizen.Unit == UnitKind.Militia) _cap.Put(head * Offset(0, .20f, 0), banner);
+            else Segment(head, new(0,.072f,0), new(0,.121f,0), .434f, banner.Lightened(.14f));
+        }
+        else if (scout || citizen.Unit is UnitKind.Archer or UnitKind.FlagBearer or UnitKind.Slinger)
         {
             if(Simulation.Firearm(citizen))
                 _helmet.Put(head * Offset(0,.125f,0), Colors.White);
@@ -870,6 +897,28 @@ internal sealed partial class UnitView
             left = new(-.28f, -.14f, .38f + thrust);
             right = new(.28f, -.14f, .38f + thrust);
         }
+        else if (citizen.Unit == UnitKind.Spearman)
+            DrawSpear(chest, pose, recoil, banner, out left, out right);
+        else if (citizen.Unit == UnitKind.Clubman)
+            DrawClub(chest, pose, recoil, banner, out left, out right);
+        else if (citizen.Unit == UnitKind.Slinger)
+            DrawSling(chest, pose, recoil, out left, out right);
+        else if (citizen.Unit == UnitKind.Militia)
+        {
+            float block = Mathf.SmoothStep(-.14f, 0, pose.HitAge) * (1 - Mathf.SmoothStep(.01f, .32f, pose.HitAge));
+            bool braced = citizen.Order == Order.Hold && !citizen.Moving;
+            if (braced) block = Math.Max(block, .78f);
+            float load = Windup(pose.StrikeAge, false);
+            left = left.Lerp(new(-.43f + .20f * block, -.03f + .19f * block, .34f - .13f * recoil),
+                braced ? 1 : pose.Ready);
+            MilitiaShield(chest, left, banner, block);
+            right = right.Lerp(new(.38f - .13f * recoil, .25f + .15f * load - .17f * recoil,
+                .23f + .45f * recoil - .27f * load), pose.Ready);
+            var blade = chest * new Transform3D(Basis.FromEuler(new(.19f + 1.16f * recoil - .81f * load,
+                .30f * recoil, -.28f)), right);
+            _knife.Put(blade.ScaledLocal(new(1.24f, 1.37f, 1)), Colors.White);
+            pose.BladeTip = blade * new Vector3(0, .59f, 0);
+        }
         else if (citizen.Unit is UnitKind.Infantry or UnitKind.Scout or UnitKind.Archer)
         {
             bool infantry = citizen.Unit == UnitKind.Infantry;
@@ -915,6 +964,76 @@ internal sealed partial class UnitView
 
         Arm(chest, -1, left, cloth, skin, fight, citizen.Unit);
         Arm(chest, 1, right, cloth, skin, fight, citizen.Unit);
+    }
+
+    private void MilitiaShield(Transform3D chest, Vector3 hand, Color banner, float block)
+    {
+        var face = new Basis(Vector3.Up, -.46f + .39f * block) * new Basis(Vector3.Right, .12f - .32f * block);
+        var guard = new Transform3D(face, hand + new Vector3(-.02f, .065f, .14f));
+        _shield.Put(chest * guard.ScaledLocal(new(.86f,.71f,.9f)), banner.Lerp(AshWood, .28f));
+    }
+
+    private void DrawSpear(Transform3D chest, Motion pose, float thrust, Color banner, out Vector3 left, out Vector3 right)
+    {
+        float load = Windup(pose.StrikeAge, false);
+        float dip = Mathf.Lerp(.19f + .11f * pose.Pace, 1.30f + .23f * thrust - .16f * load, pose.Ready);
+        var shaft = new Vector3(-.17f * pose.Ready, MathF.Cos(dip), MathF.Sin(dip)).Normalized();
+        right = new(.24f, -.11f + .22f * pose.Ready, .26f + .21f * thrust - .18f * load);
+        // The front hand slides back along the haft as the rear arm drives it.
+        left = right + shaft * (.50f - .22f * thrust);
+        Segment(chest, right - shaft * .68f, right + shaft * 1.48f, .073f, AshWood);
+        Segment(chest, right + shaft * 1.43f, right + shaft * 1.72f, .101f, Flint);
+        if (_fine)
+        {
+            Segment(chest, right + shaft * 1.47f, right + shaft * 1.59f, .155f, Flint.Darkened(.21f));
+            Segment(chest, right + shaft * 1.70f, right + shaft * 1.80f, .046f, Flint);
+            Segment(chest, right - shaft * .67f, right - shaft * .58f, .102f, Hide);
+        }
+        Segment(chest, right + shaft * 1.28f, right + shaft * 1.43f, .104f, banner);
+        pose.BladeTip = chest * (right + shaft * 1.78f);
+    }
+
+    private void DrawClub(Transform3D chest, Motion pose, float swing, Color banner, out Vector3 left, out Vector3 right)
+    {
+        float load = Windup(pose.StrikeAge, false);
+        float pitch = .28f - 1.13f * load + 1.16f * swing;
+        var wood = new Vector3(.09f, MathF.Cos(pitch), MathF.Sin(pitch)).Normalized();
+        right = new(.34f - .12f * swing, -.13f + .36f * pose.Ready + .34f * load - .12f * swing,
+            .22f + .38f * swing - .17f * load);
+        left = new(-.36f + .19f * load, -.24f + .42f * pose.Ready, .15f + .22f * load - .21f * swing);
+        Segment(chest, right - wood * .14f, right + wood * .75f, .099f, AshWood);
+        Segment(chest, right + wood * .42f, right + wood * .83f, .215f, Hide);
+        if (_fine)
+        {
+            Segment(chest, right + wood * .76f, right + wood * .87f, .174f, AshWood);
+            Segment(chest, right + wood * .64f, right + wood * .69f, .229f, String);
+            Segment(chest, right + wood * .47f, right + wood * .52f, .229f, String);
+        }
+        Segment(chest, right + wood * .17f, right + wood * .29f, .133f, banner);
+        pose.BladeTip = chest * (right + wood * .84f);
+    }
+
+    private void DrawSling(Transform3D chest, Motion pose, float cast, out Vector3 left, out Vector3 right)
+    {
+        float age = pose.StrikeAge;
+        float up = Mathf.SmoothStep(0, .12f, age) * (1 - Mathf.SmoothStep(.28f, .47f, age));
+        float reload = Mathf.SmoothStep(.42f, .63f, age) * (1 - Mathf.SmoothStep(.75f, .92f, age));
+        right = new(.40f - .17f * cast, -.13f + .32f * pose.Ready + .32f * up, .19f - .27f * up + .62f * cast);
+        left = new(-.34f + .19f * reload, -.18f + .32f * pose.Ready - .22f * reload, .25f + .27f * up - .31f * cast);
+        // Turn from the hip to overhead, then let the cord slacken after release.
+        float arc = Math.Min(age / CombatView.SlingRelease, 1);
+        float angle = Mathf.Pi * arc * arc;
+        float fold = Mathf.SmoothStep(CombatView.SlingRelease, .54f, age);
+        var radius = new Vector3(.23f, -MathF.Cos(angle), -MathF.Sin(angle));
+        radius = radius.Lerp(new(.21f,-1,.06f), fold) + Vector3.Back * (1.2f * MathF.Sin(fold * Mathf.Pi));
+        var pouch = right + radius.Normalized() * (.48f + .13f * up - .27f * reload);
+        var lip = Vector3.Right * .069f;
+        Segment(chest, right, pouch - lip, .024f, String);
+        Segment(chest, right, pouch + lip, .024f, String);
+        Segment(chest, pouch - lip, pouch + lip, .086f, Hide);
+        if (age < CombatView.SlingRelease || age > .68f)
+            Segment(chest, pouch, pouch + Vector3.Up * .067f, .103f, Flint);
+        pose.Muzzle = chest * pouch;
     }
 
     private void Puff(Vector3 point, float t, float spread, Color tint)

@@ -14,7 +14,7 @@ public sealed partial class Simulation
     public static int Arrows(Citizen soldier) => Math.Max(0, Quiver - soldier.ShotsUsed);
     public static float EquipmentCondition(Citizen soldier) => 1 - soldier.EquipmentWear / (float)MaximumWear;
     private static bool NeedsArrows(Citizen c) => c.Unit == UnitKind.Archer && c.ShotsUsed >= ArrowBundle;
-    private static bool NeedsRepair(Citizen c) => c.Unit is not (null or UnitKind.FlagBearer) && c.EquipmentWear >= RepairThreshold;
+    private static bool NeedsRepair(Citizen c) => c.Unit is UnitKind kind && kind != UnitKind.FlagBearer && !IsLevy(kind) && c.EquipmentWear >= RepairThreshold;
 
     public EquipmentReport InspectEquipment(Company force)
     {
@@ -32,6 +32,9 @@ public sealed partial class Simulation
 
     private float UseEquipment(Citizen soldier, bool shooting)
     {
+        // Levies maintain simple gear in the field and gather sling stones locally.
+        // They draw the normal meal and exertion rations, never quivers or spares.
+        if (soldier.Unit is UnitKind kind && IsLevy(kind)) return 1;
         if (!UsesFieldRations(soldier)&&soldier.Kit==null) return 1;
         float effect = 1 - Math.Max(0, soldier.EquipmentWear - RepairThreshold) * .005f;
         if (shooting)

@@ -40,7 +40,10 @@ public sealed partial class Game
             if(Sim.DeploymentProblem(c) is {} deployment)label+="   ·   "+deployment;
             NationText.Paragraph(body,$"{c.PersonalName}   ·   {label}",15,Ui.Paper);
         }
-        MenuButton(body,"Preserve all current equipment",()=>{force.Templates=null;ShowRefits(force);});
+        if(soldiers.Any(c=>Simulation.IsLevy(c.Unit!.Value)))
+            NationText.Paragraph(body,"Levies need food only. They carry their own weapons and do not use equipment templates or repair supplies.",14,Ui.Gold);
+        if(force.Templates!=null||soldiers.Any(c=>!Simulation.IsLevy(c.Unit!.Value)))
+            MenuButton(body,"Preserve all current equipment",()=>{force.Templates=null;ShowRefits(force);});
         foreach(var a in AgeBook.Current.Armaments.Where(a=>soldiers.Any(c=>c.Unit==a.Role)))
         {
             var group=soldiers.Where(c=>c.Unit==a.Role).ToArray();

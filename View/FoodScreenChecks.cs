@@ -45,16 +45,6 @@ public sealed partial class Game
         {
             for(int i=0;i<3;i++)await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
         }
-        void PressControl(Button button)
-        {
-            var rect=button.GetGlobalRect();
-            if(!button.IsVisibleInTree()||!view.GetVisibleRect().Encloses(rect))
-                throw new InvalidOperationException($"Hidden {button.Text} at {rect} in {view.GetVisibleRect()}.");
-            Vector2 at=rect.GetCenter();
-            view.PushInput(new InputEventMouseMotion{Position=at,GlobalPosition=at},true);
-            foreach(bool down in new[]{true,false})
-                view.PushInput(new InputEventMouseButton{Position=at,GlobalPosition=at,ButtonIndex=MouseButton.Left,Pressed=down},true);
-        }
         Button Find(string name)=>_overlay!.FindChildren("*","Button",true,false).OfType<Button>().First(b=>b.Text==name);
         ShowFood("Overview");
         await Layout();

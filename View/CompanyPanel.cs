@@ -4,6 +4,33 @@ using Resource = Sovereign.Core.Resource;
 
 namespace Sovereign.View;
 
+internal static class Muster
+{
+    internal static string Upkeep(Simulation sim, UnitKind kind) => Simulation.IsLevy(kind)
+        ? "Food only"
+        : $"Food + {sim.Rules.Units[kind].Upkeep * sim.Policy(0).Factor(NationEffect.Upkeep):0.##} gold";
+
+    internal static string Description(Simulation sim, UnitKind kind)
+    {
+        var rule = sim.Rules.Units[kind];
+        string role = kind switch
+        {
+            UnitKind.Militia => "Takes 20% less damage from soldiers while holding position.",
+            UnitKind.Spearman => "Long reach. Deals 40% more damage to scouts.",
+            UnitKind.Slinger => "Ranged attack. Collects stones in the field.",
+            UnitKind.Clubman => "Low-cost fighter for close combat.",
+            UnitKind.Scout => "Fast reconnaissance and exploration.",
+            UnitKind.Archer => "Ranged attack with a bow.",
+            UnitKind.FlagBearer => "Raises nearby soldiers’ morale and damage.",
+            _ => "Professional close-combat soldier."
+        };
+        string combat = kind == UnitKind.FlagBearer ? $"Aura {rule.StandardRadius:0.#} m" :
+            $"Damage {rule.Damage:0.#}   ·   Reach {rule.Range:0.##} m";
+        return $"{Simulation.UnitName(kind)}   ·   {role}\nTraining   ·   {Ui.Cost(rule.Cost)}   ·   Base time {rule.Seconds:0.#} s\n" +
+            $"Daily upkeep   ·   {Upkeep(sim, kind)}\nHealth {rule.Health:0}   ·   {combat}";
+    }
+}
+
 public sealed partial class Game
 {
     internal void ShowCompanies()
@@ -105,7 +132,7 @@ public sealed partial class Game
         bool automatic = company.MaintainStrength && !policy.Paused && policy.Reinforce;
         float spent = company.RecruitmentDay == Sim.Day ? company.RecruitmentSpent : 0;
         NationText.Paragraph(rows, $"{company.Name}   ·   Automatic replacements {(automatic ? "on" : "off")}   ·   {spent:0.#}/{company.DailyRecruitmentBudget:0.#} gold spent today", 16, Ui.Gold);
-        NationText.Paragraph(rows, "Train one requests the next vacancy at the assigned barracks or its alternate. It respects reserves and the daily budget even when automatic orders are off.", 14, Ui.Muted);
+        NationText.Paragraph(rows, "Train one fills a vacancy at the assigned barracks or its alternate. Levies cost no gold and require only food for upkeep.", 14, Ui.Muted);
         foreach (int id in new[] { company.ReinforcementBarracks, company.AlternateBarracks }.Where(id => id != 0).Distinct())
         {
             if (Sim.State.Buildings.GetValueOrDefault(id) is not { Nation: 0, Kind: BuildingKind.Barracks, Health: > 0 } site)
@@ -115,14 +142,17 @@ public sealed partial class Game
             MenuButton(row, "Locate", () => Locate(site));
             MenuButton(row, "Staff", () => ShowStaffing(site));
         }
+        bool any = false;
         foreach (var kind in Enum.GetValues<UnitKind>())
         {
             var count = Sim.StrengthOf(company, kind);
+            if (count.Target == 0 && count.Active + count.Training + count.Travelling == 0) continue;
+            any = true;
             var problem = count.Missing == 0 ? null : Sim.ReplacementProblem(0, company.Id, kind);
             var name = Simulation.UnitName(kind);
-            string price = string.Join(" · ", Sim.Rules.Units[kind].Cost.Select(p => $"{p.Value:0.#} {p.Key.ToString().ToLowerInvariant()}"));
             NationText.Paragraph(rows, $"{name}   ·   {count.Active}/{count.Target} active   ·   {count.Training} training   ·   {count.Travelling} travelling   ·   {count.Missing} missing", 15, Ui.Paper);
             if (count.Missing == 0) continue;
+            string price = $"{Ui.Cost(Sim.Rules.Units[kind].Cost)}   ·   Upkeep {Muster.Upkeep(Sim, kind)}";
             var issue = NationText.Paragraph(rows, problem == null ? $"Ready   ·   {price}" :
                 $"{count.Missing} blocked   ·   {problem}   ·   {price}", 14, problem == null ? Ui.Green : Ui.Gold);
             if (problem == null)
@@ -134,8 +164,9 @@ public sealed partial class Game
                         issue.Modulate = Ui.Red;
                     }
                     else ShowReplacements(company);
-                });
+                }).TooltipText = Muster.Description(Sim, kind);
         }
+        if (!any) NationText.Paragraph(rows, "Use Manage to set target numbers for each role.", 15, Ui.Gold);
     }
 
     private void ManageCompany(Company company)
@@ -193,12 +224,33 @@ public sealed partial class Game
         alternate.Select(Math.Max(0, alternate.GetItemIndex(company.AlternateBarracks)));
         alternate.ItemSelected += _ => company.AlternateBarracks = alternate.GetSelectedId();
         AddLimit(options, "Recruitment priority (higher first)", company.RecruitmentPriority, 10, value => company.RecruitmentPriority = value);
-        foreach (var kind in Enum.GetValues<UnitKind>())
+        var targets = Ui.Row(options, 16);
+        foreach (bool levy in new[] { true, false })
         {
-            var strength = Sim.StrengthOf(company, kind);
-            AddLimit(options, $"{Simulation.UnitName(kind)} · {strength.Active} active · {strength.Training} training · " +
-                $"{strength.Travelling} travelling · {strength.Missing} missing · target", strength.Target, 300,
-                value => company.Targets[kind] = value);
+            var group = Ui.Column(targets, 4);
+            group.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            Ui.Text(group, levy ? "Levy targets · Food upkeep only" : "Regular targets · Food and gold", 15, Ui.Gold);
+            foreach (var kind in Enum.GetValues<UnitKind>().Where(kind => Simulation.IsLevy(kind) == levy))
+            {
+                var strength = Sim.StrengthOf(company, kind);
+                var row = Ui.Row(group, 5);
+                var label = Ui.Text(row, Simulation.UnitName(kind), 14);
+                label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                label.MouseFilter = Control.MouseFilterEnum.Pass;
+                label.TooltipText = Muster.Description(Sim, kind);
+                var statusText = Ui.Text(row, "", 13, Ui.Muted);
+                void Update(int target)
+                {
+                    int joining = strength.Training + strength.Travelling;
+                    int missing = Math.Max(0, target - strength.Active - joining);
+                    statusText.Text = $"{strength.Active} active · {missing} missing";
+                    statusText.Modulate = missing > 0 ? Ui.Gold : Colors.White;
+                }
+                statusText.MouseFilter = Control.MouseFilterEnum.Pass;
+                statusText.TooltipText = $"{strength.Training} training · {strength.Travelling} travelling";
+                Update(strength.Target);
+                AddLimit(row, "", strength.Target, 300, value => { company.Targets[kind] = value; Update(value); });
+            }
         }
         var templates = Sim.State.Nations[0].CompanyTemplates;
         var saveRow = Ui.Row(options, 6);

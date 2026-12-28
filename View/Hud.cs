@@ -17,10 +17,12 @@ internal sealed class Hud
     private readonly Dictionary<BuildingKind, Button> _build = [];
     private readonly Dictionary<BuildTab, (Button Tab, GridContainer Buildings)> _buildTabs = [];
     private readonly Dictionary<UnitKind, Button> _recruit = [];
+    private bool _levies = true;
     private Button? _skipProvisions;
     private readonly Dictionary<int, Button> _speeds = [];
     private readonly Queue<string> _messages = [];
-    private readonly PanelContainer _inspector, _queue;
+    private readonly PanelContainer _inspector, _queue, _mapCard;
+    private ScrollContainer? _trainingScroll;
     private readonly HFlowContainer _dispatch;
     private readonly VBoxContainer _details, _queueItems;
     private readonly Label _population, _calendar, _message, _tax, _title;
@@ -351,7 +353,7 @@ internal sealed class Hud
         _title = Ui.Text(inspected, "", 22, Ui.Paper, true);
         _inspector.Visible = false;
 
-        var mapCard = Ui.PanelCard(bottom);
+        var mapCard = _mapCard = Ui.PanelCard(bottom);
         mapCard.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
         mapCard.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         var mapBody = Ui.Column(mapCard, 6);
@@ -737,6 +739,43 @@ internal sealed class Hud
         }
     }
 
+    private void Recruitment(Building barracks, VBoxContainer controls)
+    {
+        var tabs = Ui.Row(controls, 4);
+        var levies = new Button { Text = "Levies", TooltipText = "Train with no gold and supply only food." };
+        var regulars = new Button { Text = "Regulars", TooltipText = "Train professional soldiers with daily gold upkeep." };
+        foreach (var tab in new[] { levies, regulars })
+        {
+            tabs.AddChild(tab);
+            tab.FocusMode = Control.FocusModeEnum.None;
+            tab.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            tab.ToggleMode = true;
+            Ui.Accent(tab);
+        }
+        var hint = Ui.Text(controls, "", 13, Ui.Gold);
+        var grid = new GridContainer { Columns = 2 };
+        controls.AddChild(grid);
+        foreach (var kind in Enum.GetValues<UnitKind>())
+        {
+            var button = Ui.Button(grid, Simulation.UnitName(kind), () => _game.Recruit(barracks.Id, kind));
+            button.Name = $"Recruit{kind}";
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            button.AddThemeFontSizeOverride("font_size", 14);
+            _recruit[kind] = button;
+        }
+        void Select(bool levy)
+        {
+            _levies = levy;
+            levies.SetPressedNoSignal(levy);
+            regulars.SetPressedNoSignal(!levy);
+            hint.Text = levy ? "Recruit · No gold · Food upkeep only" : "Recruit · Food and gold upkeep";
+            foreach (var (kind, button) in _recruit) button.Visible = Simulation.IsLevy(kind) == levy;
+        }
+        levies.Pressed += () => Select(true);
+        regulars.Pressed += () => Select(false);
+        Select(_levies);
+    }
+
     private void Inspect(bool force)
     {
         var sim = _game.Sim;
@@ -759,7 +798,16 @@ internal sealed class Hud
             _recruit.Clear();
             _skipProvisions = null;
             _upgrade = _repair = null;
-            _summary = Ui.Text(_details, "", 14);
+            _trainingScroll = null;
+            var controls = _details;
+            if (!_game.Spectating && site is { Nation: 0, Kind: BuildingKind.Barracks, Complete: true })
+            {
+                _trainingScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+                _details.AddChild(_trainingScroll);
+                controls = Ui.Column(_trainingScroll, 4);
+                controls.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            }
+            _summary = Ui.Text(controls, "", 14);
             _summary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             if (!_game.Spectating && site is { Nation: 0, Complete: false })
             {
@@ -771,24 +819,19 @@ internal sealed class Hud
             }
             if (!_game.Spectating && site is { Nation: 0 })
             {
-                var actions = Ui.Row(_details, 5);
+                var actions = Ui.Row(controls, 5);
                 Ui.Button(actions, "Staffing", () => _game.ShowStaffing(site));
                 Ui.Button(actions, "Copy type", () => _game.ChooseBuild(site.Kind));
                 if(site.Design!=null)Ui.Button(actions,"Age",()=>_game.ShowDesign(site));
             }
             if (!_game.Spectating && site is { Nation: 0, Kind: BuildingKind.Barracks, Complete: true })
             {
-                _skipProvisions = Ui.Button(_details, "Deploy without waiting for food", () =>
+                _skipProvisions = Ui.Button(controls, "Deploy without rations", () =>
                 {
                     if (site.Queue.FirstOrDefault() is { ProvisionDepot: > 0 } order)
                         _game.ConfirmEarlyDeployment(site.Id, order.Citizen);
                 }, "May miss the next meal if no depot is in reach.");
-                foreach (var kind in Enum.GetValues<UnitKind>())
-                {
-                    UnitKind unit = kind;
-                    _recruit[unit] = Ui.Button(_details, $"Recruit {Simulation.UnitName(unit)}", () => _game.Recruit(site.Id, unit),
-                        Ui.Cost(sim.Rules.Units[unit].Cost));
-                }
+                Recruitment(site, controls);
             }
             if (!_game.Spectating && site is { Nation: 0, Complete: true, Kind: BuildingKind.Gate })
                 Ui.Button(_details, site.GateClosed ? "Allow allies through" : "Lock gate", () => sim.ToggleGate(0, site.Id));
@@ -799,10 +842,10 @@ internal sealed class Hud
             if (!_game.Spectating && site is { Nation: 0, Complete: true })
             {
                 if (site.Improvement is not null)
-                    Ui.Button(_details, "Cancel work", () => sim.Cancel(0, site.Id));
+                    Ui.Button(controls, "Cancel work", () => sim.Cancel(0, site.Id));
                 else
                 {
-                    var row = Ui.Row(_details, 5);
+                    var row = Ui.Row(controls, 5);
                     if (sim.LevelOf(site, 1) is not null)
                         _upgrade = Ui.Button(row, "Upgrade", () => _game.ImproveBuilding(site, ImprovementKind.Upgrade));
                     _repair = Ui.Button(row, "Repair", () => _game.ImproveBuilding(site, ImprovementKind.Repair));
@@ -840,7 +883,9 @@ internal sealed class Hud
                 _summary.Text += militaryUnit == UnitKind.FlagBearer
                     ? $"\nStandard radius {sim.Rules.Units[militaryUnit].StandardRadius:0} m · {sim.Rules.Units[militaryUnit].StandardDamage:+0%} nearby damage"
                     : $"\nCombat morale {sim.Morale(person):0}%";
-            if (sim.HasLocalInventories && person.Unit is not (null or UnitKind.FlagBearer))
+            if (person.Unit is { } role && Simulation.IsLevy(role))
+                _summary.Text += "\nLevy · Food upkeep only";
+            else if (sim.HasLocalInventories && person.Unit is not (null or UnitKind.FlagBearer))
             {
                 _summary.Text += $" · Kit {Simulation.EquipmentCondition(person):P0}";
                 if (person.Unit == UnitKind.Archer)
@@ -954,9 +999,27 @@ internal sealed class Hud
                         $"Awaiting rations at depot #{trainee.ProvisionDepot}" : $"Training {trainee.Progress:P0}") +
                     $"\n{site.Queue.Count} / 6 in queue" : "");
             if (_skipProvisions is not null) _skipProvisions.Visible = site.Queue.FirstOrDefault() is { ProvisionDepot: > 0 };
-            foreach (var (unit, button) in _recruit)
-                button.Disabled = site.Queue.Count >= 6 || sim.Workers(site.Id) == 0 ||
-                    !sim.State.Nations[0].CanAfford(sim.Rules.Units[unit].Cost);
+            if (_trainingScroll is { } trainingScroll)
+            {
+                // Keep the queue and training controls above the minimap even with local stock details.
+                float available = _mapCard.GlobalPosition.Y - _inspector.GlobalPosition.Y - 66;
+                trainingScroll.CustomMinimumSize = new Vector2(0, Math.Clamp(available, 180, 262));
+                _summary.MouseFilter = Control.MouseFilterEnum.Pass;
+                _summary.TooltipText = _summary.Text;
+                int trainers = sim.Workers(site.Id);
+                _summary.Text = $"{trainers} trainer{(trainers == 1 ? "" : "s")}   ·   {site.Queue.Count}/6 queued   ·   {site.Health:0} HP";
+                if (site.Queue.FirstOrDefault() is { } first)
+                    _summary.Text += $"\n{Simulation.UnitName(first.Kind)} · " +
+                        (first.ProvisionDepot > 0 ? "Awaiting rations" : $"Training {first.Progress:P0}");
+                foreach (var (unit, button) in _recruit)
+                {
+                    var issue = site.Queue.Count >= 6 ? "Training queue full" : trainers == 0 ? "Assign a trainer in Staffing" :
+                        sim.HasAges && unit == UnitKind.Archer && !sim.State.Nations[0].Research.Completed.Contains("composite-bows") ?
+                        "Research Composite bows" : !sim.State.Nations[0].CanAfford(sim.Rules.Units[unit].Cost) ? "Insufficient resources" : null;
+                    button.Disabled = issue != null;
+                    button.TooltipText = Muster.Description(sim, unit) + (issue == null ? "" : $"\n{issue}");
+                }
+            }
             RefreshProject(_upgrade, sim, site, ImprovementKind.Upgrade);
             RefreshProject(_repair, sim, site, ImprovementKind.Repair);
         }

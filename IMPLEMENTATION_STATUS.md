@@ -1,5 +1,15 @@
 # SOVEREIGN implementation status
 
+## 0.13.3 · Levies
+
+- [x] Add four zero-gold training options and food-only service. Preserve the original role IDs, costs and equipment rules. Keep field hunger, exertion, trainers and civilian availability in effect.
+- [x] Integrate barracks tabs, officer enlistment, staffing, company targets, reserve-aware replacements, AI home defence, weapon models, combat and voice responses.
+- [x] `--levies` passed with both Ages and Timeless in each inventory mode. Checked exact charges, no pay arrears, food, AI choice, zero-budget replacements, deterministic saves, combat bonuses, projectiles and no ammunition or repair demand over 1,344 strikes.
+- [x] Checked version 28 test saves from `b5b02f4` with `--food --previous` across all four configurations. Day 21 loaded and the upgraded replay matched through day 23. New saves are version 29.
+- [x] Built both projects with zero warnings. Passed `--levies`, the default simulation suite and 12 other focused suites. Ran the packaged Windows smoke test for all eight soldier roles, field playback and garrisons.
+- [x] At 1024×768 and 110% interface scale the Ages recruitment check clicked both tabs and queued all four roles with no gold. The Timeless check passed through the Windows shortcut at 1920×1080. Training completion was checked independently in simulation. The 1280×720 replacement check still queued a regular Archer.
+- [x] Updated the Windows launcher and shortcut for `.tools/untamed-0133`. Published [patch notes](CHANGELOG.md) and [player guide](README.md#recruiting-without-gold).
+
 ## 0.13.2 · The Untamed World
 
 - [x] Follow ingredients through local freight, power and processing. Verify the results in operating bakeries and advanced facilities.

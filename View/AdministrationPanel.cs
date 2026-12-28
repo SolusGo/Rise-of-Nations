@@ -516,7 +516,8 @@ public sealed partial class Game
             AddLimit(body, "Automatic queue limit (0 pauses additions)", site.AutomaticTrainingLimit ?? 6, 6,
                 value => site.AutomaticTrainingLimit = value);
             var roles = FreightPicker(body, "New recruits");
-            foreach (var kind in Enum.GetValues<UnitKind>()) roles.AddItem(Simulation.UnitName(kind), (int)kind);
+            foreach (var kind in Enum.GetValues<UnitKind>())
+                roles.AddItem($"{Simulation.UnitName(kind)}   ·   {Ui.Cost(Sim.Rules.Units[kind].Cost)}   ·   Upkeep {Muster.Upkeep(Sim, kind)}", (int)kind);
             roles.Select(roles.GetItemIndex((int)site.EnlistRole));
             roles.ItemSelected += _ => site.EnlistRole = (UnitKind)roles.GetSelectedId();
             AddLimit(body, "Recruits still requested (0 cancels request)", site.EnlistRemaining, 100, value => site.EnlistRemaining = value);

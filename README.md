@@ -4,7 +4,7 @@ SOVEREIGN is an original real-time nation-building strategy game for Windows. Go
 
 [See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
-**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [The Untamed World · v0.13.2](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
+**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Levies · v0.13.3](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
 
 Choose **Food · Standard** in the nation designer to set wildlife, seasons and food management. In a new campaign, click the **Food** tile for hunting grounds, crops, herds, processing and supplies. Older saves keep Classic rules. [Read the validation report](UNTAMED_STATUS.md).
 
@@ -12,7 +12,7 @@ Open **Nation designer → Identity → Architecture** to browse 57 styles, turn
 
 ## Build and run on Windows
 
-In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.13.2 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
+In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.13.3 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
 
 A fresh Git checkout contains source and assets. Without the Windows package, the launcher looks for portable Godot or prompts for your Godot .NET executable and builds the project if needed. Use the editor instructions below to run source changes while a package is installed.
 
@@ -48,7 +48,7 @@ Choose **New campaign** to open the nation designer. Enter a seed and choose a m
 7. Inspect a house, road or civic building to see upgrade costs and requirements. Queue an upgrade or repair, then assign workers with a right-click. Inspect historic rubble to rebuild a lost structure. A staffed **Windmill** improves nearby crop harvests, and workers can gather renewable food in **Pastures**.
 8. Staff a **Dock** or **Shipyard** to launch vessels with citizen crews. Select an owned ship and right-click navigable water to sail. Use the fleet screen to board passengers or transfer cargo at an owned berth.
 
-The resource bar reports the last completed day's inflow and outflow. Treasury gold pays civilian wages and military upkeep. The wage tax returns a percentage of pay to the treasury and affects happiness.
+The resource bar reports the last completed day's inflow and outflow. Treasury gold pays civilian wages and the upkeep of regular soldiers. Levies need food only. The wage tax returns a percentage of pay to the treasury and affects happiness.
 
 | Action | Control |
 | --- | --- |
@@ -91,6 +91,23 @@ Save files live in **%APPDATA%\Godot\app_userdata\SOVEREIGN\campaigns**. The tit
 The map and HUD fill the available space on standard, widescreen, and ultrawide displays. Windowed mode lists presets that fit the current monitor, and you can drag the window edges for a custom size. Maximized and borderless fullscreen modes use the current monitor. Click **Apply** to remember your display settings between launches.
 
 Workers and soldiers compare predicted travel time on normal ground and completed pavement. They route around solid buildings and closed gates. Workers use perimeter work slots and approach a depot from its service side. A snapped connection adds a paved approach to a building's entrance.
+
+### Recruiting without gold
+
+Select a staffed **Barracks** (called **Training Grounds** at the start of an Ages game). Open **Levies** and click a unit to enlist an eligible citizen. Hover over the unit for its price and combat stats. The four roles are available from the start in both campaign types. The building itself still costs 12 gold in Timeless. A Primitive Training Grounds costs 16 wood and 5 stone.
+
+| Unit | One-time training cost | Base time | Battlefield role |
+| --- | --- | ---: | --- |
+| Militia | 6 food, 2 wood | 5 s | Use **Hold** to take 20% less damage from soldiers while stationary. |
+| Spearman | 8 food, 5 wood | 7 s | Reach enemies at 3.15 metres and deal 40% more damage to Scouts. |
+| Slinger | 6 food, 2 wood, 3 stone | 6 s | Attack from 9 metres. Slingers gather their own ammunition. |
+| Clubman | 5 food, 3 wood | 4 s | Train quickly for close combat. |
+
+All four eat the usual military meals. Keep their supply route open with local inventories enabled. They have no daily gold charge and need no replacement arrows, iron or tools. They can still go hungry. **Regulars** retains the existing Infantry, Archers, Scouts and Flag Bearers.
+
+Use **Companies → Manage** to set targets for all eight roles. A company can request a levy even if its gold reserve exceeds the treasury. Labour, food and training limits still apply.
+
+[See the recruitment controls at 1024×768](Docs/Untamed/levies.jpg) · [View the four roles in the field](Docs/Untamed/levy-guard.jpg)
 
 ## Administration and command
 

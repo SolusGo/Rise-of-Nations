@@ -22,7 +22,7 @@ public sealed partial class Simulation
         var nearby = _people.Around(worker.Position, 22);
         if (nearby.Any(p => p.Health > 0 && p.Nation == worker.Nation &&
             p.Order == Order.Escort && p.Objective?.Id == worker.Id)) return;
-        var available = nearby.Where(p => p.Nation == worker.Nation && p.Unit is UnitKind.Infantry or UnitKind.Scout &&
+        var available = nearby.Where(p => p.Nation == worker.Nation && p.Unit is UnitKind.Infantry or UnitKind.Scout or UnitKind.Militia or UnitKind.Spearman or UnitKind.Clubman &&
                 p.Activity == Activity.Guarding && p.Order == Order.Hold && !p.Moving && p.Health > 45 &&
                 p.Embarked == 0 && !p.Reserved && p.Stance != SoldierStance.Passive && !p.ReturningToSafety &&
                 p.Company == 0 && p.JoiningCompany == 0 && p.DeploymentRally is null && p.Orders.Count == 0 &&

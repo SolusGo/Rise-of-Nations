@@ -16,6 +16,7 @@ public sealed partial class Simulation
 
     public float Morale(Citizen soldier) => Math.Clamp(soldier.Happiness + (StandardNear(soldier)?.StandardMorale ?? 0) +
         CommandMorale(soldier) + (int)Rank(soldier) * 3 - soldier.Fatigue * .16f - (UsesFieldRations(soldier) ? soldier.Hunger * .20f + soldier.ShortMeals * 2 + (Conserving(soldier) ? 4 : 0) : 0), 0, 100);
+    public static bool IsLevy(UnitKind kind) => kind is UnitKind.Militia or UnitKind.Spearman or UnitKind.Slinger or UnitKind.Clubman;
     public static string UnitName(UnitKind unit) => unit == UnitKind.FlagBearer ? "Flag Bearer" : unit.ToString();
 
     private void ReviewEnlistment(Nation nation, Building[] sites)
@@ -219,7 +220,7 @@ public sealed partial class Simulation
                 _ => side * ((i % 2 == 0 ? -1 : 1) * ((i + 1) / 2) * 1.35f) - forward * (((i + 1) / 2) * 1.65f)
             };
             Point destination = order == Order.Hold ? c.Position :
-                breach && c.Unit != UnitKind.Archer ? BreachApproach(nation, c.Position, target, 2.1f) :
+                breach && c.Unit is not (UnitKind.Archer or UnitKind.Slinger) ? BreachApproach(nation, c.Position, target, 2.1f) :
                 AccessiblePoint(nation, target + (soldiers.Length == 1 ? default : offset), 5.5f, c.Position);
             if (order == Order.Hold)
             {
@@ -393,7 +394,7 @@ public sealed partial class Simulation
                 (c.OrderPoint, c.PatrolReturn) = (turn, c.OrderPoint);
             var rule = Rules.Units[kind];
             var arm=Arm(c);
-            bool shooting = kind == UnitKind.Archer && (!UsesFieldRations(c)&&!RangedKit(c) || Arrows(c) > 0);
+            bool shooting = kind == UnitKind.Slinger || kind == UnitKind.Archer && (!UsesFieldRations(c)&&!RangedKit(c) || Arrows(c) > 0);
             float reach = kind == UnitKind.Archer && !shooting ? Rules.Units[UnitKind.Infantry].Range : rule.Range+(arm?.Reach??0);
             float search = c.Order == Order.Hold || c.Stance == SoldierStance.Defend ? reach : Math.Max(12, reach);
             var restricted = limited?.GetValueOrDefault(c.Nation);
@@ -426,6 +427,8 @@ public sealed partial class Simulation
                     if (foe is not null)
                     {
                         if (foe.Unit is null && HasLocalInventories && SeizeRations(c, foe)) continue;
+                        if (foe.Unit == UnitKind.Militia && foe.Order == Order.Hold && !foe.Moving) damage *= .8f;
+                        if (kind == UnitKind.Spearman && foe.Unit == UnitKind.Scout) damage *= 1.4f;
                         foe.Health -= HasAges?CivilProtection(foe,CrewProtection(foe,damage*DefenceAgainst(foe,c,shooting))):damage;
                         if (foe.Health <= 0)
                         {
@@ -453,7 +456,7 @@ public sealed partial class Simulation
                 float separation = c.Position.DistanceTo(pursue);
                 var approach = separation > 0 ? Point.Lerp(pursue, c.Position,
                     Math.Clamp(targetRange * 0.72f / separation, 0, 1)) : pursue;
-                if (structure is not null && IsRampart(structure.Kind) && kind != UnitKind.Archer)
+                if (structure is not null && IsRampart(structure.Kind) && kind is not (UnitKind.Archer or UnitKind.Slinger))
                 {
                     if (c.Moving && c.Destination.DistanceTo(pursue) <= targetRange) continue;
                     approach = BreachApproach(c.Nation, c.Position, pursue, targetRange * .78f);

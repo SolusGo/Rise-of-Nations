@@ -2219,6 +2219,18 @@ public sealed partial class Game : Node
         picker.EmitSignal(OptionButton.SignalName.ItemSelected, index);
     }
 
+    private void PressControl(Button button)
+    {
+        var view=GetViewport();
+        var rect=button.GetGlobalRect();
+        if(!button.IsVisibleInTree()||!view.GetVisibleRect().Encloses(rect))
+            throw new InvalidOperationException($"Hidden {button.Text} at {rect} in {view.GetVisibleRect()}.");
+        Vector2 at=rect.GetCenter();
+        view.PushInput(new InputEventMouseMotion{Position=at,GlobalPosition=at},true);
+        foreach(bool down in new[]{true,false})
+            view.PushInput(new InputEventMouseButton{Position=at,GlobalPosition=at,ButtonIndex=MouseButton.Left,Pressed=down},true);
+    }
+
     private static void Press(Control root, string text, bool exact = true)
     {
         var button = root.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(candidate =>
@@ -2782,6 +2794,12 @@ public sealed partial class Game : Node
                 }
                 catch(Exception err){GD.PushError(err.ToString());GetTree().Quit(1);return;}
             }
+            if (args.Contains("--levy-check"))
+            {
+                try { await CheckLevyRecruitment(args); }
+                catch (Exception err) { GD.PushError(err.ToString()); GetTree().Quit(1); return; }
+            }
+            if (args.Contains("--levy-detail")) StageLevyDetail();
             if (args.Contains("--unit-detail")) StageUnitDetail();
             if (args.Contains("--combat-detail"))
             {
@@ -3854,7 +3872,19 @@ public sealed partial class Game : Node
         towns.EmitSignal(OptionButton.SignalName.ItemSelected, 1);
         ShowStaffing(hall);
         CloseOverlay();
-        GD.Print("Combat smoke verified military responses, releases, impacts, pause, cleanup, unchanged campaign data and garrison controls.");
+        cues.Clear();
+        crew[0].Unit = UnitKind.Slinger;
+        crew[1].Unit = UnitKind.Spearman;
+        crew[2].Unit = UnitKind.Militia;
+        crew[3].Unit = UnitKind.Clubman;
+        var drill = Sim.Save();
+        StageStrikes(crew, [0, 1, 2, 3]);
+        for (int i=0; i<6; i++) CombatFrame(1 / 30f);
+        if (cues.Contains(BattleCue.Sling)) throw new InvalidOperationException("Sling released before windup.");
+        for (int i=0; i<45; i++) CombatFrame(1 / 30f);
+        if (cues.Count(c=>c==BattleCue.Sling)!=1 || !cues.Contains(BattleCue.Shield) ||
+            _view.Combat.Count!=0 || Sim.Save()!=drill) throw new InvalidOperationException("Levy strike playback failed.");
+        GD.Print("Combat smoke verified all eight roles, sling release, impacts, pause, cleanup, unchanged campaign data and garrison controls.");
     }
 
     private void StageUnitDetail()

@@ -286,6 +286,26 @@ internal sealed class GameAudio
     public bool SoldierReply(UnitKind kind, MilitaryReply action, Citizen? speaker = null)
     {
         if (_muted) return false;
+        if (Simulation.IsLevy(kind))
+        {
+            // Use existing, weapon-neutral responses. Don't ask slingers for bows
+            // or have a spearman announce that he's a swordsman.
+            var keyForLevy=(kind,action,0);
+            int turn=_militaryRotation.GetValueOrDefault(keyForLevy);
+            _militaryRotation[keyForLevy]=turn+1;
+            var (voice,pitch)=kind switch
+            {
+                UnitKind.Slinger => ("archer",1.045f),
+                UnitKind.Clubman => ("scout",.93f),
+                UnitKind.Spearman => ("infantry",.96f),
+                _ => ("infantry",1.055f)
+            };
+            if (action==MilitaryReply.Select && voice=="infantry")
+                return turn%2==0 ? Speak(_lines[voice][1],pitch)
+                    : Speak(_voices[kind==UnitKind.Militia ? "infantry-select" : "infantry-orders"],pitch);
+            var choices=Company[(int)action];
+            return Speak(_lines[voice][choices[turn%choices.Length]],pitch);
+        }
         string role=Regiments[(int)kind];
         int weapon = kind != UnitKind.Archer ? 0 : speaker?.Kit?.Equipped switch
         {

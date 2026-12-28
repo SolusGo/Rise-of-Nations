@@ -46,7 +46,7 @@ public sealed partial class Game
             camps.AddItem($"{Sim.SettlementOf(site)?.Name ?? "Barracks"} #{site.Id}   ·   {Sim.Workers(site.Id)} staff   ·   {site.Queue.Count}/6 training", site.Id);
         var units = FreightPicker(body, "Role");
         foreach (var unit in Enum.GetValues<UnitKind>())
-            units.AddItem($"{Simulation.UnitName(unit)}   ·   {Ui.Cost(Sim.Rules.Units[unit].Cost)}", (int)unit);
+            units.AddItem($"{Simulation.UnitName(unit)}   ·   {Ui.Cost(Sim.Rules.Units[unit].Cost)}   ·   Upkeep {Muster.Upkeep(Sim, unit)}", (int)unit);
         if (message is not null) Line(message, Ui.Red);
         else if (camps.ItemCount == 0) Line("Complete and staff a barracks before volunteering.", Ui.Gold);
         else Line("Choose a healthy adult civilian with no orders or cargo. Training uses the normal queue, supplies and staff.", Ui.Muted);
@@ -69,7 +69,7 @@ public sealed partial class Game
                     id == office.Citizen ? $"If the leader dies now, {heir.PersonalName} is next in line." :
                     $"If {office.Name} dies, {heir.PersonalName} can inherit while serving. Losing the heir changes the succession.");
                 var rule = Sim.Rules.Units[unit];
-                Note($"Training   ·   {Ui.Cost(rule.Cost)}\nDaily upkeep   ·   {rule.Upkeep * Sim.Policy(0).Factor(NationEffect.Upkeep):0.##} gold", Ui.Muted);
+                Note($"Training   ·   {Ui.Cost(rule.Cost)}\nDaily upkeep   ·   {Muster.Upkeep(Sim, unit)}", Ui.Muted);
                 panel.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
                 var confirm = Ui.Row(panel);
                 MenuButton(confirm, "Cancel enlistment", () => ShowOfficerService());

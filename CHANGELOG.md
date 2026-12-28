@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.3 · Levies
+
+- Train **Militia, Spearmen, Slingers and Clubmen** with no gold. Their only upkeep is food. At a staffed Barracks or Training Grounds, choose **Levies** for these recruits or **Regulars** for existing units.
+- Militia brace behind shields on Hold, Spearmen counter Scouts, Slingers throw stones from range and Clubmen train in four seconds at base speed. [Training costs and tactics](README.md#recruiting-without-gold).
+- Set levy targets in companies or enlist them through Staffing. Treasury reserves and daily gold limits apply to paid recruits. AI nations with adequate food and labour can raise a small home guard when regular soldiers are out of reach.
+- Added new weapon models, attack animations and sling projectiles. The four roles use compatible orders and acknowledgements from the existing voice sets.
+- The Windows launcher now targets v0.13.3. Earlier campaigns can load in this build. New saves use version 29 for the expanded roster. Use a separate slot if you also play v0.13.2.
+
 ## 0.13.2 · The Untamed World — From field to table
 
 - **Local food production** moves specific ingredients, compost and fuel to the workshops that need them. Carriers keep cargo age and identity through travel and saves. AI planners site generators near kitchens, fill empty shifts and retry power after late deliveries without billing a second time.

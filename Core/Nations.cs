@@ -376,8 +376,9 @@ public sealed partial class Simulation
         if (hall is null)
             return;
         var barracks = buildings.FirstOrDefault(b => b.Kind == BuildingKind.Barracks && b.Complete);
-        if (barracks is not null && people.Count(p => p.Unit is not null) + buildings.Sum(b => b.Queue.Count) < SustainableForce(nation, people, doctrine) &&
-            barracks.Queue.Count < 2 && (nation.Amount(Resource.Gold) > 16 || forces.Length == 0) &&
+        int serving = people.Count(p => p.Unit is not null) + buildings.Sum(b => b.Queue.Count);
+        if (barracks is not null && serving < SustainableForce(nation, people, doctrine) &&
+            barracks.Queue.Count < 2 &&
             nation.Amount(Resource.Food) > people.Length * 1.2f)
         {
             UnitKind preferred = PreferredRecruit(nation, barracks, forces, doctrine);
@@ -386,7 +387,20 @@ public sealed partial class Simulation
                 Rules.Units[kind].Cost.GetValueOrDefault(Resource.Gold) +
                 2 * Rules.Units[kind].Upkeep * Policy(nation.Id).Factor(NationEffect.Upkeep) &&
                 Recruit(nation.Id, barracks.Id, kind) is null;
-            if (!TrySponsor(preferred) && preferred != UnitKind.Archer) TrySponsor(UnitKind.Archer);
+            bool regular = (nation.Amount(Resource.Gold) > 16 || forces.Length == 0) &&
+                (TrySponsor(preferred) || preferred != UnitKind.Archer && TrySponsor(UnitKind.Archer));
+            // Maintain a small guard when regulars cannot be paid or equipped.
+            // Keep the same food floor after paying for the initial kit.
+            if (!regular && serving < HomeGuardLimit(people.Length))
+            {
+                UnitKind choice = serving == 1 ? UnitKind.Slinger : serving == 2 ? UnitKind.Spearman :
+                    nation.Profile.Doctrine is MilitaryDoctrine.Raider or MilitaryDoctrine.Blitzkrieg
+                        ? UnitKind.Clubman : UnitKind.Militia;
+                bool Levy(UnitKind role) =>
+                    nation.Amount(Resource.Food) - Rules.Units[role].Cost[Resource.Food] >= people.Length * 1.6f &&
+                    Recruit(nation.Id, barracks.Id, role) is null;
+                if (!Levy(choice) && choice != UnitKind.Militia) Levy(UnitKind.Militia);
+            }
         }
         if (HasLocalInventories)
             forces = forces.Where(c => c.Objective is not { UntilDelivery: true } && !c.ReturningToSafety && !c.ManualMilitaryOrder && c.Orders.Count == 0 &&

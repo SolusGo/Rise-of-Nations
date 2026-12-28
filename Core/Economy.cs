@@ -650,7 +650,9 @@ public sealed partial class Simulation
                     c.ServiceDays++;
                     AddExperience(c, .38f);
                     float upkeep = Rules.Units[unit].Upkeep * policy.Factor(NationEffect.Upkeep);
-                    if (nation.Amount(Resource.Gold) >= upkeep)
+                    if (upkeep == 0)
+                        c.UnpaidServiceDays = 0;
+                    else if (nation.Amount(Resource.Gold) >= upkeep)
                     {
                         c.UnpaidServiceDays = 0;
                         nation.Spend(Resource.Gold, upkeep);
