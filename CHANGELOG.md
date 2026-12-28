@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.7 · Larger worlds and a clearer minimap
+
+- New campaigns have more than twice the world area at every size. [Map widths](README.md#play) now range from 440 m to 1,200 m. The default Standard map grew from 380 m to 600 m. Original sizes remain in the dropdown and existing campaigns keep their geography.
+- Island Realms have larger home islands with sheltered bays within reach of the founding town. The new terrain leaves more space between capitals.
+- The minimap now shows shaded terrain, distinct shorelines, woodland, high-contrast markers, political borders and a distance scale. Use the zoom button or mouse wheel over the minimap for 1x, 2x and 4x views. Click or drag to pan.
+- The camera outline follows the world edge when a corner leaves the map. Zoom out farther to see the entire island. Long capital names wrap to fit the overview, and you can select terrain on both sides of very large worlds.
+
 ## 0.13.6 · 100 new nation presets
 
 - Choose from [103 built-in nations](Docs/NationPresets.md) in Timeless or Ages of Humanity. The 100 new nations each have a different government, two signature traits, a motto and a distinct flag. Together they cover all 57 architectural styles and seven military doctrines.

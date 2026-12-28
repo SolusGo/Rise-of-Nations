@@ -13,6 +13,7 @@ public sealed class Terrain
     private readonly float _coastPhase;
     private readonly Point[] _lakes;
     private readonly Geography _geography;
+    private readonly bool _expandedRealms;
     private readonly (Point Centre, float Radius)[] _outerIslands;
     private readonly SpatialIndex<Point> _towns = new(44, 11);
     private readonly WalkabilitySample[] _walkability = new WalkabilitySample[1 << 15];
@@ -38,6 +39,7 @@ public sealed class Terrain
         // Keep a shipping channel between all home islands, including at
         // the maximum seat count. Eight standard starts need a central seat.
         bool realms = _geography == Geography.IslandRealms;
+        _expandedRealms = realms && settings.ExpandedMap;
         if (realms) inner = seats.Length > 12 ? seats.Length / 3 :
             settings.Size == MapSize.Standard && seats.Length == 8 ? 1 : 0;
         for (int i = 0; i < seats.Length; i++)
@@ -48,14 +50,19 @@ public sealed class Terrain
             float radius = original ? 96 : _geography == Geography.Archipelago ? Half * (outer ? .47f : .22f) :
                 outer ? Half * (inner > 0 ? .65f : .52f) : Half * .28f;
             if (realms)
+            {
+                float reference = settings.OriginalHalfExtent;
                 radius = seats.Length == 1 || !outer && inner == 1 ? 0 :
-                    !outer ? 145 : inner > 1 ? Half - 80 :
-                    Math.Clamp((seats.Length - inner) * 21.25f, Half * .52f, Half - 58);
+                    !outer ? 145 : inner > 1 ? reference - 80 :
+                    Math.Clamp((seats.Length - inner) * 21.25f, reference * .52f, reference - 58);
+                if (_expandedRealms) radius *= Half / reference;
+            }
             seats[i] = (Point.Polar(angle, radius), angle);
         }
         Capitals = seats.Select(s => s.Position).ToArray();
-        foreach (var capital in Capitals)
-            _towns.Cover(capital - new Point(58, 58), capital + new Point(58, 58), capital);
+        float reach = _expandedRealms ? 80 : 58;
+        var extent = new Point(reach, reach);
+        foreach (var capital in Capitals) _towns.Cover(capital - extent, capital + extent, capital);
         _lakes = realms ? [] : [Point.Polar(turn + 0.9f, 111 * scale), Point.Polar(turn + 3.0f, 122 * scale)];
 
         for (int i = 0; i < Capitals.Length; i++)
@@ -98,7 +105,15 @@ public sealed class Terrain
             land = -28;
             float coast = 49 + (Noise(p, 18) - .5f) * 10;
             foreach (Point capital in _towns.At(p))
-                land = Math.Max(land, coast - p.DistanceTo(capital));
+            {
+                var offset = p - capital;
+                // Extend three headlands while leaving sheltered bays within
+                // the existing home settlement's dock construction range.
+                float radius = _expandedRealms
+                    ? coast + 14 + 10 * MathF.Cos(3 * MathF.Atan2(offset.Y, offset.X) + _coastPhase)
+                    : coast;
+                land = Math.Max(land, radius - offset.Length);
+            }
         }
         else if (_geography == Geography.Continent)
         {

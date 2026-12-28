@@ -44,7 +44,10 @@ internal sealed partial class NationDesigner
     private readonly CheckButton _spectator, _stores, _fog, _diplomacy, _seasons, _calmWeather, _money, _communities;
     private readonly Button _start;
     private int SeatCount => (int)_nationCount.Value;
-    private WorldSettings World => new((MapSize)_mapSize.Selected, SeatCount, Reconnaissance: _fog.ButtonPressed,
+    private static readonly WorldSettings[] MapChoices = (from expanded in new[] { true, false }
+        from size in Enum.GetValues<MapSize>() select new WorldSettings(size, ExpandedMap: expanded)).ToArray();
+    private WorldSettings MapChoice => MapChoices[_mapSize.Selected];
+    private WorldSettings World => new(MapChoice.Size, SeatCount, ExpandedMap: MapChoice.ExpandedMap, Reconnaissance: _fog.ButtonPressed,
         LocalStores: _stores.ButtonPressed, Diplomacy: _diplomacy.ButtonPressed, Spectator: _spectator.ButtonPressed,
         Victory: (VictoryMode)_victory.Selected, EnduranceDay: (int)_endurance.Value, Geography: (Geography)_geography.Selected,
         Seasons: _seasons.ButtonPressed, CalmWeather: _calmWeather.ButtonPressed, MonetaryEconomy: _money.ButtonPressed,
@@ -96,7 +99,11 @@ internal sealed partial class NationDesigner
         AgeSummary();
         var configuration = Ui.Row(body, 8);
         Ui.Text(configuration, "Map size", 14, Ui.Muted);
-        _mapSize = Picker(configuration, Enum.GetNames<MapSize>());
+        _mapSize = Picker(configuration, MapChoices.Select(choice =>
+            $"{(choice.ExpandedMap ? "" : "Original ")}{choice.Size}  |  {choice.HalfExtent * 2:0} m"));
+        _mapSize.Name = "MapSizePicker";
+        _mapSize.GetPopup().MinSize = new Vector2I(255, 0);
+        _mapSize.TooltipText = "Side length of the playable world. Original sizes reproduce earlier campaigns with the same seed and settings.";
         _mapSize.Select((int)MapSize.Standard);
         Ui.Text(configuration, "Nations", 14, Ui.Muted);
         _nationCount = new SpinBox { MinValue = 1, MaxValue = WorldSettings.MaximumNations, Value = 3, Step = 1,

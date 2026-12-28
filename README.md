@@ -4,7 +4,7 @@ SOVEREIGN is an original real-time nation-building strategy game for Windows. Go
 
 [See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
-**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [103 nation presets · v0.13.6](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
+**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Larger maps · v0.13.7](#play) · [103 nation presets](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
 
 Choose **Food · Standard** in the nation designer to set wildlife, seasons and food management. In a new campaign, click the **Food** tile for hunting grounds, crops, herds, processing and supplies. Older saves keep Classic rules. [Read the validation report](UNTAMED_STATUS.md).
 
@@ -12,7 +12,7 @@ Open **Nation designer → Identity → Architecture** to browse 57 styles, turn
 
 ## Build and run on Windows
 
-In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.13.6 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
+In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.13.7 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
 
 A fresh Git checkout contains source and assets. Without the Windows package, the launcher looks for portable Godot or prompts for your Godot .NET executable and builds the project if needed. Use the editor instructions below to run source changes while a package is installed.
 
@@ -34,7 +34,18 @@ To use the editor, run **& $godot --editor --path .** and press **F5** after the
 
 ## Play
 
-Choose **New campaign** to open the nation designer. Enter a seed and choose a map size and nation count. Small supports up to 4 nations, Standard up to 8, Large up to 12, and Huge up to 20. Choose one nation for a peaceful sandbox. The standard setup uses three nations and the original island geometry. **Shuffle presets** draws from 103 built-in nations and your personal library, and **Generate nations** creates new identities. Each nation begins with five adult workers, a Town Hall with space for ten residents, 84 food, 300 wood, 200 stone, and 100 gold.
+Choose **New campaign** to open the nation designer. Enter a seed and choose a map size and nation count. New campaigns default to a 600 m square Standard island with three nations. Choose one nation for a peaceful sandbox. Each map size lists its side length. Choose an **Original** size to recreate the previous geography with the same seed, nation count and geography settings. Existing saves keep their own dimensions.
+
+| Size | New width | Original width | Max nations |
+| --- | ---: | ---: | ---: |
+| Small | 440 m | 290 m | 4 |
+| Standard | 600 m | 380 m | 8 |
+| Large | 880 m | 570 m | 12 |
+| Huge | 1,200 m | 810 m | 20 |
+
+The [World map](Docs/WorldMap.jpg) stays north-up. Click or drag to move your camera. Scroll over it or press its zoom button to cycle between the full map and 2x or 4x detail centred on the camera. The light outline shows the camera view. Diamonds mark Town Halls, bright dots mark troops and triangles mark vessels. Hover over a visible building to see its owner. **M** colours controlled land by nation. Fog of war still hides undiscovered territory.
+
+**Shuffle presets** draws from 103 built-in nations and your personal library, and **Generate nations** creates new identities. Each nation begins with five adult workers, a Town Hall with space for ten residents, 84 food, 300 wood, 200 stone, and 100 gold.
 
 1. Left-click a worker or drag a selection box around several. Right-click berries for food, trees for wood, pale rock for stone, or rust-coloured rock for iron. The crew gathers and repeats the harvest and delivery loop.
 2. Open the **Food** tab in the lower-left construction panel for a **Farm** and **Farmhouse**. Farm crops regrow after picking, and the Farmhouse receives deliveries and adds food storage. Use **Economy** for the Marketplace, Lumber Camp, Quarry, Iron Mine, and Warehouse. Place camps and mines near their deposits. Select a building and left-click suitable ground, then right-click the unfinished site with workers selected to build it.
@@ -560,6 +571,7 @@ To measure the Windows export at 1920×1080, use PowerShell to run `./Tests/Meas
     & $godot --headless --path . -- --smoke
     dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --governments
     dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --presets
+    dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --expanded-worlds
     dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --administration
     dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --administration-soak
     dotnet run --project .\Tests\SimulationChecks.csproj -c Release -- --administration-soak --transfer

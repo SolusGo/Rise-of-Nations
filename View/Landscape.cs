@@ -237,7 +237,8 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
 
     private void BuildTerrain()
     {
-        int cells = Math.Min(226, (int)MathF.Round(164 * Terrain.Half / 190));
+        int cells = Math.Min(Math.Max(226, (int)MathF.Ceiling(Terrain.Half / 1.8f)),
+            (int)MathF.Round(164 * Terrain.Half / 190));
         float step = Terrain.Half * 2 / cells;
         var vertices = new Vector3[cells + 1, cells + 1];
         for (int y = 0; y <= cells; y++)
@@ -439,7 +440,8 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         root.AddChild(new MeshInstance3D
         {
             Position = new Vector3(0, 0.08f, 0),
-            Mesh = new PlaneMesh { Size = Vector2.One * Terrain.Half * 4 },
+            // Cover the corners of the rotated world overview on wide screens.
+            Mesh = new PlaneMesh { Size = Vector2.One * Terrain.Half * 8 },
             MaterialOverride = water,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         });

@@ -34,7 +34,7 @@ public sealed partial class StrategyCamera : Camera3D
         }
     }
 
-    public void Zoom(float direction) => _zoom = Mathf.Clamp(_zoom * Mathf.Pow(0.85f, direction), 8, Terrain.Half * (278f / 190));
+    public void Zoom(float direction) => _zoom = Mathf.Clamp(_zoom * Mathf.Pow(0.85f, direction), 8, Terrain.Half * 2.04f);
 
     private float Elevation => Mathf.Lerp(.61f, .92637f, Mathf.SmoothStep(8, 23, Size));
 
@@ -62,8 +62,14 @@ public sealed partial class StrategyCamera : Camera3D
     {
         var start = ProjectRayOrigin(cursor);
         var direction = ProjectRayNormal(cursor);
-        float previous = 0;
-        for (float d = 0; d < 475; d += 3)
+        // Only march through the band between the highest possible terrain
+        // and sea level, including the far side of a fully zoomed-out map.
+        float descent = -direction.Y;
+        if (descent <= 0 || start.Y < 0) return null;
+        float first = MathF.Max(0, (start.Y - 68) / descent);
+        float last = MathF.Min(Far, start.Y / descent + 3);
+        float previous = first;
+        for (float d = first; d <= last; d += 3)
         {
             var q = start + direction * d;
             var p = new Point(q.X, q.Z);
@@ -99,8 +105,11 @@ public sealed partial class StrategyCamera : Camera3D
     private void UpdateTransform()
     {
         var look = new Vector3(_focus.X, Math.Max(0, Terrain?.Height(_focus) ?? 0), _focus.Y);
-        float distance = 221.4f * MathF.Cos(Elevation);
-        Position = look + new Vector3(MathF.Sin(_yaw) * distance, 221.4f * MathF.Sin(Elevation), MathF.Cos(_yaw) * distance);
+        // The lower edge of the orthographic near plane must stay above
+        // the hills even when the full width of a huge world is in view.
+        float depth = MathF.Max(221.4f, (Size * .5f * MathF.Cos(Elevation) + 70) / MathF.Sin(Elevation));
+        float distance = depth * MathF.Cos(Elevation);
+        Position = look + new Vector3(MathF.Sin(_yaw) * distance, depth * MathF.Sin(Elevation), MathF.Cos(_yaw) * distance);
         LookAt(look, Vector3.Up);
     }
 }

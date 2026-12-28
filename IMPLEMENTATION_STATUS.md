@@ -1,5 +1,15 @@
 # SOVEREIGN implementation status
 
+## 0.13.7 · Expanded campaigns and minimap
+
+- [x] Default the campaign designer to wider worlds (440, 600, 880 and 1,200 m per side). Keep original choices for all four sizes. Save the expanded setting only for new geography. Old saves keep their terrain generation and exploration grids.
+- [x] Space the capitals farther apart, enlarge Island Realms with accessible bays, retain ground detail on large maps and extend camera depth, zoom and terrain picking for the overview.
+- [x] Replace the 136-pixel minimap with a 512-pixel shaded relief map. Add a separate fog and ownership layer, clearer markers, building hints, a clipped camera outline, distance scale and north indicator. Support click, drag and 1x, 2x and 4x zoom.
+- [x] The `--expanded-worlds` suite passed all 16 size and geography combinations at maximum nation counts. It tested walkable land growth, founding supplies, borders, fog, island separation and coastal access. Standard and Huge reloads preserved terrain, exploration, atlas and deterministic continuation for both generations.
+- [x] Passed the default regression suite and the preset, AI levy, Ages catalogue and food opening checks.
+- [x] Verified map clicks, dragging, wheel zoom and fog visibility at 1024x768. Checked the exported 1280x720 Standard map, Barracks panel and recruitment. Confirmed all 20 capitals are selectable at maximum camera distance on Huge. Added word wrapping for long capital names in the overview.
+- [x] Exported Windows v0.13.7, updated both launch paths, passed the packaged smoke test and rechecked the Huge map at 1920x1080 through the shortcut target. At maximum zoom-out the construction panel can still cover a world label. Pan the camera or hover the corresponding minimap diamond to identify that town.
+
 ## 0.13.6 · Nation presets
 
 - [x] Add [100 original nations](Docs/NationPresets.md) with distinct governments, signature pairs, flags and mottos. The roster spans 57 architectural styles and all seven military doctrines. Keep the three founding profiles, their Age origins and deterministic campaign generation separate.

@@ -56,7 +56,7 @@ internal sealed class Hud
     private string _selection = "";
     public Control Root { get; }
 
-    public Hud(Node parent, Game game, Landscape land, NationVisuals visuals)
+    public Hud(Node parent, Game game, NationVisuals visuals)
     {
         _game = game;
         _visuals = visuals;
@@ -360,11 +360,19 @@ internal sealed class Hud
         var mapHead = Ui.Row(mapBody);
         Heraldry.Mark(mapHead,"compass",21);
         Ui.Text(mapHead, "WORLD MAP", 12, Ui.Gold);
-        Ui.Space(mapHead);
-        Ui.Text(mapHead, $"SEED {game.Sim.State.Seed}", 11, Ui.Muted);
+        var seed = Ui.Text(mapHead, $"SEED {game.Sim.State.Seed}", 11, Ui.Muted);
+        seed.ClipText = true;
+        seed.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        seed.HorizontalAlignment = HorizontalAlignment.Right;
+        seed.TooltipText = seed.Text;
         _minimap = new Minimap();
+        var zoomMap = Ui.Button(mapHead, "1x", _minimap.CycleZoom,
+            "Cycle minimap zoom. Scroll over the map to zoom, click or drag to move the camera.\nDiamonds are town halls, bright dots are troops and triangles are ships.");
+        zoomMap.Name = "MinimapZoom";
+        _minimap.ZoomChanged += zoom => zoomMap.Text = $"{zoom}x";
+        _minimap.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         mapBody.AddChild(_minimap);
-        _minimap.Bind(game.Sim, game.Camera, land, visuals);
+        _minimap.Bind(game.Sim, game.Camera, visuals);
         _minimap.Pan += p => game.Camera.Focus(p);
         _legend = Ui.Row(mapBody, 9);
         var mapModes = Ui.Row(mapBody, 5);
@@ -591,6 +599,9 @@ internal sealed class Hud
         };
         _density.SetPressedNoSignal(_game.DensityMode != PopulationMap.Off);
         _densityLegend.Visible = _game.DensityMode != PopulationMap.Off;
+        float mapSide = _inspector.Visible || _densityLegend.Visible ? 190 :
+            Math.Clamp(MathF.Round(Root.Size.Y * .275f), 212, 280);
+        _minimap.CustomMinimumSize = new Vector2(mapSide, mapSide);
         _minimap.Political = _game.Political;
         _minimap.QueueRedraw();
         _dispatch.Visible = _game.Soldiers.Count > 0 || _game.Workers.Count > 0;

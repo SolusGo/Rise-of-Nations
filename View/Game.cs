@@ -191,7 +191,7 @@ public sealed partial class Game : Node
                     _view.Units.HasToolContact(point)) return;
                 if (nation == Sim.ObservationNation || Sim.VisibilityAt(Sim.ObservationNation, point) == Sight.Visible) audio.Play(cue, point, nation);
             };
-            _hud = new Hud(_canvas, this, _view.Land, _view.Nations);
+            _hud = new Hud(_canvas, this, _view.Nations);
             Sim.Notified += notice =>
             {
                 if (notice.Nation == Sim.ObservationNation) _hud?.Log(notice.Text);
@@ -1451,6 +1451,9 @@ public sealed partial class Game : Node
             Press(_overlay!, "New campaign");
             Press(_overlay!, "Restore slot defaults");
             var presets = (OptionButton)_overlay!.FindChild("NationPresetPicker", true, false);
+            var mapSize = (OptionButton)_overlay.FindChild("MapSizePicker", true, false);
+            if (mapSize.ItemCount != 8 || !mapSize.Text.Contains("600 m") || !mapSize.GetItemText(5).Contains("380 m"))
+                throw new InvalidOperationException("Expanded or original map sizes missing from campaign setup.");
             await VerifyPresetPicker(presets);
             Press(_overlay!, "Restore slot defaults");
             var name = _overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>()
@@ -1509,6 +1512,8 @@ public sealed partial class Game : Node
             progressionDialog.EmitSignal(AcceptDialog.SignalName.Confirmed);
             Press(_overlay!, "Start campaign");
             if(Sim.HasAges)throw new InvalidOperationException("Timeless was not applied.");
+            if (!Sim.State.World.ExpandedMap || Sim.Terrain.Half != 300)
+                throw new InvalidOperationException("The designer failed to start an expanded Standard map.");
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (Sim.State.Seed != 42 || Camera.PickGround(GetViewport().GetVisibleRect().Size / 2) is null)
                 throw new InvalidOperationException("Campaign or camera initialization failed.");
@@ -2743,7 +2748,8 @@ public sealed partial class Game : Node
             }
             Mount(Simulation.New(_rules, huge ? 2412 : DefaultSeed, world: (huge ?
                     new WorldSettings(MapSize.Huge, WorldSettings.MaximumNations, Diplomacy: true) : WorldSettings.Standard) with
-                { Food=args.Any(a=>a.StartsWith("--untamed"))?new FoodSettings():null, Ages = agesTest?new AgesSettings(Start:era):null, Reconnaissance = OS.GetCmdlineUserArgs().Contains("--fog"),
+                { ExpandedMap = args.Contains("--expanded-world"),
+                    Food=args.Any(a=>a.StartsWith("--untamed"))?new FoodSettings():null, Ages = agesTest?new AgesSettings(Start:era):null, Reconnaissance = OS.GetCmdlineUserArgs().Contains("--fog"),
                     Spectator = OS.GetCmdlineUserArgs().Contains("--spectator"),
                     LocalStores = fullLedger || OS.GetCmdlineUserArgs().Contains("--rail"),
                     Seasons=fullLedger, Diplomacy=fullLedger||huge,
@@ -2765,6 +2771,11 @@ public sealed partial class Game : Node
                     ((SpinBox)_overlay!.FindChild("ImportTariff", true, false)).Value = 15;
             }
             if (args.Contains("--opening")) FrameNewCampaign();
+            if (args.Contains("--minimap-check"))
+            {
+                try { await VerifyWorldMap(args.Contains("--map-detail")); }
+                catch (Exception ex) { GD.PushError(ex.ToString()); GetTree().Quit(1); return; }
+            }
             if(agesTest) SetSpeed(0);
             if(args.Contains("--ages-ui-check"))
             {

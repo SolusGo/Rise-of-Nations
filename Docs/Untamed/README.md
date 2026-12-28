@@ -1,6 +1,6 @@
 # The Untamed World — Food & Survival
 
-**SOVEREIGN v0.13.6** · [Recruit levies](../../README.md#recruiting-without-gold) · [Play](../../Play%20SOVEREIGN.cmd) · [Implementation and test report](../../UNTAMED_STATUS.md) · [Recipes and facilities](Catalogue.md) · [Performance data](benchmarks-0.13.2.csv) · [Simulation data](simulation-0.13.2.csv)
+**SOVEREIGN v0.13.7** · [Recruit levies](../../README.md#recruiting-without-gold) · [Play](../../Play%20SOVEREIGN.cmd) · [Implementation and test report](../../UNTAMED_STATUS.md) · [Recipes and facilities](Catalogue.md) · [Performance data](benchmarks-0.13.2.csv) · [Simulation data](simulation-0.13.2.csv)
 
 ![Wildlife on the starting map](wildlife.jpg)
 
@@ -55,4 +55,4 @@ Livestock travel in groups of up to six. Leave room at the buyer's pen. You can 
 
 Existing Timeless and Ages campaigns keep their original food rules. To play with wildlife, start a new campaign and save in a fresh slot. The updated build reads saves from versions 25 through 28. New version 29 saves require v0.13.3 or later. Keep an older copy before resaving an old campaign.
 
-The local Windows package lives in `.tools/untamed-0136`. The earlier installations remain separate. Executables and personal saves are excluded from Git. For a source checkout, use the [Windows setup instructions](../../README.md#build-and-run-on-windows).
+The local Windows package lives in `.tools/untamed-0137`. The earlier installations remain separate. Executables and personal saves are excluded from Git. For a source checkout, use the [Windows setup instructions](../../README.md#build-and-run-on-windows).

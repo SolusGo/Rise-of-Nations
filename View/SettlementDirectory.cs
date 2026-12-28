@@ -441,6 +441,11 @@ public sealed partial class Game
 
 internal sealed class SettlementMarkers(Node3D root, Landscape land, Simulation simulation, NationVisuals visuals)
 {
+    // At world scale, long names can span the gap between neighbours.
+    // Use the fixed start spacing rather than moving labels as armies pass.
+    private readonly float _capitalSpan = .76f * simulation.Terrain.Capitals
+        .SelectMany(a => simulation.Terrain.Capitals.Where(b => b != a).Select(a.DistanceTo))
+        .DefaultIfEmpty(simulation.Terrain.Half).Min();
     private readonly Dictionary<int, Label3D> _signs = [];
     private readonly List<Label3D> _standards = [];
     private int _observer = -2;
@@ -482,8 +487,12 @@ internal sealed class SettlementMarkers(Node3D root, Landscape land, Simulation 
             sign.Visible = district is not null || town.AbandonedDay is null &&
                 (internalView || simulation.VisibilityAt(_observer, town.Center) == Sight.Visible);
             sign.Position = land.Ground(town.Center, town.Capital ? 14.6f : 4.2f + (int)town.Tier * .7f);
-            sign.Modulate = visuals.Color(town.Nation);
-            sign.PixelSize = scale;
+            sign.Modulate = strategic ? visuals.Color(town.Nation).Lightened(.12f) : visuals.Color(town.Nation);
+            bool overview = strategic && town.Capital;
+            sign.OutlineSize = overview ? 14 : 10;
+            sign.PixelSize = overview ? Math.Min(scale, Math.Max(metresPerPixel * .32f, _capitalSpan / 250)) : scale;
+            sign.AutowrapMode = overview ? TextServer.AutowrapMode.Word : TextServer.AutowrapMode.Off;
+            if (overview) sign.Width = Math.Clamp(_capitalSpan / sign.PixelSize, 215, 880);
             sign.Text = district is not null ? $"{town.Name}  →  {district}" :
                 town.Capital ? town.Name.ToUpperInvariant() : $"{town.Name}  ·  {town.Tier}";
         }
