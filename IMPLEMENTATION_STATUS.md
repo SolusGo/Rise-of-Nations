@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.13.6 · Nation presets
+
+- [x] Add [100 original nations](Docs/NationPresets.md) with distinct governments, signature pairs, flags and mottos. The roster spans 57 architectural styles and all seven military doctrines. Keep the three founding profiles, their Age origins and deterministic campaign generation separate.
+- [x] Include the new nations in the designer and preset shuffle. Add flag thumbnails, search, keyboard selection and a personal library filter. Keep custom nations in their existing file and make built-ins available even if that file cannot be opened.
+- [x] Passed `--presets` with five 20-nation groups per campaign type. All 100 new nations started and reloaded in both Timeless and Ages with intact profiles and leaders. Government, AI levy, levy, Ages catalogue, food opening, food campaign and default regression suites passed.
+- [x] Confirmed the picker lists 103 flag thumbnails and can reach its last item. Verified empty search results, trait lookup, personal filtering and imported flag reuse. Tested 32 shuffles for 20 distinct names and contrasting initial trios.
+- [x] Built v0.13.6 for Windows and updated the launcher and shortcut. Source and export passed smoke checks. Viewed the packaged popup at 1280x720 and the [designer](Docs/NationPresets.jpg) through the shortcut target at 1920x1080.
+
 ## 0.13.5 · Timeless AI levies
 
 - [x] Allow an initial Barracks during Survival once food is secure. Keep essential jobs staffed, consider a quarry for missing stone and use the existing material, delivery and training rules.

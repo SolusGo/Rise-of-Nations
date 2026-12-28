@@ -22,16 +22,27 @@ internal sealed class NationVisuals(IReadOnlyList<Nation> nations)
 
 internal static class NationFlags
 {
-    public static ImageTexture Texture(NationProfile profile)
+    public static ImageTexture Texture(NationProfile profile) => Render(profile, thumbnail: false);
+    public static ImageTexture Thumbnail(NationProfile profile) => Render(profile, thumbnail: true);
+
+    private static ImageTexture Render(NationProfile profile, bool thumbnail)
     {
+        int width = thumbnail ? 32 : 240, height = thumbnail ? 20 : 150;
         if (profile.FlagPng is { Length: > 0 } bytes)
         {
             var imported = new Image();
             if (imported.LoadPngFromBuffer(bytes) == Error.Ok)
+            {
+                if (thumbnail)
+                {
+                    float scale = Math.Min((float)width / imported.GetWidth(), (float)height / imported.GetHeight());
+                    imported.Resize(Math.Max(1, Mathf.RoundToInt(imported.GetWidth() * scale)),
+                        Math.Max(1, Mathf.RoundToInt(imported.GetHeight() * scale)), Image.Interpolation.Bilinear);
+                }
                 return ImageTexture.CreateFromImage(imported);
+            }
         }
 
-        const int width = 240, height = 150;
         var image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
         Color main = new(profile.Color), accent = new(profile.Accent);
         Color pale = main.Lerp(new Color("#fbf0ce"), 0.8f);

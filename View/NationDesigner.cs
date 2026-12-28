@@ -29,7 +29,13 @@ internal sealed partial class NationDesigner
     private readonly VBoxContainer _effects;
     private readonly FileDialog _files;
     private readonly ConfirmationDialog _confirm;
-    private NationPresets? _library;
+    private readonly NationPresets _library;
+    private readonly LineEdit _presetSearch;
+    private readonly Label _presetCount;
+    private readonly Button _mine;
+    private readonly Dictionary<Guid, Texture2D> _presetFlags = [];
+    private readonly bool _canSave;
+    private NationPreset[] _visiblePresets = [];
     private NationPreset? _pendingDelete;
     private int _seat;
     private bool _updating;
@@ -245,10 +251,30 @@ internal sealed partial class NationDesigner
         _effects = Ui.Column(effectScroll, 3);
         _effects.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         library.AddChild(new HSeparator());
-        SectionHeading(library, "book", "Saved nations");
+        var presetHeading = Ui.Row(library, 9);
+        Heraldry.Mark(presetHeading, "book", 24);
+        Ui.Text(presetHeading, "Saved nations", 22, Ui.Gold, true);
+        Ui.Space(presetHeading);
+        _presetCount = Ui.Text(presetHeading, "", 13, Ui.Gold);
+        var filter = Ui.Row(library, 6);
+        _presetSearch = Entry(filter, 64, "Find a nation...");
+        _presetSearch.Name = "NationPresetSearch";
+        _presetSearch.ClearButtonEnabled = true;
+        _presetSearch.TooltipText = "Search by nation, government, trait, architecture or doctrine. Press Enter to use the selected result.";
+        _mine = new Button { Name = "PersonalPresets", Text = "Mine", ToggleMode = true,
+            TooltipText = "Show only your saved nations" };
+        filter.AddChild(_mine);
         _presetSelect = Picker(library, []);
         _presetSelect.Name = "NationPresetPicker";
+        var presetMenu = _presetSelect.GetPopup();
+        presetMenu.MaxSize = new Vector2I(440, 360);
+        _presetSelect.Resized += () => presetMenu.MinSize = new Vector2I(
+            Math.Clamp(Mathf.CeilToInt(_presetSelect.Size.X), 260, presetMenu.MaxSize.X), 0);
+        _presetSelect.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _presetSelect.ItemSelected += _ => SetPresetButtons();
+        _presetSearch.TextChanged += _ => RefreshPresets();
+        _presetSearch.TextSubmitted += _ => UsePreset();
+        _mine.Toggled += _ => RefreshPresets();
         var presetActions = Ui.Row(library);
         _use = Ui.Button(presetActions, "Use", UsePreset, "Load this preset into the selected campaign slot");
         _remove = Ui.Button(presetActions, "Delete…", ConfirmRemove);
@@ -317,9 +343,11 @@ internal sealed partial class NationDesigner
         };
         overlay.AddChild(_confirm);
 
+        _library = new NationPresets(presetPath, catalog);
         try
         {
-            _library = new NationPresets(presetPath, catalog);
+            _library.LoadSaved(catalog);
+            _canSave = true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
@@ -649,9 +677,8 @@ internal sealed partial class NationDesigner
 
     private void Randomize(bool generate)
     {
-        var available = _library?.Items.Select(preset => preset.Profile) ?? _catalog.Defaults;
         var generated = _catalog.CampaignProfiles(WorldSettings.MaximumNations, Random.Shared.Next(), foundings: false);
-        var profiles = (generate ? generated : available.OrderBy(_ => Random.Shared.Next()).Concat(generated))
+        var profiles = (generate ? generated : _library.Shuffle(Random.Shared).Concat(generated))
             .DistinctBy(profile => profile.Name, StringComparer.OrdinalIgnoreCase).Take(SeatCount).ToArray();
         for (int i = 0; i < SeatCount; i++)
         {
@@ -664,13 +691,16 @@ internal sealed partial class NationDesigner
 
     private void SavePreset(bool saveNew)
     {
-        if (_library is null) return;
+        if (!_canSave) return;
         try
         {
             var profile = Draft.Clean(_catalog);
             Guid? overwrite = saveNew ? null : _boundPresets[_seat];
-            _boundPresets[_seat] = _library.Save(overwrite, profile);
-            RefreshPresets(_boundPresets[_seat]);
+            Guid saved = _library.Save(overwrite, profile);
+            _boundPresets[_seat] = saved;
+            _presetFlags.Remove(saved);
+            _presetSearch.Text = "";
+            RefreshPresets(saved);
             Notice(overwrite.HasValue ? $"Updated {profile.Name}." : $"Saved {profile.Name} as a nation preset.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -712,7 +742,8 @@ internal sealed partial class NationDesigner
     {
         try
         {
-            _library!.Remove(preset.Id);
+            _library.Remove(preset.Id);
+            _presetFlags.Remove(preset.Id);
             for (int i = 0; i < _boundPresets.Length; i++)
                 if (_boundPresets[i] == preset.Id) _boundPresets[i] = null;
             RefreshPresets();
@@ -726,34 +757,53 @@ internal sealed partial class NationDesigner
 
     private void RefreshPresets(Guid? selected = null)
     {
+        string query = _presetSearch.Text.Trim();
+        bool Matches(NationPreset item)
+        {
+            if (_mine.ButtonPressed && item.BuiltIn) return false;
+            if (query.Length == 0) return true;
+            var p = item.Profile;
+            bool Has(string value) => value.Contains(query, StringComparison.OrdinalIgnoreCase);
+            return Has(p.Name) || Has(_catalog.Governments[p.Government].Name) ||
+                Has(Art.ThemeName(p.Architecture)) || Has(Simulation.DoctrineName(p.Doctrine)) ||
+                p.Traits.Any(t => Has(_catalog.Traits[t].Name));
+        }
+
+        _visiblePresets = _library.Items.Where(Matches).ToArray();
         _presetSelect.Clear();
-        if (_library is null || _library.Items.Count == 0)
+        int total = _library.Items.Count();
+        _presetCount.Text = _visiblePresets.Length == total ? $"{total} presets" : $"{_visiblePresets.Length} of {total}";
+        selected ??= _boundPresets[_seat];
+        _presetSelect.Disabled = _visiblePresets.Length == 0;
+        if (_presetSelect.Disabled)
+            _presetSelect.AddItem(query.Length > 0 ? "No matches" : "No personal presets");
+        int index = 0;
+        for (int i = 0; i < _visiblePresets.Length; i++)
         {
-            _presetSelect.AddItem("No saved nations");
-            _presetSelect.Disabled = true;
+            var item = _visiblePresets[i];
+            var p = item.Profile;
+            if (!_presetFlags.TryGetValue(item.Id, out var flag))
+                _presetFlags[item.Id] = flag = NationFlags.Thumbnail(p);
+            _presetSelect.AddIconItem(flag, p.Name);
+            _presetSelect.SetItemTooltip(i, $"{(item.BuiltIn ? "Built-in" : "Personal")}  |  {_catalog.Governments[p.Government].Name}\n" +
+                $"{Art.ThemeName(p.Architecture)}  |  {Simulation.DoctrineName(p.Doctrine)}\n" +
+                string.Join(", ", p.Traits.Select(t => _catalog.Traits[t].Name)));
+            if (selected.HasValue ? item.Id == selected : item.BuiltIn && p.Name == Draft.Name) index = i;
         }
-        else
-        {
-            _presetSelect.Disabled = false;
-            for (int i = 0; i < _library.Items.Count; i++)
-            {
-                var item = _library.Items[i];
-                _presetSelect.AddItem(item.Profile.Name);
-                if (item.Id == selected) _presetSelect.Selected = i;
-            }
-            if (_presetSelect.Selected < 0) _presetSelect.Selected = 0;
-        }
+        _presetSelect.Select(index);
         SetPresetButtons();
     }
 
-    private NationPreset? SelectedPreset() => _library is not null && _presetSelect.Selected >= 0 &&
-        _presetSelect.Selected < _library.Items.Count ? _library.Items[_presetSelect.Selected] : null;
+    private NationPreset? SelectedPreset() => _presetSelect.Selected >= 0 && _presetSelect.Selected < _visiblePresets.Length
+        ? _visiblePresets[_presetSelect.Selected] : null;
 
     private void SetPresetButtons()
     {
-        _use.Disabled = SelectedPreset() is null;
-        _remove.Disabled = SelectedPreset() is null or { BuiltIn: true };
-        _save.Disabled = _library is null;
+        var preset = SelectedPreset();
+        _presetSelect.TooltipText = preset is null ? "" : _presetSelect.GetItemTooltip(_presetSelect.Selected);
+        _use.Disabled = preset is null;
+        _remove.Disabled = preset is null or { BuiltIn: true };
+        _save.Disabled = !_canSave;
         _saveNew.Visible = _boundPresets[_seat].HasValue;
         _save.Text = _boundPresets[_seat].HasValue ? "Update loaded preset" : "Save as preset";
     }

@@ -55,6 +55,13 @@ if (args is ["--town-governments"])
     return;
 }
 
+if (args is ["--presets"])
+{
+    PresetChecks.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json"))));
+    return;
+}
+
 if (args is ["--governments"])
 {
     GovernmentChecks.Run(Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),

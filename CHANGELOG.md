@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.6 · 100 new nation presets
+
+- Choose from [103 built-in nations](Docs/NationPresets.md) in Timeless or Ages of Humanity. The 100 new nations each have a different government, two signature traits, a motto and a distinct flag. Together they cover all 57 architectural styles and seven military doctrines.
+- Search **Saved nations** by name, government, trait, architecture or doctrine. Browse flag thumbnails, press **Enter** to load a match or toggle **Mine** to see your personal designs.
+- Assign presets to yourself or rivals, or use **Shuffle presets** for a lineup that favours distinct colours and flag patterns. Aurelia, Verdant League and Crimson March retain their founding discoveries. Existing campaigns and custom nations keep their save formats.
+- Updated the Windows build and launcher.
+
 ## 0.13.5 · Timeless AI levies
 
 - Timeless AI nations can now build Barracks with **zero gold** in Survival mode. When food is secure, an empty Barracks gets a builder or trainer ahead of extra marketplace jobs.

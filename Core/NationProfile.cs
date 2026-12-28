@@ -225,7 +225,9 @@ public sealed class NationCatalog
 {
     public Dictionary<Government, GovernmentRule> Governments { get; set; } = [];
     public Dictionary<NationTrait, TraitRule> Traits { get; set; } = [];
+    // Only the three founders have origin-specific discoveries and legacy seat IDs.
     public NationProfile[] Defaults { get; set; } = [];
+    public NationProfile[] Presets { get; set; } = [];
 
     public static NationCatalog Read(string json)
     {
@@ -250,6 +252,12 @@ public sealed class NationCatalog
                 (!catalog.Governments.TryGetValue(owner, out var rule) || !rule.Traits.Contains(entry.Key))))
             throw new InvalidDataException("The nation catalog has invalid governments, traits or starting profiles.");
         catalog.Defaults = catalog.Defaults.Select(profile => profile.Clean(catalog)).ToArray();
+        if (catalog.Presets is null || catalog.Presets.Any(p => p is null || p.OriginId is not null))
+            throw new InvalidDataException("Only founding nations can have a preset origin.");
+        catalog.Presets = catalog.Presets.Select(p => p.Clean(catalog)).ToArray();
+        if (catalog.Defaults.Concat(catalog.Presets).Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count()
+            != catalog.Defaults.Length + catalog.Presets.Length)
+            throw new InvalidDataException("Built-in nation names must be unique.");
         return catalog;
     }
 

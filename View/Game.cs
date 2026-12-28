@@ -1451,9 +1451,8 @@ public sealed partial class Game : Node
             Press(_overlay!, "New campaign");
             Press(_overlay!, "Restore slot defaults");
             var presets = (OptionButton)_overlay!.FindChild("NationPresetPicker", true, false);
-            if (presets.ItemCount < 3 || !new[] { "Aurelia", "Verdant League", "Crimson March" }.All(
-                nation => Enumerable.Range(0, presets.ItemCount).Any(i => presets.GetItemText(i) == nation)))
-                throw new InvalidOperationException("The starting nations are missing from presets.");
+            await VerifyPresetPicker(presets);
+            Press(_overlay!, "Restore slot defaults");
             var name = _overlay!.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>()
                 .Single(entry => entry.PlaceholderText == "Nation name");
             name.Text = "Lantern Privateers";
@@ -1491,7 +1490,13 @@ public sealed partial class Game : Node
             Press(_overlay, "Back");
             Press(_overlay!, "New campaign");
             presets = (OptionButton)_overlay!.FindChild("NationPresetPicker", true, false);
-            presets.Selected = Enumerable.Range(0, presets.ItemCount).Single(i => presets.GetItemText(i) == "Lantern Privateers");
+            if (presets.ItemCount != 104)
+                throw new InvalidOperationException("Personal library did not retain the 103 built-in nations and one saved nation.");
+            var mine = (Button)_overlay.FindChild("PersonalPresets", true, false);
+            mine.ButtonPressed = true;
+            if (presets.ItemCount != 1 || presets.GetItemText(0) != "Lantern Privateers" ||
+                presets.GetItemIcon(0)?.GetWidth() != 32)
+                throw new InvalidOperationException("Personal preset filter or imported flag preview failed.");
             Press(_overlay!, "Use");
             _designer!.Seed.Text = "42";
             // This is the published Timeless script. Choose that campaign through the live picker.
@@ -2118,22 +2123,83 @@ public sealed partial class Game : Node
         }
     }
 
-    private async System.Threading.Tasks.Task<PopupMenu> OpenGovernmentPopup(OptionButton picker)
+    private async Task VerifyPresetPicker(OptionButton picker)
     {
-        // Exercise the actual popup. A populated but collapsed list still passes item-count checks.
+        var root = _overlay!;
+        var search = (LineEdit)root.FindChild("NationPresetSearch", true, false);
+        var name = root.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>()
+            .Single(entry => entry.PlaceholderText == "Nation name");
+        void Filter(string text)
+        {
+            search.Text = text;
+            search.EmitSignal(LineEdit.SignalName.TextChanged, text);
+        }
+        var names = _rules.Nations.Defaults.Concat(_rules.Nations.Presets).Select(p => p.Name);
+        if (picker.ItemCount != 103 || !names.SequenceEqual(Enumerable.Range(0, picker.ItemCount).Select(picker.GetItemText)) ||
+            Enumerable.Range(0, picker.ItemCount).Any(i => picker.GetItemIcon(i)?.GetWidth() != 32))
+            throw new InvalidOperationException("Built-in nations or flag thumbnails are missing.");
+
+        var builtIns = new NationPresets(_presetPath, _rules.Nations);
+        for (int seed = 0; seed < 32; seed++)
+        {
+            var lineup = builtIns.Shuffle(new Random(seed)).Take(WorldSettings.MaximumNations).ToArray();
+            if (lineup.Select(p => p.Name).Distinct().Count() != WorldSettings.MaximumNations ||
+                lineup.Take(3).Select(p => p.FlagStyle).Distinct().Count() != 3)
+                throw new InvalidOperationException($"Preset shuffle repeated a nation or initial flag pattern at seed {seed}.");
+            var colours = lineup.Take(3).Select(p => new Color(p.Color)).ToArray();
+            for (int i = 0; i < colours.Length; i++)
+            for (int j = 0; j < i; j++)
+            {
+                var delta = colours[i] - colours[j];
+                if (new Vector3(delta.R, delta.G, delta.B).LengthSquared() < .09f)
+                    throw new InvalidOperationException($"Similar starting colours at seed {seed}.");
+            }
+        }
+
+        var popup = await OpenDesignerPopup(picker);
+        int last = picker.ItemCount - 1;
+        popup.SetFocusedItem(last);
+        popup.ScrollToItem(last);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        GetViewport().PushInput(new InputEventKey { Keycode = Key.Enter, Pressed = true });
+        GetViewport().PushInput(new InputEventKey { Keycode = Key.Enter, Pressed = false });
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (popup.Visible || picker.Selected != last) throw new InvalidOperationException("Last preset is inaccessible.");
+        Press(root, "Use");
+        if (name.Text != _rules.Nations.Presets[^1].Name || picker.Selected != last)
+            throw new InvalidOperationException("The selected built-in preset did not load.");
+
+        Filter("no matching preset");
+        search.EmitSignal(LineEdit.SignalName.TextSubmitted, search.Text);
+        if (!picker.Disabled || name.Text != _rules.Nations.Presets[^1].Name)
+            throw new InvalidOperationException("An empty search changed the draft.");
+        Filter("scaled guard");
+        search.EmitSignal(LineEdit.SignalName.TextSubmitted, search.Text);
+        if (picker.ItemCount != 1 || name.Text != "Court of Embers" ||
+            ((OptionButton)root.FindChild("GovernmentPicker", true, false)).GetSelectedId() != (int)Government.DragonCourt)
+            throw new InvalidOperationException("Filtered selection did not load the matching nation.");
+        Filter("");
+        GD.Print("Verified 103 built-in nations, flag thumbnails, scrolling, empty results, trait search and loading.");
+    }
+
+    private async System.Threading.Tasks.Task<PopupMenu> OpenDesignerPopup(OptionButton picker)
+    {
+        // A newly opened designer needs a layout pass before Godot measures
+        // the popup. Check the actual menu after its controls have settled.
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         picker.ShowPopup();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         var popup = picker.GetPopup();
-        GD.Print($"Government popup {popup.Size}, control {picker.Size}, {picker.ItemCount} items.");
+        GD.Print($"{picker.Name} popup {popup.Size}, control {picker.Size}, {picker.ItemCount} items.");
         if (!popup.Visible || popup.Size.X < picker.Size.X || popup.Size.Y < picker.Size.Y * 3)
-            throw new InvalidOperationException($"Government popup collapsed to {popup.Size} for a {picker.Size} picker.");
+            throw new InvalidOperationException($"{picker.Name} popup collapsed to {popup.Size} for a {picker.Size} picker.");
         return popup;
     }
 
     private async System.Threading.Tasks.Task VerifyGovernmentPopup(OptionButton picker, Government? click = null)
     {
-        var popup = await OpenGovernmentPopup(picker);
+        var popup = await OpenDesignerPopup(picker);
         int index = click is Government id ? picker.GetItemIndex((int)id) : popup.ItemCount - 1;
         if (index < 0) throw new InvalidOperationException($"Missing government {click}.");
         int target = popup.GetItemId(index);
@@ -2644,7 +2710,9 @@ public sealed partial class Game : Node
             }
             if (args.Contains("--signature-check")) VerifyGovernmentPicker();
             if (args.Contains("--government-popup"))
-                await OpenGovernmentPopup((OptionButton)_overlay!.FindChild("GovernmentPicker", true, false));
+                await OpenDesignerPopup((OptionButton)_overlay!.FindChild("GovernmentPicker", true, false));
+            if (args.Contains("--preset-popup"))
+                await OpenDesignerPopup((OptionButton)_overlay!.FindChild("NationPresetPicker", true, false));
             if (args.Contains("--architectural-preview"))
             {
                 _designer!.ShowArchitecture();
