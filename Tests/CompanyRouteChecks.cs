@@ -2,13 +2,14 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    internal static void VerifyCompanyRoutes(Balance rules)
+    internal static void VerifyCompanyRoutes(Balance rules,bool survival=false)
     {
         static void Check(bool ok, string why)
         {
             if (!ok) throw new InvalidOperationException(why);
         }
-        var sim = New(rules, 42, world: new WorldSettings(LocalStores: true, Reconnaissance: true, Diplomacy: true));
+        var sim = New(rules, 42, world: new WorldSettings(LocalStores:true,Reconnaissance:true,Diplomacy:true,
+            Food:survival?new FoodSettings{Automatic=false}:null));
         var state = sim.State;
         foreach (var n in state.Nations) { n.Computer = false; n.ConstructionAutomation = false; }
         var hall = sim.CourtSeat(state.Nations[0])!;

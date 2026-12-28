@@ -9,6 +9,16 @@ internal static class FoodChecks
     }
     public static void Run(Balance rules,string[] arguments)
     {
+        if(arguments is ["--food","--large"])
+        {
+            foreach(bool local in new[]{false,true}) Simulation.VerifyColony(rules,local,4);
+            return;
+        }
+        if(arguments is ["--food","--frontier"])
+        {
+            Simulation.VerifyFoodFrontier(rules);
+            return;
+        }
         if(arguments is ["--food","--legacy",string folder])
         {
             foreach(bool local in new[]{false,true})

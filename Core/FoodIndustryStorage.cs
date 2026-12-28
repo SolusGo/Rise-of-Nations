@@ -66,7 +66,7 @@ public sealed partial class Simulation
             var plan = FoodPlan(n.Id);
             if (n.Administration.Paused || !plan.Automation || !plan.Build || !plan.Process || !(n.Computer || plan.AutoAnnexes) ||
                 Day % 3 != n.Id % 3 || n.Amount(Resource.Wood) < 55 || n.MealCoverage < .75f ||
-                Population(n.Id)<12 || !IdleWorkers(n.Id).Where(ReadyToBuild).Skip(n.Administration.FreeWorkers).Any()) continue;
+                Population(n.Id)<12 || !KitchenCandidates(n).Any()) continue;
             var sites = Food.Workshops.Keys.Select(id => State.Buildings[id]).Where(b => b.Nation == n.Id).ToArray();
             if (sites.Any(b => b.Improvement?.Addition != null)) continue;
             Building? bestSite = null;

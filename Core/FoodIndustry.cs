@@ -95,17 +95,36 @@ public sealed partial class Simulation
         return null;
     }
 
+    // Mature AI towns often have no idle residents at the daily review.
+    // Borrow a non-essential worker for one annex, keeping the last worker,
+    // farmers, cargo, assigned crews and every human order in place.
+    private IEnumerable<Citizen> KitchenCandidates(Nation nation)
+    {
+        var free=IdleWorkers(nation.Id).Where(ReadyToBuild).Skip(nation.Administration.FreeWorkers);
+        if(!nation.Computer)return free;
+        return free.Concat(State.Citizens.Values.Where(c=>CanOrder(c,nation.Id)&&
+            c.WorkOrder==WorkerOrder.Automatic && c.Activity==Activity.Working &&
+            !c.Moving && c.Cargo<=0 && c.PendingTasks is not {Count:>0} &&
+            c.Court==null && c.Migration==null && c.AgentMission==0 && c.IslandCamp==0 &&
+            c.Supply==null && c.Freight==null && c.Resupply==null && c.Wild==null &&
+            c.StrikeUntilDay<=Day && c.RescuedFrom==0 && c.Id!=nation.Leader?.Citizen &&
+            State.Buildings.TryGetValue(c.Workplace,out var site) &&
+            site.Complete && site.Improvement==null && !FoodWork(site) &&
+            Workers(site.Id)>Math.Max(1,site.MinimumWorkers)));
+    }
+
     private void AssignKitchenBuilder(Building site)
     {
         var policy = FoodPlan(site.Nation);
-        var admin=State.Nations[site.Nation].Administration;
-        if (site.BlockAutomaticCrew || admin.Paused || !policy.Automation || !policy.Build || Builders(site) > 0 ||
-            !IdleWorkers(site.Nation).Where(ReadyToBuild).Skip(admin.FreeWorkers).Any()) return;
-        var worker = State.Citizens.Values.Where(c => c.Nation == site.Nation && c.WorkOrder == WorkerOrder.Automatic &&
-            CanOrder(c, site.Nation) && c.Workplace == 0 && !c.Moving && c.Cargo <= 0 && c.PendingTasks is not { Count: > 0 } &&
-            c.Court == null && c.Migration == null && c.AgentMission == 0 && c.IslandCamp == 0 &&
-            c.Supply == null && c.Freight == null && c.Resupply == null && c.Wild == null).MinBy(c => c.Position.DistanceTo(site.Position));
-        if (worker != null && OrderConstruction(site.Nation, [worker.Id], site.Id)>0)worker.KitchenBuilder=true;
+        var owner=State.Nations[site.Nation];
+        if (site.BlockAutomaticCrew || owner.Administration.Paused || !policy.Automation || !policy.Build || Builders(site)>0) return;
+        foreach(var worker in KitchenCandidates(owner).OrderBy(c=>c.Workplace!=0)
+            .ThenBy(c=>c.Position.DistanceTo(site.Position)).Take(4))
+        {
+            if(OrderConstruction(site.Nation,[worker.Id],site.Id)==0)continue;
+            worker.KitchenBuilder=true;
+            break;
+        }
     }
 
     private string CompleteFoodAddition(Building site, F facility)

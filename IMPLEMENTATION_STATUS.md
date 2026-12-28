@@ -4,6 +4,8 @@
 
 [Food and Survival checklist and verification](UNTAMED_STATUS.md)
 
+The v0.13.0 Windows build is playable. Two 144-day Industrial AI runs now verify staffed processing expansions. A controlled 384-person Age 16 colony grew to 401 with full meal coverage in both storage modes. Further work is tracked under [reproduction and continuation](UNTAMED_STATUS.md#reproduction-and-continuation).
+
 ## 0.12.3 · Auto work and the command interface
 
 [Play on Windows](Play%20SOVEREIGN.cmd) · [Controls and screenshots from the Windows build](Docs/Graphics/Command/README.md)

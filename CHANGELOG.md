@@ -7,6 +7,7 @@
 - Cultivate 13 crops and keep 17 kinds of livestock. Fields and herds respond to soil, water, grazing pressure, seasons and labour. Automatic planting accounts for milled animal feed as well as fodder.
 - Store food in batches. Process raw goods, preserve a surplus and keep refrigerated stores powered. The 58 recipes range from hearth cooking to advanced fabrication.
 - Manage reserves, rations, field foraging, carrier deliveries, food aid and paid shipments. Auto food can move eligible automatic workers into understaffed farms during shortages.
+- AI nations can briefly borrow a surplus worker to build a food workshop when everyone is employed. They keep farmers, workplace minimums and loaded carriers at their posts. Two 144-day AI campaigns verified that nations built upgrades and used the recipes.
 - Version 26 keeps older campaigns on their original rules. The separate Windows package leaves v0.12.3 in place. See the [player guide](Docs/Untamed/README.md) and [verification report and limits](UNTAMED_STATUS.md).
 
 ## 0.12.3 · Auto work and the command interface

@@ -6,7 +6,7 @@ if (args is ["--food-field" or "--food-openings" or "--food-wild" or "--food-ind
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")));
     switch(args[0])
     {
-        case "--food-field": FieldFoodChecks.Run(foodBalance); break;
+        case "--food-field": FieldFoodChecks.Run(foodBalance); Simulation.VerifyCompanyRoutes(foodBalance,true); break;
         case "--food-openings": FoodOpenings.Run(foodBalance); break;
         case "--food-wild": WildChecks.Run(foodBalance); break;
         case "--food-industry": IndustryChecks.Run(foodBalance); break;

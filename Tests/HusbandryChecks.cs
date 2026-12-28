@@ -12,10 +12,10 @@ namespace Sovereign.Core
 {
     public sealed partial class Simulation
     {
-        internal static void VerifyColony(Balance rules,bool local)
+        internal static void VerifyColony(Balance rules,bool local,int scale=1)
         {
-            // A controlled settlement, not a growth forecast. Start with built
-            // homes, eight staffed fields and about ten days of ordinary food.
+            // Scale the controlled settlement in groups of 96 people with
+            // eight fields, twelve homes and six stores per group.
             var game=New(rules,42,world:new WorldSettings(MapSize.Small,1,LocalStores:local,
                 Seasons:true,Ages:new AgesSettings(16,16),Food:new FoodSettings {Focus=FoodFocus.Crops}));
             var nation=game.State.Nations[0];
@@ -23,7 +23,7 @@ namespace Sovereign.Core
             plan.Build=plan.Forage=plan.Hunt=plan.Fish=plan.Herd=false;
             Building Place(BuildingKind kind)
             {
-                for(int i=0;i<1100;i++)
+                for(int i=0;i<1100*scale;i++)
                 {
                     Point at=nation.Capital+Point.Polar(i*2.399963f,8+MathF.Sqrt(i)*1.3f);
                     if(game.PlacementProblem(0,kind,at,false)!=null)continue;
@@ -34,12 +34,13 @@ namespace Sovereign.Core
                 throw new InvalidOperationException("No colony site for "+kind);
             }
             List<Building> fields=[],stores=[];
-            int[] hands=new int[91];
+            int start=96*scale;
+            int[] hands=new int[start-5];
             int staff=0;
-            for(int i=0;i<12;i++)
+            for(int i=0;i<12*scale;i++)
             {
-                if(i<8)fields.Add(Place(BuildingKind.Farm));
-                if(i<6)stores.Add(Place(BuildingKind.Farmhouse));
+                if(i%12<8)fields.Add(Place(BuildingKind.Farm));
+                if(i%12<6)stores.Add(Place(BuildingKind.Farmhouse));
                 var house=Place(BuildingKind.House);
                 for(int j=0;j<8 && staff<hands.Length;j++)
                 {
@@ -52,13 +53,22 @@ namespace Sovereign.Core
             game.RefreshPeople();
             game.RefreshHoldings();
             foreach(var store in stores)
-                if(game.CreditFood(0,store.Id,FoodKind.Provisions,90,1,0,false)!=90)
+                if(game.CreditFood(0,store.Id,FoodKind.Provisions,104-14/scale,1,0,false)!=104-14/scale)
                     throw new InvalidOperationException("Initial pantry could not be stocked.");
+            HashSet<int> available=[..hands];
             for(int i=0;i<fields.Count;i++)
             {
                 var f=fields[i];
-                if(game.OrderWorkers(0,hands[(i*4)..(i*4+4)],f.Position,game.GatherAt(f.Position,0))!=4)
-                    throw new InvalidOperationException("Could not staff field "+f.Id);
+                int count=0;
+                var candidates=scale==1?hands[(i*4)..(i*4+4)]:
+                    available.OrderBy(id=>game.State.Citizens[id].Position.DistanceTo(f.Position)).ToArray();
+                foreach(int id in candidates)
+                {
+                    if(game.OrderWorkers(0,[id],f.Position,game.GatherAt(f.Position,0))==0)continue;
+                    available.Remove(id);
+                    if(++count==4)break;
+                }
+                if(count!=4)throw new InvalidOperationException($"Could not staff field {f.Id}");
             }
             float initial=nation.Amount(Resource.Food),minimum=initial,worst=1;
             int shorts=0;
@@ -71,11 +81,11 @@ namespace Sovereign.Core
                 if(nation.MealCoverage<.99f)shorts++;
             }
             int harvests=game.Food.Fields.Values.Sum(f=>f.Harvests);
-            Console.WriteLine($"Age 16, 24 days, local {local}, residents 96->{game.Population(0)}, food {initial:0.0}->{nation.Amount(Resource.Food):0.0} min {minimum:0.0}, made {plan.History.Sum(d=>d.Made):0.0}, used {plan.History.Sum(d=>d.Eaten):0.0}, waste {plan.History.Sum(d=>d.Waste):0.0}, short days {shorts}, min service {worst:P1}, harvests {harvests}.");
+            Console.WriteLine($"Age 16, 24 days, local {local}, residents {start}->{game.Population(0)}, food {initial:0.0}->{nation.Amount(Resource.Food):0.0} min {minimum:0.0}, made {plan.History.Sum(d=>d.Made):0.0}, used {plan.History.Sum(d=>d.Eaten):0.0}, waste {plan.History.Sum(d=>d.Waste):0.0}, short days {shorts}, min service {worst:P1}, harvests {harvests}.");
             float free=local ? stores.Sum(b=>game.FoodSpace(0,b.Id)) : game.FoodSpace(0,0);
             Console.WriteLine($"Remaining {(local?"farmhouse":"national")} storage {free:0.0}, standing crops {fields.Sum(b=>b.CropStock):0.0}, fields awaiting pickup {game.Food.Fields.Values.Count(f=>f.Stage==CropStage.Harvest)}.");
-            if(game.Studies(0).Age!=16 || game.Population(0)<96 || !float.IsFinite(minimum) || minimum<=0 ||
-                shorts!=0 || game.Food.Fields.Values.Any(f=>f.Harvests<1) || harvests<16 ||
+            if(game.Studies(0).Age!=16 || game.Population(0)<start || !float.IsFinite(minimum) || minimum<=0 ||
+                shorts!=0 || game.Food.Fields.Values.Any(f=>f.Harvests<1) || harvests<16*scale ||
                 plan.History.Sum(d=>d.Made)<=plan.History.Sum(d=>d.Eaten))
                 throw new InvalidOperationException("Late-Age farms failed to feed the resident population.");
         }
