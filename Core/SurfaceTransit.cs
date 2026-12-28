@@ -300,24 +300,78 @@ public sealed partial class Simulation
         }
     }
 
+    private static void TrackDemand(Building store,float food)
+    {
+        var d=store.Design!;
+        // Ownership changes cannot expose the former owner's demand records.
+        if(d.DemandOwner!=store.Nation+1)
+        {
+            d.DemandOwner=store.Nation+1;d.DemandDay=d.Samples=0;
+            d.Drawn=d.MealTrend=0;
+        }
+        d.Drawn+=food;
+    }
+
+    private void ReportDemand(Building store)
+    {
+        TrackDemand(store,0);
+        var d=store.Design!;
+        if(d.DemandDay==Day)return;
+        d.DemandDay=Day;
+        d.Samples=Math.Min(6,d.Samples+1);
+        d.MealTrend+=(d.Drawn-d.MealTrend)/d.Samples;
+        d.Drawn=0;
+    }
+
+    public float ExpectedDraw(Building store)=>store.Design is {} d&&d.DemandOwner==store.Nation+1&&d.Samples>=2?d.MealTrend:0;
+
+    private float RefillTarget(Nation owner,Building store)
+    {
+        if(!HasService(owner,"predictive-orders"))return 6;
+        return Math.Clamp(ExpectedDraw(store)*3,6,30);
+    }
+
+    private float UnmetDemand(Nation n,Building store)
+    {
+        var inbound=Studies(n.Id).Trips.Where(t=>t.To==store.Id&&t.Material==Resource.Food&&!t.Stranded).Sum(t=>t.Load);
+        return RefillTarget(n,store)-FactoryStock(store,Resource.Food)-inbound;
+    }
+
     private void SurfaceDay(Nation n,Building[] sites)
     {
+        if(HasLocalInventories)
+            foreach(var b in sites.Where(b=>b.Kind is BuildingKind.Warehouse or BuildingKind.Farmhouse or BuildingKind.Dock))
+                ReportDemand(b);
         if(n.Administration.Paused)return;
         if(n.Amount(Resource.Gold)>6&&HasService(n,"reed-boats"))
             foreach(var hall in sites.Where(b=>b.Kind==BuildingKind.TownHall&&
                 (b.Design!.Dispatch||n.Computer&&n.Amount(Resource.Food)<Population(n.Id)*3)))
                 if(SendSurface(n.Id,hall.Id,hall.Id,"reed-boats")==null)return;
         if(n.Amount(Resource.Gold)<24||n.MealCoverage<.95f)return;
+        bool prioritise=HasService(n,"smart-dispatch");
+        bool supervised=HasService(n,"machine-intelligence")&&sites.Any(b=>b.Kind==BuildingKind.ComputingCentre&&
+            !b.Design!.Paused&&OnDuty(b)&&Connected(b));
+        int slots=supervised?2:1;
         foreach(var s in Shuttles.Reverse())
         {
             if(!HasService(n,s.Key)||s.Key is "reed-boats" or "sledges"||s.Passenger||s.Source!=BuildingKind.Farm&&!HasLocalInventories)continue;
             foreach(var source in sites.Where(b=>b.Kind==s.Source&&(n.Computer||b.Design!.Dispatch)&&b.Design!.DepartAfter<=Day))
             {
                 bool farm=s.Source==BuildingKind.Farm;
-                if(!farm&&FactoryStock(source,Resource.Food)<s.Capacity+12||farm&&source.CropStock<s.Capacity)continue;
-                foreach(var to in sites.Where(b=>b.Kind==s.Target&&b.Id!=source.Id&&(farm||FactoryStock(b,Resource.Food)<6))
-                    .OrderBy(b=>b.Position.DistanceTo(source.Position)).ThenBy(b=>b.Id).Take(3))
-                    if(SendSurface(n.Id,source.Id,to.Id,s.Key)==null)return;
+                float reserve=Math.Max(12,RefillTarget(n,source));
+                if(!farm&&FactoryStock(source,Resource.Food)<s.Capacity+reserve||farm&&source.CropStock<s.Capacity)continue;
+                var candidates=sites.Where(b=>b.Kind==s.Target&&b.Id!=source.Id&&Terminal(b,n.Id)&&
+                    (farm||UnmetDemand(n,b)>0))
+                    .OrderByDescending(b=>prioritise&&!farm?UnmetDemand(n,b):0)
+                    .ThenBy(b=>b.Position.DistanceTo(source.Position)).ThenBy(b=>b.Id);
+                int search=source.Kind==BuildingKind.Dock&&HasService(n,"intermodal-ports")?9:
+                    HasService(n,"freight-brokers")?6:3;
+                foreach(var to in candidates.Take(search))
+                {
+                    if(SendSurface(n.Id,source.Id,to.Id,s.Key)!=null)continue;
+                    if(--slots==0||n.Amount(Resource.Gold)<24)return;
+                    break;
+                }
             }
         }
     }

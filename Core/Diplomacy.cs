@@ -273,6 +273,10 @@ public sealed partial class Simulation
         return null;
     }
 
+    public int MaximumTerm(int owner,TreatyKind kind) =>
+        HasAges && IsSupplyTreaty(kind) && (uint)owner<State.Nations.Count &&
+        HasService(State.Nations[owner],"contracts") ? 180 : 120;
+
     public (TreatyOffer? Offer, string? Problem) ProposeTreaty(int proposer, int receiver, TreatyKind kind, int duration = 16,
         float tribute = 0, SettlementPeaceTerms? settlementTerms = null, int grainLots = 1, int tariffPercent = 0) =>
         SubmitTreaty(proposer, receiver, kind, duration, tribute, settlementTerms, grainLots, null, null, tariffPercent: tariffPercent);
@@ -289,7 +293,7 @@ public sealed partial class Simulation
             return (null, "Bulk grain requires national stores and at least four gold after customs per six food");
         if (!HasDiplomacy || !ValidParties(proposer, receiver) ||
             !(requestedProtection ? KnowsNation(receiver, proposer) : KnowsNation(proposer, receiver)) ||
-            !Enum.IsDefined(kind) || kind == TreatyKind.GrainRelief || duration is < 1 or > 120 || !float.IsFinite(tribute) || tribute is < 0 or > 30 ||
+            !Enum.IsDefined(kind) || kind == TreatyKind.GrainRelief || duration < 1 || duration > MaximumTerm(proposer,kind) || !float.IsFinite(tribute) || tribute is < 0 or > 30 ||
             (kind is TreatyKind.Tribute or TreatyKind.Vassalage || IsSupplyTreaty(kind)) && tribute <= 0)
             return (null, "The parties or terms are invalid");
         withdrawalWar = previous?.WithdrawalWar ?? withdrawalWar;
@@ -321,7 +325,7 @@ public sealed partial class Simulation
             ConditionalExit = previous?.ConditionalExit ?? false,
             Duration = duration, SettlesWar = settlementWar, WithdrawalWar = withdrawalWar, RequestedProtection = requestedProtection, TariffPercent = tariffPercent,
             Tribute = kind is TreatyKind.Tribute or TreatyKind.Vassalage or TreatyKind.WhitePeace || IsSupplyTreaty(kind) ? tribute : 0,
-            UntilDay = Math.Min(Day + 4, renewal?.Expires ?? int.MaxValue), SettlementTerms = settlementTerms,
+            UntilDay = Math.Min(Day + (HasAges&&HasService(State.Nations[proposer],"heralds")?6:4), renewal?.Expires ?? int.MaxValue), SettlementTerms = settlementTerms,
             ExtraGrainLots = grainLots - 1, RenewalOf = renewal?.Id ?? 0, CounterOf = previous?.Id ?? 0, SupplyAgreement = previous?.SupplyAgreement ?? 0, Aim = previous?.Aim };
         State.DiplomaticOffers.Add(offer.Id, offer);
         if (previous is not null)

@@ -3,11 +3,11 @@ public sealed partial class Simulation
 {
     internal static void CheckRecruitment(Balance rules,int seed)
     {
-        foreach(bool local in new[]{false,true})
+        foreach(var (local,islands) in new[]{(false,false),(true,false),(false,true),(true,true)})
         {
             var hostGov=rules.Nations.Governments.First(x=>x.Value.Group==GovernmentGroup.Science).Key;
             var patron=rules.Nations.Defaults[0] with {Government=hostGov,Traits=rules.Nations.Governments[hostGov].Traits.Take(2).ToArray()};
-            var sim=New(rules,seed,[patron,rules.Nations.Defaults[1]],new(Nations:2,LocalStores:local,LivingPopulation:true,Diplomacy:true,Ages:new(7)));
+            var sim=New(rules,seed,[patron,rules.Nations.Defaults[1]],new(Nations:2,LocalStores:local,LivingPopulation:true,Diplomacy:true,Geography:islands?Geography.IslandRealms:Geography.ClassicIsland,Ages:new(7)));
             const string topic="seed-exchanges";
             var country=sim.State.Nations[1];
             country.Computer=false;
@@ -35,12 +35,44 @@ public sealed partial class Simulation
                 host.Research.Completed.Add("experimental-method");
                 host.Research.Completed.Add("visiting-fellows");
             }
+            Vessel? ship=null;
+            if(islands)
+            {
+                if(sim.OfferScholarPost(0,teacher.Id,local)==null||host.Amount(Resource.Gold)!=gold)
+                    throw new InvalidOperationException("Paid for impossible overland academic move");
+                Building Harbour(int owner)
+                {
+                    var capital=sim.State.Nations[owner].Capital;
+                    var beach=Enumerable.Range(0,250).Select(i=>capital+Point.Polar(i*2.399963f,22+MathF.Sqrt(i)*3))
+                        .First(p=>sim.Terrain.Walkable(p)&&sim.Berth(p)!=null&&sim.Terrain.Slope(p)<=.4f&&
+                            sim.Navigation.Route(capital,p).Count>0);
+                    var dock=sim.AddBuilding(owner,BuildingKind.Dock,beach,1);
+                    dock.Settlement=sim.CourtSeat(sim.State.Nations[owner])!.Settlement;
+                    return dock;
+                }
+                var from=Harbour(1);
+                Harbour(0);
+                var crew=Enumerable.Range(0,rules.Vessels[VesselKind.TroopTransport].Crew)
+                    .Select(_=>sim.AddCitizen(1,from.Position,28)).ToArray();
+                ship=new Vessel {Id=sim.State.NextId++,Nation=1,Kind=VesselKind.TroopTransport,
+                    Health=175,HomePort=from.Id,Position=sim.Berth(from.Position)!.Value,Crew=crew.Select(c=>c.Id).ToArray()};
+                sim.State.Vessels.Add(ship.Id,ship);
+                foreach(var sailor in crew)sailor.Embarked=ship.Id;
+                sim.RefreshAssignments();
+            }
             var problem=sim.OfferScholarPost(0,teacher.Id,local);
             if(problem!=null||family.Any(c=>c.Migration==null)||host.Amount(Resource.Gold)!=gold-18)
                 throw new InvalidOperationException(problem??"Travel payment or family separation");
             for(int i=0;i<9;i++)sim.Advance();
+            if(ship!=null)
+            {
+                for(int i=0;i<600&&teacher.Embarked==0;i++)sim.Advance();
+                if(teacher.Embarked!=ship.Id||child.Embarked!=ship.Id||ship.Passengers.Length!=2||
+                    teacher.Nation!=1||sim.StaffedTier(teacher)>0||host.Knowledge!.Insights.ContainsKey(topic))
+                    throw new InvalidOperationException("Scholar taught overseas or boarded without family");
+            }
             var copy=Load(rules,sim.Save());
-            for(int i=0;i<1600&&teacher.Migration!=null;i++)sim.Advance();
+            for(int i=0;i<2400&&family.Any(c=>c.Migration!=null);i++)sim.Advance();
             while(copy.Tick<sim.Tick)copy.Advance();
             if(sim.Save()!=copy.Save())
             {
@@ -58,7 +90,7 @@ public sealed partial class Simulation
                 for(int i=0;i<13*rules.TickRate*rules.SecondsPerDay&&teacher.CareerStudy.VisitEnd>0;i++)sim.Advance();
                 if(teacher.CareerStudy.VisitEnd!=0||host.Knowledge!.Visits!=0)throw new InvalidOperationException("Visiting term did not expire");
             }
-            Console.WriteLine($"Scholar and child migrated together, post occupied, insight bounded and original credit retained. Local={local}.");
+            Console.WriteLine($"Scholar and child migrated together, post occupied, insight bounded and original credit retained. Local={local}, islands={islands}.");
         }
     }
     internal static void CheckTradeDeposits(Balance rules,int seed)
@@ -248,6 +280,19 @@ public sealed partial class Simulation
             sim.State.Vessels.Add(war.Id,war);
             return war;
         }
+        var trader=new Vessel {Kind=VesselKind.CargoShip,Nation=0};
+        nation.Research.Completed.Remove("deep-keels");
+        var hold=sim.CargoLimit(trader);
+        nation.Research.Completed.Add("deep-keels");
+        Require(sim.CargoLimit(trader)==hold+12,"deep keel capacity");
+        nation.Research.Completed.Remove("weighed-trade");
+        var capacity=sim.CartCapacity(0);
+        nation.Research.Completed.Add("weighed-trade");
+        Require(sim.CartCapacity(0)==capacity+4,"standard cargo lots");
+        nation.Research.Completed.Remove("contracts");
+        Require(sim.DepositTerm(0)==12&&sim.MaximumTerm(0,TreatyKind.GrainSupply)==120,"premature commercial term");
+        nation.Research.Completed.Add("contracts");
+        Require(sim.DepositTerm(0)==18&&sim.MaximumTerm(0,TreatyKind.GrainSupply)==180&&sim.MaximumTerm(0,TreatyKind.MilitaryAccess)==120,"term limit");
         var boat=Warship(0);
         nation.Stock[(int)Resource.Steel]+=3;nation.Stock[(int)Resource.Tools]+=1;
         Require(sim.ProvisionVessel(0,boat.Id,true)==null&&sim.ProvisionVessel(0,boat.Id,true)!=null&&

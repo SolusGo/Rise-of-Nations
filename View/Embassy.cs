@@ -502,6 +502,7 @@ public sealed partial class Game
         void Refresh()
         {
             var kind = (TreatyKind)kinds.GetSelectedId();
+            duration.MaxValue = Sim.MaximumTerm(0,kind);
             request.Visible = Simulation.IsProtection(kind);
             bool seek = request.Visible && request.ButtonPressed;
             bool bulk = !Sim.HasLocalInventories && kind == TreatyKind.GrainSupply;

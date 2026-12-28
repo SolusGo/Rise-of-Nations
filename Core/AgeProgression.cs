@@ -278,6 +278,7 @@ public sealed partial class Simulation
         {
             var k=Studies(n.Id);
             ForageShift(n,k);
+            if(k.Lead!=0||k.Commissioned)ReviewFacultyLead(n);
             if(Day!=k.LastReview)
             {
                 k.LastReview=Day;

@@ -39,6 +39,37 @@ public sealed partial class Simulation
                 for(int i=0;i<=6;i++)road.Add(sim.AddBuilding(0,BuildingKind.Road,
                     Point.Lerp(sim.RoadApron(from),sim.RoadApron(to),i/6f),1));
             }
+            if(key=="market-days")
+            {
+                var plan=Load(rules,sim.Save());
+                var govt=plan.State.Nations[0];
+                govt.Research.Completed.ExceptWith(["driverless-freight","skybridges"]);
+                govt.Research.Completed.UnionWith(["predictive-orders","smart-dispatch","market-days"]);
+                var hub=plan.State.Buildings[from.Id];var client=plan.State.Buildings[to.Id];
+                hub.Inventory![(int)Resource.Food]+=24;
+                client.Inventory??=new float[Nation.ResourceCount];client.Inventory[(int)Resource.Food]+=18;
+                govt.Stock[(int)Resource.Food]+=42;
+                for(int day=0;day<2;day++)
+                {
+                    plan.SpendNear(0,Resource.Food,5,client.Position);
+                    plan.ReportDemand(client);
+                    if(day==0)plan.State.Tick+=(int)(plan.Rules.TickRate*plan.Rules.SecondsPerDay);
+                }
+                Require(plan.LocalStock(client,Resource.Food)==8&&plan.ExpectedDraw(client)==5&&plan.RefillTarget(govt,client)==15,"forecast");
+                plan.SurfaceDay(govt,[hub,client]);
+                Require(govt.Knowledge!.Trips.Count==0,"unapproved forecast");
+                hub.Design!.Dispatch=true;
+                govt.Research.Completed.Remove("predictive-orders");
+                plan.SurfaceDay(govt,[hub,client]);
+                Require(govt.Knowledge.Trips.Count==0,"premature forecast");
+                govt.Research.Completed.Add("predictive-orders");
+                plan.SurfaceDay(govt,[hub,client]);
+                Require(govt.Knowledge.Trips.Count==1&&plan.UnmetDemand(govt,client)==3,"incoming load and forecast");
+                var saved=Load(rules,plan.Save());
+                Require(saved.ExpectedDraw(saved.State.Buildings[to.Id])==5,"forecast reload");
+                client.Nation=1;
+                Require(plan.ExpectedDraw(client)==0,"foreign demand leak");
+            }
             float initial=n.Amount(Resource.Food),paid=n.Amount(Resource.Gold);
             if(s.Powered)
             {

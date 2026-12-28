@@ -5,7 +5,8 @@ public sealed partial class Simulation
     public const int CartFee = 2;
 
     public float PackCapacity(int nation) => 10 + ShippingBonus(nation);
-    public float CartCapacity(int nation) => 28 + ShippingBonus(nation);
+    public float CartCapacity(int nation) => 28 + ShippingBonus(nation) +
+        (HasAges && HasService(State.Nations[nation],"weighed-trade") ? 4 : 0);
 
     // One working citizen drives one hired team. Pay its hire and fodder
     // only at pickup, after checking reservations and actual demand.

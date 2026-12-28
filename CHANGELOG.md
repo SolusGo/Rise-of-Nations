@@ -6,9 +6,15 @@
 - Added 281 research entries across 14 fields, a searchable map, longer prerequisite plans, scholar histories, research exchange and national directions.
 - Introduced paid renovations, period architecture, specialist workshops, grid services, military equipment and orbital projects. AI nations can plan, staff and commission their own programmes.
 - A lone founder can forage at the Hearth. Banks can cover physical road shipments. District power priorities, emergency cells and orbital cargo recovery are available through site orders.
-- Added 93 site orders, eleven shore, road, harvest and port services, passenger flights, new ship equipment, crew training, programmable production lines, orbital charters, shared town projects and floating habitats.
+- Added 130 site orders, eleven shore, road, harvest and port services, passenger flights, new ship equipment, crew training, programmable production lines, orbital charters, shared town projects and floating habitats.
 - Shore settlements can launch fishing parties. Send a courier with local news or dispatch a stone sledge from a quarry. Barracks can train counterweight crews and heavy gunners. Heavy guns need road or rail support.
 - Scholar biographies retain their academic record after death or emigration. Restoring a ruin preserves its design and dedications without restoring lost inventory.
+- Added early water and wind power, tools, warm clothing, local demand forecasts and household power metering. Commercial orders now account for cargo already in transit and restrict automatic shipments to approved sites.
+- An apprentice can succeed a retiring faculty lead without losing their original mentor. A recruited scholar’s visiting term begins on arrival. Families can cross by ship and resume their journey after a save.
+- Corrected the research panel’s shore fishing and courier requirements. Added checks for damaged discovery data, impossible research records and duplicate orders.
+- Verified all 281 discoveries with national and local stock, including costs, attendance and a save round trip. The [coverage report](Docs/Ages/Catalogue.md) distinguishes those checks from discoveries seen in normal campaigns.
+- Workshop orders show the line’s power source and explain how to resume interrupted training. The Bank uses the same 12-day or 18-day deposit term as the simulation.
+- Restored sharing of completed biographies during background saves, including academic memorials. The writer still captures independent copies of live careers.
 - Protected paid study, occupied housing, passenger manifests and cargo during closures and political transitions. Timeless retains its original rules when changing campaigns.
 - The [preview guide](Docs/Ages/README.md) includes play instructions, a gallery and verification notes. [Remaining work](Docs/Ages/Progress.md) is tracked before version sign-off.
 

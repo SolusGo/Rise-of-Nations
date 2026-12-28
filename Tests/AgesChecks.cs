@@ -111,7 +111,10 @@ internal static partial class AgesChecks
         int seed=args.Length==3?int.Parse(args[2]):42;
         switch(args[0])
         {
+            case "--ages-governments":GovernmentOpenings(rules,seed);break;
             case "--ages-catalog":
+                DamagedBooks();
+                CatalogueLocks(rules,seed);
                 Simulation.KnowledgeTrial.VerifySource();
                 var book=AgeBook.Current;
                 Check(book.ById.Count==281 && book.Technologies.Count(d=>d.Common)==256 && rules.Technologies.Count==25,"Incorrect graph");

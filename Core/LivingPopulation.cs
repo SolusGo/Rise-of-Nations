@@ -110,7 +110,8 @@ public sealed partial class Simulation
                     interpreters.RemoveAt(match);
                 }
             }
-            float gain = blocked is not null ? 0 : (hosted ? .052f : .03f) + (teaching ? .015f : 0) +
+            bool translated=HasAges&&teaching&&services.Any(s=>s.Kind==BuildingKind.School&&s.Design is {Paused:false} d&&d.ToolUntil>Day);
+            float gain = blocked is not null ? 0 : (translated?.02f:0)+(hosted ? .052f : .03f) + (teaching ? .015f : 0) +
                 (hosted && programme == CommunityProgramme.LanguageClasses ? .028f : 0) +
                 (mentor != 0 ? .02f : 0) + (exchange ? .012f : 0) + (interpreter != 0 ? .02f : 0);
             float progress = student.LearningLanguage is { } previous ? previous == language ? student.Integration : 0 :

@@ -264,6 +264,14 @@ public sealed partial class Simulation
         float rate = Rules.GatherLoads[resource] * (0.76f + worker.Happiness * 0.004f);
         rate *= Policy(worker.Nation).YieldFactor(resource, field is not null);
         rate *= ResearchFactor(worker.Nation, resource == Resource.Food ? NationEffect.Food : NationEffect.Materials);
+        if(HasAges&&source.Ruin==0&&resource is Resource.Stone or Resource.Iron)
+        {
+            var kind=resource==Resource.Stone?BuildingKind.Quarry:BuildingKind.IronMine;
+            var depot=_sites.Around(source.Position,16).Where(b=>b.Nation==worker.Nation&&b.Kind==kind&&b.Complete&&
+                b.Health>0&&b.Position.DistanceTo(source.Position)<=16&&SameShore(b.Position,source.Position))
+                .OrderByDescending(b=>b.Design!.ToolUntil>Day).ThenBy(b=>b.Id).FirstOrDefault();
+            if(depot!=null)rate*=ExtractionFactor(depot);
+        }
         if (resource == Resource.Food)
             rate *= source.Farm > 0 ? 0.85f + Terrain.Fertility(source.Position) * 0.4f : 0.72f;
         if (field is not null)

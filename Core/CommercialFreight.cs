@@ -25,6 +25,8 @@ public sealed partial class Simulation
         return null;
     }
 
+    public int DepositTerm(int owner) => HasAges && HasService(State.Nations[owner],"contracts") ? 18 : 12;
+
     private void SettleDeposits(Nation buyer)
     {
         foreach(var sale in State.Treaties.Values.Where(t=>t.Proposer==buyer.Id&&IsSupplyTreaty(t.Kind)))
@@ -37,7 +39,7 @@ public sealed partial class Simulation
                 continue;
             }
             bool closed=HasLocalInventories&&!CommercialPassage(sale.Receiver,buyer.Id);
-            if(sale.Ended==null&&sale.Expires>Day&&!TradeRestricted(buyer.Id,sale.Receiver)&&Day-sale.DepositDay<12)
+            if(sale.Ended==null&&sale.Expires>Day&&!TradeRestricted(buyer.Id,sale.Receiver)&&Day-sale.DepositDay<DepositTerm(buyer.Id))
             {
                 if(!closed)continue;
                 if(HasService(buyer,"bonded-cargo"))

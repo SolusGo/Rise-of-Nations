@@ -2,6 +2,16 @@ namespace Sovereign.Core;
 
 public sealed class DesignHistory
 {
+    public int[] Subscribers {get;set;}=[];
+    public bool IndexedBins {get;set;}
+    public int DemandOwner {get;set;}
+    public int DemandDay {get;set;}
+    public int Samples {get;set;}
+    public float Drawn {get;set;}
+    public float MealTrend {get;set;}
+    public int ToolUntil {get;set;}
+    public int DriveUntil {get;set;}
+    public int MidwifeUntil {get;set;}
     public int ReservedBy {get;set;}
     public int Permits {get;set;}
     public int ListedUntil {get;set;}
@@ -85,7 +95,7 @@ public sealed partial class Simulation
         };
     }
     private static int ExtraStorage(Building b)=>b.Design is {} d&&b.Kind is BuildingKind.Warehouse or BuildingKind.Granary or BuildingKind.TownHall?
-        16*(d.Installed-1):0;
+        16*(d.Installed-1)+(d.IndexedBins?40:0):0;
     public static int DesignBeds(int age)=>age switch{<=2=>0,<=4=>1,<=8=>2,9=>4,<=12=>6,<=14=>9,_=>12};
     private static int ExtraBeds(Building b)=>b.Kind==BuildingKind.House&&b.Design is {} d?DesignBeds(d.Installed):0;
     public int RenewDistrict(int nation, Building start,bool sameKind,int limit=3)

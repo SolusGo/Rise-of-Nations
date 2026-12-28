@@ -95,9 +95,16 @@ public sealed partial class Game
             }
             foreach(var s in Simulation.Shuttles.Where(s=>s.Key==d.Id))
             {
+                string route=s.Key switch
+                {
+                    "reed-boats"=>"Open shore   ·   five food on return   ·   two-day turnaround",
+                    "message-runners"=>"One courier   ·   footpath to another settlement",
+                    "sledges"=>"Stone only   ·   up to 24 m",
+                    _=>s.Road?"Continuous road":"Up to 24 m"
+                };
                 P($"{Sim.Rules.Buildings[s.Source].Name} → {Sim.Rules.Buildings[s.Target].Name}   ·   {s.Capacity} {(s.Passenger?"seats":"units")}" +
-                    $"   ·   {s.Gold} gold"+(s.Fuel>0?$" and {s.Fuel} fuel":"")+(s.Powered?"   ·   power":"")+(s.Road?"   ·   road":"   ·   24 m"));
-                if(!s.Passenger&&s.Source!=BuildingKind.Farm&&!Sim.HasLocalInventories)P("Transfers between stores require local inventories.");
+                    $"   ·   {s.Gold} gold"+(s.Fuel>0?$" and {s.Fuel} fuel":"")+(s.Powered?"   ·   power":"")+"\n"+route);
+                if(!s.Passenger&&s.Source!=BuildingKind.Farm&&s.Key!="reed-boats"&&!Sim.HasLocalInventories)P("Transfers between stores require local inventories.");
                 else if(!Spectating&&done&&Sim.State.Buildings.Values.FirstOrDefault(b=>b.Nation==id&&b.Complete&&b.Kind==s.Source) is {} terminal)
                     Act(Row(),"Open departures",()=>ShowDesign(terminal));
             }
@@ -269,6 +276,19 @@ public sealed partial class Game
         }
         void History()
         {
+            if(r.Completed.Contains("public-accounts"))
+            {
+                Title("Previous day’s accounts");
+                foreach(var resource in Enum.GetValues<Sovereign.Core.Resource>())
+                {
+                    int slot=(int)resource;
+                    float gain=n.Production[slot],spent=n.Consumption[slot],deficit=spent-gain;
+                    if(gain==0&&spent==0)continue;
+                    string outlook=r.Completed.Contains("data-science")&&deficit>.01f?
+                        $"   ·   {n.Stock[slot]/deficit:0.#} days left at that rate":"";
+                    P($"{resource}   ·   +{gain:0.#}   −{spent:0.#}   ·   {n.Stock[slot]:0.#} in reserve"+outlook);
+                }
+            }
             Title("Annals of discovery");
             if(Sim.ObservationNation<0)
             {

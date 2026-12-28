@@ -126,7 +126,10 @@ public sealed partial class Simulation
         foreach(var c in state.Citizens.Values)
             if(c.CareerStudy is {} career&&(!float.IsFinite(career.Work)||career.Work<0||
                     !Enum.IsDefined(career.Field)||career.ReviewWins<0||career.HostCode<0||career.HostCode>state.Nations.Count||
-                    career.ContractSite<0||career.Rival<0||career.Rival==c.Id||career.OfferedUntil<0)||
+                    career.ContractSite<0||career.Rival<0||career.Rival==c.Id||career.OfferedUntil<0||
+                    career.Mentor<0||career.Mentor==c.Id||career.Discoveries<0||career.VisitEnd< -1||
+                    career.AwardDay<0||career.TrainedDay<0||career.FellowshipUntil<0||
+                    career.PreviousField is {} field&&!Enum.IsDefined(field))||
                 c.Freight is {} freight&&(freight.Cover is <0 or >6||!float.IsFinite(freight.Cover)||
                     freight.Cover>0&&(freight.Underwriter<0||freight.Underwriter>=state.Nations.Count))||
                 c.Kit is {} kit&&(kit.Seconds<0||(kit.Seconds>0)!=(kit.Pending!="")||
@@ -138,7 +141,12 @@ public sealed partial class Simulation
                 d.ReservedBy<0||d.ReservedBy>state.Nations.Count||d.Permits is <0 or >2||d.ListedUntil<0||d.HabitatUntil<0||
                 d.Habitat&&s.Kind!=BuildingKind.Dock||d.ReservedBy>0&&(s.Kind!=BuildingKind.Spaceport||d.Order!=""||state.Nations[d.ReservedBy-1].Knowledge?.Booked?.Site!=s.Id)||
                 d.Frame is <0 or >3||d.Pavement is <0 or >3||d.Exhibit==null||d.Subject==null||d.Patron<0||d.Exhibit!=""&&!book.ById.ContainsKey(d.Exhibit)||
-                d.WarmUntil<0||d.NewsUntil<0||d.SignalUntil<0||d.WaterUntil<0||d.OrchardUntil<0||d.IndoorUntil<0||
+                d.Subscribers==null||d.Subscribers.Length>4||d.Subscribers.Any(id=>id<=0)||
+                d.Subscribers.Distinct().Count()!=d.Subscribers.Length||
+                (d.Subscribers.Length>0)!=(d.Order is "joint-stock" or "chartered-companies")||
+                d.IndexedBins&&s.Kind!=BuildingKind.Warehouse||d.DemandOwner<0||d.DemandOwner>state.Nations.Count||d.DemandDay<0||d.Samples is <0 or >6||
+                !float.IsFinite(d.Drawn+d.MealTrend)||d.Drawn<0||d.MealTrend<0||
+                d.ToolUntil<0||d.DriveUntil<0||d.MidwifeUntil<0||d.WarmUntil<0||d.NewsUntil<0||d.SignalUntil<0||d.WaterUntil<0||d.OrchardUntil<0||d.IndoorUntil<0||
                 d.RestorationUntil<0||d.ShelterUntil<0||d.Shield is <0 or >12||d.ShieldReady<0||
                 d.SetupUntil<0||d.TrainedUntil<0||d.AutomationUntil<0||d.Flexible&&!FlexibleLines.ContainsKey(s.Kind)||d.DepartAfter<0||d.CareDay<0||d.Patients is <0 or >17||d.SupportUntil<0||d.ImagingUntil<0||d.Steps<0||d.Order==null||d.Kits<0||d.Components<0||d.Charge is <0 or >3||
                 d.Wildlife is <0 or >1||d.Pressure is <0 or >5||d.PlatformUntil<0||d.SolarUntil<0||d.CargoUntil<0||
@@ -181,9 +189,11 @@ public sealed partial class Simulation
                 k.Credits.Any(p=>!book.ById.ContainsKey(p.Key)||p.Value==null||p.Value.Values.Any(v=>!float.IsFinite(v)||v<0))||
                 k.Age<settings.Start || k.Age>settings.Ceiling || k.Entered.Length!=17 || k.Entered[k.Age]<=0 ||
                k.ChangeDay.Length!=4 || k.Directions.Length!=4 || !Enum.IsDefined(k.Focus)||!Enum.IsDefined(k.Management)||!Enum.IsDefined(k.Advancement) ||
-               p.Queue.Count>8 || p.Queue.Distinct().Count()!=p.Queue.Count || p.Progress.Values.Any(v=>!float.IsFinite(v)||v<0) ||
-               p.Completed.Concat(p.Queue).Concat(p.Funded).Concat(p.Progress.Keys).Any(id=>!book.ById.TryGetValue(id,out var d)||d.Age>k.Age) ||
-               k.Plan.Any(id=>!book.ById.TryGetValue(id,out var d)||d.Age>settings.Ceiling))
+               p.Queue.Count>8 || p.Queue.Distinct().Count()!=p.Queue.Count || p.Queue.Any(p.Completed.Contains) ||
+               p.Completed.Concat(p.Queue).Concat(p.Funded).Any(id=>string.IsNullOrEmpty(id)||!book.ById.TryGetValue(id,out var d)||d.Age>k.Age) ||
+               p.Progress.Any(entry=>!book.ById.TryGetValue(entry.Key,out var d)||d.Age>k.Age||!p.Funded.Contains(entry.Key)||
+                   !float.IsFinite(entry.Value)||entry.Value<0||entry.Value>settings.Scale(d.Work)) ||
+               k.Plan.Any(id=>string.IsNullOrEmpty(id)||!book.ById.TryGetValue(id,out var d)||d.Age>settings.Ceiling))
                 throw new InvalidDataException($"Invalid progress for {n.Name}.");
         }
         if(state.Citizens.Values.Any(c=>c.Embarked<0&&!manifest.Contains(c.Id)))

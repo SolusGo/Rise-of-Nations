@@ -86,7 +86,7 @@ public sealed partial class Game
             var hull = Sim.Rules.Vessels[ship.Kind];
             Ui.Text(identity, $"{hull.Name} #{ship.Id}", 18, Ui.Gold, true);
             Ui.Text(identity, $"{ship.Health:0}/{hull.Health:0} integrity · {ship.Crew.Length} crew · {ship.Passengers.Length}/{hull.Seats} passengers", 13);
-            Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{hull.Cargo:0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
+            Ui.Text(identity, $"{ship.Hold.Sum():0.#}/{Sim.CargoLimit(ship):0} cargo · {(ship.Moving ? "Underway" : "Stationary")}", 13, Ui.Muted);
             if(Sim.HasAges)
             {
                 var knowledge=Sim.State.Nations[0].Research.Completed;
@@ -264,7 +264,7 @@ public sealed partial class Game
                 Sim.TransferShipCargo(0, ship.Id, port.GetSelectedId(), (Resource)material.GetSelectedId(), (float)amount.Value, true), "units loaded")));
             MenuButton(commands, "Unload", () => ShowFleet(port.GetSelectedId(), ShipNote(
                 Sim.TransferShipCargo(0, ship.Id, port.GetSelectedId(), (Resource)material.GetSelectedId(), (float)amount.Value, false), "units unloaded")));
-            if (hull.Seats >= 2 && hull.Cargo >= Sim.Rules.Buildings[BuildingKind.Dock].Cost.Values.Sum())
+            if (hull.Seats >= 2 && Sim.CargoLimit(ship) >= Sim.Rules.Buildings[BuildingKind.Dock].Cost.Values.Sum())
                 MenuButton(commands, "Land expedition", () =>
                 {
                     ClearSelection();

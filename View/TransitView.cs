@@ -11,13 +11,30 @@ public sealed partial class Game
         var n=Sim.State.Nations[0];
         var options=Simulation.Shuttles.Where(s=>s.Source==site.Kind&&n.Research.Completed.Contains(s.Key)&&
             (Sim.HasLocalInventories||s.Passenger||s.Source==BuildingKind.Farm||s.Key=="reed-boats")).ToArray();
+        if(Sim.HasLocalInventories&&site.Kind is BuildingKind.Warehouse or BuildingKind.Dock or BuildingKind.Farmhouse)
+        {
+            if(n.Research.Completed.Contains("warehouse-inventory"))
+                NationText.Paragraph(parent,$"Food free for dispatch   ·   {Sim.FactoryStock(site,Resource.Food):0.#}  /  {Sim.LocalStock(site,Resource.Food):0.#} stored",14,Ui.Muted);
+            if(n.Research.Completed.Contains("data-science"))
+            {
+                float draw=Sim.ExpectedDraw(site);
+                NationText.Paragraph(parent,draw>0?$"Recent withdrawals   ·   {draw:0.#} meals/day   ·   {Sim.FactoryStock(site,Resource.Food)/draw:0.#} days in store":"No recent withdrawals or fewer than two daily reports.",14,Ui.Muted);
+            }
+        }
         if(options.Length==0)return;
         void Say(string text)=>NationText.Paragraph(parent,text,14,Ui.Muted);
         var d=site.Design!;
         Ui.Text(parent,"Local departures",16,Ui.Gold);
         if(options.Any(s=>!s.Passenger&&s.Key!="sledges"))
         {
-            Say(site.Kind==BuildingKind.TownHall?"Automatic fishing hires a crew every two days when space and funds allow.":"Automatic food runs keep 12 meals at stores and send surplus to short depots. Harvesters collect six crops at a time.");
+            Say(site.Kind==BuildingKind.TownHall?"Automatic fishing hires a crew every two days when space and funds allow.":"Automatic food runs keep at least 12 meals at stores and send surplus to short depots. Harvesters collect six crops at a time.");
+            if(site.Kind!=BuildingKind.TownHall)
+            {
+                if(n.Research.Completed.Contains("predictive-orders"))Say("Forecasts aim for three days of recent withdrawals, bounded to 6–30 food. Inbound cargo counts toward the target.");
+                if(n.Research.Completed.Contains("smart-dispatch"))Say("Destinations with the greatest shortfall come first.");
+                if(n.Research.Completed.Contains("machine-intelligence"))Say("An attended, powered Computing Centre can supervise two approved runs per day.");
+                if(site.Kind==BuildingKind.Dock&&n.Research.Completed.Contains("intermodal-ports"))Say("The port scheduler checks up to nine receiving stores per shift.");
+            }
             MenuButton(parent,d.Dispatch?"Stop automatic food runs":"Allow automatic food runs",()=>{d.Dispatch=!d.Dispatch;ShowDesign(site);});
         }
         if(Sim.Studies(0).Trips.FirstOrDefault(t=>t.From==site.Id) is {} trip)
@@ -50,7 +67,12 @@ public sealed partial class Game
             }
             var row=Ui.Row(parent,5);
             var stop=new OptionButton();row.AddChild(stop);
-            foreach(var b in to)stop.AddItem($"Site {b.Id}  ·  {site.Position.DistanceTo(b.Position):0} m");
+            foreach(var b in to)
+            {
+                bool report=site.Kind==BuildingKind.Dock&&n.Research.Completed.Contains("port-networks");
+                stop.AddItem($"Site {b.Id}  ·  {site.Position.DistanceTo(b.Position):0} m"+
+                    (report?$"  ·  {Sim.FactoryFreeSpace(b,Resource.Food):0} free food slots":""));
+            }
             OptionButton? goods=null;
             if(!service.Passenger&&service.Source is BuildingKind.Warehouse or BuildingKind.Dock)
             {

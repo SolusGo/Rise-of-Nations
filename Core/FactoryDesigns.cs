@@ -46,7 +46,12 @@ public sealed partial class Simulation
     }
     private float CrewOutput(Building b,FactoryOperation op)
     {
-        if(op.PoweredBy==0)return 1;
+        if(op.PoweredBy==0)
+        {
+            if(b.Design==null||b.Design.Paused)return 1;
+            if(b.Kind==BuildingKind.Toolworks&&b.Design.DriveUntil>Day)return 1.25f;
+            return b.Kind is BuildingKind.TextileMill or BuildingKind.Toolworks&&WorkingWheel(b,true)?1.2f:1;
+        }
         if(b.Design==null||b.Design.AutomationUntil<=Day)return 1.35f;
         var known=State.Nations[b.Nation].Research.Completed;
         return 1.35f*(known.Contains("automated-industry")?1.55f:1.25f)*(b.Design.TrainedUntil>Day?1.12f:1);

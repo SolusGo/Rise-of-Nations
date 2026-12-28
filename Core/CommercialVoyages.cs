@@ -40,7 +40,7 @@ public sealed partial class Simulation
                 Point berth = landing.Water!.Value;
                 if (NavalBlockade(buyer, berth)) continue;
                 var route = ConvoyRoute(seller, ship.Position, berth);
-                if (route.Count == 0 || Rules.Vessels[ship.Kind].Cargo - ship.Hold.Sum() < quantity) continue;
+                if (route.Count == 0 || CargoLimit(ship) - ship.Hold.Sum() < quantity) continue;
                 if (shortOfCargo)
                 {
                     stagingPort ??= source;

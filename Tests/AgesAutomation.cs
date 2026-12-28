@@ -43,11 +43,14 @@ public sealed partial class Simulation
             for(int j=0;j<10;j++)w.AdvanceFactories();
             w.ServiceDay(n);
             Assert(mill.Design!.AutomationUntil>w.Day&&hub.Design.Kits==0&&w.PowerSource(mill)==station.Id,"kit installation "+w.FactoryStatus(mill));
+            if(local)capture(w,"automation-before");
             Assert(w.OrderWorks(0,hub,training)==null,"training");
             w.ServiceDay(n);
             Assert(hub.Design.Steps==1,"first shift");
             w.SetFactoryPause(0,station.Id,true);w.AdvanceFactories();w.ServiceDay(n);
             Assert(hub.Design.Steps==1&&w.CrewOutput(mill,mill.Factory!)==1,"blackout should pause training");
+            Assert(hub.Design.Block.Contains("Restore power"),"missing training outage advice "+hub.Design.Block);
+            if(local)capture(w,"automation-outage");
             w.SetFactoryPause(0,station.Id,false);w.AdvanceFactories();w.ServiceDay(n);
             Assert(worker.CareerStudy?.Field==ResearchField.Industry&&worker.Workplace==mill.Id&&count==w.State.Citizens.Count&&
                 w.CrewOutput(mill,mill.Factory!)>2.3f,"same worker, skilled line");
@@ -62,6 +65,18 @@ public sealed partial class Simulation
             for(int j=0;j<8;j++){w.AdvanceFactories();copy.AdvanceFactories();}
             Assert(iron>n.Amount(Resource.Iron)&&n.Amount(Resource.Iron)==copy.State.Nations[0].Amount(Resource.Iron)&&
                 mill.Factory.Batches==second.Factory!.Batches,"programmed line after reload");
+            var homes=Enumerable.Range(0,9).Select(i=>w.AddBuilding(0,BuildingKind.House,at+new Point(12,i+1),1)).ToArray();
+            var grid=homes.Append(station).ToArray();
+            station.Design!.Conventional=true;
+            homes[^1].Design!.Pressure=3;
+            n.Research.Completed.Add("public-utilities");
+            n.Research.Completed.Remove("intelligent-buildings");
+            w.DistrictPower(n,grid);
+            Assert(homes.Count(w.Connected)==4&&w.Connected(homes[^1]),"priority housing circuit");
+            foreach(var home in homes)home.Design!.PoweredUntil=0;
+            n.Research.Completed.Add("intelligent-buildings");
+            w.DistrictPower(n,grid);
+            Assert(homes.Count(w.Connected)==8&&w.Connected(homes[^1]),"metered apartments");
         }
         Console.WriteLine("Paid robotics, operator retraining across a blackout, changeover, partial work and alternative production passed in both economies.");
     }

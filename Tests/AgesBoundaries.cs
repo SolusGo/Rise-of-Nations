@@ -149,8 +149,28 @@ internal static partial class AgesChecks
         var record=AcademicRecord.From(learner.CareerStudy);
         learner.Health=0;
         Until(w,()=>w.State.CitizenArchive.ContainsKey(learner.Id),1,"Scholar burial");
+        var memorial=CampaignSnapshot.Capture(w.State).CitizenArchive[learner.Id];
+        Check(ReferenceEquals(memorial,w.State.CitizenArchive[learner.Id])&&memorial.Academic==record,
+            "A completed academic biography was copied instead of shared");
         var archive=Simulation.Load(rules,w.Save()).KnownArchive(0,learner.Id);
         Check(archive?.Academic==record && record is {Mentor:>0,Work:>10},"Lost scholar memorial");
+        // Allow the daily ageing step to retire the mentor during a paid
+        // project. The apprentice must retain earlier collaborative work.
+        var succession=copy;
+        var original=succession.State.Citizens[learner.CareerStudy!.Mentor];
+        original.Age=rules.RetirementAge-.01f;
+        var apprentice=succession.State.Citizens[learner.Id];
+        succession.Studies(0).Lead=original.Id;
+        succession.Studies(0).Site=original.Workplace;
+        int previousDay=succession.Day;
+        float previousWork=apprentice.CareerStudy!.Work;
+        Until(succession,()=>succession.Day>previousDay&&original.Workplace==0&&
+            succession.Studies(0).Lead==apprentice.Id&&apprentice.CareerStudy.Work>previousWork,6,"Retirement handover");
+        Check(original.Age>=rules.RetirementAge,$"Premature retirement {original.Age} / {rules.RetirementAge}");
+        Check(apprentice.CareerStudy.Mentor==original.Id,$"Mentor changed from {original.Id} to {apprentice.CareerStudy.Mentor}");
+        var restored=Simulation.Load(rules,succession.Save());
+        Check(restored.Studies(0).Lead==apprentice.Id&&restored.State.Citizens[apprentice.Id].CareerStudy!.Mentor==original.Id,
+            $"Lost teaching history on reload {restored.Studies(0).Lead} / {apprentice.Id}");
         Simulation.CheckRecruitment(rules,seed);
         Console.WriteLine("Named scholars, shared credit, mentors, review cooldown and fellowship reload passed.");
     }
@@ -184,6 +204,23 @@ internal static partial class AgesChecks
         frozen.Version=Simulation.SaveVersion+1;Reject(JsonSerializer.Serialize(frozen,Balance.Json));
         frozen.Version=Simulation.SaveVersion;
         var knowledge=frozen.Nations[0].Knowledge!;
+        var research=frozen.Nations[0].Research;
+        var originalQueue=research.Queue;
+        research.Queue=[];
+        Check(research.Completed.Contains("oral-tradition")&&!research.Funded.Contains("oral-tradition"),"Archive fixture setup");
+        research.Queue.Add("oral-tradition");Reject(JsonSerializer.Serialize(frozen,Balance.Json));
+        research.Queue[0]=null!;Reject(JsonSerializer.Serialize(frozen,Balance.Json));
+        research.Queue=originalQueue;
+        research.Progress["oral-tradition"]=1;Reject(JsonSerializer.Serialize(frozen,Balance.Json));
+        research.Funded.Add("oral-tradition");
+        research.Progress["oral-tradition"]=float.MaxValue;Reject(JsonSerializer.Serialize(frozen,Balance.Json));
+        research.Progress.Clear();research.Funded.Clear();
+        var teacher=frozen.Citizens.Values.First();
+        var previous=teacher.CareerStudy;
+        teacher.CareerStudy=new(){Mentor=teacher.Id};Reject(JsonSerializer.Serialize(frozen,Balance.Json));
+        teacher.CareerStudy=previous;
+        // A later rejection must not pass just because a previous case left bad data behind.
+        Simulation.Load(rules,JsonSerializer.Serialize(frozen,Balance.Json));
         knowledge.Aviation.Add(new(){Base=1,Fuel=7});Reject(JsonSerializer.Serialize(frozen,Balance.Json));
         knowledge.Aviation.Clear();
         knowledge.Trips.Add(new(){From=1,To=1,Service="invalid"});Reject(JsonSerializer.Serialize(frozen,Balance.Json));

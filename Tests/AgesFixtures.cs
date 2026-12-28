@@ -68,11 +68,14 @@ internal static partial class AgesChecks
     {
         // Found at each legal Age with its standard starting campus. Prior
         // common knowledge never counts as observed work in these fixtures.
-        HashSet<string> learned=[];
+        HashSet<(string Key,bool Local)> learned=[];
+        var diary=new List<string>{"age,id,stock,government,day,site,lead,contributors,credited_work,required_work,hardship"};
         int trials=0;
+        foreach(bool local in new[]{false,true})
+        {
         void Study(NationProfile profile,int age,Discovery[] targets)
         {
-            var w=Simulation.New(rules,seed,[profile],new(Nations:1,Ages:new(age,age,Cost:.1f)));
+            var w=Simulation.New(rules,seed,[profile],new(Nations:1,LocalStores:local,Ages:new(age,age,Cost:.1f)));
             var n=w.State.Nations[0];var k=w.Studies(0);
             Check(w.AppointLearner(0)==null,"Campus "+age);
             if(targets.Length>1)
@@ -87,12 +90,21 @@ internal static partial class AgesChecks
                 if(!k.Plan.Contains(d.Id)&&!n.Research.Queue.Contains(d.Id))
                     Check(w.PlanStudy(0,d.Id),"Cannot queue "+d.Id);
             }
-            Until(w,()=>targets.All(d=>n.Research.Completed.Contains(d.Id)),54,"Research "+targets[0].Id);
+            Until(w,()=>targets.All(d=>n.Research.Completed.Contains(d.Id)),54,
+                $"Research {targets[0].Id}, local={local}");
+            var saved=w.Save();
+            var reopened=Simulation.Load(rules,saved);
+            Check(saved==reopened.Save(),"Completed project reload "+targets[0].Id);
             foreach(var d in targets)
             {
                 Check(n.Research.Funded.Contains(d.Id)&&n.Research.Progress[d.Id]==w.Rules.Technologies[d.Id].Work&&
                     k.Credits[d.Id].Values.Sum()>0&&k.Chronicle.Any(e=>e.Id==d.Id&&e.Lead>0&&e.Site>0),"No attendance "+d.Id);
-                learned.Add(d.Id);
+                var entry=k.Chronicle.Single(e=>e.Id==d.Id);
+                var credits=k.Credits[d.Id];
+                Check(entry.Day>0&&entry.Day<=w.Day&&entry.Era==age&&credits.ContainsKey(entry.Lead)&&
+                    w.TeachingTier(w.State.Buildings[entry.Site])>=d.Facility,"Wrong discovery credit "+d.Id);
+                Check(learned.Add((d.Id,local)),"Duplicate attendance "+d.Id);
+                diary.Add(FormattableString.Invariant($"{age},{d.Id},{(local?"local":"national")},{n.Profile!.Government},{entry.Day},{entry.Site},{entry.Lead},{credits.Count},{credits.Values.Sum():R},{n.Research.Progress[d.Id]:R},{k.Bartered.Contains(d.Id)}"));
             }
             trials++;
         }
@@ -111,8 +123,10 @@ internal static partial class AgesChecks
             }
             Study(profile,d.Age,[d]);
         }
-        Check(learned.Count==281,"Incomplete catalogue attendance");
-        Console.WriteLine($"Commissioned {learned.Count} distinct projects in {trials} starting packages. All were funded, staffed, credited and recorded.");
+        }
+        Check(learned.Count==562&&trials==82,"Incomplete catalogue attendance");
+        if(_captureFolder!=null)File.WriteAllLines(Path.Combine(_captureFolder,"attendance.csv"),diary);
+        Console.WriteLine($"Commissioned 281 distinct projects in both stock modes over {trials} starting packages. All were funded, staffed, credited, dated and reloaded.");
     }
     private static void Research(Balance rules,int seed)
     {

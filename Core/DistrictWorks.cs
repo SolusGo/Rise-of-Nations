@@ -2,27 +2,61 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    private static readonly string[] Exhibits=["cave-painting","monuments","scriptoria","photography","cultural-archives","generative-design","living-memory"];
-    private static readonly string[] FieldGrants=["experimental-method","research-labs","specialist-models","atomic-science","frontier-theory"];
-    private static readonly string[] LocalClasses=["technical-colleges","guilds","oral-tradition","remote-teaching"];
+    private static readonly string[] Exhibits=["civic-patronage","cave-painting","monuments","scriptoria","photography","cultural-archives","generative-design","living-memory"];
+    private static readonly string[] FieldGrants=["academies","applied-science","experimental-method","research-labs","specialist-models","atomic-science","frontier-theory"];
+    private static readonly string[] LocalClasses=["geometry","civic-training","translation","technical-colleges","guilds","oral-tradition","remote-teaching"];
     private static readonly string[] News=["gazettes","broadcasting","television","digital-media"];
 
     private bool DistrictLoad(Building b)=>b.Kind switch
     {
         BuildingKind.Dock=>HasService(State.Nations[b.Nation],"ocean-arcologies"),
         BuildingKind.Farm=>HasService(State.Nations[b.Nation],"closed-farms"),
-        BuildingKind.CivicOffice=>HasService(State.Nations[b.Nation],"disaster-planning")||HasService(State.Nations[b.Nation],"television"),
+        BuildingKind.CivicOffice=>HasService(State.Nations[b.Nation],"disaster-planning")||HasService(State.Nations[b.Nation],"television")||HasService(State.Nations[b.Nation],"telephone"),
         BuildingKind.PrintingHouse=>HasService(State.Nations[b.Nation],"broadcasting"),
         BuildingKind.Watchtower=>HasService(State.Nations[b.Nation],"radio"),
         BuildingKind.Observatory=>HasService(State.Nations[b.Nation],"frontier-theory"),
         _=>false
     };
 
+    // Mechanical drives supply work to an adjacent line. They never create
+    // grid capacity, power electric equipment or recharge a district cell.
+    private bool WorkingWheel(Building consumer,bool shaft) =>
+        State.Nations[consumer.Nation].Research.Completed.Contains("waterwheels") &&
+        _sites.Around(consumer.Position,16).Any(b=>b.Kind==BuildingKind.Windmill&&b.Nation==consumer.Nation&&
+            b.Complete&&b.Health>0&&b.Design is {Paused:false} d&&d.DriveUntil>Day&&(!shaft||d.ToolUntil>Day)&&
+            consumer.Position.DistanceTo(b.Position)<=16&&SameShore(consumer.Position,b.Position)&&OnDuty(b));
+
+    private bool BuilderTools(Building site)=>_sites.Around(site.Position,26).Any(b=>
+        b.Kind is BuildingKind.TownHall or BuildingKind.Forge&&b.Nation==site.Nation&&b.Complete&&b.Health>0&&
+        b.Design is {Paused:false} d&&d.ToolUntil>Day&&site.Position.DistanceTo(b.Position)<=26&&
+        SameShore(site.Position,b.Position));
+
+    public float ExtractionFactor(Building b)
+    {
+        if(b.Design is not {} d)return 1;
+        bool equipped=d.ToolUntil>Day&&!d.Paused;
+        if(b.Kind==BuildingKind.Quarry)return equipped?1.25f:1;
+        if(b.Kind is not (BuildingKind.HuntingCamp or BuildingKind.IronMine))return 1;
+        if(equipped)return 1.1f;
+        return Math.Clamp(CropWeather(b.Position),.65f,1);
+    }
+    private bool WorkCrew(Building b) => OnDuty(b)||UnstaffedProgramme(b)||
+        b.Kind==BuildingKind.CivicOffice&&State.Buildings.Values.Any(h=>h.Nation==b.Nation&&
+            h.Kind==BuildingKind.ComputingCentre&&h.Health>0&&h.Complete&&h.Design is {Paused:false} d&&
+            d.ToolUntil>Day&&Connected(h)&&OnDuty(h))||
+        b.Kind is BuildingKind.Quarry or BuildingKind.IronMine && _people.Around(b.Position,16).Any(c=>
+            c.Nation==b.Nation&&c.Health>0&&c.Embarked==0&&c.Workplace==b.Id&&
+            c.Activity is Activity.Gathering or Activity.Hauling&&c.Position.DistanceTo(b.Position)<=16);
+
+    public float LocalGrowth(Building field)=>FieldConditions(field);
     private float FieldConditions(Building field)
     {
         float weather=CropWeather(field.Position);
         if(field.Design is not {} d||d.Paused)return weather;
         if(d.IndoorUntil>Day&&Connected(field))return 1.45f;
+        if(d.ToolUntil>Day)weather*=1.2f;
+        if(d.DriveUntil>Day)weather*=1.15f;
+        if(WorkingWheel(field,false))weather*=1.2f;
         if(d.WaterUntil>Day)weather=Math.Max(weather,1)*1.15f;
         if(d.OrchardUntil>Day)weather+=.24f;
         return weather;
@@ -62,7 +96,10 @@ public sealed partial class Simulation
             "herbal-lore"=>people.Where(c=>c.Unit==null&&c.Health<100),
             "welfare-services"=>people.Where(c=>c.Home==0&&c.Unit==null).OrderBy(c=>c.Wealth),
             "theatres"=>people.Where(c=>c.Happiness<70).OrderBy(c=>c.Happiness),
-            "staff-college"=>people.Where(c=>c.Unit!=null).OrderByDescending(c=>c.Experience),
+            "organisation"=>people.Where(c=>c.Unit!=null&&c.Fatigue>0).OrderByDescending(c=>c.Fatigue),
+            "tally-sticks"=>people.Where(c=>c.Adult&&c.Unit==null&&c.Activity is Activity.Working or Activity.Building or Activity.Gathering)
+                .OrderBy(c=>c.Wealth).ThenBy(c=>c.Id),
+            "drill" or "staff-college"=>people.Where(c=>c.Unit!=null).OrderByDescending(c=>c.Experience),
             "regimental-command"=>people.Where(c=>c.Unit!=null).OrderBy(c=>c.Experience),
             "scriptoria" or "photography"=>people.Where(c=>c.CareerStudy?.Work>0).OrderByDescending(c=>c.CareerStudy!.Work),
             _ when LocalClasses.Contains(key)=>people.Where(c=>c.Adult&&c.Unit==null&&c.CareerStudy==null),
@@ -72,6 +109,23 @@ public sealed partial class Simulation
     private string? LocalProblem(Nation n,Building b,string key)
     {
         var d=b.Design!;
+        if(d.Order==""&&key is ("chartered-companies" or "joint-stock")&&!LocalInvestors(b).Any())
+            return "At least one local adult needs four gold in savings to subscribe";
+        if(key=="standards-of-measure"&&d.IndexedBins)return "Already indexed";
+        if(key=="boroughs"&&!District(b).Any(s=>s.Health<MaxStructureHealth(s)))return "No damaged buildings within 26 m";
+        if(key=="telegraph"&&!District(b,46).Any(s=>s.Kind==BuildingKind.CivicOffice))return "Build a Civic Office within 46 m";
+        if(key=="telephone"&&!State.Buildings.Values.Any(s=>s.Nation==n.Id&&s.Kind==BuildingKind.House&&s.Complete&&s.Health>0))
+            return "No homes to receive calls";
+        if(key=="networking"&&n.Knowledge!.ComputeUntil>Day)return "Network study already active";
+        if(key=="mapmaking"&&n.Knowledge!.MappingUntil>Day)return "Survey in progress";
+        if(key=="atmospheric-observation"&&n.Knowledge!.WarningUntil>Day)return "Warning service in progress";
+        if(key is "reckoning" or "anatomy" or "blast-furnaces" or "digital-administration" or "telephone"&&d.ToolUntil>Day)
+            return "Service already active";
+        if(key is "waterwheels" or "wind-power" && Berth(b.Position)==null)return "Requires an open shoreline within 14 m";
+        if(key is "waterwheels" or "draft-power" or "wind-power" && d.DriveUntil>Day)return "Local drive already installed";
+        if(key is "stone-tools" or "precision-tools" or "hideworking" or "mine-pumps" or "quarry-tools" or "mill-gearing" or "iron-ploughs" && d.ToolUntil>Day)
+            return "The current equipment is still in use";
+        if(key=="mill-gearing"&&d.DriveUntil<=Day)return "Install a working waterwheel first";
         if(Exhibits.Contains(key)&&d.Exhibit==key)return "Already exhibited here";
         if(FieldGrants.Contains(key))
         {
@@ -79,7 +133,7 @@ public sealed partial class Simulation
             if(n.Research.Queue.Count==0&&key is not ("atomic-science" or "frontier-theory"))return "Queue a subject to specialise in first";
         }
         if((Exhibits.Contains(key)||LocalClasses.Contains(key)||key is "herbal-lore" or "field-dressings" or "staff-college" or
-            "regimental-command" or "theatres" or "welfare-services")&&!Candidates(b,key).Any())
+            "regimental-command" or "theatres" or "welfare-services" or "drill" or "tally-sticks" or "organisation")&&!Candidates(b,key).Any())
             return key switch
             {
                 "herbal-lore" or "field-dressings"=>"No wounded patients within 26 m",
@@ -88,7 +142,7 @@ public sealed partial class Simulation
                 "welfare-services"=>"No displaced households within 26 m",
                 _=>"No eligible participants within 26 m"
             };
-        if((News.Contains(key)||key is "hearthcraft" or "aqueducts" or "disaster-planning")&&!Audience(b,key).Any())
+        if((News.Contains(key)||key is "hearthcraft" or "aqueducts" or "disaster-planning" or "glassmaking" or "midwifery")&&!Audience(b,key).Any())
             return key=="digital-media"?"Connect a residential tower to the grid":"No housing within reach";
         return key switch
         {
@@ -106,6 +160,29 @@ public sealed partial class Simulation
             _=>null
         };
     }
+    private IEnumerable<Citizen> LocalInvestors(Building b) =>
+        Neighbours(b,26).Where(c=>c.Adult&&c.Unit==null&&c.Wealth>=4&&c.Hunger<30)
+            .OrderByDescending(c=>c.Wealth).ThenBy(c=>c.Id).Take(4);
+
+    // The subscriber locks one gold. The half-gold dividend is funded
+    // by the up-front public appropriation (at most four subscribers).
+    private void SettleShares(Building b,DesignHistory d,bool delivered)
+    {
+        foreach(int id in d.Subscribers)
+        {
+            float due=delivered?1.5f:1;
+            if(!State.Citizens.TryGetValue(id,out var holder))
+            {
+                State.Nations[b.Nation].Store(Resource.Gold,due,float.PositiveInfinity);
+                continue;
+            }
+            holder.Wealth+=due;
+            Record(HistoricalEventKind.Technology,holder.Nation,id,holder.PersonalName,holder.Position,
+                Rules.Technologies[d.Order].Name+(delivered?" · principal returned with 0.5 gold dividend":" · subscription refunded"));
+        }
+        d.Subscribers=[];
+    }
+
     private void CompleteLocal(Nation n,Building b,DesignHistory d)
     {
         var key=d.Order;var k=n.Knowledge!;
@@ -131,7 +208,9 @@ public sealed partial class Simulation
         }
         if(LocalClasses.Contains(key))
         {
-            var field=key switch{"technical-colleges"=>ResearchField.Power,"guilds"=>ResearchField.Industry,_=>ResearchField.Scholarship};
+            var field=key switch{"geometry"=>ResearchField.Engineering,"civic-training"=>ResearchField.Administration,
+                "translation"=>ResearchField.Communications,"technical-colleges"=>ResearchField.Power,"guilds"=>ResearchField.Industry,_=>ResearchField.Scholarship};
+            if(key=="translation")d.ToolUntil=Day+12;
             foreach(var pupil in Candidates(b,key).Take(key=="oral-tradition"?1:key=="remote-teaching"?3:2))
             {
                 pupil.CareerStudy=new(){Field=field,Work=10,TrainedDay=Day};
@@ -155,7 +234,46 @@ public sealed partial class Simulation
                 foreach(var c in Candidates(b,key).OrderBy(c=>c.Health).Take(key=="herbal-lore"?4:6))
                     c.Health=Math.Min(c.Unit is {} u?Rules.Units[u].Health:100,c.Health+(c.Unit==null?12:20));
                 break;
-            case "regimental-command":case "staff-college":
+            case "chartered-companies": case "joint-stock":
+                SettleShares(b,d,true);
+                break;
+            case "reckoning": case "blast-furnaces": case "digital-administration": case "telephone":d.ToolUntil=Day+12;break;
+            case "anatomy":d.ToolUntil=Day+16;break;
+            case "standards-of-measure":d.IndexedBins=true;break;
+            case "mapmaking":k.MappingUntil=Day+9;break;
+            case "atmospheric-observation":k.WarningUntil=Day+12;break;
+            case "organisation":
+                foreach(var member in Candidates(b,key).Take(8)){member.Fatigue=Math.Max(0,member.Fatigue-25);AddExperience(member,2);}
+                break;
+            case "boroughs":
+                foreach(var site in District(b).Where(s=>s.Health<MaxStructureHealth(s)).OrderBy(s=>s.Health/MaxStructureHealth(s)).Take(4))
+                    site.Health=Math.Min(MaxStructureHealth(site),site.Health+30);
+                break;
+            case "networking":k.ComputeUntil=Day+8;break;
+            case "telegraph":
+                foreach(var site in District(b,46).Where(s=>s.Kind is BuildingKind.FreightStation or BuildingKind.CivicOffice))
+                    site.Design!.SignalUntil=Math.Max(site.Design.SignalUntil,Day+18);
+                break;
+            case "stone-tools": d.ToolUntil=Day+8; break;
+            case "precision-tools": case "quarry-tools": case "hideworking": case "mill-gearing": d.ToolUntil=Day+12; break;
+            case "iron-ploughs": d.ToolUntil=Day+16; break;
+            case "mine-pumps": d.ToolUntil=Day+18; break;
+            case "draft-power": d.DriveUntil=Day+10; break;
+            case "wind-power": d.DriveUntil=Day+14; break;
+            case "waterwheels": d.DriveUntil=Day+16; break;
+            case "trail-signs": d.SignalUntil=Math.Max(d.SignalUntil,Day+6); break;
+            case "tally-sticks":
+                var workers=Candidates(b,key).Take(4).ToArray();
+                foreach(var person in workers)person.Wealth++;
+                n.Refund(Resource.Gold,4-workers.Length,float.PositiveInfinity);
+                break;
+            case "midwifery":
+                foreach(var home in Audience(b,key))home.Design!.MidwifeUntil=Day+10;
+                break;
+            case "glassmaking":
+                foreach(var home in Audience(b,key))home.Design!.WarmUntil=Math.Max(home.Design.WarmUntil,Day+16);
+                break;
+            case "drill": case "regimental-command":case "staff-college":
                 foreach(var c in Candidates(b,key).Take(key=="staff-college"?3:8))AddExperience(c,key=="staff-college"?6:3);
                 break;
             case "welfare-services":
@@ -195,6 +313,9 @@ public sealed partial class Simulation
 
     private void DistrictShift(Nation n,Building b,DesignHistory d)
     {
+        if(b.Kind==BuildingKind.CivicOffice&&d.ToolUntil>Day&&Connected(b)&&OnDuty(b))
+            foreach(var home in State.Buildings.Values.Where(s=>s.Nation==n.Id&&s.Kind==BuildingKind.House&&s.Complete&&s.Health>0))
+                home.Design!.NewsUntil=Math.Max(home.Design.NewsUntil,Day+2);
         if(d.RestorationUntil>Day&&OnDuty(b))
             foreach(var s in District(b))
             {
@@ -205,6 +326,27 @@ public sealed partial class Simulation
     private string? ChooseLocalWork(Nation n,Building b)
     {
         if(n.Amount(Resource.Gold)<65||n.Amount(Resource.Wood)<24||Day%6!=b.Id%6||Population(n.Id)<10)return null;
+        var d=b.Design!;
+        string? programme=b.Kind switch
+        {
+            BuildingKind.Warehouse when !d.IndexedBins&&n.Amount(Resource.Wood)>40=>"standards-of-measure",
+            BuildingKind.Barracks when Candidates(b,"organisation").Any(c=>c.Fatigue>50)=>"organisation",
+            BuildingKind.CivicOffice when n.Amount(Resource.Stone)>14&&District(b).Any(s=>s.Health+40<MaxStructureHealth(s))=>"boroughs",
+            BuildingKind.Toolworks when d.ToolUntil<=Day&&b.Factory?.Working==true=>"reckoning",
+            BuildingKind.Foundry when d.ToolUntil<=Day&&n.Amount(Resource.Fuel)>14&&b.Factory?.Working==true=>"blast-furnaces",
+            BuildingKind.TownHall when d.ToolUntil<=Day&&State.Buildings.Values.Any(s=>s.Nation==n.Id&&!s.Complete&&b.Position.DistanceTo(s.Position)<=26)=>"stone-tools",
+            BuildingKind.HuntingCamp when d.ToolUntil<=Day&&State.World.Seasons=>"hideworking",
+            BuildingKind.Quarry when d.ToolUntil<=Day&&n.Amount(Resource.Stone)<35=>"quarry-tools",
+            BuildingKind.IronMine when d.ToolUntil<=Day&&n.Amount(Resource.Tools)>4&&State.World.Seasons=>"mine-pumps",
+            BuildingKind.Windmill when d.DriveUntil<=Day&&Berth(b.Position)!=null=>"waterwheels",
+            BuildingKind.Windmill when d.DriveUntil>Day+1&&d.ToolUntil<=Day&&n.Amount(Resource.Iron)>8=>"mill-gearing",
+            BuildingKind.Toolworks when !Connected(b)&&d.DriveUntil<=Day&&n.Amount(Resource.Tools)>3&&Berth(b.Position)!=null=>"wind-power",
+            BuildingKind.Farm when d.ToolUntil<=Day&&n.Amount(Resource.Iron)>8&&d.WaterUntil>Day=>"iron-ploughs",
+            BuildingKind.Farm when d.DriveUntil<=Day&&d.WaterUntil>Day&&n.Amount(Resource.Food)>Population(n.Id)*6=>"draft-power",
+            BuildingKind.Farmhouse when District(b).Any(h=>h.Kind==BuildingKind.House&&h.Design!.Pressure>1&&h.Design.MidwifeUntil<=Day)=>"midwifery",
+            _=>null
+        };
+        if(programme!=null&&HasService(n,programme))return programme;
         string? key=b.Kind switch
         {
             BuildingKind.TownHall when b.Design!.Exhibit==""=>"cave-painting",

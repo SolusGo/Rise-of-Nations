@@ -7,6 +7,43 @@ public sealed partial class Simulation
 {
     public static readonly WorksOrder[] Works =
     [
+        new("chartered-companies",BuildingKind.Marketplace,"Charter a trading post · 8 gold proceeds, share with local investors",3,false,new(){[Resource.Wood]=7,[Resource.Gold]=2},Resource.Gold,8),
+        new("joint-stock",BuildingKind.Forge,"Fund a tools venture with up to four investors",3,false,new(){[Resource.Iron]=4,[Resource.Wood]=3,[Resource.Gold]=5},Resource.Tools,4),
+        new("reckoning",BuildingKind.Toolworks,"Calibrate cutting patterns · save 10% of materials for 12 days",1,false,new(){[Resource.Wood]=2,[Resource.Gold]=2}),
+        new("coinage",BuildingKind.Marketplace,"Mint 8 gold from local metal",2,false,new(){[Resource.Iron]=3,[Resource.Fuel]=1},Resource.Gold,8),
+        new("standards-of-measure",BuildingKind.Warehouse,"Index standard bins · add 40 storage per material",2,false,new(){[Resource.Wood]=5,[Resource.Stone]=2}),
+        new("mapmaking",BuildingKind.School,"Survey national approaches every third day for 9 days",2,false,new(){[Resource.Wood]=3,[Resource.Gold]=2}),
+        new("geometry",BuildingKind.School,"Train engineers to survey longer public works",1,false,new(){[Resource.Wood]=2}),
+        new("civic-training",BuildingKind.CivicOffice,"Train two local administrators",2,false,new(){[Resource.Gold]=4}),
+        new("organisation",BuildingKind.Barracks,"Rest and drill the most fatigued reservists",1,false,new(){[Resource.Food]=3,[Resource.Gold]=3}),
+        new("boroughs",BuildingKind.CivicOffice,"Repair up to four damaged district buildings by 30",2,false,new(){[Resource.Wood]=8,[Resource.Stone]=4}),
+        new("blast-furnaces",BuildingKind.Foundry,"Fire the furnace · +25% line speed for 12 days",2,false,new(){[Resource.Fuel]=4,[Resource.Iron]=2}),
+        new("anatomy",BuildingKind.Hospital,"Train surgeons · two extra patients per shift for 16 days",2,false,new(){[Resource.Tools]=2,[Resource.Gold]=6}),
+        new("supply-bases",BuildingKind.Dock,"Stock six rations for troops near the pier",1,false,new(){[Resource.Food]=6}),
+        new("translation",BuildingKind.School,"Teach two interpreters and circulate translated study notes",2,false,new(){[Resource.Gold]=4,[Resource.Wood]=2}),
+        new("networking",BuildingKind.ComputingCentre,"Connect the national network · +20% study for 8 days",2,true,new(){[Resource.Tools]=2,[Resource.Gold]=5}),
+        new("atmospheric-observation",BuildingKind.Observatory,"Run an atmospheric survey · 12 days of advance watch",2,false,new(){[Resource.Tools]=1,[Resource.Gold]=4}),
+        new("digital-administration",BuildingKind.ComputingCentre,"Staff remote office services for 12 days",2,true,new(){[Resource.Tools]=1,[Resource.Gold]=6}),
+        new("telegraph",BuildingKind.FreightStation,"Wire public offices and stations within 46 m for 18 days",2,false,new(){[Resource.Iron]=2,[Resource.Wood]=3}),
+        new("telephone",BuildingKind.CivicOffice,"Open a staffed exchange · relay news to homes for 12 days",2,true,new(){[Resource.Tools]=2,[Resource.Gold]=4}),
+        new("stone-tools",BuildingKind.TownHall,"Repair stone tools · +15% construction within 26 m for 8 days",1,false,new(){[Resource.Wood]=2,[Resource.Stone]=2}),
+        new("hideworking",BuildingKind.HuntingCamp,"Fit winter wraps · protect hunts for 12 days",1,false,new(){[Resource.Wood]=2}),
+        new("trail-signs",BuildingKind.TownHall,"Mark paths · 6 days of extra watch and swifter scouts",1,false,new(){[Resource.Wood]=2}),
+        new("tally-sticks",BuildingKind.TownHall,"Pay four workers one gold each for recorded shifts",1,false,new(){[Resource.Gold]=4}),
+        new("draft-power",BuildingKind.Farm,"Harness a team · +15% field growth for 10 days",1,false,new(){[Resource.Wood]=3,[Resource.Food]=2}),
+        new("iron-ploughs",BuildingKind.Farm,"Fit iron ploughs · +20% field growth for 16 days",2,false,new(){[Resource.Iron]=2,[Resource.Wood]=2}),
+        new("quarry-tools",BuildingKind.Quarry,"Refit stone cutters · +25% yield for 12 days",1,false,new(){[Resource.Wood]=3,[Resource.Stone]=2}),
+        new("mine-pumps",BuildingKind.IronMine,"Pump shafts · protect extraction for 18 days",2,false,new(){[Resource.Tools]=1,[Resource.Wood]=3}),
+        new("waterwheels",BuildingKind.Windmill,"Install a shore wheel · +20% field growth within 16 m for 16 days",2,false,new(){[Resource.Wood]=8,[Resource.Stone]=2}),
+        new("wind-power",BuildingKind.Toolworks,"Rig coastal sails · drive this off-grid workshop for 14 days",2,false,new(){[Resource.Wood]=5,[Resource.Tools]=1}),
+        new("mill-gearing",BuildingKind.Windmill,"Share wheel power with workshops within 16 m for 12 days",1,false,new(){[Resource.Iron]=2,[Resource.Wood]=3}),
+        new("precision-tools",BuildingKind.Forge,"Hand fit two tool sets · aid nearby builders for 12 days",2,false,new(){[Resource.Wood]=2,[Resource.Iron]=2},Resource.Tools,2),
+        new("drill",BuildingKind.Barracks,"Train eight soldiers in formation",2,false,new(){[Resource.Gold]=4}),
+        new("applied-science",BuildingKind.ResearchInstitute,"Convene an interdisciplinary team for the lead subject",3,false,new(){[Resource.Gold]=8,[Resource.Tools]=1}),
+        new("civic-patronage",BuildingKind.MeetingHouse,"Dedicate a work to a local patron",2,false,new(){[Resource.Gold]=8,[Resource.Stone]=3}),
+        new("academies",BuildingKind.University,"Fund a fellowship in the current research field",2,false,new(){[Resource.Gold]=10}),
+        new("glassmaking",BuildingKind.CivicOffice,"Glaze district windows · protect homes from cold for 16 days",2,false,new(){[Resource.Stone]=4,[Resource.Fuel]=2}),
+        new("midwifery",BuildingKind.Farmhouse,"Visit households · reduce illness pressure for 10 days",1,false,new(){[Resource.Food]=2,[Resource.Gold]=2}),
         new("cave-painting",BuildingKind.TownHall,"Paint a founding mural",1,false,new(){[Resource.Wood]=2,[Resource.Stone]=1}),
         new("monuments",BuildingKind.MeetingHouse,"Raise a stele naming a settlement elder",2,false,new(){[Resource.Stone]=6,[Resource.Gold]=3}),
         new("scriptoria",BuildingKind.School,"Copy a signed discovery into the local archive",2,false,new(){[Resource.Wood]=2,[Resource.Gold]=3}),
@@ -122,6 +159,11 @@ public sealed partial class Simulation
         if(WorksProblem(owner,site,order) is string blocked)return blocked;
         foreach(var (material,amount) in order.Price)SpendNear(owner,material,amount,BuildingEntrance(site));
         var op=site.Design!;
+        if(order.Study is "joint-stock" or "chartered-companies")
+        {
+            op.Subscribers=LocalInvestors(site).Select(c=>c.Id).ToArray();
+            foreach(int id in op.Subscribers)State.Citizens[id].Wealth--;
+        }
         op.Order=order.Study;op.Steps=0;op.Block="Waiting for a staffed shift";
         return null;
     }
@@ -134,6 +176,7 @@ public sealed partial class Simulation
         var job=Works.Single(w=>w.Study==d.Order);
         float left=1-d.Steps/(float)job.Days;
         foreach(var (r,v) in job.Price)RestoreMaterials(owner,r,v*left,b.Position);
+        SettleShares(b,d,false);
         d.Steps=0;d.Order="";d.Paused=false;d.Block="";
         return true;
     }
@@ -197,6 +240,7 @@ public sealed partial class Simulation
         var loads=sites.Where(GridLoad)
             .OrderByDescending(b=>known.Contains("smart-grid")&&b.Design!.Priority)
             .ThenByDescending(b=>b.Kind==BuildingKind.Hospital)
+            .ThenByDescending(b=>known.Contains("public-utilities")&&b.Kind==BuildingKind.House&&b.Design!.Pressure>1)
             .ThenByDescending(b=>known.Contains("load-dispatch")&&b.Design!.Order!="")
             .ThenBy(b=>b.Id).ToArray();
         foreach(var b in loads)b.Design!.FedBy=0;
@@ -215,7 +259,15 @@ public sealed partial class Simulation
             if(relay&&!Connected(source)&&design.Charge<=0)continue;
             int capacity=ServiceCapacity(source);
             var served=loads.Where(b=>!Connected(b)&&(!relay||b.Kind!=BuildingKind.Substation)&&
-                b.Position.DistanceTo(source.Position)<=GridReach(source)).Take(capacity).ToArray();
+                b.Position.DistanceTo(source.Position)<=GridReach(source)).ToArray();
+            // Smart meters pair the load of two apartments on one circuit.
+            int halfSlots=capacity*2;
+            served=served.Where(b=>
+            {
+                int need=known.Contains("intelligent-buildings")&&b.Kind==BuildingKind.House?1:2;
+                if(need>halfSlots)return false;
+                halfSlots-=need;return true;
+            }).ToArray();
             if(served.Length==0)continue;
             if(relay)
             {
@@ -302,7 +354,7 @@ public sealed partial class Simulation
                 int residents=Residents(b.Id);
                 float risk=Math.Max(0,residents-4)*.11f+(n.MealCoverage<.9f?.8f:0);
                 float reduction=(known.Contains("clean-water")?.2f:0)+(known.Contains("sanitation")?.3f:0)+(known.Contains("public-health")?.5f:0);
-                d.Pressure=Math.Clamp(d.Pressure+risk-reduction-(Connected(b)?.6f:0),0,5);
+                d.Pressure=Math.Clamp(d.Pressure+risk-reduction-(Connected(b)?.6f:0)-(d.MidwifeUntil>Day?.35f:0),0,5);
                 continue;
             }
             if(b.Kind is BuildingKind.Hospital or BuildingKind.Clinic)
@@ -358,12 +410,12 @@ public sealed partial class Simulation
                     s.Position.DistanceTo(b.Position)<GridRadius);
                 if(target!=null){target.Design!.AutomationUntil=Day+16;d.Kits--;}
             }
-            if(d.Order==""&&automatic&&!OnDuty(b)&&ChooseLocalWork(n,b) is {} orderId&&UnstaffedProgramme(b))
+            if(d.Order==""&&automatic&&!OnDuty(b)&&ChooseLocalWork(n,b) is {} orderId&&WorkCrew(b))
                 OrderWorks(id,b,Works.Single(w=>w.Study==orderId));
             if(d.Order=="")continue;
             var order=Works.First(o=>o.Study==d.Order);
             if(!known.Contains(d.Order)){d.Block="Study "+Rules.Technologies[d.Order].Name+" to finish the inherited order";continue;}
-            if(!OnDuty(b)&&!UnstaffedProgramme(b)){d.Block="Assign a worker";continue;}
+            if(!WorkCrew(b)){d.Block="Assign a worker";continue;}
             if(ProgrammeProblem(n,b,d.Order,true) is string problem){d.Block=problem;continue;}
             if(order.Electricity&&!Connected(b)){d.Block="Connect a staffed power station or substation";continue;}
             if(order.Product is {} output&&output!=Resource.Gold&&FactoryFreeSpace(b,output)<order.Amount)
@@ -393,7 +445,7 @@ public sealed partial class Simulation
                 case "assembly-lines":case "robotics": d.Kits++;break;
                 case "semiconductors":d.Components++;break;
                 case "satellites":k.RelayUntil=Day+24;break;
-                case "orbital-survey":k.MappingUntil=Day+18;break;
+                case "orbital-survey":k.MappingUntil=Math.Max(k.MappingUntil,Day+18);break;
                 case "orbital-construction": d.PlatformUntil=Day+24;break;
                 case "orbital-solar": d.SolarUntil=Day+18;break;
                 case "stellar-collectors": d.SolarUntil=Day+36;break;

@@ -43,8 +43,14 @@ public sealed partial class Simulation
             "reserve-drills" or "relief-columns" or "replay-analysis" when !Soldiers()=>"Station a formation nearby",
             "replay-analysis" when !State.Battles.Values.Any(battle=>battle.First.Nation==n.Id||battle.Second.Nation==n.Id)=>"Requires a recorded domestic battle",
             "interactive-models" when !State.Buildings.Values.Any(s=>s.Nation==n.Id&&s.Factory!=null&&s.Design?.AutomationUntil>0)=>"Requires recorded automated production",
-            "public-lectures" or "mass-education" or "transition-training" or "interactive-models" when !Students(b,key).Any()=>"No suitable local pupils",
-            "public-bakeries" or "trail-relays" or "field-kitchens" when d.PreparedFood>6=>"Use the existing rations first",
+            "transition-training" when !Students(b,key).Any()=>
+                Neighbours(b,34).Any(c=>c.Unit==null&&c.Activity==Activity.Working&&
+                    State.Buildings.GetValueOrDefault(c.Workplace) is {Factory:{} factory,Design:{} design}&&
+                    design.AutomationUntil>Day&&design.TrainedUntil<=Day&&factory.PoweredBy==0)
+                    ?"Restore power and restart the automated line to continue training"
+                    :"Requires an untrained worker on a powered automated line within 34 m",
+            "public-lectures" or "mass-education" or "interactive-models" when !Students(b,key).Any()=>"No suitable local pupils",
+            "supply-bases" or "public-bakeries" or "trail-relays" or "field-kitchens" when d.PreparedFood>6=>"Use the existing rations first",
             "civic-wards" or "emergency-care" when d.ServiceUntil>Day=>"Service already funded",
             "tournament-circuit" when !started&&n.Knowledge!.Contacts.GetValueOrDefault("Tournament/"+b.Settlement)>Day=>"Hold the next tournament in another town",
             "sanctuary-care" or "public-games" or "living-legends" or "tournament-circuit" when !Neighbours(b).Any()=>"Bring residents nearby",
@@ -63,7 +69,7 @@ public sealed partial class Simulation
             sites.Any(s=>s.Kind==BuildingKind.Hospital&&Connected(s)&&OnDuty(s)&&
                 !s.Design!.Paused&&s.Position.DistanceTo(centre.Position)<=60);
         bool scanned=hospital&&powered&&d.ImagingUntil>Day;
-        int limit=(hospital?(powered?10:5):2)+(d.ServiceUntil>Day?4:0)+(scanned?3:0);
+        int limit=(hospital?(powered?10:5):2)+(d.ServiceUntil>Day?4:0)+(scanned?3:0)+(hospital&&d.ToolUntil>Day?2:0);
         float radius=known.Contains("telemedicine")&&powered?60:24;
         if(HasService(n,"clinical-network")&&hospital&&powered)radius+=36;
         var homes=sites.Where(h=>h.Design!.Pressure>0&&h.Position.DistanceTo(centre.Position)<=radius)
@@ -116,7 +122,7 @@ public sealed partial class Simulation
         var k=n.Knowledge!;
         switch(key)
         {
-            case "trail-relays":case "field-kitchens":case "public-bakeries":
+            case "supply-bases":case "trail-relays":case "field-kitchens":case "public-bakeries":
                 d.PreparedFood+=6;
                 break;
             case "travelling-exhibits":

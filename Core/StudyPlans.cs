@@ -200,6 +200,25 @@ public sealed partial class Simulation
     }
     private bool Hardship(Nation n,string id)=>HasAges && n.Amount(Resource.Gold)<Rules.Technologies[id].Cost.GetValueOrDefault(Resource.Gold)+
         Math.Max(2,Population(n.Id)*Rules.DailyWage);
+    private void ReviewFacultyLead(Nation nation)
+    {
+        var k=nation.Knowledge!;
+        if(k.Lead!=0&&State.Citizens.TryGetValue(k.Lead,out var current)&&current.Health>0&&
+            current.Nation==nation.Id&&current.Unit==null&&current.Embarked==0&&current.Workplace==k.Site&&
+            State.Buildings.TryGetValue(k.Site,out var site)&&site.Nation==nation.Id&&site.Health>0&&
+            site.Complete&&TeachingTier(site)>0)return;
+        // Promote only staff who are already teaching. A manual government
+        // never pulls a replacement off another order.
+        int tier=nation.Research.Queue.Count>0&&!k.Commissioned
+            ?Rules.Technologies[nation.Research.Queue[0]].Facility:NeededTier(k.Age);
+        var next=State.Citizens.Values.Where(c=>c.Nation==nation.Id&&StaffedTier(c)>=tier)
+            .OrderByDescending(c=>k.Lead!=0&&c.CareerStudy?.Mentor==k.Lead)
+            .ThenByDescending(c=>c.CareerStudy?.Work??0).ThenBy(c=>c.Id).FirstOrDefault();
+        if(next!=null&&k.Lead!=0&&next.Id!=k.Lead)
+            Record(HistoricalEventKind.Employment,nation.Id,next.Id,next.PersonalName,next.Position,
+                "Took over leadership of the faculty",next.Workplace);
+        k.Lead=next?.Id??0;k.Site=next?.Workplace??0;
+    }
     private void Credit(Nation n,string id,float amount)
     {
         var k=Studies(n.Id);var d=AgeBook.Current.ById[id];
@@ -219,7 +238,10 @@ public sealed partial class Simulation
         {
             var career=c.CareerStudy??=new(){Field=d.Field};
             career.Work+=amount/people.Length;
-            if(c.Id!=k.Lead)career.Mentor=k.Lead;
+            // Mentor is a permanent biographical link. Rotating chairs and
+            // temporary cover must not rewrite an apprenticeship.
+            if(c.Id!=k.Lead&&career.Mentor==0&&people[0].CareerStudy?.Mentor!=c.Id)
+                career.Mentor=k.Lead;
             int contributor=ledger.Count<6||ledger.ContainsKey(c.Id)?c.Id:0;
             ledger[contributor]=ledger.GetValueOrDefault(contributor)+amount/people.Length;
         }

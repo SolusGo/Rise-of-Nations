@@ -6,7 +6,7 @@ public sealed partial class Simulation
     {
         var table=AgeBook.Current;
         var orders=Works.SkipWhile(o=>o.Study!="barter").Where(o=>o.Study!="transition-training").ToArray();
-        if(orders.Length!=44||Works.Length!=93)throw new InvalidOperationException("Review site order coverage");
+        if(orders.Length!=44||Works.Length!=130)throw new InvalidOperationException("Review site order coverage");
         foreach(var job in orders)
         {
             string key=job.Study;

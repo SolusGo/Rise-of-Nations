@@ -258,6 +258,8 @@ public sealed partial class Simulation
             float taken = Math.Min(left, Math.Max(0, LocalStock(depot, material) - ReservedAt(depot.Id, material)));
             if (taken <= 0) continue;
             draws?.Add(new MealDraw(from, depot, taken));
+            if(HasAges&&material==Resource.Food&&depot.Design!=null&&depot.Kind is BuildingKind.Warehouse or BuildingKind.Farmhouse or BuildingKind.Dock)
+                TrackDemand(depot,taken);
             depot.Inventory![(int)material] -= taken;
             faction.Spend(material, taken);
             left -= taken;

@@ -52,6 +52,9 @@ public sealed partial class Simulation
     public WaterNavigation Water => _water ??= new WaterNavigation(Terrain);
     public static bool IsPort(BuildingKind kind) => kind is BuildingKind.Dock or BuildingKind.Shipyard;
 
+    public float CargoLimit(Vessel ship) => Rules.Vessels[ship.Kind].Cargo +
+        (HasAges && ship.Kind==VesselKind.CargoShip && HasService(State.Nations[ship.Nation],"deep-keels") ? 12 : 0);
+
     public Point? Berth(Point shore)
     {
         for (int ring = 1; ring <= 5; ring++)
@@ -243,7 +246,7 @@ public sealed partial class Simulation
         if (load)
         {
             float available = HasLocalInventories ? Math.Max(0, LocalStock(landing, material) - ReservedAt(landing.Id, material)) : faction.Amount(material);
-            float moved = Math.Clamp(amount, 0, Math.Max(0, Math.Min(available, Rules.Vessels[ship.Kind].Cargo - ship.Hold.Sum())));
+            float moved = Math.Clamp(amount, 0, Math.Max(0, Math.Min(available, CargoLimit(ship) - ship.Hold.Sum())));
             if (HasLocalInventories && moved > 0) landing.Inventory![index] -= moved;
             TransferFromStores(nation, material, moved);
             ship.Hold[index] += moved;
@@ -340,6 +343,8 @@ public sealed partial class Simulation
             if(HasAges&&vessel.Plating>0)sailing=1-(1-sailing)*.5f;
             float budget = Step * rule.Speed * sailing *
                 NearbyMonument(vessel.Nation, vessel.Position, BuildingKind.HarbourBeacon, 1.18f) * Policy(vessel.Nation).Factor(NationEffect.Sailing)*(HasAges?ResearchFactor(vessel.Nation,NationEffect.Sailing):1);
+            if(HasAges&&vessel.Moving&&vessel.Commerce is {Returning:true}&&
+                HasService(State.Nations[vessel.Nation],"navigation-tables"))budget*=1.15f;
             if(HasAges&&vessel.Moving&&vessel.TideUntil>Day&&HasService(State.Nations[vessel.Nation],"tidal-almanac")&&
                 State.Buildings.TryGetValue(vessel.ObservedPort,out var observed)&&observed.Health>0&&observed.Nation==vessel.Nation&&
                 vessel.Position.DistanceTo(observed.Position)<14&&!NavalBlockade(vessel.Nation,vessel.Position))

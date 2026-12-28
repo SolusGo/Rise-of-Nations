@@ -180,8 +180,9 @@ public sealed partial class Simulation
         op.EmissionsToday += recipe.Emissions * (op.FilterInstalled ? .35f : 1);
         foreach (var (material, amount) in recipe.Inputs)
         {
-            if (HasLocalInventories && material != Resource.Gold) site.Inventory![(int)material] -= amount;
-            State.Nations[site.Nation].Spend(material, amount);
+            float used=site.Kind==BuildingKind.Toolworks&&site.Design is {Paused:false} d&&d.ToolUntil>Day?amount*.9f:amount;
+            if (HasLocalInventories && material != Resource.Gold) site.Inventory![(int)material] -= used;
+            State.Nations[site.Nation].Spend(material, used);
         }
         return true;
     }
@@ -198,6 +199,7 @@ public sealed partial class Simulation
             if (!operation.Working) continue;
             operation.LastWorkedDay = Day;
             float outputRate=CrewOutput(site,operation);
+            if(site.Kind==BuildingKind.Foundry&&site.Design is {Paused:false} d&&d.ToolUntil>Day)outputRate*=1.25f;
             if (!ProcessBatch(site, operation, recipe, outputRate)) continue;
             var faction = State.Nations[site.Nation];
             if (HasLocalInventories)

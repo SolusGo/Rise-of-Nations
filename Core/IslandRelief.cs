@@ -56,7 +56,7 @@ public sealed partial class Simulation
         foreach (var (port, days, daily, room) in requests.OrderBy(r => r.Days).ThenBy(r => r.Port.Id))
         {
             if (Berth(port.Position) is not Point water || SightedBlockade(id, water)) continue;
-            float target = Math.Min(Math.Min(room, surplus), Math.Min(Rules.Vessels[ship.Kind].Cargo, (14 - days) * daily));
+            float target = Math.Min(Math.Min(room, surplus), Math.Min(CargoLimit(ship), (14 - days) * daily));
             if (target < 1) continue;
             var route = ConvoyRoute(id, ship.Position, water);
             if (route.Count == 0) continue;

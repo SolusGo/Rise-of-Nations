@@ -46,7 +46,7 @@ public sealed class AgeBook
     public static AgeBook Parse(string json)
     {
         var book = JsonSerializer.Deserialize<AgeBook>(json, Balance.Json) ?? throw new InvalidDataException("Missing Ages catalogue");
-        if (book.Ages is not { Length:16 } || book.Technologies is not { Length:281 } || book.Unlocks is null)
+        if (book.Ages is not { Length:16 } || book.Technologies is not { Length:281 } || book.Unlocks is not {Count:37})
             throw new InvalidDataException("Expected 16 Ages, 281 discoveries and building grants.");
         var special = Enum.GetNames<GovernmentGroup>().Select(g=>"group/"+g)
             .Concat(Origins.Select(g=>"origin/"+g)).Concat("Directorate MerchantRepublic UniversitySenate PirateRepublic MedicalCollege Restaurant EsportOrganization GameStudio".Split(' ').Select(g=>"government/"+g)).ToHashSet();
@@ -55,15 +55,16 @@ public sealed class AgeBook
             if (d is null || string.IsNullOrWhiteSpace(d.Id) || !book.ById.TryAdd(d.Id,d) ||
                 d.Age is <1 or >16 || d.Facility<1 || d.Facility>Simulation.NeededTier(d.Age) || string.IsNullOrWhiteSpace(d.Outcome) ||
                 string.IsNullOrWhiteSpace(d.Name) || !Enum.IsDefined(d.Field) || d.Requires is null ||
+                d.Requires.Any(string.IsNullOrWhiteSpace) || d.Requires.Distinct(StringComparer.Ordinal).Count()!=d.Requires.Length ||
                 !float.IsFinite(d.Work) || d.Work is <=0 or >100000 || d.Priority is <1 or >100 ||
-                d.Cost is null || d.Cost.Any(p=>!Enum.IsDefined(p.Key) || !float.IsFinite(p.Value) || p.Value is <0 or >10000) ||
+                d.Cost is not {Count:>0} || d.Cost.Any(p=>!Enum.IsDefined(p.Key) || !float.IsFinite(p.Value) || p.Value is <0 or >10000) ||
                 d.Effects is not { Count:>0 } || d.Effects.Any(p=>!Enum.IsDefined(p.Key) || !float.IsFinite(p.Value) || p.Value is <=0 or >1) ||
                 !float.IsFinite(d.Sight+d.Capacity) || d.Sight < 0 || d.Capacity < 0 ||
                 !d.Common && (!special.Remove(d.Eligibility) || d.Foundation))
                 throw new InvalidDataException($"Invalid discovery {d?.Id}.");
         }
         if (special.Count!=0 || book.Technologies.Select(d=>d.Field).Distinct().Count()!=14 ||
-            book.Unlocks.Any(p=>!Enum.IsDefined(p.Key) || !book.ById.TryGetValue(p.Value,out var tech) || !tech.Common))
+            book.Unlocks.Any(p=>!Enum.IsDefined(p.Key) || string.IsNullOrWhiteSpace(p.Value) || !book.ById.TryGetValue(p.Value,out var tech) || !tech.Common))
             throw new InvalidDataException("Missing fields, specialities or invalid building grants.");
         for(int i=1;i<=16;i++)
         {
@@ -88,9 +89,9 @@ public sealed class AgeBook
             path.Remove(row.Id);done.Add(row.Id);
             book.Children[row.Id]=book.Technologies.Where(e=>e.Requires.Contains(row.Id)).ToArray();
         }
-        if(book.Armaments is not {Length:>=11}||book.Armaments.Any(a=>a==null||a.Cost==null||string.IsNullOrWhiteSpace(a.Id)||string.IsNullOrWhiteSpace(a.Name)||!float.IsFinite(a.March+a.Reload+a.Reach+a.Armour+a.Strike))||book.Armaments.Select(a=>a.Id).Distinct().Count()!=book.Armaments.Length||
+        if(book.Armaments is not {Length:13}||book.Armaments.Any(a=>a==null||a.Cost==null||string.IsNullOrWhiteSpace(a.Id)||string.IsNullOrWhiteSpace(a.Name)||!float.IsFinite(a.March+a.Reload+a.Reach+a.Armour+a.Strike))||book.Armaments.Select(a=>a.Id).Distinct().Count()!=book.Armaments.Length||
             book.Armaments.Any(a=>!book.ById.ContainsKey(a.Id)||!Enum.IsDefined(a.Role)||a.Cost.Count==0||
-                a.Cost.Any(p=>p.Value<=0||!float.IsFinite(p.Value))||a.Days<=0||a.March<=0||a.Strike<=0||a.Armour is <0 or >.5f))
+                a.Cost.Any(p=>!Enum.IsDefined(p.Key)||p.Value<=0||!float.IsFinite(p.Value))||a.Days<=0||a.Reach<0||a.Reload<0||a.Role==UnitKind.Archer&&a.Reload<=0||a.March<=0||a.Strike<=0||a.Armour is <0 or >.5f))
             throw new InvalidDataException("Invalid armament data");
         if(Simulation.Shuttles.Any(s=>!book.ById.ContainsKey(s.Key)||s.Capacity<=0||s.Speed<=0||s.Gold<=0))
             throw new InvalidDataException("Invalid surface service");

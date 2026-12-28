@@ -14,7 +14,7 @@ Run in PowerShell at the repository root with .NET 8 and Godot 4.4.1 .NET availa
 dotnet build Sovereign.csproj -c Debug
 dotnet build Tests/SimulationChecks.csproj -c Release -o .tools/ages-bin
 $runner = '.tools/ages-bin/SimulationChecks.dll'
-foreach ($check in 'catalog','opening','gates','effects','research','careers','identity','economy','upgrades','forces','diplomacy','victory','reload','ai','story') {
+foreach ($check in 'catalog','opening','gates','effects','research','careers','identity','economy','upgrades','forces','diplomacy','victory','reload','ai','story','governments') {
     dotnet $runner "--ages-$check" --seed 42
     if ($LASTEXITCODE) { throw $check }
 }
@@ -37,7 +37,7 @@ dotnet $runner --ages-package .tools/ages-play/data_Sovereign_windows_x86_64/Sov
 & .tools/ages-play/SOVEREIGN.exe --headless -- --smoke
 ```
 
-For a reproducible capture add `--evidence .tools/example-story` to `--ages-story` using a fresh folder. This writes small snapshots at Agricultural, Industrial, Synthetic and Transcendent entry and at victory. Use a separate fresh evidence directory for each of `--ages-economy`, `--ages-careers`, `--ages-forces`, `--ages-diplomacy`, `--ages-upgrades`, `--ages-research` and `--ages-ai`. The `--ages-effects` evidence directory receives [the measured table](Effects.csv). Append `--campaign-save="$PWD/.tools/example-story/victory.json" --result` to the render command in place of `--ages-ui-check`. Try `--ages-tab=History`, `--atlas --date=74` or `--ages-site=Spaceport --site-orders` with the corresponding save. With an observer save, `--viewer=2` restricts the view to nation 2. The gallery uses .jpg output.
+For a reproducible capture add `--evidence .tools/example-story` to `--ages-story` using a fresh folder. This writes small snapshots at Agricultural, Industrial, Synthetic and Transcendent entry and at victory. Use a separate fresh evidence directory for each of `--ages-economy`, `--ages-careers`, `--ages-forces`, `--ages-diplomacy`, `--ages-upgrades`, `--ages-research` and `--ages-ai`. The `--ages-effects` evidence directory receives [effects.csv](Effects.csv) and [attendance.csv](Attendance.csv). Run `dotnet $runner --ages-governments --seed 42 --evidence .tools/example-governments` to recreate [governments.csv](Governments.csv). Append `--campaign-save="$PWD/.tools/example-story/victory.json" --result` to the render command in place of `--ages-ui-check`. Try `--ages-tab=History`, `--atlas --date=74` or `--ages-site=Spaceport --site-orders` with the corresponding save. With an observer save, `--viewer=2` restricts the view to nation 2. The gallery uses .jpg output.
 
 For a campaign interface replay, use the render command with `--ages-actions-check` and one of these files as `--campaign-save`. The tests issue real menu actions on isolated staged scenarios.
 
@@ -50,9 +50,19 @@ For a campaign interface replay, use the render command with `--ages-actions-che
 | --ages-ai | frontiers.json | Inspect research, history and the atlas without changing simulation state |
 | --ages-diplomacy | mission.json | Use `--ages-site=Spaceport --site-orders` instead to view the final expedition payment |
 
+The staged automation sequence uses one world from `--ages-economy`. Render each save with the command above, replacing `--ages-ui-check` with `--campaign-save="<path>"` and the indicated site arguments. The fixture advances work shifts directly, so all three frames share the same calendar day.
+
+| Save | Site arguments | Expected result |
+| --- | --- | --- |
+| automation-before.json | `--ages-site=Toolworks --site-orders` | Equipment installed, operator awaiting training |
+| automation-outage.json | `--ages-site=RoboticsWorks --site-orders` | The factory needs power. Training retains the paid first shift. |
+| automation.json | `--ages-site=Toolworks --site-orders` | The same operator has 24 days of training after power returns. |
+
 ## Replays and findings
 
 **Recovery.** Timeless and Ages ran eight interruption cases each. A new process reopened both plain and packed slots after an interrupted partial write, a completed flush and publication. The writer also handled a simulated full disk. On retry the next tick matched, and deliberate corruption of the disposable primary recovered the previous published tick. The recovery fixture owns and clears its temporary files.
+
+**Snapshot regression.** The Administration check detected that the new nested academic record caused every archived biography to be copied during a save. The snapshot builder again shares completed records after recursively checking all fields for immutability. The careers check asserts object identity on a real scholar memorial. The Administration check also mutates the live borders, lists and resident paths while a save is pending.
 
 **Interface.** The Godot input replay at 1280 × 720 exercises the three HUD scales (85%, 100%, 110%), keyboard navigation, search, field filtering, placement of the primary queue controls, landmark protection, diagram dragging and zoom, the locked foundry shortcut, planning and cancellation.
 
@@ -60,7 +70,13 @@ For a campaign interface replay, use the render command with `--ages-actions-che
 
 **Coverage.** The ordered eight source columns match all 281 rows of the brief. The embedded resource is read directly from the exported Windows DLL for the package comparison. In the headless checks, [KnowledgeTrial](../../Tests/AgesOperations.cs) measures a real system before and after each grant. [The CSV](Effects.csv) records 286 observations, including multiply affected entries. The final column is the change in the neighbouring nation’s research factor. Affected system values use different units, so compare only within a row. These controlled checks are separate from full gameplay acceptance of each narrative outcome.
 
-**Site orders.** The checks cover 41 district programmes, 44 craft, orbital and specialist orders, one automation training order and seven late projects. They stage employees, machinery, treated residents and input stocks. Some advance individual work shifts directly. The separate grid, career, recruitment, siege, delivery and campaign replays also run the regular game clock. All thirteen refit designs were checked against loss of the barracks. Siege checks covered setup delays, ammunition consumption and loss of road support. A saved charter settled once and breaking the pact returned the fare. An ocean habitat retained its occupant during an outage. Eight passenger and cargo services exercised missing roads, power, receiver loss, stock accounting and reload. Three additional checks followed a fishing crew through a closed beach, a named courier to the receiving settlement and a stone sledge between local stores.
+**Learning and access.** Each of the 281 discoveries was learned twice using the game clock. In each stock model, 16 starting worlds covered common discoveries and 25 more covered the exclusive entries. Each world starts at the relevant Age with the appropriate identity, 0.1× research work and the normal earlier common knowledge. The test queues the target, pays through the simulation, verifies work, campus, date and named contributors, then reopens the completed save. Of 562 records, 155 used the hardship rule. The figures are controlled results. They do not measure normal time to victory.
+
+The catalogue check accepted all legal orders and rejected duplicates. It removed one prerequisite at a time for all 305 edges, tested 265 orders an Age too early and checked 25 identity restrictions. It also rejected 11 damaged catalogues. The archive test covers completed topics reappearing in the queue, impossible progress, missing funding, a null topic and a self-mentored scholar.
+
+**Founding governments.** Each of 144 governments began with five people and no discoveries on seed 42 in a solo Blitz game. The AI reached Agricultural with paid research in all 144 runs by day 11. The test alternated national and local stocks, 72 runs each. It measures openings and does not rank governments. The career test also follows a retiring faculty lead and checks the apprentice’s original mentor after reload. Recruitment now exercises a family’s sea voyage, replay from aboard the ship, land travel, refusal and post-arrival visiting terms.
+
+**Site orders.** The checks cover 78 district programmes, 44 craft, orbital and specialist orders, one automation training order and seven late projects. They stage employees, machinery, treated residents and input stocks. Some advance individual work shifts directly. The separate grid, career, recruitment, siege, delivery and campaign replays also run the regular game clock. All thirteen refit designs were checked against loss of the barracks. Siege checks covered setup delays, ammunition consumption and loss of road support. A saved charter settled once and breaking the pact returned the fare. An ocean habitat retained its occupant during an outage. Eight passenger and cargo services exercised missing roads, power, receiver loss, stock accounting and reload. Three additional checks followed a fishing crew through a closed beach, a named courier to the receiving settlement and a stone sledge between local stores.
 
 **History.** A renovated house was destroyed, saved, loaded, ordered rebuilt and saved again. Protection and design history survived. Inventory and energy did not return. A deceased scholar’s biography retained their academic record after a reload. Invalid transport and launch records were rejected. Each of the 144 government starts accepted an actual first study order.
 
@@ -120,6 +136,19 @@ Add `--ages` for Primitive or also `--start-age 9` or `--start-age 15` for the a
 Only the first two rows have identical gameplay. Advanced starts have additional campuses, many more known technologies and different population growth. These short headless measurements do not establish rendered frame rates or large-world performance.
 
 ## Windows frame measurements
+
+The latest Windows comparison used sequential, isolated profiles on the RX 5700 XT. Each run used Godot 4.4.1 Compatibility at 1920 × 1080 High, scale 1, seed 2412, 5,000 residents, 20 companies and a ten-second measurement window. The benchmark requested 4× speed. No autosave was scheduled during the short sample. The open discovery diagram pauses the simulation.
+
+| Run | Mean FPS | Ordinary frame median / p95 / p99 ms | Worst ordinary frame ms | Worst day tick ms | Allocated MB | Peak replan queue / oldest ticks | Actual speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.11.277 | 57.5 | 12.18 / 34.08 / 69.28 | 659.71 | 104.27 | 78.06 | 0 / 0 | 3.98× |
+| Timeless | 61.3 | 12.16 / 30.87 / 64.62 | 439.85 | 102.48 | 108.88 | 0 / 0 | 3.99× |
+| Ages | 59.1 | 12.40 / 35.94 / 69.56 | 412.56 | 131.09 | 116.84 | 54 / 6 | 3.99× |
+| Ages diagram open | 82.8 | 11.87 / 13.75 / 14.47 | 17.00 | 0.00 | 15.67 | 0 / 0 | 0.00× |
+
+The median ordinary frame took 0.22 ms longer in Ages than in the original game, about 1.8%. Ages had a slower worst day tick and higher managed allocations. The longest ordinary frames on all three live runs exceeded 400 ms. The earlier pass below ran faster on the same machine. Compare builds within a pass. These short runs cannot establish a frame-rate floor, measure long-session memory growth or separate background load from gameplay stalls.
+
+### Earlier comparison
 
 The original and staged Windows exports ran sequentially with separate test settings. A 1920 × 1080 window was trimmed to 1920 × 1061 by the desktop, so the following table uses the exclusive full-screen pass. Verified a 1920 × 1080 viewport at render scale 1 on the RX 5700 XT, Godot 4.4.1 Compatibility, High preset. The harness stages 5,000 people and 20 companies on Huge seed 2412. The clock requests 4× after warm-up. Each run measured ten seconds. These measurements describe the preview before the latest transport, manufacturing, diplomacy and AI changes.
 

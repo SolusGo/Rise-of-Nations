@@ -160,7 +160,7 @@ public sealed partial class Simulation
         }
         if (Docked(ship, port.Id) is null || !HasCrew(ship)) { Recall("Embarkation interrupted"); return; }
         var supplies = new Dictionary<Resource, float>(Rules.Buildings[BuildingKind.Dock].Cost) { [Resource.Food] = LandingFood };
-        if (supplies.Values.Sum() > Rules.Vessels[ship.Kind].Cargo || supplies.ContainsKey(Resource.Gold))
+        if (supplies.Values.Sum() > CargoLimit(ship) || supplies.ContainsKey(Resource.Gold))
         {
             Recall("Transport capacity insufficient");
             return;

@@ -210,6 +210,9 @@ public sealed partial class Simulation
         {
             speed *= Policy(c.Nation).Factor(NationEffect.March);
             if(Arm(c) is {} arm&&(arm.Id!="motor-logistics"||c.Kit!.Fuel>0))speed*=arm.March;
+            if (HasAges&&c.Unit==UnitKind.Scout&&State.Nations[c.Nation].Research.Completed.Contains("trail-signs")&&
+                _sites.Around(c.Position,26).Any(b=>b.Nation==c.Nation&&b.Kind==BuildingKind.TownHall&&b.Complete&&
+                    b.Health>0&&b.Design!.SignalUntil>Day&&b.Position.DistanceTo(c.Position)<=26))speed*=1.15f;
             if (c.Unit == UnitKind.Scout) speed *= Policy(c.Nation).Factor(NationEffect.Scouting)*(HasAges?ResearchFactor(c.Nation,NationEffect.Scouting):1);
         }
         else if (c.Cargo > 0) speed *= Policy(c.Nation).Factor(NationEffect.Hauling);

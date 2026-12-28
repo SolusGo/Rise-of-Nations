@@ -28,6 +28,16 @@ public sealed partial class Game
         {
             if(end>Sim.Day)P($"{label}   ·   {end-Sim.Day} days left",Ui.Green);
         }
+        if(design.IndexedBins)P("Indexed bins   ·   +40 storage per material");
+        Active("Local equipment or service",design.ToolUntil);
+        Active("Local drive",design.DriveUntil);
+        Active("Midwife visits",design.MidwifeUntil);
+        if(b.Kind is BuildingKind.HuntingCamp or BuildingKind.IronMine or BuildingKind.Quarry)
+            P($"Current site yield   ·   {Sim.ExtractionFactor(b):P0}");
+        if(b.Kind==BuildingKind.House&&Sim.State.Nations[b.Nation].Research.Completed.Contains("intelligent-buildings")&&design.Installed>=11)
+            P("Smart meter   ·   two residential loads share a station circuit");
+        if(b.Kind==BuildingKind.Farm&&Sim.State.Nations[b.Nation].Research.Completed.Contains("seasonal-calendar"))
+            P(Sim.State.World.Seasons?$"{Sim.CurrentSeason}   ·   {Sim.DaysToNextSeason} days to {((Season)(((int)Sim.CurrentSeason+1)%4))}   ·   current growth {Sim.LocalGrowth(b):P0}":"Seasons off   ·   constant planting calendar");
         Active("Heat",design.WarmUntil);Active("News",design.NewsUntil);Active("Water",design.WaterUntil);
         Active("Emergency shelter",design.ShelterUntil);Active("Orchard",design.OrchardUntil);
         Active(Sim.Connected(b)?"Indoor beds":"Indoor beds offline",design.IndoorUntil);
@@ -50,6 +60,11 @@ public sealed partial class Game
         if(b.Complete&&Sim.Line(b) is {Product:not null} line)
         {
             P($"Current batch   ·   {Ui.Cost(line.Inputs)} → {line.Output} {line.Product}");
+            string status=Sim.FactoryStatus(b);
+            if(status.Length>0)P(status);
+            else if(Sim.PowerSource(b) is >0 and var generator)P($"Running on power from site {generator}.");
+            else if(b.Factory?.Working==true)P("Running without grid power.");
+            else P("Line idle. Check the power supply and restart production.");
             P($"Handling equipment   ·   {Math.Max(0,design.AutomationUntil-Sim.Day)} days   ·   Training {Math.Max(0,design.TrainedUntil-Sim.Day)} days");
             P("Staff a powered Robotics Works nearby to install equipment. Train the crew there while the line has power for an extra 12% output speed.");
             if(design.SetupUntil>Sim.Day)P($"Changing line until day {design.SetupUntil}.");
@@ -57,7 +72,7 @@ public sealed partial class Game
             {
                 var tech=Sim.State.Nations[0].Research.Completed;
                 P($"Alternative   ·   {Ui.Cost(other.Inputs)} → {other.Output} {other.Product}   ·   {other.Work} work");
-                P($"Changeover   ·   {(tech.Contains("standard-parts")?1:2)} days   ·   {(tech.Contains("adaptive-fabrication")?.5f:1)} tools   ·   keep {(tech.Contains("simulation-labs")?75:0)}% of partial work");
+                P($"Changeover   ·   {(tech.Contains("standard-parts")?"1 day":"2 days")}   ·   {(tech.Contains("adaptive-fabrication")?.5f:1)} tools   ·   keep {(tech.Contains("simulation-labs")?75:0)}% of partial work");
                 MenuButton(body,"Change production line",()=>ShowDesign(b,Sim.Retool(0,b.Id)));
             }
         }
@@ -98,7 +113,7 @@ public sealed partial class Game
                 P($"{sale.Kind} from {Sim.State.Nations[sale.Receiver].Name}   ·   {sale.AdvancePayment:0.##} held   ·   {sale.BalanceDue:0.##} due");
                 if(sale.AdvancePayment==0&&(Sim.State.Nations[0].Research.Completed.Contains("supplier-credit")||
                     Sim.State.Nations[0].Research.Completed.Contains("bonded-cargo")))
-                    MenuButton(body,$"Reserve {Math.Min(6,sale.NetPrice):0.##} gold for next delivery",()=>ShowDesign(b,Sim.SecurePurchase(0,sale.Id)??"Held for delivery. Refunded if the contract fails or after 12 days."));
+                    MenuButton(body,$"Reserve {Math.Min(6,sale.NetPrice):0.##} gold for next delivery",()=>ShowDesign(b,Sim.SecurePurchase(0,sale.Id)??$"Held for delivery. Refunded if the contract fails or after {Sim.DepositTerm(0)} days."));
             }
         if(b.Kind==BuildingKind.Bank&&Sim.State.Nations[0].Research.Completed.Contains("insurance"))
         {
@@ -124,11 +139,13 @@ public sealed partial class Game
             P($"Orbital operations   ·   days remaining\nRelay {Math.Max(0,k.RelayUntil-Sim.Day)}   ·   Survey {Math.Max(0,k.MappingUntil-Sim.Day)}   ·   Lab {Math.Max(0,k.LabUntil-Sim.Day)}   ·   Mission {k.MissionStages}/3");
         }
         if(b.Kind>=BuildingKind.Forge||b.Kind==BuildingKind.PowerStation||design.Order!="")
-            P($"District power {(Sim.Connected(b)?"connected":"off")}   ·   {design.Operations} shifts completed   ·   {design.Block}");
+            P($"District power {(Sim.Connected(b)?"connected":"off")}   ·   Shifts completed {design.Operations}   ·   {design.Block}");
         if(design.Order!="")
         {
             var job=Simulation.Works.First(o=>o.Study==design.Order);
             P($"{job.Label}   ·   {design.Steps}/{job.Days} shifts complete",Ui.Gold);
+            if(design.Subscribers.Length>0)
+                P($"{design.Subscribers.Length} local investors have one gold each at risk. Completion pays 1.5 each. Cancellation refunds their principal.");
             MenuButton(body,design.Paused?"Resume":"Pause",()=>{design.Paused=!design.Paused;ShowDesign(b);});
             MenuButton(body,$"Cancel order   ·   recover {1-design.Steps/(float)job.Days:P0} of inputs",
                 ()=>ShowDesign(b,Sim.CancelWorks(0,b.Id)?"Unspent inputs returned.":"This order has already closed."));
@@ -142,7 +159,7 @@ public sealed partial class Game
                 var block=Sim.WorksProblem(0,b,job);
                 var needs=job.Electricity?"   ·   district power":"";
                 if(Sim.Rules.Buildings[b.Kind].Jobs==0)needs+=b.Kind==BuildingKind.Gate?"   ·   guard nearby":"   ·   worker nearby";
-                P($"{Ui.Cost(job.Price)}   ·   {job.Days} days{needs}"+(block==null?"":"   ·   "+block));
+                P($"{Ui.Cost(job.Price)}   ·   {job.Days} {(job.Days==1?"day":"days")}{needs}"+(block==null?"":"   ·   "+block));
                 MenuButton(body,job.Label,()=>ShowDesign(b,Sim.OrderWorks(0,b,job))).Disabled=block!=null;
             }
             var future=jobs.Where(o=>!learned.Contains(o.Study)&&AgeBook.Current.ById[o.Study].Age<=Sim.State.World.Ages!.Ceiling).ToArray();

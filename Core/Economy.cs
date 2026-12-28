@@ -177,6 +177,7 @@ public sealed partial class Simulation
         if (resource == Resource.Gold) productivity *= LocalFactor(job, NationEffect.Trade) * ResearchFactor(c.Nation, NationEffect.Trade);
         float output = rule.Yield * c.Worked / Rules.SecondsPerDay * productivity;
         c.Worked = 0;
+        if(HasAges)output*=ExtractionFactor(job);
         if(job.Design is {} design && job.Kind is BuildingKind.HuntingCamp or BuildingKind.GatheringCamp)
         {
             output*=ResearchFactor(c.Nation,NationEffect.Food);
@@ -229,6 +230,7 @@ public sealed partial class Simulation
             * LocalFactor(site, NationEffect.Construction);
         if (PolicyActive(worker.Nation, CivicPolicy.PublicWorks)) speed *= 1.16f;
         speed *= ResearchFactor(worker.Nation, NationEffect.Construction);
+        if(HasAges&&BuilderTools(site))speed*=1.15f;
         if (site.Improvement is BuildingImprovement improvement)
         {
             WorkOnImprovement(worker, site, improvement, dt * speed / rule.Builders);
