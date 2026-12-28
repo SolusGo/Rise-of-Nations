@@ -273,10 +273,16 @@ public sealed partial class Simulation
             return false;
         foreach (var next in RoadRoute(finished))
         {
-            if (!NeedsConstruction(next) || Workers(next.Id) >= Rules.Buildings[next.Kind].Builders)
+            if (!NeedsConstruction(next) || Builders(next) >= (next.Complete ? Rules.Buildings[next.Kind].Builders : StaffingLimit(next)))
                 continue;
+            var after = worker.AfterBuilding;
+            int previous = worker.PreviousWorkplace;
             if (SendBuilder(worker, next))
+            {
+                worker.AfterBuilding = after;
+                worker.PreviousWorkplace = previous;
                 return true;
+            }
         }
         return false;
     }

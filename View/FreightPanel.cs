@@ -43,7 +43,7 @@ public sealed partial class Game
             status.Text = message;
             status.AddThemeColorOverride("font_color", error ? Ui.Red : Ui.Muted);
         }
-        Button add = null!, assign = null!;
+        Button add = null!, assign = null!, queue = null!;
         add = MenuButton(actions, "Add stop", () =>
         {
             var item = Current();
@@ -70,6 +70,21 @@ public sealed partial class Game
             }
             ShowFreightTraffic($"Assigned carriers  ·  {count}");
         }, true);
+        queue = MenuButton(actions, "Queue one trip", () =>
+        {
+            var leg = plan.Count == 1 ? plan[0] : Current();
+            if (!Sim.State.Buildings.TryGetValue(leg.Destination,out var depot))
+            {
+                Message("Choose a receiving depot.",true);
+                return;
+            }
+            var receipts=Sim.QueueDelivery(0,Workers,leg,carts.ButtonPressed);
+            Publish(new("Delivery",depot.Position),receipts);
+            int accepted=receipts.Count(r=>r.Accepted);
+            string? reason=receipts.FirstOrDefault(r=>!r.Accepted).Problem;
+            Message($"{accepted}/{receipts.Count} one-trip deliveries accepted. {reason}",accepted==0);
+        });
+        queue.TooltipText="Append one delivery per selected worker. No cargo is reserved in advance. Recheck stock and access at pickup, then continue the worker queue.";
         MenuButton(actions, "Active routes", () => ShowFreightTraffic());
         MenuButton(actions, "Close", CloseOverlay);
         void RefreshStops()
@@ -83,6 +98,7 @@ public sealed partial class Game
             }
             add.Disabled = origin.ItemCount < 2 || plan.Count >= Simulation.FreightStopLimit;
             assign.Disabled = Workers.Count == 0 || plan.Count == 0 && origin.ItemCount < 2;
+            queue.Disabled = assign.Disabled || plan.Count > 1;
             assign.Text = plan.Count == 0 ? "Assign route" : $"Assign listed ({plan.Count})";
             Message(plan.Count > 0 ? $"Stops  ·  {plan.Count}/{Simulation.FreightStopLimit}     Only listed stops will run. Urgent first, equal priorities take turns." :
                 origin.ItemCount < 2 ? "Two completed depots for this resource are needed." :

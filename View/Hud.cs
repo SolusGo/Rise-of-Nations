@@ -230,7 +230,8 @@ internal sealed class Hud
         _attack = Ui.Button(_dispatch, "Attack-move", game.ToggleAttack, "Arm attack-move, then click your destination");
         _attack.ToggleMode = true;
         _hold = Ui.Button(_dispatch, "Hold", game.Hold);
-        _formation = Ui.Button(_dispatch, "Line", game.CycleFormation, "Cycle line, column and wedge formations");
+        _formation = Ui.Button(_dispatch, "Line", game.CycleFormation, "Cycle formation. Right-click to adjust frontage, spacing, facing and cohesion.");
+        _formation.GuiInput+=e=>{if(e is InputEventMouseButton {Pressed:true,ButtonIndex:MouseButton.Right}) game.ShowFormation();};
         if (game.Sim.HasReconnaissance)
         {
             _explore = Ui.Button(_dispatch, "Explore", game.Explore, "Send a scout to reachable unexplored ground");
@@ -253,6 +254,7 @@ internal sealed class Hud
         _autoWork.Icon = Heraldry.Icon("hammer",21);
         _autoWork.CustomMinimumSize = new(158,32);
         Ui.Accent(_autoWork);
+        game.CommandStrip(shortcuts);
         Ui.Space(shortcuts);
         for (int i = 0; i < _groups.Length; i++)
         {
@@ -374,6 +376,7 @@ internal sealed class Hud
         mapBody.AddChild(_minimap);
         _minimap.Bind(game.Sim, game.Camera, visuals);
         _minimap.Pan += p => game.Camera.Focus(p);
+        game.BindNavigation(_minimap, _groups, mapHead);
         _legend = Ui.Row(mapBody, 9);
         var mapModes = Ui.Row(mapBody, 5);
         _density = Ui.Button(mapModes, "Density", game.CyclePopulationMap, "Cycle residents, people present, and the normal map");
@@ -503,12 +506,7 @@ internal sealed class Hud
         int idle = sim.IdleWorkers(0).Count();
         _idle.Text = $"Idle workers [{_game.Shortcut(WorldAction.Idle)}]  {idle}";
         _idle.Disabled = idle == 0;
-        for (int i = 0; i < _groups.Length; i++)
-        {
-            int count = sim.GroupMembers(0, i + 1).Count;
-            _groups[i].Text = count == 0 ? $"{i + 1}" : $"{i + 1}·{count}";
-            _groups[i].Disabled = count == 0;
-        }
+        _game.RefreshNavigation();
         foreach (var resource in _stocks.Keys)
         {
             int i = (int)resource;
@@ -789,6 +787,12 @@ internal sealed class Hud
 
     private void Inspect(bool force)
     {
+        if (_game.RosterCard(_inspector,_details,_title,force))
+        {
+            _selection = "roster";
+            _inspectedFlag.Texture = _visuals.Flag(0);
+            return;
+        }
         var sim = _game.Sim;
         sim.State.Citizens.TryGetValue(_game.Person, out var person);
         sim.State.Buildings.TryGetValue(_game.Site, out var site);
@@ -833,6 +837,7 @@ internal sealed class Hud
                 var actions = Ui.Row(controls, 5);
                 Ui.Button(actions, "Staffing", () => _game.ShowStaffing(site));
                 Ui.Button(actions, "Copy type", () => _game.ChooseBuild(site.Kind));
+                Ui.Button(actions,"Batch",_game.ShowSites,"Select matching buildings, change staffing or set rally points.");
                 if(site.Design!=null)Ui.Button(actions,"Age",()=>_game.ShowDesign(site));
             }
             if (!_game.Spectating && site is { Nation: 0, Kind: BuildingKind.Barracks, Complete: true })

@@ -13,7 +13,14 @@ public sealed partial class Simulation
         BuildingKind.Dock => "Dockhand", BuildingKind.Shipyard => "Shipwright", BuildingKind.CharcoalKiln => "Charcoal burner",
         BuildingKind.Foundry => "Steelworker", BuildingKind.Toolworks => "Toolmaker", BuildingKind.TextileMill => "Weaver",
         BuildingKind.ResearchInstitute => "Researcher", BuildingKind.FreightStation => "Railway worker",
-        BuildingKind.PowerStation => "Plant operator", BuildingKind.Warehouse => "Storekeeper", _ => "Laborer"
+        BuildingKind.PowerStation => "Plant operator", BuildingKind.Warehouse => "Storekeeper",
+        BuildingKind.HuntingCamp => "Hunter", BuildingKind.GatheringCamp => "Forager",
+        BuildingKind.Clinic or BuildingKind.Hospital => "Medic", BuildingKind.Forge => "Smith",
+        BuildingKind.EldersCircle or BuildingKind.ComputingCentre or BuildingKind.Observatory => "Researcher",
+        BuildingKind.VehiclePlant or BuildingKind.RoboticsWorks => "Machinist",
+        BuildingKind.Granary => "Storekeeper", BuildingKind.Bank => "Banker", BuildingKind.PrintingHouse => "Printer",
+        BuildingKind.Substation => "Technician", BuildingKind.Airfield or BuildingKind.Spaceport => "Ground crew",
+        _ => "Laborer"
     };
 
     private static string GatheringTrade(GatherSource source, Building? field) =>

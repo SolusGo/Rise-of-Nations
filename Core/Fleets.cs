@@ -103,6 +103,29 @@ public sealed partial class Simulation
         return null;
     }
 
+    public bool CanLandAt(Vessel vessel,int port) => !vessel.ReservedForPassage &&
+        vessel.Passengers.Length>0 && Docked(vessel,port)!=null;
+
+    // A manual course is already a serialised list of verified water legs.
+    // Extend only a free vessel's course, without diverting a booked crossing.
+    public string? ExtendCourse(int nation,int id,Point target)
+    {
+        if(!State.Vessels.TryGetValue(id,out var ship) || ship.Nation!=nation || ship.Health<=0 || !HasCrew(ship))
+            return "An available crew and vessel are required";
+        if(ship.ReservedForPassage || ship.Commerce!=null || ship.Escort!=null || ship.Patrolling ||
+            ship.DefendingPort!=0 || ship.Repair!=null)
+            return "End the current naval duty before adding a course";
+        if(!ship.Moving) return Sail(nation,id,target)?null:"No navigable water route";
+        var from=ship.Path[^1];
+        var leg=ship.AvoidPatrols?ConvoyRoute(nation,from,target):Water.Route(from,target);
+        if(leg.Count==0) return "No navigable route from the last waypoint";
+        if(ship.Path.Count-ship.Waypoint+leg.Count>512) return "Course is full";
+        if(ship.Waypoint>0) ship.Path.RemoveRange(0,ship.Waypoint);
+        ship.Waypoint=0;
+        ship.Path.AddRange(leg);
+        return null;
+    }
+
     public bool Sail(int nation, int id, Point target)
     {
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 ||
@@ -313,6 +336,7 @@ public sealed partial class Simulation
             port.VesselWork = null;
             Record(HistoricalEventKind.Voyage, port.Nation, ship.Id, hull.Name, berth, "Vessel launched", port.Id);
             Tell(port.Nation, $"{hull.Name} ready to sail.");
+            DeployVessel(port, ship);
         }
     }
 

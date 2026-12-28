@@ -61,7 +61,18 @@ public sealed partial class Game
             NationFlags.Add(row, new Vector2(40, 25), _view.Nations.Flag(0));
             var identity = Ui.Column(row, 2);
             identity.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            Ui.Text(identity, force.Name, 20, Ui.Paper, true).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            var title = Ui.Text(identity, force.Name, 20, Ui.Paper, true);
+            title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            title.MouseFilter = Control.MouseFilterEnum.Stop;
+            title.TooltipText = "Double-click to centre on this company";
+            title.GuiInput += input =>
+            {
+                if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: true })
+                {
+                    CloseOverlay();
+                    Camera.Focus(CompanyLocation(force) ?? force.Rally);
+                }
+            };
             string commander = Sim.State.Citizens.TryGetValue(force.Commander, out var officer) ? officer.PersonalName : "No commander";
             Ui.Text(identity, $"{force.Members.Length} soldiers · {commander} · {force.Casualties} casualties", 14, Ui.Muted)
                 .AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -73,6 +84,7 @@ public sealed partial class Game
             }
             if(Sim.AlternateOfficer(0,force) is >0 and var next)
                 MenuButton(identity,"Pass command to "+Sim.State.Citizens[next].PersonalName,()=>{Sim.RotateOfficer(0,force.Id);ShowCompanies();});
+            if (!Spectating) MenuButton(row, "Command", () => CompanyDesk(force));
             MenuButton(row, "Manage", () => ManageCompany(force), true);
             var commands = Ui.Row(card, 6);
             MenuButton(commands, "Select", () => SelectCompany(force)).Disabled = force.Members.Length == 0;
@@ -106,13 +118,14 @@ public sealed partial class Game
             _hud?.Log($"{count} soldiers joined {company.Name}.");
             ShowCompanies();
         }
-        if (transfers == 0)
+        if (transfers == 0 && !Sim.HasLocalInventories)
         {
             Apply();
             return;
         }
-        var body = CampaignPanel($"Add to {company.Name}?", 274, 101);
-        Ui.Text(body, $"{transfers} of the {members.Length} soldiers will transfer from their current companies.", 14, Ui.Muted)
+        var body = CampaignPanel($"Add to {company.Name}?", 310, 132);
+        Ui.Text(body, $"{members.Length} soldiers will join, including {transfers} transferring from other companies. " +
+            $"New strength {company.Members.Length + members.Length}. " + RationChange(members), 14, Ui.Muted)
             .AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var buttons = Ui.Row(body, 6);
         MenuButton(buttons, "Confirm transfer", Apply, true);
@@ -639,7 +652,11 @@ public sealed partial class Game
 
     private void FormSelectedCompany(int[] members)
     {
-        var body = CampaignPanel("Form a company", 258, 107);
+        var body = CampaignPanel("Form a company", 300, 147);
+        var eligible = Sim.CompanyCandidates(0, members).ToArray();
+        int transfers = eligible.Count(id => Sim.State.Citizens[id].Company != 0);
+        NationText.Paragraph(body, $"{eligible.Length} soldiers will muster, including {transfers} transfers. " +
+            RationChange(eligible) + (transfers == 0 ? "" : " Existing delivery routes remain with their companies."), 14, Ui.Muted);
         var name = new LineEdit { Text = $"Company {Sim.State.NextCompanyId}", MaxLength = 36 };
         body.AddChild(name);
         var status = Ui.Text(body, "", 14, Ui.Red);
@@ -664,8 +681,10 @@ public sealed partial class Game
         CloseOverlay();
         ClearSelection();
         foreach (int id in members)
-            if (Sim.State.Citizens.TryGetValue(id, out var soldier) && soldier.Nation == 0 && soldier.Unit is not null && soldier.Health > 0)
+            if (Sim.State.Citizens.TryGetValue(id, out var soldier) && soldier.Nation == 0 && soldier.Unit is not null &&
+                soldier.Embarked == 0 && soldier.Health > 0)
                 Soldiers.Add(id);
+        RememberSelection();
         if (Soldiers.Count > 0)
         {
             MilitaryVoice(MilitaryReply.Select);

@@ -120,8 +120,7 @@ public sealed partial class Simulation
         int available = int.MaxValue)
     {
         var policy = FoodPlan(nation);
-        int range = zone?.Distance ?? (policy.Focus == FoodFocus.Fishing || State.World.SeparateShores ? 75 :
-            KnowsFood(nation,1,"game-trails") ? 54 : 35);
+        int range = zone?.Distance ?? WildSearchDistance(nation, policy);
         return NearbyWild(start,range).Where(g => (role == null || g.Role == role) &&
                 (directed || Enabled(policy,g.Role)) &&
                 (zone != null ? zone.Contains(g.Position) && !zone.Suspended && !zone.Protected :
@@ -174,7 +173,7 @@ public sealed partial class Simulation
         }
     }
 
-    public int ZoneWorkers(int nation, WildZone zone) => State.Citizens.Values.Count(c => c.Nation == nation && c.Wild?.Zone == zone.Id);
+    public int ZoneWorkers(int nation, WildZone zone) => State.Citizens.Values.Count(c => c.Nation == nation && (c.ManualGround == zone.Id || c.Wild?.Zone == zone.Id));
 
     public int AssignWildZone(int nation, WildZone zone, IEnumerable<int> ids)
     {
@@ -242,9 +241,10 @@ public sealed partial class Simulation
     private void CampWild(Citizen c, Building site)
     {
         var role = site.Kind == BuildingKind.GatheringCamp ? WildRole.Forage : WildRole.Hunt;
-        var group = WildChoice(c.Nation,site.Position,role);
+        bool manual = c.WorkOrder == WorkerOrder.Workplace;
+        var group = WildChoice(c.Nation,site.Position,role,directed:manual,available:manual ? Workers(site.Id) : int.MaxValue);
         if (group == null) { c.Activity = Activity.Idle; c.NextAction = Time + 3; return; }
-        SetWildTask(c,group,null,false);
+        SetWildTask(c,group,null,c.WorkOrder == WorkerOrder.Workplace);
     }
 
     public string WildEquipment(int nation, WildRole role)
@@ -276,7 +276,7 @@ public sealed partial class Simulation
         int n = c.Nation;
         var plan = FoodPlan(n);
         var group = WildById(task.Target);
-        if (group == null || c.WorkOrder is not (WorkerOrder.Gather or WorkerOrder.Automatic))
+        if (group == null || c.WorkOrder is not (WorkerOrder.Gather or WorkerOrder.Automatic or WorkerOrder.Workplace))
         { DropWild(c); return true; }
         var zone = task.Zone == 0 ? DesignatedGround(n,group) : plan.Grounds.Find(z => z.Id == task.Zone);
         if (zone != null) task.Zone = zone.Id;
@@ -404,7 +404,7 @@ public sealed partial class Simulation
         if (delivered + .001f < c.Cargo) return;
         task.Progress = 0;
         task.Started = Day;
-        if (!task.Directed || c.PendingTasks is { Count: > 0 }) DropWild(c);
+        if (!task.Directed || c.WorkOrder == WorkerOrder.Workplace || c.PendingTasks is { Count: > 0 }) DropWild(c);
     }
 
     public bool WildStockAvailable(int nation,Point pen,string species) =>

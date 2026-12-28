@@ -67,6 +67,10 @@ internal sealed class GameAudio
     private ulong _lastStep, _lastPlacement;
     private AudioStreamWav? _pending;
     private float _pendingPitch;
+    internal CommandOptions Controls { get; set; } = new();
+    private int _voiceChannel=100, _pendingLevel=100;
+    private ulong _lastOrder;
+    private AudioStreamWav? _lastOrderClip;
     private readonly Dictionary<(int, Reply), int> _rotation = [];
     private static readonly string[][] Calls =
     [
@@ -119,7 +123,7 @@ internal sealed class GameAudio
         world.AddChild(_voice);
         _voice.Finished += () =>
         {
-            if (!_muted && _pending is { } next) Speak(next, _pendingPitch);
+            if (!_muted && _pending is { } next) { _voiceChannel=_pendingLevel; Speak(next, _pendingPitch); }
         };
         string[] scenery = ["meadow", "evening", "harbour-water", "village-yard"];
         for (int i = 0; i < scenery.Length; i++)
@@ -270,6 +274,7 @@ internal sealed class GameAudio
     public bool CitizenReply(int id, Reply action)
     {
         if (_muted) return false;
+        _voiceChannel=Controls.WorkerVoice;
         // A citizen keeps the same voice across selections and save loads.
         int voice = id % 3;
         int index = _rotation.GetValueOrDefault((voice, action));
@@ -285,6 +290,7 @@ internal sealed class GameAudio
 
     public bool SoldierReply(UnitKind kind, MilitaryReply action, Citizen? speaker = null)
     {
+        _voiceChannel=Controls.ArmyVoice;
         if (_muted) return false;
         if (Simulation.IsLevy(kind))
         {
@@ -373,16 +379,18 @@ internal sealed class GameAudio
 
     private bool Speak(AudioStreamWav clip, float pitch)
     {
-        if (_muted || _levels.Voices == 0)
-            return false;
+        if (_muted || _levels.Voices == 0 || Controls.Voice==0 || _voiceChannel==0 ||
+            Controls.Acknowledgements is Responses.VisualOnly or Responses.Disabled) return false;
         // Keep only the newest command while a short reply finishes.
         if (_voice.Playing)
         {
             _pending = _voice.Stream == clip ? null : clip;
             _pendingPitch = pitch;
+            _pendingLevel=_voiceChannel;
             return true;
         }
         _pending = null;
+        _voice.VolumeDb=-6+SoundMix.Db(_levels.Voices)+SoundMix.Db(Controls.Voice)+SoundMix.Db(_voiceChannel);
         _voice.Stream = clip;
         _voice.PitchScale = pitch;
         _voice.Play();
@@ -406,10 +414,21 @@ internal sealed class GameAudio
         emitter.Play();
     }
 
+    internal void Alert()
+    {
+        if (Controls.Warnings>0 && PlayOrder(_survey[(int)SurveyCue.Pin]))
+            _orders.VolumeDb=-12+SoundMix.Db(_levels.Effects)+SoundMix.Db(Controls.Warnings);
+    }
+
     private bool PlayOrder(AudioStreamWav clip)
     {
         if (EffectsOff)
             return false;
+        ulong now=Time.GetTicksMsec();
+        if (Controls.Feedback==0 || _lastOrderClip==clip && _lastOrder!=0 && now-_lastOrder<65) return false;
+        _lastOrderClip=clip;
+        _lastOrder=now;
+        _orders.VolumeDb=-12+SoundMix.Db(_levels.Effects)+SoundMix.Db(Controls.Feedback);
         _orders.Stream = clip;
         _orders.Play();
         return _orders.Playing;

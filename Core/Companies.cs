@@ -6,6 +6,8 @@ public sealed record PlannedOrder(Order Order, Point Destination, Formation Form
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public FieldTarget? Objective { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MarchIntent? Intent { get; init; }
 }
 
 public sealed class Company
@@ -26,6 +28,8 @@ public sealed class Company
     public int Commander { get; set; }
     public int[] Members { get; set; } = [];
     public Point Rally { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FormationPlan? PreferredFormation { get; set; }
     public int Casualties { get; set; }
     public int LastLossDay { get; set; }
     public bool Archived { get; set; }
@@ -116,6 +120,7 @@ public sealed partial class Simulation
         }
         State.Companies.Add(company.Id, company);
         AddCompanyMembers(nation, company.Id, members);
+        AssignCompanySlot(company);
         Record(HistoricalEventKind.Company, nation, company.Id, name, company.Rally, "Company mustered", company.Commander, members.Length);
         return company;
     }
@@ -152,6 +157,7 @@ public sealed partial class Simulation
             soldier.Company = company.Id;
             soldier.JoiningCompany = 0;
             soldier.DeploymentRally = null;
+            soldier.RallySource = 0;
             EndRetreat(soldier);
         }
         company.Members = company.Members.Concat(members).Distinct().Order().ToArray();
@@ -242,6 +248,7 @@ public sealed partial class Simulation
         if (ActiveCompany(nation, id) is not Company company) return false;
         RemoveCompanyMembers(nation, id, company.Members);
         company.Archived = true;
+        ReleaseCompanySlots(company);
         RedirectRecruits(nation, id, 0);
         foreach (var person in State.Citizens.Values.Where(c => c.PausedDelivery?.Company == id))
             person.PausedDelivery = null;
@@ -304,9 +311,12 @@ public sealed partial class Simulation
             person.DeploymentRally = null;
             EndRetreat(person);
             person.ManualMilitaryOrder = false;
+            person.Tactics = null;
+            person.RallySource = 0;
             person.Order = Order.Hold;
             person.Objective = null;
             person.Orders.Clear();
+            person.PauseOrders = person.LoopRoute = false;
             person.PatrolReturn = null;
             person.CombatAim = null;
             person.WorkOrder = WorkerOrder.Automatic;
@@ -340,7 +350,7 @@ public sealed partial class Simulation
             if (!State.Citizens.TryGetValue(id, out var unit) || unit.Unit is null || unit.Nation != nation ||
                 unit.Health <= 0 || unit.Embarked != 0 || unit.Orders.Count >= 8 ||
                 order == Order.Focus && (unit.Unit == UnitKind.FlagBearer || unit.Stance == SoldierStance.Passive)) continue;
-            if (!unit.Moving && unit.Order == Order.Hold && unit.Orders.Count == 0)
+            if (!unit.PauseOrders && !unit.Moving && unit.Order == Order.Hold && unit.Orders.Count == 0)
                 queued += Command(nation, [unit.Id], order, destination, formation, objective: objective);
             else
             {
@@ -351,8 +361,10 @@ public sealed partial class Simulation
                     unit.ManualMilitaryOrder = true;
                     unit.JoiningCompany = 0;
                     unit.DeploymentRally = null;
+                    unit.RallySource = 0;
                 }
                 unit.Orders.Add(new PlannedOrder(order, destination, formation) { Objective = objective });
+                if (order != Order.Move) unit.LoopRoute = false;
                 queued++;
             }
         }
@@ -361,13 +373,18 @@ public sealed partial class Simulation
 
     private void AdvanceMilitaryQueue(Citizen unit)
     {
-        if (unit.Moving || unit.Activity == Activity.Fighting || unit.Orders.Count == 0 || unit.Order is Order.Escort or Order.Focus ||
+        if (unit.PauseOrders || unit.Moving || unit.Activity == Activity.Fighting || unit.Orders.Count == 0 || unit.Order is Order.Escort or Order.Focus ||
             unit.Order != Order.Hold && unit.Position.DistanceTo(unit.OrderPoint) > .9f)
             return;
         var next = unit.Orders[0];
         unit.Orders.RemoveAt(0);
-        if (Command(unit.Nation, [unit.Id], next.Order, next.Destination, next.Formation, preserveQueue: true, objective: next.Objective) == 0)
-            Tell(unit.Nation, $"{unit.PersonalName} could not reach a queued destination.");
+        bool accepted = next.Intent is { } intent
+            ? StartQueuedMarch(unit, next.Destination, intent)
+            : Command(unit.Nation, [unit.Id], next.Order, next.Destination, next.Formation,
+                preserveQueue:true, objective:next.Objective) != 0;
+        if (!accepted) Tell(unit.Nation, $"{unit.PersonalName} could not reach a queued destination.");
+        else if (unit.LoopRoute && Reusable(next)) unit.Orders.Add(next);
+        if (unit.Orders.Count < 2) unit.LoopRoute = false;
     }
 
     public int Retreat(int nation, IEnumerable<int> ids)

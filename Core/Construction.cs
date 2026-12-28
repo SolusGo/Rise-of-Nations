@@ -233,6 +233,10 @@ public sealed partial class Simulation
         if (c.Migration is not null) return "Relocating resident";
         if (!c.Adult) return "Child";
         if (c.Age >= Rules.RetirementAge) return "Retired";
+        if (c.WorkOrder == WorkerOrder.Workplace && c.ManualGround > 0 && WorkGround(c) is { } zone)
+            return GroundProfession(zone.Role);
+        if (c.WorkOrder == WorkerOrder.Workplace && State.Buildings.TryGetValue(c.Workplace, out var job))
+            return WorkplaceRole(job);
         if (c.GatherTarget is GatherSource source) return GatheringTrade(source, State.Buildings.GetValueOrDefault(source.Farm));
         if (c.Freight is not null) return "Freight carrier";
         if (c.Resupply is not null) return "Company supply carrier";
@@ -272,13 +276,23 @@ public sealed partial class Simulation
     private void Release(Citizen c)
     {
         if (c.Court is not null && CourtTransport(c) is { } ship) ship.Passage = null;
+        if (c.Wild != null) WildById(c.Wild.Target)?.Crew?.Remove(c.Id);
         LeaveWorkplace(c);
         ClearJob(c);
     }
 
     private static void ClearJob(Citizen c)
     {
+        c.Tactics = null;
         c.Wild = null;
+        c.ManualGround = 0;
+        c.AfterBuilding = AfterBuild.Hold;
+        c.PreviousWorkplace = 0;
+        if (c.WorkOrder == WorkerOrder.Workplace)
+        {
+            c.WorkOrder = WorkerOrder.Automatic;
+            c.GatherTarget = null;
+        }
         if (c.Cargo <= 0) { c.FoodLoad = null; c.FoodFreshness = 0; }
         c.HarvestShiftEnds = 0;
         c.GuardDestination = 0;
@@ -435,6 +449,7 @@ public sealed partial class Simulation
                         _residents[home.Id] = Residents(home.Id) + 1;
                 }
 
+                if (c.WorkOrder == WorkerOrder.Workplace && !ValidManualPost(c)) Release(c);
                 if (!CanOrder(c, nation.Id) || c.WorkOrder != WorkerOrder.Automatic)
                     continue;
                 if ((c.Workplace != 0 && _workforce.SiteIds.Contains(c.Workplace)) || c.Cargo > 0 || jobs.Count == 0)

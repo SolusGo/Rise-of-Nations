@@ -1,6 +1,6 @@
 namespace Sovereign.Core;
 
-public enum WorkerOrder { Automatic, Hold, Gather, Build, Freight, Resupply }
+public enum WorkerOrder { Automatic, Hold, Gather, Build, Freight, Resupply, Workplace }
 public readonly record struct GatherSource(Resource Resource, Point Position, float Radius, int Farm = 0)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -8,7 +8,23 @@ public readonly record struct GatherSource(Resource Resource, Point Position, fl
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int Ruin { get; init; }
 }
-public sealed record WorkerTask(Point Destination, GatherSource? Resource = null, int Construction = 0);
+public sealed record WorkerTask(Point Destination, GatherSource? Resource = null, int Construction = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    int Workplace = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool Repair = false)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MarchIntent? March { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FreightStop? Delivery { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HireCarts { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Ground { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public AfterBuild AfterBuilding { get; init; }
+}
 public enum GameCue { Wood, Stone, Food, Delivery, Construction, Infantry, Archer, Hammer, Discovery, NewAge, Launch,
     WildBow, Splash, Songbird, Howl, Hooves, Waterfowl, Lowing, Bleat, Growl, BeeHum, Whinny,
     WildSpear, WildRifle, WildDress, WildForage, WildNet, WildTrap,
@@ -46,12 +62,16 @@ public sealed partial class Simulation
 
     public int QueueWorkerTask(int nation, IEnumerable<int> ids, WorkerTask task)
     {
+        if (!WorkerTargetValid(nation, task)) return 0;
         int queued = 0;
         foreach (int id in ids.Distinct())
         {
             if (!State.Citizens.TryGetValue(id, out var person) || !CanOrder(person, nation) ||
-                person.PendingTasks?.Count >= 8 || person.WorkOrder is WorkerOrder.Freight or WorkerOrder.Resupply) continue;
-            if (person.PendingTasks is not { Count: > 0 } && person.WorkOrder == WorkerOrder.Automatic && person.Cargo <= 0)
+                person.PendingTasks?.Count >= 8 || person.WorkOrder == WorkerOrder.Resupply ||
+                person.WorkOrder == WorkerOrder.Freight && person.Freight?.FinishTrip != true ||
+                person.Court != null || person.Migration != null || person.AgentMission != 0) continue;
+            if (person.PendingTasks is not { Count: > 0 } && person.WorkOrder == WorkerOrder.Automatic && person.Cargo <= 0 &&
+                !person.PausedWorkQueue && WorkerBlock(person, nation) == null)
             {
                 queued += IssueTask(person, task);
                 continue;
@@ -62,24 +82,67 @@ public sealed partial class Simulation
         return queued;
     }
 
-    private int IssueTask(Citizen person, WorkerTask task) => task.Construction != 0
-        ? OrderConstruction(person.Nation, [person.Id], task.Construction, preserveQueue: true)
+    private int IssueTask(Citizen person, WorkerTask task) => !WorkerTargetValid(person.Nation, task) ? 0 :
+        task.March is { } order ? StartQueuedMarch(person, task.Destination, order) ? 1 : 0 :
+        task.Delivery is { } shipment ? BeginDelivery(person, shipment, task.HireCarts) :
+        task.Ground != 0 ? AssignGround(person.Nation, [person.Id], QueuedGround(person.Nation, task)!, preserveQueue:true).Accepted :
+        task.Workplace != 0 || task.Construction != 0
+        ? AssignWorkplace(person.Nation, [person.Id], task.Workplace != 0 ? task.Workplace : task.Construction,
+            repair:task.Repair, preserveQueue:true, after:task.AfterBuilding).Accepted
         : OrderWorkers(person.Nation, [person.Id], task.Destination, task.Resource, preserveQueue: true);
 
     private bool AdvanceWorkerQueue(Citizen person)
     {
-        if (person.PendingTasks is not { Count: > 0 } tasks || person.Cargo > 0 ||
+        if (person.PausedWorkQueue || person.PendingTasks is not { Count: > 0 } tasks ||
+            person.Cargo > 0 || person.Wild?.Boat != null || person.Supply != null ||
+            person.WorkOrder == WorkerOrder.Workplace && person.Activity is not (Activity.Working or Activity.Hauling or Activity.Idle) ||
             person.WorkOrder is WorkerOrder.Build or WorkerOrder.Freight or WorkerOrder.Resupply ||
             person.WorkOrder == WorkerOrder.Gather && person.Activity != Activity.Hauling) return false;
         var task = tasks[0];
         tasks.RemoveAt(0);
         if (tasks.Count == 0) person.PendingTasks = null;
-        if (IssueTask(person, task) == 0)
+        if (IssueTask(person, task) == 0 && task.Delivery == null)
             Tell(person.Nation, $"{person.PersonalName} could not start a queued task.");
         return true;
     }
 
     public int OrderWorkers(int nation, IEnumerable<int> ids, Point destination, GatherSource? source = null, bool preserveQueue = false)
+        => SendToWork(nation,ids,destination,source,preserveQueue,null);
+
+    public List<OrderReceipt> GatherOrders(int nation,IEnumerable<int> ids,GatherSource source,bool queue)
+    {
+        List<OrderReceipt> results=[];
+        List<int> ready=[];
+        var task=new WorkerTask(source.Position,source);
+        bool valid=WorkerTargetValid(nation,task) && VisibilityAt(nation,source.Position)==Sight.Visible;
+        foreach(int id in ids.Distinct())
+        {
+            if(!State.Citizens.TryGetValue(id,out var worker) || !CanOrder(worker,nation))
+            {
+                results.Add(new(id,source.Position,"Worker unavailable"));
+                continue;
+            }
+            if(!valid) { results.Add(new(id,source.Position,"Resource no longer visible or available")); continue; }
+            string? block=WorkerBlock(worker,nation);
+            if(queue && (worker.PendingTasks is { Count:>0 } || worker.WorkOrder!=WorkerOrder.Automatic ||
+                worker.PausedWorkQueue || block!=null))
+            {
+                int index=worker.PendingTasks?.Count??0;
+                bool ok=InsertWorkerTask(nation,id,index,task);
+                results.Add(new(id,source.Position,ok?null:index>=8?"Queue full":block??"Cannot queue this task",ok?index+1:0));
+            }
+            else if(block!=null) results.Add(new(id,source.Position,block));
+            else ready.Add(id);
+        }
+        HashSet<int> assigned=[];
+        if(ready.Count>0) SendToWork(nation,ready,source.Position,source,queue,assigned);
+        foreach(int id in ready)
+            results.Add(assigned.Contains(id)?new(id,State.Citizens[id].Destination):
+                new(id,source.Position,"No route or collection restricted"));
+        return results;
+    }
+
+    private int SendToWork(int nation,IEnumerable<int> ids,Point destination,GatherSource? source,bool preserveQueue,HashSet<int>? assigned)
     {
         if (HasFood && source is { WildGroup: > 0 } selected && WildById(selected.WildGroup) is { } wild)
         {
@@ -106,13 +169,12 @@ public sealed partial class Simulation
             var route = TravelRoute(worker.Position, target, worker.Nation);
             if (route.Count == 0)
                 continue;
-            Release(worker);
-            if (!preserveQueue) worker.PendingTasks = null;
-            worker.WorkOrder = source is null ? WorkerOrder.Hold : WorkerOrder.Gather;
+            BeginWorkOrder(worker, source is null ? WorkerOrder.Hold : WorkerOrder.Gather, preserveQueue);
             worker.GatherTarget = source;
             worker.WorkPoint = target;
             FollowRoute(worker, target, route);
             worker.Activity = Activity.GoingToWork;
+            assigned?.Add(id);
             accepted++;
         }
         if (accepted > 0) RefreshAssignments();
@@ -143,11 +205,12 @@ public sealed partial class Simulation
             }
             foreach (var project in sites)
             {
-                if ((!wasBuilder || previous != project.Id) && filled.GetValueOrDefault(project.Id) >= Rules.Buildings[project.Kind].Builders)
+                if ((!wasBuilder || previous != project.Id) && filled.GetValueOrDefault(project.Id) >=
+                    (project.Complete ? Rules.Buildings[project.Kind].Builders : StaffingLimit(project)))
                     continue;
                 if (!SendBuilder(worker, project))
                     continue;
-                if (!preserveQueue) worker.PendingTasks = null;
+                if (!preserveQueue) ClearWorkerQueue(worker);
                 if (!wasBuilder || previous != project.Id)
                 {
                     if (wasBuilder) filled[previous] = Math.Max(0, filled.GetValueOrDefault(previous) - 1);
@@ -183,7 +246,7 @@ public sealed partial class Simulation
             if (State.Citizens.TryGetValue(id, out var worker) && CanOrder(worker, nation))
             {
                 Release(worker);
-                worker.PendingTasks = null;
+                ClearWorkerQueue(worker);
                 worker.WorkOrder = WorkerOrder.Automatic;
                 worker.GatherTarget = null;
                 changed = true;
@@ -236,7 +299,7 @@ public sealed partial class Simulation
             StartForager(worker,source);
             return;
         }
-        if (worker.WorkOrder == WorkerOrder.Automatic && !HasLocalInventories &&
+        if (worker.WorkOrder is WorkerOrder.Automatic or WorkerOrder.Workplace && !HasLocalInventories &&
             NationalStoreFull(worker.Nation, source.Resource))
         {
             worker.Activity = Activity.Idle;
@@ -322,7 +385,7 @@ public sealed partial class Simulation
                 return;
             }
         }
-        if (HasLocalInventories && worker.WorkOrder == WorkerOrder.Automatic &&
+        if (HasLocalInventories && worker.WorkOrder is WorkerOrder.Automatic or WorkerOrder.Workplace &&
             !RoomForHarvest(worker, resource, rate))
         {
             // Hold off on extraction until a full load can be received.

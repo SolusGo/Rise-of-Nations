@@ -70,8 +70,7 @@ public sealed partial class Simulation
                 !s.Design!.Paused&&s.Position.DistanceTo(centre.Position)<=60);
         bool scanned=hospital&&powered&&d.ImagingUntil>Day;
         int limit=(hospital?(powered?10:5):2)+(d.ServiceUntil>Day?4:0)+(scanned?3:0)+(hospital&&d.ToolUntil>Day?2:0);
-        float radius=known.Contains("telemedicine")&&powered?60:24;
-        if(HasService(n,"clinical-network")&&hospital&&powered)radius+=36;
+        float radius=CareRadius(n,hospital,powered);
         var homes=sites.Where(h=>h.Design!.Pressure>0&&h.Position.DistanceTo(centre.Position)<=radius)
             .OrderByDescending(h=>h.Design!.Pressure).ThenBy(h=>h.Id).Take(limit).ToArray();
         var patients=Neighbours(centre,radius).Where(c=>c.Unit==null&&

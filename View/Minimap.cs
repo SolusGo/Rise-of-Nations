@@ -28,6 +28,8 @@ internal sealed partial class Minimap : Control
     private NationVisuals _nations = null!;
     public bool Political { get; set; }
     public event Action<Point>? Pan;
+    internal event Action<Point, InputEventMouseButton>? OrderRequested;
+    internal string QueueHint { get; set; } = "";
 
     public void Bind(Simulation sim, StrategyCamera camera, NationVisuals nations)
     {
@@ -39,6 +41,7 @@ internal sealed partial class Minimap : Control
         MouseDefaultCursorShape = CursorShape.Cross;
         TextureFilter = TextureFilterEnum.Linear;
         _ground = Relief(sim.Terrain);
+        _eventCursor = sim.State.History.Count;
     }
 
     public void CycleZoom() => SetZoom(Zoom == 4 ? 1 : Zoom * 2);
@@ -116,11 +119,13 @@ internal sealed partial class Minimap : Control
                 }
             }
             _buildingDots.CopyTo(_dots, 0);
+            _formations.Clear();
             foreach (var c in _sim.State.Citizens.Values)
                 if (c.Unit is not null && _sim.CanSeeCitizen(_lastObserver, c))
                 {
                     Dot(_dots, c.Position, 2.7f, DotOutline);
                     Dot(_dots, c.Position, 1.9f, _nations.Color(c.Nation).Lightened(.3f));
+                    CountFormation(c);
                 }
             using var image = Image.CreateFromData(extent.X, extent.Y, false, Image.Format.Rgba8, _dots);
             if (resize || _markers is null) _markers = ImageTexture.CreateFromImage(image);
@@ -139,6 +144,7 @@ internal sealed partial class Minimap : Control
         }
         foreach (var marker in _sites)
             if (marker.Capital) DrawHall(Pixel(marker.Position), marker.Nation);
+        DrawOperations();
         DrawScale();
         DrawRect(new Rect2(Vector2.Zero, Size), new Color("#ac925e"), false, 1);
         MeasureDraw?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
@@ -169,10 +175,14 @@ internal sealed partial class Minimap : Control
                 _sim.CanSeeBuilding(viewer, site))
             .OrderByDescending(site => site.Kind == BuildingKind.TownHall)
             .ThenBy(site => site.Position.DistanceTo(at)).FirstOrDefault();
+        string signal = SignalAt(atPosition)?.Text ?? "";
         if (nearest is not null)
-            return $"{_sim.State.Nations[nearest.Nation].Name}  |  {_sim.Rules.Buildings[nearest.Kind].Name}";
+            return $"{_sim.State.Nations[nearest.Nation].Name}  |  {_sim.Rules.Buildings[nearest.Kind].Name}" +
+                (signal == "" ? "" : $"\n{signal}");
+        if (signal != "") return signal + "\nClick to locate";
         return _sim.VisibilityAt(viewer, at) == Sight.Unexplored ? "Unexplored" :
-            $"Click or drag to pan. Scroll to zoom.\nMap width  {_sim.Terrain.Half * 2 / Zoom:0} m";
+            $"Click or drag to pan. Scroll to zoom.\nMap width  {_sim.Terrain.Half * 2 / Zoom:0} m" +
+            (AllowCommands ? $"\nRight-click to order. {QueueHint}right-click queues a move." : "");
     }
 
     private void DrawFootprint()
@@ -239,7 +249,11 @@ internal sealed partial class Minimap : Control
             if (click.ButtonIndex == MouseButton.Left)
             {
                 _dragging = click.Pressed;
-                if (_dragging) Pan?.Invoke(PointAt(click.Position));
+                if (_dragging) Pan?.Invoke(SignalAt(click.Position)?.Position ?? PointAt(click.Position));
+            }
+            else if (click.ButtonIndex == MouseButton.Right)
+            {
+                if (click.Pressed && AllowCommands) OrderRequested?.Invoke(PointAt(click.Position), click);
             }
             else if (click.Pressed && click.ButtonIndex == MouseButton.WheelUp) SetZoom(Math.Min(4, Zoom * 2));
             else if (click.Pressed && click.ButtonIndex == MouseButton.WheelDown) SetZoom(Math.Max(1, Zoom / 2));

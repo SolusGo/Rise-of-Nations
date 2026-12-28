@@ -15,7 +15,7 @@ public enum BuildingKind
 }
 public enum UnitKind { Infantry, Archer, Scout, FlagBearer, Militia, Spearman, Slinger, Clubman }
 public enum Order { Move, AttackMove, Hold, Explore, Patrol, Escort, Focus }
-public enum Formation { Line, Column, Wedge }
+public enum Formation { Line, Column, Wedge, Automatic, Box, Square, Staggered, Loose, Tight, Defensive, Marching, MixedArms, Custom }
 public enum Activity { Idle, GoingToWork, Building, Working, Hauling, GoingHome, Resting, Training, Marching, Guarding, Fighting, Gathering, Migrating }
 
 public sealed partial class Balance
@@ -180,6 +180,7 @@ public sealed class Nation
     public bool Computer { get; set; }
     public bool ConstructionAutomation { get; set; }
     public SortedDictionary<int, int[]> ControlGroups { get; set; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CommandChart? Chart { get; set; }
     public Intelligence Intel { get; set; } = new();
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int CounterWatchUntil { get; set; }
     public CampaignOperation? Operation { get; set; }
@@ -278,6 +279,8 @@ public sealed class Building
     public int? MaximumWorkers { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public OpeningCrew? OnCompletion { get; set; }
     public Point? Rally { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, RallyOrder>? RallyOrders { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AutomaticTrainingLimit { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int EnlistRemaining { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public UnitKind EnlistRole { get; set; }
@@ -404,7 +407,13 @@ public sealed class Citizen
     public int JoiningCompany { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<WorkerTask>? PendingTasks { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PausedWorkQueue { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ManualGround { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public AfterBuild AfterBuilding { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int PreviousWorkplace { get; set; }
     public Point? DeploymentRally { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RallySource { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TacticalState? Tactics { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AwaitingDeployment { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ManualMilitaryOrder { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int GuardDestination { get; set; }
@@ -426,7 +435,10 @@ public sealed class Citizen
     public int Storehouse { get; set; }
     public Order Order { get; set; } = Order.Hold;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FieldTarget? Objective { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Point[]? SavedRoute { get; set; }
     public List<PlannedOrder> Orders { get; set; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PauseOrders { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool LoopRoute { get; set; }
     public Point OrderPoint { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Point? PatrolReturn { get; set; }
     public float NextAttack { get; set; }
@@ -460,6 +472,7 @@ public sealed class GameState
     public SortedDictionary<int, int> SettlementCandidates { get; set; } = [];
     public SortedDictionary<int, RuinedSite> Ruins { get; set; } = [];
     public int NextCompanyId { get; set; } = 1;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long TacticalSequence { get; set; }
     public SortedDictionary<int, Company> Companies { get; set; } = [];
     public int NextDiplomaticId { get; set; } = 1;
     public SortedDictionary<string, Relation> Relations { get; set; } = [];

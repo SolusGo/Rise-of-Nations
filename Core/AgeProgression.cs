@@ -66,8 +66,21 @@ public sealed partial class Simulation
             if(Workers(site.Id)>=StaffingLimit(site))return "Open a teaching position";
             Release(c);Assign(c,site);
         }
-        k.Lead=c.Id;k.Site=site.Id;
+        AppointFaculty(id,c,site);
         return null;
+    }
+
+    // A direct workplace command may add faculty without displacing the lead.
+    private void AppointFaculty(int id, Citizen scholar, Building site, bool retainLead = false)
+    {
+        var k = Studies(id);
+        if (retainLead && k.Lead != 0 && k.Lead != scholar.Id &&
+            State.Citizens.TryGetValue(k.Lead, out var lead) && lead.Nation == id && lead.Health > 0 &&
+            lead.Workplace == k.Site && State.Buildings.TryGetValue(lead.Workplace, out var oldCampus) &&
+            oldCampus.Health > 0 && oldCampus.Nation == id && oldCampus.Complete && TeachingTier(oldCampus) > 0)
+            return;
+        k.Lead = scholar.Id;
+        k.Site = site.Id;
     }
     public string? AddAssistant(int id)
     {

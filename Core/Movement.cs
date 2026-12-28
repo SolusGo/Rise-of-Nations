@@ -47,6 +47,7 @@ public sealed partial class Simulation
         long start = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         _traffic.Clear();
         _steps.Clear();
+        _marches.Clear();
         if (_movementBarriers.Length < State.Nations.Count) _movementBarriers = new RouteObstacles[State.Nations.Count];
         else Array.Clear(_movementBarriers);
         _requests.Clear();
@@ -62,9 +63,11 @@ public sealed partial class Simulation
             _steps.Add(person);
             if (!person.Moving)
             {
+                if (person.Tactics is { Follow: 0 } stopped) stopped.Status = "";
                 person.RouteDeferredAt = 0;
                 continue;
             }
+            if (person.Tactics is not null) MeasureMarch(person);
             // A home can change while its resident is already walking.
             // Check overdue returns once per second, including older saves.
             if (person.Activity == Activity.GoingHome && Tick % Rules.TickRate == person.Id % Rules.TickRate)
@@ -175,10 +178,28 @@ public sealed partial class Simulation
         if ((Tick + person.Id) % 4 == 0 && person.Moving && person.TrafficWait == 0)
             AvoidQueue(person);
         Point from = person.Position;
+        if (person.Tactics is not null) MatchMarch(person);
         Move(person, Step, movementPass);
         _steps.Moved(person, from);
         if (!person.Moving)
         {
+            if (person.Tactics is { Action: Tactic.Move or Tactic.Home or Tactic.Regroup or Tactic.Retreat or Tactic.Resupply } done &&
+                person.RouteFailures == 0 && person.Position.DistanceTo(person.Destination) <= .9f)
+            {
+                // Routine service only tops up below its automatic threshold.
+                // An explicit pickup may also fill a half-full pack at the counter.
+                if (done.Action == Tactic.Resupply && UsesFieldRations(person) &&
+                    person.Rations < PackTarget(person) - .001f && RefillNearbyRations(person) == null)
+                    TacticalAlert(person.Nation, done.Action, "Resupply interrupted. Depot access or available stock changed.");
+                done.Action = Tactic.Hold;
+                done.Pace = float.PositiveInfinity;
+                done.Status = "";
+                if (person.Unit is not null)
+                {
+                    person.Order = Order.Hold;
+                    person.Activity = Activity.Guarding;
+                }
+            }
             person.GuardDestination = 0;
             person.RouteDeferredAt = 0;
         }
@@ -275,6 +296,7 @@ public sealed partial class Simulation
             float roadSpeed = roads.SpeedAt(c.Position + direction * (sample * .5f));
             float speed = baseSpeed * (c.CartInUse ? TeamSpeed(roadSpeed) : roadSpeed);
             if(c.CartInUse&&c.Freight is {Motorised:true})speed*=roadSpeed>1?1.52f:1.12f;
+            if (c.Tactics is not null) speed = EffectivePace(c, speed);
             float traveled = Math.Min(sample, remaining * speed);
             Point next = c.Position + direction * traveled;
             ref var hints = ref c.StepHints;

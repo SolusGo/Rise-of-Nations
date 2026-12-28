@@ -140,8 +140,7 @@ public sealed partial class Simulation
             if (cell < 0) continue;
             _contactCells[person.Nation].Add(cell);
             bool scout = person.Unit == UnitKind.Scout;
-            float range = scout ? Rules.Vision.ScoutRadius + SurveyBonus(person.Nation)
-                : person.Unit is null ? Rules.Vision.WorkerRadius : Rules.Vision.SoldierRadius;
+            float range = VisionRange(person);
             AddObserver(person.Nation, cell, range, 1.55f, scout);
         }
         if(HasAges)
@@ -167,15 +166,7 @@ public sealed partial class Simulation
             if (cell < 0) continue;
             _surveySites.Add((building, cell));
             if (!building.Complete) continue;
-            float range = building.Kind switch
-            {
-                BuildingKind.Watchtower => Rules.Vision.TowerRadius,
-                BuildingKind.TownHall => Rules.Vision.HallRadius, _ => Rules.Vision.OtherBuildingRadius
-            };
-            if(HasAges&&building.Kind==BuildingKind.Watchtower&&Connected(building)&&State.Nations[building.Nation].Research.Completed.Contains("radar"))range+=8;
-            if(HasAges&&building.Design?.SignalUntil>Day)range+=5;
-            if(HasAges&&Studies(building.Nation).WarningUntil>Day&&building.Kind==BuildingKind.Watchtower&&Connected(building))range+=6;
-            if(HasAges&&Studies(building.Nation).MappingUntil>Day&&Day%3==0)range+=6;
+            float range = VisionRange(building);
             AddObserver(building.Nation, cell, range, building.Kind == BuildingKind.Watchtower ? 6.5f : 2.2f, false);
         }
         foreach (var viewer in State.Nations)

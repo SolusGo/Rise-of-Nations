@@ -10,7 +10,7 @@ public sealed partial class Simulation
         return Math.Min(total,WildAllowance(nation,group));
     }
 
-    private WildGroup? ReedShoal(int nation, Point port) => NearbyWild(port,17)
+    private WildGroup? ReedShoal(int nation, Point port) => NearbyWild(port,ShoalSearchDistance)
         .Where(g => g.Role == WildRole.Fish && g.Species != WildSpecies.DeepWaterFish &&
             g.Traits.Yield == FoodKind.Fish && UnreservedWild(nation,g) >= 5 &&
             Water.Clear(port,g.Position) && !NavalBlockade(nation,g.Position))

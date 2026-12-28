@@ -8,11 +8,34 @@ public sealed partial class StrategyCamera : Camera3D
     private Point _focus;
     private Point _target;
     private float _yaw = 0.28f;
+    private float? _bookmarkYaw;
     private float _zoom = 91;
     public Terrain Terrain { get; set; } = null!;
     public Point FocusPoint => _focus;
     internal Point FocusTarget => _target;
     public float ViewSize => Size;
+    internal bool InstantNavigation { get; set; }
+    internal event Action? Repositioned;
+
+    // Capture the frame in view, rather than the eventual end of a pan.
+    internal MapBookmark CaptureView(string name, bool lens) => new(name, _focus, Size, _yaw, lens);
+
+    internal void RecallView(MapBookmark view)
+    {
+        if (view.KeepLens)
+        {
+            _zoom = Mathf.Clamp(view.Zoom, 8, Terrain.Half * 2.04f);
+            _bookmarkYaw = view.Rotation;
+            if (InstantNavigation)
+            {
+                Size = _zoom;
+                _yaw = view.Rotation;
+                _bookmarkYaw = null;
+            }
+        }
+        else _bookmarkYaw = null;
+        Focus(view.Position);
+    }
 
     public override void _Ready()
     {
@@ -25,6 +48,12 @@ public sealed partial class StrategyCamera : Camera3D
     }
 
     public void Focus(Point point, bool immediate = false)
+    {
+        Repositioned?.Invoke();
+        Track(point, immediate || InstantNavigation);
+    }
+
+    internal void Track(Point point, bool immediate)
     {
         _target = point;
         if (immediate)
@@ -40,6 +69,7 @@ public sealed partial class StrategyCamera : Camera3D
 
     public void Drag(Vector2 movement)
     {
+        Repositioned?.Invoke();
         float scale = Size / GetViewport().GetVisibleRect().Size.Y;
         Pan(-movement.X * scale, -movement.Y * scale / Mathf.Sin(Elevation));
     }
@@ -53,6 +83,16 @@ public sealed partial class StrategyCamera : Camera3D
         }
         _yaw += rotation * dt * 1.26f;
         float blend = 1 - MathF.Exp(-dt * 12);
+        if (rotation != 0) _bookmarkYaw = null;
+        if (_bookmarkYaw is float goal)
+        {
+            _yaw = Mathf.LerpAngle(_yaw, goal, blend);
+            if (MathF.Abs(Mathf.AngleDifference(_yaw, goal)) < .001f)
+            {
+                _yaw = goal;
+                _bookmarkYaw = null;
+            }
+        }
         _focus = Point.Lerp(_focus, _target, blend);
         Size = Mathf.Lerp(Size, _zoom, blend);
         UpdateTransform();

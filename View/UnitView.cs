@@ -451,6 +451,8 @@ internal sealed partial class UnitView
         }
         Point traveled = state.Position - from;
         Point heading = fight && citizen.CombatAim is Point aim ? aim - state.Position : traveled;
+        if (!fight && !citizen.Moving && citizen.Tactics is { } order)
+            heading = order.Plan.Facing;
         if (labor)
         {
             if (citizen.GatherTarget is { } target) heading = target.Position - state.Position;

@@ -114,6 +114,7 @@ public sealed partial class Game
     private void CancelWorldGestures()
     {
         _dragCamera = false;
+        CancelCommand();
         if (_dragSelection) StopMarquee();
         ResetInfrastructure();
         _housingStart = null;
@@ -254,7 +255,8 @@ public sealed partial class Game
             else Workers.Add(id);
         }
         ulong now = Godot.Time.GetTicksMsec();
-        if (_lastGroup == number && now - _lastGroupTap <= 400)
+        RememberSelection();
+        if (_navigation.DoubleTap && _lastGroup == number && now - _lastGroupTap <= 400)
         {
             var people = units.Select(id => Sim.State.Citizens[id]).ToArray();
             Camera.Focus(new Point(people.Average(p => p.Position.X), people.Average(p => p.Position.Y)));
@@ -278,6 +280,7 @@ public sealed partial class Game
         ClearSelection();
         Workers.Add(next.Id);
         Person = next.Id;
+        RememberSelection();
         Camera.Focus(next.Position);
         _hud?.Refresh();
     }

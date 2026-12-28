@@ -51,7 +51,7 @@ public sealed partial class Simulation
         return AssignFreightCrew(nation, ids, stop, hireCarts, null);
     }
 
-    private int AssignFreightCrew(int nation, IEnumerable<int> ids, FreightStop first, bool hireCarts, FreightStop[]? route)
+    private int AssignFreightCrew(int nation, IEnumerable<int> ids, FreightStop first, bool hireCarts, FreightStop[]? route, bool oneTrip = false)
     {
         int assigned = 0;
         foreach (int id in ids.Distinct())
@@ -62,10 +62,10 @@ public sealed partial class Simulation
             worker.WorkOrder = WorkerOrder.Freight;
             worker.GatherTarget = null;
             worker.Freight = new FreightOrder { Origin = first.Origin, Destination = first.Destination, Material = first.Material,
-                HireCarts = hireCarts, Reserve = first.Reserve, Target = first.Target, Stops = route };
+                HireCarts = hireCarts, Reserve = first.Reserve, Target = first.Target, Stops = route, FinishTrip = oneTrip };
             assigned++;
         }
-        if (assigned > 0) RefreshAssignments();
+        if (assigned > 0 && !oneTrip) RefreshAssignments();
         return assigned;
     }
 

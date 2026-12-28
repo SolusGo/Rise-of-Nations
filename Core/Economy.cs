@@ -139,6 +139,11 @@ public sealed partial class Simulation
             return;
         }
 
+        if (c.ManualGround != 0 && WorkGround(c) is { } zone)
+        {
+            WorkAtGround(c, zone, dt);
+            return;
+        }
         if (WorkSite(c.Workplace) is not { Health: > 0 } job)
         {
             c.Activity = Activity.Idle;
@@ -268,7 +273,7 @@ public sealed partial class Simulation
             if (AdvanceRoadCrew(builder, site))
                 crewContinues = true;
             else
-                Release(builder);
+                FinishConstructionDuty(builder);
         }
         if (!crewContinues && (!IsRouteSegment(site.Kind) || RoadRoute(site).All(road => road.Complete)))
             Tell(worker.Nation, site.Kind == BuildingKind.Road ? "Road route completed." : $"{rule.Name} completed.");
@@ -391,7 +396,7 @@ public sealed partial class Simulation
         }
         if (c.RouteRoadRevision == State.RoadRevision && Tick < c.RetryRouteAt)
             return;
-        bool automatic = c.WorkOrder == WorkerOrder.Automatic && !c.CargoAlreadyCounted;
+        bool automatic = c.WorkOrder is WorkerOrder.Automatic or WorkerOrder.Workplace && !c.CargoAlreadyCounted;
         bool alternate = automatic && HasLocalInventories && c.Supply is null && c.Freight is null &&
             c.Resupply is null && c.PendingTasks is not { Count: > 0 } && !c.Reserved && Day - c.RestedDay >= 8;
         Point? overrideSlot = null;

@@ -265,6 +265,10 @@ public sealed partial class Simulation
         if (migrateHousing) simulation.MigrateHousingDistricts();
         if (migrateInventory) simulation.SeedInventories(existingConstruction: true);
         simulation.RestoreFood(migrateInventory);
+        simulation.RestoreWorkerOrders();
+        simulation.RestoreCommandCharts();
+        simulation.ValidateItineraries();
+        simulation.RestoreTactics();
         if (simulation.State.Atlas.Count == 0) simulation.ArchiveAtlas();
         return simulation;
     }
@@ -389,9 +393,7 @@ public sealed partial class Simulation
             {
                 if (soldier.DeploymentRally is not Point rally || soldier.Unit is null || soldier.Embarked != 0 ||
                     soldier.Moving || soldier.Activity == Activity.Fighting || Time < soldier.NextAction) continue;
-                if (UsesFieldRations(soldier) && soldier.Rations < Rules.Meal) SendRecruitToFood(soldier);
-                else if (Command(soldier.Nation, [soldier.Id], Order.Move, rally, Formation.Column) == 0)
-                    soldier.NextAction = Time + 4;
+                DeployRecruit(soldier, rally);
             }
             ReceiveWaitingHarvest();
             if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Rallies and harvests", service);

@@ -147,7 +147,7 @@ public sealed partial class Simulation
         Record(HistoricalEventKind.StructureImproved, site.Nation, site.Id, Rules.Buildings[site.Kind].Name, site.Position, action, person.Id);
         Tell(site.Nation, $"{Rules.Buildings[site.Kind].Name}. {action}.");
         foreach (var crew in State.Citizens.Values.Where(p => p.Workplace == site.Id && p.WorkOrder == WorkerOrder.Build))
-            if (!AdvanceRoadCrew(crew, site)) Release(crew);
+            if (!AdvanceRoadCrew(crew, site)) FinishConstructionDuty(crew);
         Sound?.Invoke(GameCue.Construction, site.Position, site.Nation);
     }
 

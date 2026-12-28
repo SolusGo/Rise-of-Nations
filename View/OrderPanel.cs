@@ -23,65 +23,7 @@ public sealed partial class Game
     private static string FieldLabel(FieldTarget? target) => target is null ? "" :
         target.Structure ? $" · Building #{target.Id}" : $" · Person #{target.Id}";
 
-    internal void ShowSelectedOrders()
-    {
-        if (Spectating) return;
-        var body = CampaignPanel("Selected orders", 343, 232);
-        var filters = new HFlowContainer();
-        body.AddChild(filters);
-        foreach (var group in Workers.Concat(Soldiers).Where(Sim.State.Citizens.ContainsKey)
-            .Select(id => Sim.State.Citizens[id]).GroupBy(c => c.Unit))
-        {
-            string type = group.Key is UnitKind unit ? Simulation.UnitName(unit) : "Workers";
-            Ui.Button(filters, $"{type} ({group.Count()})", () =>
-            {
-                ClearSelection();
-                foreach (var member in group) (member.Unit is null ? Workers : Soldiers).Add(member.Id);
-                CloseOverlay();
-                _hud?.Refresh();
-            });
-        }
-        if (Soldiers.Count > 0)
-        {
-            var command = Ui.Row(body, 8);
-            MenuButton(command, "Escort or focus", () =>
-            {
-                CloseOverlay();
-                AttackArmed = PatrolArmed = false;
-                Placement = null;
-                _choosingFieldTarget = true;
-                _hud?.Log("Click your worker to escort, or a visible enemy to focus fire. Shift queues the order. Esc cancels.");
-            }, true);
-            Ui.Text(command, "Ctrl + right-click a worker or enemy  ·  Shift to queue", 14, Ui.Muted);
-        }
-        var rows = AdministrationRows(body);
-        foreach (int id in Workers.Concat(Soldiers).Order())
-        {
-            if (!Sim.State.Citizens.TryGetValue(id, out var person)) continue;
-            var row = Ui.Row(rows, 6);
-            string action = person.Unit is null ? person.WorkOrder.ToString() : person.Order + FieldLabel(person.Objective);
-            var label = Ui.Text(row, $"{person.PersonalName} · {action}", 15);
-            label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            MenuButton(row, "Locate", () => { CloseOverlay(); Camera.Focus(person.Position); });
-            if (person.Moving) MenuButton(row, "Trace route", () => TraceOrders([person]));
-            MenuButton(row, "Clear queue", () =>
-            {
-                person.PendingTasks = null;
-                person.Orders.Clear();
-                ShowSelectedOrders();
-            }).Disabled = person.PendingTasks is null && person.Orders.Count == 0;
-            if (person.Moving)
-                Ui.Text(rows, $"Current route · {person.Path.Count - person.Waypoint} stops to {MapPoint(person.Destination)}", 13, Ui.Muted);
-            foreach (var task in person.PendingTasks ?? [])
-            {
-                string name = task.Construction > 0 ? $"Build #{task.Construction}" :
-                    task.Resource is GatherSource source ? $"Gather {source.Resource}" : "Move";
-                Ui.Text(rows, $"→ {name} at {MapPoint(task.Destination)}", 14, Ui.Gold);
-            }
-            foreach (var order in person.Orders) Ui.Text(rows, $"→ {order.Order}{FieldLabel(order.Objective)} at {MapPoint(order.Destination)}", 14, Ui.Gold);
-        }
-        MenuButton(body, "Return to campaign", CloseOverlay);
-    }
+    internal void ShowSelectedOrders() => OrderBook();
 
     private static string MapPoint(Point point) => $"({point.X:0}, {point.Y:0})";
 

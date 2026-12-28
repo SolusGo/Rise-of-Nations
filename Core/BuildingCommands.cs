@@ -1,0 +1,97 @@
+namespace Sovereign.Core;
+
+public enum BuildingCommand
+{
+    Priority, Minimum, Maximum, CrewLock, FactoryPause, Retool, Recipe, AutoRecipe, SuspendRecipe,
+    Recruit, Repair, AssignIdle
+}
+
+public sealed record BuildingDecision(int Site, string? Problem)
+{
+    public bool Applied => Problem == null;
+}
+
+public sealed partial class Simulation
+{
+    public bool AutomaticStaffing(Building site) => AutomaticJob(State.Nations[site.Nation], site);
+    public bool AvailableForAssignment(Citizen citizen, int nation) => CanOrder(citizen, nation) && ReadyToBuild(citizen);
+
+    public bool SiteOperational(Building b) => b.Health > 0 && b.Complete && b.Design?.Paused != true &&
+        b.Factory is not ({ OperatorPause:true } or { AirPause:true }) &&
+        (SettlementOf(b) is not { } town || Occupant(town) == null) &&
+        (StaffingCapacity(b) == 0 || Workers(b.Id) >= Math.Max(1, b.MinimumWorkers));
+
+    public IReadOnlyList<BuildingDecision> CommandBuildings(int nation, IEnumerable<int> buildings,
+        BuildingCommand command, int value = 0, string recipe = "")
+    {
+        var decisions = new List<BuildingDecision>();
+        // Match the idle crew policy and keep the national free reserve.
+        var idle = command == BuildingCommand.AssignIdle ? IdleWorkers(nation).Where(ReadyToBuild)
+            .Skip(State.Nations[nation].Administration.FreeWorkers).Select(c => c.Id).ToList() : null;
+        foreach (int id in buildings.Distinct().Order())
+        {
+            var site = State.Buildings.GetValueOrDefault(id);
+            string? problem = site == null || site.Nation != nation || site.Health <= 0 || State.Nations[nation].Computer ?
+                "Building unavailable" : SettlementOf(site) is { } town && Occupant(town) != null ?
+                "Settlement occupied" : Apply(site);
+            decisions.Add(new(id, problem));
+        }
+        if (command == BuildingCommand.CrewLock && value == 1 && decisions.Any(r => r.Applied))
+            ReconcileWorkforce(nation);
+        return decisions;
+
+        string? Apply(Building site)
+        {
+            int capacity = StaffingCapacity(site);
+            if (command is BuildingCommand.Priority or BuildingCommand.Minimum or BuildingCommand.Maximum or BuildingCommand.CrewLock &&
+                capacity == 0) return "No staff positions";
+            switch (command)
+            {
+                case BuildingCommand.Priority:
+                    if (value is < 0 or > 1) return "Invalid priority";
+                    site.Priority = value;
+                    break;
+                case BuildingCommand.Minimum:
+                    if (value < 0 || value > StaffingLimit(site)) return "Above staffing limit";
+                    site.MinimumWorkers = value;
+                    break;
+                case BuildingCommand.Maximum:
+                    if (value < 0 || value > capacity) return "Outside building capacity";
+                    if (value < site.MinimumWorkers) return "Below minimum staffing";
+                    site.MaximumWorkers = value;
+                    break;
+                case BuildingCommand.CrewLock:
+                    if (value is < 0 or > 1) return "Choose automatic or manual staffing";
+                    site.BlockAutomaticCrew = value == 1;
+                    break;
+                case BuildingCommand.FactoryPause:
+                    if (!SetFactoryPause(nation, site.Id, value != 0)) return "Requires a finished factory";
+                    break;
+                case BuildingCommand.Retool:
+                    return Retool(nation, site.Id);
+                case BuildingCommand.Recipe:
+                case BuildingCommand.AutoRecipe:
+                case BuildingCommand.SuspendRecipe:
+                    FoodOrder order = command == BuildingCommand.Recipe ? FoodOrder.Continuous :
+                        command == BuildingCommand.AutoRecipe ? FoodOrder.Automatic : FoodOrder.Suspended;
+                    if (!SetFoodOrder(nation, site.Id, order, recipe)) return "Requires a compatible food workshop and technology";
+                    break;
+                case BuildingCommand.Recruit:
+                    if (!Enum.IsDefined((UnitKind)value) || !Rules.Units.ContainsKey((UnitKind)value)) return "Unknown unit";
+                    return Recruit(nation, site.Id, (UnitKind)value);
+                case BuildingCommand.Repair:
+                    return StartImprovement(nation, site.Id, ImprovementKind.Repair);
+                case BuildingCommand.AssignIdle:
+                    if (idle!.Count == 0) return "No free workers above reserve";
+                    if (!NeedsConstruction(site) && capacity == 0) return "No staff positions";
+                    var report = AssignWorkplace(nation, idle, site.Id);
+                    if (report.Accepted == 0) return report.Results.FirstOrDefault()?.Reason ?? "No eligible workers";
+                    foreach (var result in report.Results)
+                        if (result.Accepted) idle.Remove(result.Id);
+                    break;
+                default: return "Unknown building command";
+            }
+            return null;
+        }
+    }
+}

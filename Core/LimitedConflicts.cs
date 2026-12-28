@@ -31,12 +31,14 @@ public sealed partial class Simulation
         foreach (var soldier in State.Citizens.Values.Where(person => person.Unit is not null && demobilising.Contains(person.Nation)))
         {
             soldier.Orders.Clear();
+            soldier.PauseOrders = soldier.LoopRoute = false;
             // Stop hostilities, but let an explicit withdrawal to friendly
             // territory finish. The road revision rechecks postwar access.
             if (soldier.ManualMilitaryOrder && soldier.Order == Order.Move && soldier.Moving &&
                 soldier.Objective is null && Borders.OwnerAt(soldier.Destination) == soldier.Nation &&
                 !Demilitarised(soldier.Nation, soldier.Destination)) continue;
             soldier.Order = Order.Hold;
+            soldier.Tactics = null;
             soldier.Objective = null;
             soldier.Path.Clear();
             soldier.Waypoint = 0;

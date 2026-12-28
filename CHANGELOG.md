@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14.0 · Command & Control
+
+- Filter mixed selections without losing the original group. Inspect units, companies and supply needs in **Command**.
+- Right-drag to arrange a formation. See the assigned destinations, current routes, numbered waypoints and any failed orders. Click **Log** to select affected units.
+- Right-click a completed workplace to fill real vacancies. Workers on manual jobs keep them through ordinary breaks. A full site leaves surplus workers on their previous orders.
+- Use 13 formations and five cohesion settings. Retreat, escort, resupply, defend an area or bring stragglers back. Link control groups to a company so reinforcements are included.
+- Save camera positions, track companies, command through the minimap, share rally points and manage multiple buildings together.
+- Nearby routes share a line in groups of 100 or more. Hold Ctrl+Space for full paths. Formation ranges use a combined outline by default.
+- Fixed command audio cutting off unrelated effects. Existing campaigns and key assignments can be used without resetting controls.
+- Search and customise controls, tactical layers, command sounds and visibility in **Menu → Command & Control**. [Guide and validation](COMMAND_CONTROL.md).
+
 ## 0.13.7 · Larger worlds and a clearer minimap
 
 - New campaigns have more than twice the world area at every size. [Map widths](README.md#play) now range from 440 m to 1,200 m. The default Standard map grew from 380 m to 600 m. Original sizes remain in the dropdown and existing campaigns keep their geography.

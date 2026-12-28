@@ -79,6 +79,7 @@ public sealed partial class Game : Node
             ReadVisualSettings();
             if (!housingCheck && !renderCheck && !smoke) ReadPerformanceSettings();
         }
+        if (!smoke && !renderCheck && !frameBenchmark && !housingCheck) ReadCommandOptions();
         ReadDisplaySettings(smoke || renderCheck || frameBenchmark || housingCheck);
         ReadCampaignLibrary(smoke || frameBenchmark);
         _presetPath = ProjectSettings.GlobalizePath(smoke ? $"user://nation-presets-smoke-{Guid.NewGuid():N}.json" : PresetFile);
@@ -103,6 +104,7 @@ public sealed partial class Game : Node
     private void UnmountWorld()
     {
         PumpAutosaves(drain: true);
+        UnmountCommands();
         _audio?.SetMuted(true);
         CloseOverlay();
         if (_hud is not null)
@@ -127,6 +129,7 @@ public sealed partial class Game : Node
     {
         UnmountWorld();
         Sim = sim;
+        _memory = new(sim);
         _playing = live;
         _observeAfterVictory = false;
         _eliminationAnnounced = false;
@@ -166,7 +169,7 @@ public sealed partial class Game : Node
         Political = false;
         DensityMode = PopulationMap.Off;
         AttackArmed = false;
-        Formation = Formation.Line;
+        Formation = _options.Plan.Shape;
         _lastGroup = _lastIdleWorker = 0;
         _followCitizen = 0;
         _selectedVessel = 0;
@@ -191,6 +194,7 @@ public sealed partial class Game : Node
                     _view.Units.HasToolContact(point)) return;
                 if (nation == Sim.ObservationNation || Sim.VisibilityAt(Sim.ObservationNation, point) == Sight.Visible) audio.Play(cue, point, nation);
             };
+            MountCommands();
             _hud = new Hud(_canvas, this, _view.Nations);
             Sim.Notified += notice =>
             {
@@ -239,12 +243,7 @@ public sealed partial class Game : Node
         ScheduleTicks(elapsed, active);
         long frameStart = MeasurePresentation ? frameNow : 0;
         var (pan, rotation) = CameraInput();
-        if (_followCitizen != 0 && !WorldInputBlocked)
-        {
-            if (pan != Vector2.Zero || !Sim.State.Citizens.TryGetValue(_followCitizen, out var tracked) ||
-                !_view.VisiblePerson(tracked)) _followCitizen = 0;
-            else Camera.Focus(tracked.Wild?.Boat ?? tracked.Position);
-        }
+        UpdateCameraTracking(pan);
         Camera.Animate(dt, pan, rotation);
         _audio?.Follow(Camera, dt);
         if (active && Speed != 0)
@@ -367,6 +366,7 @@ public sealed partial class Game : Node
             shadowQuality: _performance.ShadowQuality, dynamicLod: !_performance.FixedDetail,
             strategic: Spectating && _performance.Preset == "Strategic spectator", housingBlocked: housingBlocked);
         _view.Density.Update(DensityMode);
+        if (_playing && !Spectating) UpdateCommands(renderDt);
         if (presentationStart != 0)
             _benchmarkPresentation?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(presentationStart).TotalMilliseconds);
         _refresh += dt;
@@ -396,6 +396,19 @@ public sealed partial class Game : Node
     public override void _Input(InputEvent input)
     {
         if (CaptureShortcut(input)) return;
+        if (input is InputEventKey advanced && AdvancedKey(advanced))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if ((_dragSelection || _rightStart != null || _waypointDrag != null) &&
+            input is InputEventMouseButton {Pressed:false} up && DragBlocked(up.Position))
+        {
+            CancelCommand();
+            StopMarquee();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (_inputDelay is not null && _firstInput == 0) _firstInput = System.Diagnostics.Stopwatch.GetTimestamp();
         // Capture motion before GUI routing, including movements onto a panel.
         if (_housingStart.HasValue && input is InputEventMouseMotion drag)
@@ -424,6 +437,8 @@ public sealed partial class Game : Node
         if (what == NotificationApplicationFocusOut)
         {
             StopShortcutCapture();
+            CancelCommand();
+            StopMarquee();
             _housingStart = null;
             ResetInfrastructure();
         }
@@ -556,6 +571,7 @@ public sealed partial class Game : Node
             GetViewport().SetInputAsHandled();
             return;
         }
+        if (!Spectating && CommandMouse(click)) { GetViewport().SetInputAsHandled(); return; }
         switch (click.ButtonIndex)
         {
             case MouseButton.Middle:
@@ -582,35 +598,10 @@ public sealed partial class Game : Node
                 {
                     if (_selectedVessel != 0)
                     {
-                        if (_planningSeaPatrol)
-                        {
-                            string? error = Sim.OrderSeaPatrol(0, _selectedVessel, where);
-                            _hud?.Log(error ?? "Patrol started. Use Fleet to end the patrol.");
-                            if (error is null) ClearSelection();
-                            break;
-                        }
-                        bool sailed = Sim.Sail(0, _selectedVessel, where);
-                        _hud?.Log(sailed ? "Vessel under way." :
-                            Sim.State.Vessels.GetValueOrDefault(_selectedVessel)?.AvoidPatrols == true ?
-                            "No safe route. Check depth, crew and enemy patrols." : "Choose reachable water with enough depth.");
+                        VesselOrder(where,Modified(click,"Queue"));
                         break;
                     }
-                    if (Workers.Count > 0 && !AttackArmed && PickBuilding(click.Position) is { Nation: 0 } site &&
-                        (Simulation.NeedsConstruction(site) || Simulation.IsRouteSegment(site.Kind) &&
-                            Sim.RoadRoute(site).Any(Simulation.NeedsConstruction)))
-                    {
-                        if (click.ShiftPressed) QueueWorkers(new WorkerTask(site.Position, Construction: site.Id));
-                        else SendBuilders(site);
-                        break;
-                    }
-                    var source = Workers.Count > 0 && !AttackArmed && Sim.VisibilityAt(Sim.ObservationNation, where) == Sight.Visible
-                        ? Sim.GatherAt(where, 0) : null;
-                    if (Workers.Count > 0 && !AttackArmed)
-                    {
-                        if (click.ShiftPressed) QueueWorkers(new WorkerTask(where, source));
-                        else OrderWorkers(where, source);
-                    }
-                    if (source is null) OrderAt(where, AttackArmed ? Order.AttackMove : Order.Move, click.ShiftPressed);
+                    IssueContext(click, where);
                 }
                 break;
             case MouseButton.Left when click.Pressed:
@@ -649,15 +640,15 @@ public sealed partial class Game : Node
                     OrderAt(patrol, Order.Patrol);
                     PatrolArmed = false;
                 }
-                else if (click.DoubleClick && PickCitizen(click.Position) is { Nation: 0 } unit &&
+                else if (_options.DoubleSelect && click.DoubleClick && PickCitizen(click.Position) is { Nation: 0 } unit &&
                     (unit.Unit is not null || Sim.CanOrder(unit, 0)))
                 {
-                    SelectArea(GetViewport().GetVisibleRect(), click.ShiftPressed, unit);
+                    SelectArea(GetViewport().GetVisibleRect(), Gesture(click,"Add")!="", unit);
                 }
                 else if (click.DoubleClick && PickBuilding(click.Position) is Building building)
                 {
-                    InspectSite(building);
-                    Camera.Focus(building.Position);
+                    if (building.Nation == 0 && _options.DoubleSelect) EquivalentSites(building,true);
+                    else { InspectSite(building); Camera.Focus(building.Position); }
                 }
                 else
                 {
@@ -670,12 +661,7 @@ public sealed partial class Game : Node
                     CommitInfrastructure(Placement.Value, click.Position);
                 if (!_dragSelection)
                     break;
-                if (_mouseStart.DistanceTo(click.Position) > 8 && click.AltPressed)
-                    ShowBuildingList(new Rect2(_mouseStart, click.Position - _mouseStart).Abs());
-                else if (_mouseStart.DistanceTo(click.Position) > 8)
-                    SelectArea(new Rect2(_mouseStart, click.Position - _mouseStart).Abs(), click.ShiftPressed);
-                else
-                    ClickInspect(click.Position, click.ShiftPressed);
+                CommitLeft(click);
                 StopMarquee();
                 break;
             default: return;
@@ -687,11 +673,13 @@ public sealed partial class Game : Node
     {
         if (_dragCamera)
             Camera.Drag(motion.Relative);
-        if (_dragSelection && _mouseStart.DistanceTo(motion.Position) > 8)
+        MoveCommandMouse(motion);
+        if (_dragSelection && _mouseStart.DistanceTo(motion.Position) > _options.Threshold)
         {
             var area = new Rect2(_mouseStart, motion.Position - _mouseStart).Abs();
             _marquee.Position = area.Position;
             _marquee.Size = area.Size;
+            PreviewBox(motion, area);
             _marquee.Visible = true;
         }
         if (_lastRoad is not null && Placement is BuildingKind line && Camera.PickGround(motion.Position) is Point p)
@@ -719,13 +707,24 @@ public sealed partial class Game : Node
     {
         _dragSelection = false;
         _marquee.Visible = false;
+        _marqueeIds=[];
+        if (_ink!=null) _ink.Dirty=true;
     }
 
-    private Citizen? PickCitizen(Vector2 screen) =>
-        Sim.State.Citizens.Values.Where(c => c.Health > 0 && c.Embarked == 0 && _view.VisiblePerson(c) &&
-                !Camera.IsPositionBehind(_view.PersonPoint(c)))
-            .Select(c => (Citizen: c, Distance: Camera.UnprojectPosition(_view.PersonPoint(c)).DistanceTo(screen)))
-            .Where(c => c.Distance <= 9).OrderBy(c => c.Distance).FirstOrDefault().Citizen;
+    private Citizen? PickCitizen(Vector2 screen)
+    {
+        VisibleUnits();
+        float closest = 100;
+        Citizen? result = null;
+        foreach (var (id, at) in _visibleUnits)
+        {
+            float distance = at.DistanceSquaredTo(screen);
+            if (distance > closest || !Sim.State.Citizens.TryGetValue(id,out var person) || !_view.VisiblePerson(person)) continue;
+            closest = distance;
+            result = person;
+        }
+        return result;
+    }
 
     private void ClickInspect(Vector2 screen, bool additive)
     {
@@ -734,20 +733,26 @@ public sealed partial class Game : Node
         {
             if (!additive) ClearSelection();
             Site = 0;
-            if (!Spectating && person.Nation == 0 && person.Unit is not null)
+            if (!Spectating && person.Nation == 0 && person.Unit is not null && !person.Reserved)
             {
                 Soldiers.Add(person.Id);
-                _audio?.Select();
-                _view.Units.Acknowledge(person.Id);
-                _audio?.SoldierReply(person.Unit.Value, MilitaryReply.Select, person);
+                if (CanShow) _view.Units.Acknowledge(person.Id);
+                if (CanHear && _options.SelectionSound)
+                {
+                    _audio?.Select();
+                    _audio?.SoldierReply(person.Unit.Value, MilitaryReply.Select, person);
+                }
                 Person = additive ? 0 : person.Id;
             }
             else if (!Spectating && Sim.CanOrder(person, 0))
             {
                 Workers.Add(person.Id);
-                _audio?.Select();
-                _view.Units.Acknowledge(person.Id);
-                _audio?.CitizenReply(person.Id, Reply.Select);
+                if (CanShow) _view.Units.Acknowledge(person.Id);
+                if (CanHear && _options.SelectionSound)
+                {
+                    _audio?.Select();
+                    _audio?.CitizenReply(person.Id, Reply.Select);
+                }
                 Person = additive ? 0 : person.Id;
             }
             else
@@ -825,6 +830,7 @@ public sealed partial class Game : Node
     {
         ClearSelection();
         Site = building.Id;
+        if (building.Nation == 0) _sites.Add(Site);
     }
 
     internal void FocusSite(int id)
@@ -838,27 +844,8 @@ public sealed partial class Game : Node
 
     private void SelectArea(Rect2 area, bool additive, Citizen? match = null)
     {
-        if (!additive) ClearSelection();
-        Person = Site = 0;
-        foreach (var c in Sim.State.Citizens.Values)
-            if (c.Nation == 0 && c.Health > 0 && c.Embarked == 0 && (match is null || match.Unit == c.Unit) &&
-                Sim.CanSeeCitizen(0, c) && area.HasPoint(Camera.UnprojectPosition(_view.PersonPoint(c))))
-            {
-                if (c.Unit is not null) Soldiers.Add(c.Id);
-                else if (Sim.CanOrder(c, 0)) Workers.Add(c.Id);
-            }
-        if (Workers.Count + Soldiers.Count > 0)
-        {
-            _audio?.Select();
-            if (Soldiers.Count > 0) MilitaryVoice(MilitaryReply.Select);
-            else
-            {
-                int speaker = Workers.First();
-                _view.Units.Acknowledge(speaker);
-                _audio?.CitizenReply(speaker, Reply.Select);
-            }
-        }
-        _hud?.Refresh();
+        var ids = People(OnScreen(area)).Where(c => match == null || Simulation.UnitRole(c) == Simulation.UnitRole(match)).Select(c => c.Id);
+        ChooseUnits(additive ? Selection.Union(ids) : ids);
     }
 
     private void PruneMilitarySelection()
@@ -866,12 +853,16 @@ public sealed partial class Game : Node
         // A selected soldier can demobilise, change allegiance or board a
         // transport during a simulation update, before the next HUD refresh.
         Soldiers.RemoveWhere(id => !Sim.State.Citizens.TryGetValue(id, out var person) ||
-            person.Unit is null || person.Nation != 0 || person.Health <= 0 || person.Embarked != 0);
+            person.Unit is null || person.Nation != 0 || person.Health <= 0 || person.Embarked != 0 || person.Reserved);
         if (Soldiers.Count == 0) AttackArmed = PatrolArmed = _choosingFieldTarget = false;
     }
 
     private void ClearSelection()
     {
+        if (_ink!=null) _ink.Dirty=true;
+        _sites.Clear();
+        _armed = null;
+        _rallyArmed = false;
         _view.TracedCitizens = [];
         _view.TracedSupply = null;
         Soldiers.Clear();
@@ -960,7 +951,8 @@ public sealed partial class Game : Node
 
     internal void CycleFormation()
     {
-        Formation = (Formation)(((int)Formation + 1) % 3);
+        Formation = (Formation)(((int)Formation + 1) % Enum.GetValues<Formation>().Length);
+        _nextPreview = 0;
         _hud?.Refresh();
     }
 
@@ -969,9 +961,7 @@ public sealed partial class Game : Node
     internal void ReleaseWorkers()
     {
         if (Workers.Count == 0) return;
-        Sim.ReleaseWorkers(0, Workers);
-        _audio?.CitizenReply(Workers.First(), Reply.Release);
-        _hud?.Log("Workers released to civic duties.");
+        Publish(new("Release",SelectionCentre()), Sim.ReturnToAutomation(0,Workers));
     }
 
     internal void ToggleAutoWork()
@@ -1018,24 +1008,6 @@ public sealed partial class Game : Node
         _hud?.Refresh();
     }
 
-    private void SendBuilders(Building site)
-    {
-        int count = Sim.OrderConstruction(0, Workers, site.Id);
-        if (count > 0)
-        {
-            _audio?.Acknowledge();
-            _audio?.CitizenReply(Workers.First(), Reply.Build);
-            _hud?.Log(Simulation.IsRouteSegment(site.Kind) ? $"{count} workers assigned to the connected route." :
-                $"{count} workers ordered to build {Sim.Rules.Buildings[site.Kind].Name}.");
-        }
-        else
-        {
-            _hud?.Log(Sim.Workers(site.Id) >= Sim.Rules.Buildings[site.Kind].Builders
-                ? "That site already has a full crew." : "Workers could not reach the site.");
-        }
-        _hud?.Refresh();
-    }
-
     internal void ImproveBuilding(Building site, ImprovementKind kind)
     {
         string? problem = Sim.StartImprovement(0, site.Id, kind);
@@ -1043,38 +1015,9 @@ public sealed partial class Game : Node
         _hud?.Refresh();
     }
 
-    private void OrderWorkers(Point where, GatherSource? source)
-    {
-        int accepted = Sim.OrderWorkers(0, Workers, where, source);
-        if (accepted > 0)
-        {
-            _audio?.Acknowledge();
-            _audio?.CitizenReply(Workers.First(), source?.Resource switch
-            {
-                null => Reply.Move,
-                Sovereign.Core.Resource.Wood => Reply.Wood,
-                Sovereign.Core.Resource.Stone => Reply.Stone,
-                Sovereign.Core.Resource.Iron => Reply.Iron,
-                Sovereign.Core.Resource.Food => Reply.Food,
-                _ => Reply.Gather
-            });
-        }
-        _hud?.Log(accepted == 0 ? "Workers could not reach that destination." :
-            source is { Ruin: > 0 } ? $"{accepted} workers sent to salvage the ruins." :
-            source is GatherSource gather ? $"{accepted} workers sent to gather {gather.Resource.ToString().ToLowerInvariant()}." :
-            $"{accepted} workers ordered to move.");
-    }
-
-    private void QueueWorkers(WorkerTask task)
-    {
-        int accepted = Sim.QueueWorkerTask(0, Workers, task);
-        if (accepted > 0) _audio?.CitizenReply(Workers.First(), Reply.Queue);
-        _hud?.Log($"{accepted} workers accepted the queued task.");
-    }
-
     private void MilitaryVoice(MilitaryReply reply)
     {
-        if (Spectating) return;
+        if (Spectating || !CanHear || reply==MilitaryReply.Select && !_options.SelectionSound) return;
         // One speaker for the whole group, even for box selection or a recalled company.
         foreach (int id in Soldiers)
             if (Sim.State.Citizens.TryGetValue(id, out var soldier) && soldier is { Nation: 0, Health: > 0, Embarked: 0, Unit: UnitKind kind } &&
@@ -1089,7 +1032,7 @@ public sealed partial class Game : Node
     private void OrderAt(Point where, Order order, bool queue = false, bool confirmed = false, FieldTarget? objective = null)
     {
         if (Soldiers.Count == 0) return;
-        if (!confirmed && Sim.HasLocalInventories && order != Order.Hold && Soldiers.Any(id =>
+        if (_options.WarnFood && !confirmed && Sim.HasLocalInventories && order != Order.Hold && Soldiers.Any(id =>
             Sim.State.Citizens.TryGetValue(id, out var soldier) && Sim.FieldDays(soldier) < 1))
         {
             var hungry = IndependentShortages(Soldiers.Select(Sim.State.Citizens.GetValueOrDefault).OfType<Citizen>());
@@ -1104,26 +1047,7 @@ public sealed partial class Game : Node
             MenuButton(panel, "Cancel order", CloseOverlay);
             return;
         }
-        int orders = queue ? Sim.QueueOrders(0, Soldiers, order, where, Formation, objective) :
-            Sim.Command(0, Soldiers, order, where, Formation, objective: objective);
-        _choosingFieldTarget = false;
-        if (orders > 0)
-        {
-            _audio?.Acknowledge();
-            MilitaryVoice(order switch
-            {
-                Order.AttackMove or Order.Focus => MilitaryReply.Attack, Order.Hold => MilitaryReply.Hold,
-                Order.Patrol => MilitaryReply.Patrol, Order.Explore => MilitaryReply.Explore, _ => MilitaryReply.Move
-            });
-        }
-        _hud?.Log(orders == 0 ? objective is null ? "No route to that destination." :
-            "No eligible soldier, visible target or reachable route." : order switch
-        {
-            Order.Escort => "Escort order accepted.", Order.Focus => "Focus target accepted.",
-            Order.Hold => "Holding position.", Order.AttackMove => "Attack-move ordered.", _ => "Movement ordered."
-        });
-        AttackArmed = false;
-        _hud?.Refresh();
+        DispatchOrder(where, order, queue, objective);
     }
 
     internal void Recruit(int site, UnitKind kind)
@@ -1353,7 +1277,9 @@ public sealed partial class Game : Node
         quick.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         MenuButton(body, "Load campaign", () => ShowCampaignLibrary());
         MenuButton(body, "Autosave settings", ShowAutosaveOptions);
-        MenuButton(body, "Keyboard shortcuts", ShowSpeedKeys);
+        var bindings = Ui.Row(body);
+        MenuButton(bindings, "Keyboard shortcuts", ShowSpeedKeys);
+        MenuButton(bindings, "Command & Control", () => CommandSettings());
         var finances = Ui.Row(body);
         if (Sim.HasMonetaryEconomy)
             MenuButton(finances, "Economy", () => ShowEconomy()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -2402,6 +2328,7 @@ public sealed partial class Game : Node
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         }
+        if(args.Contains("--command-check")) { await CommandChecks(args); return; }
         if(args.Contains("--ages-gallery"))
         {
             try

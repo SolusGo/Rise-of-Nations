@@ -4,7 +4,7 @@ SOVEREIGN is an original real-time nation-building strategy game for Windows. Go
 
 [See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
-**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Larger maps · v0.13.7](#play) · [103 nation presets](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
+**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Command & Control · v0.14.0](COMMAND_CONTROL.md) · [Larger maps](#play) · [103 nation presets](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
 
 Choose **Food · Standard** in the nation designer to set wildlife, seasons and food management. In a new campaign, click the **Food** tile for hunting grounds, crops, herds, processing and supplies. Older saves keep Classic rules. [Read the validation report](UNTAMED_STATUS.md).
 
@@ -12,7 +12,7 @@ Open **Nation designer → Identity → Architecture** to browse 57 styles, turn
 
 ## Build and run on Windows
 
-In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.13.7 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
+In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.14.0 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
 
 A fresh Git checkout contains source and assets. Without the Windows package, the launcher looks for portable Godot or prompts for your Godot .NET executable and builds the project if needed. Use the editor instructions below to run source changes while a package is installed.
 
@@ -33,6 +33,10 @@ On the development machine, the verified Godot binary is also available under **
 To use the editor, run **& $godot --editor --path .** and press **F5** after the project opens. The first standard build restores the Godot C# SDK. For offline builds, the Godot archive includes the matching NuGet packages under **GodotSharp/Tools/nupkgs**.
 
 ## Play
+
+**[Command & Control](COMMAND_CONTROL.md)** adds a selection panel, draggable formations and direct staffing. Box-select a mixed group, choose **Military**, then right-drag on open ground to line up the soldiers. **Restore** brings back the original group. Open **Command** for filters and orders. Click **Log** or the recent result to select units that need attention. **Views** on the minimap opens the camera and map controls.
+
+Use **Menu → Command & Control** to search shortcuts, pick a control preset, change mouse modifiers or adjust tactical displays. The original **Keyboard shortcuts** editor still controls existing bindings.
 
 Choose **New campaign** to open the nation designer. Enter a seed and choose a map size and nation count. New campaigns default to a 600 m square Standard island with three nations. Choose one nation for a peaceful sandbox. Each map size lists its side length. Choose an **Original** size to recreate the previous geography with the same seed, nation count and geography settings. Existing saves keep their own dimensions.
 
@@ -64,7 +68,8 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Action | Control |
 | --- | --- |
 | Pan, rotate, zoom | WASD or middle-drag, Q/E, mouse wheel. Zoom all the way in for a lower view of workers and soldiers. |
-| Focus a building or return to the capital | Double-click the building or press B |
+| Select several buildings | Shift-click to toggle. Double-click a friendly building to select visible equivalents. Ctrl+B selects equivalents nationwide. Open **Batch** to manage them together |
+| Centre on selection or capital | Alt+Space centres the selection. B returns to the capital |
 | Inspect a citizen or building | Left-click |
 | Place a building | Open a construction tab and pick a building, then click suitable ground. Switching tabs cancels the current placement |
 | Place several copies or plan infrastructure | Shift-click for repeated buildings. Drag with Road or Stone Wall selected to preview cost and joins. Release to queue the route |
@@ -75,17 +80,21 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Fortify a settlement | Drag walls, assign builders, and place gates for friendly traffic. Select a gate to lock or reopen it |
 | Cancel placement or open the pause menu | Esc |
 | Pause, resume, or change speed | Space pauses or resumes, 0 pauses, and minus/equal step through speeds. **Keyboard shortcuts** in the pause menu has remapping and a classic 1–4 preset |
-| Select a company or work crew | Drag a box around units and workers. Shift adds to the selection |
+| Select a company or work crew | Left-drag. Shift adds, Ctrl+Shift subtracts. Shift+Alt selects soldiers, Ctrl selects civilians. Alt opens the building list |
+| Filter a mixed selection | Ctrl+Tab for military, Shift+Tab for civilians, Backspace to restore, Ctrl+Backspace for the previous selection |
 | Save or recall a control group | Ctrl+1–9 replaces a group. Shift+1–9 adds the selection. Press the key to recall and press it twice to centre. In classic speed mode use Alt+1–4 to recall the groups sharing those keys. Remap all nine in Keyboard shortcuts → Control groups. |
 | Find idle workers | Press I or click **Idle workers** |
-| Order workers | Right-click an unfinished building to build, a resource to gather, or walkable ground to move. X releases manual orders |
+| Order workers | Right-click unfinished sites to build, completed workplaces to staff, resources to gather or walkable ground to move. X releases manual orders |
 | Balance sound | Open **Menu → Sound mix** for effects, ambience, voices and music. Use **Test effects** or **Test voices**, then **Save levels**. |
 | Toggle voices, ambience and sound effects | Use **Mute sound effects** or **Unmute sound effects** in the pause menu |
 | Toggle the soundtrack | Use **Mute music** or **Unmute music** in the title screen or pause menu |
 | Change resolution or window mode | Open **Display** from the title screen or pause menu, choose a mode and, in Windowed mode, a size, then click **Apply** |
 | Change lighting or effects | **Visual settings** offers constant daylight and reduced decorative motion or battlefield effects |
 | Move, attack-move, hold | Right-click to move. T then click for attack-move. H holds position |
-| Change formation | F cycles line, column, and wedge |
+| Change formation | F cycles formations. Right-click the formation button for spacing and cohesion. Right-drag to set the front and facing |
+| Manage routes | Shift+right-click to append compatible orders. F4 opens the queue. Drag a numbered movement waypoint to move it |
+| Inspect the battlefield | Ctrl+T toggles tactical view. Hold Alt for status, Ctrl+G for ranges or Ctrl+Space for paths |
+| Save and recall camera views | Ctrl+F1–F9 saves a view. Shift+F1–F9 recalls it |
 | Command companies | K opens named companies. Shift+right-click queues orders |
 | Open the chronicle and atlas | Y opens the event register, biographies and dated maps |
 | Research and council | R opens research. V opens the national council |

@@ -289,11 +289,12 @@ public sealed partial class Simulation
                     $"{country.Name} assumed stewardship from {parent.Name}. Staff and fund upkeep to resume service.",
                     nation, witnesses: [nation, successor]);
             }
+            site.RallyOrders = null;
+            site.Rally = null;
             if (site.Kind != BuildingKind.Barracks) continue;
             site.AutomaticTrainingLimit = null;
             site.EnlistRemaining = 0;
             site.EnlistRole = default;
-            site.Rally = null;
         }
         if(HasAges)
         {

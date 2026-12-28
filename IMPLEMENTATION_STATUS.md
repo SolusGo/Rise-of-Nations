@@ -1,5 +1,9 @@
 # SOVEREIGN implementation status
 
+## 0.14.0 · Command & Control
+
+Follow the [C0–C22 implementation and verification record](COMMAND_CONTROL.md) for the current work, test coverage and handoff.
+
 ## 0.13.7 · Expanded campaigns and minimap
 
 - [x] Default the campaign designer to wider worlds (440, 600, 880 and 1,200 m per side). Keep original choices for all four sizes. Save the expanded setting only for new geography. Old saves keep their terrain generation and exploration grids.

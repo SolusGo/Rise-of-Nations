@@ -307,9 +307,9 @@ public sealed partial class Game
         var filters = new List<(Control Row, string Key, int Town, bool Project)>();
         int currentTown = 0;
         var refreshShelter = new List<Action>();
-        void Option(string title, bool state, Action<bool> apply, bool shelter = false)
+        void Option(string title, bool state, Action<bool> apply, bool shelter = false, string tip = "")
         {
-            var option = new CheckButton { Text = title, ButtonPressed = state };
+            var option = new CheckButton { Text = title, ButtonPressed = state, TooltipText = tip };
             option.Toggled += enabled =>
             {
                 apply(enabled);
@@ -328,11 +328,14 @@ public sealed partial class Game
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             filters.Add((hint, "evacuate shelter return households", 0, false));
         }
-        Option("Auto work · staff my construction", nation.StaffManualConstruction, enabled => Sim.SetManualConstructionStaffing(0, enabled));
+        Option("Auto work · staff my construction", nation.StaffManualConstruction, enabled => Sim.SetManualConstructionStaffing(0, enabled),
+            tip: "Send free workers to your unfinished construction. Existing manual jobs and worker reserves are protected.");
         Option("Repair damaged buildings", admin.Repair, enabled => admin.Repair = enabled);
-        Option("Fill open service jobs", admin.AllocateJobs, enabled => admin.AllocateJobs = enabled);
+        Option("Automatically staff service and industry jobs", admin.AllocateJobs, enabled => admin.AllocateJobs = enabled,
+            tip: "Fill service, teaching, manufacturing and processing positions. Manual assignments still work when this is off.");
         Option("Gather at lumber camps, quarries and mines", admin.Gather, enabled => admin.Gather = enabled);
-        Option("Staff farms and pastures", admin.ProduceFood, enabled => admin.ProduceFood = enabled);
+        Option("Automatically staff food production", admin.ProduceFood, enabled => admin.ProduceFood = enabled,
+            tip: "Staff hunting and gathering camps, farms and pastures. Fishing grounds and mobile crews use Food & Agriculture automation. Right-click to assign manually even when automation is off.");
         Option("Prioritise farming after missed meals", admin.EmergencyFood, enabled => admin.EmergencyFood = enabled);
         Option("Permit company reinforcement orders", admin.Reinforce, enabled => admin.Reinforce = enabled);
         Option("Train requested recruits at barracks", admin.Recruit, enabled => admin.Recruit = enabled);
@@ -528,12 +531,15 @@ public sealed partial class Game
             MenuButton(body, "Rally recruits at camera", () =>
             {
                 var point = Camera.FocusPoint;
-                if (!Sim.Terrain.Walkable(point) || Sim.BlocksMovement(0, point)) return;
-                site.Rally = point;
+                if (Sim.SetRallyPoint(0, site.Id, point) is string reason)
+                {
+                    _hud?.Log(reason);
+                    return;
+                }
                 CloseOverlay();
                 _hud?.Log($"Barracks rally set at {MapPoint(point)}.");
             });
-            MenuButton(body, "Clear recruit rally", () => { site.Rally = null; ShowStaffing(site, backToTown); }).Disabled = site.Rally is null;
+            MenuButton(body, "Clear recruit rally", () => { Sim.SetRallyPoint(0, site.Id, null); ShowStaffing(site, backToTown); }).Disabled = site.Rally is null;
         }
         var footer = Ui.Row(panel, 6);
         if (backToTown != null) MenuButton(footer, "Back to local jobs", backToTown);

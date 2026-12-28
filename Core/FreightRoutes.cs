@@ -71,7 +71,12 @@ public sealed partial class Simulation
             order.NextStop = index;
             return true;
         }
-        if (!anyOpen) UnassignFreight(worker, "All freight stops are unavailable");
+        if (order.FinishTrip)
+        {
+            EndFreightRoute(worker.Nation, worker.Id);
+            Tell(worker.Nation,$"{worker.PersonalName} skipped the delivery. Check access, remaining stock and destination capacity.");
+        }
+        else if (!anyOpen) UnassignFreight(worker, "All freight stops are unavailable");
         else
         {
             worker.Activity = Activity.Idle;

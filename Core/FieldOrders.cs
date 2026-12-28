@@ -26,7 +26,7 @@ public sealed partial class Simulation
             contact.UntilDelivery && !GuardedCargo(citizen) ||
             citizen.Embarked != 0 || citizen.Nation != contact.Nation || !CanSeeCitizen(nation, citizen) ||
             HasDiplomacy && Demilitarised(nation, citizen.Position)) return false;
-        if (order == Order.Escort ? citizen.Nation != nation || citizen.Unit is not null : !MayFight(nation, citizen.Nation))
+        if (order == Order.Escort ? citizen.Nation != nation : !MayFight(nation, citizen.Nation))
             return false;
         person = citizen;
         return true;
@@ -42,6 +42,7 @@ public sealed partial class Simulation
 
     private static void EndFieldOrder(Citizen unit)
     {
+        unit.Tactics = null;
         unit.Objective = null;
         unit.Order = Order.Hold;
         unit.OrderPoint = unit.Position;
