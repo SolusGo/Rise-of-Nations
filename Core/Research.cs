@@ -85,7 +85,8 @@ public sealed partial class Simulation
             IsMonument(office.Kind) && !ActiveMonument(office)) return int.MinValue;
         if(HasAges&&(person.Embarked!=0||office.Nation!=person.Nation||Studies(person.Nation).ReliefSeat==office.Id||
             person.Position.DistanceTo(office.Position)>Rules.Buildings[office.Kind].Radius+1.5f))return int.MinValue;
-        return TeachingTier(office);
+        int tier=TeachingTier(office);
+        return HasAges&&tier>0&&BlocksMovement(person.Nation,BuildingEntrance(office))?int.MinValue:tier;
     }
 
     public int ResearchStaff(int nation, int required) =>

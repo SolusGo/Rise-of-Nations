@@ -15,11 +15,19 @@ public sealed partial class Game
         {
             if(n.Research.Completed.Contains("warehouse-inventory"))
                 NationText.Paragraph(parent,$"Food free for dispatch   ·   {Sim.FactoryStock(site,Resource.Food):0.#}  /  {Sim.LocalStock(site,Resource.Food):0.#} stored",14,Ui.Muted);
+            foreach(var allocation in Sim.InventoryReservations(site))
+                NationText.Paragraph(parent,allocation,14,Ui.Gold);
             if(n.Research.Completed.Contains("data-science"))
             {
                 float draw=Sim.ExpectedDraw(site);
                 NationText.Paragraph(parent,draw>0?$"Recent withdrawals   ·   {draw:0.#} meals/day   ·   {Sim.FactoryStock(site,Resource.Food)/draw:0.#} days in store":"No recent withdrawals or fewer than two daily reports.",14,Ui.Muted);
             }
+        }
+        if(site.Kind is BuildingKind.CivicOffice or BuildingKind.FreightStation&&site.Design is {} wire)
+        {
+            if(wire.SignalUntil>Sim.Day)NationText.Paragraph(parent,$"Telegraph active until day {wire.SignalUntil}. Staff both sites within 46 m for freight reports.",14,Ui.Muted);
+            if(wire.DispatchOwner==site.Nation+1&&wire.DispatchDay>0)
+                NationText.Paragraph(parent,$"Last telegram · Day {wire.DispatchDay} · {wire.DispatchText}",15,Ui.Gold);
         }
         if(options.Length==0)return;
         void Say(string text)=>NationText.Paragraph(parent,text,14,Ui.Muted);
@@ -33,7 +41,7 @@ public sealed partial class Game
                 if(n.Research.Completed.Contains("predictive-orders"))Say("Forecasts aim for three days of recent withdrawals, bounded to 6–30 food. Inbound cargo counts toward the target.");
                 if(n.Research.Completed.Contains("smart-dispatch"))Say("Destinations with the greatest shortfall come first.");
                 if(n.Research.Completed.Contains("machine-intelligence"))Say("An attended, powered Computing Centre can supervise two approved runs per day.");
-                if(site.Kind==BuildingKind.Dock&&n.Research.Completed.Contains("intermodal-ports"))Say("The port scheduler checks up to nine receiving stores per shift.");
+                if(site.Kind==BuildingKind.Dock&&n.Research.Completed.Contains("intermodal-ports"))Say("Connect to a staffed freight station within 24 m. Match the train’s cargo, keep the line open and supply locomotive fuel at both ends.");
             }
             MenuButton(parent,d.Dispatch?"Stop automatic food runs":"Allow automatic food runs",()=>{d.Dispatch=!d.Dispatch;ShowDesign(site);});
         }
@@ -54,6 +62,7 @@ public sealed partial class Game
                 MenuButton(parent,"Launch reed boat",()=>ShowDesign(site,Sim.SendSurface(0,site.Id,site.Id,service.Key)??"Fishing party preparing."));
                 continue;
             }
+            if(service.Key=="freight-brokers")Say("Build a road from this station to the receiving warehouse. Enable food runs here for automatic onward deliveries.");
             if(service.Key=="message-runners")Say("Send one idle worker to deliver local news and extend watch for 3 days, or 6 with Seals. Postal roads speed the runner.");
             Say($"{name}  ·  {service.Capacity} {(service.Passenger?"seats":"units")}  ·  {fee}  ·  {(service.Road?"road":service.Key=="message-runners"?"footpath":"24 m reach")}"+(service.Powered?"  ·  power":""));
             var to=Sim.State.Buildings.Values.Where(b=>b.Id!=site.Id&&b.Kind==service.Target&&b.Nation==0&&b.Health>0&&b.Complete)
@@ -71,7 +80,7 @@ public sealed partial class Game
             {
                 bool report=site.Kind==BuildingKind.Dock&&n.Research.Completed.Contains("port-networks");
                 stop.AddItem($"Site {b.Id}  ·  {site.Position.DistanceTo(b.Position):0} m"+
-                    (report?$"  ·  {Sim.FactoryFreeSpace(b,Resource.Food):0} free food slots":""));
+                    (report?$"  ·  {(b.Design!.Paused?"closed":Sim.OnDuty(b)?"staffed":"unattended")}  ·  {Sim.FactoryFreeSpace(b,Resource.Food):0} free food slots":""));
             }
             OptionButton? goods=null;
             if(!service.Passenger&&service.Source is BuildingKind.Warehouse or BuildingKind.Dock)

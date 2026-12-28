@@ -327,7 +327,22 @@ public sealed partial class Simulation
             var line = State.Railways[train.Line];
             RecordTownDelivery(line.From, station, train.Material, delivered, line.Nation);
             RecordRailReceipt(train, delivered);
+            SendRailDispatch(station,train.Material,delivered);
         }
+    }
+
+    private void SendRailDispatch(Building station,Resource material,float delivered)
+    {
+        if(!HasAges||station.Design!.SignalUntil<=Day||station.Design.Paused||!OnDuty(station))return;
+        var office=District(station,46).FirstOrDefault(s=>s.Kind==BuildingKind.CivicOffice&&
+            !s.Design!.Paused&&s.Design.SignalUntil>Day&&OnDuty(s));
+        if(office==null)return;
+        var log=office.Design!;
+        bool first=log.DispatchDay!=Day||log.DispatchOwner!=office.Nation+1;
+        log.DispatchOwner=office.Nation+1;
+        log.DispatchDay=Day;
+        log.DispatchText=FormattableString.Invariant($"Station #{station.Id} received {delivered:0.##} {material}.");
+        if(first)Tell(office.Nation,$"Telegraph · Office #{office.Id} · {log.DispatchText}");
     }
 
     private void RecordRailReceipt(FreightTrain train, float delivered)

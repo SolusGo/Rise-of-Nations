@@ -16,7 +16,8 @@ internal sealed partial class DiscoveryMap : Control
     internal int Field=-1;
     internal string Query="";
     private Vector2 _origin, _press;
-    private float _scale=1;
+    private float _scale=1, _treeScale=1;
+    internal void Recentre()=>Centre(Choice);
     private bool _drag;
     private static readonly Vector2 Card=new(217,52);
     private static readonly Color Lit=new("#87ceb3"), Slate=new("#1b2e38");
@@ -25,7 +26,7 @@ internal sealed partial class DiscoveryMap : Control
         _sim=sim;_owner=id;_pick=selected;
         ClipContents=true;FocusMode=FocusModeEnum.All;
         SizeFlagsHorizontal=SizeFlagsVertical=SizeFlags.ExpandFill;
-        TooltipText="Drag to pan   ·   Scroll to zoom   ·   Arrow keys to browse";
+        TooltipText="Drag to pan   ·   Scroll or − / = to zoom   ·   Arrows, Home and End to browse";
         Resized+=()=>{if(Choice!=null)Centre(Choice);};
         Arrange();
     }
@@ -41,7 +42,7 @@ internal sealed partial class DiscoveryMap : Control
         var lanes=new int[14];
         foreach(var lane in _book.Technologies.GroupBy(d=>d.Field))
             lanes[(int)lane.Key]=lane.GroupBy(d=>d.Age).Max(g=>g.Count())*58+8;
-        foreach(var d in _book.Technologies)
+        foreach(var d in _book.Technologies.OrderBy(t=>t.Age).ThenBy(t=>t.Field))
         {
             if(Field>=0&&Field!=(int)d.Field)continue;
             if(Query.Length>0&&!($"{d.Name} {d.Id} {d.Outcome} {d.Field} "+
@@ -55,7 +56,7 @@ internal sealed partial class DiscoveryMap : Control
     private bool ListMode=>Compact||Query.Length>0||Field>=0;
     public void Filter()
     {
-        Arrange();_origin=Vector2.Zero;_scale=1;
+        Arrange();_origin=Vector2.Zero;_scale=ListMode?1:_treeScale;
         if(_at.Keys.FirstOrDefault() is {} first)SelectCard(first,false);
         QueueRedraw();
     }
@@ -76,12 +77,15 @@ internal sealed partial class DiscoveryMap : Control
         if(ListMode||_at.Count==0)return;
         var bounds=new Vector2(_at.Values.Max(p=>p.X),_at.Values.Max(p=>p.Y))+Card+Vector2.One*18;
         _scale=Math.Min(Size.X/bounds.X,Size.Y/bounds.Y);
+        _treeScale=_scale;
         _origin=(Size-bounds*_scale)/2;QueueRedraw();
     }
     public void Magnify(float factor,Vector2 pivot)
     {
+        if(ListMode)return;
         float before=_scale;
         _scale=Math.Clamp(_scale*factor,.08f,1.65f);
+        _treeScale=_scale;
         _origin=pivot-((pivot-_origin)/before)*_scale;QueueRedraw();
     }
     private void LabelAt(Vector2 p,string text,Color colour,int size=13,float width=-1)=>
@@ -178,6 +182,14 @@ internal sealed partial class DiscoveryMap : Control
         }
         if(e is InputEventKey {Pressed:true} key&&_at.Count>0)
         {
+            if(key.Keycode is Key.Home or Key.End)
+            {
+                SelectCard(key.Keycode==Key.Home?_at.Keys.First():_at.Keys.Last());AcceptEvent();return;
+            }
+            if(key.Keycode is Key.Equal or Key.Minus)
+            {
+                Magnify(key.Keycode==Key.Equal?1.15f:1/1.15f,Size*.5f);AcceptEvent();return;
+            }
             int dir=key.Keycode switch{Key.Left or Key.Up=>-1,Key.Right or Key.Down=>1,_=>0};
             if(dir==0)return;
             SelectCard(_at.Keys.ElementAt(Math.Clamp(_at.Keys.ToList().IndexOf(Choice)+dir,0,_at.Count-1)));

@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased · The Ages of Humanity
+## 0.12.0 · The Ages of Humanity
 
 - New campaigns can progress across 16 Ages, set a permanent ceiling or select Timeless. Existing campaigns continue under classic rules.
 - Added 281 research entries across 14 fields, a searchable map, longer prerequisite plans, scholar histories, research exchange and national directions.
 - Introduced paid renovations, period architecture, specialist workshops, grid services, military equipment and orbital projects. AI nations can plan, staff and commission their own programmes.
 - A lone founder can forage at the Hearth. Banks can cover physical road shipments. District power priorities, emergency cells and orbital cargo recovery are available through site orders.
-- Added 130 site orders, eleven shore, road, harvest and port services, passenger flights, new ship equipment, crew training, programmable production lines, orbital charters, shared town projects and floating habitats.
+- Added 130 site orders, thirteen shore, road, harvest and port services, passenger flights, new ship equipment, crew training, programmable production lines, orbital charters, shared town projects and floating habitats.
 - Shore settlements can launch fishing parties. Send a courier with local news or dispatch a stone sledge from a quarry. Barracks can train counterweight crews and heavy gunners. Heavy guns need road or rail support.
 - Scholar biographies retain their academic record after death or emigration. Restoring a ruin preserves its design and dedications without restoring lost inventory.
 - Added early water and wind power, tools, warm clothing, local demand forecasts and household power metering. Commercial orders now account for cargo already in transit and restrict automatic shipments to approved sites.
@@ -16,7 +16,10 @@
 - Workshop orders show the line’s power source and explain how to resume interrupted training. The Bank uses the same 12-day or 18-day deposit term as the simulation.
 - Restored sharing of completed biographies during background saves, including academic memorials. The writer still captures independent copies of live careers.
 - Protected paid study, occupied housing, passenger manifests and cargo during closures and political transitions. Timeless retains its original rules when changing campaigns.
-- The [preview guide](Docs/Ages/README.md) includes play instructions, a gallery and verification notes. [Remaining work](Docs/Ages/Progress.md) is tracked before version sign-off.
+- Transfer freight from docks to scheduled trains and send the last leg by road. Wired offices report rail deliveries. Inspect construction reservations, berth staffing, audit savings and seasonal forecasts.
+- Fixed travel through closed entrances, returning fishing crews, and howitzers firing with unusable tracks. Gun crews now explain what is missing. Radar interception, emergency diversion and mixed allied equipment have dedicated checks.
+- Added named fieldwork credits, clearer AI research priorities and chronological keyboard navigation. Fixed discovery selection after changing views and handling of remapped shortcuts while searching.
+- [Windows launch and campaign guide](Docs/Ages/README.md) · [Gallery](Docs/Ages/Gallery.md) · [Verification and limitations](Docs/Ages/Progress.md)
 
 ## 0.11.277 · Frame pacing and large crowds
 

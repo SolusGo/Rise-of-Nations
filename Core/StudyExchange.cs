@@ -2,10 +2,10 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    private void Inspire(int nation,string source,float fraction,params string[] choices)
+    private string? Inspire(int nation,string source,float fraction,params string[] choices)
     {
         var k=Studies(nation);var r=State.Nations[nation].Research;
-        if(k.Milestones.Contains(source))return;
+        if(k.Milestones.Contains(source))return null;
         foreach(var id in choices)
         {
             if(r.Completed.Contains(id)||r.Funded.Contains(id)||AgeBook.Current.ById[id].Age>State.World.Ages!.Ceiling||
@@ -15,8 +15,9 @@ public sealed partial class Simulation
             k.Insights[id]=Math.Min(rule.Work*.25f,fraction*rule.Work);
             k.Sources[id]=source+" · day "+Day;
             Tell(nation,$"{source} inspired {rule.Name}. {k.Insights[id]:0.#} work held until funded.");
-            return;
+            return id;
         }
+        return null;
     }
     private void ExchangeLead(int nation,int partner,string kind,float fraction,ResearchField? subject=null)
     {

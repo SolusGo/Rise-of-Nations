@@ -2,6 +2,17 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    public IEnumerable<string> InventoryReservations(Building depot)
+    {
+        if(!HasAges||!HasLocalInventories||!HasService(State.Nations[depot.Nation],"warehouse-inventory"))yield break;
+        foreach(var c in ProjectCarriers().Where(p=>p.Nation==depot.Nation&&p.Health>0&&
+            p.Supply is {Collected:false} trip&&trip.Source==depot.Id).OrderBy(p=>p.Id))
+        {
+            var slot=c.Supply!;
+            yield return $"{slot.Quantity:0.#} {slot.Material} reserved for site #{slot.Site} · {c.PersonalName}";
+        }
+    }
+
     public string StudySummary(int id)
     {
         var country=State.Nations[id];var k=Studies(id);var r=country.Research;

@@ -47,8 +47,13 @@ public sealed partial class Simulation
         var n=State.Nations[id];
         int need=n.Research.Queue.Count>0?Rules.Technologies[n.Research.Queue[0]].Facility:NeededTier(k.Age);
         var site=State.Buildings.Values.Where(b=>b.Nation==id&&b.Health>0&&b.Complete&&TeachingTier(b)>0&&
-            (building==0||b.Id==building)).OrderByDescending(b=>TeachingTier(b)).ThenBy(b=>b.Id).FirstOrDefault();
-        if(site==null||TeachingTier(site)<need && building==0) return "Build or reopen "+StudySiteName(need);
+            (building==0||b.Id==building)&&!BlocksMovement(id,BuildingEntrance(b))).OrderByDescending(b=>TeachingTier(b)).ThenBy(b=>b.Id).FirstOrDefault();
+        if(site==null||TeachingTier(site)<need&&building==0)
+        {
+            var blocked=State.Buildings.Values.FirstOrDefault(b=>b.Nation==id&&b.Health>0&&b.Complete&&
+                (building==0||building==b.Id)&&TeachingTier(b)>=need&&BlocksMovement(id,BuildingEntrance(b)));
+            return blocked==null?"Build or reopen "+StudySiteName(need):$"Clear the entrance to {StudySiteName(TeachingTier(blocked))} #{blocked.Id}";
+        }
         var c=State.Citizens.Values.Where(c=>c.Nation==id&&(person==0||c.Id==person)&&CanOrder(c,id)&&
             c.Cargo==0&&c.WorkOrder==WorkerOrder.Automatic&&c.Supply==null&&c.Freight==null&&c.Resupply==null&&
             c.Migration==null&&c.Court==null&&c.PendingTasks is not {Count:>0} &&

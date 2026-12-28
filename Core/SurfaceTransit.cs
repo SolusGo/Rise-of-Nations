@@ -34,6 +34,8 @@ public sealed partial class Simulation
         new("retail-chains",BuildingKind.Farmhouse,BuildingKind.Warehouse,7,5,1),
         new("autonomous-farms",BuildingKind.Farm,BuildingKind.Farmhouse,6,4,1,true,false),
         new("automated-ports",BuildingKind.Dock,BuildingKind.Warehouse,12,4,1,true,false),
+        new("freight-brokers",BuildingKind.FreightStation,BuildingKind.Warehouse,8,4,1),
+        new("intermodal-ports",BuildingKind.Dock,BuildingKind.FreightStation,24,5,2,Road:false),
         new("driverless-freight",BuildingKind.Warehouse,BuildingKind.Warehouse,16,7,2,true,Fuel:1),
         new("skybridges",BuildingKind.Warehouse,BuildingKind.Warehouse,32,11,4,true,Fuel:2)
     ];
@@ -100,6 +102,8 @@ public sealed partial class Simulation
         if(service=="sledges"&&material!=Resource.Stone)return "Use sledges for quarry stone";
         bool harvest=from.Kind==BuildingKind.Farm;
         if(!harvest&&!s.Passenger&&!HasLocalInventories)return "Freight transfers need local inventories";
+        if(service=="intermodal-ports"&&!PortConnection(to,material))
+            return "Open a staffed domestic rail line with a scheduled train for this cargo";
         if((harvest||service=="retail-chains")&&material!=Resource.Food)return "Food deliveries only";
         if(s.Powered&&(!Connected(from)||s.Passenger&&!Connected(to)))return "Connect the departure site and any tram stops to power";
         if(!TerminalCrew(harvest?to:from)||s.Passenger&&!TerminalCrew(to))return "Assign terminal staff or bring a worker to an unstaffed stop";
@@ -141,6 +145,7 @@ public sealed partial class Simulation
 
     private string? StartFishing(Nation n,Building home,SurfaceService s)
     {
+        if(BlocksMovement(n.Id,BuildingEntrance(home)))return "Clear the shore settlement entrance";
         if(!TerminalCrew(home))return "Bring a worker to the shore settlement";
         if(Berth(home.Position) is not Point berth)return "Requires a Town Hall on the shore";
         if(NavalBlockade(n.Id,berth))return "The fishing beach is under blockade";
@@ -182,7 +187,7 @@ public sealed partial class Simulation
             }
             return false;
         }
-        if(!Terminal(home,n.Id)||NavalBlockade(n.Id,t.Position)||FactoryFreeSpace(home,Resource.Food)<t.Load)
+        if(!Terminal(home,n.Id)||BlocksMovement(n.Id,BuildingEntrance(home))||NavalBlockade(n.Id,t.Position)||FactoryFreeSpace(home,Resource.Food)<t.Load)
         {
             t.Stranded=true;t.Loading=Rules.TickRate;
             return false;
@@ -337,6 +342,18 @@ public sealed partial class Simulation
         return RefillTarget(n,store)-FactoryStock(store,Resource.Food)-inbound;
     }
 
+    // A port can only feed an actual domestic service. It stages the load in
+    // the platform inventory, where the existing timetable and fuel rules apply.
+    private bool PortConnection(Building platform,Resource goods)
+    {
+        if(!OnDuty(platform))return false;
+        return State.Trains.Values.Any(t=>t.Material==goods&&t.TreatyId==0&&t.Schedule?.Hold!=true&&
+            State.Railways.TryGetValue(t.Line,out var line)&&line.From==platform.Id&&line.Nation==platform.Nation&&
+            RailStation(line.Nation,line.To)&&DispatchTrack(line)!=null&&
+            State.Buildings[line.To] is {Design:{Paused:false}} destination&&OnDuty(destination)&&
+            FactoryFreeSpace(destination,goods)>0);
+    }
+
     private void SurfaceDay(Nation n,Building[] sites)
     {
         if(HasLocalInventories)
@@ -360,6 +377,10 @@ public sealed partial class Simulation
                 bool farm=s.Source==BuildingKind.Farm;
                 float reserve=Math.Max(12,RefillTarget(n,source));
                 if(!farm&&FactoryStock(source,Resource.Food)<s.Capacity+reserve||farm&&source.CropStock<s.Capacity)continue;
+                // A receiving station may be an origin on another timetable.
+                // Its broker must leave that reserve on the platform.
+                if(s.Key=="freight-brokers"&&State.Trains.Values.Any(t=>t.Material==Resource.Food&&
+                    State.Railways[t.Line].From==source.Id&&FactoryStock(source,Resource.Food)<s.Capacity+t.Reserve))continue;
                 var candidates=sites.Where(b=>b.Kind==s.Target&&b.Id!=source.Id&&Terminal(b,n.Id)&&
                     (farm||UnmetDemand(n,b)>0))
                     .OrderByDescending(b=>prioritise&&!farm?UnmetDemand(n,b):0)

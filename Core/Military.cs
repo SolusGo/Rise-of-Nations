@@ -500,7 +500,7 @@ public sealed partial class Simulation
         }
     }
 
-    private bool OnDuty(Building site)
+    public bool OnDuty(Building site)
     {
         float radius = Rules.Buildings[site.Kind].Radius + 1.5f;
         return _people.Around(site.Position, radius).Any(c => c.Workplace == site.Id && c.Health > 0 &&

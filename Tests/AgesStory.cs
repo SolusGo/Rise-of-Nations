@@ -2,6 +2,30 @@ using Sovereign.Core;
 
 internal static partial class AgesChecks
 {
+    // Branch from the real Age entry without changing the victory replay's orders.
+    private static void RenewCapital(Balance rules,Simulation original)
+    {
+        var w=Simulation.Load(rules,original.Save());
+        var hall=w.State.Buildings.Values.Single(b=>b.Kind==BuildingKind.TownHall);
+        var houses=w.State.Buildings.Values.Where(b=>b.Kind==BuildingKind.House).OrderBy(b=>b.Id).ToArray();
+        Check(houses.Length>=3,"Missing the founding residential district");
+        int before=w.Beds(0);
+        int orders=w.RenewDistrict(0,houses[0],true);
+        Check(orders>0,"No funded housing renewals");
+        foreach(var house in houses.Where(b=>b.Improvement!=null))
+        {
+            var builders=w.State.Citizens.Values.Where(c=>c.Workplace!=0&&
+                w.State.Buildings.GetValueOrDefault(c.Workplace)?.Kind==BuildingKind.LumberCamp)
+                .Take(1).Select(c=>c.Id).ToArray();
+            if(builders.Length>0)w.OrderConstruction(0,builders,house.Id);
+        }
+        Until(w,()=>houses.All(b=>b.Improvement==null),12,"Housing district renovation");
+        Check(hall.Design is {Protected:true,Installed:1}&&w.Beds(0)>before&&
+            houses.Count(b=>b.Design!.Installed==16)>=orders,"Renewal lost the Hearth or occupants");
+        Console.WriteLine($"Renewed {orders} houses around the protected Hearth. Capacity {before} to {w.Beds(0)}.");
+        Evidence(w,"modern-district");
+    }
+
     // Only commands available to a founding player. Replaying a seed reuses
     // each order at the same prerequisite, placement and roster boundaries.
     private static void Story(Balance rules,int seed)
@@ -27,15 +51,31 @@ internal static partial class AgesChecks
             }
             return false;
         }
+        var landmark=w.State.Buildings.Values.Single(b=>b.Kind==BuildingKind.TownHall);
+        landmark.Design!.Protected=true;
+        bool insightSeen=false,resultSeen=false;
+        var diary=_captureFolder==null?null:new AgesDiary(w);
+        var headTicks=new Dictionary<string,int>();
+        var timing=new List<string>{"technology,technology_age,national_age,completion_day,queue_head_ticks,queue_head_days"};
         int last=0,stagnant=0;
         string? task=null;
         while(w.State.VictoryOutcome==null&&w.Day<=1500)
         {
+            if(!insightSeen&&k.Chronicle.LastOrDefault(e=>e.Id=="breakthrough") is {} award)
+            {
+                var teacher=w.State.Citizens[award.Lead];
+                Check(teacher.CareerStudy?.AwardDay==award.Day&&award.Day<=w.Day&&teacher.PersonalName==award.Name,"Missing breakthrough credit");
+                Evidence(w,"fieldwork");insightSeen=true;
+            }
+            if(!resultSeen&&k.Chronicle.Any(e=>e.Source.StartsWith("Fieldwork by ")))
+            { Evidence(w,"insight-complete");resultSeen=true; }
             if(k.Age!=last)
             {
                 last=k.Age;
-                if(last is 2 or 9 or 14 or 16)Evidence(w,"enter-"+last);
+                Check(landmark.Design.Protected&&landmark.Design.Built==1&&w.State.Buildings.ContainsKey(landmark.Id),"Lost the founding district");
+                if(last is 1 or 2 or 5 or 6 or 9 or 10 or 13 or 14 or 16)Evidence(w,"enter-"+last);
                 Console.WriteLine($"Day {w.Day} {AgeBook.Name(last)} {w.Population(0)} people {n.Research.Completed.Count} discoveries {n.Amount(Resource.Gold):0} gold");
+                if(seed==42&&k.Age==16)RenewCapital(rules,w);
                 if(k.Age==2)w.ChooseDirection(0,0,1);
                 if(k.Age==5)w.ChooseDirection(0,1,2);
             }
@@ -65,12 +105,37 @@ internal static partial class AgesChecks
                 else if(n.Amount(Resource.Food)<36&&w.State.Buildings.Values.Count(b=>b.Kind==BuildingKind.Farm)<3)Order(BuildingKind.Farm);
             }
             int next=w.Day+1;
-            while(w.Day<next)w.Advance();
+            while(w.Day<next)
+            {
+                // Include blocked time at the front of the queue, even across interruptions.
+                string? head=_captureFolder==null?null:n.Research.Queue.FirstOrDefault();
+                if(head!=null)headTicks[head]=headTicks.GetValueOrDefault(head)+1;
+                int before=n.Research.Completed.Count;
+                diary?.BeforeTick();
+                w.Advance();
+                diary?.AfterTick();
+                if(_captureFolder==null||n.Research.Completed.Count==before)continue;
+                // A late campus may select and finish an early topic inside a single tick.
+                // Such work spent zero full intervals at the head before the tick began.
+                var completed=k.Chronicle.Last(e=>n.Research.Completed.Contains(e.Id));
+                var study=AgeBook.Current.Technologies.Single(t=>t.Id==completed.Id);
+                int ticks=headTicks.GetValueOrDefault(completed.Id);
+                double days=(double)ticks/(w.Rules.TickRate*w.Rules.SecondsPerDay);
+                timing.Add(FormattableString.Invariant($"{completed.Id},{study.Age},{k.Age},{completed.Day},{ticks},{days:F4}"));
+            }
         }
         Console.WriteLine($"End day {w.Day}, {w.Population(0)} people. {w.StudySummary(0)} {w.GateProgress(0).Summary} "+
             string.Join(" ",n.Stock.Select(x=>Math.Round(x)))+" "+string.Join(" ",w.State.Buildings.Values.Select(b=>$"{b.Kind}/{w.Workers(b.Id)}")));
         Check(w.State.VictoryOutcome is {Mode:VictoryMode.Scientific}&&k.Age==16&&k.Capstone,"No player victory");
+        if(seed==42)Check(insightSeen&&resultSeen,"Earned breakthrough not applied");
         Evidence(w,"victory");
+        if(_captureFolder!=null)
+        {
+            Check(timing.Count==1+n.Research.Completed.Count&&
+                timing.Skip(1).Select(row=>row.Split(',')[0]).ToHashSet().SetEquals(n.Research.Completed),"Incomplete research timing");
+            File.WriteAllLines(Path.Combine(_captureFolder,"study-time.csv"),timing);
+            File.WriteAllText(Path.Combine(_captureFolder,"diary.json"),System.Text.Json.JsonSerializer.Serialize(diary!.Report(),Balance.Json));
+        }
         Console.WriteLine($"Finished with {n.Research.Completed.Count} discoveries, {k.OperatingDays} operating days and {k.Milestones.Count} sources of inspiration.");
     }
 }

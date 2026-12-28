@@ -100,6 +100,8 @@ public sealed partial class Game
                     "reed-boats"=>"Open shore   ·   five food on return   ·   two-day turnaround",
                     "message-runners"=>"One courier   ·   footpath to another settlement",
                     "sledges"=>"Stone only   ·   up to 24 m",
+                    "intermodal-ports"=>"Staff the terminals and match the train cargo within 24 m",
+                    "freight-brokers"=>"Road from the freight platform to a warehouse",
                     _=>s.Road?"Continuous road":"Up to 24 m"
                 };
                 P($"{Sim.Rules.Buildings[s.Source].Name} → {Sim.Rules.Buildings[s.Target].Name}   ·   {s.Capacity} {(s.Passenger?"seats":"units")}" +
@@ -132,7 +134,17 @@ public sealed partial class Game
                 }
 
             }
-            else P("Known   ·   "+(Sim.Eligible(id,d)?"active":"institution inactive"),Ui.Green);
+            else
+            {
+                P("Known   ·   "+(Sim.Eligible(id,d)?"active":"institution inactive"),Ui.Green);
+                if(k.Chronicle.LastOrDefault(e=>e.Id==d.Id) is {} discovery)
+                {
+                    P($"Completed on day {discovery.Day} by {discovery.Name}   ·   Site #{discovery.Site}");
+                    P(discovery.Source,Ui.Gold);
+                    if(discovery.Lead>0&&(Sim.State.Citizens.TryGetValue(discovery.Lead,out var person)&&person.Nation==id||
+                        Sim.KnownArchive(id,discovery.Lead)!=null))Act(Row(),"Scholar biography",()=>ShowBiography(discovery.Lead));
+                }
+            }
             if(d.Requires.Length>0){P("Requires");var req=Row();foreach(string dep in d.Requires)Link(req,dep);}
             if(book.Children[d.Id].Length>0){P("Opens");var after=Row();foreach(var child in book.Children[d.Id])Link(after,child.Id);}
             if(k.Site>0&&Sim.State.Buildings.ContainsKey(k.Site))Act(Row(),"Locate study site",()=>{CloseOverlay();FocusSite(k.Site);});
@@ -150,7 +162,12 @@ public sealed partial class Game
                 Act(Row(),"Focus   ·   "+k.Focus,()=>{k.Focus=(StudyFocus)(((int)k.Focus+1)%7);Report();});
                 P("Automatic keeps studying after this plan. A chosen field gains 20% work, others lose 8%.");
             }
-            if(Sim.StudyAdvice(id) is {} adv){P("Suggested next step");Link(Row(),adv);}
+            if(Sim.StudyAdvice(id) is {} adv)
+            {
+                P("Suggested next step");
+                Link(Row(),adv);
+                if(!Spectating||Sim.ObservationNation<0)P(Sim.StudyRecommendation(id));
+            }
             foreach(string key in r.Queue)
             {
                 int pos=r.Queue.IndexOf(key);
@@ -254,6 +271,8 @@ public sealed partial class Game
                 var career=c.CareerStudy;
                 P((c.Id==k.Lead?"◆   ":"")+c.PersonalName+"   ·   "+(career?.Rank??"Learner"),Ui.Gold,16);
                 P($"{career?.Field}   ·   {career?.Work??0:0.#} work   ·   {career?.Discoveries??0} discoveries\nAptitude {Simulation.Aptitude(c.Id)}   ·   Creativity {Simulation.Creativity(c.Id)}   ·   {c.Activity}");
+                if(career?.AwardDay>0)P($"Breakthrough on day {career.AwardDay}",Ui.Green);
+                if(career?.FellowshipUntil>Sim.Day&&career.PreviousField!=null)P($"{career.Field} fellowship until day {career.FellowshipUntil}");
                 if(career?.VisitEnd>Sim.Day)P($"Visiting fellow   ·   {career.VisitEnd-Sim.Day} days remaining");
                 if(career is {Rival:>0})
                     P($"Rival   ·   {Sim.State.Citizens.GetValueOrDefault(career.Rival)?.PersonalName??"former colleague"}   ·   {career.ReviewWins} reviews won");
@@ -279,6 +298,7 @@ public sealed partial class Game
             if(r.Completed.Contains("public-accounts"))
             {
                 Title("Previous day’s accounts");
+                P($"Study administration · {Sim.StudyAdministrationCost(id):0.##} gold on the next paid day. A staffed Civic Office reduces this fee by 20%.");
                 foreach(var resource in Enum.GetValues<Sovereign.Core.Resource>())
                 {
                     int slot=(int)resource;
@@ -297,6 +317,7 @@ public sealed partial class Game
                     int era=Sim.CurrentAge(other.Id);
                     Act(Row(),other.Name+"   ·   "+AgeBook.Name(era),()=>ShowAges(null,other.Id));
                     P($"Day {other.Knowledge!.Entered[era]}   ·   {Sim.StudySummary(other.Id)}");
+                    P("Next priority · "+Sim.StudyRecommendation(other.Id));
                 }
             }
             foreach(var entry in k.Chronicle.AsEnumerable().Reverse())
@@ -326,6 +347,6 @@ public sealed partial class Game
         search.TextChanged+=s=>{diagram.Query=s.Trim();diagram.Filter();};
         filter.ItemSelected+=i=>{diagram.Field=(int)i-1;diagram.Filter();};
         diagram.SelectCard(book.ById[selected??Current()]);
-        Callable.From(()=>{if(IsInstanceValid(diagram)&&diagram.IsInsideTree())diagram.SelectCard(diagram.Choice);}).CallDeferred();
+        Callable.From(()=>{if(IsInstanceValid(diagram)&&diagram.IsInsideTree())diagram.Recentre();}).CallDeferred();
     }
 }

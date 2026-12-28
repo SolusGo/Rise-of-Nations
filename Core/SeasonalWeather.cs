@@ -18,16 +18,20 @@ public sealed partial class Simulation
     private int _floodDay;
     private WeatherIncident[] _floods = [];
 
-    public float CropWeather(Point position)
-    {
-        if (!State.World.Seasons) return 1;
-        float season = CurrentSeason switch
+    // The calendar forecasts seasonal conditions only. A player cannot
+    // use it to reveal a future drought, storm or flood before a warning.
+    public float SeasonalGrowth(Point position, Season season) =>
+        !State.World.Seasons ? 1 : season switch
         {
             Season.Spring => 1.12f,
             Season.Summer => 1.06f,
             Season.Autumn => 1.02f,
             _ => Terrain.Height(position) > 12 ? .83f : .90f
         };
+    public float CropWeather(Point position)
+    {
+        if (!State.World.Seasons) return 1;
+        float season = SeasonalGrowth(position, CurrentSeason);
         float effect = State.Weather.Values.Where(hazard => Day >= hazard.Starts && Day < hazard.Ends &&
                 hazard.Kind is WeatherHazard.Drought or WeatherHazard.Flood && hazard.Center.DistanceTo(position) < 20)
             .Select(EffectiveSeverity).DefaultIfEmpty().Max();

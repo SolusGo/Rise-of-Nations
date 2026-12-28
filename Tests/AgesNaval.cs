@@ -150,14 +150,14 @@ public sealed partial class Simulation
         if(patient.Health!=55||n.Amount(Resource.Tools)!=tools-.25f)throw new InvalidOperationException("Clinic outage response");
         Console.WriteLine("Networked rural care, specialist supplies, supported older household and local blackout fallback passed.");
     }
-    internal static Simulation CheckAmmunition(Balance rules,int seed)
+    internal static Simulation CheckAmmunition(Balance rules,int seed,bool battery=false)
     {
-        var sim=New(rules,seed,world:new(Nations:1,Ages:new(11),LocalStores:true));
+        var sim=New(rules,seed,world:new(Nations:battery?2:1,Ages:new(11),LocalStores:true));
         var depot=sim.State.Buildings.Values.First(b=>b.Kind==BuildingKind.TownHall);
         var where=Enumerable.Range(0,48).Select(i=>depot.Position+Point.Polar(i*MathF.PI/24,13))
             .First(p=>sim.Terrain.Walkable(p)&&sim.TravelRoute(sim.BuildingEntrance(depot),p,0).Count>0);
         var gunner=sim.AddCitizen(0,where,26);
-        gunner.Unit=UnitKind.Archer;gunner.Kit=new(){Equipped="rifling"};
+        gunner.Unit=UnitKind.Archer;gunner.Kit=new(){Equipped=battery?"industrial-artillery":"rifling"};
         gunner.Activity=Activity.Guarding;gunner.Order=Order.Hold;gunner.OrderPoint=where;
         gunner.ShotsUsed=ArrowBundle;gunner.Rations=sim.RationCapacity;
         var force=sim.FormCompany(0,[gunner.Id],"Field rifles")!;
@@ -171,7 +171,7 @@ public sealed partial class Simulation
         for(int tick=0;tick<300&&gunner.ShotsUsed>0;tick++){sim.Advance();copy.Advance();}
         if(gunner.ShotsUsed!=0||sim.State.Nations[0].Amount(Resource.Steel)!=before-1||sim.Save()!=copy.Save())
             throw new InvalidOperationException("Cartridge delivery or debit mismatch");
-        Console.WriteLine("Local carrier delivered one steel bundle to a rifleman with the same result after reload.");
+        Console.WriteLine($"Local carrier delivered one steel bundle to {Arm(gunner)!.Name} with the same result after reload.");
         return sim;
     }
     internal static Simulation CheckArmour(Balance rules,int seed)

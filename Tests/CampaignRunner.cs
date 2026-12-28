@@ -27,7 +27,7 @@ internal static class CampaignRunner
         for (int i = 0; i < args.Length; i++)
         {
             string key = args[i].TrimStart('-');
-            if (key is "ages" or "shared-frontier" or "no-diffusion" or "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
+            if (key is "ages" or "ages-diary" or "shared-frontier" or "no-diffusion" or "all-ai" or "all-ticks" or "profile" or "compare" or "reconnaissance" or "local-stores" or "diplomacy" or "hostile-start"
                 or "seasons" or "calm-weather" or "currency" or "communities" or "frontier-scenario" or "negotiated"
                 or "crossing" or "stress-granaries" or "route-cache" or "no-route-cache" or "no-corridors" or "soak-log" or "audit-checkpoints" or "compress-checkpoints" or "plain-checkpoints")
                 options.Add(key, "true");
@@ -121,6 +121,7 @@ internal static class CampaignRunner
 
         Console.WriteLine($"Campaign seed {game.State.Seed}, {game.State.World.Size}, {game.State.Nations.Count} nations, {days} measured days.");
         int startDay = game.Day;
+        var diary=options.ContainsKey("ages-diary")?new AgesDiary(game):null;
         long priorIsolated = game.Navigation.IsolatedTargets;
         long priorCorridors = game.Navigation.CorridorHits;
         long startTick = game.Tick;
@@ -174,9 +175,11 @@ internal static class CampaignRunner
         while (game.Day < startDay + days)
         {
             int day = game.Day;
+            diary?.BeforeTick();
             long t0 = Stopwatch.GetTimestamp();
             game.Advance();
             double elapsed = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            diary?.AfterTick();
             if (trace is not null)
                 foreach (int id in traced)
                 {
@@ -344,6 +347,7 @@ internal static class CampaignRunner
                 emigrationRecords = game.State.Nations.Sum(n => n.Departures?.Count ?? 0),
                 borderBytes = archive.Sum(frame => (long)frame.Borders.Length + frame.KnownBorders.Values.Sum(map => (long)map.Length)),
                 flagBytes = game.State.AtlasFlags.Values.Sum(flag => (long)flag.Length), seek },
+            diary=diary?.Report(),
             rollingDirectory = slots > 0 ? checkpoint : null, comparedDailyReload = replica is not null, days = results
         };
         if (options.TryGetValue("output", out string? output))

@@ -2248,9 +2248,21 @@ public sealed partial class Game : Node
             {
                 string folder=args.First(a=>a.StartsWith("--gallery-folder="))["--gallery-folder=".Length..];
                 System.IO.Directory.CreateDirectory(folder);
-                for(int era=1;era<=16;era++)
+                var history=args.FirstOrDefault(s=>s.StartsWith("--ages-district="))?["--ages-district=".Length..];
+                if(history!=null)_visualOptions=_visualOptions with {Daylight=true,ReduceMotion=true};
+                int hearth=0;
+                foreach(int era in history==null?Enumerable.Range(1,16):new[]{1,2,5,6,9,10,13,16})
                 {
-                    Mount(Simulation.New(_rules,DefaultSeed,world:new(Ages:new(Start:era))),true);
+                    var world=history==null?Simulation.New(_rules,DefaultSeed,world:new(Ages:new(Start:era))):
+                        Simulation.LoadCheckpoint(_rules,System.IO.Path.Combine(history,$"enter-{era}.json"));
+                    if(history!=null)
+                    {
+                        var site=world.State.Buildings.Values.First(b=>b.Kind==BuildingKind.TownHall&&b.Nation==0);
+                        if(world.CurrentAge(0)!=era||site.Design is not {Protected:true,Built:1}||hearth!=0&&site.Id!=hearth)
+                            throw new InvalidOperationException("The founding district changed in the supplied history");
+                        hearth=site.Id;
+                    }
+                    Mount(world,true);
                     SetSpeed(0);FrameNewCampaign();
                     for(int f=0;f<7;f++)await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
                     using var frame=GetViewport().GetTexture().GetImage();
@@ -2281,7 +2293,10 @@ public sealed partial class Game : Node
                 _followCitizen = person;
                 Camera.Zoom(6);
             }
-            if(args.Contains("--ages-actions-check"))
+            if(args.Contains("--ages-daylight"))_visualOptions=_visualOptions with {Daylight=true};
+            if(args.FirstOrDefault(a=>a.StartsWith("--ages-discovery=")) is string discovery)
+                ShowAges(discovery["--ages-discovery=".Length..]);
+            else if(args.Contains("--ages-actions-check"))
             {
                 try
                 {
@@ -2562,16 +2577,24 @@ public sealed partial class Game : Node
                     ShowPause();Press(_overlay!,"Load campaign");Press(_overlay!,"Back");
                     CloseOverlay();await NextFrame();
                     var original=_performance;
+                    var originalKey=_commands[WorldAction.Research];
+                    bool motion=ClothFlags.ReducedMotion;
                     foreach(int ui in new[]{85,110,100})
                     {
                         _performance=_performance with {InterfaceScale=ui};
                         ApplyInterfaceScale();
                         await NextFrame();
-                        _UnhandledInput(new InputEventKey{PhysicalKeycode=Key.R,Keycode=Key.R,Pressed=true});
+                        ClothFlags.SetReducedMotion(ui!=100);
+                        var key=ui==100?originalKey:Key.F8;
+                        _commands[WorldAction.Research]=key;
+                        _UnhandledInput(new InputEventKey{PhysicalKeycode=key,Keycode=key,Pressed=true});
                         await NextFrame();await NextFrame();
                         var screen=GetViewport().GetVisibleRect();
                         var search=_overlay!.FindChildren("*","LineEdit",true,false).OfType<LineEdit>().Single();
                         search.GrabFocus();
+                        var panel=_overlay;
+                        _UnhandledInput(new InputEventKey{PhysicalKeycode=Key.M,Keycode=Key.M,Pressed=true});
+                        if(panel!=_overlay)throw new InvalidOperationException("Search leaked a world hotkey");
                         search.Text="steel";
                         search.EmitSignal(LineEdit.SignalName.TextChanged,search.Text);
                         var map=_overlay.FindChildren("*","Control",true,false).OfType<DiscoveryMap>().Single();
@@ -2583,6 +2606,10 @@ public sealed partial class Game : Node
                         if(map.Field!=1)throw new InvalidOperationException("Branch filter ignored");
                         pick.Select(0);pick.EmitSignal(OptionButton.SignalName.ItemSelected,0);
                         map.GrabFocus();
+                        map._GuiInput(new InputEventKey{Keycode=Key.End,Pressed=true});
+                        if(map.Choice.Age!=16)throw new InvalidOperationException("Last age navigation");
+                        map._GuiInput(new InputEventKey{Keycode=Key.Home,Pressed=true});
+                        if(map.Choice.Age!=1)throw new InvalidOperationException("First age navigation");
                         map._GuiInput(new InputEventKey{Keycode=Key.Right,Pressed=true});
                         await NextFrame();
                         foreach(string label in new[]{"Queue to target","Assign scholar","Return"})
@@ -2592,9 +2619,18 @@ public sealed partial class Game : Node
                             if(!screen.Encloses(action.GetGlobalRect()))
                                 throw new InvalidOperationException($"Clipped {label} at {ui}%");
                         }
+                        foreach(string chapter in new[]{"Plan","Age","People","History","Idea"})
+                        {
+                            Press(panel!,chapter);await NextFrame();
+                            var tab=panel!.FindChildren("*","Button",true,false).OfType<Button>()
+                                .First(b=>b.Text==chapter&&b.IsVisibleInTree());
+                            if(!screen.Encloses(tab.GetGlobalRect())||tab.FocusMode!=Control.FocusModeEnum.All)
+                                throw new InvalidOperationException($"Inaccessible {chapter} at {ui}%");
+                        }
                         CloseOverlay();
                         await NextFrame();
                     }
+                    _commands[WorldAction.Research]=originalKey;ClothFlags.SetReducedMotion(motion);
                     _performance=original;ApplyInterfaceScale();
                     var hearth=Sim.State.Buildings.Values.First(b=>b.Kind==BuildingKind.TownHall&&b.Nation==0);
                     ShowDesign(hearth);
@@ -2603,7 +2639,7 @@ public sealed partial class Game : Node
                     Press(_overlay!,"Remove protection");
                     CloseOverlay();
                     await NextFrame();
-                    _UnhandledInput(new InputEventKey{PhysicalKeycode=Key.R,Keycode=Key.R,Pressed=true});
+                    _UnhandledInput(new InputEventKey{PhysicalKeycode=originalKey,Keycode=originalKey,Pressed=true});
                     if(_overlay==null)throw new InvalidOperationException("Research input did not open the diagram.");
                     var diagram=_overlay.FindChildren("*","Control",true,false).OfType<DiscoveryMap>().Single();
                     diagram._GuiInput(new InputEventMouseButton{Position=new(102,100),ButtonIndex=MouseButton.WheelUp,Pressed=true});

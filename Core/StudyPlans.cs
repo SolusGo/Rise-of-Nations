@@ -44,7 +44,13 @@ public sealed partial class Simulation
             }
         }
     };
-    private Discovery? NextGoal(Nation n,EraGate gate)
+    public string StudyRecommendation(int nation)
+    {
+        var reasons=new List<string>();
+        var goal=NextGoal(State.Nations[nation],GateProgress(nation),reasons);
+        return goal==null?"No eligible discoveries remaining":goal.Name+" · "+string.Join(" · ",reasons);
+    }
+    private Discovery? NextGoal(Nation n,EraGate gate,List<string>? reasons=null)
     {
         var k=n.Knowledge!;var done=n.Research.Completed;var book=AgeBook.Current;
         var fields=done.Select(s=>book.ById[s]).Where(d=>d.Common&&d.Age==k.Age).Select(d=>d.Field).ToHashSet();
@@ -53,30 +59,43 @@ public sealed partial class Simulation
         bool threatened=n.Computer&&FightingWar(n.Id);
         bool local=HasLocalInventories;
         bool coastal=n.Computer&&(State.World.SeparateShores||State.Buildings.Values.Any(s=>s.Nation==n.Id&&IsPort(s.Kind)));
-        int Need(Discovery d)
+        (int Weight,string Reason) Need(Discovery d)
         {
-            if(!n.Computer)return 0;
-            if(!d.Common)return !hungry&&n.MealCoverage>=.95f?23:0;
-            if(threatened&&d.Field==ResearchField.Military)return 26;
-            if(coastal&&d.Field==ResearchField.Navigation)return 18;
-            if(local&&d.Field==ResearchField.Transport)return 16;
-            if(d.Id=="ledger-books"&&n.Amount(Resource.Gold)<28)return 54;
-            if(d.Id=="charcoal-pits"&&n.Amount(Resource.Fuel)<4)return 16;
-            if(d.Id is "electricity" or "assembly-lines" or "semiconductors" or "satellites")return 19;
-            if(d.Id is "robotics" or "aviation" or "orbital-labs"&&n.Amount(Resource.Gold)>45)return 14;
-            if(d.Field==ResearchField.Medicine&&n.MealCoverage<.95f)return 12;
-            return k.Insights.ContainsKey(d.Id)?9:0;
+            if(!n.Computer)return default;
+            if(!d.Common)return !hungry&&n.MealCoverage>=.95f?(23,"national specialisation"):default;
+            if(threatened&&d.Field==ResearchField.Military)return (26,"active war");
+            if(coastal&&d.Field==ResearchField.Navigation)return (18,"maritime supply");
+            if(local&&d.Field==ResearchField.Transport)return (16,"local deliveries");
+            if(d.Id=="ledger-books"&&n.Amount(Resource.Gold)<28)return (54,"low treasury");
+            if(d.Id=="charcoal-pits"&&n.Amount(Resource.Fuel)<4)return (16,"fuel shortage");
+            if(d.Id is "electricity" or "assembly-lines" or "semiconductors" or "satellites")return (19,"industrial capacity");
+            if(d.Id is "robotics" or "aviation" or "orbital-labs"&&n.Amount(Resource.Gold)>45)return (14,"funds for modernisation");
+            if(d.Field==ResearchField.Medicine&&n.MealCoverage<.95f)return (12,"missed meals");
+            return k.Insights.ContainsKey(d.Id)?(9,"available insight"):default;
+        }
+        int Score(Discovery d,List<string>? log)
+        {
+            int total=d.Priority-d.Requires.Count(req=>!done.Contains(req))*2;
+            void Add(int value,string reason){total+=value;log?.Add(reason);}
+            if(d.Id is "cultivation" or "crop-selection")Add(300,"secure farming");
+            if(d.Id is "writing" or "universities" or "steam-engines" or "computing" or "spaceflight")Add(200,"enable the next campus");
+            if(d.Foundation)Add(100,"foundation");
+            if(d.Field==fav)Add(12,"preferred field");
+            if(d.Field==ResearchField.Agriculture&&hungry)Add(15,"food below eight days");
+            if(d.Common&&!fields.Contains(d.Field)&&fields.Count<(gate.Final?5:4))Add(35,"new field toward advancement");
+            var priority=Need(d);
+            if(priority.Weight!=0)Add(priority.Weight,priority.Reason);
+            if(d.Common)total+=4;
+            if(log is {Count:0})log.Add("research priority and prerequisites");
+            return total;
         }
         // Once the ceiling programme is operating, universities can return
         // to missed discoveries in older fields instead of staying idle.
         var options=book.Technologies.Where(d=>(d.Age==k.Age||k.Capstone&&d.Age<k.Age)&&!done.Contains(d.Id)&&Eligible(n.Id,d));
-        return options.OrderByDescending(d=>
-                (d.Id is "cultivation" or "crop-selection"?300:0)+
-                (d.Id is "writing" or "universities" or "steam-engines" or "computing" or "spaceflight"?200:0)+
-                (d.Foundation?100:0)+(d.Field==fav?12:0)+(d.Field==ResearchField.Agriculture&&hungry?15:0)+
-                (d.Common&&!fields.Contains(d.Field)&&fields.Count<(gate.Final?5:4)?35:0)+Need(d)+
-                (d.Common?4:0)+d.Priority-d.Requires.Count(req=>!done.Contains(req))*2)
+        var best=options.OrderByDescending(d=>Score(d,null))
             .ThenBy(d=>Rules.Technologies[d.Id].Work).ThenBy(d=>d.Id,StringComparer.Ordinal).FirstOrDefault();
+        if(best!=null&&reasons!=null)Score(best,reasons);
+        return best;
     }
     public List<string> StudyPath(int id,string target)
     {
@@ -165,7 +184,9 @@ public sealed partial class Simulation
         var n=State.Nations[nation];
         if(!Enum.IsDefined(field)||!State.Citizens.TryGetValue(person,out var c)||c.Nation!=nation||
            c.CareerStudy is not {} career||career.FellowshipUntil>Day||n.Amount(Resource.Gold)<6)return false;
-        n.Spend(Resource.Gold,6);career.PreviousField=career.Field;career.Field=field;career.FellowshipUntil=Day+12;return true;
+        n.Spend(Resource.Gold,6);career.PreviousField=career.Field;career.Field=field;career.FellowshipUntil=Day+12;
+        Record(HistoricalEventKind.Employment,nation,c.Id,c.PersonalName,c.Position,$"Awarded a 12-day {field} fellowship",c.Workplace);
+        return true;
     }
     private float ScholarOutput(int id,int staff)
     {
@@ -219,15 +240,27 @@ public sealed partial class Simulation
                 "Took over leadership of the faculty",next.Workplace);
         k.Lead=next?.Id??0;k.Site=next?.Workplace??0;
     }
+    public float StudyAdministrationCost(int owner)
+    {
+        var n=State.Nations[owner];
+        float standard=Studies(owner).Directions[1]==1&&n.Amount(Resource.Gold)>=1?.5f:.25f;
+        // An audit cuts a real expense. It never grants cash or reduces
+        // the lecturer's salary, and does not depend on monetary economy.
+        return HasService(n,"public-accounts")&&State.Buildings.Values.Any(b=>b.Nation==owner&&
+            b.Kind==BuildingKind.CivicOffice&&b.Complete&&b.Health>0&&b.Design?.Paused!=true&&OnDuty(b))
+            ?standard*.8f:standard;
+    }
+
     private void Credit(Nation n,string id,float amount)
     {
         var k=Studies(n.Id);var d=AgeBook.Current.ById[id];
         if(k.LastStudied!=Day)
         {
             k.DaysLearning++;k.LastStudied=Day;
-            if(n.Amount(Resource.Gold)>=.25f)
+            float fee=StudyAdministrationCost(n.Id);
+            if(n.Amount(Resource.Gold)>=fee)
             {
-                n.Spend(Resource.Gold,k.Directions[1]==1&&n.Amount(Resource.Gold)>=1?.5f:.25f);k.CivicDays++;
+                n.Spend(Resource.Gold,fee);k.CivicDays++;
             }
         }
         var people=State.Citizens.Values.Where(c=>c.Nation==n.Id&&StaffedTier(c)>=d.Facility).OrderByDescending(c=>c.Id==k.Lead).ToArray();
@@ -255,9 +288,15 @@ public sealed partial class Simulation
             c.CareerStudy.Discoveries++;
             if(c.CareerStudy.Work>=80&&c.CareerStudy.Discoveries%4==0&&Creativity(c.Id)>=7&&Day-c.CareerStudy.AwardDay>=10)
             {
-                c.CareerStudy.AwardDay=Day;
-                Inspire(n.Id,"Fieldwork "+c.Id+" / "+c.CareerStudy.Discoveries,.18f,
+                var insight=Inspire(n.Id,$"Fieldwork by {c.PersonalName} #{c.Id} / {c.CareerStudy.Discoveries}",.18f,
                     AgeBook.Current.Technologies.Where(t=>t.Common&&t.Field==d.Field&&t.Age<=k.Age+1).Select(t=>t.Id).ToArray());
+                if(insight!=null)
+                {
+                    c.CareerStudy.AwardDay=Day;
+                    string report=$"{d.Name} inspired {Rules.Technologies[insight].Name}";
+                    k.Chronicle.Add(new(){Id="breakthrough",Day=Day,Lead=c.Id,Name=c.PersonalName,Site=k.Site,Era=k.Age,Source=report});
+                    Record(HistoricalEventKind.Employment,n.Id,c.Id,c.PersonalName,c.Position,report,k.Site);
+                }
             }
         }
         k.Chronicle.Add(new(){Id=d.Id,Name=c?.PersonalName??"",Day=Day,Lead=k.Lead,Site=k.Site,Era=k.Age,Source=k.Sources.GetValueOrDefault(d.Id,"Domestic study")});

@@ -90,8 +90,34 @@ internal static partial class AgesChecks
                 if(!k.Plan.Contains(d.Id)&&!n.Research.Queue.Contains(d.Id))
                     Check(w.PlanStudy(0,d.Id),"Cannot queue "+d.Id);
             }
+            bool handover=targets.Length==1&&targets[0].Eligibility.StartsWith("government/");
+            var queued=handover?w.Save():null;
             Until(w,()=>targets.All(d=>n.Research.Completed.Contains(d.Id)),54,
                 $"Research {targets[0].Id}, local={local}");
+            if(queued!=null)
+            {
+                // Replay to the last tick of the real project. Change institutions before
+                // credit is awarded, then reload while that country's specialty is dormant.
+                var trial=Simulation.Load(rules,queued);
+                while(trial.Tick<w.Tick-1)trial.Advance();
+                string key=targets[0].Id;
+                var nation=trial.State.Nations[0];
+                var held=nation.Research;
+                var initial=nation.Profile!;
+                float paid=held.Progress.GetValueOrDefault(key);
+                Check(!held.Completed.Contains(key)&&paid>0&&held.Funded.Contains(key),"Expected funded work before handover "+key);
+                var other=rules.Nations.Governments.First(g=>g.Key!=initial.Government);
+                nation.Profile=initial with {Government=other.Key,Traits=other.Value.Traits.Take(2).ToArray()};
+                trial.Advance();
+                Check(held.Progress[key]==paid&&!held.Completed.Contains(key)&&held.Funded.Contains(key),"Lost or completed dormant study "+key);
+                trial=Simulation.Load(rules,trial.Save());
+                nation=trial.State.Nations[0];
+                nation.Profile=initial;
+                if(!nation.Research.Queue.Contains(key)&&!trial.Studies(0).Plan.Contains(key))
+                    Check(trial.PlanStudy(0,key),"Resuming study "+key);
+                Until(trial,()=>nation.Research.Completed.Contains(key),3,"Restoring "+key);
+                Check(trial.Studies(0).Chronicle.Count(e=>e.Id==key)==1,"Duplicate transition award "+key);
+            }
             var saved=w.Save();
             var reopened=Simulation.Load(rules,saved);
             Check(saved==reopened.Save(),"Completed project reload "+targets[0].Id);

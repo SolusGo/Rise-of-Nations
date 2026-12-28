@@ -133,6 +133,7 @@ internal static partial class AgesChecks
                 Check(Simulation.New(rules,seed).State.World.Ages==null,"Timeless default");
                 Console.WriteLine($"Verified 16 Ages, 281 discoveries, {rules.Nations.Governments.Count} governments, Timeless isolation, reload and capture.");
                 break;
+            case "--ages-integration":Simulation.CheckConnections(rules,seed,Evidence);break;
             case "--ages-identity":Identity(rules,seed);Simulation.CheckSuccessor(rules,seed);break;
             case "--ages-careers":Mentors(rules,seed);break;
             case "--ages-ai":Frontier(rules,seed);break;

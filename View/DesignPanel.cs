@@ -37,7 +37,15 @@ public sealed partial class Game
         if(b.Kind==BuildingKind.House&&Sim.State.Nations[b.Nation].Research.Completed.Contains("intelligent-buildings")&&design.Installed>=11)
             P("Smart meter   ·   two residential loads share a station circuit");
         if(b.Kind==BuildingKind.Farm&&Sim.State.Nations[b.Nation].Research.Completed.Contains("seasonal-calendar"))
-            P(Sim.State.World.Seasons?$"{Sim.CurrentSeason}   ·   {Sim.DaysToNextSeason} days to {((Season)(((int)Sim.CurrentSeason+1)%4))}   ·   current growth {Sim.LocalGrowth(b):P0}":"Seasons off   ·   constant planting calendar");
+        {
+            if(Sim.State.World.Seasons)
+            {
+                var next=(Season)(((int)Sim.CurrentSeason+1)%4);
+                P($"{Sim.CurrentSeason}   ·   Current growth {Sim.LocalGrowth(b):P0}   ·   {next} in {Sim.DaysToNextSeason} days");
+                P($"Next sowing window   ·   {Sim.SeasonalGrowth(b.Position,next):P0} base growth before upgrades and weather events.");
+            }
+            else P("Seasons off   ·   constant planting calendar");
+        }
         Active("Heat",design.WarmUntil);Active("News",design.NewsUntil);Active("Water",design.WaterUntil);
         Active("Emergency shelter",design.ShelterUntil);Active("Orchard",design.OrchardUntil);
         Active(Sim.Connected(b)?"Indoor beds":"Indoor beds offline",design.IndoorUntil);

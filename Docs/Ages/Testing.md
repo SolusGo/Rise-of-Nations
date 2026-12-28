@@ -1,4 +1,4 @@
-# Preview engineering and verification
+# The Ages of Humanity · 0.12.0 engineering and verification
 
 ## Architecture
 
@@ -14,7 +14,7 @@ Run in PowerShell at the repository root with .NET 8 and Godot 4.4.1 .NET availa
 dotnet build Sovereign.csproj -c Debug
 dotnet build Tests/SimulationChecks.csproj -c Release -o .tools/ages-bin
 $runner = '.tools/ages-bin/SimulationChecks.dll'
-foreach ($check in 'catalog','opening','gates','effects','research','careers','identity','economy','upgrades','forces','diplomacy','victory','reload','ai','story','governments') {
+foreach ($check in 'catalog','opening','gates','effects','research','careers','identity','economy','upgrades','forces','diplomacy','victory','reload','ai','story','governments','integration') {
     dotnet $runner "--ages-$check" --seed 42
     if ($LASTEXITCODE) { throw $check }
 }
@@ -37,7 +37,7 @@ dotnet $runner --ages-package .tools/ages-play/data_Sovereign_windows_x86_64/Sov
 & .tools/ages-play/SOVEREIGN.exe --headless -- --smoke
 ```
 
-For a reproducible capture add `--evidence .tools/example-story` to `--ages-story` using a fresh folder. This writes small snapshots at Agricultural, Industrial, Synthetic and Transcendent entry and at victory. Use a separate fresh evidence directory for each of `--ages-economy`, `--ages-careers`, `--ages-forces`, `--ages-diplomacy`, `--ages-upgrades`, `--ages-research` and `--ages-ai`. The `--ages-effects` evidence directory receives [effects.csv](Effects.csv) and [attendance.csv](Attendance.csv). Run `dotnet $runner --ages-governments --seed 42 --evidence .tools/example-governments` to recreate [governments.csv](Governments.csv). Append `--campaign-save="$PWD/.tools/example-story/victory.json" --result` to the render command in place of `--ages-ui-check`. Try `--ages-tab=History`, `--atlas --date=74` or `--ages-site=Spaceport --site-orders` with the corresponding save. With an observer save, `--viewer=2` restricts the view to nation 2. The gallery uses .jpg output.
+For a reproducible capture add `--evidence .tools/example-story` to `--ages-story` using a fresh folder. This writes entry snapshots at Ages 1, 2, 5, 6, 9, 10, 13, 14 and 16, fieldwork and its resulting discovery, a separately renovated district, victory and a timing report. Use a separate fresh evidence directory for each of `--ages-economy`, `--ages-careers`, `--ages-forces`, `--ages-diplomacy`, `--ages-upgrades`, `--ages-research` and `--ages-ai`. The `--ages-effects` evidence directory receives [effects.csv](Effects.csv) and [attendance.csv](Attendance.csv). Run `dotnet $runner --ages-governments --seed 42 --evidence .tools/example-governments` to recreate [governments.csv](Governments.csv). Append `--campaign-save="$PWD/.tools/example-story/victory.json" --result` to the render command in place of `--ages-ui-check`. Try `--ages-tab=History`, `--atlas --date=74` or `--ages-site=Spaceport --site-orders` with the corresponding save. With an observer save, `--viewer=2` restricts the view to nation 2. The gallery uses .jpg output.
 
 For a campaign interface replay, use the render command with `--ages-actions-check` and one of these files as `--campaign-save`. The tests issue real menu actions on isolated staged scenarios.
 
@@ -58,7 +58,41 @@ The staged automation sequence uses one world from `--ages-economy`. Render each
 | automation-outage.json | `--ages-site=RoboticsWorks --site-orders` | The factory needs power. Training retains the paid first shift. |
 | automation.json | `--ages-site=Toolworks --site-orders` | The same operator has 24 days of training after power returns. |
 
+## Verify the release scenarios
+
+For the [second gallery](Gallery.md#one-capital-across-eight-ages) use new output directories. The evidence files are ordinary schema 25 worlds. Use a separate Windows profile to protect campaign slots and preferences. The render harness quits after capturing the frame.
+
+```powershell
+dotnet $runner --ages-story --seed 42 --evidence .tools/example-story
+dotnet $runner --ages-integration --seed 42 --evidence .tools/example-freight
+dotnet $runner --ages-diplomacy --seed 42 --evidence .tools/example-mission
+$game = '.tools/ages-012/SOVEREIGN.console.exe'
+$render = @('--windowed','--resolution','1280x720','--audio-driver','Dummy','--','--render-check','--capture-size=1280x720')
+& $game @render --ages-gallery --gallery-jpg --gallery-folder="$PWD/.tools/district-gallery" --ages-district="$PWD/.tools/example-story"
+& $game @render --campaign-save="$PWD/.tools/example-story/modern-district.json" --ages-daylight --output="$PWD/.tools/district.jpg"
+& $game @render --campaign-save="$PWD/.tools/example-story/victory.json" --ages-daylight --ages-site=Spaceport --site-orders --output="$PWD/.tools/finish.jpg"
+& $game @render --campaign-save="$PWD/.tools/example-story/fieldwork.json" --ages-tab=History --output="$PWD/.tools/insight.jpg"
+& $game @render --campaign-save="$PWD/.tools/example-story/insight-complete.json" --ages-discovery=crop-rotation --output="$PWD/.tools/discovery.jpg"
+& $game @render --campaign-save="$PWD/.tools/example-freight/dispatch.json" --ages-site=CivicOffice --site-orders --output="$PWD/.tools/telegram.jpg"
+& $game @render --campaign-save="$PWD/.tools/example-freight/allies-before.json" --person=18 --ages-daylight --output="$PWD/.tools/before.jpg"
+& $game @render --campaign-save="$PWD/.tools/example-freight/allies-after.json" --person=18 --ages-daylight --output="$PWD/.tools/after.jpg"
+& $game @render --campaign-save="$PWD/.tools/example-mission/mission-complete.json" --ages-site=Spaceport --site-orders --output="$PWD/.tools/arrival.jpg"
+```
+
+The local launcher uses the verified export. The export command above uses a separate staging directory so it can be repeated without replacing the installed game. Substitute the staging path for the executable on a fresh build.
+
 ## Replays and findings
+
+**Final checks.** All 17 expansion simulation commands, the Windows catalogue check and 25 legacy or cross-mode runs passed. The latter covered the default suite, foundations, administration, Living World, research freight, interruption in both modes, campaign story, mobile siege, company routes, family crossings, rail investment, late campaign, political transition, naval relief, rail weather, town government, governments, supply merge, station links, industrial fuel, opening crew, access, island and frontier replays. The Windows build ran from outside the checkout in a separate profile. Its smoke checks included remapping, preset reuse, recovery, historical views, movement, garrisons and audio. The 720p and 900p interface replays also covered F8 reassignment, reduced motion, five research tabs, search isolation and navigation from both ends of the tree.
+
+**Interrupted routes.** In the staged integration scenario a dock supplied a scheduled train. The receiving office recorded 24 food. Closing the terminal and breaking the last road exercised blocked and returning trips. Fares, train fuel and inventory reconciled after reload. The computer observed an administrative pause and then paid for a wire. Separate checks compared audit fees, confirmed the sowing calendar and examined a builder's reserved load. A coastal settlement facing a shortage recovered after two blocked entrances in all four combinations of crew management and inventory rules.
+
+**Government handover.** For each of eight government-specific topics, both inventory modes replayed the ordinary project to one tick before completion. The test changed the government, checked the paid work remained dormant, saved and reloaded, and restored eligibility. Each project received a single historical entry.
+
+**Military.** A carrier supplied one steel bundle to a howitzer. The gun held fire without usable rail and fired once at a moving scout after repair. Five allied spearmen kept their old equipment while five veterans in the other nation trained with rifles. The powered radar test interrupted a strike. A plane that lost its base diverted after damage. A separate fuel check refused takeoff.
+
+**People.** The [study clock](StudyTime.csv) covers all 170 completed topics in the seed 42 player replay. Each row counts simulation intervals that began with that topic first in the queue. It includes waiting for people and payment. It excludes time in the longer plan. Three earlier topics were selected and finished in the same tick by a Transcendent institution, so they have no full intervals at the front. Day length comes from the game rules. On an independent branch from day 215 three paid housing renewals raised capacity from 36 to 70 on day 216 while retaining the Primitive Hearth. The original branch built a Spaceport. In the staged expedition test the same citizen had 57.07 happiness after a day with the mission and works, against 56.22 without them.
+
 
 **Recovery.** Timeless and Ages ran eight interruption cases each. A new process reopened both plain and packed slots after an interrupted partial write, a completed flush and publication. The writer also handled a simulated full disk. On retry the next tick matched, and deliberate corruption of the disposable primary recovered the previous published tick. The recovery fixture owns and clears its temporary files.
 
@@ -82,28 +116,30 @@ The catalogue check accepted all legal orders and rejected duplicates. It remove
 
 **Player orders.** [AgesStory](../../Tests/AgesStory.cs) uses seed 42, one human-controlled nation, default population, national stock, Blitz, automatic research and investment, Scientific victory. The test issues player commands. It receives no grants. It assigns a learner, commissions a Gathering Camp, queues food studies and builds campuses as needed. In the recorded run the treasury hit zero at Bronze, remained empty at Classical and recovered after the Marketplace order on day 62. The nation won on day 250 with 40 residents, 170 discoveries and six inspirations. Orla Moor earned an insight on day 14 and led the completion of Crop rotation on day 29.
 
-| Entry day | Age | Residents | Learned | Treasury |
-| --- | --- | --- | --- | --- |
-| 1 | Primitive | 5 | 0 | 100 |
-| 7 | Agricultural | 7 | 8 | 63 |
-| 22 | Bronze | 11 | 18 | 0 |
-| 44 | Iron | 22 | 30 | 0 |
-| 59 | Classical | 30 | 39 | 0 |
-| 74 | Medieval | 36 | 52 | 153 |
-| 85 | Renaissance | 37 | 64 | 343 |
-| 97 | Exploration | 37 | 73 | 470 |
-| 109 | Industrial | 38 | 85 | 599 |
-| 119 | Electrical | 38 | 94 | 648 |
-| 134 | Modern | 38 | 104 | 629 |
-| 145 | Atomic | 39 | 114 | 630 |
-| 154 | Information | 39 | 123 | 631 |
-| 175 | Synthetic | 39 | 131 | 658 |
-| 197 | Space | 40 | 141 | 659 |
-| 215 | Transcendent | 40 | 149 | 670 |
+The chronicle records the commission on its actual day. The player orders check for changes at the start of each day. The snapshot columns describe that next observation. For example, Transcendent was commissioned on day 214 and first photographed on day 215.
+
+| Chronicle day | Snapshot day | Age | Residents | Learned | Treasury |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | Primitive | 5 | 0 | 100 |
+| 6 | 7 | Agricultural | 7 | 8 | 63 |
+| 21 | 22 | Bronze | 11 | 18 | 0 |
+| 43 | 44 | Iron | 22 | 30 | 0 |
+| 59 | 59 | Classical | 30 | 39 | 0 |
+| 73 | 74 | Medieval | 36 | 52 | 153 |
+| 84 | 85 | Renaissance | 37 | 64 | 343 |
+| 96 | 97 | Exploration | 37 | 73 | 470 |
+| 108 | 109 | Industrial | 38 | 85 | 599 |
+| 118 | 119 | Electrical | 38 | 94 | 648 |
+| 133 | 134 | Modern | 38 | 104 | 629 |
+| 144 | 145 | Atomic | 39 | 114 | 630 |
+| 153 | 154 | Information | 39 | 123 | 631 |
+| 174 | 175 | Synthetic | 39 | 131 | 658 |
+| 196 | 197 | Space | 40 | 141 | 659 |
+| 214 | 215 | Transcendent | 40 | 149 | 670 |
 
 **AI.** Seed 42 solo, five founders, Blitz, Sandbox. Reached Transcendent on day 597. The original search radius left a crowded capital unable to site its final campus. After widening the search and resuming day 731, the programme completed day 772. The day 971 archive contained 365 people, 172 discoveries and 30 refinements. This early run predates the latest services and aircraft. [Entry dates and individual discoveries](Catalogue.md) come directly from the archive. Seed 19 with local storage, seasonal archipelago and a shared frontier reached Ages 5, 5 and 4 on day 79 with 130 residents. Huge seed 2412 with fog and 20 AI countries went from 100 to 143 people in six days. In two 18-day Standard runs with seasons, fog, diplomacy and diffusion off, the locally supplied monetary economy with living population on seed 58 reached 37 people with all three countries still Primitive. Hostile seed 2 reached 38 residents with one Agricultural country and two Primitive.
 
-**Fixtures.** 136 start/ceiling combinations in each of four inventory and frontier modes check starting campuses, queue reachability, inland resource dependencies and ceiling locks. An inland resource counts once its first production path is available. The check does not model volumes or travel times. Each fixed-Age world won under Scientific rules at 0.1× work. These are narrower than proving the material chain of every possible combination. A second fixture exercised the entire catalogue. It used 16 human-controlled fixed-Age starts and 25 eligible profiles, queued projects through the ordinary controls at 0.1× work, and checked all 281 for payment, full progress, positive credit and a dated scholar and campus. These starts received their ordinary earlier-Age package. The separate modifier fixture checks isolation. On the first staffed review, each of the seven speed presets and both custom endpoints yielded 1.072 units of work, with requirements ranging from 2 to 576. Commissioning, local inventories, protected renovation, a blackout during a paid launch, veteran refit, carrier diversion and mid-flight reload also have direct checks. See [remaining acceptance work](Progress.md).
+**Fixtures.** 136 start/ceiling combinations in each of four inventory and frontier modes check starting campuses, queue reachability, inland resource dependencies and ceiling locks. An inland resource counts once its first production path is available. The check does not model volumes or travel times. Each fixed-Age world won under Scientific rules at 0.1× work. These are narrower than proving the material chain of every possible combination. A second fixture exercised the entire catalogue. It used 16 human-controlled fixed-Age starts and 25 eligible profiles, queued projects through the ordinary controls at 0.1× work, and checked all 281 for payment, full progress, positive credit and a dated scholar and campus. These starts received their ordinary earlier-Age package. The separate modifier fixture checks isolation. On the first staffed review, each of the seven speed presets and both custom endpoints yielded 1.072 units of work, with requirements ranging from 2 to 576. Commissioning, local inventories, protected renovation, a blackout during a paid launch, veteran refit, carrier diversion and mid-flight reload also have direct checks. See [scope and limitations](Progress.md).
 
 **Small settlements and supply.** One surviving founder, no stocks, national and local storage. The teacher gathered emergency provisions instead of producing simultaneous research. Save and reload during the shift reproduced the receipt and the first lesson was paid by extra work. In a separate local game a staffed bank registered a road load, received one premium and paid one gold when the carrier died. Reload before the loss produced the same result. In a staged Transcendent grid without farms, each isolated order received a food allowance for the test crew. A single pod returned its four iron exactly once, or consumed them in orbit to return three steel. A one-day cell discharged and went dark while the branch with a solar array stayed online.
 
@@ -114,6 +150,18 @@ The catalogue check accepted all legal orders and rejected duplicates. It remove
 **Delayed research.** On seed 42 a 32-day research hold had exposed a food collapse. The original AI never expanded its only gathering camp before cultivation. The revised planner uses the population and reserve to fund more camps. The same three-nation fog fixture reached three different Ages by day 44. Holding one country in Primitive through day 93 left 43 residents and 2.6 days of food. This test deliberately delayed two countries at the start.
 
 **Timeless.** Compared JSON after removing only Version (24 → 25). All nine reference player campaign checkpoints and the eight-day seed 42 checkpoint matched. Compressed copies of the real, local and Year-1066 worlds resumed for a day. The staged Windows executable loaded both an Ages save and the original day-160 Timeless save outside the project directory.
+
+## Daily observation
+
+The story evidence includes `diary.json`. Add `--ages-diary` to a headless Ages campaign to include the same daily records in the output. This is optional and adds measurement overhead. Leave it off when benchmarking.
+
+```powershell
+dotnet $runner --campaign --ages --ages-diary --seed 19 --research-cost 0.25 --days 14 --nations 3 --local-stores --seasons --all-ai --compare --output .tools/ages-bin/diary-19.json
+```
+
+Each record closes the preceding day and reports the current Age and exact entry date. The diary records population, meals, scholars, work, current blockers, treasury changes, first discoveries, leading field, renovations, projects, readiness, supply and victory. Firsts are shared on ties and exclude inherited starting knowledge. Lag is measured in Ages behind the leading country at each boundary. The first, median and last Ages include the initial observation. A day with no credited progress is classified by the boundary status. The reason may have changed during that day. Ration receipts count companies with a recent delivery. Failures are the companies' cumulative counters. The deployed figure counts fed troops passing the deployment check, so it does not guarantee ammunition or target access.
+
+Mean time to payment runs from first observed queue head to payment, including any staffing or pause delay. It covers funded projects, including unfinished ones. The seed 42 story observed 171 payments averaging 0.1203 days, 170 completions, 249 day boundaries and a median Age of Electrical. Recording the diary reproduced every story save and the timing CSV byte for byte. On the above seed 19 test all three AI countries entered Agricultural by day 15. Median Age was Primitive for each. The 42 country-day samples passed the independent reload comparison. The three payment waits averaged 0.187, 0.148 and 0.071 days.
 
 ## Short headless comparison
 
@@ -137,7 +185,20 @@ Only the first two rows have identical gameplay. Advanced starts have additional
 
 ## Windows frame measurements
 
-The latest Windows comparison used sequential, isolated profiles on the RX 5700 XT. Each run used Godot 4.4.1 Compatibility at 1920 × 1080 High, scale 1, seed 2412, 5,000 residents, 20 companies and a ten-second measurement window. The benchmark requested 4× speed. No autosave was scheduled during the short sample. The open discovery diagram pauses the simulation.
+The final comparison used the protected original and the new Windows package in isolated profiles. Godot 4.4.1 Compatibility, RX 5700 XT, 1920 × 1080 High at scale 1, Huge seed 2412, 5,000 people and 20 companies. Each run measured ten seconds after warm-up with 4× requested and no scheduled save. The diagram pauses the clock. The two classic runs each registered 2,032 strikes and Ages registered 1,994.
+
+| Run | Mean FPS | Ordinary frame median / p95 / p99 ms | Worst ordinary frame ms | Worst day tick ms | Allocated MB | Peak replan queue / oldest ticks | Actual speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.11.277 | 92.7 | 9.46 / 16.58 / 28.47 | 210.45 | 53.35 | 81.74 | 0 / 0 | 3.99× |
+| Timeless | 91.0 | 9.42 / 16.17 / 30.53 | 216.54 | 56.40 | 111.85 | 0 / 0 | 3.98× |
+| Ages | 91.0 | 9.53 / 16.86 / 29.78 | 212.09 | 70.17 | 120.37 | 54 / 6 | 3.99× |
+| Ages diagram open | 108.3 | 9.43 / 10.52 / 11.27 | 13.11 | 0.00 | 19.54 | 0 / 0 | 0.00× |
+
+Median ordinary frame time rose 0.07 ms (0.7%) in Ages. The worst day tick took 16.82 ms longer and managed allocations increased by 38.63 MB over the sample. Occasional stalls remain. The trials below show substantial run-to-run variation. No frame-rate minimum or long-session memory guarantee follows from these results.
+
+### Pre-release comparison
+
+The preceding Windows comparison used sequential, isolated profiles on the RX 5700 XT. Each run used Godot 4.4.1 Compatibility at 1920 × 1080 High, scale 1, seed 2412, 5,000 residents, 20 companies and a ten-second measurement window. The benchmark requested 4× speed. No autosave was scheduled during the short sample. The open discovery diagram pauses the simulation.
 
 | Run | Mean FPS | Ordinary frame median / p95 / p99 ms | Worst ordinary frame ms | Worst day tick ms | Allocated MB | Peak replan queue / oldest ticks | Actual speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -162,5 +223,5 @@ The original and staged Windows exports ran sequentially with separate test sett
 The diagram pauses world simulation, so that row measures drawing a static interface. The original and Timeless battles recorded 2,032 strikes each. The Ages trial recorded 1,994. No checkpoint was requested during these short rendered passes. The results include occasional long frames, and should not be interpreted as a minimum frame rate. In a clean Windows test profile, use the following with no extra option for Timeless. Use the original executable for the baseline. Add `--benchmark-ages` for the Ages battle or `--benchmark-tree` for the paused diagram.
 
 ```powershell
-& .tools/ages-play/SOVEREIGN.console.exe --windowed --audio-driver Dummy --resolution 1920x1080 -- --frame-benchmark --citizens=5000 --seconds=10 --speed=4 --benchmark-preset=2 --benchmark-continuous --benchmark-battle --benchmark-exclusive --output="$PWD/.tools/frames.json"
+& .tools/ages-012/SOVEREIGN.console.exe --windowed --audio-driver Dummy --resolution 1920x1080 -- --frame-benchmark --citizens=5000 --seconds=10 --speed=4 --benchmark-preset=2 --benchmark-continuous --benchmark-battle --benchmark-exclusive --output="$PWD/.tools/frames.json"
 ```

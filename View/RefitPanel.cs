@@ -37,6 +37,7 @@ public sealed partial class Game
             var label=Simulation.Arm(c)?.Name??Simulation.UnitName(c.Unit!.Value);
             if(c.Kit is { Seconds:>0 } kit)label+=$"   ·   training {kit.Seconds}s";
             if(c.Unit==UnitKind.Archer)label+=$"   ·   {Simulation.Arrows(c)} shots   ·   {Simulation.Ammunition(c)} supply";
+            if(Sim.DeploymentProblem(c) is {} deployment)label+="   ·   "+deployment;
             NationText.Paragraph(body,$"{c.PersonalName}   ·   {label}",15,Ui.Paper);
         }
         MenuButton(body,"Preserve all current equipment",()=>{force.Templates=null;ShowRefits(force);});

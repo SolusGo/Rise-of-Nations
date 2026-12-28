@@ -146,6 +146,7 @@ public sealed partial class Simulation
                 (d.Subscribers.Length>0)!=(d.Order is "joint-stock" or "chartered-companies")||
                 d.IndexedBins&&s.Kind!=BuildingKind.Warehouse||d.DemandOwner<0||d.DemandOwner>state.Nations.Count||d.DemandDay<0||d.Samples is <0 or >6||
                 !float.IsFinite(d.Drawn+d.MealTrend)||d.Drawn<0||d.MealTrend<0||
+                d.DispatchOwner<0||d.DispatchOwner>state.Nations.Count||d.DispatchDay<0||d.DispatchText is null or {Length:>240}||
                 d.ToolUntil<0||d.DriveUntil<0||d.MidwifeUntil<0||d.WarmUntil<0||d.NewsUntil<0||d.SignalUntil<0||d.WaterUntil<0||d.OrchardUntil<0||d.IndoorUntil<0||
                 d.RestorationUntil<0||d.ShelterUntil<0||d.Shield is <0 or >12||d.ShieldReady<0||
                 d.SetupUntil<0||d.TrainedUntil<0||d.AutomationUntil<0||d.Flexible&&!FlexibleLines.ContainsKey(s.Kind)||d.DepartAfter<0||d.CareDay<0||d.Patients is <0 or >17||d.SupportUntil<0||d.ImagingUntil<0||d.Steps<0||d.Order==null||d.Kits<0||d.Components<0||d.Charge is <0 or >3||

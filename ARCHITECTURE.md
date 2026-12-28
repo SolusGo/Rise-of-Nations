@@ -1,5 +1,13 @@
 # Architecture
 
+## The Ages of Humanity
+
+World settings choose a campaign-specific rules table. Missing progression means Timeless. Schema 25 stores Age boundaries, frontier policy, funded research, site designs, named credits, civilian and military equipment, and travel manifests. The embedded catalogue in both the headless and Godot assemblies comes from the same JSON source. The Windows package check compares its bytes to the source and all authored rows to the brief.
+
+Study eligibility, payment, attendance and credit are separate. A change in government can suspend an order while preserving its paid work. Completion records the lead, campus and original fieldworker. Research and the AI planner share the same locks. The UI reads the plan and requests simulation orders. Visual daylight and the gallery camera affect only rendering.
+
+A surface manifest holds cargo in transit. A dock delivery ends at the station inventory, where a scheduled train takes its own load. Brokers collect available goods for local warehouses and respect reservations. The receiving station records the receipt. A staffed, wired office can retain the last message for its owner. Heavy guns use the operational rail route check used by trains. [Components, reproduction and results](Docs/Ages/Testing.md) · [Release ledger](Docs/Ages/Progress.md)
+
 ## Housing, terms of service and the council
 
 `Housing.PreviewHousing` surveys a sample of the placement grid for a single next order. The interactive plan and the map show the same alternatives. `BuildDistrictPlot` repeats the survey before any payment. The automatic district search keeps its own cursor and uses the same placement and crew checks.

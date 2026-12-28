@@ -363,6 +363,9 @@ public sealed partial class Simulation
             {
                 string? key=b.Kind switch
                 {
+                    BuildingKind.FreightStation when known.Contains("telegraph")&&d.SignalUntil<=Day&&
+                        n.Amount(Resource.Iron)>6&&n.Amount(Resource.Wood)>20&&
+                        District(b,46).Any(o=>o.Kind==BuildingKind.CivicOffice&&OnDuty(o))=>"telegraph",
                     BuildingKind.TownHall when n.Amount(Resource.Gold)<12&&n.Amount(Resource.Wood)>60=>"barter",
                     BuildingKind.TownHall when n.Amount(Resource.Wood)>50&&n.Amount(Resource.Fuel)<10&&known.Contains("charcoal-pits")=>"charcoal-pits",
                     BuildingKind.TownHall when HasService(n,"public-oaths")&&n.Amount(Resource.Gold)>65&&n.Leader?.Citizen!=d.LastPatron=>"public-oaths",

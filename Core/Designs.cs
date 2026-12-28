@@ -25,6 +25,9 @@ public sealed class DesignHistory
     public int WarmUntil {get;set;}
     public int NewsUntil {get;set;}
     public int SignalUntil {get;set;}
+    public int DispatchOwner {get;set;}
+    public int DispatchDay {get;set;}
+    public string DispatchText {get;set;}="";
     public int WaterUntil {get;set;}
     public int OrchardUntil {get;set;}
     public int IndoorUntil {get;set;}

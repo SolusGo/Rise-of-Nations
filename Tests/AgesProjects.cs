@@ -74,6 +74,17 @@ public sealed partial class Simulation
         proof(sim,"mission");
         for(int i=0;i<7;i++)sim.ServiceDay(owner);
         Assert(k.MissionStages==3&&sim.OrderWorks(0,pad,Works.Single(o=>o.Study=="interstellar-mission"))!=null,"mission cap");
+        proof(sim,"mission-complete");
+        var beneficiaries=Load(balance,sim.Save());
+        var baseline=Load(balance,sim.Save());
+        baseline.Studies(0).MissionStages=0;baseline.Studies(0).PublicBenefitUntil=0;
+        int recipient=owner.Leader?.Citizen??0;
+        var resident=beneficiaries.State.Citizens.Values.First(c=>c.Nation==0&&c.Id!=recipient&&c.Unit==null);
+        resident.Happiness=baseline.State.Citizens[resident.Id].Happiness=55;
+        int next=beneficiaries.Day+1;
+        while(beneficiaries.Day<next){beneficiaries.Advance();baseline.Advance();}
+        Assert(resident.Happiness>baseline.State.Citizens[resident.Id].Happiness,"public projects never reached the household");
+        Console.WriteLine($"Civilian {resident.PersonalName} after mission and works {resident.Happiness:0.##} vs {baseline.State.Citizens[resident.Id].Happiness:0.##} without them.");
         var coast=Enumerable.Range(1,20000).Select(i=>Point.Polar(i*2.399f,MathF.Sqrt(i)*sim.Terrain.Half/142))
             .First(p=>sim.Terrain.Walkable(p)&&sim.Berth(p)!=null);
         var dock=sim.AddBuilding(0,BuildingKind.Dock,coast,1);Staff(dock);

@@ -21,20 +21,24 @@ public sealed partial class Simulation
     public static bool Firearm(Citizen c)=>RangedKit(c)&&c.Kit!.Equipped!="counterweights";
     private bool ArtillerySupport(Citizen gunner) => _sites.Around(gunner.Position, 6).Any(b =>
         b.Nation == gunner.Nation && b.Complete && b.Health > 0 && b.Position.DistanceTo(gunner.Position) <= 6 &&
-        (b.Kind == BuildingKind.Road || b.Kind == BuildingKind.FreightStation &&
+        SameShore(b.Position,gunner.Position) &&
+        (b.Kind == BuildingKind.Road || b.Kind == BuildingKind.FreightStation && b.Design?.Paused!=true &&
             State.Railways.Values.Any(r => r.Nation == b.Nation && (r.From == b.Id || r.To == b.Id) &&
-                r.Construction >= 1 && !r.Closed && r.Health > 0 && !RailFlooded(r) &&
-                RailStation(b.Nation, r.From) && RailStation(b.Nation, r.To))));
-    public bool ArtilleryReady(Citizen gunner)
+                RailStation(b.Nation,r.From)&&RailStation(b.Nation,r.To)&&DispatchTrack(r)!=null)));
+    public string? DeploymentProblem(Citizen gunner)
     {
-        if (gunner.Kit is not { } kit) return true;
-        int delay = kit.Equipped switch
+        if(gunner.Kit is not {} kit)return null;
+        int delay=kit.Equipped switch
         {
-            "counterweights" => 4, "field-cannons" => 2, "industrial-artillery" => 3, _ => 0
+            "counterweights"=>4,"field-cannons"=>2,"industrial-artillery"=>3,_=>0
         };
-        return delay == 0 || !gunner.Moving && Tick - kit.LastMove >= delay * Rules.TickRate &&
-            (kit.Equipped != "industrial-artillery" || ArtillerySupport(gunner));
+        if(delay==0)return null;
+        if(gunner.Moving)return "Halt to deploy";
+        if(kit.Equipped=="industrial-artillery"&&!ArtillerySupport(gunner))
+            return "Move within 6 m of a friendly road or reopen the rail connection";
+        return Tick-kit.LastMove<delay*Rules.TickRate?"Deploying":null;
     }
+    public bool ArtilleryReady(Citizen gunner)=>DeploymentProblem(gunner)==null;
     private static float FortDamage(Citizen c, bool shooting) => !shooting ? .72f : c.Kit?.Equipped switch
     {
         "counterweights" => 3, "field-cannons" => 2.8f, "industrial-artillery" => 3.5f, _ => .72f

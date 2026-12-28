@@ -1,9 +1,9 @@
-# Discovery coverage · preview
+# Discovery coverage · v0.12.0
 
 The packaged table has 281 entries. All 281 were completed in [82 controlled starts](Attendance.csv) across both inventory modes with a cost, a working scholar, credited progress and a dated entry. All 281 also had a before and after comparison in a live system. The [286 measurements](Effects.csv) cover 14 systems and show no corresponding change in a neighbour’s research factor. The fixture also checks 37 construction grants. **AI** marks the 172 distinct discoveries learned during the seed 42 solo AI Blitz trial through day 971 on an earlier preview build. **Player** marks the 170 learned through normal commands in the player-order replay. Together these runs observed 181 unique entries. A dash means unobserved in the relevant trial, including ineligible entries.
 
 ★ identifies the two foundations per Age. All 305 dependencies, 265 early Age restrictions and 25 identity restrictions were tested through simulation orders. [144 AI openings](Governments.csv) reached Agricultural.
-The intended use is the authored goal. The effects column lists measured modifiers, permits, equipment, 130 paid orders and eleven surface services. The test suite exercises the orders, services and equipment separately. Completion and numeric effects are tested separately from campaign behaviour. See the [release checklist](Progress.md).
+The intended use is the authored goal. The effects column lists measured modifiers, permits, equipment, 130 paid orders and thirteen surface services. The test suite exercises the orders, services and equipment separately. Completion and numeric effects are tested separately from campaign behaviour. See the [release checklist](Progress.md).
 
 Field totals · Administration 19, Agriculture 21, Commerce 23, Communications 19, Culture 21, Engineering 22, FrontierScience 7, Industry 21, Medicine 19, Military 26, Navigation 19, Power 19, Scholarship 25, Transport 20
 
@@ -133,7 +133,7 @@ AI entry day 72. Programme — Charter of institutions.
 | Public libraries ★ `public-libraries` | Scholarship | common | Build libraries, archive discoveries and support visiting scholars | Research +1.5% | Yes | Yes |
 | Commercial ledgers `ledger-books` | Commerce | common | Build permanent marketplaces with accountable merchant income | Trade +13.0%, Marketplace | Yes | Yes |
 | Trade contracts `contracts` | Commerce | common | Allow longer, guaranteed commercial orders | Trade +13.0%, Capacity +3, Supply agreements up to 180 days, deposit protection up to 18 days | Yes | Yes |
-| Warehouse inventory `warehouse-inventory` | Commerce | common | Build indexed warehouses and reserve freight by destination | Storage +19.0% | – | – |
+| Warehouse inventory `warehouse-inventory` | Commerce | common | Build indexed warehouses and reserve freight by destination | Storage +19.0%, inspect reserved goods, hauler and destination | – | – |
 | Civic training `civic-training` | Administration | common | Improve trained administration, growth and public works | Growth +9.0%, Construction +5.0%, Train two local administrators | Yes | Yes |
 | Paving `paving` | Transport | common | Increase road capacity and improve cart speed on finished stone | Storage +2.0% | – | – |
 | Aqueducts `aqueducts` | Engineering | common | Bring clean water to dense neighbourhoods through paid works | Construction +2.0%, Supply nearby homes with water · 24 days | – | – |
@@ -195,8 +195,8 @@ AI entry day 105. Programme — National survey.
 | Anatomy `anatomy` | Medicine | common | Train surgeons for modern wards and improve recovery | Recovery +2.0%, Train surgeons · two extra patients per shift for 16 days | Yes | Yes |
 | Seed exchanges `seed-exchanges` | Agriculture | common | Exchange seed stock to rehabilitate damaged farms | Food +2.0%, Resow nearby fields below half yield | – | – |
 | Urban planning `urban-planning` | Engineering | common | Lay out paid blocks with better access to services | Construction +2.0% | – | – |
-| Public accounts `public-accounts` | Administration | common | Audit spending and recover administrative losses | Growth +2.0% | Yes | Yes |
-| Freight brokers `freight-brokers` | Transport | common | Pool suitable deliveries with scheduled carriers | Storage +2.0%, Check up to six local destinations | – | – |
+| Public accounts `public-accounts` | Administration | common | Audit spending and recover administrative losses | Growth +2.0%, staffed audits cut fees by 20% | Yes | Yes |
+| Freight brokers `freight-brokers` | Transport | common | Pool suitable deliveries with scheduled carriers | Storage +2.0%, Check up to six local destinations and carry a train receipt to a warehouse by road | – | – |
 | Mine pumps `mine-pumps` | Power | common | Keep deep extraction sites working through seasonal disruption | Industry +2.0%, Pump shafts · protect extraction for 18 days | – | – |
 | Steelmaking `steelmaking` | Industry | common | Produce steel at a working forge and unlock the Industrial foundry design | Materials +6.0%, Foundry, Hand forge steel | Yes | Yes |
 | Regimental command `regimental-command` | Military | common | Enable field officers to rally dispersed regiments | Training +2.0%, Rally the eight least experienced soldiers | – | – |
@@ -321,7 +321,7 @@ AI entry day 207. Programme — Computing initiative.
 | Jet travel `jet-travel` | Transport | common | Expand flight range and civilian seat capacity | Storage +2.0% | – | – |
 | Maritime search `maritime-search` | Navigation | common | Improve shipwreck location and rescue dispatch | Sailing +2.0% | – | – |
 | Food science `food-science` | Agriculture | common | Raise shelf life through centralised processing | Food +2.0% | – | – |
-| Intermodal ports `intermodal-ports` | Commerce | common | Automate transhipment scheduling at mixed ports | Trade +2.0%, Check up to nine dock transfer destinations | Yes | Yes |
+| Intermodal ports `intermodal-ports` | Commerce | common | Automate transhipment scheduling at mixed ports | Trade +2.0%, Check up to nine dock destinations and send a dock load to a scheduled freight service | Yes | Yes |
 | Disaster planning `disaster-planning` | Administration | common | Reserve powered shelter space for a region | Growth +2.0%, Prepare eight sheltered homes · 12 days | Yes | Yes |
 | Resilient structures `resilient-structures` | Engineering | common | Retrofit tall buildings for storm and flood protection | Construction +2.0% | – | – |
 | Cultural archives `cultural-archives` | Culture | common | Preserve recorded civic memory across political transitions | Influence +2.0%, Publish a historical edition | Yes | – |
@@ -339,7 +339,7 @@ AI entry day 223. Programme — Automation accord.
 | Data science ★ `data-science` | Scholarship | common | Analyse known national records for better forecasts | Research +1.5% | Yes | Yes |
 | Programmable factories `programmable-factories` | Industry | common | Convert a factory between compatible recipes with setup loss | Materials +2.0% | Yes | Yes |
 | Smart dispatch `smart-dispatch` | Transport | common | Route scheduled freight using current, permitted reports | Storage +2.0%, Largest uncovered shortage first | – | – |
-| Port networks `port-networks` | Navigation | common | Share trustworthy berth and transfer information | Sailing +2.0% | Yes | Yes |
+| Port networks `port-networks` | Navigation | common | Share trustworthy berth and transfer information | Sailing +2.0%, inspect berth staffing and availability | Yes | Yes |
 | Digital command `digital-command` | Military | common | Coordinate formations and logistics through operational command posts | Training +2.0%, Signals section | – | – |
 | Telemedicine `telemedicine` | Medicine | common | Extend staffed urban care to connected rural clinics | Recovery +2.0% | Yes | – |
 | Precision agriculture `precision-agriculture` | Agriculture | common | Use soil and harvest records to schedule local inputs | Food +2.0% | Yes | Yes |

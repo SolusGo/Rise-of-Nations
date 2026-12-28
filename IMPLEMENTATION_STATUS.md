@@ -1,5 +1,11 @@
 # SOVEREIGN implementation status
 
+## 0.12.0 · The Ages of Humanity
+
+A0 through A10 are implemented locally. [Play the Windows build](Play%20Ages%20of%20Humanity.cmd) · [Release ledger](Docs/Ages/Progress.md) · [Guide](Docs/Ages/README.md) · [Reproduction, validation and performance limitations](Docs/Ages/Testing.md).
+
+All 281 authored technologies completed in both inventory models across 82 controlled starts. A five-founder replay reached Transcendent on day 214 and won on day 250. The release replay retained all nine Timeless checkpoints apart from the schema number and reproduced all three logs byte for byte. The separate build lives in `.tools/ages-012`. The reference and regular installation remain independent. No subsequent expansion was started.
+
 ## 0.11.277 · Frame pacing and large crowds
 
 **Release scope.** The P1–P6 implementation and Living World C measurement pass are complete for the scenarios below. Windows Release is installed at `.tools/supply/SOVEREIGN.exe`. The game still runs every authoritative citizen, movement, economic and political decision. The simulation worker experiment remains a test fixture. Godot Compatibility exposes native rendering here. Separate GPU execution time was unavailable.
