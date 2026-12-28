@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.2 · Architecture
+
+- Added [50 architecture styles](Docs/Architecture/README.md) for a total of 57. From stepped Dutch gables to the glazed roof of Solar Modern, each addition pairs a roof profile with distinct façade details.
+- Search by name or region under **Nation designer → Identity → Architecture**. Browse with the arrows, turn the models and preview buildings across all 16 Ages or Timeless without changing your campaign settings.
+- Generated nations now draw from the full catalogue. The original seven style IDs and saved building designs are preserved. Early and late buildings keep their period features.
+- Double-click **Play SOVEREIGN.cmd** or **Play Ages of Humanity.cmd** to start the local Windows build. Both retain a fallback for source checkouts.
+
 ## 0.12.1 · Seasons and soldiers
 
 - Snow settles on roofs, fields and trees. Meadows bend in the wind, broadleaf trees turn gold in autumn and light moves across the shallows.

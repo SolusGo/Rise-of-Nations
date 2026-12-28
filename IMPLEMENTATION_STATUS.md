@@ -1,5 +1,16 @@
 # SOVEREIGN implementation status
 
+## 0.12.2 · Architecture
+
+[Play on Windows](Play%20SOVEREIGN.cmd) · [Designer and all ten style groups](Docs/Architecture/README.md)
+
+The catalogue contains 57 styles with stable numeric IDs, including 50 additions. The style picker supports filtering, rotation and Age previews. Seeded nation generation uses a separate random stream for styles. Existing preset, campaign and building fields are unchanged.
+
+- Verified the compiled v0.12.2 executable through its shortcut target. The smoke and architecture checks passed, the release assembly contains all 281 technology definitions and the captured early and late previews show the supported flagpoles.
+- The Windows x64 export lives at `.tools/ages-0122`. Local executables, the shortcut and isolated test profiles stay outside Git. The previous releases are still in their own folders.
+- Run the game with `--headless -- --smoke --architecture-check` in a test profile to check filtering, preset and campaign round trips, seeded roster coverage, 2,280 model builds and unique home and hall geometry across 57 styles.
+- Use `--windowed --resolution 1600x900 -- --render-check --style-atlas=<folder>` to reproduce the ten boards. Use `--render-check --designer --architectural-preview --style=Persian --preview-age=16` after the engine argument separator for a single preview.
+
 ## 0.12.1 · Seasons and soldiers
 
 [Windows launcher](Play%20Ages%20of%20Humanity.cmd) · [Gallery and audio](Docs/Graphics/Field/README.md) · [Changes](CHANGELOG.md)

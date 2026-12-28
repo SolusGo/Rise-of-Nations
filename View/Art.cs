@@ -126,6 +126,8 @@ internal static partial class Art
         var (pale, roof) = ThemeColours(theme, banner);
         if(era>0&&PeriodArchitecture(model,kind,era,theme,banner,pale,roof,flag))
         {
+            if (Traditions.TryGetValue(theme, out var tradition))
+                RegionalPeriod(model, tradition, kind, era, pale, roof);
             model.Finish(cache,key);
             return model;
         }
@@ -134,7 +136,7 @@ internal static partial class Art
             case BuildingKind.TownHall:
                 Box(model, new(9, 0.55f, 6.8f), new(0, 0.18f, 0), Stone);
                 Box(model, new(7.5f, 3.5f, 5), new(0, 2, 0), level == 1 ? pale.Darkened(.22f) : pale);
-                if (theme is not (ArchitectureTheme.EastAsian or ArchitectureTheme.Nordic))
+                if (OriginalRoof(theme))
                     Roof(model, 8.3f, 5.8f, 2, new(0, 3.75f, 0), roof);
                 HallDetails(model, banner, pale, roof, theme);
                 Box(model, new(1.12f, 1.75f, 0.15f), new(0, 1.25f, 2.57f), Dark);
@@ -233,9 +235,11 @@ internal static partial class Art
                 }
                 Box(model, new(2.92f, 0.5f, 2.92f), new(0, 4.95f, 0), Wood);
                 Box(model, new(2.5f, 1.33f, 2.5f), new(0, 5.7f, 0), pale);
-                if (theme is not (ArchitectureTheme.EastAsian or ArchitectureTheme.Nordic))
+                if (OriginalRoof(theme))
                     Roof(model, 3.22f, 3.08f, 1.43f, new(0, 6.35f, 0), roof);
                 Box(model, new(0.68f, 1.1f, 0.13f), new(0, 5.48f, 1.29f), banner);
+                if (Traditions.ContainsKey(theme))
+                    Cone(model, .09f, .074f, 1.04f, new(0, 6.86f, 0), Brass);
                 Flag(model, flag, new(0, 7.35f, 0));
                 break;
             case BuildingKind.Farmhouse:
@@ -493,6 +497,7 @@ internal static partial class Art
     {
         float height = level >= 4 ? 3.55f : 2.0f;
         Color siding = level switch { 1 => Wood.Lightened(.15f), 2 => walls, 3 => Stone.Lightened(.27f), _ => walls.Lightened(.24f) };
+        if (Traditions.ContainsKey(theme)) siding = walls.Lerp(siding, .21f);
         Shed(model, 3.35f, 2.8f, height, siding, level == 5 ? roof.Lightened(.24f) : roof, theme);
         Box(model, new(.52f, 2.35f, .52f), new(.94f, height, -.5f), Stone);
         Window(model, new(-.88f, 1.13f, 1.45f), .51f, .62f, Linen);
@@ -559,7 +564,7 @@ internal static partial class Art
         ArchitectureTheme theme = ArchitectureTheme.Mediterranean)
     {
         Box(model, new(width, height, depth), new(0, height * 0.5f, 0), walls);
-        if (theme is not (ArchitectureTheme.EastAsian or ArchitectureTheme.Nordic))
+        if (OriginalRoof(theme))
             Roof(model, width + 0.52f, depth + 0.53f, width * 0.34f, new(0, height, 0), roof);
         Box(model, new(0.66f, 1.28f, 0.11f), new(0.18f, 0.67f, depth / 2 + 0.05f), Dark);
         Box(model, new(width + 0.11f, 0.27f, depth + 0.13f), new(0, 0.14f, 0), Stone.Darkened(0.13f));

@@ -1411,8 +1411,7 @@ public sealed partial class Game : Node
             Press(_overlay, "Architecture · ", exact: false);
             var architecture = (ConfirmationDialog)_overlay.FindChild("ArchitectureDialog", true, false);
             var theme = (OptionButton)architecture.FindChild("ArchitecturePicker", true, false);
-            theme.Select((int)ArchitectureTheme.EastAsian);
-            theme.EmitSignal(OptionButton.SignalName.ItemSelected, (int)ArchitectureTheme.EastAsian);
+            VerifyStylePicker(architecture, theme);
             architecture.EmitSignal(ConfirmationDialog.SignalName.Confirmed);
 
             var sourceFlag = Image.CreateEmpty(620, 380, false, Image.Format.Rgba8);
@@ -1445,12 +1444,13 @@ public sealed partial class Game : Node
                 throw new InvalidOperationException("Campaign or camera initialization failed.");
             var profile = Sim.State.Nations[0].Profile!;
             if (profile.Name != "Lantern Privateers" || profile.Government != Government.PirateRepublic || !Sim.Policy(0).SignaturePair ||
-                profile.Architecture != ArchitectureTheme.EastAsian ||
-                Sim.State.Buildings.Values.First(b => b.Nation == 0).Architecture != ArchitectureTheme.EastAsian ||
+                profile.Architecture != ArchitectureTheme.GardenCity ||
+                Sim.State.Buildings.Values.First(b => b.Nation == 0).Architecture != ArchitectureTheme.GardenCity ||
                 !profile.Traits.SequenceEqual([NationTrait.BoardingDrills, NationTrait.ArticlesOfShare]) || profile.FlagPng is null ||
                 _view.Nations.Flag(0).GetWidth() != 480 || Sim.State.Nations[0].Leader is null)
                 throw new InvalidOperationException("The saved custom nation or its imported flag did not load.");
 
+            if (OS.GetCmdlineUserArgs().Contains("--architecture-check")) VerifyArchitectureMeshes();
             _view.CheckConstructionStages();
             Press(_hud!.Root, "Nations");
             Press(_overlay!, "Return to campaign");
@@ -1601,6 +1601,8 @@ public sealed partial class Game : Node
             LocalJson.Write(campaignPath, Sim.Save());
             var loaded = Simulation.Load(_rules, File.ReadAllText(campaignPath));
             if (loaded.Tick != Sim.Tick || loaded.State.Buildings.Count != Sim.State.Buildings.Count ||
+                loaded.State.Nations[0].Profile!.Architecture != ArchitectureTheme.GardenCity ||
+                loaded.State.Buildings.Values.First(b => b.Nation == 0).Architecture != ArchitectureTheme.GardenCity ||
                 !loaded.State.Nations[0].Profile!.FlagPng!.SequenceEqual(profile.FlagPng) ||
                 loaded.State.Citizens[worker.Id].WorkOrder != WorkerOrder.Build ||
                 !loaded.GroupMembers(0, 3).SequenceEqual([worker.Id]))
@@ -2552,7 +2554,23 @@ public sealed partial class Game : Node
             if (args.Contains("--signature-check")) VerifyGovernmentPicker();
             if (args.Contains("--government-popup"))
                 await OpenGovernmentPopup((OptionButton)_overlay!.FindChild("GovernmentPicker", true, false));
-            if (OS.GetCmdlineUserArgs().Contains("--architectural-preview")) _designer!.ShowArchitecture();
+            if (args.Contains("--architectural-preview"))
+            {
+                _designer!.ShowArchitecture();
+                if (args.FirstOrDefault(a => a.StartsWith("--style=")) is string id)
+                {
+                    var style = Enum.Parse<ArchitectureTheme>(id[8..],true);
+                    var picker = (OptionButton)_overlay!.FindChild("ArchitecturePicker",true,false);
+                    picker.Select(picker.GetItemIndex((int)style));
+                    picker.EmitSignal(OptionButton.SignalName.ItemSelected,picker.Selected);
+                }
+                if (args.FirstOrDefault(a=>a.StartsWith("--preview-age=")) is string era)
+                {
+                    var age = (OptionButton)_overlay!.FindChild("ArchitectureAge",true,false);
+                    age.Select(Math.Clamp(int.Parse(era["--preview-age=".Length..]),0,16));
+                    age.EmitSignal(OptionButton.SignalName.ItemSelected,age.Selected);
+                }
+            }
         }
         else if (!menu)
         {
@@ -2708,6 +2726,18 @@ public sealed partial class Game : Node
                 StageSettlement();
                 for (int i = 0; i < Sim.Rules.TickRate * Sim.Rules.SecondsPerDay * 5; i++) Sim.Advance();
                 ShowTownDetails(Sim.State.Settlements.Values.Single(t => t.Nation == 0 && t.Capital));
+            }
+            if (args.FirstOrDefault(a=>a.StartsWith("--style-atlas=")) is string atlasPath)
+            {
+                try
+                {
+                    _visualOptions = _visualOptions with { Daylight = true };
+                    await CaptureStyles(atlasPath["--style-atlas=".Length..]);
+                    await DrainTestAudio();
+                    GetTree().Quit(0);
+                }
+                catch (Exception exception) { GD.PushError(exception.ToString()); GetTree().Quit(1); }
+                return;
             }
             if (OS.GetCmdlineUserArgs().Contains("--themes")) StageGradeComparison(true, civic: true);
             if (OS.GetCmdlineUserArgs().Contains("--grades")) StageGradeComparison(false);

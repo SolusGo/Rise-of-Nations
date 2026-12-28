@@ -469,6 +469,7 @@ internal sealed partial class NationDesigner
         }
         _preview.Texture = _textures[_seat];
         _architecture.Text = $"Architecture · {Art.ThemeName(Draft.Architecture)}";
+        _architecture.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _removeFlag.Disabled = Draft.FlagPng is null;
         _style.Disabled = Draft.FlagPng is not null;
         _accent.Disabled = Draft.FlagPng is not null;
@@ -491,27 +492,102 @@ internal sealed partial class NationDesigner
 
     internal void ShowArchitecture()
     {
-        var dialog = new ConfirmationDialog { Title = "Architectural theme", OkButtonText = "Use theme",
-            MinSize = new Vector2I(675, 365), Exclusive = true, Name = "ArchitectureDialog" };
+        var dialog = new ConfirmationDialog { Title = "Architecture", OkButtonText = "Use style",
+            MinSize = new Vector2I(692, 450), Exclusive = true, Name = "ArchitectureDialog" };
         _host.AddChild(dialog);
-        var content = Ui.Column(dialog, 8);
+        var content = Ui.Column(dialog, 7);
         var styles = Enum.GetValues<ArchitectureTheme>();
-        var picker = Picker(content, styles.Select(Art.ThemeName));
+        var families = styles.Select(Art.ThemeFamily).Distinct().ToArray();
+        var filters = Ui.Row(content, 7);
+        var search = Entry(filters, 48, "Find a style or region");
+        search.Name = "ArchitectureSearch";
+        search.ClearButtonEnabled = true;
+        var family = Picker(filters, ["All styles", .. families]);
+        family.Name = "ArchitectureFamily";
+        family.GetPopup().MaxSize = new Vector2I(380, 330);
+        var nav = Ui.Row(content, 7);
+        var current = Draft.Architecture;
+        var previous = new Button { Text = "‹", TooltipText = "Previous style" };
+        nav.AddChild(previous);
+        var picker = Picker(nav, []);
         picker.Name = "ArchitecturePicker";
-        picker.Select(Array.IndexOf(styles, Draft.Architecture));
-        var frame = new SubViewportContainer { Stretch = true, CustomMinimumSize = new Vector2(630, 255),
-            MouseFilter = Control.MouseFilterEnum.Ignore };
+        picker.GetPopup().MinSize = new Vector2I(235, 0);
+        picker.GetPopup().MaxSize = new Vector2I(480, 325);
+        var next = new Button { Text = "›", TooltipText = "Next style" };
+        nav.AddChild(next);
+        previous.CustomMinimumSize = next.CustomMinimumSize = new Vector2(40,0);
+        var count = Ui.Text(nav, "", 14, Ui.Gold);
+        count.CustomMinimumSize = new Vector2(66, 0);
+        count.HorizontalAlignment = HorizontalAlignment.Center;
+        Ui.Text(nav, "Preview", 14, Ui.Muted);
+        var age = Picker(nav, ["Timeless", .. Enumerable.Range(1,16).Select(i => $"{i} · {AgeBook.Name(i)}")]);
+        age.Name = "ArchitectureAge";
+        age.GetPopup().MaxSize = new Vector2I(320, 325);
+        age.TooltipText = "View buildings from another Age without changing campaign settings.";
+        var frame = new SubViewportContainer { Stretch = true, CustomMinimumSize = new Vector2(650, 250),
+            MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         content.AddChild(frame);
-        var viewport = new SubViewport { Size = new Vector2I(630, 255), OwnWorld3D = true };
+        var viewport = new SubViewport { Size = new Vector2I(650, 250), OwnWorld3D = true, Msaa3D = Viewport.Msaa.Msaa2X };
         frame.AddChild(viewport);
         var preview = new ArchitecturePreview();
         viewport.AddChild(preview);
-        Ui.Text(content, "Home                              Civic hall                              Watchtower", 14, Ui.Muted);
-        picker.ItemSelected += index => preview.Set(Draft, styles[index], _textures[_seat]);
-        preview.Set(Draft, Draft.Architecture, _textures[_seat]);
+        var caption = Ui.Row(content, 6);
+        var wall = new ColorRect { CustomMinimumSize = new Vector2(22,19), TooltipText = "Walls" };
+        var roof = new ColorRect { CustomMinimumSize = new Vector2(22,19), TooltipText = "Roof" };
+        caption.AddChild(wall);
+        caption.AddChild(roof);
+        var label = Ui.Text(caption, "", 14, Ui.Gold);
+        Ui.Space(caption);
+        Ui.Button(caption, "Turn", preview.Turn, "Rotate all three buildings by a quarter turn");
+
+        void Show(int index)
+        {
+            bool empty = picker.ItemCount == 0;
+            dialog.GetOkButton().Disabled = previous.Disabled = next.Disabled = picker.Disabled = empty;
+            // Keep the height while searching, even if there is no match.
+            frame.Modulate = empty ? Colors.Transparent : Colors.White;
+            wall.Visible = roof.Visible = !empty;
+            if (empty)
+            {
+                label.Text = "No matching styles. Try a shorter name or clear the filter.";
+                count.Text = "0 / 0";
+                return;
+            }
+            picker.Select(index);
+            current = (ArchitectureTheme)picker.GetItemId(index);
+            count.Text = $"{index+1} / {picker.ItemCount}";
+            label.Text = $"{Art.ThemeName(current)}   ·   {Art.ThemeFamily(current)}";
+            (wall.Color,roof.Color) = Art.ThemeColours(current, new Color(Draft.Color));
+            preview.Set(Draft, current, _textures[_seat], age.Selected);
+        }
+
+        void Filter()
+        {
+            string query = search.Text.Trim();
+            picker.Clear();
+            foreach (var style in styles)
+            {
+                string group = Art.ThemeFamily(style);
+                if (family.Selected > 0 && group != families[family.Selected-1]) continue;
+                if (!($"{Art.ThemeName(style)} {group} {style}").Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
+                picker.AddItem(Art.ThemeName(style), (int)style);
+            }
+            Show(Math.Max(0, picker.GetItemIndex((int)current)));
+        }
+        void Step(int direction)
+        {
+            if (picker.ItemCount > 0) Show((picker.Selected + direction + picker.ItemCount) % picker.ItemCount);
+        }
+        previous.Pressed += () => Step(-1);
+        next.Pressed += () => Step(1);
+        family.ItemSelected += _ => Filter();
+        search.TextChanged += _ => Filter();
+        picker.ItemSelected += index => Show((int)index);
+        age.ItemSelected += _ => Show(picker.Selected);
+        Filter();
         dialog.Confirmed += () =>
         {
-            Edit(Draft with { Architecture = styles[picker.Selected] });
+            if (picker.ItemCount != 0) Edit(Draft with { Architecture = current });
             dialog.QueueFree();
         };
         dialog.Canceled += dialog.QueueFree;

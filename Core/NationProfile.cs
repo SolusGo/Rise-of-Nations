@@ -114,7 +114,21 @@ public enum NationTrait
     PotionPouches
 }
 public enum FlagStyle { Sunburst, Chevron, Cross, Bicolor, Tricolor, Diagonal }
-public enum ArchitectureTheme { Mediterranean, Imperial, Nordic, EastAsian, Gothic, Frontier, Mercantile }
+// Persisted in campaigns, presets, ruins and reconnaissance. Keep the original IDs.
+public enum ArchitectureTheme
+{
+    Mediterranean = 0, Imperial = 1, Nordic = 2, EastAsian = 3, Gothic = 4, Frontier = 5, Mercantile = 6,
+    Alpine = 7, Tudor = 8, Fachwerk = 9, Walser = 10, BlackForest = 11,
+    Dutch = 12, Hanseatic = 13, Flemish = 14, Norman = 15, Irish = 16,
+    Cycladic = 17, Venetian = 18, Tuscan = 19, Andalusian = 20, Provencal = 21,
+    Byzantine = 22, Ottoman = 23, Persian = 24, Moorish = 25, Levantine = 26,
+    Sahelian = 27, Kasbah = 28, Nubian = 29, Swahili = 30, Yemeni = 31,
+    Rajput = 32, Mughal = 33, Kerala = 34, Bengali = 35, Dravidian = 36,
+    Machiya = 37, Hanok = 38, Hakka = 39, Jiangnan = 40, Tibetan = 41,
+    Balinese = 42, Minangkabau = 43, Khmer = 44, Thai = 45, Polynesian = 46,
+    Pueblo = 47, Maya = 48, Inca = 49, Hacienda = 50, Caribbean = 51,
+    ArtDeco = 52, Bauhaus = 53, Brutalist = 54, Solarium = 55, GardenCity = 56,
+}
 public enum NationEffect { Construction, Food, Materials, Trade, Storage, Growth, Training, Damage, Upkeep, Influence, TaxDiscontent, Happiness,
     Research, Industry, Recovery, Housebuilding, Fortification, Roadworks, Repairs, Timber,
     Quarrying, IronMining, Archery, Infantry, TowerDamage, March, Hauling, Shipbuilding,
@@ -258,6 +272,11 @@ public sealed class NationCatalog
         random.Shuffle(pool.AsSpan(foundings ? 0 : 1));
         int nextGovernment = 0;
         var profiles = new NationProfile[count];
+        // Generated rosters sample the full catalogue independently of the
+        // gameplay random stream. Fixed founding seats keep their own designs.
+        var styles = Enum.GetValues<ArchitectureTheme>();
+        var styleRandom = new Random(seed ^ 0x51a7e);
+        styleRandom.Shuffle(styles.AsSpan());
         for (int i = 0; i < count; i++)
         {
             if (foundings && i < Defaults.Length)
@@ -275,7 +294,7 @@ public sealed class NationCatalog
             {
                 Name = names[index], Color = colors[index], Accent = index % 2 == 0 ? "#243042" : "#3B2946",
                 FlagStyle = (FlagStyle)(index % Enum.GetValues<FlagStyle>().Length),
-                Architecture = (ArchitectureTheme)(i % Enum.GetValues<ArchitectureTheme>().Length),
+                Architecture = styles[i % styles.Length],
                 Doctrine = (MilitaryDoctrine)((i + index) % Enum.GetValues<MilitaryDoctrine>().Length),
                 Government = government, Traits = [traits[first], traits[second]]
             };

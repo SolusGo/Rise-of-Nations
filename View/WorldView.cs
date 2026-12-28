@@ -13,7 +13,7 @@ internal sealed partial class WorldView
     private readonly Dictionary<int, SiteModel> _sites = [];
     private readonly Dictionary<int, Node3D> _ruins = [];
     private readonly UnitView _units;
-    private readonly UnitView.Batch _walls, _roofs;
+    private readonly UnitView.Batch _walls, _roofs, _roundRoofs;
     private readonly ChimneySmoke _smoke;
     private readonly SettlementLife _life;
     private bool _stillLife;
@@ -76,6 +76,7 @@ internal sealed partial class WorldView
         _units = new UnitView(root, sim, Land, Nations);
         _walls = new UnitView.Batch(root, Art.Shape("box", Vector3.One));
         _roofs = new UnitView.Batch(root, Art.Shape("plain", Vector3.One));
+        _roundRoofs = new UnitView.Batch(root,Art.Shape("cone",new(.5f,.085f,1)));
         _smoke = new ChimneySmoke(root);
         _life = new SettlementLife(root);
         _ghost = new ConstructionGhost(root, Land, sim, Nations);
@@ -204,6 +205,7 @@ internal sealed partial class WorldView
         _overlays.Fortifications();
         _walls.Begin();
         _roofs.Begin();
+        _roundRoofs.Begin();
         _smoke.Clear();
         _life.Clear();
         _activeSites.Clear();
@@ -300,6 +302,7 @@ internal sealed partial class WorldView
         }
         _walls.End();
         _roofs.End();
+        _roundRoofs.End();
         Land.FinishPlots();
         foreach (int id in _sites.Keys.Where(id => !_sim.State.Buildings.ContainsKey(id)).ToArray())
         {
@@ -354,7 +357,9 @@ internal sealed partial class WorldView
             _walls.Put(new Transform3D(Basis.Identity.Scaled(size), ground + offset), tint);
         if (site.Kind == BuildingKind.House)
         {
-            var (wall, roof) = Art.ThemeColours(site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture, banner);
+            var theme=site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture;
+            var (wall, roof) = Art.ThemeColours(theme, banner);
+            if (Art.DistantHome(theme, site.Design?.Installed ?? 0, site.Level, ground, wall, roof, _walls, _roofs, _roundRoofs)) return;
             float height = site.Level >= 4 ? 3.55f : 2;
             Box(new(3.35f, height, 2.8f), new(0, height / 2, 0), site.Level == 1 ? Art.Wood.Lightened(.15f) : wall);
             Box(new(.68f, 1.45f, .16f), new(0, .73f, 1.41f), Art.Dark);
@@ -642,7 +647,7 @@ internal sealed partial class WorldView
                 !_sites.TryGetValue(site.Id, out var view) || !_sim.CanSeeBuilding(_sim.ObservationNation, site)) continue;
             var placement = view.Root.Transform;
             var origin = placement.Origin;
-            if (site.Kind == BuildingKind.TownHall)
+            if (site.Kind == BuildingKind.TownHall && (site.Design?.Installed ?? 0) is 0 or >=4 and <=8)
             {
                 var theme = site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture;
                 float height = (theme == ArchitectureTheme.Nordic ? 8.25f : 6.93f) - .58f;

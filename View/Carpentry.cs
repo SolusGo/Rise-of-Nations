@@ -75,7 +75,13 @@ internal static partial class Art
             }
             Box(hall, new(.045f, .75f, .08f), new(side * .39f, top - .58f, z + 1.17f), bronze);
         }
-        if (theme == ArchitectureTheme.EastAsian)
+        if (Traditions.TryGetValue(theme, out var style))
+        {
+            RegionalRoof(hall, style, 2.54f, 2.54f, top + .16f, roof, 1.36f, z);
+            // Mast foot joins even the shallowest parapet to the existing flag.
+            Cone(hall, .115f, .082f, 1.65f, new(0, top + .948f, z), bronze);
+        }
+        else if (theme == ArchitectureTheme.EastAsian)
             SweptRoof(hall, 3.65f, 3.55f, 1.46f, new(0, top + .1f, z), slate);
         else
         {

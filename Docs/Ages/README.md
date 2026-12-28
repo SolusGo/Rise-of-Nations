@@ -4,7 +4,7 @@
 
 ## First campaign
 
-1. Double-click [Play Ages of Humanity.cmd](../../Play%20Ages%20of%20Humanity.cmd) in this checkout. The [current Windows executable](../../.tools/ages-0121/SOVEREIGN.exe) lives beside the original installation. The launcher now includes the [v0.12.1 graphics and sound update](../Graphics/Field/README.md). A fresh checkout can use [Play SOVEREIGN.cmd](../../Play%20SOVEREIGN.cmd) to build from source.
+1. Double-click [Play Ages of Humanity.cmd](../../Play%20Ages%20of%20Humanity.cmd) in this checkout. The [current Windows executable](../../.tools/ages-0122/SOVEREIGN.exe) lives beside the original installation. The launcher includes the [graphics and sound update](../Graphics/Field/README.md) and [50 new architecture styles](../Architecture/README.md). A fresh checkout can use [Play SOVEREIGN.cmd](../../Play%20SOVEREIGN.cmd) to build from source.
 2. In the nation designer choose **Progression**. Leave Primitive → Transcendent for a full campaign. Try **Blitz**, **Automatic** research and **Automatic** investment for a guided first run. Pick **Apply rules**.
 3. Keep one of the five founders gathering food. Place a Gathering Camp, arrange a builder, then set aside one available worker for study. Open research with **R**. Select **Crop selection**, then **Queue to target** and **Assign scholar**. Plan **Cultivation** too. Close the panel and let the scholar walk to the Hearth.
 4. Watch the **Plan** and **Age** tabs. Learn both foundations and eight common discoveries across four fields. Meet two evidence conditions. For example, keep five residents housed through two days of study and make a material delivery while holding three days of food. With Confirm selected, click **Commission** when ready. Keep a learner on duty.

@@ -5,7 +5,8 @@ namespace Sovereign.View;
 
 internal static partial class Art
 {
-    public static string ThemeName(ArchitectureTheme theme) => theme == ArchitectureTheme.EastAsian ? "East Asian" : theme.ToString();
+    public static string ThemeName(ArchitectureTheme theme) => Traditions.TryGetValue(theme, out var style)
+        ? style.Name : theme == ArchitectureTheme.EastAsian ? "East Asian" : theme.ToString();
 
     internal static (Color Wall, Color Roof) ThemeColours(ArchitectureTheme theme, Color banner) => theme switch
     {
@@ -15,6 +16,7 @@ internal static partial class Art
         ArchitectureTheme.Gothic => (new Color("#767980"), new Color("#424453").Lerp(banner, .17f)),
         ArchitectureTheme.Frontier => (new Color("#967454"), new Color("#614c3a").Lerp(banner, .10f)),
         ArchitectureTheme.Mercantile => (new Color("#c0a97d").Lerp(banner, .21f), new Color("#685446").Lerp(banner, .22f)),
+        _ when Traditions.TryGetValue(theme, out var style) => (style.Plaster, style.Tile.Lerp(banner, .065f)),
         _ => (Linen, new Color("#865341").Lerp(banner, .15f))
     };
 
@@ -51,6 +53,20 @@ internal static partial class Art
         bool hall = kind == BuildingKind.TownHall, tower = kind == BuildingKind.Watchtower,
             gate = kind == BuildingKind.Gate;
         float floor = tower ? 4.7f : .18f;
+        if (Traditions.TryGetValue(theme, out var style))
+        {
+            if (tower) { eaves = 6.35f; width = depth = 2.50f; }
+            if (gate)
+            {
+                // Nothing below the lintel may enter the portcullis opening.
+                Box(model,new(2.61f,.115f,1.29f),new(0,3.44f,0),style.Trim);
+                RegionalRoof(model,style,1.68f,1.04f,3.47f,roof,.87f);
+                return;
+            }
+            RegionalRoof(model, style, width, depth, eaves, roof, hall ? 2.29f : tower ? 1.42f : 2.1f);
+            RegionalFront(model, style, width, depth, floor, eaves, wall, roof, hall);
+            return;
+        }
         Color trim = wall.Lightened(.25f);
         switch (theme)
         {

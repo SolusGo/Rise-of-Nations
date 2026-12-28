@@ -32,6 +32,11 @@ internal static partial class Art
                 Cone(m,.31f,.19f,.78f,new(s*r*.65f,.39f,r*.89f),clay);
             if(seat)
             {
+                // Flag() supplies only the upper pole. A lashed post supports
+                // it outside the circular wall and clear of the entrance.
+                Cone(m,.135f,.078f,5.66f,new(2.88f,2.83f,1.13f),Wood);
+                Cone(m,.28f,.184f,.48f,new(2.88f,.24f,1.13f),Stone);
+                Cone(m,.101f,.101f,.16f,new(2.88f,5.56f,1.13f),straw);
                 Flag(m,flag,new(2.88f,5.6f,1.13f));
                 for(int i=0;i<8;i++)Box(m,new(.45f,.26f,.26f),new(-1.4f+MathF.Sin(i*.785f)*.68f,.21f,3.08f+MathF.Cos(i*.785f)*.68f),Stone,i*.785f);
                 Cone(m,.49f,.42f,.14f,new(-1.4f,.24f,3.08f),new("#4d3024"));
@@ -71,6 +76,9 @@ internal static partial class Art
             }
             if(seat)
             {
+                Cone(m,.144f,.079f,4.3f,new(1.25f,h+2.05f,.48f),edge);
+                Cone(m,.351f,.197f,.61f,new(1.25f,h+.274f,.48f),tile);
+                Cone(m,.129f,.129f,.12f,new(1.25f,h+4.16f,.48f),brass);
                 Flag(m,flag,new(1.25f,h+4.2f,.48f));
                 Box(m,new(3.9f,.25f,1.64f),new(0,1.94f,z*.5f+.5f),tile);
                 for(int i=-2;i<=2;i++)if(i!=0)Box(m,new(.19f,2,.19f),new(i*.84f,1,z*.5f+.96f),edge);

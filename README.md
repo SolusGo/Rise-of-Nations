@@ -4,13 +4,15 @@ SOVEREIGN is an original real-time nation-building strategy game for Windows. Go
 
 [See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
-**[Play The Ages of Humanity](Play%20Ages%20of%20Humanity.cmd)** · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
+**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
 
-The packaged Windows game runs directly in this checkout. For a fresh source checkout use the build instructions below. Choose **Progression** in the designer to pick a starting Age, a ceiling or Timeless. Keep old saves in separate slots.
+Open **Nation designer → Identity → Architecture** to browse 57 styles, turn the models or preview a different Age. Choose **Progression** in the designer to pick a starting Age, a ceiling or Timeless. Keep old saves in separate slots.
 
 ## Build and run on Windows
 
-In File Explorer, double-click **Play SOVEREIGN.cmd** in this project folder. The launcher uses the portable Godot build in this checkout when available. If it cannot find Godot, it opens a file picker for your Godot .NET executable. A first launch builds the project if needed.
+In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.12.2 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
+
+A fresh Git checkout contains source and assets. Without the Windows package, the launcher looks for portable Godot or prompts for your Godot .NET executable and builds the project if needed. Use the editor instructions below to run source changes while a package is installed.
 
 ### Command line and editor
 

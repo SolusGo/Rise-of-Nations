@@ -51,7 +51,7 @@ public sealed partial class Game
         Active(Sim.Connected(b)?"Indoor beds":"Indoor beds offline",design.IndoorUntil);
         Active("Observation service",design.SignalUntil);Active("Restoration",design.RestorationUntil);
         if(b.Kind==BuildingKind.Spaceport)Active("Early warning",k.WarningUntil);
-        P($"Built in the {AgeBook.Name(design.Built)} Age   ·   {b.Architecture}   ·   Grade {b.Level}");
+        P($"Built in the {AgeBook.Name(design.Built)} Age   ·   {Art.ThemeName(b.Architecture ?? Sim.State.Nations[b.Nation].Profile!.Architecture)}   ·   Grade {b.Level}");
         P($"{AgeBook.Name(design.Installed)} → {AgeBook.Name(k.Age)}   /   {Sim.DesignName(b.Kind,k.Age)}",Ui.Paper);
         if(b.Kind==BuildingKind.TownHall&&b.Complete&&k.Age==1)
         {
