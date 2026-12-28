@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.4 · Gold-free Barracks
+
+- Timeless Barracks now cost **65 wood and 31 stone**. We removed the 12-gold construction fee. Primitive Training Grounds still cost 16 wood and 5 stone.
+- With an empty treasury, assign builders to the site, keep a trainer on duty and open **Levies** to recruit Militia, Spearmen, Slingers or Clubmen. [See the training costs](README.md#recruiting-without-gold). Regular soldiers still require gold.
+- Updated the Windows build and launcher. Save version 29 is unchanged.
+
 ## 0.13.3 · Levies
 
 - Train **Militia, Spearmen, Slingers and Clubmen** with no gold. Their only upkeep is food. At a staffed Barracks or Training Grounds, choose **Levies** for these recruits or **Regulars** for existing units.

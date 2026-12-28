@@ -1,5 +1,12 @@
 # SOVEREIGN implementation status
 
+## 0.13.4 · Gold-free Barracks
+
+- [x] Remove the 12-gold Timeless Barracks cost. Retain 65 wood, 31 stone, existing construction time, civilian wages and regular troop costs. Primitive Training Grounds remain 16 wood and 5 stone. Save version 29 is unchanged.
+- [x] The exported Windows game passed smoke tests. The `--levy-check` viewport now orders actual builders, waits for a trainer, toggles recruitment tabs and queues all four levies at zero gold. Checked Timeless at 1280×720 and via the shortcut at 1920×1080, plus Primitive at 1024×768 and 110% interface scale.
+- [x] In `--levies`, five founders started at zero gold, delivered or paid the full material cost, built the site, released manual builders and completed Militia training in Timeless and Primitive with both inventory modes. The larger company scenario also passed with its normal worker reserve.
+- [x] Passed the default regression suite, administration, company routes, field food and Ages economy checks. Updated the Windows launcher, [guide](README.md#recruiting-without-gold) and [patch notes](CHANGELOG.md).
+
 ## 0.13.3 · Levies
 
 - [x] Add four zero-gold training options and food-only service. Preserve the original role IDs, costs and equipment rules. Keep field hunger, exertion, trainers and civilian availability in effect.

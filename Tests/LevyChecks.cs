@@ -9,8 +9,15 @@ internal static class LevyChecks
     {
         int population = rules.StartingCitizens;
         float food = rules.StartingStock[Resource.Food];
+        float gold = rules.StartingStock[Resource.Gold];
         try
         {
+            rules.StartingStock[Resource.Gold] = 0;
+            foreach (bool ages in new[] { false, true })
+            foreach (bool local in new[] { false, true })
+                FoundingGuard(rules, ages, local);
+            rules.StartingStock[Resource.Gold] = gold;
+
             rules.StartingCitizens = 16;
             rules.StartingStock[Resource.Food] = 400;
             foreach (bool ages in new[] { false, true })
@@ -19,9 +26,68 @@ internal static class LevyChecks
         }
         finally
         {
+            rules.StartingStock[Resource.Gold] = gold;
             rules.StartingCitizens = population;
             rules.StartingStock[Resource.Food] = food;
         }
+    }
+
+    private static void FoundingGuard(Balance rules, bool ages, bool local)
+    {
+        void Check(bool ok, string message)
+        {
+            if (!ok) throw new InvalidOperationException($"Founding guard (Ages {ages}, local {local}): {message}");
+        }
+
+        var game = Simulation.New(rules, 42, world: new WorldSettings(LocalStores: local,
+            Ages: ages ? new AgesSettings() : null, Food: new FoodSettings()));
+        foreach (var nation in game.State.Nations) nation.Computer = false;
+        var owner = game.State.Nations[0];
+        var cost = game.Rules.Buildings[BuildingKind.Barracks].Cost;
+        Check(owner.Treasury == 0 && cost.Count == 2 && cost[Resource.Wood] == (ages ? 16 : 65)
+            && cost[Resource.Stone] == (ages ? 5 : 31), "Unexpected barracks price or starting treasury.");
+        float wood = owner.Amount(Resource.Wood), stone = owner.Amount(Resource.Stone);
+        Check(game.Place(0, BuildingKind.Barracks, owner.Capital + new Point(-13, 0), out string issue), issue);
+        var site = game.State.Buildings.Values.Last();
+        // Pooled stores pay at placement. Local builders must deliver the entire
+        // consignment before construction starts. Other jobs may spend stock meanwhile.
+        if (!local)
+            Check(wood - owner.Amount(Resource.Wood) == cost[Resource.Wood] &&
+                  stone - owner.Amount(Resource.Stone) == cost[Resource.Stone], "Incorrect placement charges.");
+        bool checkedDelivery = false;
+        var crew = game.State.Citizens.Values.Where(c => game.CanOrder(c, 0)).Select(c => c.Id).ToArray();
+        Check(game.OrderConstruction(0, crew, site.Id) > 0, "Could not assign builders.");
+        for (int i = 0; i < 8 * rules.TickRate * rules.SecondsPerDay && !site.Complete; i++)
+        {
+            game.Advance();
+            Check(owner.Treasury == 0, "Treasury changed while building the barracks.");
+            if (local && !checkedDelivery && site.Progress > 0)
+            {
+                foreach (var (material, total) in cost)
+                    Check(Math.Abs(game.ConstructionMaterials(site, material) - total * (1 - site.Progress)) < .002f,
+                        $"Incorrect {material} delivery.");
+                checkedDelivery = true;
+            }
+        }
+        Check(site.Complete, "Barracks did not finish.");
+        // Manual builders hold after completing their order. Release them so they
+        // can staff the barracks and volunteer for service in a five-person town.
+        game.ReleaseWorkers(0, crew.Where(id => game.State.Citizens[id].WorkOrder == WorkerOrder.Hold).ToArray());
+        for (int i = 0; i < 2 * rules.TickRate * rules.SecondsPerDay && !game.OnDuty(site); i++)
+            game.Advance();
+        Check(game.OnDuty(site) && owner.Treasury == 0, "No trainer on duty with an empty treasury.");
+        Check(!local || checkedDelivery, "No local delivery recorded.");
+
+        var reason = game.Recruit(0, site.Id, UnitKind.Militia);
+        Check(reason == null, $"Could not enlist militia. {reason}");
+        int recruit = site.Queue.Single().Citizen;
+        for (int i = 0; i < 4 * rules.TickRate * rules.SecondsPerDay && site.Queue.Count > 0; i++)
+        {
+            game.Advance();
+            Check(owner.Treasury == 0, "Treasury changed while training militia.");
+        }
+        Check(game.State.Citizens[recruit].Unit == UnitKind.Militia, "Militia never finished training.");
+        Console.WriteLine($"Founding guard passed (Ages {ages}, local {local}): {rules.StartingCitizens} founders, {cost[Resource.Wood]} wood, {cost[Resource.Stone]} stone, militia ready at zero gold.");
     }
 
     private static void Exercise(Balance rules, bool ages, bool local)
