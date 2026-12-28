@@ -20,22 +20,24 @@ public sealed partial class Simulation
         MilitaryDoctrine.ProfessionalArmy => "Professional army", _ => type.ToString()
     };
 
-    private static int HomeGuardLimit(int population) => Math.Clamp(population / 12, 1, 3);
-
-    private int SustainableForce(Nation nation, Citizen[] people, DoctrineRule doctrine)
+    private (int Regulars, int Levies) SustainableForce(Nation nation, Citizen[] people, DoctrineRule doctrine)
     {
-        if (people.Length < 6 || nation.MealCoverage < .97f || nation.Amount(Resource.Food) < people.Length * 1.6f)
-            return 0;
+        if (people.Length < (HasAges ? 6 : 5) || nation.MealCoverage < .97f || nation.Amount(Resource.Food) < people.Length * 1.6f)
+            return default;
         int minimumWorkers = Math.Max(4, (int)Math.Ceiling(people.Length * .54f));
         int replacements = people.Count(p => p.Adult && p.Age < Rules.RetirementAge && p.Health > 0) - minimumWorkers;
-        if (replacements <= 0) return 0;
+        if (replacements <= 0) return default;
+        int preference = Math.Max(1, (int)(people.Length * doctrine.Recruitment));
+        int target = Math.Min(replacements, preference);
+
+        // Both thresholds count the whole army, including trainees. Only paid
+        // troops need a payroll forecast. Ages retains its small home guard.
         float perSoldier = .74f * Policy(nation.Id).Factor(NationEffect.Upkeep);
         float netGold = Math.Max(0, nation.Production[(int)Resource.Gold] - nation.Consumption[(int)Resource.Gold]);
         int affordable = (int)((nation.Amount(Resource.Gold) / 10 + netGold) / perSoldier);
-        // A small, fed home guard can be supported even if the treasury is empty.
-        affordable = Math.Max(affordable, HomeGuardLimit(people.Length));
-        int preference = Math.Max(1, (int)(people.Length * doctrine.Recruitment));
-        return Math.Max(0, Math.Min(Math.Min(replacements, affordable), preference));
+        int guard = Math.Min(target, Math.Clamp(people.Length / 12, 1, 3));
+        int regulars = people.Length < 6 ? 0 : Math.Min(target, Math.Max(affordable, guard));
+        return (regulars, HasAges ? guard : target);
     }
 
     // Keep a full civilian payday and two days of actual service costs in hand.

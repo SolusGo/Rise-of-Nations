@@ -1,11 +1,12 @@
 using Sovereign.Core;
 
-if (args is ["--levies" or "--food-field" or "--food-openings" or "--food-wild" or "--food-industry" or "--food-husbandry" or "--food-districts" or "--food-profile" or "--food" or "--food-campaigns", ..])
+if (args is ["--ai-levies" or "--levies" or "--food-field" or "--food-openings" or "--food-wild" or "--food-industry" or "--food-husbandry" or "--food-districts" or "--food-profile" or "--food" or "--food-campaigns", ..])
 {
     var foodBalance = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"balance.json")),
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")));
     switch(args[0])
     {
+        case "--ai-levies": TimelessLevyChecks.Run(foodBalance); break;
         case "--levies": LevyChecks.Run(foodBalance); break;
         case "--food-field": FieldFoodChecks.Run(foodBalance); Simulation.VerifyCompanyRoutes(foodBalance,true); break;
         case "--food-openings": FoodOpenings.Run(foodBalance); break;

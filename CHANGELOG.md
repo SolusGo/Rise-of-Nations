@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.5 · Timeless AI levies
+
+- Timeless AI nations can now build Barracks with **zero gold** in Survival mode. When food is secure, an empty Barracks gets a builder or trainer ahead of extra marketplace jobs.
+- Removed the three-soldier limit on Timeless AI levies. Nations can train Militia, Slingers, Spearmen and Clubmen as their workforce and food supply grow. [See recruitment costs](README.md#recruiting-without-gold).
+- The AI counts trainees toward its army target, protects the last worker at each food job when recruiting levies and leaves at least four days of meals after paying for a levy. Paid troops still require gold. Ages recruitment rules and save version 29 are unchanged.
+- Updated the Windows build and launcher.
+
 ## 0.13.4 · Gold-free Barracks
 
 - Timeless Barracks now cost **65 wood and 31 stone**. We removed the 12-gold construction fee. Primitive Training Grounds still cost 16 wood and 5 stone.

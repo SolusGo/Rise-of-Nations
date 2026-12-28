@@ -376,8 +376,14 @@ public sealed partial class Simulation
                 nation.SeatLostDay > 0 && FoodDays(nation.Id, citizens.Count) >= 3))
                 RecoverHousingMaterials(nation, sites, citizens);
             bool urgentFood = foodPressure || !nation.Computer && policy.EmergencyFood && nation.MealCoverage < .99f;
+            // A cash-poor town needs one builder or trainer even when the
+            // marketplace has vacancies. A food emergency still comes first.
+            bool guardDuty = nation.Computer && !HasAges && !urgentFood &&
+                (wagePressure || nation.Amount(Resource.Gold) < 4);
+            bool GuardVacancy(Building b) => guardDuty && b.Kind == BuildingKind.Barracks && Workers(b.Id) == 0;
             List<Building> RankJobs(IEnumerable<Building> openings) => openings
                 .OrderByDescending(b => urgentFood && FoodWork(b))
+                .ThenByDescending(GuardVacancy)
                 .ThenByDescending(b => wagePressure && b.Kind == BuildingKind.Marketplace)
                 .ThenByDescending(b => Workers(b.Id) < b.MinimumWorkers)
                 .ThenByDescending(b => policy.Priorities.GetValueOrDefault(b.Kind))
@@ -445,7 +451,8 @@ public sealed partial class Simulation
                 Assign(c, job);
                 available--;
                 if (Workers(job.Id) >= AutomaticLimit(job)) jobs.Remove(job);
-                else if (Workers(job.Id) == job.MinimumWorkers && jobs.Count > 1)
+                else if (jobs.Count > 1 && (Workers(job.Id) == job.MinimumWorkers ||
+                    guardDuty && job.Kind == BuildingKind.Barracks && Workers(job.Id) == 1))
                     jobs = RankJobs(jobs);
             }
 
@@ -453,6 +460,7 @@ public sealed partial class Simulation
             // once a day. Leave builders, explicit orders and minimum crews alone.
             Building? provision = relief ? (Day>State.LastDay ? jobs.FirstOrDefault(b=>b.Complete&&b.Kind==BuildingKind.Farm) : null) :
                 foodPressure ? jobs.FirstOrDefault(FoodWork) : null;
+            if (guardDuty) provision ??= jobs.FirstOrDefault(GuardVacancy);
             provision ??= wagePressure ? jobs.FirstOrDefault(site => site.Kind == BuildingKind.Marketplace) : null;
             if (provision is not null)
             {
@@ -462,7 +470,10 @@ public sealed partial class Simulation
                         c.Cargo <= .001f && c.Migration is null && c.StrikeUntilDay <= Day && SameShore(c.Position, provision.Position) &&
                         State.Buildings.TryGetValue(c.Workplace, out var current) && !FoodWork(current) &&
                         (!relief || current.Complete && current.Priority<=0 && Workers(current.Id)>Math.Max(1,current.MinimumWorkers)) &&
-                        (current.Kind != BuildingKind.Marketplace || !wagePressure &&
+                        (!guardDuty || current.Kind != BuildingKind.Barracks || Workers(current.Id) > 1) &&
+                        (provision.Kind == BuildingKind.Barracks
+                            ? current.Complete && Workers(current.Id) > Math.Max(1, current.MinimumWorkers)
+                            : current.Kind != BuildingKind.Marketplace || !wagePressure &&
                             Workers(current.Id) > (urgentHarvest ? Math.Max(1, current.MinimumWorkers) : 2)) &&
                         (current.Kind != BuildingKind.LumberCamp || Workers(current.Id) > 1))
                     .OrderBy(c => c.Position.DistanceTo(provision.Position)).ThenBy(c => c.Id).FirstOrDefault();

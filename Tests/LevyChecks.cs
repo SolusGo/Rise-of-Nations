@@ -114,6 +114,21 @@ internal static class LevyChecks
         var garrison = defence.State.Buildings[site.Id].Queue;
         Check(garrison.Count == 1 && Simulation.IsLevy(garrison[0].Kind) &&
               defence.State.Nations[0].Treasury == 0, "AI did not use an affordable home guard.");
+        if (!ages)
+        {
+            // Same trainer, volunteers and materials as the successful order.
+            // Block recruitment if even the cheapest kit eats into four days of meals.
+            var lean = Simulation.Load(rules, game.Save());
+            var country = lean.State.Nations[0];
+            country.Stock[(int)Resource.Food] = 4 * rules.Meal * lean.Population(0) + 4;
+            lean.OrderHomeGuard();
+            Check(lean.State.Buildings[site.Id].Queue.Count == 0, "AI spent its food reserve on a levy.");
+
+            var hungry = Simulation.Load(rules, game.Save());
+            hungry.State.Nations[0].MealCoverage = .5f;
+            hungry.OrderHomeGuard();
+            Check(hungry.State.Buildings[site.Id].Queue.Count == 0, "AI recruited during a meal shortage.");
+        }
         Check(game.Recruit(0, site.Id, UnitKind.Scout) != null && site.Queue.Count == 0,
             "Regular troops must still need gold.");
         foreach (var kind in Roles)

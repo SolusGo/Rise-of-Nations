@@ -1,5 +1,13 @@
 # SOVEREIGN implementation status
 
+## 0.13.5 · Timeless AI levies
+
+- [x] Allow an initial Barracks during Survival once food is secure. Keep essential jobs staffed, consider a quarry for missing stone and use the existing material, delivery and training rules.
+- [x] Separate the Timeless levy target from the paid army budget. Keep the workforce and doctrine limits, count queued recruits and reserve four days of food after each kit.
+- [x] Added `--ai-levies` to check three autonomous nations per scenario with the treasury set to zero before every tick, national and local stores, ordinary and larger starts, and checkpoint replay. Added low-stock and missed-meal checks to `--levies`.
+- [x] On seed 42 all 18 nations built Barracks and fielded at least four fed levies. With five founders, all three reached four by day 33 with national stores and day 58 with local stores. With 16 and 38 founders and scaled supplies, peaks were six and twelve respectively by day 26 in both modes.
+- [x] Passed all 15 simulation suites run for this patch, including administration, companies, food campaigns, Ages and default regressions. Both projects compiled with zero warnings. The Windows export passed smoke checks and built a Barracks and queued all four levies at zero gold at 1280x720 and 1920x1080 via the shortcut target. Save version 29 remains unchanged.
+
 ## 0.13.4 · Gold-free Barracks
 
 - [x] Remove the 12-gold Timeless Barracks cost. Retain 65 wood, 31 stone, existing construction time, civilian wages and regular troop costs. Primitive Training Grounds remain 16 wood and 5 stone. Save version 29 is unchanged.

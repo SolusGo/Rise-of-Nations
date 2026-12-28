@@ -84,6 +84,12 @@ public sealed partial class Simulation
                 priority.Add(BuildingKind.Farm);
             if (Count(BuildingKind.Farm) > 0 && Count(BuildingKind.Farmhouse) == 0 && !priority.Contains(BuildingKind.Farmhouse))
                 priority.Add(BuildingKind.Farmhouse);
+            // An empty treasury triggers Survival even with full granaries.
+            // Keep food and lumber first, then allow a gold-free defence.
+            bool survival = strategy.Goal == StrategicGoal.Survival;
+            bool needBarracks = Count(BuildingKind.Barracks) == 0 && Day >= (focusPolicy == AiFocus.Military ? 3 : 4) &&
+                (!survival || !HasAges && !foodPressure);
+            if (survival && needBarracks) priority.Add(BuildingKind.Barracks);
             if (wagePressure && Count(BuildingKind.Marketplace) < Math.Clamp((people.Length + 39) / 40, 1, 6))
                 priority.Add(BuildingKind.Marketplace);
             if (!priority.Contains(BuildingKind.LumberCamp) &&
@@ -91,7 +97,7 @@ public sealed partial class Simulation
                 priority.Add(BuildingKind.LumberCamp);
             if (!priority.Contains(BuildingKind.Marketplace) && Count(BuildingKind.Marketplace) < (Day < 15 && strategy.Goal != StrategicGoal.Trade ? 1 : 2))
                 priority.Add(BuildingKind.Marketplace);
-            if (focusPolicy == AiFocus.Military && Count(BuildingKind.Barracks) == 0 && Day >= 3)
+            if (!survival && needBarracks && focusPolicy == AiFocus.Military)
                 priority.Add(BuildingKind.Barracks);
             if (focusPolicy == AiFocus.Commerce && Count(BuildingKind.Warehouse) == 0 && Day >= 6)
                 priority.Add(BuildingKind.Warehouse);
@@ -99,7 +105,7 @@ public sealed partial class Simulation
                 priority.Add(BuildingKind.Watchtower);
             if (Count(BuildingKind.Quarry) == 0)
                 priority.Add(BuildingKind.Quarry);
-            if (!priority.Contains(BuildingKind.Barracks) && Count(BuildingKind.Barracks) == 0 && Day >= 4)
+            if (!survival && needBarracks && focusPolicy != AiFocus.Military)
                 priority.Add(BuildingKind.Barracks);
             if (Count(BuildingKind.IronMine) == 0 && Day >= 6)
                 priority.Add(BuildingKind.IronMine);
@@ -134,10 +140,12 @@ public sealed partial class Simulation
             }
 
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Priorities", mark);
-            bool survival = strategy.Goal == StrategicGoal.Survival;
             if (survival)
             {
-                priority.RemoveAll(kind => kind is not (BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.Marketplace or BuildingKind.LumberCamp));
+                bool needStone = needBarracks &&
+                    nation.Amount(Resource.Stone) < Rules.Buildings[BuildingKind.Barracks].Cost.GetValueOrDefault(Resource.Stone);
+                priority.RemoveAll(kind => kind is not (BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.Marketplace
+                    or BuildingKind.LumberCamp or BuildingKind.Barracks) && !(needStone && kind == BuildingKind.Quarry));
             }
             if (HasAges) AgePriorities(nation, buildings, people.Length, priority);
             if (buildings.Count(b => !b.Complete && b.Kind != BuildingKind.House) < 2 ||
@@ -377,9 +385,8 @@ public sealed partial class Simulation
             return;
         var barracks = buildings.FirstOrDefault(b => b.Kind == BuildingKind.Barracks && b.Complete);
         int serving = people.Count(p => p.Unit is not null) + buildings.Sum(b => b.Queue.Count);
-        if (barracks is not null && serving < SustainableForce(nation, people, doctrine) &&
-            barracks.Queue.Count < 2 &&
-            nation.Amount(Resource.Food) > people.Length * 1.2f)
+        var limits = barracks is null ? default : SustainableForce(nation, people, doctrine);
+        if (barracks is not null && serving < Math.Max(limits.Regulars, limits.Levies) && barracks.Queue.Count < 2)
         {
             UnitKind preferred = PreferredRecruit(nation, barracks, forces, doctrine);
             float payroll = ServiceBudget(nation, people, buildings);
@@ -387,17 +394,23 @@ public sealed partial class Simulation
                 Rules.Units[kind].Cost.GetValueOrDefault(Resource.Gold) +
                 2 * Rules.Units[kind].Upkeep * Policy(nation.Id).Factor(NationEffect.Upkeep) &&
                 Recruit(nation.Id, barracks.Id, kind) is null;
-            bool regular = (nation.Amount(Resource.Gold) > 16 || forces.Length == 0) &&
+            bool regular = serving < limits.Regulars && (nation.Amount(Resource.Gold) > 16 || forces.Length == 0) &&
                 (TrySponsor(preferred) || preferred != UnitKind.Archer && TrySponsor(UnitKind.Archer));
-            // Maintain a small guard when regulars cannot be paid or equipped.
-            // Keep the same food floor after paying for the initial kit.
-            if (!regular && serving < HomeGuardLimit(people.Length))
+            if (!regular && serving < limits.Levies)
             {
-                UnitKind choice = serving == 1 ? UnitKind.Slinger : serving == 2 ? UnitKind.Spearman :
-                    nation.Profile.Doctrine is MilitaryDoctrine.Raider or MilitaryDoctrine.Blitzkrieg
-                        ? UnitKind.Clubman : UnitKind.Militia;
+                bool raider = nation.Profile.Doctrine is MilitaryDoctrine.Raider or MilitaryDoctrine.Blitzkrieg;
+                UnitKind choice = (serving % 4) switch
+                {
+                    1 => UnitKind.Slinger,
+                    2 => UnitKind.Spearman,
+                    3 => raider ? UnitKind.Militia : UnitKind.Clubman,
+                    _ => raider ? UnitKind.Clubman : UnitKind.Militia
+                };
+                // Recruits already eat as civilians. Keep four days of meals
+                // for the entire Timeless population after buying each kit.
+                float reserveFood = people.Length * (HasAges ? 1.6f : Math.Max(1.6f, 4 * Rules.Meal));
                 bool Levy(UnitKind role) =>
-                    nation.Amount(Resource.Food) - Rules.Units[role].Cost[Resource.Food] >= people.Length * 1.6f &&
+                    nation.Amount(Resource.Food) - Rules.Units[role].Cost[Resource.Food] >= reserveFood &&
                     Recruit(nation.Id, barracks.Id, role) is null;
                 if (!Levy(choice) && choice != UnitKind.Militia) Levy(UnitKind.Militia);
             }

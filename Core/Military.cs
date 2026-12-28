@@ -77,7 +77,9 @@ public sealed partial class Simulation
             return $"Short of {string.Join(", ", missing)} at barracks #{site}";
         }
         int protectedHeir = volunteer == 0 ? PresumptiveHeir(nation)?.Id ?? 0 : 0;
+        bool levy = faction.Computer && !HasAges && IsLevy(kind);
         var candidates = State.Citizens.Values.Where(c => c.Nation == nation && c.Adult && c.Age < Rules.RetirementAge &&
+            (!levy || !State.Buildings.TryGetValue(c.Workplace, out var job) || !FoodWork(job) || Workers(job.Id) > 1) &&
             c.Health > 45 && c.Unit is null && !c.Reserved && c.Cargo == 0 && c.Workplace != site && c.StrikeUntilDay <= Day && c.ReenlistAfter <= Day &&
             c.WorkOrder == WorkerOrder.Automatic && c.Embarked == 0 && c.Migration is null &&
             (volunteer != 0 ? c.Id == volunteer : c.Id != faction.Leader?.Citizen && c.Id != protectedHeir &&
@@ -86,7 +88,9 @@ public sealed partial class Simulation
             (company == 0 && !enlist || c.Workplace == 0 && c.Activity == Activity.Idle && !c.Moving &&
                 c.Court is null && c.AgentMission == 0 && c.IslandCamp == 0 && c.RescuedFrom == 0 &&
                 c.Supply is null && c.Resupply is null && c.Freight is null && c.PendingTasks is not { Count: > 0 }))
-            .OrderBy(c => c.Workplace != 0).ThenBy(c => c.Position.DistanceTo(barracks.Position));
+            .OrderBy(c => c.Workplace != 0)
+            .ThenBy(c => levy && State.Buildings.TryGetValue(c.Workplace, out var job) && FoodWork(job))
+            .ThenBy(c => c.Position.DistanceTo(barracks.Position));
         Citizen? candidate = null;
         bool eligible = false;
         foreach (var person in candidates)
