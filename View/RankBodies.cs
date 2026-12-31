@@ -1,0 +1,198 @@
+using Godot;
+using Sovereign.Core;
+
+namespace Sovereign.View;
+
+internal sealed partial class UnitView
+{
+    // Each ordinary ranker still occupies a separate world-space instance.
+    // Pack the joints and equipment together when the whole person is only
+    // a few pixels tall. Leaders, unusual equipment and close views keep the
+    // articulated rig. Camera motion never controls the animation clock.
+    internal enum Rig { Sword, Bow, Spear, Rider, Articulated }
+    private readonly Batch[] _rankBodies=new Batch[(int)Rig.Articulated];
+    // One entry per visible citizen in the current crowd pass, in draw order.
+    private readonly List<(Rig Model,Wing? Formation,bool Simplified)> _rigs=[];
+    private readonly List<Color> _rankTints=[];
+
+    private void PrepareRankBodies(Node3D root)
+    {
+        var material=UnitModels.RankMaterial();
+        for(int i=0;i<_rankBodies.Length;i++)
+            _rankBodies[i]=new Batch(root,UnitModels.Ranker((Rig)i),material:material,animated:true);
+    }
+
+    private Rig RankRig(Citizen c,Wing? wing)
+    {
+        if(c.Field is not {Captor:<0,Sidearm:false,GunCrew:0,Weapon:FieldWeapon.Standard} ||
+           c.Kit?.Equipped is {Length:>0} || c.RamBlows>0 || c.CartInUse ||
+           c.Experience>=_sim.Rules.Service.PromotionExperience[(int)SoldierRank.Veteran])return Rig.Articulated;
+        if(Simulation.Rider(c))return c.Unit==UnitKind.Scout?Rig.Rider:Rig.Articulated;
+        return c.Unit switch
+        {
+            UnitKind.Infantry=>Rig.Sword,
+            UnitKind.Spearman=>Rig.Spear,
+            UnitKind.Archer when Simulation.Arrows(c)>0 && wing?.Melee!=true=>Rig.Bow,
+            _=>Rig.Articulated
+        };
+    }
+
+    // NationVisuals owns a stable palette for this world. Each uniform has
+    // only five variations. Do the original sRGB blend before linearisation.
+    private Color RankTint(int nation,int person)
+    {
+        const int shades=5;
+        int index=nation*shades+person%shades;
+        while(_rankTints.Count<=index)
+        {
+            var banner=_nations.Color(_rankTints.Count/shades);
+            for(int i=0;i<shades;i++)
+                _rankTints.Add(banner.Lerp(Uniform,.22f+i*.09f).SrgbToLinear());
+        }
+        return _rankTints[index];
+    }
+
+    // Expand Godot's default Y * X * Z Euler product into its three
+    // columns. Every ranker has a uniform scale and no parent transform,
+    // so we can omit both general matrix multiplies without changing axes.
+    private static Basis RankBasis(float lean, (float Sin,float Cos) yaw, float bank, float scale)
+    {
+        var (sx, cx) = MathF.SinCos(lean);
+        var (sy, cy) = yaw;
+        var (sz, cz) = bank==0 ? (bank,1f) : MathF.SinCos(bank);
+        float ys = sy * sx, yc = cy * sx;
+        return new Basis(
+            new Vector3(cy * cz + ys * sz, cx * sz, -sy * cz + yc * sz) * scale,
+            new Vector3(-cy * sz + ys * cz, cx * cz, sy * sz + yc * cz) * scale,
+            new Vector3(sy * cx, -sx, cy * cx) * scale);
+    }
+
+    private void DrawRanker(Citizen person,Motion m,Rig rig,float stature)
+    {
+        var (sinStride, cosStride) = m.Pace==0 ? (0f,1f) : MathF.SinCos(m.Stride);
+        float swing=sinStride*m.Pace;
+        float step=cosStride*m.Pace;
+        float hit=m.HitAge is >=0 and <.32f?MathF.Sin(m.HitAge/.32f*Mathf.Pi):0;
+        float strike=m.StrikeAge<.65f?Attack(m.StrikeAge,rig==Rig.Rider):0;
+        float lower=.12f*m.Stumble+.12f*m.Panic+.13f*m.Brace;
+        float bob=.035f*(2*swing*swing-m.Pace)-lower-.06f*hit;
+        float lean=.14f*m.Pace+.23f*m.Charge+.19f*strike+.21f*m.Panic-.24f*hit-.17f*m.Reverse;
+        float turn=m.Heading+(rig==Rig.Sword?-.39f*strike:0);
+        var transform=new Transform3D(RankBasis(lean,m.Yaw(turn),-.12f*m.Bank,stature),m.Ground(_land,.045f+bob));
+        float ready=rig==Rig.Spear?Math.Max(m.Brace,m.Ready):m.Ready;
+        float effort=rig==Rig.Bow?ready*(1-Mathf.SmoothStep(.08f,.27f,m.StrikeAge)*
+            (1-Mathf.SmoothStep(.35f,.76f,m.StrikeAge))):strike;
+        _rankBodies[(int)rig].Put(transform,RankTint(person.Nation,person.Id),
+            new(.5f+.5f*step,ready,effort,m.Shield),linear:true);
+    }
+}
+
+internal static partial class UnitModels
+{
+    // UV.x identifies the joint. UV.y and UV2 hold linear material colours,
+    // or a negative marker for cloth tinted by the citizen's national colour.
+    public static ShaderMaterial RankMaterial()=>new(){ Shader=new Shader {Code="""
+        shader_type spatial;
+        render_mode cull_disabled, diffuse_lambert, specular_disabled;
+        void vertex() {
+            float step_length = INSTANCE_CUSTOM.x * 2.0 - 1.0;
+            float aim = INSTANCE_CUSTOM.y;
+            float strike = INSTANCE_CUSTOM.z;
+            float guard = INSTANCE_CUSTOM.w;
+            float joint = UV.x;
+            if (abs(joint)==1.0) {
+                VERTEX.z += step_length * joint * .33 * clamp(1.0 - VERTEX.y,0.0,1.0);
+                VERTEX.y += max(0.0,step_length*joint)*.10*max(0.0,1.0-VERTEX.y);
+            } else if (joint==2.0) {
+                VERTEX.y += .20 * guard;
+                VERTEX.x += .14 * guard;
+                VERTEX.z += .15 * guard;
+            } else if (joint==3.0) {
+                VERTEX.z += .33*strike+.43*aim*(VERTEX.y-.97);
+                VERTEX.y += .15*aim-.31*strike;
+                VERTEX.x -= .33*strike;
+            } else if (joint==4.0) {
+                float angle = 1.18 * aim + .22 * strike;
+                float co = cos(angle);
+                float si = sin(angle);
+                vec2 h = VERTEX.yz-vec2(1.02,.25);
+                VERTEX.yz = vec2(h.x*co-h.y*si,h.x*si+h.y*co)+vec2(1.02,.25+.36*strike);
+            } else if (joint==5.0) {
+                VERTEX.y += .32*aim;
+                VERTEX.z += .24*aim+.13*strike;
+            }
+            if (UV.y>=0.0) COLOR.rgb=vec3(UV2,UV.y);
+        }
+        void fragment() {
+            ALBEDO=COLOR.rgb;
+            ROUGHNESS=1.0;
+        }
+        """}};
+
+    public static Mesh Ranker(UnitView.Rig rig)=>Mesh(mesh=>
+    {
+        void Part(int joint,Color? tint=null)
+        {
+            var colour=tint?.SrgbToLinear()??new Color(0,0,-1);
+            mesh.SetUV(new(joint,colour.B));
+            mesh.SetUV2(new(colour.R,colour.G));
+        }
+        Color white=Colors.White;
+        bool rider=rig==UnitView.Rig.Rider;
+        float seat=rider?.68f:0;
+        if(rider)
+        {
+            Part(0,Leather);
+            Box(mesh,new(.75f,.74f,1.57f),new(0,1,0),white);
+            Bar(mesh,new(0,1,.48f),new(0,1.68f,.92f),.47f,white);
+            Box(mesh,new(.39f,.37f,.63f),new(0,1.61f,1.12f),white);
+            Part(0);
+            Box(mesh,new(.84f,.29f,.83f),new(0,1.22f,0),white);
+        }
+        for(int side=-1;side<=1;side+=2)
+        {
+            Part(side,new Color("#514337"));
+            if(rider)
+            {
+                Bar(mesh,new(side*.25f,.07f,-.57f),new(side*.25f,.85f,-.54f),.17f,white);
+                Part(-side,new Color("#514337"));
+                Bar(mesh,new(side*.25f,.07f,.57f),new(side*.25f,.85f,.54f),.17f,white);
+            }
+            else Bar(mesh,new(side*.15f,.08f,0),new(side*.12f,.85f,0),.23f,white);
+            Part(0);
+            Bar(mesh,new(side*.26f,1.29f+seat,.01f),new(side*.31f,.99f+seat,.26f),.19f,white);
+        }
+        Part(0);
+        Loft(mesh,[(.64f+seat,.33f,.22f),(.95f+seat,.26f,.23f),(1.38f+seat,.37f,.25f)],white,facets:5);
+        Part(0,new Color("#c68e66"));
+        Loft(mesh,[(1.4f+seat,.13f,.14f),(1.59f+seat,.20f,.18f),(1.72f+seat,.18f,.15f)],white,facets:5);
+        Part(0,rig is UnitView.Rig.Bow or UnitView.Rig.Rider?null:Steel);
+        Loft(mesh,[(1.64f+seat,.22f,.23f),(1.85f+seat,.135f,.14f)],white,facets:5);
+        switch(rig)
+        {
+            case UnitView.Rig.Spear:
+                Part(4,Wood);
+                Bar(mesh,new(.25f,.32f,.18f),new(.23f,2.52f,.54f),.085f,white);
+                Part(4,Iron);
+                Bar(mesh,new(.23f,2.52f,.54f),new(.23f,2.79f,.57f),.12f,white);
+                break;
+            case UnitView.Rig.Bow:
+                Part(5,Wood);
+                Bar(mesh,new(-.3f,.39f,.09f),new(-.3f,1,.40f),.083f,white);
+                Bar(mesh,new(-.3f,1,.40f),new(-.3f,1.63f,.09f),.083f,white);
+                Part(0,Leather);
+                Bar(mesh,new(.18f,.81f,-.20f),new(.15f,1.52f,-.26f),.23f,white);
+                break;
+            case UnitView.Rig.Sword:
+                Part(2);
+                Box(mesh,new(.55f,.72f,.13f),new(-.34f,.98f,.34f),white);
+                Part(2,Brass);
+                Box(mesh,new(.17f,.18f,.08f),new(-.34f,.98f,.43f),white);
+                goto default;
+            default:
+                Part(3,Iron);
+                Bar(mesh,new(.33f,1+seat,.29f),new(.4f,1.61f+seat,.57f),.094f,white);
+                break;
+        }
+    });
+}

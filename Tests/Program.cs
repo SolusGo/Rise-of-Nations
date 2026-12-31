@@ -1,11 +1,150 @@
 using Sovereign.Core;
 
-if (args is ["--command-edges" or "--naval-orders" or "--command-memory" or "--tactical-bench" or "--tactical" or "--workplaces" or "--charts" or "--ai-levies" or "--levies" or "--food-field" or "--food-openings" or "--food-wild" or "--food-industry" or "--food-husbandry" or "--food-districts" or "--food-profile" or "--food" or "--food-campaigns", ..])
+if (args is ["--seat-programmes" or "--seat" or "--seat-collections" or "--seat-guild-payroll" or "--seat-fleet" or "--seat-briefings" or "--seat-guild-years" or "--seat-architects" or "--seat-hold" or "--seat-highlands-campaigns" or "--seat-frontier-campaigns" or "--seat-ministry-campaigns" or "--seat-commons-campaigns" or "--seat-records" or "--seat-registry" or "--seat-handovers" or "--seat-community-cases" or "--seat-ballot-cases" or "--seat-ballot-campaigns" or "--seat-civic-cases" or "--seat-district-campaigns" or "--seat-districts" or "--seat-payroll" or "--seat-recovery" or "--seat-payroll-rules" or "--seat-fiscal-ai" or "--seat-elective" or "--seat-court-campaigns" or "--seat-standard" or "--seat-votive" or "--seat-house" or "--seat-palace" or "--seat-patrician" or "--seat-prerogative" or "--seat-regency" or "--seat-dynastic" or "--seat-audit" or "--seat-transfer" or "--seat-crisis" or "--seat-coalitions" or "--seat-envoys" or "--seat-endurance" or "--seat-generations" or "--seat-evolution" or "--seat-legacy" or "--seat-tasks" or "--seat-executive" or "--seat-attention" or "--seat-republic" or "--seat-royal" or "--seat-dynasty" or "--seat-absurd" or "--seat-season" or "--seat-hobby" or "--seat-personal-track" or "--seat-experiment" or "--seat-internet" or "--seat-persona" or "--seat-origin" or "--seat-characters" or "--seat-future" or "--seat-realm" or "--seat-fantasy" or "--seat-stellar" or "--seat-utopia" or "--seat-dystopia" or "--seat-revolution" or "--seat-maritime" or "--seat-ecology" or "--seat-nomad" or "--seat-exile" or "--seat-secret" or "--seat-outlaw" or "--seat-entertainment" or "--seat-hospitality" or "--seat-culinary" or "--seat-media" or "--seat-league" or "--seat-arts" or "--seat-games" or "--seat-gaming" or "--seat-network" or "--seat-athletics" or "--seat-sports" or "--seat-transit" or "--seat-workshop" or "--seat-works" or "--seat-harvest" or "--seat-education" or "--seat-agrarian" or "--seat-health" or "--seat-exam" or "--seat-science" or "--seat-finance" or "--seat-laboratory" or "--seat-commerce" or "--seat-enterprise" or "--seat-venture" or "--seat-defence" or "--seat-faith" or "--seat-legion" or "--seat-synod" or "--seat-feudal" or "--seat-kin" or "--seat-collective" or "--seat-mandate" or "--seat-corporate" or "--seat-leadership" or "--seat-matrix" or "--seat-branches" or "--seat-projects" or "--seat-adventure" or "--seat-competition" or "--seat-events" or "--seat-coverage", ..])
+{
+    if(args is [_, "--trace-decisions", string numbers])
+        Simulation.TraceGovernments=numbers.Split(',').Select(int.Parse).ToHashSet();
+    var seatBalance = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
+    if (args[0]=="--seat-programmes") Simulation.CheckProgrammes(seatBalance);
+    else if (args[0] is "--seat-endurance" or "--seat-generations") SeatEnduranceChecks.Run(seatBalance,args[0]=="--seat-generations");
+    else if (args[0] == "--seat-briefings") Simulation.CheckOfficeBriefings(seatBalance);
+    else if (args[0] == "--seat-guild-years") Simulation.CheckCourtCampaigns(seatBalance,191,20,17200,4);
+    else if (args[0] == "--seat-collections") Simulation.CheckCollections(seatBalance);
+    else if (args[0] == "--seat-guild-payroll") Simulation.CheckGuildPayroll(seatBalance);
+    else if (args[0] == "--seat-fleet") Simulation.CheckProvingGround(seatBalance);
+    else if (args[0] == "--seat-architects") Simulation.CheckArchitects(seatBalance);
+    else if (args[0] == "--seat-hold") Simulation.CheckHold(seatBalance);
+    else if (args[0] == "--seat-highlands-campaigns") Simulation.CheckHighlandCampaigns(seatBalance);
+    else if (args[0] == "--seat-frontier-campaigns") Simulation.CheckFrontierCampaigns(seatBalance);
+    else if (args[0] == "--seat-districts") Simulation.CheckDistricts(seatBalance);
+    else if (args[0] == "--seat-district-campaigns") Simulation.CheckDistrictCampaigns(seatBalance);
+    else if (args[0] == "--seat-civic-cases") Simulation.CheckCivicCases(seatBalance);
+    else if (args[0] == "--seat-ballot-campaigns") Simulation.CheckBallotCampaigns(seatBalance);
+    else if (args[0] == "--seat-ballot-cases") Simulation.CheckBallotCases(seatBalance);
+    else if (args[0] == "--seat-community-cases") Simulation.CheckCommunityCases(seatBalance);
+    else if (args[0] == "--seat-ministry-campaigns") Simulation.CheckMinistryCampaigns(seatBalance);
+    else if (args[0] == "--seat-commons-campaigns") Simulation.CheckCommonsCampaigns(seatBalance);
+    else if (args[0] == "--seat-records") Simulation.CheckOfficeRecords(seatBalance);
+    else if (args[0] == "--seat-registry") Simulation.CheckImperialDocket(seatBalance);
+    else if (args[0] == "--seat-handovers") Simulation.CheckHandovers(seatBalance);
+    else if (args[0] == "--seat-crisis") Simulation.CheckSeatCrises(seatBalance);
+    else if (args[0] == "--seat-coalitions") SeatCoalitionChecks.Run(seatBalance);
+    else if (args[0] == "--seat-elective") SeatElectiveChecks.Run(seatBalance);
+    else if (args[0] == "--seat-court-campaigns") Simulation.CheckCourtCampaigns(seatBalance);
+    else if (args[0] == "--seat-standard") SeatStandardChecks.Run(seatBalance);
+    else if (args[0] == "--seat-votive") SeatVotiveChecks.Run(seatBalance);
+    else if (args[0] == "--seat-house") SeatHouseChecks.Run(seatBalance);
+    else if (args[0] == "--seat-palace") SeatPalaceChecks.Run(seatBalance);
+    else if (args[0] == "--seat-patrician") SeatPatricianChecks.Run(seatBalance);
+    else if (args[0] == "--seat-prerogative") SeatPrerogativeChecks.Run(seatBalance);
+    else if (args[0] == "--seat-regency") SeatRegencyChecks.Run(seatBalance);
+    else if (args[0] == "--seat-dynastic") SeatDynasticChecks.Run(seatBalance);
+    else if (args[0] == "--seat-fiscal-ai") Simulation.CheckFiscalAi(seatBalance);
+    else if (args[0] == "--seat-recovery") Simulation.CheckPayRecovery(seatBalance);
+    else if (args[0] == "--seat-payroll-rules") Simulation.CheckPayrollRules(seatBalance);
+    else if (args[0] == "--seat-payroll") Simulation.CheckPayrollCampaigns(seatBalance);
+    else if (args[0] == "--seat-audit") Simulation.CheckSeatCampaigns(seatBalance);
+    else if (args[0] == "--seat-transfer") Simulation.CheckSeatTransfers(seatBalance);
+    else if (args[0] == "--seat-envoys") Simulation.CheckEnvoys(seatBalance);
+    else if (args[0] == "--seat-leadership") SeatLeadershipChecks.Run(seatBalance);
+    else if(args[0] == "--seat-corporate") Simulation.CheckCorporate(seatBalance);
+    else if(args[0] == "--seat-mandate") SeatMandateChecks.Run(seatBalance);
+    else if(args[0] == "--seat-collective") SeatCollectiveChecks.Run(seatBalance);
+    else if(args[0] == "--seat-kin") SeatKinChecks.Run(seatBalance);
+    else if(args[0] == "--seat-feudal") SeatFeudalChecks.Run(seatBalance);
+    else if(args[0] == "--seat-synod") SeatSynodChecks.Run(seatBalance);
+    else if(args[0] == "--seat-legion") SeatLegionChecks.Run(seatBalance);
+    else if(args[0] == "--seat-faith") SeatFaithChecks.Run(seatBalance);
+    else if(args[0] == "--seat-defence") SeatDefenceChecks.Run(seatBalance);
+    else if(args[0] == "--seat-venture") SeatVentureChecks.Run(seatBalance);
+    else if(args[0] == "--seat-enterprise") SeatEnterpriseChecks.Run(seatBalance);
+    else if(args[0] == "--seat-commerce") SeatCommerceChecks.Run(seatBalance);
+    else if(args[0] == "--seat-laboratory") SeatLaboratoryChecks.Run(seatBalance);
+    else if(args[0] == "--seat-finance") SeatFinanceChecks.Run(seatBalance);
+    else if(args[0] == "--seat-science") SeatScienceChecks.Run(seatBalance);
+    else if(args[0] == "--seat-exam") SeatExamChecks.Run(seatBalance);
+    else if(args[0] == "--seat-health") SeatHealthChecks.Run(seatBalance);
+    else if(args[0] == "--seat-agrarian") SeatAgrarianChecks.Run(seatBalance);
+    else if(args[0] == "--seat-education") SeatEducationChecks.Run(seatBalance);
+    else if(args[0] == "--seat-harvest") SeatHarvestChecks.Run(seatBalance);
+    else if(args[0] == "--seat-works") SeatWorksChecks.Run(seatBalance);
+    else if(args[0] == "--seat-workshop") SeatWorkshopChecks.Run(seatBalance);
+    else if(args[0] == "--seat-transit") SeatTransitChecks.Run(seatBalance);
+    else if(args[0] == "--seat-sports") SeatSportsChecks.Run(seatBalance);
+    else if(args[0] == "--seat-athletics") SeatAthleticsChecks.Run(seatBalance);
+    else if(args[0] == "--seat-network") SeatNetworkChecks.Run(seatBalance);
+    else if(args[0] == "--seat-gaming") SeatGamingChecks.Run(seatBalance);
+    else if(args[0] == "--seat-games") SeatGamesChecks.Run(seatBalance);
+    else if(args[0] == "--seat-arts") SeatArtsChecks.Run(seatBalance);
+    else if(args[0] == "--seat-league") SeatLeagueChecks.Run(seatBalance);
+    else if(args[0] == "--seat-media") SeatMediaChecks.Run(seatBalance);
+    else if(args[0] == "--seat-culinary") SeatCulinaryChecks.Run(seatBalance);
+    else if(args[0] == "--seat-hospitality") SeatHospitalityChecks.Run(seatBalance);
+    else if(args[0] == "--seat-entertainment") SeatEntertainmentChecks.Run(seatBalance);
+    else if(args[0] == "--seat-outlaw") SeatOutlawChecks.Run(seatBalance);
+    else if(args[0] == "--seat-secret") SeatSecretChecks.Run(seatBalance);
+    else if(args[0] == "--seat-exile") SeatExileChecks.Run(seatBalance);
+    else if(args[0] == "--seat-nomad") SeatNomadChecks.Run(seatBalance);
+    else if(args[0] == "--seat-ecology") SeatEcologyChecks.Run(seatBalance);
+    else if(args[0] == "--seat-maritime") SeatMaritimeChecks.Run(seatBalance);
+    else if(args[0] == "--seat-revolution") SeatRevolutionChecks.Run(seatBalance);
+    else if(args[0] == "--seat-dystopia") SeatDystopiaChecks.Run(seatBalance);
+    else if(args[0] == "--seat-utopia") SeatUtopiaChecks.Run(seatBalance);
+    else if(args[0] == "--seat-stellar") SeatStellarChecks.Run(seatBalance);
+    else if(args[0] == "--seat-fantasy") SeatFantasyChecks.Run(seatBalance);
+    else if(args[0] == "--seat-realm") SeatRealmChecks.Run(seatBalance);
+    else if(args[0] == "--seat-future") SeatFutureChecks.Run(seatBalance);
+    else if(args[0] == "--seat-characters") SeatCharactersChecks.Run(seatBalance);
+    else if(args[0] == "--seat-origin") SeatOriginChecks.Run(seatBalance);
+    else if(args[0] == "--seat-persona") SeatPersonaChecks.Run(seatBalance);
+    else if(args[0] == "--seat-internet") SeatInternetChecks.Run(seatBalance);
+    else if(args[0] == "--seat-experiment") SeatExperimentChecks.Run(seatBalance);
+    else if(args[0] == "--seat-personal-track") SeatPersonalTrackChecks.Run(seatBalance);
+    else if(args[0] == "--seat-hobby") SeatHobbyChecks.Run(seatBalance);
+    else if(args[0] == "--seat-season") SeatSeasonChecks.Run(seatBalance);
+    else if(args[0] == "--seat-absurd") SeatAbsurdChecks.Run(seatBalance);
+    else if(args[0] == "--seat-dynasty") SeatDynastyChecks.Run(seatBalance);
+    else if(args[0] == "--seat-royal") SeatRoyalChecks.Run(seatBalance);
+    else if(args[0] == "--seat-republic") SeatRepublicChecks.Run(seatBalance);
+    else if(args[0] == "--seat-attention") SeatAttentionChecks.Run(seatBalance);
+    else if(args[0] == "--seat-executive") SeatExecutiveChecks.Run(seatBalance);
+    else if(args[0] == "--seat-tasks") SeatTasksChecks.Run(seatBalance);
+    else if(args[0] == "--seat-legacy") SeatLegacyChecks.Run(seatBalance);
+    else if(args[0] == "--seat-evolution") SeatEvolutionChecks.Run(seatBalance);
+    else if(args[0] == "--seat-events") SeatEventsChecks.Run(seatBalance);
+    else if(args[0] == "--seat-competition") SeatCompetitionChecks.Run(seatBalance);
+    else if(args[0] == "--seat-adventure") SeatAdventureChecks.Run(seatBalance);
+    else if(args[0] == "--seat-projects") SeatProjectChecks.Run(seatBalance);
+    else if(args[0] == "--seat-branches") SeatChecks.Branches(seatBalance);
+    else if(args[0] == "--seat-matrix") SeatMatrix.Run(seatBalance);
+    else SeatChecks.Run(seatBalance, args[0] == "--seat-coverage");
+    if(Simulation.TraceGovernments!=null)Console.WriteLine("TRACE OK "+args[0]);
+    return;
+}
+
+if(args is ["--field-soak" or "--field-balance" or "--demolition", ..])
+{
+    var balance=Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"balance.json")),
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")));
+    if(args[0]=="--demolition")Simulation.VerifyDemolition(balance);
+    else if(args[0]=="--field-balance")Simulation.VerifyFieldBalance(balance);
+    else Simulation.VerifyFieldSoak(balance,args.Length>1?int.Parse(args[1]):26);
+    return;
+}
+
+if (args is ["--field-weapons" or "--field-command" or "--pacing" or "--battlefield" or "--battle-sustain" or "--battle-scale" or "--command-edges" or "--naval-orders" or "--command-memory" or "--tactical-bench" or "--tactical" or "--workplaces" or "--charts" or "--ai-levies" or "--levies" or "--food-field" or "--food-openings" or "--food-wild" or "--food-industry" or "--food-husbandry" or "--food-districts" or "--food-profile" or "--food" or "--food-campaigns", ..])
 {
     var foodBalance = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"balance.json")),
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")));
     switch(args[0])
     {
+        case "--field-weapons": Simulation.VerifyFieldWeapons(foodBalance); break;
+        case "--field-command": Simulation.VerifyFieldCommand(foodBalance); break;
+        case "--pacing": PacingTrial.Run(foodBalance,args); break;
+        case "--battlefield": Simulation.VerifyBattlefield(foodBalance); break;
+        case "--battle-scale": Simulation.ScaleBattlefield(foodBalance); break;
+        case "--battle-sustain": Simulation.ScaleBattlefield(foodBalance,60); break;
         case "--command-edges": CommandEdgeChecks.Run(foodBalance); break;
         case "--naval-orders": NavalOrderChecks.Run(foodBalance); break;
         case "--command-memory": CommandMemoryChecks.Run(foodBalance); break;

@@ -78,19 +78,28 @@ public sealed partial class Simulation
 
     public void PauseResearch(int nation, bool pause) => State.Nations[nation].Research.Paused = pause;
 
-    private int StaffedTier(Citizen person)
+    private int StaffedTier(Citizen person) => StaffedTier(person, false);
+
+    private int StaffedTier(Citizen person, bool teachingOnly)
     {
         if (person.Health <= 0 || person.Unit is not null || person.Activity != Activity.Working ||
-            !State.Buildings.TryGetValue(person.Workplace, out var office) || !office.Complete || office.Health <= 0 ||
-            IsMonument(office.Kind) && !ActiveMonument(office)) return int.MinValue;
+            !State.Buildings.TryGetValue(person.Workplace, out var office) || !office.Complete || office.Health <= 0)
+            return int.MinValue;
+        int tier=TeachingTier(office);
+        if (teachingOnly && tier == 0) return int.MinValue;
+        if (IsMonument(office.Kind) && !ActiveMonument(office)) return int.MinValue;
         if(HasAges&&(person.Embarked!=0||office.Nation!=person.Nation||Studies(person.Nation).ReliefSeat==office.Id||
             person.Position.DistanceTo(office.Position)>Rules.Buildings[office.Kind].Radius+1.5f))return int.MinValue;
-        int tier=TeachingTier(office);
         return HasAges&&tier>0&&BlocksMovement(person.Nation,BuildingEntrance(office))?int.MinValue:tier;
     }
 
-    public int ResearchStaff(int nation, int required) =>
-        State.Citizens.Values.Count(c => c.Nation == nation && StaffedTier(c) >= required);
+    public int ResearchStaff(int nation, int required)
+    {
+        int count=0;
+        foreach(var person in ReviewRoster(nation))
+            if(person.Nation==nation && StaffedTier(person, required > 0)>=required) count++;
+        return count;
+    }
 
     public string ResearchProblem(int nation, string id) => ResearchProblem(nation, id, null);
 
@@ -112,11 +121,14 @@ public sealed partial class Simulation
         if (HasLocalInventories)
         {
             paymentLocation = ResearchLocation(nation, rule.Facility);
-            if(HasAges&&!CanPayNearby(nation,StudyCost(nation,id),paymentLocation))
-                foreach(var lab in State.Buildings.Values)
+            var cost=StudyCost(nation,id);
+            if(CanPayNearby(nation,cost,paymentLocation))return "";
+            if(HasAges)
+                foreach(var lab in ReviewSites(nation))
                     if(lab.Nation==nation&&lab.Complete&&lab.Health>0&&TeachingTier(lab)>=rule.Facility&&OnDuty(lab)&&
-                        (!IsMonument(lab.Kind)||ActiveMonument(lab))&&CanPayNearby(nation,StudyCost(nation,id),BuildingEntrance(lab)))
-                    {paymentLocation=BuildingEntrance(lab);break;}
+                        (!IsMonument(lab.Kind)||ActiveMonument(lab))&&CanPayNearby(nation,cost,BuildingEntrance(lab)))
+                    {paymentLocation=BuildingEntrance(lab);return "";}
+            return UnfundedResearch;
         }
         return CanPayNearby(nation, StudyCost(nation,id), paymentLocation) ? "" : UnfundedResearch;
     }
@@ -179,12 +191,22 @@ public sealed partial class Simulation
         public readonly int At(int tier) => tier switch { 1 => _civic, 2 => _school, 3 => _university, 4=>_institute,5=>_computing,6=>_orbital, _ => 0 };
     }
 
+    // During completion no job or campus changes. Retain the census order
+    // and the actual tiers for the credit ledger, never across reviews.
+    private readonly List<List<(Citizen Person, int Tier)>> _teachingStaff = [];
     private void CountResearchStaff(Span<ResearchStaffing> staff)
     {
         staff.Clear();
-        foreach (var person in State.Citizens.Values)
+        foreach (var faculty in _teachingStaff) faculty.Clear();
+        while (HasAges && _teachingStaff.Count < staff.Length) _teachingStaff.Add([]);
+        foreach (var person in MovementRoster())
             if ((uint)person.Nation < (uint)staff.Length)
-                staff[person.Nation].Add(StaffedTier(person));
+            {
+                int tier = StaffedTier(person, true);
+                if (tier < 1) continue;
+                staff[person.Nation].Add(tier);
+                if (HasAges) _teachingStaff[person.Nation].Add((person, tier));
+            }
 #if DEBUG
         foreach (var country in State.Nations)
             for (int tier = 1; tier <= 3; tier++)
@@ -192,11 +214,28 @@ public sealed partial class Simulation
 #endif
     }
 
-    private void AdvanceResearch()
+    private void AdvanceResearch() { foreach (var _ in ResearchSteps()) { } }
+
+    private IEnumerable<byte> ResearchSteps()
     {
         foreach (var institute in State.Buildings.Values.Where(b => b.Kind == BuildingKind.ResearchInstitute && b.Complete && b.Health > 0))
             if (OnDuty(institute)) institute.LastStaffedDay = Day;
-        if(HasAges)StudyProjects();
+        _inStudyReview=true;
+        try
+        {
+            if(HasAges) foreach (var step in StudyProjects()) yield return step;
+            CompleteStudies();
+        }
+        finally
+        {
+            foreach (var faculty in _teachingStaff) faculty.Clear();
+            _inStudyReview=false;
+            _reviewRosterCurrent=false;
+        }
+    }
+
+    private void CompleteStudies()
+    {
         if (!State.Nations.Any(n => n.Research.Queue.Count > 0 && !n.Research.Paused)) return;
         Span<ResearchStaffing> staff = stackalloc ResearchStaffing[State.Nations.Count];
         CountResearchStaff(staff);
@@ -212,15 +251,9 @@ public sealed partial class Simulation
             if (scholars == 0 || ResearchProblem(nation.Id, id, definition.Facility, out var location).Length > 0) continue;
             float rate = ResearchOutput(nation.Id, scholars);
             if (rate <= 0) continue;
-            if (programme.Funded.Add(id))
-            {
-                if(Hardship(nation,id))Studies(nation.Id).Bartered.Add(id);
-                foreach (var (material, amount) in StudyCost(nation.Id,id)) SpendNear(nation.Id, material, amount, location);
-                if(nation.Knowledge?.Insights.GetValueOrDefault(id)>0)
-                    programme.Progress[id]=Math.Min(definition.Work*.45f,nation.Knowledge.Insights[id]);
-            }
+            CommitResearch(nation,id,location);
             float remaining = definition.Work - programme.Progress.GetValueOrDefault(id);
-            if (HasAges) Credit(nation,id,Math.Min(rate,remaining));
+            if (HasAges) Credit(nation,id,Math.Min(rate,remaining),_teachingStaff[nation.Id]);
             if (remaining > rate && contributed is not null)
             {
                 float allowance=remaining-rate;
@@ -239,10 +272,22 @@ public sealed partial class Simulation
             programme.Progress[id] = Math.Min(definition.Work, programme.Progress.GetValueOrDefault(id) + rate);
             if (programme.Progress[id] < definition.Work) continue;
             programme.Completed.Add(id);
+            if(nation.Seat.Number==23&&nation.Seat.Read("printDay")>0)PublishRoyalStudy(nation,definition.Name);
             programme.Queue.RemoveAt(0);
             Record(HistoricalEventKind.Technology, nation.Id, 0, definition.Name, nation.Capital, "Research completed");
             if(HasAges)Recognise(nation,AgeBook.Current.ById[id]);else Tell(nation.Id, $"{definition.Name} researched.");
         }
+    }
+
+    // The government can authorise the same first payment at dawn. Work and
+    // discoveries remain exclusively with the usual programme review.
+    private void CommitResearch(Nation nation,string id,Point location)
+    {
+        if(!nation.Research.Funded.Add(id))return;
+        if(Hardship(nation,id))Studies(nation.Id).Bartered.Add(id);
+        foreach(var (material,amount) in StudyCost(nation.Id,id))SpendNear(nation.Id,material,amount,location);
+        if(nation.Knowledge?.Insights.GetValueOrDefault(id)>0)
+            nation.Research.Progress[id]=Math.Min(Rules.Technologies[id].Work*.45f,nation.Knowledge.Insights[id]);
     }
 
     private float ReceiveResearch(int recipient, string id, int facility, float remaining, Treaty[] agreements,
@@ -321,7 +366,7 @@ public sealed partial class Simulation
 
     private Point ResearchLocation(int nation, int required)
     {
-        var laboratory = State.Buildings.Values.FirstOrDefault(b => b.Nation == nation && b.Complete && b.Health > 0 &&
+        var laboratory = ReviewSites(nation).FirstOrDefault(b => b.Nation == nation && b.Complete && b.Health > 0 &&
             TeachingTier(b) >= required && OnDuty(b) && (!IsMonument(b.Kind) || ActiveMonument(b)));
         return laboratory is not null ? BuildingEntrance(laboratory) : State.Nations[nation].Capital;
     }

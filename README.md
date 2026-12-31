@@ -4,15 +4,81 @@ SOVEREIGN is an original real-time nation-building strategy game for Windows. Go
 
 [See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
-**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Command & Control · v0.14.1](COMMAND_CONTROL.md) · [Larger maps](#play) · [103 nation presets](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
+**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Play v0.18.0](Play%20SOVEREIGN%200.18.0.cmd) · [Play v0.15.6](Play%20SOVEREIGN%200.15.6.cmd) · [Play v0.15.5](Play%20SOVEREIGN%200.15.5.cmd) · [Play v0.15.4](Play%20SOVEREIGN%200.15.4.cmd) · [Play v0.15.3](Play%20SOVEREIGN%200.15.3.cmd) · [Play v0.15.2](Play%20SOVEREIGN%200.15.2.cmd) · [Play v0.15.1](Play%20SOVEREIGN%200.15.1.cmd) · [Play v0.15.0](Play%20SOVEREIGN%200.15.0.cmd) · [Battlefield Command](BATTLEFIELD_STATUS.md) · [Frame pacing](PACING.md) · [Command & Control](COMMAND_CONTROL.md) · [Larger maps](#play) · [103 nation presets](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
 
 Choose **Food · Standard** in the nation designer to set wildlife, seasons and food management. In a new campaign, click the **Food** tile for hunting grounds, crops, herds, processing and supplies. Older saves keep Classic rules. [Read the validation report](UNTAMED_STATUS.md).
 
 Open **Nation designer → Identity → Architecture** to browse 57 styles, turn the models or preview a different Age. Choose **Progression** in the designer to pick a starting Age, a ceiling or Timeless. Keep old saves in separate slots.
 
+## The Seat of Power · 0.18.0
+
+[Player guide](Docs/SeatOfPower/Playing.md) · [Progress and known limits](Docs/SeatOfPower/Progress.md) · [Government coverage](Docs/SeatOfPower/Coverage.csv) · [Verification](Docs/SeatOfPower/Testing.md)
+
+Choose from 765 governments across 35 categories. Build a cabinet, manage petitions, enact laws, negotiate succession and design a nation with up to four traits. Open **New campaign → Saved nations → Mine** for [designs and flags](Docs/NationPresets.md) shared with linked previews.
+
+**Returning players** can use the regular Windows campaign library. The game writes save format 31. Keep a copy before upgrading an older campaign. To continue a preview world, see [Open a checkpoint](Docs/SeatOfPower/Playing.md#open-a-checkpoint).
+
+Use **Government → Unique mechanic → Why blocked?** to see which decisions share an unmet requirement. The [100-government check](Docs/SeatOfPower/DecisionCoverage01723.csv) lists examples and their fees from prepared scenarios.
+
+The **Allow payday collections** control in Treasury lets residents contribute to a short payday. It starts off for players. The [player guide](Docs/SeatOfPower/Playing.md) explains household gifts and the difference from loans.
+
+In a personal challenge, open **Government → Unique mechanic → Review next career order**. The [career guide](Docs/SeatOfPower/Playing.md#personal-career-orders) explains how to appoint a graduate, test inventions, cultivate gardens, sponsor a reform and complete other objectives. You can review a proposal without spending resources. A change of circumstances can invalidate the offer.
+
+Use **Treasury → Plan first market** to review the cost and request builders for one site. **Government → Legislation → Review vote and effects** shows who supports a measure and how it changes national rates. The [playing guide](Docs/SeatOfPower/Playing.md#changing-government) covers trait suggestions, personal histories and the explorer’s travel order.
+
+The [Electronics Manufacturer](Docs/SeatOfPower/Playing.md#electronics-manufacturer-202) can keep a payroll reserve under computer control. A local clerk can bring food to a group of returning guards after households have eaten.
+
+Open **Cooperative milk round** for delivery progress and spoilage warnings. A Dairy Cooperative can [churn butter at a staffed pasture](Docs/SeatOfPower/Playing.md#dairy-cooperative-445) after the first successful routed collection. The Architects’ Guild can staff existing market stalls before payroll fails. Returning guards can help pass a meal through a blocked depot queue.
+
+When payroll runs short and a market builder gets stuck, open **Market construction delayed → Locate market** at the top left. Automatic crews can change suppliers. A Dairy Cooperative can reuse its first cart if the collection expires. A leader’s record shows who kept, broke or repaired coalition agreements.
+
+Open a leader’s term to see the laws they passed, promises they kept and days when residents or troops went short. **Treasury** now explains what blocks resident borrowing. The Supermarket Chain has a produce counter and the Dairy Cooperative can equip a livestock survey.
+
+If someone missed a meal, click the warning at the top left. **Nutrition** lists households and field units separately. Select **Locate** to inspect access to food. In a local inventory game you can order an emergency delivery or build a nearer farmhouse.
+
+If **Market income below payroll** appears, open **Treasury**. Compare the last market receipts with the next net bill. The panel shows how many traders are assigned and where the next worker could help. **Locate market** takes you to the suggested site when one exists. Traders earn income after arriving. Emergency sales end in Age 7.
+
+In the nation designer, pick two traits and check **Fill last two slots** to see how the suggested pair changes your bonuses. Try a household connection with **208 Telecommunications Company**, run both research circles under **241 Research Collective**, or fit stalls with local wood under **445 Dairy Cooperative**.
+
+Open **Treasury** to compare cash with the last net wage and upkeep bill. Use **Government → Automation** to protect up to four paydays from delegated fees. [Resident payroll notes](Docs/SeatOfPower/FiscalAI.md#resident-payroll-notes) let households lend from savings after Market days. Borrowing is optional and adds a 5% repayment premium.
+
+Open **Government → Legislation** to review [sponsored laws and public programmes](Docs/SeatOfPower/Programmes.md). Every government category has three legislative priorities. Fund a trait challenge under **National traits** or arrange a charter exchange through the embassy.
+
+Try **[193 Clothing Store](Docs/SeatOfPower/ClothingStore.md)**. Weave cloth, mend work clothes for a fee and pack the next season’s launch. Or lead **[194 Merchant Republic](Docs/SeatOfPower/MerchantRepublic.md)** and run market days at the town hall before permanent markets unlock. At **445 Dairy Cooperative**, fit stalls and give carriers priority for milk. The **[Architects’ Guild](Docs/SeatOfPower/Architects.md)** now protects market income when payroll is tight.
+
+Try **[192 Car Brand](Docs/SeatOfPower/CarBrand.md)**. Design a vehicle, assemble a batch and take a civilian or military order. Before roads are available, a staffed marketplace can host two days of trials. A lost shift restarts the trial. Watch the deadline in the upper left.
+
+For **[191 Architects' Guild](Docs/SeatOfPower/Architects.md)**, check the lumber camp when a home is one load short. Open **Government → Unique mechanic → Inspect district commissions**. Look for a job that is still under construction, qualify the district and bid before the job finishes. The jury counts one new house, two different road segments or one new civic building. The upper-left reminder links back to the deadline. Three accepted commissions earn **A portfolio of cities**.
+
+The [register index](Docs/SeatOfPower/OfficeIndex.md) covers the remaining 575 governments. Each has its own accession words, current obligations and seal. Open **National history** to see what the previous leader did.
+
+For **[122 Mountain Hold](Docs/SeatOfPower/Estates.md#122-mountain-hold)**, open **Government → Unique mechanic → Inspect fortress households** to follow three independent households, a relief speaker and the last reserve. An unpaid duty appears in the top-left reminders. Check the [religious](Docs/SeatOfPower/SynodRegisters.md) and [military](Docs/SeatOfPower/ServiceRegisters.md) registers for other commitments that a new ruler can inherit.
+
+For **[056 Imperial Bureaucracy](Docs/SeatOfPower/Ministries.md#056-imperial-bureaucracy)**, open **Government → Unique mechanic → Inspect imperial docket** to check the clerk’s workload and pending appeals. **National history** shows fees, actual cost and changes in trust and legitimacy.
+
+The [25 executive governments](Docs/SeatOfPower/Ministries.md) and [40 collective and kinship governments](Docs/SeatOfPower/Commons.md) now have individual registers and records of the commitments inherited by each new leader. For **[018 Federal Monarchy](Docs/SeatOfPower/ProvincialCrowns.md#018-federal-monarchy)**, obtain a regional pledge, keep the barracks staffed and have a new ruler countersign the outstanding muster. See the [earlier 38 registers](Docs/SeatOfPower/Districts.md).
+
+In **[004 Patrician Oligarchy](Docs/SeatOfPower/Patrician.md)**, seat patrons from both guilds, invite sealed bids and open the hearing from the upper-left alert. Check the timber quote before awarding the contract. All 765 charters have a searchable **How to play** guide. Use **Government → Decisions → Compare decisions** to compare two fees against the same treasury balance.
+
+Use **Treasury → Payday sales** in Ages 1–6 to cover [early wages](Docs/SeatOfPower/Payroll.md) from surplus goods. In **Decisions**, search the requirements and select **Protect cash**. Review a household's endorsement in [Elective Kingdom](Docs/SeatOfPower/Elective.md), settle ducal patents in [Grand Duchy](Docs/SeatOfPower/Duchy.md) or inspect a [converted building](Docs/SeatOfPower/InstitutionArt.md) before commissioning it.
+
+Earlier features include [leadership challenges](Docs/SeatOfPower/Leadership.md), [coalition promises](Docs/SeatOfPower/Coalitions.md), [state visits](Docs/SeatOfPower/ForeignOffice.md) and [institutional reports](Docs/SeatOfPower/Reports.md). Open **Public opinion** to inspect daily trends. In **Constitution**, search by name or number and preview a new charter. The previous [0.16.6 preview](Play%20SOVEREIGN%200.16.6%20Dev.cmd) remains separate.
+
+Run a [Restaurant](Docs/SeatOfPower/Restaurant.md) with kitchens, ingredients and guest reservations, or choose [Pirate Republic](Docs/SeatOfPower/Piracy.md) for crew votes, real cargo and port settlements. [One year of AI observations for every government](Docs/SeatOfPower/CampaignAudit.csv) includes shortfalls and unfulfilled prerequisites.
+
+The **top-left pennants** show crises, petitions, pending decisions, diplomacy and building bonuses. Press **Ctrl+Shift+J** to review [national alerts](Docs/SeatOfPower/Alerts.md). Use **Government → Automation** for the [decision queue](Docs/SeatOfPower/Tasks.md).
+
+Try [Feudal Empire](Docs/SeatOfPower/Feudal.md) to grant districts, hire retainers and manage inherited oaths. Turn on [Charter victories](Docs/SeatOfPower/CharterVictories.md) to pursue one of 23 campaign objectives. The [football, climbing and esports](Docs/SeatOfPower/Sports.md) dashboards show squad members, competitions and recent results. In **Projects**, schedule a conversion and approve it for a future dawn.
+
+The second review now includes all 765 governments. Earlier guides cover [Corporate Dictatorship](Docs/SeatOfPower/Corporate.md), [executive mandates](Docs/SeatOfPower/Mandates.md), [collectives](Docs/SeatOfPower/Collectives.md) and [kinship](Docs/SeatOfPower/Kinship.md). Start with [Crowned Monarchy](Docs/SeatOfPower/Crown.md) to follow an heir through contested succession. Enable **Dynastic victories** in the designer for three optional royal tracks. Open **Age timeline** for development previews.
+
+All 765 governments have opening decisions. Filter by **New in 0.16.2** for 486 new openings starting with 266 Examination State. For an optional character challenge, choose **Personal goals** and use **Leadership** to set a founding portrait and story. The [signature ledger](Docs/SeatOfPower/Signatures.md) covers the extra traits and how discounts work. Try Crowned Monarchy for disputed succession or enable food inventories and try Restaurant. Open **Government** on the HUD or press **Home** during play. The keyboard shortcut is configurable.
+
 ## Build and run on Windows
 
-In File Explorer, double-click **Play SOVEREIGN.cmd**. It opens the packaged v0.14.1 Windows game when installed. The **Play Ages of Humanity** launcher also uses this build. If you have the local **SOVEREIGN** shortcut, it opens the executable directly.
+**Windows x64 package** · Extract the entire archive to one folder and start **SOVEREIGN.exe**. Keep the executable, resource pack and runtime directory together. In an installed checkout, **Play SOVEREIGN.cmd** and **Play Ages of Humanity.cmd** open the official 0.18.0 build in `.tools/seat-0180-final`. The [versioned launcher](Play%20SOVEREIGN%200.18.0.cmd) checks that installation explicitly. Earlier launchers still open their respective versions.
+
+Select a completed building that you own, choose **Demolish**, review the losses and click **Confirm demolition**. This clears the site without a refund. For a foundation, choose **Cancel site** instead. With soldiers selected, **F12** opens Battlefield Command. **F9** opens Army for officer appointments, specialist weapons, rules, reserves and saved deployment plans. **F10** switches to the field lens and back. See the [field manual](BATTLEFIELD_STATUS.md) or open **Menu → Performance → Frame diagnostics and recording** to inspect spikes.
 
 A fresh Git checkout contains source and assets. Without the Windows package, the launcher looks for portable Godot or prompts for your Godot .NET executable and builds the project if needed. Use the editor instructions below to run source changes while a package is installed.
 
@@ -95,6 +161,8 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Move, attack-move, hold | Right-click to move. T then click for attack-move. H holds position |
 | Change formation | F cycles formations. Right-click the formation button for spacing and cohesion. Right-drag to set the front and facing |
 | Manage routes | Shift+right-click to append compatible orders. F4 opens the queue. Drag a numbered movement waypoint to move it |
+| Command formations | F12 to enter or exit. Use 1–9 for groups, Shift to combine, 0 for the participating army. Press F3 then F2 for a shield wall. Right-drag the front. |
+| Plan a deployment | Choose Plan, stage positions and orders, then Execute. F9 opens the Army screen and phase queue. Tools follows a formation or its officer. |
 | Inspect the battlefield | Ctrl+T toggles tactical view. Hold Alt for status, Ctrl+G for ranges or Ctrl+Space for paths |
 | Save and recall camera views | Ctrl+F1–F9 saves a view. Shift+F1–F9 recalls it |
 | Command companies | K opens named companies. Shift+right-click queues orders |
@@ -184,7 +252,7 @@ Bindings stay at their physical positions when the keyboard layout changes. **Ke
 - Browse [144 governments in 14 categories](Docs/Governments.md) in the [nation designer](Docs/Governments.png). Search by government, leader title, succession, trait or effect. **Enter** picks the first result and **Roll** picks a random match. **Generate nations** gives each generated nation a different government and at least one signature.
 - Choose up to two traits from the four signatures and shared traditions on offer. Two signatures activate that government's pair bonus. **Roll pair** picks two signatures. Hover to compare individual benefits and costs, then check the total under **Campaign effects**.
 - Each nation starts with a leader selected from its living adults. A monarchy passes to an eligible child, then a member of the ruling house. Football Club supporters elect a president, a Restaurant prefers senior food workers, and Pirate Republic port and military crews elect their admiral. The Nations screen shows who's in office and when the next term begins.
-- **Saved nations** contains the three founders and [100 new nations](Docs/NationPresets.md). Search by name, government, trait, architecture or doctrine, then click **Use** to apply a preset to your seat or a rival. Use **Save as preset** to keep your own variation and **Mine** to find personal saves. Your custom library lives in **nation-presets.json** beside the campaign save.
+- **Saved nations** contains the three founders and [100 new nations](Docs/NationPresets.md). Search by name, government, trait, architecture or doctrine, then click **Use** to apply a preset to your seat or a rival. Use **Save as preset** to keep your own variation and **Mine** to find personal saves. Windows previews from 0.17.4 use a shared **nation-presets.json**. Older builds keep a local library beside their campaigns.
 - Presets and campaign saves embed imported flags. Version 1 campaigns reopen under the Neutral Charter with their original rates. Version 2 campaigns keep their chosen governments and traits and receive leaders on load. Older presets and campaigns use the current effects and pair bonuses for their chosen traits.
 
 ## Industry, outcomes and observation

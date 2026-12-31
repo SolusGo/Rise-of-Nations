@@ -4,6 +4,8 @@ public readonly record struct RouteObstacles(Func<Point, bool> Blocks, Func<Poin
 {
     internal int? StaticRevision { get; init; }
     internal int Nation { get; init; }
+    internal Func<Point,Point,bool>? NearDefences { get; init; }
+    internal ulong? Passage { get; init; }
 }
 
 public sealed partial class Navigation
@@ -21,9 +23,29 @@ public sealed partial class Navigation
     private uint _search;
     private readonly byte[] _edges;
     private int? _edgeRevision;
-    private readonly Dictionary<(int Nation, int From, int To), Point[]> _corridors = [];
+    private readonly Dictionary<(int Nation, ulong? Passage, int From, int To), Point[]> _corridors = [];
+    private int? _corridorRevision;
+    // A formation can retreat across the entire island. Once routes have
+    // joined at a grid vertex, the remaining visibility tests often repeat
+    // exactly. On walled maps every key must also carry the current gate
+    // grants. Floods and temporary obstacles have no stable passage key.
+    private readonly Dictionary<(int Nation,ulong? Passage,Point A,Point B),bool> _sightLines=[];
+    private bool CanShare(RouteObstacles? obstacle) => ShareCorridors &&
+        obstacle is { StaticRevision: not null } b && (!b.HasRamparts || b.Passage.HasValue);
+    private int? _sightRevision;
     internal bool ShareCorridors { get; set; } = true;
     public long CorridorHits { get; private set; }
+    public long LongSearches { get; private set; }
+    private readonly Dictionary<ulong,byte[]> _defendedEdges = [];
+    private int _defendedRevision = -1;
+    // Only directed grid edges sampled at 30 cm, away from defences.
+    // Store terrain alone. Crossings and access still use current obstacles.
+    private byte[]? _fineGround;
+    internal void TakeTerrainSamples(Navigation rehearsal)
+    {
+        _fineGround ??= rehearsal._fineGround;
+        rehearsal._fineGround = null;
+    }
     internal bool CheckIsolatedTargets { get; set; } = true;
     public long IsolatedTargets { get; private set; }
     private static readonly (int X, int Y)[] Offsets =
@@ -82,10 +104,17 @@ public sealed partial class Navigation
             return [];
         // The grid search depends on the two anchors. Preserve each agent's
         // exact endpoints, smoothing, road alternatives and collision checks.
-        bool reusable = ShareCorridors && blocked is { StaticRevision: not null, HasRamparts: false };
-        var key = (blocked.GetValueOrDefault().Nation, start, end);
-        if (reusable && _edgeRevision == blocked.GetValueOrDefault().StaticRevision &&
-            _corridors.TryGetValue(key, out var corridor))
+        // A shortcut cannot prove the search would finish within a fixed
+        // expansion allowance. Only unbounded queries may use it.
+        bool reusable = expansionLimit == int.MaxValue && CanShare(blocked);
+        var barrier = blocked.GetValueOrDefault();
+        if (reusable && _corridorRevision != barrier.StaticRevision)
+        {
+            _corridors.Clear();
+            _corridorRevision = barrier.StaticRevision;
+        }
+        var key = (barrier.Nation, barrier.Passage, start, end);
+        if (reusable && _corridors.TryGetValue(key, out var corridor))
         {
             CorridorHits++;
             var points = new List<Point>(corridor.Length + 1);
@@ -117,7 +146,7 @@ public sealed partial class Navigation
                 for (int at = end; at >= 0; at = _previous[at])
                     route.Add(Position(at));
                 route.Reverse();
-                if (reusable && route.Count is >= 4 and <= 129 && _edgeRevision == blocked.GetValueOrDefault().StaticRevision)
+                if (reusable && route.Count is >= 4 and <= 129)
                 {
                     if (_corridors.Count >= 512) _corridors.Clear();
                     _corridors[key] = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(route)[..^1].ToArray();
@@ -126,9 +155,10 @@ public sealed partial class Navigation
             }
             // Let short paths finish normally. Before exploring an entire
             // island, check if the destination has only a few predecessors.
+            if (expanded == 1024) LongSearches++;
             if (++expanded > expansionLimit) return [];
             if (expanded == 64 && CheckIsolatedTargets &&
-                blocked is { StaticRevision: not null, HasRamparts: false } && Isolated(start, end, blocked))
+                blocked is { StaticRevision: not null } && Isolated(start, end, blocked))
             {
                 IsolatedTargets++;
                 return [];
@@ -157,7 +187,7 @@ public sealed partial class Navigation
     {
         // Follow incoming edges exactly as the forward search would traverse
         // them. Leaving a footprint can be legal even if entering it is not.
-        Span<int> seen = stackalloc int[16];
+        Span<int> seen = stackalloc int[128];
         seen[0] = end;
         int count = 1;
         for (int index = 0; index < count; index++)
@@ -206,12 +236,30 @@ public sealed partial class Navigation
     // Direction matters when escaping a footprint. Never share permission-sensitive edges.
     private bool GridEdge(int cell, int direction, int next, RouteObstacles? blocked)
     {
+        if (blocked is { HasRamparts:true, StaticRevision:int walls, Passage:ulong access })
+        {
+            // These edges include all ramparts, including ownership and
+            // one-way escapes. Never use the static footprint cache for them.
+            if (_defendedRevision != walls)
+            {
+                foreach (var row in _defendedEdges.Values) Array.Clear(row);
+                _defendedRevision = walls;
+            }
+            if (!_defendedEdges.TryGetValue(access, out var table))
+            {
+                if (_defendedEdges.Count >= 4) return Clear(Position(cell), Position(next), blocked);
+                _defendedEdges.Add(access, table = new byte[_edges.Length]);
+            }
+            ref byte value = ref table[cell * Offsets.Length + direction];
+            if (value == 0) value = ClearSegment(Position(cell), Position(next), blocked,
+                cell * Offsets.Length + direction) ? (byte)1 : (byte)2;
+            return value == 1;
+        }
         if (blocked is not { StaticRevision: int revision, HasRamparts: false })
             return Clear(Position(cell), Position(next), blocked);
         if (_edgeRevision != revision)
         {
             Array.Clear(_edges);
-            _corridors.Clear();
             _edgeRevision = revision;
         }
         ref byte edge = ref _edges[cell * Offsets.Length + direction];
@@ -221,11 +269,30 @@ public sealed partial class Navigation
 
     private List<Point> Smooth(Point from, List<Point> route, RouteObstacles? blocked)
     {
+        bool share=route.Count>=12 && CanShare(blocked);
+        var barrier=blocked.GetValueOrDefault();
+        if(share && _sightRevision!=barrier.StaticRevision)
+        {
+            _sightLines.Clear();
+            _sightRevision=barrier.StaticRevision;
+        }
+        bool Visible(Point a,Point b)
+        {
+            var key=(barrier.Nation,barrier.Passage,a,b);
+            if(_sightLines.TryGetValue(key,out bool clear))return clear;
+            clear=Clear(a,b,blocked);
+            if(_sightLines.Count>=16384)_sightLines.Clear();
+            _sightLines[key]=clear;
+            return clear;
+        }
+
         var smooth = new List<Point>();
         for (int i = 0; i < route.Count; i++)
         {
             int next = i;
-            while (next + 1 < route.Count && Clear(from, route[next + 1], blocked))
+            // Never approximate the first or last segment for nearby soldiers.
+            while (next + 1 < route.Count && (share && i>0 && next+2<route.Count
+                ? Visible(from,route[next+1]) : Clear(from, route[next+1], blocked)))
                 next++;
             from = route[next];
             smooth.Add(from);
@@ -263,12 +330,32 @@ public sealed partial class Navigation
         return (uint)x < Size && (uint)y < Size ? _townInteriors[y * Size + x] : (byte)0;
     }
 
-    public bool Clear(Point a, Point b, RouteObstacles? blocked = null)
+    internal bool StrideGround(Point end) => InteriorTown(end)!=0 || _terrain.Walkable(end);
+
+    // The caller has ruled out barriers and buildings on a step of at most
+    // half a metre. Match ClearSegment's division, interpolation and town test.
+    internal bool OpenDefenceStride(Point from, Point to)
+    {
+        int steps = (int)MathF.Ceiling(from.DistanceTo(to) / .30f);
+        if (steps == 0) return true;
+        byte town = InteriorTown(to);
+        if (town != 0 && (steps == 1 || InteriorTown(from) == town)) return true;
+        return (steps == 1 || _terrain.Walkable(Point.Lerp(from,to,.5f))) && _terrain.Walkable(to);
+    }
+
+    public bool Clear(Point a, Point b, RouteObstacles? blocked = null) => ClearSegment(a, b, blocked, -1);
+
+    private bool ClearSegment(Point a, Point b, RouteObstacles? blocked, int fineEdge)
     {
         if (blocked?.CrossesBuilding(a, b) == true)
             return false;
         bool ramparts = blocked?.HasRamparts == true;
         int steps = (int)MathF.Ceiling(a.DistanceTo(b) / (ramparts ? .30f : 1.1f));
+        // A distant wall must not force every other town to test each
+        // 30 cm sample against all barriers. Preserve terrain sampling
+        // and the escape rule when the start is inside a footprint.
+        if (ramparts && blocked?.NearDefences is { } near && !near(a,b) && !blocked.Value.Blocks(a))
+            ramparts = false;
         if (!ramparts && steps > 0)
         {
             // A straight segment stays in a convex disc if both ends are
@@ -277,6 +364,23 @@ public sealed partial class Navigation
             byte town = InteriorTown(b);
             if (town != 0 && (steps == 1 || InteriorTown(a) == town))
                 return blocked?.Blocks(Point.Lerp(a, b, 1)) != true;
+            if (fineEdge >= 0)
+            {
+                if (blocked?.Blocks(Point.Lerp(a, b, 1)) == true) return false;
+                _fineGround ??= new byte[_edges.Length];
+                ref byte sample = ref _fineGround[fineEdge];
+                if (sample == 0)
+                {
+                    for (int i = 1; i <= steps; i++)
+                        if (!_terrain.Walkable(Point.Lerp(a, b, (float)i / steps)))
+                        {
+                            sample = 2;
+                            return false;
+                        }
+                    sample = 1;
+                }
+                return sample == 1;
+            }
         }
         bool leaving = ramparts && steps > 1 && blocked?.Blocks(a) == true;
         for (int i = 1; i <= steps; i++)

@@ -1,5 +1,290 @@
 # Changelog
 
+## 0.18.0 · The Seat of Power
+
+* Choose from 765 governments in 35 categories, with eight signature traits per government, four trait slots, 300 synergies and 40 optional personal challenges.
+* Manage elections, succession, cabinets, coalitions, public hearings, petitions and legislative promises. Review institutional decisions, compare costs and see which requirements block your next action.
+* Track payroll and missed meals, plan marketplaces and request local food deliveries. Top-left alerts link to outstanding decisions and emergencies.
+* This release includes The Art of War, battlefield commands, demolition and the 0.15.x performance work. The normal Windows launcher now opens 0.18.0.
+* Save format 31 supports older campaigns. Keep a backup before upgrading. See the [player guide](Docs/SeatOfPower/Playing.md) for preview checkpoints and shared nation designs.
+* [Known limitations](Docs/SeatOfPower/Progress.md) include early payroll shortfalls in some worlds, local food access, decisions that depend on map layout, and delayed inputs during large day changes. [Windows timing results](Docs/SeatOfPower/Performance.md) cover the final preview.
+
+## 0.17.23 · The Seat of Power preview
+
+* Added **Why blocked?** to the decision list. It groups choices by the unmet requirement, including choices hidden by filters.
+* Eligible computer-controlled coastal governments can plan their first civilian vessel on connected coasts. Priority care now requires a volunteer on the client's shore.
+* Returning residents can collect a parcel for their own household if the usual delivery routes fall short. The two long economy tests had no missed wages. Two days of low meal coverage remain.
+* Added [decision evidence for the 100 outstanding governments](Docs/SeatOfPower/DecisionCoverage01723.csv), including [the action ledger](Docs/SeatOfPower/DecisionEffects01723.csv). The [testing guide](Docs/SeatOfPower/Testing.md) distinguishes prepared scenarios from ordinary campaign starts.
+* Revised how the game presents a long day change and how a large formation recovers after a slow draw. See [Windows timings and limits](Docs/SeatOfPower/Performance.md).
+
+## 0.17.22 · The Seat of Power preview
+
+* Added optional payday collections to Treasury, with household receipts, protected savings and an account that survives reload. The AI uses this after ordinary funding. Players must switch it on.
+* A peaceful Warrior Monarchy can appoint its first field attendant after a settled quarter. An Authoritarian Federation can consult its regions without surrendering control of a healthy capital.
+* Two available neighbours can relay food to an outlying home when normal service fails. The trip uses actual stock, checks each walk and reserves both carriers.
+* Buffered input can be acknowledged within a long simulation frame. A large town or battle can use more of a steady frame to finish work before drawing. Orders wait for a committed world.
+* Added independent founding choices, repeated decision paths, historical payroll controls and checks for fast dawns in viewport replays. See the [verification report](Docs/SeatOfPower/Testing.md).
+
+## 0.17.21 · The Seat of Power preview
+
+* In large battles at 2× and 4×, the game now shows the result of a tick that took several frames before starting another. At a steady 40 Hz it can use spare time from recent inexpensive frames. The simulation still processes every admitted tick and releases queued orders in order.
+* [Launch 0.17.21](Play%20SOVEREIGN%200.17.21%20Dev.cmd) for the campaign and career changes below plus the accelerated battle fix. This preview uses its own campaign folder and shares the existing nation library.
+
+## 0.17.20 · The Seat of Power preview
+
+* Added [play instructions for six personal victories](Docs/SeatOfPower/Playing.md#finishing-the-six-field-campaigns). The Rival can fund family grants. The Survivor can arrange recovery shifts and report on restored services. The General's adviser offers older battles first.
+* Computer governors can plan their first marketplace from Age 5 and in Timeless campaigns with shared stores. Research, delivery, construction, meals and staffing still count.
+* Updated movement near distant walls, local meal delivery and the time available for simulation on lightly loaded frames. Added 1×, 2× and 4× Windows replay comparisons and checks for decision board changes on reload.
+* The [Windows preview](Play%20SOVEREIGN%200.17.20%20Dev.cmd) uses a separate campaign folder and the existing shared nation library. Save format 31 is unchanged.
+
+## 0.17.19 · The Seat of Power preview
+
+* Small computer-run towns in later Ages can build and staff a first market while they still have funds for wages. Urgent meals take priority.
+* Added [career orders](Docs/SeatOfPower/Playing.md#personal-career-orders) for eight personal governments. Proposals show costs, replacements or job assignments and require confirmation. Public readings use completed chapters. New congress invitations allow time for three summits.
+* Harvest and prototype reviews recognise work finished before the daily review. The Gamer and Judge show completed medals and rulings.
+* Reused daily meal tables, changed movement checks and adjusted the time available for busy frames. See the [replay measurements](Docs/SeatOfPower/Performance.md#01719-windows-preview) and [acceptance limits](Docs/SeatOfPower/Acceptance.md).
+
+## 0.17.18 · The Seat of Power preview
+
+* Plan a first market from the Treasury. Confirming the order requests builders and traders for that market. Later computer-run businesses can bridge a small wage gap at the ordinary tax setting.
+* Inspect constituency support and the effects of a proposed law, reform, replacement or repeal. Review the last 16 successful votes, including the leader and political groups at the time.
+* Preview compatible traits before changing charter. Keep existing choices, see which links would be lost and cancel without spending.
+* National history keeps 12 recent personal outcomes. The Explorer can follow a real walking order to an uncharted landscape.
+* Settlement and political work can yield during an update. Unchanged companies retain their rosters. Large formations reuse facing calculations. Input arriving during a lengthy completed step can enter the current frame’s command queue.
+* Read the [campaign results](Docs/SeatOfPower/Testing.md#01718-campaign-results) and [timing comparisons](Docs/SeatOfPower/Performance.md#01718-windows-preview).
+
+## 0.17.17 · The Seat of Power preview
+
+* An established, computer-run Electronics Manufacturer can temporarily retain a larger share of wages to carry half a payday into tomorrow. The Treasury shows both tax rates. The normal rate returns as reserves recover.
+* A working merchant or warehouse clerk can bring one parcel to returning guards stuck together outside handoff range. The clerk needs two safe local routes and enough unreserved food after civilian deliveries.
+* The business survey now counts individual daily food deficits even on days with at least 98% national coverage. A new [character survey](Docs/SeatOfPower/CharacterCareers.md) follows all 40 personal challenges from ordinary Age 1 openings.
+* The Windows preview has its own campaign profile and uses the shared nation library. Save format 31 is unchanged.
+
+## 0.17.16 · The Seat of Power preview
+
+* The Dairy Cooperative can switch to a nearby store with milk on the next booking. A staffed pasture can churn a batch after the first routed collection. Carriers take the butter to storage.
+* **Cooperative milk round** shows the store, delivery progress and the last day before spoilage. Delegates finish a usable batch before spending timber on insulation.
+* Automated Architects’ Guild nations can staff existing market stalls as reserves fall, provided food is secure. The rule starts at Age 6.
+* A returning guard stuck at a depot can help pass one meal through a short queue. Manual assignments, reserves, walls and the helper’s own food remain protected.
+* Staffed markets and warehouses can carry food to an isolated house after family and neighbour deliveries fall short. A clerk handles at most one load and needs a clear route on both legs.
+* Timeless towns with a full food buffer can fill a vacant barracks post from a farm with extra workers. The farm keeps at least two workers and any higher minimum you set. A lumber worker can take a fresh load to an accessible store when a staffed barracks cannot afford a militia kit locally.
+* A new [campaign check](Tests/Measure-SeatDiplomacy.ps1) follows 20 governments from a peaceful start through demands, wars and peace agreements. The [verification report](Docs/SeatOfPower/Testing.md#01716-campaign-results) explains its limits.
+
+## 0.17.15 · The Seat of Power preview
+
+* Builders waiting at a congested market supplier can try another supplier during a payroll shortage. The top-left warning shows the material and depot and can locate the unfinished market.
+* A Dairy Cooperative can keep its collection cart between failed bookings at the same pasture until it completes the first delivery.
+* Each leader’s record separates coalition agreements kept, broken and repaired. A new leader can settle a previous cabinet’s breach.
+* The Windows preview keeps its own campaign folder and shares nation designs. Keep a spare copy when upgrading an old save.
+
+## 0.17.14 · The Seat of Power preview
+
+* Check the term record for food and pay shortages, changes to laws, programme results and hearings. Imported records start with the first outcome observed in this version.
+* Treasury shows how much trust is missing for a payroll loan. Delegated business governments can keep an existing temporary tax increase through a small emergency sale. After Age 6 they can respond to unpaid wages at a trading town.
+* A nearby resident can bring food home when the family cannot collect it. Two helpers can pass a ration to a returning soldier near a crowded depot.
+* Supermarket Chains can sell surplus produce directly to nearby residents. Dairy Cooperatives can spend six wood to extend a herder’s search for 24 days. They can also equip a first collection cart with eight wood.
+
+## 0.17.13 · The Seat of Power preview
+
+* Open the top-left payroll warning to see how far ordinary market income falls short. Treasury shows traders, staffing advice and a shortcut to the relevant market.
+* Households with a reachable store can send an available resident to collect food after normal deliveries and swaps. During an early shortage, computer towns can pay several staffed camps to harvest nearby patches.
+* Large computer towns can expand a fully staffed market network when regular sales cannot cover wages. The extra building still needs materials and workers.
+* Under **445 Dairy Cooperative**, fitted stalls extend the search for visible dairy animals from 65 to 100 m.
+* Updated movement checks and meal planning. Kept the existing time limits for day changes and large battles after comparing both versions. [Timing tests](Docs/SeatOfPower/Performance.md#01713-windows-preview) cover the simulation and headless Windows build.
+
+## 0.17.12 · The Seat of Power preview
+
+* Follow a food warning from the top left to the affected home or the person carrying provisions. Review supply routes and send an emergency delivery from Nutrition.
+* Computer towns check access to food when planning housing. They can build a farmhouse for an isolated home, bring gathering crews out before the first crops mature and pay for an emergency harvest with spare wood when money is tight.
+* A returning soldier can receive a depot meal from a nearby idle helper. This requires two clear, short handoffs, a safe route and enough food left for civilians.
+* Large towns can add a staffed market when wages exceed trade income. Dairy cooperatives with empty fitted pens can scout farther for a herd. The dairy guide explains the next step.
+* Movement checks use fewer allocations. Large towns adjust how much simulation work runs before the next input window. See [campaign results](Docs/SeatOfPower/Testing.md#01712-campaign-results) and [timing measurements](Docs/SeatOfPower/Performance.md#01712-windows-preview).
+
+## 0.17.11 · The Seat of Power preview
+
+* See the changes to starting rates and effective bonuses of a proposed trait pair before filling the last two slots.
+* Connect a home to the telecommunications network. The line works while its resident travels. Keep at least two subscribers and provide everyone uninterrupted service with no complaints for three days to rebuild trust. A household that moves needs service at its new address.
+* Both Research Collective circles can demonstrate progress on science programmes in Timeless. Dairy cooperatives can build milking stalls with eight wood when cash is tight. Empty automated pastures can look for nearby dairy animals.
+* Computer governments in Timeless hold back more cash for wages and can transfer spare workers to local markets. Prosperous small towns with an honour can commission a government institution earlier.
+* Day changes and troop movement reuse spatial and clearance data. Crowded scenes adjust simulation work to allow time for drawing and input. See [verification and limits](Docs/SeatOfPower/Testing.md#01711-campaign-results).
+* [Play the preview](Play%20SOVEREIGN%200.17.11%20Dev.cmd) with a separate campaign profile and the shared nation library.
+
+## 0.17.10 · The Seat of Power preview
+
+* Choose two starting traits and preview a compatible shared pair for the remaining slots. Generated countries also consider their charter goals and existing bonuses.
+* Government → Legislation now offers hearings on laws in force, four-day appeals after broken promises and joint inquiries with a charter exchange partner. A resident receives the fee. Political standing, trust and diplomatic relations depend on the evidence. Top-left notices follow the deadline and the review. Successors can inherit an open case.
+* Timeless computer governments can staff markets before wages run out. Architects look for builders on the contracted work. Car Brand can staff a barracks for proving trials. The Software Cooperative can subscribe to local payroll notes. A new telecommunications customer can fund service credits for existing subscribers.
+* Portraits have additional hair, spectacles and clasp variations from the recorded seed. New installations share the personal nation library and keep campaign profiles separate.
+* Population reviews reuse the ordered roster. Meals use a list of pantries for each nation. Military movement narrows its collision search away from mounts and remembers exact terrain samples. Long ticks can acknowledge input before committing commands. See the [campaign results](Docs/SeatOfPower/Testing.md#01710-campaign-results), [performance measurements](Docs/SeatOfPower/Performance.md) and [remaining work](Docs/SeatOfPower/Progress.md).
+
+## 0.17.9 · The Seat of Power preview
+
+* In Timeless, computer governments now protect twelve paydays before taking on a national programme in the first two years of a charter. After that they return to the usual two. Player controls and Ages campaigns are unchanged.
+* The [Timeless tests](Docs/SeatOfPower/Testing.md#0179-campaign-results) recorded fewer missed paydays and fewer completed pledges. The separate preview shares saved nation designs and keeps its own campaign folder.
+
+## 0.17.8 · The Seat of Power preview
+
+* Check the **Treasury** forecast, compare regular market income with emergency sales and follow the link to payday protection. All 765 governments support fixed reserves or protection for one, two or four paydays.
+* [Resident payroll notes](Docs/SeatOfPower/FiscalAI.md#resident-payroll-notes) use actual household savings to cover early payroll shortages. Lenders retain 15 gold and receive a 5% premium on redemption. Borrowing is off by default for players.
+* Computer towns can pay a gathering camp to bring in nearby edible plants during early shortages. Where food is available but households cannot reach it, a spare worker can make a single relief delivery.
+* **Restaurant** menus predict the next rating. Delegates can return for training, replace staff at four stars and avoid poorly rated dishes after the third kitchen opens.
+* Selecting manual or assisted control also stops new delegated national programmes. Existing promises still receive daily reviews.
+* [Play the Windows preview](Play%20SOVEREIGN%200.17.8%20Dev.cmd) in its own campaign profile. See [campaign results](Docs/SeatOfPower/Testing.md#0178-campaign-results).
+
+## 0.17.7 · The Seat of Power preview
+
+* [All 35 government categories](Docs/SeatOfPower/Programmes.md) have legislative platforms, covering 765 governments. Leaders, ministers, factions, citizens, regional governors and institutions can back specific bills.
+* The player can make a pledge on any of the 100 ordinary laws. Meet the goal on three of four daily reviews for six days of benefits. A failed promise costs trust and changes faction standing.
+* Every signature pair and all 300 registered synergies can fund challenges. National programmes have a separate delegation switch and a dated reminder.
+* Arrange an eight-day charter exchange with an ally or research partner. Benefits depend on what each country delivers. The embassy reports both sides.
+* Early computer businesses include unpaid wages when reviewing their tax rate. Restaurant delegates can select an idle branch to replace a chef after reaching five stars.
+* [Play the Windows preview](Play%20SOVEREIGN%200.17.7%20Dev.cmd). See the [test results and open issues](Docs/SeatOfPower/Testing.md#0177-campaign-results).
+
+## 0.17.6 · The Seat of Power preview
+
+* **193 Clothing Store** can mend work clothes for up to four local clients. Each repair pays two gold and delays the client’s next clothing purchase by five days.
+* **194 Merchant Republic** can let each family fund one successful market day at the town hall. Earn endorsements before permanent markets unlock.
+* **445 Dairy Cooperative** can book a priority milk round from a fitted pasture. The upper-left alert tracks collection and processing.
+* Computer-controlled businesses can temporarily adjust income tax when early payroll outgrows daily sales. In [three twelve-year trials](Docs/SeatOfPower/Testing.md#0176-campaign-results), the Clothing Store missed 120 paydays, down from 192. One collection took longer to complete.
+* [Play the Windows preview](Play%20SOVEREIGN%200.17.6%20Dev.cmd). It shares nation designs with linked builds and keeps a separate campaign folder.
+
+## 0.17.5 · The Seat of Power preview
+
+* Propose a royal marriage, offer refuge to a displaced court or request political asylum in [State visits](Docs/SeatOfPower/ForeignOffice.md).
+* The [Software Cooperative](Docs/SeatOfPower/SoftwareCooperative.md) can use nearby timber and two willing residents for maintenance. The [Multinational Corporation](Docs/SeatOfPower/MultinationalCorporation.md) now works both overseas accounts and displays distributions by branch.
+* Delegated countries with local stores can move a spare food worker to timber or stone when early wages are at risk. [Campaign results](Docs/SeatOfPower/Testing.md#0175-campaign-results) show the improvement in the three Guild worlds and the remaining wage and meal gaps.
+* [Play the preview](Play%20SOVEREIGN%200.17.5%20Dev.cmd) with separate campaign storage and the shared nation library. Keep the old save when importing a copy.
+
+## 0.17.4 · Shared saved nations
+
+The [Windows preview](Play%20SOVEREIGN%200.17.4%20Dev.cmd) brings personal nations and flags forward from the original game and earlier Seat of Power profiles. Open **New campaign → Saved nations → Mine**. Newer previews share edits. Campaigns, bookmarks and settings stay in their own profiles. [Library details](Docs/NationPresets.md) cover conflicts and deletions.
+
+## 0.17.3 · The Seat of Power development preview
+
+* The [Architects’ Guild](Docs/SeatOfPower/Architects.md) reserves market labour against wages in struggling Timeless AI towns. Early settlements check the food supply before adding spare beds. Unavailable building plans no longer break a construction review.
+* [Clothing Store](Docs/SeatOfPower/ClothingStore.md) adds hand weaving, a household purchase interval, advance collections, automatic seasonal launches and stock losses. The register shows eligible buyers, cloth and receipts.
+* [Merchant Republic](Docs/SeatOfPower/MerchantRepublic.md) can obtain endorsements at a staffed inland market. Real wood and household investment pay for a two-customer expedition. Closing the market leaves the delivery clock running.
+* Upper-left reminders show stock at risk, launch dates and expedition deadlines. The separate [Windows preview](Play%20SOVEREIGN%200.17.3%20Dev.cmd) retains save format 31. See [campaign and upgrade tests](Docs/SeatOfPower/Testing.md#0173-campaign-results) for observed limits.
+
+## 0.17.2 · The Seat of Power development preview
+
+* **[Car Brand](Docs/SeatOfPower/CarBrand.md)** can supply a civilian fleet before roads arrive. Pay for a two-day trial at one staffed market. An interrupted shift resets trial progress. An expired order leaves the vehicle in stock. Refit a stranded metal design for timber or service the latest accepted fleet.
+* The **Vehicle proving deadline** reminder in the upper left opens the government desk. Inspect the site, requirements, stock and last day. Delegates weigh materials, pay, likely customers and upgrades.
+* When a computer country has a [house short of timber](Docs/SeatOfPower/Architects.md#when-a-house-stops), an idle builder can restart a vacant lumber camp. Timeless countries with enough food can draw on surplus staff for market shifts after missing pay.
+* **Dairy Cooperative** can prepare milking stalls after domestication. A cared-for herd produces 25% more milk there before storage limits. Warrior Monarchy, Authoritarian Federation, Stock Exchange and Venture Capital State consider additional conditions before acting.
+* Crowded battles can use a maximum simulation allowance of 15 milliseconds per routine slice when several consecutive cheap draws show spare time. The original allowance returns on quicker frames, expensive drawing or a hitch. See [timing results and limits](Docs/SeatOfPower/Performance.md).
+* The [company campaigns](Docs/SeatOfPower/CompanyCampaigns.csv) follow the Guild and the vehicle business over four years. [Verification](Docs/SeatOfPower/Testing.md#0172-campaign-results) includes the payroll regression in Timeless and the manual comparison on seed 17208. The [development launcher](Play%20SOVEREIGN%200.17.2%20Dev.cmd) uses a separate save library.
+
+## 0.17.1 · The Seat of Power development preview
+
+* **[Architects' Guild](Docs/SeatOfPower/Architects.md)** now keeps construction receipts for each award. Walk the site with a volunteer, accelerate the bid with a paid drawing, show a model or amend an undelivered brief when people need housing. Reopening old buildings cannot satisfy a new order.
+* **[575 office registers](Docs/SeatOfPower/OfficeIndex.md)** complete the working reviews for 191–765. Read current obligations and the record signed at accession. Each charter has its own installation words, emblem and matching medal.
+* The [upper-left reminders](Docs/SeatOfPower/Alerts.md) show the last day for a commission and 139 other government deadlines. Business due at dawn is brought forward to the last day a player can still act.
+* [Checks](Docs/SeatOfPower/Testing.md#0171-campaign-results) cover the opening advice in 4,590 positions, direct and delegated orders, leadership changes, legacy contracts, delivery loss and multi-year starts. The larger panel test pauses between groups so the engine can release closed controls.
+* Use the [separate Windows preview](Play%20SOVEREIGN%200.17.1%20Dev.cmd). Schema 31 remains in use. Preserve earlier campaigns. See [progress and outstanding tests](Docs/SeatOfPower/Progress.md) for remaining work.
+
+## 0.17.0 · The Seat of Power development preview
+
+* **[Mountain Hold](Docs/SeatOfPower/Estates.md#122-mountain-hold)** checks food, combined stone and iron, and a paid guard. Choose which household gets the last reserve, pay a relief speaker to take over one vacancy and follow unpaid shifts in Petitions.
+* Governments 121–190 now have individual registers, accession records and ceremonies. Fifty-five new emblems and matching medals complete the set of individual designs through 190. The baronial moot, family chronicle and ordnance contracts have new timing or production rules.
+* Queue a decision and select **Keep manual** to reserve it for yourself. For approved routine work, **Approve up to 3** allows a limited series of matching orders. A change of price or leader requires review.
+* [Campaign survey](Docs/SeatOfPower/CampaignSurvey.csv) covers 4,590 country starts. The [test report](Docs/SeatOfPower/Testing.md#0170-campaign-results) lists payroll shortfalls and crisis outcomes.
+* The [Windows preview](Play%20SOVEREIGN%200.17.0%20Dev.cmd) uses a separate save profile. No change to the stable launcher. Full campaign balance, graphical acceptance and physical input tests remain open.
+
+## 0.16.9 · The Seat of Power development preview
+
+* **[Imperial Bureaucracy](Docs/SeatOfPower/Ministries.md#056-imperial-bureaucracy)** can request more evidence on a live appeal, tying up a clerk for two reviews. The award requires a clear appeals register as well as empty queues. Each government from 057 through 080 has another way to handle a specific obligation.
+* Governments 056–120 have individual registers, emblems, medals, accession ceremonies and handovers. Top-left reminders include the final playable day for hearings, orders, reviews and household promises.
+* **National history** records the acting office, posted fee, actual treasury change, trust and legitimacy for new decisions across the roster. Existing saves retain format 31. Older decisions keep their original text.
+* The [Windows preview](Play%20SOVEREIGN%200.16.9%20Dev.cmd) uses a separate profile. See [tests and measurements](Docs/SeatOfPower/Testing.md#0169-campaign-results) and [unfinished work](Docs/SeatOfPower/Progress.md).
+
+## 0.16.8 · The Seat of Power development preview
+
+* [Governments 018–055](Docs/SeatOfPower/Districts.md) gain new decisions and registers. Pledge a volunteer to the Federal Monarchy, defend a coalition’s majority or keep the network running until votes arrive in Digital Democracy.
+* Inspect outstanding commitments under **Government → Unique mechanic**. Top-left reminders show deadlines. A new officeholder’s historical record includes public interests, coalition and law count. Older terms can have gaps.
+* The [AI budget update](Docs/SeatOfPower/FiscalAI.md) starts gathering earlier and gives higher priority to opening a staffed market after Age 6. On 765 matched starts, missed paydays fell from 645 to 178. Fifteen starts got worse.
+* The [separate Windows preview](Play%20SOVEREIGN%200.16.8%20Dev.cmd) has 111 emblems with accompanying medals and keeps save format 31. Use a copy of an older save. See [test results](Docs/SeatOfPower/Testing.md#0168-campaign-results) and [remaining work](Docs/SeatOfPower/Progress.md).
+
+## 0.16.7 · The Seat of Power development preview
+
+* In [Patrician Oligarchy](Docs/SeatOfPower/Patrician.md), rival households stake their own gold. Seat a patron for each guild, hear sealed bids and deliver local timber before the deadline. Rejecting the higher bid can cost public trust.
+* [Fourteen courts from 004 through 017](Docs/SeatOfPower/Mechanics.md) have more choices and consequences. Amend royal budgets, oversee a regency, hear a regimental defeat, renegotiate an inherited vow or review a local academy trial.
+* Search all 765 government guides by their advice. Open **How to play** during a campaign or before choosing a charter. **Compare decisions** shows two fees, requirements and the cash that each choice would leave.
+* The [test report](Docs/SeatOfPower/Testing.md) covers 84 new court starts, 13 four-year wage records, save checks and outstanding balance issues. The [separate Windows launcher](Play%20SOVEREIGN%200.16.7%20Dev.cmd) uses its own profile.
+
+## 0.16.6 · The Seat of Power development preview
+
+* In Ages 1–6, the **Wages at risk** alert opens the treasury. You can cap sales of surplus wood and stone at 8, 24 or 48 gold per day. Computer governments prioritise paid work, food, teaching and a first market.
+* **Elective Kingdom** now separates promises made to the diet from endorsements in the next royal ballot. In **Grand Duchy**, register district titles and settle inherited claims, customs and timber obligations.
+* **Government → Projects → Institutional buildings** displays 3D previews of conversions. New map wings use the host building, service status, installed Age and national colours.
+* **Decisions** can show only ready actions or fees that leave a payroll reserve. Search by effect or requirement. The 34 governments with similar action labels have individual strategy guides. The trait browser accepts exact numbers and keyboard paging.
+* The [verification report](Docs/SeatOfPower/Testing.md) covers normal starting budgets, controls, AI, an 84-year campaign and remaining limits. Use [the separate development launcher](Play%20SOVEREIGN%200.16.6%20Dev.cmd). Earlier installations and save directories are unchanged.
+
+## 0.15.6 · The Art of War
+
+- Daily updates reuse research staffing data, road geometry and territory information. The game can pause between service jobs when an update needs more time.
+- Crowded battles reuse poses for soldiers that remain in the same visible slot. The Windows build prepares input handlers while loading and uses a single compilation pass per method to reduce spikes during combat.
+- Large formation orders show their receipt before assigning routes. Map commands in unlimited spectator mode can appear before the next scheduled refresh.
+- The Windows benchmark clears its temporary Godot profiles and keeps measurement reports and screenshots.
+- [Play v0.15.6](Play%20SOVEREIGN%200.15.6.cmd) opens the separate Windows package. The default launcher remains on v0.15.3. See the [timings and remaining limitations](PACING.md).
+
+## 0.15.5 · The Art of War
+
+- Large economies reuse carrier, depot and workshop information during the daily review. At normal speed the first part of a day change gets more time to finish.
+- Soldiers spend less time checking friendly ranks for enemies. The game reuses formation headings and skips completed movement calculations. Construction sites wait until the relevant stage to build the detailed model.
+- A fresh selection drag can show its rectangle during a busy update. Selection still uses a completed tick. Multi-frame formation orders get a frame to show their result before the next simulation update.
+- [Play v0.15.5](Play%20SOVEREIGN%200.15.5.cmd) opens a separate Windows build. The default launcher remains on v0.15.3. Save format 30 is unchanged. See the [timings and remaining limitations](PACING.md).
+
+## 0.15.4 · The Art of War
+
+- The daily review reuses household and meal groups. Large visibility updates and food stock reviews can pause between smaller batches.
+- Troop movement and crowd animation reuse terrain samples. Large formations spend less time on repeated speed and collision calculations.
+- A click or keypress that follows mouse movement gets a chance to show feedback before a new update starts. Autosaves can prepare their thumbnail on an earlier quiet frame. Campaign snapshots still record the exact day change.
+- Open [Play SOVEREIGN 0.15.4.cmd](Play%20SOVEREIGN%200.15.4.cmd) for the separate Windows package. The [background checks and limitations](PACING.md) cover the simulation and game engine. The default installation remains v0.15.3.
+
+## 0.15.3 · The Art of War
+
+- Select one of your completed buildings and choose **Demolish**. The game pauses while you review who will need a home or a new job and which goods and projects will be lost. Cancel keeps the site intact. Confirming clears the plot without a refund or salvage pile.
+- Roads, gates and walls can be removed one segment at a time. Affected routes are checked again. Recruits and shipbuilding crews return to civilian life. Removing a house releases its residents to find other housing.
+- Unfinished sites retain **Cancel site** and its refund. Finish or cancel repairs and upgrades before demolishing. The inspector explains any remaining restriction, including landmark protection, an active railway, a siege or a seat of government.
+- The inspector keeps the building actions above scrolling details. The upgrade button shows the target level in its tooltip.
+- Clicks and keyboard commands can receive a frame of feedback while the clock is catching up. The first day is rehearsed on a copy when a large world is mounted. Smaller slices leave more time to draw routine frames. Queued input gives an unfinished tick more time to finish.
+- Large selections batch both formation and individual rings. The routine HUD refresh can wait one frame after a tick finishes. See the [Windows timing report](PACING.md).
+- Save format remains 30.
+
+## 0.15.2 · The Art of War
+
+- During a long update, pause can stop the clock immediately. The current tick finishes before orders, selection changes or saves can read the world. Pending terrain clicks hold their camera angle. Wheel zoom, middle drag and selection rectangles can respond before the next tick finishes.
+- The first dawn can reuse journeys prepared on an isolated copy of the loaded map. Gate access, floods and topology changes still govern each trip. Traders can confirm a reachable destination without constructing a full route for every candidate.
+- Large formations check the time budget during movement preparation and route changes. Nearby ranks share formation lookups and uniform colours during display preparation. Combat rules and save format 30 are unchanged.
+- Added viewport input checks, a headless input replay and a separate Windows trial for input through the drawing step. [Measurements and limits](PACING.md).
+
+## 0.15.1 · The Art of War
+
+- Combat initiative now varies by campaign seed and combat pulse. Enlisting earlier no longer guarantees the first blow in a tied exchange.
+- A horse that reaches the enemy between strikes keeps the impact of its final forward stride. Bracing still depends on the direction of the charge. Losing a horse cannot shorten an existing stagger.
+- Bolts and arrows carry their launch properties through a refit, death and reload. Moving shield screens can intercept a shot between combat pulses. Guns in and out of formations now use the same five-metre firing limit and can engage a more distant target beyond a nearby contact.
+- Daily reviews yield between groups of residents, workshops and diplomatic decisions. Couriers reuse their checked route, road searches reuse scratch memory, and payment checks stop once reachable stock covers the bill.
+- Existing campaigns remain on save format 30. An older missile already in flight uses the shooter's known weapon where available, or ordinary penetration if the shooter is gone.
+
+## 0.15.0 · The Art of War — Battlefield Command
+
+- Check the Chronicle for supply receipts, carrier deliveries from distant depots and changes to jointly observed ground one day after a battle.
+- After combat, AI commanders return reserve and support troops to national orders. A resupplied archer can rejoin the next operation.
+- Large selections use formation summaries and individual foot markers. Common soldiers at distance share animated meshes. The performance display includes time spent assigning routes.
+- During established campaigns the simulation prepares likely household routes ahead of the next day. Prices, stock, pass rights and obstacles remain live.
+- Plan up to eight phases. Assign group keys, store templates for other campaigns, follow officers and review a recorded battle without changing its outcome.
+- Train specialist weapons, equip mounted scouts, choose battery crews, ration ammunition and control how officers respond to losses, requests and terrain. Friendly fire is optional and off by default.
+- Open **F9 → Controls** for campaign rules, display layers, command defaults and the battlefield sound mix. The game reads format 29 and writes format 30.
+- Open an Army dispatch to remedy empty quivers or disordered ranks. Review local control and defensive objectives in the Chronicle.
+- Officers who can answer a group signal now act even when another officer is unavailable. Company alerts omit captives.
+- Share validated paths on long retreats in open country. Check the positions of friendly standards directly when calculating morale.
+- Share long orders and volleys across frames. Keep individual troops visible in crowds, batch formation markers and prepare the first day change on detached data during large campaign loads.
+- Reuse exact routes and depot access in walled settlements. Check disconnected grid destinations before searching across an island. Spread long ticks across frames while retaining deterministic simulation order.
+- Inspect slow frames, stage timings, the frame graph and JSON export in **Menu → Performance**. See [the measured comparison](PACING.md).
+- Use **F12** to organise soldiers, drag formations, stage orders, appoint and delegate to officers, practise drills and manage reserves. Field combat adds facing, mounted impacts, morale breaks, missile flight, battery fire and casualty replacements. Ranks file through narrow terrain, and low-ammunition rules can send troops to a stocked depot. See [controls, coverage and remaining work](BATTLEFIELD_STATUS.md).
+- Save format 30 reads version 29. Keep a separate older save for rollback. The v0.14.1 package cannot read new saves.
+
 ## 0.14.1 · Command & Control follow-up
 
 - Large formation orders show a pending indicator before final route results. Route preparation starts during a steady drag and reuses the existing path cache. New orders and saves respect the original input sequence.

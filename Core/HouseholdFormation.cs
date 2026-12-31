@@ -8,11 +8,25 @@ public sealed partial class Simulation
 
     // Membership is independent of lineage and residence. A new household
     // gets its founder's existing ID, never a new simulation or citizen ID.
-    private void ReviewHouseholds(Citizen[] people, HashSet<int> claimed)
+    private void ReviewHouseholds(Citizen[] people, HashSet<int> claimed, DailyGroups? groups = null)
     {
-        foreach (var family in people.GroupBy(HouseholdAccount))
+        groups ??= new();
+        groups.Clear();
+        foreach (var person in people)
         {
-            int account = family.Key.Id;
+            // Legacy individual accounts never participate in a branch.
+            if (person.Household == 0) person.HouseholdTrial = default;
+            else groups.Add(person.Household, person);
+        }
+        for (int i = 0; i < groups.Count; i++)
+        {
+            var family = groups[i];
+            if (family.Count == 1)
+            {
+                family[0].HouseholdTrial = default;
+                continue;
+            }
+            int account = family[0].Household;
             Citizen? anchor = null;
             bool travelling = false;
             foreach (var member in family)
@@ -22,7 +36,7 @@ public sealed partial class Simulation
                 travelling |= member.Migration is { UsesProvisions: true } or { AdmittedNation: not null };
                 if (member.Adult && (anchor is null || member.Id == account)) anchor = member;
             }
-            if (family.Key.Individual || travelling || anchor is null || family.Count() < 2)
+            if (travelling || anchor is null)
             {
                 foreach (var member in family) member.HouseholdTrial = default;
                 continue;
@@ -30,7 +44,7 @@ public sealed partial class Simulation
 
             // The founder (or first surviving adult) keeps the original
             // account. Never split a family just because they share a hall.
-            bool extended = family.Count() > Rules.Buildings[BuildingKind.House].Housing;
+            bool extended = family.Count > Rules.Buildings[BuildingKind.House].Housing;
             Dictionary<int, List<Citizen>>? settled = null;
             foreach (var adult in family)
             {

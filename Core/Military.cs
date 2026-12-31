@@ -1,20 +1,29 @@
 namespace Sovereign.Core;
 
-public readonly record struct CombatStrike(int Attacker, int Defender, Point From, Point To, int Nation, bool Ranged, float Height);
+public readonly record struct CombatStrike(int Attacker, int Defender, Point From, Point To, int Nation, bool Ranged, float Height)
+{
+    // The view follows the same immutable path, lead and impact tick as combat.
+    public Missile? Flight {get;init;}
+}
 
 public sealed partial class Simulation
 {
     public event Action<CombatStrike>? Strike;
 
-    public UnitRule? StandardNear(Citizen soldier)
+    public UnitRule? StandardNear(Citizen soldier) => StandardNear(soldier,_people);
+
+    private UnitRule? StandardNear(Citizen soldier,SpatialIndex<Citizen> candidates)
     {
-        var rule = Rules.Units[UnitKind.FlagBearer];
-        return soldier.Unit is not null && _people.Around(soldier.Position, rule.StandardRadius)
-            .Any(c => c.Id != soldier.Id && c.Nation == soldier.Nation && c.Health > 0 && c.Unit == UnitKind.FlagBearer &&
-                c.Position.DistanceTo(soldier.Position) <= rule.StandardRadius) ? rule : null;
+        if(soldier.Unit==null)return null;
+        var rule=Rules.Units[UnitKind.FlagBearer];
+        var radius=new Point(rule.StandardRadius,rule.StandardRadius);
+        return candidates.AnyOver(soldier.Position-radius,soldier.Position+radius,(soldier,rule),static (c,q) =>
+            c.Unit==UnitKind.FlagBearer && c.Id!=q.soldier.Id && c.Nation==q.soldier.Nation && c.Health>0 &&
+            c.Field is not {Captor:>=0} && c.Position.DistanceTo(q.soldier.Position)<=q.rule.StandardRadius) ? rule : null;
     }
 
-    public float Morale(Citizen soldier) => Math.Clamp(soldier.Happiness + (StandardNear(soldier)?.StandardMorale ?? 0) +
+    public float Morale(Citizen soldier) => Morale(soldier,StandardNear(soldier));
+    private float Morale(Citizen soldier,UnitRule? standard) => Math.Clamp(soldier.Happiness + (standard?.StandardMorale ?? 0) +
         CommandMorale(soldier) + (int)Rank(soldier) * 3 - soldier.Fatigue * .16f - (UsesFieldRations(soldier) ? soldier.Hunger * .20f + soldier.ShortMeals * 2 + (Conserving(soldier) ? 4 : 0) : 0), 0, 100);
     public static bool IsLevy(UnitKind kind) => kind is UnitKind.Militia or UnitKind.Spearman or UnitKind.Slinger or UnitKind.Clubman;
     public static string UnitName(UnitKind unit) => unit == UnitKind.FlagBearer ? "Flag Bearer" : unit.ToString();
@@ -206,6 +215,7 @@ public sealed partial class Simulation
             return 0;
         var soldiers = ids.Distinct().Where(State.Citizens.ContainsKey).Select(id => State.Citizens[id])
             .Where(c => c.Nation == nation && c.Unit is not null && c.Health > 0 && c.Embarked == 0 &&
+                c.Field is not ({ Captor:>=0 } or { Routed:true }) &&
                 (order != Order.Explore || c.Unit == UnitKind.Scout) &&
                 (order != Order.Focus || c.Unit != UnitKind.FlagBearer && c.Stance != SoldierStance.Passive))
             .OrderBy(c => c.Position.DistanceTo(target)).ToArray();
@@ -243,6 +253,7 @@ public sealed partial class Simulation
                 if (!Travel(c, destination))
                     continue;
             }
+            RelieveFieldOrder(c);
             c.Tactics = null;
             if (!preserveQueue)
             {
@@ -295,17 +306,19 @@ public sealed partial class Simulation
             if (!Navigation.Clear(entry, exit, barrier)) continue;
             candidates.Add(new(crossing * distance, entry, gate.Position, exit, offset, gate.Id));
         }
-        // Also compress through a walkable street flanked by solid buildings. Sample
+        // Compress on streets, mountain saddles and land bridges. Sample
         // once for the whole formation, with bounded work on a long march.
         Point forward = (end - start) * (1 / distance);
         Point shoulder = new Point(-forward.Y, forward.X) * 2.25f;
         for (float along = 3; along <= distance - 3; along += Math.Max(1.5f, distance / 96))
         {
             Point center = start + forward * along;
-            if (!InBuilding(center - shoulder) || !InBuilding(center + shoulder) ||
+            bool OpenSide(Point p) => !InBuilding(p) && (!_fieldDispatch || Terrain.Walkable(p));
+            if (OpenSide(center - shoulder) || OpenSide(center + shoulder) ||
+                !Terrain.Walkable(center) ||
                 candidates.Any(p => MathF.Abs(along - p.Along) < 5)) continue;
             Point entry = center - forward * 2, exit = center + forward * 2;
-            if (!barrier.Blocks(entry) && Navigation.Clear(entry, exit, barrier))
+            if (Terrain.Walkable(entry) && !barrier.Blocks(entry) && Navigation.Clear(entry, exit, barrier))
                 candidates.Add(new(along, entry, center, exit, 0, 0));
         }
         if (candidates.Count == 0) return null;
@@ -352,8 +365,36 @@ public sealed partial class Simulation
     private static float Dot(Point a, Point b) => a.X * b.X + a.Y * b.Y;
 
     private readonly HashSet<int> _belligerents = [];
+    private readonly List<Citizen> _fighters = [];
+    private readonly List<int> _initiative = [];
+    private readonly Dictionary<(int Nation,int First),(int Start,int Count)> _friendlyEdges = [];
 
-    private void ResolveCombat()
+    // Damage and stagger take effect immediately. Vary initiative between
+    // combat pulses so that recruiting first does not win every tied strike.
+    // Only shuffle belligerents, leaving peacetime service in census order.
+    private void PrepareInitiative()
+    {
+        _friendlyEdges.Clear();
+        _fighters.Clear();
+        _initiative.Clear();
+        foreach (var c in State.Citizens.Values)
+        {
+            if (c.Unit is null || c.Health <= 0 || c.Embarked != 0) continue;
+            if (!HasDiplomacy || _belligerents.Contains(c.Nation)) _initiative.Add(_fighters.Count);
+            _fighters.Add(c);
+        }
+        int pulse = unchecked((int)(Tick / Math.Max(1, Rules.TickRate / 2)));
+        for (int i = _initiative.Count - 1; i > 0; i--)
+        {
+            int a = _initiative[i];
+            int b = _initiative[RandomInt(unchecked(pulse * 1000003 + i), i + 1)];
+            (_fighters[a], _fighters[b]) = (_fighters[b], _fighters[a]);
+        }
+    }
+
+    private void ResolveCombat() { foreach (var _ in CombatSteps()) { } }
+
+    private IEnumerable<byte> CombatSteps()
     {
         Dictionary<int, HashSet<int>>? limited = null;
         // Combat cannot open a new war during this pass. Keep orders,
@@ -370,15 +411,31 @@ public sealed partial class Simulation
                 if (!limited.TryGetValue(war.Declarer, out var restricted)) limited[war.Declarer] = restricted = [];
                 restricted.UnionWith(war.Defenders);
             }
-        foreach (var c in State.Citizens.Values)
+        PrepareInitiative();
+        int processed = 0;
+        foreach (var c in _fighters)
         {
+            if (++processed % 64 == 0 && SliceDue) yield return 0;
             if (c.Unit is not UnitKind kind || c.Health <= 0 || c.Embarked != 0)
                 continue;
+            if(c.Field is { Captor:>=0 } or { Routed:true } || c.Field?.Stagger>Tick)continue;
+            if(c.Field is {WeaponTicks:>0} student && WeaponTraining(c,student))continue;
             if(HasAges&&ServiceEquipment(c))continue;
             AdvanceMilitaryQueue(c);
-            c.Fatigue = Math.Clamp(c.Fatigue + (c.Moving || c.Activity == Activity.Fighting ? .45f : -1.7f), 0, 100);
+            var wing=c.Field?.UnderOrders==true?InWing(c):null;
+            // Spanning a crossbow requires both hands and a stationary stance.
+            if(Weapon(c)==FieldWeapon.Crossbow && c.Moving && c.NextAttack>Time)
+                c.NextAttack+=Math.Max(1,Rules.TickRate/2)*Step;
+            float exertion=FieldFatigue(c,wing);
+            c.Fatigue=Math.Clamp(c.Fatigue+(wing==null?exertion:Exertion(exertion)),0,100);
             if (c.Tactics is { } tactics && !ReviewTactics(c, tactics)) continue;
             c.CombatAim = null;
+            if(c.Field is {GunCrew:>0} && OnLoadingDuty(c))continue;
+            if(wing?.Bombard is Point impact && HeavyGun(c))
+            {
+                FireBattery(c,wing,impact);
+                continue;
+            }
             Citizen? contact = null;
             Building? marked = null;
             bool escorting = c.Order == Order.Escort, focused = c.Order == Order.Focus;
@@ -415,46 +472,84 @@ public sealed partial class Simulation
             }
             var rule = Rules.Units[kind];
             var arm=Arm(c);
-            bool shooting = CanShoot(c);
-            float reach = WeaponReach(kind, shooting, arm);
-            float search = c.Order == Order.Hold || c.Stance == SoldierStance.Defend ? reach : Math.Max(12, reach);
+            bool searchForEnemies=c.Stance!=SoldierStance.Passive && (!HasDiplomacy || _belligerents.Contains(c.Nation));
+            bool sidearm=wing!=null && DrawSidearm(c,wing);
+            bool shooting = CanShoot(c) && wing?.Melee!=true;
+            if(shooting && (wing!=null || HeavyGun(c)) && (wing?.Fire==FireRule.Hold ||
+                searchForEnemies && FindEnemy(c.Nation,c.Position,1.6f,true,duringStrikes:true)!=null))
+                shooting=false;
+            // A contact within sidearm reach takes precedence. A soldier in
+            // the gun's dead ground must not hide more distant valid targets.
+            float minimum=shooting && HeavyGun(c)?GunMinimum:0;
+            float reach = FieldReach(c,shooting);
+            float search = wing!=null&&wing.Action!=Manoeuvre.Charge || c.Order == Order.Hold || c.Stance == SoldierStance.Defend ? reach : Math.Max(12, reach);
             var guard = c.Tactics is { Action: Tactic.Defend or Tactic.Escort } area ? area : null;
             if (guard != null && c.Stance == SoldierStance.Advance)
                 search = Math.Max(search, Math.Min(guard.Radius, VisionRange(c)));
             var restricted = limited?.GetValueOrDefault(c.Nation);
-            bool searchForEnemies = c.Stance != SoldierStance.Passive && (!HasDiplomacy || _belligerents.Contains(c.Nation));
             var foe = focused ? contact : !searchForEnemies ? null :
-                FindEnemy(c.Nation, c.Position, search, militaryOnly: escorting, restricted: restricted, guard: guard);
+                wing is {Focus:>0} && State.Citizens.TryGetValue(wing.Focus,out var markedSoldier) &&
+                LegalMark(c.Nation,markedSoldier) && markedSoldier.Position.DistanceTo(c.Position)<=search &&
+                (minimum==0 || (markedSoldier.Position-c.Position).LengthSquared>=minimum*minimum) ? markedSoldier :
+                FindEnemy(c.Nation, c.Position, search, militaryOnly: escorting || wing!=null, restricted: restricted, guard: guard,minimum:minimum,duringStrikes:true);
             if (foe is { Unit: null } && HasLocalInventories && GuardedCargo(foe))
                 foe = ConvoyScreen(c, foe) ?? foe;
             if (foe is not null && StructureScreens(c.Nation, c.Position, foe.Position))
                 foe = null;
             var structure = focused ? marked : foe is null && !escorting && searchForEnemies
-                ? FindHostileSite(c.Nation, c.Position, search, restricted, guard) : null;
+                ? FindHostileSite(c.Nation, c.Position, search, restricted, guard,minimum) : null;
             Point? target = foe?.Position ?? structure?.Position;
             if (target is Point threat && !InGuardArea(guard,threat)) target = null;
             float targetRange = reach + (structure is null ? 0 : Rules.Buildings[structure.Kind].Radius * 0.65f);
-            if (target is Point point && c.Position.DistanceTo(point) <= targetRange && ShotClear(c.Position, point))
+            if (target is Point point && c.Position.DistanceTo(point) <= targetRange &&
+                (shooting&&wing!=null&&structure==null?FieldShotClear(c,point):ShotClear(c.Position, point)))
             {
-                c.Path.Clear();
-                c.Waypoint = 0;
+                c.CombatAim = point;
+                if(!InArc(c,point,shooting))continue;
+                if(wing?.Action!=Manoeuvre.FallBack)
+                {
+                    c.Path.Clear();
+                    c.Waypoint = 0;
+                }
                 c.Activity = Activity.Fighting;
                 c.CombatAim = point;
                 if(shooting&&!ArtilleryReady(c))continue;
+                if(shooting && Weapon(c)==FieldWeapon.Crossbow && c.Moving)continue;
                 if (Time >= c.NextAttack)
                 {
-                    AddFieldEffort(c, Rules.Service.MealPerAttack);
                     bool ram = structure is not null && IsRampart(structure.Kind) && RamSupported(c);
-                    c.NextAttack = Time + rule.AttackSeconds * (ram ? 1.45f : shooting&&arm!=null?arm.Reload:1);
-                    Strike?.Invoke(new CombatStrike(c.Id, foe?.Id ?? 0, c.Position, point, c.Nation, shooting, 1.35f));
+                    var weapon=Design(c);
+                    float recovery=sidearm?.72f:!shooting&&Bow(c)?1:weapon.Recovery;
+                    float duration=rule.AttackSeconds*(ram?1.45f:shooting&&arm!=null?arm.Reload:recovery);
+                    if(shooting && HeavyGun(c) && !PrepareCrew(c,wing,duration,out duration))continue;
+                    AddFieldEffort(c, Rules.Service.MealPerAttack);
+                    c.NextAttack = Time+duration;
+                    // FireMissile publishes field shots once the launch path is known.
+                    if(!shooting || wing==null || foe?.Unit==null)
+                        Strike?.Invoke(new CombatStrike(c.Id, foe?.Id ?? 0, c.Position, point, c.Nation, shooting, 1.35f));
                     Sound?.Invoke(ram ? GameCue.Hammer : shooting ? GameCue.Archer : GameCue.Infantry, c.Position, c.Nation);
+                    int stock=c.ShotsUsed;
                     float damage = StrikeDamage(c,kind,shooting,structure is not null);
+                    if(c.ShotsUsed>stock)FieldShot(c,point,c.ShotsUsed-stock,foe?.Nation??structure!.Nation);
+                    if(sidearm)damage*=.72f;
+                    else if(shooting||!Bow(c))damage*=weapon.Damage;
+                    if(wing!=null)
+                    {
+                        damage*=(1-c.Fatigue*.004f)*(.72f+Discipline(c)*.0035f);
+                        c.NextAttack+=(c.Fatigue*.004f);
+                        c.Fatigue=Math.Min(100,c.Fatigue+Exertion((shooting?1.1f:2.3f)*(sidearm?.8f:weapon.Exertion)));
+                        if(shooting && foe?.Unit!=null)
+                        {
+                            FireMissile(c,foe,point,damage);
+                            continue;
+                        }
+                    }
                     if (foe is not null)
                     {
                         if (foe.Unit is null && HasLocalInventories && SeizeRations(c, foe)) continue;
                         if (foe.Unit == UnitKind.Militia && foe.Order == Order.Hold && !foe.Moving) damage *= .8f;
-                        if (kind == UnitKind.Spearman && foe.Unit == UnitKind.Scout) damage *= 1.4f;
-                        foe.Health -= HasAges?CivilProtection(foe,CrewProtection(foe,damage*DefenceAgainst(foe,c,shooting))):damage;
+                        if (wing==null && kind == UnitKind.Spearman && foe.Unit == UnitKind.Scout) damage *= 1.4f;
+                        Wound(c,foe,c.Position,shooting?damage:ContactDamage(c,foe,damage),shooting);
                         if (foe.Health <= 0)
                         {
                             foe.DeathCause = "Combat";
@@ -468,7 +563,7 @@ public sealed partial class Simulation
                         if (ram) RamImpact(c, structure);
                     }
                     RecordCombat(c.Nation, c, c.Position, foe?.Nation ?? structure!.Nation, point, foe,
-                        structure is { Health: <= 0 });
+                        structure is { Health: <= 0 }, missile:shooting, artillery:shooting&&HeavyGun(c));
                     AddExperience(c, foe is { Health: <= 0 } ? 3.2f : 1f);
                 }
                 continue;
@@ -477,7 +572,7 @@ public sealed partial class Simulation
             if (target is Point pursue && (c.Order is Order.AttackMove or Order.Patrol or Order.Focus ||
                 escorting && contact!.Position.DistanceTo(pursue) <= (c.Tactics?.Radius ?? 0) + 6 &&
                 c.Position.DistanceTo(contact.Position) <= (c.Tactics?.Radius ?? 0) + 7) &&
-                (focused || c.Stance == SoldierStance.Advance) && c.Tactics?.Plan.BreakCombat != false)
+                (focused || c.Stance == SoldierStance.Advance) && c.Tactics?.Plan.BreakCombat != false && MayChase(wing,pursue))
             {
                 float separation = c.Position.DistanceTo(pursue);
                 var approach = separation > 0 ? Point.Lerp(pursue, c.Position,
@@ -487,7 +582,7 @@ public sealed partial class Simulation
                     if (c.Moving && c.Destination.DistanceTo(pursue) <= targetRange) continue;
                     approach = BreachApproach(c.Nation, c.Position, pursue, targetRange * .78f);
                 }
-                if (focused && c.Moving && c.Destination.DistanceTo(approach) <= 2) continue;
+                if ((focused || wing!=null) && c.Moving && c.Destination.DistanceTo(approach) <= 2) continue;
                 if (Travel(c, AccessiblePoint(c.Nation, approach, 2.2f, c.Position)))
                 {
                     c.Activity = Activity.Marching;
@@ -504,7 +599,7 @@ public sealed partial class Simulation
                 c.Activity = Activity.Guarding;
         }
 
-        if (HasDiplomacy && _belligerents.Count == 0) return;
+        if (HasDiplomacy && _belligerents.Count == 0) yield break;
         foreach (var tower in State.Buildings.Values)
         {
             if (tower.Kind != BuildingKind.Watchtower || !tower.Complete || tower.Health <= 0 ||
@@ -532,8 +627,10 @@ public sealed partial class Simulation
     public bool OnDuty(Building site)
     {
         float radius = Rules.Buildings[site.Kind].Radius + 1.5f;
-        return _people.Around(site.Position, radius).Any(c => c.Workplace == site.Id && c.Health > 0 &&
-            c.Activity == Activity.Working && c.Position.DistanceTo(site.Position) <= radius);
+        var reach=new Point(radius,radius);
+        return _people.AnyOver(site.Position-reach,site.Position+reach,(site,radius),static (c,q) =>
+            c.Workplace==q.site.Id && c.Health>0 && c.Activity==Activity.Working &&
+            c.Position.DistanceTo(q.site.Position)<=q.radius);
     }
 
     private bool ShotClear(Point from, Point to, float elevation = 1.5f)
@@ -551,22 +648,75 @@ public sealed partial class Simulation
     private static bool InGuardArea(TacticalState? guard, Point p) =>
         guard == null || guard.Anchor.DistanceTo(p) <= guard.Radius + (guard.Action == Tactic.Escort ? 6 : 0);
 
+    // During the strike pass each citizen belongs to one fixed census cell,
+    // with a fixed nation. Its first ID uniquely identifies the cell for this
+    // pass. Trim only friendly ends, leaving order and all live checks intact.
+    private ReadOnlySpan<Citizen> ContactCandidates(ReadOnlySpan<Citizen> cell,int nation)
+    {
+        if(cell.Length<16 || cell[0].Nation!=nation && cell[^1].Nation!=nation)return cell;
+        var key=(nation,cell[0].Id);
+        if(!_friendlyEdges.TryGetValue(key,out var bounds))
+        {
+            int first=0,last=cell.Length;
+            while(first<last && cell[first].Nation==nation)first++;
+            while(first<last && cell[last-1].Nation==nation)last--;
+            bounds=(first,last-first);
+            _friendlyEdges.Add(key,bounds);
+        }
+        return cell.Slice(bounds.Start,bounds.Count);
+    }
+
     private Citizen? FindEnemy(int nation, Point p, float range, bool militaryOnly = false, HashSet<int>? restricted = null,
-        TacticalState? guard = null) => _people.Around(p, range)
-        .Where(c => MayFight(nation, c.Nation) && c.Health > 0 && (c.Unit is not null || !militaryOnly && restricted?.Contains(c.Nation) != true) && p.DistanceTo(c.Position) <= range &&
-            InGuardArea(guard, c.Position) && CanSeeCitizen(nation, c))
-        .OrderBy(c => c.Unit is null).ThenBy(c => p.DistanceTo(c.Position)).FirstOrDefault();
+        TacticalState? guard = null,float minimum=0,bool duringStrikes=false)
+    {
+        // Preserve spatial enumeration order on ties. Check expensive visibility and
+        // diplomacy only when a candidate can improve the nearest legal contact.
+        Citizen? best=null;
+        float radius=range*range, nearest=radius, inner=minimum*minimum;
+        foreach(var cell in _people.NearbyCells(p,range))
+        foreach(var c in (duringStrikes?ContactCandidates(cell,nation):cell))
+        {
+            if(c.Nation==nation || c.Health<=0 || c.Embarked!=0 || c.Field is {Captor:>=0})continue;
+            if(c.Unit==null && (militaryOnly || best?.Unit!=null || restricted?.Contains(c.Nation)==true))continue;
+            float distance=(p-c.Position).LengthSquared;
+            if(distance<inner || distance>radius || best!=null && (best.Unit==null)==(c.Unit==null) && distance>=nearest)continue;
+            if(!MayFight(nation,c.Nation)||!InGuardArea(guard,c.Position)||!CanSeeCitizen(nation,c))continue;
+            best=c;nearest=distance;
+        }
+        return best;
+    }
 
-    private Building? FindHostileSite(int nation, Point p, float range, HashSet<int>? restricted, TacticalState? guard = null) => _sites.Around(p, range + 6)
-        .Where(b => MayFight(nation, b.Nation) && b.Health > 0 && InGuardArea(guard, b.Position) && CanSeeBuilding(nation, b) &&
-            (restricted?.Contains(b.Nation) != true || b.Kind is BuildingKind.Watchtower or BuildingKind.Barracks or BuildingKind.Gate) &&
-            p.DistanceTo(b.Position) <= range + Rules.Buildings[b.Kind].Radius * 0.65f)
-        .MinBy(b => p.DistanceTo(b.Position) + AssaultPriority(b));
+    private Building? FindHostileSite(int nation, Point p, float range, HashSet<int>? restricted,
+        TacticalState? guard = null,float minimum=0)
+    {
+        // Most infantry outside contact never see a hostile building. Traverse
+        // in the same cell order as Around, retaining the first equal score.
+        Building? best = null;
+        float score = 0, inner = minimum * minimum;
+        foreach (var cell in _sites.NearbyCells(p, range + 6))
+        foreach (var b in cell)
+        {
+            if (b.Nation == nation || b.Health <= 0 || minimum != 0 && (b.Position-p).LengthSquared < inner ||
+                restricted?.Contains(b.Nation) == true && b.Kind is not
+                    (BuildingKind.Watchtower or BuildingKind.Barracks or BuildingKind.Gate)) continue;
+            float distance = p.DistanceTo(b.Position);
+            if (!(distance <= range + Rules.Buildings[b.Kind].Radius * .65f) ||
+                !MayFight(nation,b.Nation) || !InGuardArea(guard,b.Position) || !CanSeeBuilding(nation,b)) continue;
+            float candidate = distance + AssaultPriority(b);
+            if (best != null && candidate.CompareTo(score) >= 0) continue;
+            best = b;
+            score = candidate;
+        }
+        return best;
+    }
 
-    private float StrikeDamage(Citizen c, UnitKind kind, bool shooting, bool structure) =>
-        Rules.Units[kind].Damage * (Arm(c)?.Strike??1) * UseEquipment(c, shooting) * ShortageFactor(c, .85f, .65f) * Policy(c.Nation).StrikeFactor(kind, structure) *
-            ResearchFactor(c.Nation, NationEffect.Damage) *
-            (0.92f + Morale(c) * 0.0012f) * (1 + (StandardNear(c)?.StandardDamage ?? 0));
+    private float StrikeDamage(Citizen c, UnitKind kind, bool shooting, bool structure)
+    {
+        float baseDamage=Rules.Units[kind].Damage * (Arm(c)?.Strike??1) * UseEquipment(c, shooting) * ShortageFactor(c, .85f, .65f) * Policy(c.Nation).StrikeFactor(kind, structure) *
+            ResearchFactor(c.Nation, NationEffect.Damage);
+        var standard=StandardNear(c,_fieldStandards);
+        return baseDamage*(0.92f+Morale(c,standard)*0.0012f)*(1+(standard?.StandardDamage??0));
+    }
 
     private void RemoveCasualties()
     {
@@ -600,16 +750,26 @@ public sealed partial class Simulation
             if (deaths.Length > 0) RefreshAssignments();
             return;
         }
-        if (ruins.Any(site => site.Complete && ChangesTravel(site))) State.RoadRevision++;
-        foreach (var site in ruins)
+        RemoveStructures(ruins, demolished: false);
+    }
+
+    // Explicit demolition shares all normal structure-loss bookkeeping,
+    // but must never flush unrelated casualties or produce a second payout.
+    private void RemoveStructures(Building[] removed, bool demolished)
+    {
+        if (removed.Any(site => site.Complete && ChangesTravel(site))) State.RoadRevision++;
+        foreach (var site in removed)
         {
             State.Buildings.Remove(site.Id);
+            if(site.Kind==BuildingKind.House && (uint)site.Nation<State.Nations.Count && State.Nations[site.Nation].Seat.Number==736)
+                ReviewResidentialTiers(State.Nations[site.Nation]);
             ReleaseShipProject(site);
             LoseInventory(site);
-            LeaveRuins(site);
+            if (demolished) ClearDemolishedSite(site);
+            else LeaveRuins(site);
             if (site.Complete && !IsRouteSegment(site.Kind))
                 Record(HistoricalEventKind.StructureDestroyed, site.Nation, site.Id, Rules.Buildings[site.Kind].Name,
-                    site.Position, "Structure lost");
+                    site.Position, demolished ? "Demolished by owner" : "Structure lost");
             foreach (var training in site.Queue)
                 if (State.Citizens.TryGetValue(training.Citizen, out var recruit))
                 {
@@ -618,11 +778,13 @@ public sealed partial class Simulation
                 }
             foreach (var c in State.Citizens.Values)
             {
+                if (demolished) ClearDemolitionOrders(c, site.Id);
                 if (c.Workplace == site.Id) Release(c);
                 if (c.Home == site.Id) c.Home = 0;
                 if (c.Storehouse == site.Id) c.Storehouse = 0;
             }
-            Tell(site.Nation, site.Complete ? $"{Rules.Buildings[site.Kind].Name} destroyed." : $"{Rules.Buildings[site.Kind].Name} site cleared.");
+            if (!demolished)
+                Tell(site.Nation, site.Complete ? $"{Rules.Buildings[site.Kind].Name} destroyed." : $"{Rules.Buildings[site.Kind].Name} site cleared.");
         }
         _sites.Clear();
         foreach (var site in State.Buildings.Values)

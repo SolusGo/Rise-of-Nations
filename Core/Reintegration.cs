@@ -77,8 +77,18 @@ public sealed partial class Simulation
             FillStudyQueue(parent);
         }
         else parent.Research.Completed.UnionWith(successor.Research.Completed);
+        EndStateVisits(successor.Id,"The government reunited with its parent nation.");
+        // Absorbed states have no further court reviews. Release private
+        // bids before moving the residents and settling their public estate.
+        switch (successor.Seat.Number)
+        {
+            case 4: ClosePatrician(successor); break;
+            case 10: ReturnRoyalBond(successor, "Reunification", false); break;
+            case 66: RefundTender(successor, "The country reunited."); break;
+        }
         successor.AbsorbedBy = to;
         successor.AbsorbedDay = Day;
+        ReviewPersonalGoal(successor);
         EndExile(successor, "Reunification");
         LeaveOffice(successor, successor.Leader, "Reunification");
         successor.Leader = null;

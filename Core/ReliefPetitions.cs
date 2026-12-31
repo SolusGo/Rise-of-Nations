@@ -15,7 +15,7 @@ public sealed partial class Simulation
 {
     // The petition is open to all adult residents, including those without
     // a vote. Only the existing government franchise decides the bill.
-    private static bool NeedsRelief(Citizen c, float grant) => c.Adult && c.Health > 0 && c.Wealth < 2 * grant;
+    internal static bool NeedsRelief(Citizen c, float grant) => c.Adult && c.Health > 0 && c.Wealth < 2 * grant;
 
     public int ReliefRecipients(CouncilMotion motion)
     {

@@ -148,7 +148,7 @@ public sealed partial class Simulation
         if(k.ReliefSeat==site.Id)return "Finish foraging first";
         if(!n.Research.Completed.Contains(order.Study))return "Study "+Rules.Technologies[order.Study].Name;
         if(ProgrammeProblem(n,site,order.Study) is string issue)return issue;
-        if(order.Study=="banking"&&(k.CreditBalance>0||State.Buildings.Values.Any(s=>s.Nation==owner&&s.Design?.Order=="banking")))return "Repay outstanding credit first";
+        if(order.Study=="banking"&&(k.CreditBalance>0||ReviewSites(owner).Any(s=>s.Nation==owner&&s.Design?.Order=="banking")))return "Repay outstanding credit first";
         if(order.Study=="interstellar-mission"&&k.MissionStages>=3)return "Mission launched";
         if(order.Price.ContainsKey(Resource.Food)&&FoodDays(owner,Math.Max(1,Population(owner)))<4)return "Keep food for households";
         if(!CanPayNearby(owner,order.Price,BuildingEntrance(site)))return "Deliver materials to a nearby depot";
@@ -219,7 +219,7 @@ public sealed partial class Simulation
         return known.Contains("fusion-power")?12:known.Contains("atomic-power")?8:4;
     }
 
-    public IEnumerable<Building> GridArea(Building source)=>State.Buildings.Values.Where(b=>
+    public IEnumerable<Building> GridArea(Building source)=>ReviewSites(source.Nation).Where(b=>
         b.Nation==source.Nation&&b.Position.DistanceTo(source.Position)<=GridReach(source)&&GridLoad(b)&&
         !(source.Kind==BuildingKind.Substation&&b.Kind==BuildingKind.Substation));
 
@@ -315,7 +315,7 @@ public sealed partial class Simulation
     {
         int id=n.Id;
         var k=Studies(id);var known=n.Research.Completed;
-        var sites=State.Buildings.Values.Where(b=>b.Nation==id&&b.Design!=null&&b.Health>0&&b.Complete).ToArray();
+        var sites=NationalSites(id).Where(b=>b.Nation==id&&b.Design!=null&&b.Health>0&&b.Complete).ToArray();
         if(known.Contains("electricity"))DistrictPower(n,sites);
         LaunchDay(n);
         AirDay(n,sites);
@@ -363,7 +363,11 @@ public sealed partial class Simulation
             }
             if(b.Kind is BuildingKind.Hospital or BuildingKind.Clinic)
                 CareShift(n,b,d,sites);
-            if(d.Order==""&&automatic&&OnDuty(b))
+            // Roads, walls and gates have no automatic works programme.
+            // Existing manual orders still follow the ordinary crew checks.
+            bool canAssign=d.Order==""&&automatic&&!IsRouteSegment(b.Kind);
+            bool staffed=canAssign&&OnDuty(b);
+            if(staffed)
             {
                 string? key=b.Kind switch
                 {
@@ -378,7 +382,7 @@ public sealed partial class Simulation
                     BuildingKind.Hospital when known.Contains("emergency-care")&&d.ServiceUntil<=Day&&sites.Any(s=>s.Design!.Pressure>2)&&n.Amount(Resource.Gold)>24=>"emergency-care",
                     BuildingKind.Clinic when known.Contains("assistive-care")&&d.SupportUntil<=Day&&n.Amount(Resource.Tools)>7&&n.Amount(Resource.Steel)>6=>"assistive-care",
                     BuildingKind.Hospital when known.Contains("longevity-care")&&d.SupportUntil<=Day&&Connected(b)&&n.Amount(Resource.Tools)>5&&n.Amount(Resource.Gold)>45&&
-                        Population(id)>5&&State.Citizens.Values.Any(c=>c.Nation==id&&c.Age>=74&&c.Home>0)=>"longevity-care",
+                        Population(id)>5&&ReviewRoster(id).Any(c=>c.Nation==id&&c.Age>=74&&c.Home>0)=>"longevity-care",
                     BuildingKind.Hospital when known.Contains("diagnostic-imaging")&&d.ImagingUntil<=Day&&Connected(b)&&n.Amount(Resource.Tools)>8&&n.Amount(Resource.Gold)>60=>"diagnostic-imaging",
                     BuildingKind.MeetingHouse when HasService(n,"travelling-exhibits")&&n.Amount(Resource.Gold)>75&&
                         !d.Exhibition&&HasLocalInventories=>"travelling-exhibits",
@@ -417,7 +421,7 @@ public sealed partial class Simulation
                     s.Position.DistanceTo(b.Position)<GridRadius);
                 if(target!=null){target.Design!.AutomationUntil=Day+16;d.Kits--;}
             }
-            if(d.Order==""&&automatic&&!OnDuty(b)&&ChooseLocalWork(n,b) is {} orderId&&WorkCrew(b))
+            if(canAssign&&!staffed&&ChooseLocalWork(n,b) is {} orderId&&WorkCrew(b))
                 OrderWorks(id,b,Works.Single(w=>w.Study==orderId));
             if(d.Order=="")continue;
             var order=Works.First(o=>o.Study==d.Order);

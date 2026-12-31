@@ -9,6 +9,44 @@ public sealed partial class Simulation
             population >= 12 && reserve < 14 && nation.Production[(int)Resource.Food] < population * Rules.Meal * .90f);
     }
 
+    // A home can be close to a warehouse in a straight line, yet beyond
+    // the daily walk once walls, water or surrounding buildings intervene.
+    private bool MealAccess(int nation, Point door, IEnumerable<Building> sites)
+    {
+        foreach (var site in sites)
+        {
+            if (site.Nation != nation || !site.Complete || site.Health <= 0 ||
+                DepotCapacity(site, Resource.Food) <= 0 || SettlementOf(site)?.OccupyingNation != null) continue;
+            if (StoreReachable(nation, door, BuildingEntrance(site), LocalReach)) return true;
+        }
+        return false;
+    }
+
+    private void RestoreMealAccess(Nation n, FoodPolicy policy, float days)
+    {
+        if (!HasLocalInventories || !n.Computer || !n.ConstructionAutomation || n.Administration.Paused ||
+            !policy.Automation || !policy.Distribute || !policy.Build || n.MealCoverage >= .999f || days < 2 ||
+            n.SeatLostDay > 0 || n.Exile != null || n.AbsorbedBy != null || (Day + n.Id) % 3 != 0) return;
+        var sites = ReviewSites(n.Id);
+        if (sites.Any(b => b.Nation == n.Id && !b.Complete && b.Kind is BuildingKind.Farmhouse or BuildingKind.Warehouse)) return;
+        int last = 0;
+        foreach (var c in ReviewRoster(n.Id))
+        {
+            if (c.Nation != n.Id || c.Health <= 0 || c.MealDeficit < .01f || EatsProvisions(c) ||
+                c.Home == 0 || c.Home == last || !State.Buildings.TryGetValue(c.Home, out var house) ||
+                house.Nation != n.Id || !house.Complete || house.Health <= 0) continue;
+            last = c.Home;
+            var door = BuildingEntrance(house);
+            if (MealAccess(n.Id, door, sites)) continue;
+            // Only commission a real depot. The existing freight service
+            // must still find a porter, load food and deliver it there.
+            var focus = Point.Lerp(door, n.Capital, .34f);
+            if (Plan(n, BuildingKind.Farmhouse, focus, true, door))
+                n.PlanningNote = $"Building a food depot within walking distance of home #{house.Id}";
+            return;
+        }
+    }
+
     internal void ReviewFoodReserve(Nation nation, Citizen[] people, Building[] sites)
     {
         // An ageing country may have plenty of savings but too few hands.

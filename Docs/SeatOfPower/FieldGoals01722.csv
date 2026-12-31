@@ -1,0 +1,19 @@
+Seed,StartAge,Number,Government,Goal,Status,VerdictDay,ArchiveReason,HonourDay,Observed,Actions,Distinct,NoPriority,First,Last,Trust,ShortPay,MealGaps,Term,Reloads,Local,Hostile,Aid,Traits,Decisions,PublicWorks,Volunteers,Diplomacy,CareerOrders,Journeys,Surveys,MarketRequested,Placed,OpenDay,TradingDays
+42,0,657,The Genius,Prepared twice,Won,7,,8,13,4,2,3,forecast,fund,62,0,0,1,3,True,False,127,,forecast fund forecast fund,0,0,True,0,0,0,True,True,3,7
+42,0,658,The Conqueror,A lasting frontier,Open,0,,0,96,2,2,94,legacy,frontier,55,0,0,1,9,False,False,0,,legacy frontier,3,0,True,0,0,0,True,True,2,91
+42,0,660,The Hero,Resolve three emergencies,Won,12,,13,18,4,2,8,watch,aid-3,68,0,3,1,2,True,False,0,,watch aid-3 aid-3 aid-3,1,1,True,0,0,0,True,True,3,10
+42,0,674,The General,Distil lessons from three campaigns,Won,74,,75,80,13,9,61,staff,lesson1,55,0,43,1,8,True,True,0,,staff study1 review study1 review study5 review study10 lesson1 study11 lesson3 study12 lesson1,3,12,True,0,0,0,True,True,3,68
+42,0,684,The Rival,Win three consecutive contests,Won,20,,21,26,5,4,15,rival,meet,61,0,0,1,4,True,False,0,CommunalCare FamilyOriented MultigenerationalFamilies SociallyMobile,rival rival-8 sponsor meet meet,4,0,True,0,0,0,True,True,3,21
+42,0,689,The Survivor,Recover from three different crises,Won,43,,44,49,11,7,32,endurance,nurse,62,0,6,1,6,True,False,0,,endurance recover-1 extend recover-2 account account account recover-3 extend nurse nurse,3,1,True,0,0,0,True,True,3,43
+17,0,657,The Genius,Prepared twice,Won,7,,8,13,4,2,3,forecast,fund,62,0,0,1,3,True,False,129,,forecast fund forecast fund,0,0,True,0,0,0,True,True,3,10
+17,0,658,The Conqueror,A lasting frontier,Won,55,,56,61,7,4,48,legacy,claim,55,0,0,1,7,False,False,0,,legacy frontier claim reconcile legacy frontier claim,5,0,True,0,0,0,True,True,2,59
+17,0,660,The Hero,Resolve three emergencies,Won,13,,14,19,4,2,9,watch,aid-3,72,0,0,1,3,True,False,0,,watch aid-3 aid-3 aid-3,1,1,True,0,0,0,True,True,4,9
+17,0,674,The General,Distil lessons from three campaigns,Won,50,,51,56,8,7,42,staff,lesson1,59,0,12,1,6,True,True,0,,staff study1 lesson3 veterans study3 lesson3 study4 lesson1,4,6,True,0,0,0,True,True,3,49
+17,0,684,The Rival,Win three consecutive contests,Won,20,,21,26,5,4,15,rival,meet,61,0,0,1,4,True,False,0,CommunalCare FamilyOriented MultigenerationalFamilies SociallyMobile,rival rival-12 sponsor sponsor meet,4,0,True,0,0,0,True,True,3,22
+17,0,689,The Survivor,Recover from three different crises,Open,0,,0,96,3,3,93,endurance,drill,55,0,2,1,9,True,False,0,,endurance recover-1 drill,5,1,True,0,0,0,True,True,4,90
+17232,0,657,The Genius,Prepared twice,Won,7,,8,13,4,2,3,forecast,fund,62,0,0,1,3,True,False,127,,forecast fund forecast fund,0,0,True,0,0,0,True,True,3,9
+17232,0,658,The Conqueror,A lasting frontier,Won,59,,60,65,7,4,52,legacy,claim,55,0,0,1,7,False,False,0,,legacy frontier claim reconcile legacy frontier claim,5,0,True,0,0,0,True,True,2,62
+17232,0,660,The Hero,Resolve three emergencies,Won,13,,14,19,4,2,9,watch,aid-3,71,0,0,1,3,True,False,0,,watch aid-3 aid-3 aid-3,1,1,True,0,0,0,True,True,4,15
+17232,0,674,The General,Distil lessons from three campaigns,Won,46,,47,52,8,7,38,staff,lesson3,60,0,18,1,6,True,True,0,,staff study1 lesson1 study2 lesson1 veterans study4 lesson3,4,7,True,0,0,0,True,True,3,40
+17232,0,684,The Rival,Win three consecutive contests,Won,39,,40,45,9,5,30,rival,meet,57,0,0,1,5,True,False,0,CommunalCare FamilyOriented MultigenerationalFamilies SociallyMobile,rival rival-8 sponsor sponsor meet review sponsor sponsor meet,6,0,True,0,0,0,True,True,3,42
+17232,0,689,The Survivor,Recover from three different crises,Open,0,,0,96,5,3,91,endurance,drill,55,0,6,1,9,True,False,0,,endurance recover-1 drill recover-1 drill,4,1,True,0,0,0,True,True,4,91

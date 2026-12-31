@@ -82,6 +82,7 @@ public sealed partial class Simulation
     private IEnumerable<Citizen> CouncilVoters(int nation)
     {
         var adults = State.Citizens.Values.Where(p => p.Nation == nation && p.Adult && p.Health > 0);
+        if (State.Nations[nation].Seat.Number==66) return CorporateVoters(State.Nations[nation]);
         SuccessionMode process = Policy(nation).Government.Succession;
         if (process is SuccessionMode.Hereditary or SuccessionMode.Appointment)
             adults = adults.Where(p => p.Id == State.Nations[nation].Leader?.Citizen);

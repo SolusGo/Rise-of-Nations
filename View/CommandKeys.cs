@@ -41,6 +41,7 @@ public sealed partial class Game
         "Commands" => ("Interface", "Open Command & Control settings"),
         "History" => ("Interface", "Review recent command results"),
         "Alerts" => ("Interface", "Inspect idle units and alerts"),
+        "NationalAlerts" => ("Interface", "Review urgent events, petitions, decisions and building actions"),
         "Roster" => ("Interface", "Open the selection and command panel"),
         "Views" => ("Camera", "Open bookmarks and navigation settings"),
         "RenameView" => ("Camera", "Rename the last selected view"),

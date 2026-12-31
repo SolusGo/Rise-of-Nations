@@ -19,6 +19,14 @@ public sealed partial class Game
     private double _lastSaveWriteMs;
     private double _lastSaveCaptureMs;
     private string _autosaveStatus = "Idle";
+    private static void WarmCampaignCapture(Simulation sim)
+    {
+        if (sim.State.Citizens.Count < 512) return;
+        // The snapshot compiler is shared, but the paths belong to this
+        // particular world. Rehearse even on a new map with a large army
+        // and on a second load in the same process. Only the copy advances.
+        sim.WarmDailyJobs();
+    }
     private sealed record AutosaveOptions(bool Enabled, int Days, int Slots);
 
     private void ReadCampaignLibrary(bool smoke)
@@ -75,20 +83,55 @@ public sealed partial class Game
         }
     }
 
+    // Read back the image of the last committed world before an autosave
+    // when there is a quiet frame. The actual snapshot, including the new
+    // day's economy, must still be captured on that exact committed tick.
+    private byte[]? _readyThumbnail;
+    private long _readyThumbnailTick;
+    private int NextTickDay => (int)((Sim.Tick + 1) / ((double)Sim.Rules.TickRate * Sim.Rules.SecondsPerDay)) + 1;
+
+    private bool ThumbnailDue()
+    {
+        if (!_autosaves.Enabled || _readyThumbnail != null || Sim.TickInProgress || _fieldWork != null ||
+            Speed != 1 || _inputFrame || _overlay != null || !FreePointer || _dragCamera ||
+            _accumulator >= Sim.Step * .8 || _refresh >= .16f) return false;
+        int next = NextTickDay;
+        return next != Sim.Day && CampaignSaves.RotationIndex(next, _autosaves.Days, _autosaves.Slots) >= 0;
+    }
+
+    private void PrepareThumbnail()
+    {
+        if (!ThumbnailDue() || DisplayServer.GetName() == "headless") return;
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        try
+        {
+            _readyThumbnail = SaveThumbnail();
+            _readyThumbnailTick = Sim.Tick + 1;
+            _thumbnailTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        }
+        catch (Exception error) when (CampaignSaves.IsSaveError(error))
+        {
+            // Fall back to the regular capture path at commitment.
+            _readyThumbnail = null;
+        }
+    }
+
     private void Autosave()
     {
+        byte[]? prepared = Sim.Tick == _readyThumbnailTick ? _readyThumbnail : null;
+        _readyThumbnail = null;
         if (!_autosaves.Enabled) return;
         int index = CampaignSaves.RotationIndex(Sim.Day, _autosaves.Days, _autosaves.Slots);
         if (index < 0) return;
         try
         {
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
-            var thumbnail = SaveThumbnail();
+            var thumbnail = prepared ?? SaveThumbnail();
             long copied = _thumbnailTimes is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             var capture = _campaignSaves.Capture(Sim, _campaignId, CampaignName, SaveSlotKind.Automatic, index, thumbnail);
             long end = System.Diagnostics.Stopwatch.GetTimestamp();
             _lastSaveCaptureMs = System.Diagnostics.Stopwatch.GetElapsedTime(start, end).TotalMilliseconds;
-            _thumbnailTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start, copied).TotalMilliseconds);
+            if (prepared == null) _thumbnailTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start, copied).TotalMilliseconds);
             _snapshotTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(copied, end).TotalMilliseconds);
             _captures?.Add(_lastSaveCaptureMs);
             QueueAutosave(capture);

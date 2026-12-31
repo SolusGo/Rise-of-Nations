@@ -92,6 +92,7 @@ public sealed partial class CampaignSaves(string directory, string? legacy = nul
 
     internal CapturedSave Capture(Simulation world, Guid campaign, string title, SaveSlotKind kind, int rotation, byte[]? thumbnail)
     {
+        if (world.TickInProgress) throw new InvalidOperationException("Finish the current tick before capturing a campaign.");
         if (campaign == Guid.Empty || kind == SaveSlotKind.Legacy)
             throw new ArgumentException("A new save needs a campaign ID and a writable slot type.");
         Guid id = kind == SaveSlotKind.Manual ? Guid.NewGuid() : FixedSlot(campaign, kind, rotation);

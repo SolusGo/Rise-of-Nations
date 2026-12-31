@@ -189,12 +189,12 @@ public sealed partial class Simulation
             ClearGroup(company.Nation, slot);
     }
 
-    public IEnumerable<Citizen> IdleWorkers(int nation) => State.Citizens.Values.Where(person =>
+    public IEnumerable<Citizen> IdleWorkers(int nation) => (_inTick ? (IEnumerable<Citizen>)ReviewRoster(nation) : State.Citizens.Values).Where(person =>
         CanOrder(person, nation) && !person.Moving && person.Cargo <= 0 && person.Workplace == 0 &&
         person.WorkOrder is WorkerOrder.Automatic or WorkerOrder.Hold && person.Activity == Activity.Idle);
 
     private bool EligibleGroupUnit(int nation, int id) => State.Citizens.TryGetValue(id, out var person) &&
-        person.Nation == nation && person.Health > 0 && person.Embarked == 0 && !person.Reserved &&
+        person.Nation == nation && person.Health > 0 && person.Field is not {Captor:>=0} && person.Embarked == 0 && !person.Reserved &&
         (person.Unit is not null || CanOrder(person, nation));
 
     // Keep temporarily embarked members in static groups. They reappear

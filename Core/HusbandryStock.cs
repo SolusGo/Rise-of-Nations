@@ -34,6 +34,19 @@ public sealed partial class Simulation
             Rain(position) < .45f ? StockKind.Camels : Terrain.Slope(position) > .2f ? StockKind.Goats :
             Terrain.Height(position) < 3 ? StockKind.WaterBuffalo : StockKind.Cattle;
         if (FoodPlan(pen.Nation).StarterPair || WildStockAvailable(pen.Nation,position,best.ToString())) return best;
+        // A cooperative can milk more than cattle. Look for local dairy
+        // species before committing its first new pen to meat or poultry.
+        var owner=State.Nations[pen.Nation];
+        var plan=FoodPlan(pen.Nation);
+        if(owner.Computer && owner.Seat.Number==445 && plan.Automation && plan.Herd &&
+            !owner.Administration.Paused && !Food.Herds.Values.Any(h=>h.Nation==owner.Id && Dairy(h.Species)))
+        {
+            foreach(var candidate in Enum.GetValues<StockKind>())
+                if(Dairy(candidate) && candidate!=best &&
+                    WildStockAvailable(owner.Id,position,candidate.ToString()))return candidate;
+            // Keep an empty pen available for a drove or a later capture.
+            return best;
+        }
         foreach (var kind in Enum.GetValues<StockKind>())
             if (kind != StockKind.Mules && WildStockAvailable(pen.Nation,position,kind.ToString())) return kind;
         return best;
@@ -104,7 +117,7 @@ public sealed partial class Simulation
         // A directed pasture order remains bound to the pen during the round trip.
         // The tracking helper temporarily points its gathering target at the animal.
         var assigned=person.GatherTarget;
-        bool caught=TryCatchWild(person,pasture,herd.Species.ToString());
+        bool caught=TryCatchWild(person,pasture,herd.Species);
         if (directed)
         {
             person.WorkOrder=WorkerOrder.Gather;
@@ -119,7 +132,46 @@ public sealed partial class Simulation
         }
         if (person.Wild?.Role == WildRole.Capture) return true;
         herd.Guide = 0;
+        if (!directed && person.WorkOrder == WorkerOrder.Automatic && herd.Count == 0 && Dairy(herd.Species) &&
+            policy.Automation && policy.Herd && !pasture.BlockAutomaticCrew &&
+            State.Nations[person.Nation] is { Computer: true, Seat.Number: 445 } owner &&
+            owner.Seat.Read("milkPen") == pasture.Id && !owner.Administration.Paused &&
+            owner.MealCoverage >= .99f && FoodDays(owner.Id,Population(owner.Id)) >= 5)
+            return ScoutDairyStock(person, pasture, herd);
         return false;
+    }
+
+    // An empty equipped pen needs a breeding pair. One ordinary herder
+    // explores a different part of the grazing area every two days. Sight
+    // from actual workers still gates every species choice and capture.
+    private bool ScoutDairyStock(Citizen worker, Building pen, Herd herd)
+    {
+        if (worker.Cargo > 0 || worker.PendingTasks is { Count: > 0 } || worker.Reserved ||
+            worker.ManualGround != 0 || worker.Migration != null || worker.Freight != null ||
+            worker.Wild != null || !SiteOpen(pen)) return false;
+        foreach (var other in ReviewRoster(pen.Nation))
+            if (other.Id < worker.Id && other.Nation == pen.Nation && other.Workplace == pen.Id &&
+                other.WorkOrder == WorkerOrder.Automatic && other.Health > 0) return false;
+        foreach (var kind in Enum.GetValues<StockKind>())
+            if (Dairy(kind) && kind != herd.Species && StockInReach(pen,kind) &&
+                SetHerdSpecies(pen.Nation,pen.Id,kind))
+                return false; // The next normal shift can guide the sighted animal.
+        int round = Day / 2;
+        int radius=StockSearchRange(pen,herd.Species)>100 ? 100+round%4*16 : 28+round%5*16;
+        var target = pen.Position + Point.Polar((round + pen.Id % 17) * 2.399963f, radius);
+        if (!Terrain.Walkable(target) || !SameShore(worker.Position, target) ||
+            FindEnemy(pen.Nation, target, 12, true) != null) return false;
+        if (worker.Position.DistanceTo(target) > 2)
+        {
+            if (!Travel(worker, target)) return false;
+            worker.Activity = Activity.GoingToWork;
+        }
+        else
+        {
+            worker.Activity = Activity.Gathering;
+            worker.NextAction = Time + 1;
+        }
+        return true;
     }
 
     public bool SetHerdSpecies(int nation, int pen, StockKind kind)
@@ -155,6 +207,17 @@ public sealed partial class Simulation
         int n = pen.Nation;
         var policy = FoodPlan(n);
         bool auto = policy.Automation && policy.Herd && !State.Nations[n].Administration.Paused;
+        // The first scouts may see no dairy animals. Let a cooperative
+        // check an unused automatic pen again when new herds are sighted.
+        if(auto && State.Nations[n].Computer && State.Nations[n].Seat.Number==445 &&
+            h.Capture && Dairy(h.Species) && h.Count==0 && h.Guide==0 && h.Taming==0 &&
+            h.Products.Count==0 && ReservedStalls(pen.Id)==0 && Day%6==pen.Id%6 &&
+            !StockInReach(pen,h.Species))
+        {
+            foreach(var kind in Enum.GetValues<StockKind>())
+                if(Dairy(kind) && kind!=h.Species && StockInReach(pen,kind) &&
+                    SetHerdSpecies(n,pen.Id,kind))break;
+        }
         var area = GrazingZone(pen);
         int capacity = GrazingCapacity(pen,h);
         float weather = CropWeather(area.Center)*FarmSeason(area.Center);
@@ -170,6 +233,9 @@ public sealed partial class Simulation
             float days=FoodDays(n,Population(n));
             h.Limit=Math.Min(h.Housing,Math.Max(h.Protected,capacity-1));
             h.Goal=days<2 && MeatStock(h.Species) ? HerdGoal.Emergency :
+                days>=8 && h.Adults>=2 && Dairy(h.Species) && State.Nations[n].Seat.Number==445 &&
+                    State.Nations[n].Seat.Read("milkPen")==pen.Id && State.Nations[n].Seat.Read("routePen")==pen.Id
+                    ? HerdGoal.Milk :
                 h.Count<h.Limit && h.Species!=StockKind.Mules ? HerdGoal.Breed :
                 days>8 && Food.Herds.Values.Any(b=>b.Nation!=n && b.Species==h.Species && b.Count<2 && KnowsNation(n,b.Nation)) ?
                     HerdGoal.Sell : MeatStock(h.Species) && days<5 ? HerdGoal.Meat : HerdGoal.Maintain;
@@ -309,7 +375,13 @@ public sealed partial class Simulation
         h.Status = h.Taming>0 ? $"Acclimating · {h.Taming} days" : h.Pasture<.23f ? "Overgrazed · rotate or expand pasture" :
             winter ? "Winter feeding" : "Grazing";
         float output = h.Adults*h.Health*welfare*Math.Min(1,h.Workers*5f/feeding);
-        if (Dairy(h.Species)) Make(FoodKind.Milk,output*(h.Goal==HerdGoal.Milk?1.2f:.76f));
+        if (Dairy(h.Species))
+        {
+            float milk=output*(h.Goal==HerdGoal.Milk?1.2f:.76f);
+            var seat=State.Nations[n].Seat;
+            if(seat.Number==445 && seat.Read("milkPen")==pen.Id && SiteOperational(pen))milk*=1.25f;
+            Make(FoodKind.Milk,milk);
+        }
         if (Woolly(h.Species) && Day%3==pen.Id%3) Make(FoodKind.Wool,output*(h.Goal==HerdGoal.Wool?1.4f:.8f));
         if (Poultry(h.Species)) Make(FoodKind.Eggs,output*(h.Goal==HerdGoal.Eggs?.92f:.58f));
         if (h.Species==StockKind.Bees) { Make(FoodKind.Honey,.53f*output); Make(FoodKind.Beeswax,.1f*output); }

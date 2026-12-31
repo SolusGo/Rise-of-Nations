@@ -408,6 +408,9 @@ internal static class LivingWorldChecks
         var saved = game.Save();
         var restored = Simulation.Load(rules, saved);
         var revoked = Simulation.Load(rules, saved);
+        // Isolate the buyer's ledger during the twelve-day return trip.
+        // A separate petition can otherwise spend five gold on day nine.
+        revoked.State.Nations[0].Agenda.Next = revoked.Day + 13;
         Check(revoked.RevokeTreaty(0, access.Id), "The recipient can withdraw passage while freight is loaded");
         var expired = Simulation.Load(rules, saved);
         var cart = expired.State.Citizens.Values.Single(c => c.Freight?.TreatyId == trade.Id);

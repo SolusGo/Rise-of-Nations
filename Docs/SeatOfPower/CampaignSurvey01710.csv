@@ -1,0 +1,766 @@
+Number,Government,Starts,ActiveStarts,Decisions,PostedGold,MissedPaydays,StartsWithMissedPay,MealShortfalls,CrisisStarts,LaterClear,HonouredStarts,QuietSeeds,NoClearDaySeeds,MissedPaySeeds
+1,Crowned Monarchy,6,6,56,479,6,2,0,1,1,5,,,17068 17074
+2,Elective Kingdom,6,6,127,99,7,2,0,0,0,0,,,17068 17074
+3,Grand Duchy,6,6,65,142,5,2,0,0,0,3,,,17068 17074
+4,Patrician Oligarchy,6,6,71,156,2,1,0,0,0,5,,,16714
+5,Constitutional Monarchy,6,6,40,213,3,2,0,1,1,6,,,16708 16714
+6,Absolute Monarchy,6,6,47,84,3,1,0,0,0,0,,,16708
+7,Dual Monarchy,6,6,93,280,1,1,0,0,0,2,,,16714
+8,Regency Kingdom,6,6,42,66,6,2,0,0,0,6,,,16714 16700
+9,Imperial Dynasty,6,6,19,87,1,1,0,0,0,0,,,16708
+10,Merchant Crown,6,6,93,6,5,1,0,0,0,0,,,16708
+11,Warrior Monarchy,6,0,0,0,0,0,0,0,0,0,16701 16705 16708 16711 16714 16700,,
+12,Maritime Kingdom,6,6,34,272,4,3,0,0,0,0,,,16711 16714 16700
+13,Sacred Kingship,6,6,52,168,6,1,0,1,1,0,,,16708
+14,Matrilineal Kingdom,6,6,58,153,5,1,0,6,6,2,,,16708
+15,Rotating Crown,6,6,91,256,0,0,0,0,0,6,,,
+16,Palace Aristocracy,6,6,50,160,3,1,0,1,1,1,,,16708
+17,Enlightened Despotism,6,6,57,373,8,3,0,0,0,4,,,16708 16711 16714
+18,Federal Monarchy,6,6,44,440,5,1,0,0,0,6,,,16808
+19,Exiled Monarchy,6,6,36,329,3,2,0,0,0,5,,,16808 16814
+20,Royal Protectorate,6,6,36,226,6,2,0,0,0,3,,,16808 16814
+21,Knightly Monarchy,6,6,23,81,2,1,0,3,1,0,,16801 16805,16808
+22,Hereditary Principality,6,6,80,274,10,2,0,0,0,2,,,16808 16814
+23,Scholar Monarchy,6,6,84,336,4,1,0,0,0,3,,,16808
+24,Ceremonial Crown,6,6,91,221,2,1,0,6,6,5,,,16814
+25,Crown of Conquest,6,6,6,18,0,0,0,0,0,0,,,
+26,City State,6,6,47,191,2,2,0,0,0,6,,,16808 16811
+27,Neutral Charter,6,6,86,284,3,2,0,0,0,5,,,16808 16814
+28,Citizen Assembly,6,6,91,180,7,2,0,1,1,6,,,16808 16814
+29,Civic Commonwealth,6,6,86,223,4,2,0,0,0,6,,,16814 16800
+30,Direct Democracy,6,6,75,300,7,2,0,0,0,5,,,16808 16814
+31,Federal Republic,6,6,28,12,2,1,0,0,0,0,,,16814
+32,Judicial Republic,6,6,58,333,5,2,0,0,0,5,,,16808 16814
+33,Municipal League,6,6,21,181,3,1,0,5,4,0,,16800,16808
+34,Parliamentary Republic,6,6,75,54,0,0,0,0,0,4,,,
+35,Sortition Senate,6,6,47,115,4,1,0,0,0,0,,,16808
+36,Presidential Republic,6,6,54,217,6,3,0,6,6,5,,,16828 16831 16820
+37,Semi-Presidential Republic,6,6,46,138,4,2,0,3,3,6,,,16828 16834
+38,Representative Democracy,6,6,78,248,3,1,0,0,0,6,,,16828
+39,Participatory Democracy,6,6,92,308,3,2,0,3,3,4,,,16828 16834
+40,Liquid Democracy,6,6,60,66,0,0,0,0,0,6,,,
+41,Consensus Democracy,6,6,67,126,0,0,0,0,0,6,,,
+42,Deliberative Democracy,6,6,37,233,6,2,0,0,0,5,,,16828 16834
+43,Council Republic,6,6,70,286,2,1,0,0,0,6,,,16828
+44,Bicameral Republic,6,6,67,197,1,1,0,5,5,6,,,16834
+45,Constitutional Republic,6,6,18,48,1,1,0,0,0,6,,,16834
+46,Green Republic,6,6,47,181,1,1,0,2,1,0,,16821,16828
+47,Social Republic,6,6,78,387,4,1,0,0,0,6,,,16834
+48,Cooperative Republic,6,6,64,141,6,1,0,4,3,5,,16821,16834
+49,Pirate Democracy,6,6,23,276,6,2,0,0,0,0,,,16828 16834
+50,Frontier Democracy,6,6,63,273,3,1,0,0,0,0,,,16834
+51,Digital Democracy,6,6,59,179,5,2,0,5,4,1,,16821,16828 16834
+52,Citizens' Initiative Republic,6,6,75,137,7,2,0,0,0,5,,,16828 16834
+53,Town Meeting Federation,6,6,96,230,0,0,0,6,5,0,,16821,
+54,Recall Democracy,6,6,132,0,5,2,0,0,0,0,,,16828 16834
+55,Coalition Commonwealth,6,6,86,249,0,0,0,3,3,2,,,
+56,Imperial Bureaucracy,6,6,89,77,0,0,0,0,0,1,,,
+57,Military Directorate,6,6,51,258,5,3,0,0,0,1,,,16908 16911 16914
+58,Military Dictatorship,6,6,6,24,8,2,0,0,0,0,,,16908 16914
+59,Personalist Dictatorship,6,6,34,132,2,1,0,0,0,3,,,16900
+60,One-Party State,6,6,64,31,5,2,0,2,2,3,,,16908 16914
+61,Emergency Government,6,6,6,12,0,0,0,0,0,0,,,
+62,Security State,6,6,36,54,3,2,0,0,0,6,,,16908 16914
+63,Centralised Autocracy,6,6,83,190,0,0,0,0,0,0,,,
+64,Technocratic Dictatorship,6,6,61,165,5,2,0,1,1,5,,,16908 16914
+65,Supreme Council,6,6,55,97,4,2,0,0,0,4,,,16908 16914
+66,Corporate Dictatorship,6,6,33,144,0,0,0,0,0,6,,,
+67,Revolutionary Directorate,6,6,56,131,6,1,0,0,0,6,,,16928
+68,Military Junta,6,6,97,78,5,1,0,0,0,6,,,16934
+69,Surveillance Republic,6,6,44,99,3,1,0,0,0,5,,,16934
+70,Authoritarian Federation,6,0,0,0,4,2,0,0,0,0,16921 16925 16928 16931 16934 16920,,16934 16920
+71,Emergency Protectorate,6,6,91,110,6,2,0,0,0,5,,,16925 16934
+72,Bureaucratic Absolutism,6,6,15,51,5,2,0,0,0,6,,,16925 16934
+73,National Unity State,6,6,51,156,2,2,0,0,0,1,,,16928 16934
+74,Command Economy State,6,6,68,126,2,1,0,0,0,1,,,16934
+75,Executive Presidency,6,6,29,50,1,1,0,0,0,0,,,16928
+76,Imperial Viceroyalty,6,6,23,40,2,1,0,0,0,6,,,16934
+77,Managed Democracy,6,6,47,69,0,0,0,0,0,6,,,
+78,Strongman Republic,6,6,61,25,0,0,0,0,0,6,,,
+79,Permanent Mobilisation State,6,6,53,115,3,1,0,0,0,3,,,16934
+80,Dissolving Autocracy,6,6,41,87,9,2,0,0,0,6,,,16928 16934
+81,Trade Union,6,6,49,81,1,1,0,1,1,3,,,17014
+82,Workers' Cooperative,6,6,73,100,5,1,0,0,0,4,,,17014
+83,Communist State,6,6,128,24,8,2,0,0,0,0,,,17008 17014
+84,Socialist Republic,6,6,26,64,0,0,0,0,0,6,,,
+85,Syndicalist Federation,6,6,27,55,5,1,0,2,1,0,,17001,17008
+86,Council Communism,6,6,92,123,0,0,0,2,2,6,,,
+87,Agrarian Socialism,6,6,112,64,4,2,0,0,0,5,,,17008 17014
+88,Market Socialism,6,6,64,74,0,0,0,0,0,4,,,
+89,Democratic Socialism,6,6,68,215,8,1,0,0,0,6,,,17014
+90,Communal Republic,6,6,130,12,0,0,0,0,0,6,,,
+91,Industrial Commune,6,6,6,24,1,1,0,0,0,0,,,17008
+92,Resource Distribution Council,6,6,130,4,1,1,0,0,0,6,,,17000
+93,Labour Commonwealth,6,6,63,12,12,2,0,0,0,6,,,17008 17014
+94,Planned Federation,6,6,32,52,4,2,0,0,0,2,,,17014 17000
+95,Participatory Socialism,6,6,77,75,6,2,0,0,0,6,,,17008 17014
+96,Cooperative Confederation,6,6,30,44,0,0,0,0,0,3,,,
+97,Public Housing State,6,6,21,51,6,2,0,5,5,4,,,17008 17014
+98,Universal Provision Republic,6,6,24,60,0,0,0,1,1,4,,,
+99,Post-Scarcity Collective,6,6,18,64,2,2,0,0,0,1,,,17008 17014
+100,Mutual Aid Commune,6,6,72,38,2,1,0,0,0,0,,,17014
+101,Council of Clans,6,6,77,297,6,2,0,0,0,6,,,17028 17034
+102,Highland Clans,6,6,83,286,3,2,0,0,0,4,,,17028 17034
+103,Tundra Commune,6,6,10,36,4,2,0,0,0,5,,,17028 17034
+104,Wetland Compact,6,6,89,138,2,2,0,0,0,2,,,17025 17028
+105,Tribal Confederacy,6,6,30,70,6,2,0,0,0,0,,,17028 17034
+106,Elder Council,6,6,93,121,0,0,0,5,4,4,,17025,
+107,Matriarchal Clan,6,6,87,156,3,1,0,0,0,6,,,17034
+108,Warrior Tribe,6,6,29,74,2,1,0,0,0,2,,,17034
+109,Hunter Council,6,6,53,61,4,1,0,2,0,5,,17028 17034,17028
+110,Gatherer Confederation,6,6,40,64,9,2,0,0,0,1,,,17028 17034
+111,River Clan Society,6,6,62,116,2,1,0,0,0,6,,,17028
+112,Ancestral Fellowship,6,6,83,205,4,2,0,0,0,6,,,17025 17020
+113,Sacred Grove Council,6,6,57,148,6,2,0,4,4,4,,,17025 17028
+114,Kinship Federation,6,6,36,42,7,3,0,0,0,4,,,17025 17028 17034
+115,Seasonal Council,6,6,39,74,6,3,0,6,6,0,,,17028 17031 17034
+116,Great Gathering Society,6,6,44,160,5,2,0,0,0,4,,,17025 17034
+117,Mountain Clan Compact,6,6,31,24,3,1,0,1,0,6,,17028,17025
+118,Coastal Clan League,6,6,86,183,0,0,0,0,0,0,,,
+119,Oral Tradition Council,6,6,87,114,5,1,0,3,1,2,,17021 17025,17028
+120,Gift Economy Society,6,6,37,136,3,1,0,0,0,0,,,17025
+121,Feudal Empire,6,6,48,0,2,1,0,0,0,0,,,17114
+122,Mountain Hold,6,6,23,20,3,1,0,0,0,0,,,17108
+123,Feudal Kingdom,6,6,26,77,5,2,0,0,0,0,,,17108 17114
+124,Marcher Lordship,6,6,20,12,5,2,0,0,0,0,,,17108 17114
+125,Knightly Fiefdom,6,6,35,80,3,1,0,0,0,0,,,17108
+126,Manor Confederation,6,6,33,76,0,0,0,0,0,6,,,
+127,Merchant Fiefdom,6,6,24,76,1,1,0,3,2,0,,17101,17108
+128,Ecclesiastical Principality,6,6,81,111,1,1,0,3,2,6,,17101,17100
+129,Castle League,6,6,36,0,5,3,0,0,0,0,,,17108 17114 17100
+130,Baronial Republic,6,6,22,22,0,0,0,0,0,6,,,
+131,Tribute Empire,6,6,12,16,0,0,0,0,0,6,,,
+132,Landed Aristocracy,6,6,27,110,0,0,0,0,0,5,,,
+133,Frontier Principality,6,6,19,52,3,1,0,0,0,5,,,17114
+134,Imperial Marches,6,6,51,60,2,1,0,0,0,0,,,17114
+135,Vassal Confederation,6,6,9,21,2,1,0,0,0,0,,,17114
+136,Theocracy,6,6,49,101,3,1,0,0,0,5,,,17134
+137,Archive Priesthood,6,6,86,222,3,2,0,4,3,5,,17121,17128 17134
+138,Hospitaller State,6,6,98,72,5,2,0,6,5,0,,17121,17128 17134
+139,Monastic Order,6,6,28,40,2,1,0,0,0,3,,,17128
+140,Oracle Council,6,6,47,103,6,2,0,0,0,0,,,17128 17134
+141,Pilgrim League,6,6,48,102,0,0,0,4,4,3,,,
+142,Reform Synod,6,6,78,96,4,2,0,0,0,2,,,17128 17134
+143,Sacred Dynasty,6,6,24,54,0,0,0,0,0,0,,,
+144,Shrine Federation,6,6,72,213,6,2,0,0,0,1,,,17128 17131
+145,Temple City,6,6,25,68,9,2,0,0,0,0,,,17134 17120
+146,Papal Republic,6,6,22,22,0,0,0,0,0,6,,,
+147,Missionary Order,6,6,32,64,1,1,0,0,0,0,,,17134
+148,Ascetic Commonwealth,6,6,57,58,1,1,0,0,0,6,,,17134
+149,Monastic Federation,6,6,48,90,8,2,0,0,0,6,,,17128 17134
+150,Holy See,6,6,31,62,3,1,0,0,0,0,,,17134
+151,Cathedral State,6,6,46,82,5,1,0,0,0,3,,,17148
+152,Mystical Fellowship,6,6,44,50,3,1,0,0,0,3,,,17154
+153,Clerical Republic,6,6,42,70,7,3,0,0,0,2,,,17148 17154 17140
+154,Prophetic Movement,6,6,49,65,2,1,0,0,0,1,,,17148
+155,Sacred Council,6,6,86,149,3,2,0,0,0,5,,,17148 17154
+156,Covenant Society,6,6,29,98,16,2,0,0,0,3,,,17148 17154
+157,Temple Guardians,6,6,23,75,5,2,0,0,0,0,,,17148 17154
+158,Religious Commonwealth,6,6,31,24,0,0,0,0,0,0,,,
+159,Wandering Mission,6,6,93,137,5,1,0,0,0,5,,,17154
+160,Cult of Personality,6,6,39,120,7,2,0,0,0,6,,,17148 17154
+161,Apocalyptic Fellowship,6,6,94,212,2,1,0,0,0,6,,,17148
+162,Astral Priesthood,6,6,94,125,2,1,0,0,0,0,,,17148
+163,Nature Faith,6,6,35,84,14,2,0,4,1,0,,17141 17145 17148,17148 17154
+164,Ancestor Veneration State,6,6,18,48,7,2,0,0,0,6,,,17148 17154
+165,Interfaith Republic,6,6,56,176,6,2,0,5,4,5,,17141,17148 17154
+166,Archer Brotherhood,6,6,14,54,3,2,0,5,3,0,,17161 17165,17168 17174
+167,Border Legion,6,6,6,6,3,1,0,0,0,0,,,17174
+168,Fortress Command,6,6,23,44,1,1,0,3,0,0,,17161 17165 17160,17171
+169,Knightly Order,6,6,14,70,0,0,0,0,0,0,,,
+170,Mercenary Company,6,6,6,6,2,2,0,0,0,0,,,17168 17174
+171,People's Militia,6,6,6,18,2,1,0,0,0,0,,,17168
+172,Royal Guard,6,6,12,5,1,1,0,0,0,0,,,17168
+173,Siege Guild,6,6,51,138,5,2,0,0,0,0,,,17168 17174
+174,Stratocracy,6,6,17,44,0,0,0,0,0,0,,,
+175,Ranger Compact,6,6,9,9,0,0,0,0,0,0,,,
+176,Military Academy,6,6,7,14,2,1,0,0,0,0,,,17168
+177,Expeditionary Force,6,6,18,64,0,0,0,0,0,0,,,
+178,Veteran Republic,6,6,6,0,3,1,0,0,0,0,,,17168
+179,Warrior Federation,6,6,14,15,0,0,0,0,0,0,,,
+180,Cavalry Dominion,6,6,12,24,8,2,0,0,0,0,,,17188 17194
+181,Artillery Directorate,6,6,6,12,7,3,0,0,0,0,,,17188 17191 17194
+182,Defensive Coalition,6,6,6,6,0,0,0,0,0,0,,,
+183,Military Industrial State,6,4,25,33,0,0,0,0,0,1,17185 17188,,
+184,Professional Army Republic,6,6,6,24,3,1,0,0,0,0,,,17194
+185,Guerrilla Council,6,6,6,12,4,2,0,0,0,0,,,17188 17194
+186,Naval Military State,6,6,6,18,2,1,0,0,0,0,,,17194
+187,Strategic Command,6,6,12,30,1,1,0,0,0,0,,,17194
+188,Honour Guard Confederacy,6,6,6,12,5,2,0,0,0,0,,,17185 17188
+189,Peacekeeping Directorate,6,6,6,6,0,0,0,0,0,0,,,
+190,Last Stand Republic,6,6,23,54,3,2,0,0,0,0,,,17188 17194
+191,Architects' Guild,6,6,71,48,0,0,0,0,0,1,,,
+192,Car Brand,6,6,49,116,5,2,0,0,0,0,,,17208 17214
+193,Clothing Store,6,6,107,87,5,2,0,0,0,0,,,17208 17214
+194,Merchant Republic,6,6,60,26,2,1,0,0,0,5,,,17208
+195,Software Cooperative,6,6,71,206,6,3,0,0,0,5,,,17208 17214 17200
+196,Multinational Corporation,6,6,132,48,0,0,0,0,0,6,,,
+197,Technology Corporation,6,6,67,139,4,2,0,2,1,0,,17201,17208 17214
+198,Retail Empire,6,6,82,180,0,0,0,5,4,0,,17201,
+199,Supermarket Chain,6,6,98,0,0,0,0,0,0,6,,,
+200,Furniture Company,6,6,34,19,10,1,0,0,0,0,,,17208
+201,Hotel Corporation,6,6,80,111,0,0,0,1,0,4,,17201,
+202,Electronics Manufacturer,6,6,88,64,0,0,0,0,0,3,,,
+203,Toy Company,6,6,109,66,0,0,0,0,0,5,,,
+204,Publishing Company,6,6,56,90,2,1,0,1,1,0,,,17208
+205,Agricultural Corporation,6,6,33,69,2,1,0,0,0,0,,,17214
+206,Pharmaceutical Corporation,6,6,40,114,3,1,0,4,3,0,,17201,17208
+207,Cosmetics Company,6,6,106,57,0,0,0,0,0,6,,,
+208,Telecommunications Company,6,6,125,21,0,0,0,1,1,6,,,
+209,Insurance Corporation,6,6,18,78,0,0,0,0,0,0,,,
+210,Real Estate Company,6,6,48,91,7,1,0,1,1,0,,,17214
+211,Construction Conglomerate,6,6,50,84,0,0,0,0,0,0,,,
+212,Space Corporation,6,6,42,84,1,1,0,0,0,0,,,17234
+213,Entertainment Conglomerate,6,6,57,110,8,2,0,6,6,0,,,17228 17234
+214,Sportswear Company,6,6,92,97,2,2,0,6,6,0,,,17228 17234
+215,Luxury Goods Company,6,6,117,58,0,0,0,0,0,4,,,
+216,Farming Equipment Company,6,6,38,45,0,0,0,0,0,0,,,
+217,Restaurant Franchise,6,6,43,86,8,2,0,0,0,0,,,17228 17234
+218,Auction Corporation,6,6,46,56,0,0,0,0,0,5,,,
+219,Consulting Company,6,6,42,74,2,1,0,0,0,0,,,17234
+220,Recruitment Agency,6,6,28,34,4,1,0,3,0,0,,17221 17225 17220,17228
+221,Security Company,6,6,16,34,2,1,0,0,0,0,,,17234
+222,Aerospace Manufacturer,6,6,70,86,0,0,0,0,0,2,,,
+223,Shipping Corporation,6,6,18,18,2,1,0,0,0,0,,,17234
+224,Animation Studio,6,6,82,187,10,2,0,0,0,1,,,17228 17234
+225,Corporate Conglomerate,6,6,52,267,4,2,0,1,0,3,,17221,17228 17234
+226,Banking House,6,6,69,129,0,0,0,3,3,1,,,
+227,Auction Exchange,6,6,75,55,1,1,0,0,0,6,,,17225
+228,Central Bank,6,6,11,0,0,0,0,0,0,6,,,
+229,Investment Fund,6,6,33,129,0,0,0,0,0,0,,,
+230,Cooperative Bank,6,6,47,105,4,1,0,0,0,2,,,17234
+231,Insurance Mutual,6,6,12,36,0,0,0,0,0,0,,,
+232,Merchant Bank,6,6,12,24,5,2,0,0,0,0,,,17248 17254
+233,Development Bank,6,5,16,48,3,1,0,0,0,0,17241,,17248
+234,Stock Exchange,6,6,30,47,4,1,0,1,1,0,,,17248
+235,Treasury Republic,6,6,21,38,0,0,0,1,0,0,,17241,
+236,Credit Union,6,6,90,0,3,1,0,0,0,6,,,17248
+237,Venture Capital State,6,6,39,148,0,0,0,0,0,5,,,
+238,Sovereign Wealth Fund,6,6,13,111,1,1,0,0,0,0,,,17248
+239,Pension Commonwealth,6,6,22,36,0,0,0,0,0,0,,,
+240,Commodity Exchange,6,6,114,226,0,0,0,0,0,6,,,
+241,Research Collective,6,6,132,107,1,1,0,0,0,5,,,17254
+242,Academy of Engineers,6,6,29,53,1,1,0,0,0,0,,,17248
+243,Astronomers' Circle,6,6,55,87,4,1,0,3,2,1,,17241,17248
+244,Botanical Society,6,6,53,83,5,2,0,3,1,5,,17241 17240,17248 17240
+245,Cartographers' Guild,6,6,76,146,3,1,0,0,0,0,,,17248
+246,Inventors' Union,6,5,24,56,4,2,0,0,0,1,17241,,17248 17254
+247,Technocracy,6,6,33,68,2,2,0,0,0,0,,,17248 17254
+248,Physics Institute,6,6,94,116,0,0,0,0,0,0,,,
+249,Archaeological Society,6,6,6,6,5,1,0,0,0,0,,,17248
+250,Geological Institute,6,6,81,102,1,1,0,0,0,5,,,17248
+251,Meteorological Bureau,6,6,44,50,6,2,0,0,0,0,,,17268 17274
+252,Oceanographic Institute,6,6,6,12,2,1,0,0,0,0,,,17274
+253,Mathematical Academy,6,6,74,55,2,2,0,0,0,6,,,17268 17274
+254,Robotics Institute,6,6,53,68,2,2,0,0,0,5,,,17268 17274
+255,Environmental Institute,6,6,30,30,4,2,0,0,0,0,,,17265 17268
+256,Materials Laboratory,6,6,110,62,0,0,0,0,0,6,,,
+257,Agricultural Research Institute,6,6,6,24,2,2,0,0,0,0,,,17268 17274
+258,Wildlife Research Society,6,6,79,71,0,0,0,0,0,6,,,
+259,Myrmecological Society,6,6,56,44,4,1,0,0,0,0,,,17274
+260,Archaeological Expedition,6,6,12,30,6,1,0,0,0,0,,,17268
+261,Linguistic Academy,6,6,18,30,0,0,0,0,0,0,,,
+262,Philosophy Institute,6,6,71,68,1,1,0,0,0,4,,,17271
+263,Scientific Expeditionary State,6,6,23,39,2,1,0,1,0,0,,17261,17268
+264,Innovation Republic,6,6,84,280,6,2,0,1,0,5,,17261,17268 17274
+265,Experimental Method Society,6,6,45,63,12,3,0,0,0,1,,,17268 17274 17260
+266,Examination State,6,6,41,54,2,1,0,1,1,1,,,17268
+267,University Senate,6,6,67,179,8,3,0,2,2,3,,,17265 17268 17274
+268,Public School District,6,6,12,12,6,1,0,0,0,6,,,17268
+269,Private Academy,6,6,38,68,8,2,0,1,0,0,,17260,17268 17274
+270,Boarding School,6,6,49,66,3,1,0,0,0,6,,,17274
+271,Vocational College,6,6,10,12,10,2,0,0,0,0,,,17288 17294
+272,Military Boarding Academy,6,6,93,100,8,2,0,0,0,1,,,17288 17294
+273,Open University,6,6,23,69,3,1,0,0,0,3,,,17294
+274,Apprenticeship Guild,6,6,67,43,1,1,0,0,0,3,,,17288
+275,Library Commonwealth,6,6,99,58,0,0,0,0,0,1,,,
+276,Teachers' Federation,6,6,107,58,0,0,0,0,0,6,,,
+277,International University,6,6,6,12,3,2,0,0,0,0,,,17288 17294
+278,Scholarship Foundation,6,6,32,159,7,2,0,0,0,0,,,17288 17294
+279,Student Republic,6,6,44,58,1,1,0,0,0,0,,,17294
+280,Lifelong Learning Society,6,6,6,12,4,2,0,0,0,0,,,17288 17294
+281,Medical College,6,6,30,55,5,2,0,0,0,0,,,17288 17294
+282,Hospital Network,6,6,7,20,0,0,0,0,0,0,,,
+283,Public Health Authority,6,6,111,40,1,1,0,0,0,6,,,17294
+284,Emergency Response Service,6,6,10,20,8,2,0,0,0,0,,,17288 17294
+285,Rehabilitation Institute,6,6,6,12,5,2,0,0,0,0,,,17288 17294
+286,Rural Healthcare Union,6,6,6,18,1,1,0,0,0,0,,,17285
+287,Volunteer Ambulance State,6,6,6,12,0,0,0,0,0,0,,,
+288,Veterinary Council,6,6,87,40,1,1,0,6,6,0,,,17280
+289,Mental Wellness Foundation,6,6,6,12,5,2,0,0,0,0,,,17288 17294
+290,Universal Healthcare Republic,6,6,28,16,4,1,0,0,0,3,,,17294
+291,Agrarian Union,6,6,23,51,8,1,0,0,0,0,,,17314
+292,Orchard League,6,6,18,30,8,2,0,0,0,0,,,17311 17314
+293,Farming Commune,6,6,21,26,3,2,0,0,0,0,,,17308 17300
+294,Pastoral Kingdom,6,6,16,12,1,1,0,0,0,0,,,17314
+295,Grain Republic,6,6,7,3,3,1,0,0,0,0,,,17305
+296,Rice Federation,6,6,7,12,0,0,0,0,0,0,,,
+297,Vineyard Confederacy,6,6,54,50,3,2,0,4,2,4,,17301 17305,17308 17314
+298,Plantation Council,6,6,37,56,0,0,0,0,0,4,,,
+299,Beekeepers' Commonwealth,6,6,30,18,2,1,0,0,0,0,,,17305
+300,Agricultural Cooperative,6,6,33,26,1,1,0,0,0,1,,,17305
+301,Agricultural Export State,6,6,88,0,0,0,0,1,0,5,,17301,
+302,Permaculture Society,6,6,38,62,3,2,0,3,2,0,,17305,17308 17314
+303,Seed Preservation Union,6,6,39,23,0,0,0,0,0,0,,,
+304,Livestock Republic,6,6,26,36,4,2,0,0,0,0,,,17305 17308
+305,Irrigation Kingdom,6,6,27,16,6,2,0,0,0,4,,,17308 17314
+306,Greenhouse Federation,6,6,65,27,2,2,0,0,0,6,,,17308 17314
+307,Mountain Farming League,6,6,32,46,5,2,0,0,0,1,,,17305 17308
+308,Mushroom Cultivation Guild,6,6,75,52,0,0,0,0,0,3,,,
+309,Orchard Monastery,6,6,35,34,4,1,0,0,0,0,,,17308
+310,Harvest Festival Republic,6,6,34,36,2,2,0,1,0,3,,17301,17305 17314
+311,Mining Syndicate,6,6,8,20,8,2,0,0,0,0,,,17328 17334
+312,Construction Firm,6,6,72,108,2,2,0,0,0,6,,,17325 17334
+313,Energy Utility,6,6,20,18,1,1,0,0,0,0,,,17334
+314,Glassmakers' Guild,6,6,68,119,6,2,0,0,0,6,,,17328 17334
+315,Steel Consortium,6,6,6,24,1,1,0,0,0,0,,,17325
+316,Timber Company,6,6,26,31,3,1,0,0,0,0,,,17325
+317,Volcanic Enclave,6,6,81,66,3,2,0,0,0,6,,,17328 17334
+318,Factory Republic,6,6,6,18,0,0,0,0,0,0,,,
+319,Industrial Federation,6,6,6,18,2,1,0,0,0,0,,,17334
+320,Shipbreaking Company,6,6,6,18,19,3,0,0,0,0,,,17325 17328 17334
+321,Toolmakers' Council,6,6,70,126,3,2,0,0,0,4,,,17328 17334
+322,Ceramic Guild,6,6,81,228,2,1,0,0,0,6,,,17334
+323,Textile Federation,6,6,93,119,7,2,0,4,2,0,,17321 17325,17328 17334
+324,Paper Mill State,6,6,47,100,0,0,0,0,0,6,,,
+325,Machinery Works,6,6,22,68,4,2,0,1,0,0,,17325,17328 17334
+326,Precision Engineering Guild,6,6,90,151,2,1,0,0,0,4,,,17328
+327,Recycling Commonwealth,6,6,36,63,0,0,0,0,0,0,,,
+328,Industrial Automation State,6,6,6,24,0,0,0,0,0,0,,,
+329,Artisan Republic,6,6,61,141,7,3,0,0,0,4,,,17325 17328 17334
+330,Megaproject Authority,6,6,33,114,3,2,0,0,0,1,,,17328 17334
+331,Railway Company,6,6,6,24,0,0,0,0,0,0,,,
+332,Airline Alliance,6,6,10,30,4,2,0,0,0,0,,,17345 17354
+333,Courier Company,6,6,25,33,4,2,0,0,0,1,,,17348 17354
+334,Trucking Federation,6,6,9,18,0,0,0,0,0,0,,,
+335,Taxi Cooperative,6,6,18,12,8,2,0,0,0,0,,,17345 17354
+336,Public Transit Authority,6,6,40,38,0,0,0,4,3,0,,17341,
+337,Maritime Freight Company,6,6,6,18,1,1,0,0,0,0,,,17345
+338,National Postal Service,6,6,12,12,3,2,0,0,0,0,,,17345 17348
+339,Canal Authority,6,6,6,12,0,0,0,0,0,0,,,
+340,Bridge Builders' Union,6,6,6,18,0,0,0,0,0,0,,,
+341,Highway Authority,6,6,6,12,0,0,0,0,0,0,,,
+342,Logistics Corporation,6,6,6,18,0,0,0,0,0,0,,,
+343,Airport Administration,6,6,6,12,1,1,0,0,0,0,,,17345
+344,Caravan Company,6,6,6,18,2,1,0,0,0,0,,,17354
+345,Ferry Operator,6,6,6,18,4,3,0,0,0,0,,,17345 17348 17354
+346,Railway Engineering Guild,6,6,6,12,0,0,0,0,0,0,,,
+347,Bicycle Courier Republic,6,6,14,12,2,1,0,0,0,0,,,17354
+348,Freight Brokerage,6,6,6,12,0,0,0,0,0,0,,,
+349,International Transport Union,6,6,42,18,0,0,0,0,0,0,,,
+350,Space Transit Authority,6,6,6,18,4,2,0,0,0,0,,,17345 17348
+351,Baseball Franchise,6,6,132,30,11,2,0,6,6,0,,,17365 17374
+352,Basketball Club,6,6,132,34,3,1,0,4,4,0,,,17374
+353,Boxing Gym,6,6,71,69,7,2,0,0,0,0,,,17368 17374
+354,Chess Federation,6,6,126,61,0,0,0,0,0,5,,,
+355,Cricket Board,6,6,132,44,12,3,0,0,0,1,,,17365 17368 17374
+356,Cycling Federation,6,6,132,40,0,0,0,2,2,5,,,
+357,Football Club,6,6,132,33,8,2,0,2,2,0,,,17368 17374
+358,Ice Hockey Club,6,6,127,49,0,0,0,3,3,2,,,
+359,Motorsport Team,6,6,95,56,0,0,0,4,2,0,,17361 17365,
+360,Racing Stable,6,6,6,24,7,2,0,0,0,0,,,17365 17374
+361,Rugby Union,6,6,88,101,5,3,0,0,0,4,,,17368 17374 17360
+362,Wrestling League,6,6,95,193,1,1,0,0,0,5,,,17368
+363,Bouldering Gym,6,6,132,154,0,0,0,2,0,1,,17361 17365,
+364,Sport Climbing Federation,6,6,74,104,7,3,0,0,0,0,,,17368 17374 17360
+365,Athletics Federation,6,6,89,94,3,2,0,0,0,3,,,17368 17374
+366,Swimming Federation,6,6,78,136,3,2,0,0,0,3,,,17368 17371
+367,Tennis Academy,6,6,75,64,7,2,0,0,0,0,,,17368 17360
+368,Badminton Club,6,6,101,97,0,0,0,0,0,4,,,
+369,Volleyball Club,6,6,89,84,6,1,0,0,0,4,,,17368
+370,Table Tennis Association,6,6,94,99,2,1,0,0,0,3,,,17368
+371,Gymnastics Federation,6,6,80,153,0,0,0,0,0,0,,,
+372,Martial Arts Academy,6,6,77,111,4,2,0,0,0,0,,,17385 17394
+373,Weightlifting Federation,6,6,48,96,5,3,0,0,0,6,,,17385 17388 17394
+374,Marathon Organisation,6,6,75,162,1,1,0,0,0,6,,,17394
+375,Surfing Association,6,6,6,18,4,1,0,0,0,0,,,17394
+376,Ski Resort,6,6,51,171,6,2,0,0,0,6,,,17385 17394
+377,Skateboarding Culture,6,6,85,196,2,1,0,0,0,6,,,17388
+378,Golf Club,6,6,58,176,0,0,0,0,0,5,,,
+379,Archery Federation,6,6,74,148,3,1,0,0,0,6,,,17394
+380,Multi-Sport Committee,6,6,57,164,8,2,0,0,0,6,,,17388 17394
+381,Esport Organization,6,6,129,139,1,1,0,0,0,1,,,17388
+382,Game Studio,6,6,70,144,0,0,0,0,0,5,,,
+383,Esports Academy,6,6,75,89,1,1,0,0,0,2,,,17394
+384,Streaming Guild,6,6,106,86,6,1,0,0,0,6,,,17394
+385,Speedrunning Community,6,6,33,67,9,2,0,5,5,2,,,17388 17394
+386,Competitive Gaming League,6,6,83,114,3,2,0,0,0,3,,,17388 17394
+387,Strategy Gaming Club,6,6,73,96,1,1,0,0,0,5,,,17394
+388,Arcade Nation,6,6,87,75,0,0,0,2,1,6,,17381,
+389,Gaming Hardware Company,6,6,94,105,3,2,0,6,6,5,,,17388 17394
+390,Game Publisher,6,6,61,206,9,3,0,0,0,4,,,17385 17388 17394
+391,Indie Game Collective,6,6,76,164,8,1,0,0,0,0,,,17414
+392,Virtual Reality Federation,6,6,68,153,4,2,0,0,0,2,,,17408 17414
+393,Tabletop Gaming Society,6,6,78,52,3,2,0,1,0,4,,17401,17405 17414
+394,Tournament Organiser,6,6,82,155,3,2,0,0,0,6,,,17405 17408
+395,Professional Coaching Network,6,6,57,130,0,0,0,0,0,0,,,
+396,Gaming Convention,6,6,91,203,1,1,0,5,3,3,,17401 17405,17405
+397,Game Preservation Society,6,6,72,146,8,3,0,3,2,0,,17408,17408 17411 17414
+398,Sandbox Builders' Union,6,6,14,26,0,0,0,4,0,0,,17401 17405 17408 17411,
+399,Modding Community,6,6,41,62,4,1,0,0,0,0,,,17408
+400,Ranked Ladder Republic,6,6,93,105,0,0,0,0,0,5,,,
+401,Fashion House,6,6,6,0,2,1,0,0,0,0,,,17414
+402,Film Studio,6,6,64,102,1,1,0,2,0,4,,17401 17405,17405
+403,Museum Trust,6,6,65,158,4,1,0,0,0,2,,,17414
+404,Music Conservatory,6,6,61,100,3,2,0,2,1,0,,17401,17408 17414
+405,Theatre Republic,6,6,62,137,7,1,0,2,1,2,,17401,17414
+406,Writers' Republic,6,6,65,140,4,2,0,0,0,0,,,17408 17414
+407,Travelling Circus,6,6,10,20,3,1,0,0,0,0,,,17405
+408,Opera House,6,6,65,82,0,0,0,2,1,0,,17401,
+409,Artist Commune,6,6,100,37,2,1,0,0,0,2,,,17408
+410,Dance Academy,6,6,68,85,0,0,0,1,1,0,,,
+411,Animation Collective,6,6,73,56,0,0,0,0,0,2,,,
+412,Photography Society,6,6,93,63,3,2,0,6,5,0,,17421,17425 17434
+413,Architectural Movement,6,6,44,23,4,2,0,0,0,4,,,17425 17434
+414,Sculpture Guild,6,6,70,45,3,1,0,0,0,6,,,17428
+415,National Orchestra,6,6,84,34,8,2,0,0,0,5,,,17428 17434
+416,Comedy Club,6,6,106,37,0,0,0,0,0,6,,,
+417,Festival Federation,6,6,30,36,2,1,0,0,0,0,,,17434
+418,Talent Agency,6,6,93,70,0,0,0,0,0,0,,,
+419,Cultural Heritage Foundation,6,6,8,18,4,2,0,0,0,0,,,17434 17420
+420,Street Art Republic,6,6,30,18,3,2,0,0,0,0,,,17428 17434
+421,Creative Advertising Agency,6,6,22,34,2,1,0,0,0,1,,,17428
+422,Puppeteers' Guild,6,6,6,12,0,0,0,0,0,0,,,
+423,Storytelling League,6,6,92,72,2,1,0,0,0,3,,,17425
+424,Theme Park Corporation,6,6,62,68,2,1,0,5,3,0,,17421 17425,17428
+425,Cultural Export State,6,6,68,78,2,1,0,0,0,0,,,17434
+426,Newspaper Syndicate,6,6,80,122,7,3,0,0,0,3,,,17425 17428 17434
+427,Streaming Network,6,6,72,194,3,2,0,5,3,6,,17421 17425,17428 17434
+428,National Broadcaster,6,6,57,69,3,1,0,0,0,4,,,17428
+429,Radio Republic,6,6,30,102,0,0,0,0,0,0,,,
+430,Investigative Journalism Guild,6,6,36,48,3,2,0,0,0,0,,,17428 17434
+431,Documentary Studio,6,6,68,180,5,2,0,0,0,4,,,17448 17454
+432,News Agency,6,6,6,18,0,0,0,0,0,0,,,
+433,Social Media Company,6,6,83,120,1,1,0,1,0,4,,17441,17448
+434,Podcast Federation,6,6,93,109,2,1,0,0,0,6,,,17448
+435,Independent Press Republic,6,6,89,108,14,2,0,6,5,6,,17441,17448 17454
+436,Sports Broadcasting Network,6,6,89,215,2,2,0,4,2,4,,17441 17445,17445 17448
+437,Educational Broadcasting Union,6,6,92,140,0,0,0,0,0,6,,,
+438,Local Media Cooperative,6,6,91,103,1,1,0,0,0,0,,,17448
+439,Public Information Bureau,6,6,48,72,2,1,0,0,0,0,,,17445
+440,Historical Chronicle Society,6,6,86,107,6,3,0,0,0,0,,,17445 17448 17454
+441,Restaurant,6,6,132,360,5,2,0,1,1,0,,,17448 17454
+442,Bakers' Guild,6,6,6,0,3,1,0,0,0,0,,,17445
+443,Coffee Roasters,6,6,49,48,2,1,0,0,0,0,,,17454
+444,Culinary Academy,6,6,48,66,10,2,0,3,2,0,,17441,17448 17454
+445,Dairy Cooperative,6,2,3,7,5,2,0,0,0,0,17441 17448 17451 17440,,17448 17454
+446,Fisherfolk Council,6,6,6,18,0,0,0,0,0,0,,,
+447,Spice Company,6,6,6,24,0,0,0,0,0,0,,,
+448,Tea House,6,6,32,60,0,0,0,0,0,0,,,
+449,Vineyard Republic,6,6,6,18,2,2,0,0,0,0,,,17448 17454
+450,Fast Food Chain,6,6,131,14,0,0,0,0,0,3,,,
+451,Fine Dining Republic,6,6,23,60,1,1,0,3,1,0,,17461 17465,17468
+452,Street Food Federation,6,6,64,30,1,1,0,0,0,0,,,17468
+453,Food Truck Nation,6,6,14,18,3,1,0,0,0,0,,,17474
+454,Community Kitchen Society,6,6,6,18,0,0,0,0,0,0,,,
+455,Hotel and Restaurant League,6,6,37,67,7,2,0,5,3,0,,17461 17465,17465 17468
+456,Seafood Restaurant State,6,6,6,12,0,0,0,0,0,0,,,
+457,Vegetarian Commonwealth,6,6,14,20,0,0,0,0,0,0,,,
+458,Chocolate Company,6,6,20,72,0,0,0,2,1,0,,17461,
+459,Ice Cream Federation,6,6,30,120,4,2,0,0,0,0,,,17465 17468
+460,Food Preservation Guild,6,6,33,78,0,0,0,2,1,0,,17461,
+461,Agricultural Restaurant Commune,6,6,30,72,3,2,0,2,1,0,,17465,17465 17474
+462,Culinary Competition League,6,6,40,96,0,0,0,3,2,0,,17461,
+463,International Cuisine Republic,6,6,6,18,1,1,0,0,0,0,,,17474
+464,Soup Kitchen Commonwealth,6,6,21,18,6,3,0,0,0,0,,,17465 17468 17474
+465,National Catering Company,6,6,46,104,4,2,0,4,3,0,,17461,17468 17474
+466,Bandit Kingdom,6,6,42,27,2,1,0,0,0,3,,,17468
+467,Bounty Hunters,6,6,67,114,0,0,0,2,2,3,,,
+468,Freebooters' League,6,6,9,22,2,1,0,0,0,0,,,17460
+469,Salvage Syndicate,6,6,6,18,2,1,0,0,0,0,,,17468
+470,Smuggler Ring,6,6,69,116,0,0,0,2,1,4,,17461,
+471,Thieves' Guild,6,6,72,75,0,0,0,1,1,4,,,
+472,Outlaw Confederacy,6,6,71,62,8,2,0,0,0,2,,,17488 17494
+473,Black Market Republic,6,6,63,33,5,2,0,0,0,6,,,17488 17494
+474,Pirate Syndicate,6,6,6,18,0,0,0,0,0,0,,,
+475,Underground Arena,6,6,88,86,3,1,0,2,1,0,,17481,17488
+476,Rogue Traders,6,6,12,24,0,0,0,0,0,0,,,
+477,Exiled Brotherhood,6,6,48,24,1,1,0,0,0,0,,,17488
+478,Crime Family,6,6,24,24,2,1,0,0,0,0,,,17488
+479,Outcast Colony,6,6,12,12,1,1,0,0,0,0,,,17494
+480,Renegade Mercenaries,6,6,6,18,3,1,0,0,0,0,,,17494
+481,Fence Network,6,6,116,74,1,1,0,0,0,3,,,17488
+482,Hidden Bazaar,6,6,48,18,0,0,0,0,0,4,,,
+483,Rebel Traders,6,6,6,12,2,1,0,0,0,0,,,17485
+484,Disgraced Nobility,6,6,72,24,2,2,0,0,0,4,,,17488 17494
+485,Reformed Outlaw Republic,6,6,28,44,8,2,0,0,0,0,,,17488 17494
+486,Shadow Cabinet,6,6,93,163,3,2,0,0,0,6,,,17488 17494
+487,Illuminated Council,6,6,84,116,3,2,0,0,0,6,,,17488 17494
+488,Masked Republic,6,6,68,142,0,0,0,0,0,6,,,
+489,Hidden Library,6,6,59,130,6,2,0,0,0,3,,,17488 17494
+490,Silent Brotherhood,6,6,29,44,0,0,0,1,0,1,,17481,
+491,Order of the Compass,6,6,78,144,4,2,0,0,0,6,,,17508 17500
+492,Veiled Court,6,6,86,170,6,2,0,0,0,4,,,17508 17514
+493,Philosophers' Circle,6,6,53,96,7,2,0,0,0,4,,,17508 17514
+494,Secret Academy,6,6,93,158,4,2,0,0,0,0,,,17508 17514
+495,Ancient Order,6,6,67,102,0,0,0,0,0,6,,,
+496,Society of Witnesses,6,6,85,97,6,1,0,0,0,6,,,17508
+497,Keeper of Seals,6,6,70,130,4,1,0,0,0,0,,,17508
+498,Council of Masks,6,6,44,73,0,0,0,0,0,4,,,
+499,Forgotten Brotherhood,6,6,50,91,2,2,0,0,0,2,,,17508 17514
+500,Society of the Last Door,6,6,85,210,5,2,0,0,0,6,,,17508 17514
+501,Arctic Expedition,6,6,18,18,3,2,0,0,0,0,,,17505 17514
+502,Desert Caravan,6,6,15,18,0,0,0,0,0,0,,,
+503,Frontier Confederation,6,6,12,18,8,2,0,0,0,0,,,17508 17514
+504,Nomad Confederacy,6,6,6,18,12,4,0,0,0,0,,,17505 17508 17511 17514
+505,Oasis Confederacy,6,6,12,18,4,2,0,0,0,0,,,17514 17500
+506,Steppe Khanate,6,6,6,18,0,0,0,0,0,0,,,
+507,Wandering Kingdom,6,6,6,18,1,1,0,0,0,0,,,17514
+508,Migratory Republic,6,6,47,40,0,0,0,5,4,0,,17501,
+509,Pastoral Confederacy,6,6,11,18,5,3,0,0,0,0,,,17508 17511 17514
+510,Travelling Merchants,6,6,6,12,1,1,0,0,0,0,,,17505
+511,Wandering Scholars,6,6,6,12,5,2,0,0,0,0,,,17528 17534
+512,Mobile Workshop Guild,6,6,6,12,0,0,0,0,0,0,,,
+513,Refugee Caravan,6,6,6,12,7,3,0,0,0,0,,,17525 17528 17534
+514,Seasonal Fisherfolk,6,6,6,12,4,1,0,0,0,0,,,17528
+515,Pilgrim Caravan,6,6,12,18,0,0,0,0,0,0,,,
+516,Shipwright Guild,6,6,6,24,0,0,0,0,0,0,,,
+517,Free Port,6,6,6,18,2,1,0,0,0,0,,,17534
+518,Pirate Republic,6,6,25,107,0,0,0,0,0,0,,,
+519,Admiralty,6,6,6,18,0,0,0,0,0,0,,,
+520,Floating City,6,6,6,24,8,1,0,0,0,0,,,17528
+521,Hanseatic League,6,6,6,18,1,1,0,0,0,0,,,17525
+522,Island Federation,6,6,6,18,0,0,0,0,0,0,,,
+523,Lighthouse Compact,6,6,6,24,3,1,0,0,0,0,,,17534
+524,Naval Arsenal,6,6,6,24,8,2,0,0,0,0,,,17528 17534
+525,Pearl Principality,6,6,6,18,3,1,0,0,0,0,,,17528
+526,River Republic,6,6,6,18,1,1,0,0,0,0,,,17525
+527,Whaling Fleet,6,6,6,24,5,2,0,0,0,0,,,17531 17534
+528,Coastal Trading League,6,6,6,12,0,0,0,0,0,0,,,
+529,Oceanic Exploration State,6,6,6,18,0,0,0,0,0,0,,,
+530,Maritime Rescue Union,6,6,6,12,3,1,0,0,0,0,,,17525
+531,Harbour Republic,6,6,6,12,3,1,0,0,0,0,,,17545
+532,Fishing Fleet Federation,6,6,6,12,2,1,0,0,0,0,,,17554
+533,Marine Research Commonwealth,6,6,6,18,2,1,0,0,0,0,,,17554
+534,Naval Engineering Academy,6,6,6,18,2,1,0,0,0,0,,,17554
+535,Archipelago Commonwealth,6,6,6,12,5,2,0,0,0,0,,,17545 17554
+536,Forest Wardens,6,6,36,73,0,0,0,0,0,1,,,
+537,Wildlife Sanctuary,6,6,42,84,6,2,0,0,0,4,,,17548 17554
+538,Animal Sanctuary,6,6,100,34,2,1,0,1,1,6,,,17545
+539,Conservation Republic,6,6,26,57,7,2,0,0,0,6,,,17545 17548
+540,National Park Authority,6,6,48,80,8,1,0,0,0,0,,,17554
+541,Reforestation Commonwealth,6,6,24,51,6,2,0,0,0,0,,,17545 17540
+542,Climate Council,6,6,46,98,1,1,0,0,0,0,,,17545
+543,Water Conservation League,6,6,18,24,1,1,0,0,0,6,,,17540
+544,River Guardians,6,6,6,18,15,2,0,0,0,0,,,17548 17554
+545,Sustainable City State,6,6,30,42,7,2,0,0,0,0,,,17548 17554
+546,Renewable Energy Federation,6,6,6,24,0,0,0,0,0,0,,,
+547,Wilderness Preservation Order,6,6,39,90,9,4,0,0,0,4,,,17545 17548 17554 17540
+548,Ecological Restoration Guild,6,6,6,24,0,0,0,0,0,0,,,
+549,Environmental Research Republic,6,6,41,67,8,1,0,0,0,1,,,17554
+550,Animal Welfare Commonwealth,6,6,55,51,4,2,0,0,0,0,,,17545 17554
+551,Exiles' Council,6,6,44,46,7,2,0,1,0,6,,17561,17568 17574
+552,Underground Republic,6,6,53,67,0,0,0,0,0,6,,,
+553,Revolutionary State,6,6,46,57,13,2,0,3,3,5,,,17568 17574
+554,Liberation Front,6,6,12,24,0,0,0,0,0,0,,,
+555,Reformist Movement,6,6,59,61,8,1,0,2,1,0,,17560,17560
+556,Peasant Republic,6,6,35,18,0,0,0,0,0,0,,,
+557,Workers' Revolution,6,6,38,34,0,0,0,0,0,5,,,
+558,Student Revolution,6,6,35,54,2,1,0,2,2,1,,,17568
+559,Constitutional Convention,6,6,30,30,3,2,0,0,0,6,,,17568 17574
+560,Independence Movement,6,6,45,111,7,2,0,3,3,1,,,17568 17574
+561,Transitional Council,6,6,50,38,0,0,0,2,1,6,,17561,
+562,Restoration Movement,6,6,30,30,1,1,0,0,0,6,,,17560
+563,Anti-Corruption Republic,6,6,53,88,0,0,0,2,1,1,,17561,
+564,Decentralisation Movement,6,6,6,12,0,0,0,0,0,0,,,
+565,National Reconciliation Council,6,6,40,54,3,2,0,4,3,0,,17561,17568 17574
+566,Utopian Commonwealth,6,6,26,20,4,2,0,0,0,0,,,17568 17574
+567,Egalitarian Republic,6,6,53,80,3,1,0,0,0,5,,,17574
+568,Pacifist Federation,6,6,65,42,0,0,0,0,0,6,,,
+569,Scientific Utopia,6,6,42,70,3,2,0,0,0,4,,,17574 17560
+570,Garden City,6,6,39,41,1,1,0,0,0,0,,,17568
+571,Happiness Republic,6,6,42,12,1,1,0,0,0,6,,,17594
+572,Post-Work Society,6,6,36,20,2,1,0,0,0,0,,,17594
+573,Universal Education State,6,6,29,35,8,2,0,0,0,0,,,17588 17594
+574,Cooperative Paradise,6,6,6,12,0,0,0,0,0,0,,,
+575,Open Knowledge Society,6,6,84,72,1,1,0,0,0,5,,,17588
+576,Artistic Utopia,6,6,17,26,0,0,0,0,0,0,,,
+577,Universal Sanctuary,6,6,6,12,9,2,0,0,0,0,,,17588 17594
+578,Ecological Utopia,6,6,36,19,5,1,0,0,0,0,,,17588
+579,Compassionate Commonwealth,6,6,6,12,1,1,0,0,0,0,,,17588
+580,Federation of Friendship,6,6,84,72,4,1,0,0,0,6,,,17594
+581,Ministry Republic,6,6,66,102,0,0,0,0,0,4,,,
+582,Endless Bureaucracy,6,6,89,144,0,0,0,4,2,4,,17581 17585,
+583,Corporate Megacity,6,6,21,74,6,2,0,2,0,0,,17591 17594,17588 17594
+584,Algorithmic State,6,6,49,103,2,2,0,0,0,1,,,17588 17594
+585,Ration Card Republic,6,6,102,39,4,2,0,0,0,6,,,17588 17594
+586,Concrete Commonwealth,6,6,22,57,1,1,0,0,0,0,,,17588
+587,Perpetual Emergency State,6,6,30,48,0,0,0,0,0,1,,,
+588,Ministry of Happiness,6,6,79,119,2,1,0,6,6,4,,,17580
+589,Scheduled Society,6,6,42,48,1,1,0,0,0,2,,,17588
+590,Merit Ranking State,6,6,69,120,0,0,0,0,0,2,,,
+591,Vertical City,6,6,28,125,3,1,0,3,2,0,,17614,17614
+592,Consumption Republic,6,6,71,83,0,0,0,2,1,4,,17601,
+593,Debt Society,6,6,66,135,2,1,0,0,0,5,,,17614
+594,Mechanical Bureaucracy,6,6,88,173,0,0,0,0,0,5,,,
+595,The Perfect Plan,6,6,66,123,1,1,0,4,1,0,,17601 17605 17600,17614
+596,Adventurers' Guild,6,6,6,18,0,0,0,0,0,0,,,
+597,Alchemists' Lodge,6,6,54,64,2,2,0,2,1,4,,17601,17608 17614
+598,Dragon Court,6,6,27,36,5,2,0,0,0,0,,,17608 17600
+599,Dwarven Kingdom,6,6,64,73,1,1,0,2,0,0,,17601 17605,17608
+600,Elven Court,6,6,23,24,4,2,0,0,0,0,,,17605 17608
+601,Orc Warband,6,6,96,66,2,1,0,0,0,4,,,17614
+602,Sky Monastery,6,6,6,18,2,1,0,0,0,0,,,17608
+603,Undead Dominion,6,6,6,18,1,1,0,0,0,0,,,17614
+604,Wizard Council,6,6,48,70,2,2,0,3,2,3,,17601,17611 17614
+605,Kingdom of Giants,6,6,45,32,0,0,0,0,0,0,,,
+606,Fairy Court,6,6,51,62,0,0,0,0,0,2,,,
+607,Arcane Republic,6,6,44,44,0,0,0,0,0,5,,,
+608,Enchanted Forest,6,6,38,58,0,0,0,2,1,3,,17601,
+609,Guild of Heroes,6,6,44,50,0,0,0,0,0,5,,,
+610,Demon Court,6,6,38,90,3,2,0,0,0,1,,,17605 17608
+611,Angelic Order,6,6,6,12,0,0,0,0,0,0,,,
+612,Rune Kingdom,6,6,36,12,2,1,0,0,0,4,,,17634
+613,Crystal Commonwealth,6,6,44,32,5,2,0,0,0,2,,,17628 17634
+614,Phoenix Dynasty,6,6,6,12,1,1,0,0,0,0,,,17634
+615,Kingdom of Dreams,6,6,60,97,2,2,0,0,0,5,,,17625 17634
+616,Mirror Realm,6,6,39,18,0,0,0,0,0,0,,,
+617,Kingdom of Shadows,6,6,28,24,2,1,0,0,0,2,,,17628
+618,Eternal Winter Court,6,6,50,12,2,1,0,0,0,0,,,17634
+619,Sun Kingdom,6,6,48,18,0,0,0,0,0,6,,,
+620,Moonlit Republic,6,6,19,12,2,1,0,0,0,0,,,17634
+621,Realm of Spirits,6,6,6,12,0,0,0,0,0,0,,,
+622,Elemental Council,6,6,90,16,2,1,0,0,0,2,,,17625
+623,Kingdom of Beasts,6,6,6,12,6,3,0,0,0,0,,,17625 17628 17634
+624,Floating Castle Dominion,6,6,10,18,9,3,0,0,0,0,,,17625 17628 17620
+625,Chronomancer Assembly,6,6,40,18,5,2,0,0,0,0,,,17628 17634
+626,Cybernetic Republic,6,6,18,54,5,1,0,3,3,0,,,17628
+627,Space Agency,6,6,38,139,0,0,0,0,0,0,,,
+628,Machine Intelligence,6,6,37,46,0,0,0,0,0,4,,,
+629,Hive Mind,6,6,78,140,3,2,0,0,0,6,,,17628 17620
+630,Galactic Federation,6,6,6,24,0,0,0,0,0,0,,,
+631,Planetary Directorate,6,6,39,78,3,1,0,0,0,3,,,17654
+632,Generation Ship,6,6,56,68,16,2,0,2,0,1,,17641 17648,17648 17654
+633,Terraforming Authority,6,6,58,127,3,2,0,0,0,0,,,17648 17654
+634,Orbital Republic,6,6,24,66,5,2,0,2,2,0,,,17648 17654
+635,Stellar Monarchy,6,6,58,173,3,1,0,0,0,0,,,17648
+636,Quantum Council,6,6,85,124,0,0,0,4,3,3,,17651,
+637,Synthetic Commonwealth,6,6,27,45,2,1,0,0,0,4,,,17648
+638,Nanotechnology Cooperative,6,6,32,64,7,2,0,0,0,0,,,17648 17654
+639,Interstellar Trading League,6,6,38,119,1,1,0,0,0,0,,,17645
+640,Galactic Empire,6,6,24,54,3,2,0,0,0,3,,,17654 17640
+641,Space Explorers' Union,6,6,65,70,3,1,0,0,0,6,,,17648
+642,Post-Human Republic,6,6,29,29,0,0,0,0,0,6,,,
+643,Virtual Nation,6,6,34,47,0,0,0,0,0,4,,,
+644,Artificial Intelligence Council,6,6,35,57,1,1,0,0,0,2,,,17654
+645,Megastructure Collective,6,6,61,110,1,1,0,0,0,2,,,17654
+646,Dyson Initiative,6,6,42,60,12,3,0,3,0,1,,17641 17645 17640,17645 17648 17640
+647,Exoplanet Foundation,6,6,48,86,3,2,0,0,0,2,,,17654 17640
+648,Galactic Archive,6,6,55,68,0,0,0,6,3,3,,17641 17648 17640,
+649,Astral Research Union,6,6,60,36,0,0,0,0,0,6,,,
+650,Time Capsule Society,6,6,18,60,1,1,0,0,0,0,,,17654
+651,Replication Directorate,6,6,84,24,0,0,0,0,0,0,,,
+652,Drone Commonwealth,6,6,30,72,5,2,0,6,4,6,,17661 17660,17674 17660
+653,Frontier Space Colony,6,6,10,24,1,1,0,1,1,0,,,17668
+654,Galactic Custodians,6,6,67,85,3,1,0,0,0,0,,,17668
+655,Singularity Assembly,6,6,60,115,8,2,0,2,2,6,,,17668 17674
+656,The Protagonist,6,6,58,80,2,1,0,0,0,5,,,17674
+657,The Genius,6,6,41,74,5,3,0,6,6,0,,,17665 17668 17674
+658,The Conqueror,6,6,12,42,0,0,0,0,0,0,,,
+659,The Immortal,6,6,46,192,2,1,0,6,5,6,,17661,17674
+660,The Hero,6,6,6,12,0,0,0,0,0,0,,,
+661,The Villain,6,6,89,157,2,1,0,1,1,6,,,17674
+662,The Celebrity,6,6,106,95,0,0,0,0,0,6,,,
+663,The Strategist,6,6,37,37,0,0,0,0,0,6,,,
+664,The Mentor,6,6,86,70,6,1,0,0,0,6,,,17668
+665,The Chosen One,6,6,98,244,4,1,0,5,4,6,,17661,17668
+666,The Lazy Ruler,6,6,33,22,4,1,0,0,0,6,,,17668
+667,The Ordinary Guy,6,6,26,0,0,0,0,0,0,1,,,
+668,The Ant Keeper,6,6,130,77,0,0,0,0,0,4,,,
+669,The Speedrunner,6,6,46,12,0,0,0,1,0,6,,17661,
+670,The Philosopher,6,6,132,24,0,0,0,0,0,6,,,
+671,The Scientist,6,6,54,77,3,1,0,2,2,3,,,17694
+672,The Explorer,6,6,52,28,2,1,0,2,1,0,,17681,17694
+673,The Merchant,6,6,66,12,1,1,0,0,0,5,,,17691
+674,The General,6,6,6,12,2,1,0,0,0,0,,,17688
+675,The Pacifist,6,6,6,12,0,0,0,0,0,0,,,
+676,The Gambler,6,6,60,12,0,0,0,0,0,6,,,
+677,The Collector,6,6,51,56,4,2,0,4,3,5,,17681,17688 17694
+678,The Perfectionist,6,6,36,15,0,0,0,0,0,5,,,
+679,The Comedian,6,6,89,13,0,0,0,0,0,6,,,
+680,The Architect,6,6,28,18,0,0,0,1,0,0,,17681,
+681,The Climber,6,6,92,51,0,0,0,0,0,0,,,
+682,The Gamer,6,6,36,16,0,0,0,0,0,0,,,
+683,The Underdog,6,6,6,12,5,1,0,0,0,0,,,17694
+684,The Rival,6,6,42,12,3,2,0,0,0,0,,,17688 17694
+685,The Teacher,6,6,33,39,6,2,0,0,0,0,,,17688 17694
+686,The Inventor,6,6,36,22,4,2,0,0,0,0,,,17688 17694
+687,The Historian,6,6,67,35,4,1,0,0,0,2,,,17694
+688,The Dreamer,6,6,13,20,0,0,0,0,0,0,,,
+689,The Survivor,6,6,6,12,0,0,0,0,0,0,,,
+690,The Judge,6,6,36,12,0,0,0,0,0,0,,,
+691,The Diplomat,6,6,52,41,5,2,0,0,0,2,,,17708 17714
+692,The Philanthropist,6,6,36,58,4,2,0,0,0,0,,,17708 17714
+693,The Gardener,6,6,41,21,11,2,0,0,0,0,,,17708 17714
+694,The Revolutionary,6,6,43,28,4,1,0,0,0,1,,,17714
+695,The Nobody,6,6,32,12,10,2,0,0,0,0,,,17708 17714
+696,Meme Republic,6,6,120,19,0,0,0,0,0,6,,,
+697,Online Forum,6,6,115,40,0,0,0,0,0,6,,,
+698,Content Creator Nation,6,6,90,12,0,0,0,0,0,6,,,
+699,Viral Video Collective,6,6,105,34,0,0,0,0,0,2,,,
+700,Fan Community,6,6,69,32,17,3,0,3,0,3,,17701 17705 17708,17705 17708 17714
+701,Online Marketplace,6,6,65,32,2,1,0,0,0,4,,,17705
+702,Review Site Republic,6,6,108,12,0,0,0,0,0,5,,,
+703,Wiki Commonwealth,6,6,79,46,0,0,0,2,1,3,,17701,
+704,Livestream Republic,6,6,132,41,2,1,0,0,0,6,,,17714
+705,Virtual Community,6,6,6,12,1,1,0,0,0,0,,,17708
+706,Internet Café Federation,6,6,60,12,3,1,0,0,0,5,,,17708
+707,Digital Art Collective,6,6,55,66,0,0,0,0,0,5,,,
+708,Community Moderator Council,6,6,132,12,3,1,0,0,0,6,,,17708
+709,Subscription Society,6,6,42,12,0,0,0,0,0,4,,,
+710,Influencer Republic,6,6,53,27,0,0,0,0,0,0,,,
+711,Viral Challenge League,6,6,6,12,1,1,0,0,0,0,,,17734
+712,Recommendation Engine State,6,6,132,12,3,1,0,0,0,6,,,17734
+713,Open Source Republic,6,6,64,16,8,3,0,0,0,6,,,17728 17731 17734
+714,Online Education Network,6,6,66,35,5,2,0,0,0,4,,,17728 17734
+715,Community Server,6,6,112,12,2,1,0,0,0,6,,,17728
+716,Ant Keeping Society,6,6,75,27,0,0,0,0,0,6,,,
+717,Rock Climbing Club,6,6,35,26,1,1,0,0,0,0,,,17725
+718,Aquarium Federation,6,6,54,65,0,0,0,0,0,3,,,
+719,Birdwatching Society,6,6,97,21,0,0,0,0,0,4,,,
+720,Gardening Club,6,6,33,32,2,1,0,0,0,0,,,17734
+721,Model Railway Society,6,6,31,18,3,2,0,0,0,3,,,17728 17734
+722,Astronomy Club,6,6,104,46,0,0,0,0,0,4,,,
+723,Hiking Federation,6,6,11,17,5,1,0,0,0,0,,,17725
+724,Historical Reenactment Society,6,6,35,42,4,1,0,0,0,1,,,17725
+725,Collectors' Republic,6,6,62,19,3,1,0,0,0,6,,,17725
+726,Camping Commonwealth,6,6,89,12,0,0,0,0,0,0,,,
+727,Fishing Club,6,6,6,12,11,2,0,0,0,0,,,17728 17734
+728,Cooking Society,6,6,126,12,0,0,0,0,0,6,,,
+729,Photography Club,6,6,124,12,0,0,0,0,0,0,,,
+730,Board Game Society,6,6,132,12,0,0,0,0,0,6,,,
+731,Book Club Republic,6,6,82,12,16,2,0,0,0,5,,,17748 17754
+732,Cat Lovers' Republic,6,6,61,48,1,1,0,0,0,5,,,17754
+733,Dog Training Federation,6,6,31,35,8,2,0,0,0,0,,,17745 17748
+734,Fitness Republic,6,6,41,12,2,1,0,0,0,4,,,17754
+735,Hobby Workshop Guild,6,6,21,15,0,0,0,0,0,0,,,
+736,The One City Republic,6,6,53,575,2,1,0,0,0,0,,,17748
+737,The Government of Yesterday,6,6,42,53,9,2,0,0,0,3,,,17748 17740
+738,The Eternal Construction Site,6,6,102,90,0,0,0,0,0,6,,,
+739,The Nation of Procrastination,6,6,90,84,7,2,0,6,6,0,,,17748 17754
+740,The Ministry of Bad Ideas,6,6,50,86,0,0,0,0,0,1,,,
+741,The Republic of Meetings,6,6,39,81,0,0,0,0,0,4,,,
+742,The Nation of Cats,6,6,84,95,0,0,0,0,0,5,,,
+743,The Infinite Queue,6,6,73,71,0,0,0,0,0,5,,,
+744,The Empire of One,6,6,43,55,0,0,0,0,0,2,,,
+745,The Republic of Luck,6,6,56,30,4,2,0,0,0,2,,,17748 17754
+746,The Government of Opposites,6,6,49,106,0,0,0,0,0,0,,,
+747,The Nation That Never Sleeps,6,6,41,75,3,2,0,0,0,6,,,17748 17751
+748,The World's Largest Restaurant,6,6,132,112,1,1,0,6,6,0,,,17748
+749,The Ministry of Happiness Surveys,6,6,67,92,5,2,0,1,0,2,,17740,17748 17754
+750,The Country of Elections,6,6,48,116,2,1,0,6,6,3,,,17748
+751,The Kingdom of Paperwork,6,6,48,37,5,2,0,0,0,0,,,17768 17774
+752,The Republic of Complaints,6,6,6,12,4,1,0,0,0,0,,,17774
+753,The Nation of Introverts,6,6,36,61,11,2,0,0,0,0,,,17768 17774
+754,The Extrovert Commonwealth,6,6,90,94,2,1,0,0,0,3,,,17774
+755,The Competitive Queue,6,6,23,24,1,1,0,0,0,0,,,17774
+756,The Country With No Capital,6,6,12,24,0,0,0,0,0,0,,,
+757,The Rotating Government,6,6,34,40,0,0,0,4,4,0,,,
+758,The Empire of Roads,6,6,6,12,0,0,0,0,0,0,,,
+759,The Kingdom of Small Things,6,6,28,28,0,0,0,0,0,0,,,
+760,The National Waiting Room,6,6,95,60,14,2,0,5,2,0,,17761 17765 17768,17768 17774
+761,The Republic of Side Quests,6,6,17,15,17,2,0,0,0,0,,,17768 17774
+762,The Main Character Republic,6,6,29,35,0,0,0,0,0,0,,,
+763,The Tutorial Nation,6,6,28,6,4,1,0,0,0,0,,,17768
+764,The Final Boss Empire,6,6,51,40,9,3,0,0,0,0,,,17768 17774 17760
+765,The Completely Normal Country,6,6,49,37,8,2,0,0,0,0,,,17768 17774

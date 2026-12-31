@@ -165,7 +165,8 @@ public sealed partial class Simulation
         return price - remaining;
     }
 
-    private void ReviewRetail(Nation faction, Citizen[] population, IEnumerable<Building>? sites = null)
+    private void ReviewRetail(Nation faction, Citizen[] population, IEnumerable<Building>? sites = null,
+        DailyGroups? groups = null)
     {
         if (!HasLocalInventories) return;
         var shops = (sites ?? State.Buildings.Values).Where(b => b.Nation == faction.Id && b.Kind == BuildingKind.Marketplace &&
@@ -178,8 +179,32 @@ public sealed partial class Simulation
         var offers = new List<(Building Site, float Price, float Distance)>(shops.Length);
         var buyers = new List<Citizen>();
         var due = new List<Citizen>();
-        foreach (var household in population.Where(c => c.Embarked == 0).GroupBy(HouseholdAccount))
+        // Match GroupBy's first-seen order, reusing the census workspace.
+        // Legacy personal accounts must stay separate even when a household
+        // happens to have the same number as the individual.
+        groups ??= new();
+        groups.Clear();
+        foreach (var member in population)
         {
+            if (member.Embarked != 0) continue;
+            var account = HouseholdAccount(member);
+            if (account.Id < 0)
+            {
+                // Only non-negative IDs can safely use the sign bit as a tag.
+                // Preserve the original tuple semantics on unusual old saves.
+                groups.Clear();
+                foreach (var family in population.Where(c => c.Embarked == 0).GroupBy(HouseholdAccount))
+                {
+                    int key = groups.Count;
+                    foreach (var person in family) groups.Add(key, person);
+                }
+                break;
+            }
+            groups.Add(account.Individual ? ~account.Id : account.Id, member);
+        }
+        for (int i = 0; i < groups.Count; i++)
+        {
+            var household = groups[i];
             // A parent can buy a child's clothing even if the parent was
             // clothed yesterday. Only the people due receive the goods.
             due.Clear();
@@ -207,7 +232,7 @@ public sealed partial class Simulation
             foreach (var (store, quote, _) in offers)
             {
                 bool available = FactoryStock(store, Resource.Textiles) >= amount;
-                if (!available && unfilled is not null || TravelRoute(home, BuildingEntrance(store), faction.Id).Count == 0) continue;
+                if (!available && unfilled is not null || !CanShop(home,BuildingEntrance(store),faction.Id)) continue;
                 if (!available)
                 {
                     unfilled = store;
@@ -263,7 +288,7 @@ public sealed partial class Simulation
                 var market = shop.Retail!;
                 float price = (TapestryCloth * market.TextilePrice + 1.5f) * pressure;
                 if (buyer.Wealth < price + 4 * Rules.DailyWage * pressure ||
-                    TravelRoute(door, BuildingEntrance(shop), nation.Id).Count == 0) continue;
+                    !CanShop(door,BuildingEntrance(shop),nation.Id)) continue;
                 buyer.Wealth -= price;
                 buyer.LastBudget = buyer.LastBudget with { Nation = buyer.Nation, Furnishings = buyer.LastBudget.Furnishings + price };
                 nation.Store(Resource.Gold, price, float.PositiveInfinity);

@@ -1,0 +1,766 @@
+Number,Government,Category,Exclusive,Institution,Opening,AfterOpeningChoices,SaveReload,ThreeReviews,Achievement,BuildingPlan,SimilarActions,DecisionAlert,TaskReload,Complete
+1,"Crowned Monarchy","Monarchies and Aristocracies",8,"The royal household",True,12,True,True,"An undisputed line",True,"",True,True,False
+2,"Elective Kingdom","Monarchies and Aristocracies",8,"College of electors",True,8,True,True,"Unanimous diet",True,"",True,True,False
+3,"Grand Duchy","Monarchies and Aristocracies",8,"Ducal union",True,10,True,True,"United lands",True,"",True,True,False
+4,"Patrician Oligarchy","Monarchies and Aristocracies",8,"Patrician tenders",True,8,True,True,"An open market",True,"",True,True,False
+5,"Constitutional Monarchy","Monarchies and Aristocracies",8,"Royal assent",True,11,True,True,"Settlement of powers",True,"",True,True,False
+6,"Absolute Monarchy","Monarchies and Aristocracies",8,"Decree book",True,9,True,True,"An obedient court",True,"",True,True,False
+7,"Dual Monarchy","Monarchies and Aristocracies",8,"Twin exchequers",True,13,True,True,"Union by consent",True,"",True,True,False
+8,"Regency Kingdom","Monarchies and Aristocracies",8,"Ward of the realm",True,13,True,True,"Peaceful handover",True,"",True,True,False
+9,"Imperial Dynasty","Monarchies and Aristocracies",8,"Imperial annals",True,6,True,True,"Three reigns remembered",True,"",True,True,False
+10,"Merchant Crown","Monarchies and Aristocracies",8,"Royal monopolies",True,6,True,True,"Crown without debt",True,"",True,True,False
+11,"Warrior Monarchy","Monarchies and Aristocracies",8,"Royal standard",True,8,True,True,"Commander in person",True,"",True,True,False
+12,"Maritime Kingdom","Monarchies and Aristocracies",8,"Royal chart room",True,6,True,True,"Master of the currents",True,"",True,True,False
+13,"Sacred Kingship","Monarchies and Aristocracies",8,"Ritual calendar",True,7,True,True,"A full calendar",True,"",True,True,False
+14,"Matrilineal Kingdom","Monarchies and Aristocracies",8,"Household descent",True,10,True,True,"Continuity of the house",True,"",True,True,False
+15,"Rotating Crown","Monarchies and Aristocracies",8,"Crown rotation",True,8,True,True,"Three houses in office",True,"",True,True,False
+16,"Palace Aristocracy","Monarchies and Aristocracies",8,"Palace factions",True,6,True,True,"Court of equals",True,"",True,True,False
+17,"Enlightened Despotism","Monarchies and Aristocracies",8,"Reform salons",True,7,True,True,"Enlightened settlement",True,"",True,True,False
+18,"Federal Monarchy","Monarchies and Aristocracies",8,"The federal compact",True,5,True,True,"United muster",True,"",True,True,False
+19,"Exiled Monarchy","Monarchies and Aristocracies",8,"The exile treasury",True,5,True,True,"The long return",True,"",True,True,False
+20,"Royal Protectorate","Monarchies and Aristocracies",8,"Protector commissions",True,6,True,True,"An accepted protector",True,"",True,True,False
+21,"Knightly Monarchy","Monarchies and Aristocracies",8,"Vows of knighthood",True,5,True,True,"Two orders united",True,"",True,True,False
+22,"Hereditary Principality","Monarchies and Aristocracies",8,"Partition of the fiefs",True,6,True,True,"No disputed estates",True,"",True,True,False
+23,"Scholar Monarchy","Monarchies and Aristocracies",8,"Royal examinations",True,6,True,True,"Scholar sovereign",True,"",True,True,False
+24,"Ceremonial Crown","Monarchies and Aristocracies",8,"The royal itinerary",True,5,True,True,"Beloved in every ward",True,"",True,True,False
+25,"Crown of Conquest","Monarchies and Aristocracies",8,"Conquered titles",True,5,True,True,"Three realms reconciled",True,"",True,True,False
+26,"City State","Democratic Systems",8,"The six district seats",True,8,True,True,"Every district represented",True,"",True,True,False
+27,"Neutral Charter","Democratic Systems",8,"Equal guarantees",True,5,True,True,"An impartial charter",True,"",True,True,False
+28,"Citizen Assembly","Democratic Systems",8,"The public square",True,5,True,True,"A full house",True,"",True,True,False
+29,"Civic Commonwealth","Democratic Systems",8,"Civic service ledger",True,6,True,True,"Common purpose",True,"",True,True,False
+30,"Direct Democracy","Democratic Systems",8,"Binding plebiscites",True,5,True,True,"The people have spoken",True,"",True,True,False
+31,"Federal Republic","Democratic Systems",8,"Federal transfers",True,8,True,True,"Reliable partner",True,"",True,True,False
+32,"Judicial Republic","Democratic Systems",8,"Constitutional docket",True,6,True,True,"Settled law",True,"",True,True,False
+33,"Municipal League","Democratic Systems",8,"Municipal works conference",True,3,True,True,"Interlinked",True,"",True,True,False
+34,"Parliamentary Republic","Democratic Systems",8,"House of confidence",True,4,True,True,"A durable majority",True,"",True,True,False
+35,"Sortition Senate","Democratic Systems",8,"The civic lot",True,5,True,True,"Many voices",True,"",True,True,False
+36,"Presidential Republic","Democratic Systems",8,"The executive mandate",True,5,True,True,"A decisive presidency",True,"",True,True,False
+37,"Semi-Presidential Republic","Democratic Systems",8,"The two executives",True,4,True,True,"A working cohabitation",True,"",True,True,False
+38,"Representative Democracy","Democratic Systems",8,"Constituency boundaries",True,5,True,True,"Two district mandates",True,"",True,True,False
+39,"Participatory Democracy","Democratic Systems",8,"Residents' budget",True,7,True,True,"Three public budgets",True,"",True,True,False
+40,"Liquid Democracy","Democratic Systems",8,"Delegated votes",True,8,True,True,"Two independent proxies",True,"",True,True,False
+41,"Consensus Democracy","Democratic Systems",8,"The settlement table",True,5,True,True,"Two unanimous settlements",True,"",True,True,False
+42,"Deliberative Democracy","Democratic Systems",8,"The citizens' inquiry",True,4,True,True,"Evidence in government",True,"",True,True,False
+43,"Council Republic","Democratic Systems",8,"The ascending councils",True,5,True,True,"Two national motions",True,"",True,True,False
+44,"Bicameral Republic","Democratic Systems",8,"The two chambers",True,6,True,True,"Two transport acts",True,"",True,True,False
+45,"Constitutional Republic","Democratic Systems",8,"The amendment convention",True,6,True,True,"Five days under the charter",True,"",True,True,False
+46,"Green Republic","Democratic Systems",8,"Conservation referendum",True,7,True,True,"A protected generation",True,"",True,True,False
+47,"Social Republic","Democratic Systems",8,"Negotiated social contract",True,7,True,True,"Security for every family",True,"",True,True,False
+48,"Cooperative Republic","Democratic Systems",8,"Employee delegation",True,4,True,True,"Workplace democracy",True,"",True,True,False
+49,"Pirate Democracy","Democratic Systems",8,"National articles of voyage",True,5,True,True,"Every hand paid",True,"",True,True,False
+50,"Frontier Democracy","Democratic Systems",8,"Frontier representation",True,5,True,True,"A city with a voice",True,"",True,True,False
+51,"Digital Democracy","Democratic Systems",8,"Remote assembly",True,6,True,True,"Connected electorate",True,"",True,True,False
+52,"Citizens' Initiative Republic","Democratic Systems",8,"Popular initiative register",True,10,True,True,"From street to statute",True,"",True,True,False
+53,"Town Meeting Federation","Democratic Systems",8,"Circuit of town meetings",True,5,True,True,"A full circuit",True,"",True,True,False
+54,"Recall Democracy","Democratic Systems",8,"Mid-term recall petitions",True,4,True,True,"Confidence restored",True,"",True,True,False
+55,"Coalition Commonwealth","Democratic Systems",8,"Bargaining across the aisle",True,4,True,True,"Two durable compromises",True,"",True,True,False
+56,"Imperial Bureaucracy","Authoritarian Systems",8,"Imperial registry",True,4,True,True,"No petition unanswered",True,"",True,True,False
+57,"Military Directorate","Authoritarian Systems",8,"Joint staff",True,6,True,True,"A united general staff",True,"",True,True,False
+58,"Military Dictatorship","Authoritarian Systems",8,"Inspectorate of the army",True,5,True,True,"No rival to the marshal",True,"",True,True,False
+59,"Personalist Dictatorship","Authoritarian Systems",8,"The executive seal",True,6,True,True,"An orderly secretariat",True,"",True,True,False
+60,"One-Party State","Authoritarian Systems",8,"Party congress",True,9,True,True,"Broad mandate",True,"",True,True,False
+61,"Emergency Government","Authoritarian Systems",8,"Emergency mandate",True,6,True,True,"Return to civil administration",True,"",True,True,False
+62,"Security State","Authoritarian Systems",8,"Security assignments",True,5,True,True,"Accountable service",True,"",True,True,False
+63,"Centralised Autocracy","Authoritarian Systems",8,"Capital courier service",True,6,True,True,"Every province heard",True,"",True,True,False
+64,"Technocratic Dictatorship","Authoritarian Systems",8,"Development directorate",True,8,True,True,"Proof by results",True,"",True,True,False
+65,"Supreme Council","Authoritarian Systems",8,"Council of six seals",True,7,True,True,"Three equal voices",True,"",True,True,False
+66,"Corporate Dictatorship","Authoritarian Systems",8,"Register of essential industries",True,6,True,True,"A voice on every board",True,"",True,True,False
+67,"Revolutionary Directorate","Authoritarian Systems",8,"Founders’ mandate",True,6,True,True,"From barricades to bureaus",True,"",True,True,False
+68,"Military Junta","Authoritarian Systems",8,"Branch compact",True,7,True,True,"A full circuit of command",True,"",True,True,False
+69,"Surveillance Republic","Authoritarian Systems",8,"Public watch commission",True,5,True,True,"Watch with consent",True,"",True,True,False
+70,"Authoritarian Federation","Authoritarian Systems",8,"Provincial jurisdiction",True,5,True,True,"One federation, many charters",True,"",True,True,False
+71,"Emergency Protectorate","Authoritarian Systems",8,"Territorial guarantee",True,5,True,True,"A promise of self-rule",True,"",True,True,False
+72,"Bureaucratic Absolutism","Authoritarian Systems",8,"Code of procedure",True,5,True,True,"A spotless administration",True,"",True,True,False
+73,"National Unity State","Authoritarian Systems",8,"National reconciliation",True,5,True,True,"Former rivals",True,"",True,True,False
+74,"Command Economy State","Authoritarian Systems",8,"Three-day distribution plan",True,6,True,True,"On time and in full",True,"",True,True,False
+75,"Executive Presidency","Authoritarian Systems",8,"Presidential order paper",True,5,True,True,"An active presidency",True,"",True,True,False
+76,"Imperial Viceroyalty","Authoritarian Systems",8,"Viceroy’s accounts",True,7,True,True,"An honest remittance",True,"",True,True,False
+77,"Managed Democracy","Authoritarian Systems",8,"Controlled ballot",True,6,True,True,"A competitive mandate",True,"",True,True,False
+78,"Strongman Republic","Authoritarian Systems",8,"President’s pledge book",True,6,True,True,"As good as their word",True,"",True,True,False
+79,"Permanent Mobilisation State","Authoritarian Systems",8,"Citizen reserve rotation",True,5,True,True,"Defence in depth",True,"",True,True,False
+80,"Dissolving Autocracy","Authoritarian Systems",8,"Provisional trusteeship",True,7,True,True,"The last absolute governor",True,"",True,True,False
+81,"Trade Union","Communist and Socialist Systems",8,"Collective bargaining",True,3,True,True,"Maintain three simultaneous profession agreements",True,"",True,True,False
+82,"Workers' Cooperative","Communist and Socialist Systems",8,"Members’ surplus ballot",True,5,True,True,"Reinvest twice and distribute four gold",True,"",True,True,False
+83,"Communist State","Communist and Socialist Systems",8,"Two-year production plan",True,4,True,True,"Finish a two-year plan and distribute five meals",True,"",True,True,False
+84,"Socialist Republic","Communist and Socialist Systems",8,"The mixed economy",True,4,True,True,"Balance ownership for twelve days",True,"",True,True,False
+85,"Syndicalist Federation","Communist and Socialist Systems",8,"Syndicate supply compact",True,3,True,True,"Match output on eight days",True,"",True,True,False
+86,"Council Communism","Communist and Socialist Systems",8,"Regional workers’ councils",True,4,True,True,"Coordinate four regional assemblies",True,"",True,True,False
+87,"Agrarian Socialism","Communist and Socialist Systems",8,"Household allotments",True,3,True,True,"Share three harvests among three households",True,"",True,True,False
+88,"Market Socialism","Communist and Socialist Systems",8,"Public enterprise exchange",True,3,True,True,"Fund four services from market profits",True,"",True,True,False
+89,"Democratic Socialism","Communist and Socialist Systems",8,"The welfare mandate",True,4,True,True,"Deliver both welfare and public ownership pledges",True,"",True,True,False
+90,"Communal Republic","Communist and Socialist Systems",8,"Communal pantry agreements",True,6,True,True,"Serve four household agreements",True,"",True,True,False
+91,"Industrial Commune","Communist and Socialist Systems",8,"Factory maintenance union",True,4,True,True,"Service ten batches across two plants",True,"",True,True,False
+92,"Resource Distribution Council","Communist and Socialist Systems",8,"Public fuelwood queue",True,4,True,True,"Serve six households in order",True,"",True,True,False
+93,"Labour Commonwealth","Communist and Socialist Systems",8,"Public labour service book",True,4,True,True,"Transfer service credits and redeem three",True,"",True,True,False
+94,"Planned Federation","Communist and Socialist Systems",8,"Federal supply schedules",True,4,True,True,"Deliver four regional schedules",True,"",True,True,False
+95,"Participatory Socialism","Communist and Socialist Systems",8,"Citizen production ballot",True,5,True,True,"Meet three citizen targets",True,"",True,True,False
+96,"Cooperative Confederation","Communist and Socialist Systems",8,"Independent freight contracts",True,3,True,True,"Maintain shared logistics for ten days",True,"",True,True,False
+97,"Public Housing State","Communist and Socialist Systems",8,"A guaranteed roof",True,4,True,True,"Keep the housing margin for ten days",True,"",True,True,False
+98,"Universal Provision Republic","Communist and Socialist Systems",8,"Minimum service guarantee",True,4,True,True,"Guarantee both services for fourteen days",True,"",True,True,False
+99,"Post-Scarcity Collective","Communist and Socialist Systems",8,"Automation and open access",True,3,True,True,"Maintain fully automated public workshops for five days",True,"",True,True,False
+100,"Mutual Aid Commune","Communist and Socialist Systems",8,"Voluntary aid circle",True,5,True,True,"Complete four gifts and one intertown agreement",True,"",True,True,False
+101,"Council of Clans","Tribal and Kinship Societies",8,"Two-house accord",True,6,True,True,"Shared table",True,"",True,True,False
+102,"Highland Clans","Tribal and Kinship Societies",8,"Boundary hearing",True,5,True,True,"Accepted boundaries",True,"",True,True,False
+103,"Tundra Commune","Tribal and Kinship Societies",8,"Winter lodge register",True,5,True,True,"Through the long winter",True,"",True,True,False
+104,"Wetland Compact","Tribal and Kinship Societies",8,"Wetland sluices",True,3,True,True,"Floodplain harvest",True,"",True,True,False
+105,"Tribal Confederacy","Tribal and Kinship Societies",8,"Mutual defence covenant",True,4,True,True,"Common defence",True,"",True,True,False
+106,"Elder Council","Tribal and Kinship Societies",8,"Living library",True,6,True,True,"Across generations",True,"",True,True,False
+107,"Matriarchal Clan","Tribal and Kinship Societies",8,"Matriarch’s household",True,4,True,True,"A continuous line",True,"",True,True,False
+108,"Warrior Tribe","Tribal and Kinship Societies",8,"Open field trials",True,5,True,True,"Witnessed by all",True,"",True,True,False
+109,"Hunter Council","Tribal and Kinship Societies",8,"Hunting ground census",True,5,True,True,"Returning herds",True,"",True,True,False
+110,"Gatherer Confederation","Tribal and Kinship Societies",8,"Rotating gathering rights",True,4,True,True,"Gather in turns",True,"",True,True,False
+111,"River Clan Society","Tribal and Kinship Societies",8,"River crossing service",True,5,True,True,"Reliable passage",True,"",True,True,False
+112,"Ancestral Fellowship","Tribal and Kinship Societies",8,"Household obligations",True,4,True,True,"Keeper of promises",True,"",True,True,False
+113,"Sacred Grove Council","Tribal and Kinship Societies",8,"Grove boundary",True,5,True,True,"A living sanctuary",True,"",True,True,False
+114,"Kinship Federation","Tribal and Kinship Societies",8,"Visiting households",True,5,True,True,"Kin across borders",True,"",True,True,False
+115,"Seasonal Council","Tribal and Kinship Societies",8,"Seasonal delegations",True,5,True,True,"A full calendar",True,"",True,True,False
+116,"Great Gathering Society","Tribal and Kinship Societies",8,"Great gathering",True,6,True,True,"In one place",True,"",True,True,False
+117,"Mountain Clan Compact","Tribal and Kinship Societies",8,"Pass and valley compact",True,4,True,True,"Year-round passage",True,"",True,True,False
+118,"Coastal Clan League","Tribal and Kinship Societies",8,"Coastal watch",True,5,True,True,"A watch in every harbour",True,"",True,True,False
+119,"Oral Tradition Council","Tribal and Kinship Societies",8,"Chain of storytellers",True,5,True,True,"Unbroken account",True,"",True,True,False
+120,"Gift Economy Society","Tribal and Kinship Societies",8,"Reciprocal gifts",True,5,True,True,"Reciprocity",True,"",True,True,False
+121,"Feudal Empire","Feudal Systems",8,"Territorial levy roll",True,4,True,True,"Two faithful vassals",True,"",True,True,False
+122,"Mountain Hold","Feudal Systems",8,"Household duty wheel",True,6,True,True,"Three hearths, one hold",True,"",True,True,False
+123,"Feudal Kingdom","Feudal Systems",8,"Indenture of service",True,5,True,True,"Service across generations",True,"",True,True,False
+124,"Marcher Lordship","Feudal Systems",8,"Frontier commission",True,6,True,True,"Beyond the frontier",True,"",True,True,False
+125,"Knightly Fiefdom","Feudal Systems",8,"Knight’s service inspection",True,5,True,True,"A knight in good standing",True,"",True,True,False
+126,"Manor Confederation","Feudal Systems",8,"Manorial labour fair",True,6,True,True,"Terms both sides can keep",True,"",True,True,False
+127,"Merchant Fiefdom","Feudal Systems",8,"Merchant infrastructure concession",True,5,True,True,"The merchant’s causeway",True,"",True,True,False
+128,"Ecclesiastical Principality","Feudal Systems",8,"Chapter and commons",True,5,True,True,"A shared benefice",True,"",True,True,False
+129,"Castle League","Feudal Systems",8,"Castellans’ beacon chain",True,5,True,True,"Fire on three towers",True,"",True,True,False
+130,"Baronial Republic","Feudal Systems",8,"Territorial seals",True,8,True,True,"The three seals",True,"",True,True,False
+131,"Tribute Empire","Feudal Systems",8,"Tributary settlements",True,5,True,True,"Tribute without revolt",True,"",True,True,False
+132,"Landed Aristocracy","Feudal Systems",8,"Landed mortgage bank",True,6,True,True,"A freehold at last",True,"",True,True,False
+133,"Frontier Principality","Feudal Systems",8,"Letters of settlement",True,5,True,True,"A flourishing frontier",True,"",True,True,False
+134,"Imperial Marches","Feudal Systems",8,"Council of margraves",True,5,True,True,"Shoulder to shoulder",True,"",True,True,False
+135,"Vassal Confederation","Feudal Systems",8,"Emergency diet",True,6,True,True,"Power returned freely",True,"",True,True,False
+136,"Theocracy","Religious Governments",8,"The book of mandates",True,5,True,True,"Honour three mandates and reach 75 authority",True,"",True,True,False
+137,"Archive Priesthood","Religious Governments",8,"The sacred register",True,5,True,True,"Preserve six records and grant a privilege",True,"",True,True,False
+138,"Hospitaller State","Religious Governments",8,"The hospitaller circuit",True,5,True,True,"Treat three wounds and welcome a traveller",True,"",True,True,False
+139,"Monastic Order","Religious Governments",8,"Rule of the cloister",True,5,True,True,"Provide ten independent service days",True,"",True,True,False
+140,"Oracle Council","Religious Governments",8,"The oracle’s contingency",True,5,True,True,"Prepare for three realised dangers",True,"",True,True,False
+141,"Pilgrim League","Religious Governments",8,"Seasonal pilgrim roads",True,5,True,True,"Welcome guests in all four quarters",True,"",True,True,False
+142,"Reform Synod","Religious Governments",8,"Synod of reform",True,6,True,True,"Reform both education and care",True,"",True,True,False
+143,"Sacred Dynasty","Religious Governments",8,"Ceremonial succession",True,7,True,True,"Witness an heir’s actual accession",True,"",True,True,False
+144,"Shrine Federation","Religious Governments",8,"The three sanctuaries",True,5,True,True,"Maintain at least four grants in every shrine",True,"",True,True,False
+145,"Temple City","Religious Governments",8,"The temple precinct",True,5,True,True,"Complete all four stages",True,"",True,True,False
+146,"Papal Republic","Religious Governments",8,"The electoral conclave",True,7,True,True,"Seat a pontiff elected in conclave",True,"",True,True,False
+147,"Missionary Order","Religious Governments",8,"Cultural missions by invitation",True,5,True,True,"Complete three invited exchanges",True,"",True,True,False
+148,"Ascetic Commonwealth","Religious Governments",8,"Voluntary rule of restraint",True,6,True,True,"Honour both forms of restraint",True,"",True,True,False
+149,"Monastic Federation","Religious Governments",8,"Federation of service orders",True,5,True,True,"Give every order three days of service",True,"",True,True,False
+150,"Holy See","Religious Governments",8,"Recognised good offices",True,4,True,True,"Broker a signed peace",True,"",True,True,False
+151,"Cathedral State","Religious Governments",8,"Patrons of the cathedral",True,6,True,True,"An inheritance in stone",True,"",True,True,False
+152,"Mystical Fellowship","Religious Governments",8,"Schools of contemplation",True,6,True,True,"Two ways of knowing",True,"",True,True,False
+153,"Clerical Republic","Religious Governments",8,"Clerical review bench",True,5,True,True,"Mutual assent",True,"",True,True,False
+154,"Prophetic Movement","Religious Governments",8,"Book of predictions",True,5,True,True,"A fulfilled word",True,"",True,True,False
+155,"Sacred Council","Religious Governments",8,"Council of communities",True,5,True,True,"Every voice heard",True,"",True,True,False
+156,"Covenant Society","Religious Governments",8,"Renewal of promises",True,5,True,True,"A covenant renewed",True,"",True,True,False
+157,"Temple Guardians","Religious Governments",8,"Custody of the collection",True,5,True,True,"Guardians of memory",True,"",True,True,False
+158,"Religious Commonwealth","Religious Governments",8,"Common table",True,5,True,True,"Room for everyone",True,"",True,True,False
+159,"Wandering Mission","Religious Governments",8,"Travelling court",True,4,True,True,"A welcome in every valley",True,"",True,True,False
+160,"Cult of Personality","Religious Governments",8,"The public platform",True,5,True,True,"Sustain a following of eighty and arrange succession",True,"",True,True,False
+161,"Apocalyptic Fellowship","Religious Governments",8,"The watch for calamity",True,5,True,True,"Conduct three emergency deployments",True,"",True,True,False
+162,"Astral Priesthood","Religious Governments",8,"Almanac of the night sky",True,5,True,True,"Observe four seasonal alignments",True,"",True,True,False
+163,"Nature Faith","Religious Governments",8,"The seasonal sanctuary",True,5,True,True,"Tend four seasons without outstanding harm",True,"",True,True,False
+164,"Ancestor Veneration State","Religious Governments",8,"The family memorial",True,4,True,True,"Keep a memorial for three observances",True,"",True,True,False
+165,"Interfaith Republic","Religious Governments",8,"The common charter",True,5,True,True,"Fund twelve days of shared service",True,"",True,True,False
+166,"Archer Brotherhood","Military Governments",8,"Brotherhood range",True,6,True,True,"Longbow laureate",True,"",True,True,False
+167,"Border Legion","Military Governments",8,"Border relief schedule",True,7,True,True,"The line holds",True,"",True,True,False
+168,"Fortress Command","Military Governments",8,"Integrated defence zone",True,5,True,True,"Defence in depth",True,"",True,True,False
+169,"Knightly Order","Military Governments",8,"Book of company vows",True,6,True,True,"A company of honour",True,"",True,True,False
+170,"Mercenary Company","Military Governments",8,"Mercenary bonds",True,6,True,True,"Reliable retainers",True,"",True,True,False
+171,"People's Militia","Military Governments",8,"Voluntary ward companies",True,6,True,True,"A shield and a plough",True,"",True,True,False
+172,"Royal Guard","Military Governments",8,"Household protection detail",True,4,True,True,"Never out of sight",True,"",True,True,False
+173,"Siege Guild","Military Governments",8,"Siege guild workshop",True,5,True,True,"A corps of engineers",True,"",True,True,False
+174,"Stratocracy","Military Governments",8,"Service franchise",True,4,True,True,"A settled service franchise",True,"",True,True,False
+175,"Ranger Compact","Military Governments",8,"Ranger reporting districts",True,5,True,True,"Eyes on every road",True,"",True,True,False
+176,"Military Academy","Military Governments",8,"Field officer class",True,5,True,True,"A field faculty",True,"",True,True,False
+177,"Expeditionary Force","Military Governments",8,"Staged expedition",True,3,True,True,"There and back",True,"",True,True,False
+178,"Veteran Republic","Military Governments",8,"Veterans’ settlement charter",True,6,True,True,"An honourable retirement",True,"",True,True,False
+179,"Warrior Federation","Military Governments",8,"The company games",True,3,True,True,"Win three consecutive games with one commander",True,"",True,True,False
+180,"Cavalry Dominion","Military Governments",8,"The remount register",True,5,True,True,"Maintain six tradition and supply a remount",True,"",True,True,False
+181,"Artillery Directorate","Military Governments",8,"Battery school",True,4,True,True,"Certify three crews and coordinate two guns",True,"",True,True,False
+182,"Defensive Coalition","Military Governments",8,"Mutual defence districts",True,4,True,True,"Staff two allied defence plans",True,"189",True,True,False
+183,"Military Industrial State","Military Governments",8,"Ordnance contracts",True,6,True,True,"Complete three contracts and issue four kits",True,"",True,True,False
+184,"Professional Army Republic","Military Governments",8,"The career roll",True,6,True,True,"Complete a pension in good standing",True,"",True,True,False
+185,"Guerrilla Council","Military Governments",8,"Civil resistance register",True,4,True,True,"Protect an occupied district for four days",True,"",True,True,False
+186,"Naval Military State","Military Governments",8,"The naval council",True,3,True,True,"Give a captain six days of active command",True,"",True,True,False
+187,"Strategic Command","Military Governments",8,"Theatre contingencies",True,4,True,True,"Activate plans in two different theatres",True,"",True,True,False
+188,"Honour Guard Confederacy","Military Governments",8,"The watch of honour",True,3,True,True,"Fulfil two watches of honour",True,"",True,True,False
+189,"Peacekeeping Directorate","Military Governments",8,"The peacekeeping mandate",True,4,True,True,"Fulfil two peacekeeping mandates",True,"182",True,True,False
+190,"Last Stand Republic","Military Governments",8,"Fallback districts",True,5,True,True,"Prepare three layers and dispatch a household",True,"",True,True,False
+191,"Architects' Guild","Corporate Governments",8,"Masterplan competition",True,8,True,True,"A portfolio of cities",True,"",True,True,False
+192,"Car Brand","Corporate Governments",8,"Vehicle proving ground",True,10,True,True,"Fleet supplier",True,"",True,True,False
+193,"Clothing Store","Corporate Governments",8,"Seasonal collection",True,12,True,True,"Four seasons in fashion",True,"",True,True,False
+194,"Merchant Republic","Corporate Governments",8,"Houses of the exchange",True,9,True,True,"Two houses afloat",True,"",True,True,False
+195,"Software Cooperative","Corporate Governments",8,"Administrative programme registry",True,7,True,True,"Compatible by design",True,"",True,True,False
+196,"Multinational Corporation","Corporate Governments",8,"Foreign branch accounts",True,11,True,True,"Two profitable markets",True,"",True,True,False
+197,"Technology Corporation","Corporate Governments",8,"Product development roadmap",True,7,True,True,"A research legacy",True,"",True,True,False
+198,"Retail Empire","Corporate Governments",8,"Neighbourhood shop network",True,6,True,True,"Everyday customers",True,"",True,True,False
+199,"Supermarket Chain","Corporate Governments",8,"Produce distribution desk",True,6,True,True,"Fresh at the counter",True,"",True,True,False
+200,"Furniture Company","Corporate Governments",8,"Home furnishings catalogue",True,8,True,True,"Furnished neighbourhood",True,"",True,True,False
+201,"Hotel Corporation","Corporate Governments",8,"Visitor accommodation register",True,8,True,True,"Guest of every nation",True,"",True,True,False
+202,"Electronics Manufacturer","Corporate Governments",8,"Device certification bench",True,7,True,True,"A trusted device maker",True,"",True,True,False
+203,"Toy Company","Corporate Governments",8,"The seasonal catalogue",True,5,True,True,"Sell four sets including a child’s play set and a puzzle",True,"",True,True,False
+204,"Publishing Company","Corporate Governments",8,"The education imprint",True,5,True,True,"Publish three original books across two reading rooms",True,"",True,True,False
+205,"Agricultural Corporation","Corporate Governments",8,"Grower contracts",True,5,True,True,"Fulfil five cultivation contracts",True,"",True,True,False
+206,"Pharmaceutical Corporation","Corporate Governments",8,"Care access commission",True,5,True,True,"Treat four volunteers with approved care",True,"",True,True,False
+207,"Cosmetics Company","Corporate Governments",8,"House of colours",True,6,True,True,"Earn four local endorsements",True,"",True,True,False
+208,"Telecommunications Company","Corporate Governments",8,"The public exchange",True,6,True,True,"Deliver twenty subscriber days",True,"",True,True,False
+209,"Insurance Corporation","Corporate Governments",8,"The mutual assurance fund",True,5,True,True,"Settle two insured weather claims",True,"",True,True,False
+210,"Real Estate Company","Corporate Governments",8,"Residential estates",True,5,True,True,"Maintain eight occupied reviews in a three-house estate",True,"",True,True,False
+211,"Construction Conglomerate","Corporate Governments",8,"Competing building divisions",True,5,True,True,"Complete two contracts for each division",True,"",True,True,False
+212,"Space Corporation","Corporate Governments",8,"Orbital services",True,5,True,True,"Complete an international launch service",True,"",True,True,False
+213,"Entertainment Conglomerate","Corporate Governments",8,"The story divisions",True,6,True,True,"Present two joint releases",True,"",True,True,False
+214,"Sportswear Company","Corporate Governments",8,"The sponsored circuit",True,5,True,True,"Win three races with a third-generation design",True,"",True,True,False
+215,"Luxury Goods Company","Corporate Governments",8,"Limited editions",True,5,True,True,"Sell four exclusive editions",True,"",True,True,False
+216,"Farming Equipment Company","Corporate Governments",8,"Field trials",True,6,True,True,"Run both attachments in the field",True,"",True,True,False
+217,"Restaurant Franchise","Corporate Governments",8,"Regional kitchens",True,5,True,True,"Serve ten regional meals",True,"",True,True,False
+218,"Auction Corporation","Corporate Governments",8,"Workshop exchange",True,5,True,True,"Clear three auctions",True,"",True,True,False
+219,"Consulting Company","Corporate Governments",8,"Advisory mandate",True,5,True,True,"Close four verified mandates",True,"",True,True,False
+220,"Recruitment Agency","Corporate Governments",8,"Placement bureau",True,5,True,True,"Retain four placements",True,"",True,True,False
+221,"Security Company","Corporate Governments",8,"Settlement protection",True,5,True,True,"Fulfil three protection contracts",True,"",True,True,False
+222,"Aerospace Manufacturer","Corporate Governments",8,"Aeronautical works",True,6,True,True,"Complete three flight trials",True,"",True,True,False
+223,"Shipping Corporation","Corporate Governments",8,"Shipping timetable",True,5,True,True,"Keep four sailing commitments",True,"",True,True,False
+224,"Animation Studio","Corporate Governments",8,"The animation slate",True,7,True,True,"Premiere three original productions",True,"",True,True,False
+225,"Corporate Conglomerate","Corporate Governments",8,"Group balance sheet",True,5,True,True,"Run three integrated subsidiaries together",True,"",True,True,False
+226,"Banking House","Financial Institutions",8,"Secured development credit",True,6,True,True,"Reliable credit",True,"",True,True,False
+227,"Auction Exchange","Financial Institutions",8,"Second-price auction",True,6,True,True,"A liquid exchange",True,"",True,True,False
+228,"Central Bank","Financial Institutions",8,"Currency and price corridor",True,5,True,True,"Stable tender",True,"",True,True,False
+229,"Investment Fund","Financial Institutions",8,"Three-sector portfolio",True,8,True,True,"Diversified capital",True,"",True,True,False
+230,"Cooperative Bank","Financial Institutions",8,"One member, one vote",True,4,True,True,"Regional consent",True,"",True,True,False
+231,"Insurance Mutual","Financial Institutions",8,"Household indemnity",True,5,True,True,"Mutual relief",True,"",True,True,False
+232,"Merchant Bank","Financial Institutions",8,"Overseas bills of exchange",True,6,True,True,"International clearing",True,"",True,True,False
+233,"Development Bank","Financial Institutions",8,"Milestone lending",True,4,True,True,"Public works financier",True,"",True,True,False
+234,"Stock Exchange","Financial Institutions",8,"Producers’ share index",True,4,True,True,"An orderly market",True,"",True,True,False
+235,"Treasury Republic","Financial Institutions",8,"National sinking fund",True,5,True,True,"Full faith and credit",True,"",True,True,False
+236,"Credit Union","Financial Institutions",8,"Rotating savings circle",True,6,True,True,"Mutual progress",True,"",True,True,False
+237,"Venture Capital State","Financial Institutions",8,"Patent partnership",True,5,True,True,"A portfolio of inventions",True,"",True,True,False
+238,"Sovereign Wealth Fund","Financial Institutions",8,"Generational endowment",True,5,True,True,"National inheritance",True,"",True,True,False
+239,"Pension Commonwealth","Financial Institutions",8,"Intergenerational pension",True,5,True,True,"Lifetime provision",True,"",True,True,False
+240,"Commodity Exchange","Financial Institutions",8,"Physical futures clearing",True,6,True,True,"Dependable supplier",True,"",True,True,False
+241,"Research Collective","Scientific Institutions",8,"Two research circles",True,6,True,True,"Publish three joint papers",True,"",True,True,False
+242,"Academy of Engineers","Scientific Institutions",8,"Engineering practicals",True,5,True,True,"Pass the advanced engineering practical",True,"",True,True,False
+243,"Astronomers' Circle","Scientific Institutions",8,"The celestial almanac",True,5,True,True,"Finish two celestial campaigns",True,"",True,True,False
+244,"Botanical Society","Scientific Institutions",8,"Conservation gardens",True,4,True,True,"Conserve three kinds of plant",True,"",True,True,False
+245,"Cartographers' Guild","Scientific Institutions",8,"The verified atlas",True,5,True,True,"Exchange two verified regional maps",True,"",True,True,False
+246,"Inventors' Union","Scientific Institutions",8,"The invention register",True,6,True,True,"License both inventions",True,"",True,True,False
+247,"Technocracy","Scientific Institutions",8,"The evidence commission",True,4,True,True,"Complete two technical tenures",True,"",True,True,False
+248,"Physics Institute","Scientific Institutions",8,"Independent observations",True,6,True,True,"Replicate three paired studies",True,"",True,True,False
+249,"Archaeological Society","Scientific Institutions",8,"The historical survey",True,5,True,True,"Complete a documented reconstruction",True,"",True,True,False
+250,"Geological Institute","Scientific Institutions",8,"The geological atlas",True,6,True,True,"Publish both stone and iron maps",True,"",True,True,False
+251,"Meteorological Bureau","Scientific Institutions",8,"Local weather records",True,4,True,True,"Issue four seasonal outlooks and prepare for a real warning",True,"",True,True,False
+252,"Oceanographic Institute","Scientific Institutions",8,"Coastal sounding expeditions",True,4,True,True,"Complete two coastal expeditions",True,"",True,True,False
+253,"Mathematical Academy","Scientific Institutions",8,"Geometry for public works",True,9,True,True,"Demonstrate all three planning methods",True,"",True,True,False
+254,"Robotics Institute","Scientific Institutions",8,"Automation certification",True,5,True,True,"Certify both control systems",True,"",True,True,False
+255,"Environmental Institute","Scientific Institutions",8,"Environmental register",True,5,True,True,"Observe four clean season changes",True,"",True,True,False
+256,"Materials Laboratory","Scientific Institutions",8,"Durability laboratory",True,6,True,True,"Publish both standards",True,"",True,True,False
+257,"Agricultural Research Institute","Scientific Institutions",8,"Matched field trials",True,5,True,True,"Complete three matched field trials",True,"",True,True,False
+258,"Wildlife Research Society","Scientific Institutions",8,"Non-invasive census",True,5,True,True,"Publish three wildlife records",True,"",True,True,False
+259,"Myrmecological Society","Scientific Institutions",8,"Forest colony notebook",True,6,True,True,"Document six seasons of colony activity",True,"",True,True,False
+260,"Archaeological Expedition","Scientific Institutions",8,"Mobile field team",True,5,True,True,"Curate four different sites",True,"",True,True,False
+261,"Linguistic Academy","Scientific Institutions",8,"Dictionary and interpreters",True,5,True,True,"Translate three diplomatic sessions",True,"",True,True,False
+262,"Philosophy Institute","Scientific Institutions",8,"Rival schools",True,5,True,True,"Hear both schools twice",True,"",True,True,False
+263,"Scientific Expeditionary State","Scientific Institutions",8,"Beyond the survey line",True,5,True,True,"Bring back three surveys",True,"",True,True,False
+264,"Innovation Republic","Scientific Institutions",8,"Citizen challenge",True,5,True,True,"Reward three new inventions",True,"",True,True,False
+265,"Experimental Method Society","Scientific Institutions",8,"Independent replication",True,5,True,True,"Replicate and adopt three findings",True,"",True,True,False
+266,"Examination State","Educational Institutions",8,"National civil service examinations",True,28,True,True,"First-class civil service",True,"",True,True,False
+267,"University Senate","Educational Institutions",8,"The faculty division",True,5,True,True,"Fund each faculty through three votes",True,"",True,True,False
+268,"Public School District","Educational Institutions",8,"School district boundaries",True,4,True,True,"Reach three quarters of learners for four censuses",True,"",True,True,False
+269,"Private Academy","Educational Institutions",8,"Admissions and bursaries",True,4,True,True,"Graduate four students including two bursary recipients",True,"",True,True,False
+270,"Boarding School","Educational Institutions",8,"Residential houses",True,4,True,True,"Complete two terms with an alumni visit",True,"",True,True,False
+271,"Vocational College","Educational Institutions",8,"Workshop qualifications",True,6,True,True,"Certify five workplace placements",True,"",True,True,False
+272,"Military Boarding Academy","Educational Institutions",8,"Cadet leadership exercises",True,5,True,True,"Graduate three commanders",True,"",True,True,False
+273,"Open University","Educational Institutions",8,"Open learning centres",True,5,True,True,"Reach a dozen adult completions",True,"",True,True,False
+274,"Apprenticeship Guild","Educational Institutions",8,"Letters of apprenticeship",True,4,True,True,"Complete three apprenticeships",True,"",True,True,False
+275,"Library Commonwealth","Educational Institutions",8,"The circulating catalogue",True,6,True,True,"Share eight books across two libraries",True,"",True,True,False
+276,"Teachers' Federation","Educational Institutions",8,"Travelling teachers",True,5,True,True,"Deliver six district visits",True,"",True,True,False
+277,"International University","Educational Institutions",8,"Visiting scholar agreements",True,5,True,True,"Complete three exchanges and host a visiting lecture",True,"",True,True,False
+278,"Scholarship Foundation","Educational Institutions",8,"Means-tested grants",True,4,True,True,"Graduate five scholarship recipients",True,"",True,True,False
+279,"Student Republic","Educational Institutions",8,"Student assembly",True,4,True,True,"Hold four student ballots",True,"",True,True,False
+280,"Lifelong Learning Society","Educational Institutions",8,"Second careers",True,7,True,True,"Support four changes of profession",True,"",True,True,False
+281,"Medical College","Healthcare Organisations",8,"Supervised clinical education",True,4,True,True,"Graduate three physicians",True,"",True,True,False
+282,"Hospital Network","Healthcare Organisations",8,"The referral register",True,4,True,True,"Complete four referrals",True,"",True,True,False
+283,"Public Health Authority","Healthcare Organisations",8,"Preventative district rounds",True,4,True,True,"Conduct six priority rounds",True,"",True,True,False
+284,"Emergency Response Service","Healthcare Organisations",8,"The incident room",True,4,True,True,"Complete three real responses",True,"",True,True,False
+285,"Rehabilitation Institute","Healthcare Organisations",8,"Supported return to work",True,5,True,True,"Support three returns to employment",True,"",True,True,False
+286,"Rural Healthcare Union","Healthcare Organisations",8,"The rural clinic circuit",True,3,True,True,"Reach two separate rural settlements",True,"",True,True,False
+287,"Volunteer Ambulance State","Healthcare Organisations",8,"Volunteer ambulance roster",True,5,True,True,"Complete three volunteer transfers",True,"",True,True,False
+288,"Veterinary Council","Healthcare Organisations",8,"The animal welfare circuit",True,4,True,True,"Serve both livestock and wildlife",True,"",True,True,False
+289,"Mental Wellness Foundation","Healthcare Organisations",8,"Voluntary support circles",True,5,True,True,"Run both kinds of support and reach six sessions",True,"",True,True,False
+290,"Universal Healthcare Republic","Healthcare Organisations",8,"The universal service agreement",True,5,True,True,"Honour two agreements",True,"",True,True,False
+291,"Agrarian Union","Agricultural Governments",8,"Planting congress",True,3,True,True,"United harvest",True,"",True,True,False
+292,"Orchard League","Agricultural Governments",8,"Succession nursery",True,4,True,True,"Generational orchard",True,"",True,True,False
+293,"Farming Commune","Agricultural Governments",8,"Shared field granary",True,3,True,True,"Common abundance",True,"",True,True,False
+294,"Pastoral Kingdom","Agricultural Governments",8,"Seasonal grazing rights",True,3,True,True,"The long drove",True,"",True,True,False
+295,"Grain Republic","Agricultural Governments",8,"Grain guarantee",True,7,True,True,"Breadbasket",True,"",True,True,False
+296,"Rice Federation","Agricultural Governments",8,"Village paddy sluices",True,3,True,True,"Water in every paddy",True,"",True,True,False
+297,"Vineyard Confederacy","Agricultural Governments",8,"Regional appellations",True,4,True,True,"Grand reserve",True,"",True,True,False
+298,"Plantation Council","Agricultural Governments",8,"Estate access compact",True,6,True,True,"A fair compact",True,"",True,True,False
+299,"Beekeepers' Commonwealth","Agricultural Governments",8,"Pollination circuit",True,4,True,True,"Golden comb",True,"",True,True,False
+300,"Agricultural Cooperative","Agricultural Governments",8,"Shared equipment calendar",True,3,True,True,"Equipment for all",True,"",True,True,False
+301,"Agricultural Export State","Agricultural Governments",8,"Regional export licences",True,7,True,True,"Food first",True,"",True,True,False
+302,"Permaculture Society","Agricultural Governments",8,"Companion planting",True,4,True,True,"A living mosaic",True,"",True,True,False
+303,"Seed Preservation Union","Agricultural Governments",8,"Living seed archive",True,10,True,True,"Genetic lifeline",True,"",True,True,False
+304,"Livestock Republic","Agricultural Governments",8,"Pasture market",True,5,True,True,"Well-fed herds",True,"",True,True,False
+305,"Irrigation Kingdom","Agricultural Governments",8,"Canal water court",True,4,True,True,"The two banks",True,"",True,True,False
+306,"Greenhouse Federation","Agricultural Governments",8,"Heated growing house",True,7,True,True,"A winter garden",True,"",True,True,False
+307,"Mountain Farming League","Agricultural Governments",8,"Slope engineering corps",True,4,True,True,"Hillside engineer",True,"",True,True,False
+308,"Mushroom Cultivation Guild","Agricultural Governments",8,"Sheltered mushroom beds",True,5,True,True,"Cellar master",True,"",True,True,False
+309,"Orchard Monastery","Agricultural Governments",8,"Orchard apprenticeship",True,5,True,True,"Unbroken lineage",True,"",True,True,False
+310,"Harvest Festival Republic","Agricultural Governments",8,"Seasonal harvest assembly",True,5,True,True,"The four celebrations",True,"",True,True,False
+311,"Mining Syndicate","Industrial Governments",8,"The competing claims register",True,4,True,True,"Serve both stone and iron",True,"",True,True,False
+312,"Construction Firm","Industrial Governments",8,"The development tender book",True,4,True,True,"Complete three contracts on time",True,"",True,True,False
+313,"Energy Utility","Industrial Governments",8,"The electricity dispatch desk",True,4,True,True,"Restore three interrupted services",True,"",True,True,False
+314,"Glassmakers' Guild","Industrial Governments",8,"The glass kilns",True,5,True,True,"Supply both windows and optics",True,"",True,True,False
+315,"Steel Consortium","Industrial Governments",8,"Steel delivery warrants",True,4,True,True,"Fulfil three steel deliveries",True,"",True,True,False
+316,"Timber Company","Industrial Governments",8,"The forest rotation",True,4,True,True,"Fulfil four concessions and recover to eight cover",True,"",True,True,False
+317,"Volcanic Enclave","Industrial Governments",8,"The geothermal survey",True,6,True,True,"Finish three cycles with a relief plan",True,"",True,True,False
+318,"Factory Republic","Industrial Governments",8,"The production rota",True,5,True,True,"Record six runs and two scheduled services",True,"",True,True,False
+319,"Industrial Federation","Industrial Governments",8,"The manufacturing federation",True,4,True,True,"Complete three production chains",True,"",True,True,False
+320,"Shipbreaking Company","Industrial Governments",8,"The retirement register",True,4,True,True,"Reclaim thirty wood from retired hulls",True,"",True,True,False
+321,"Toolmakers' Council","Industrial Governments",8,"The tool bench",True,6,True,True,"Tools for three shortages",True,"",True,True,False
+322,"Ceramic Guild","Industrial Governments",8,"The potters' kiln",True,4,True,True,"A jar for every shelf",True,"",True,True,False
+323,"Textile Federation","Industrial Governments",8,"The cloth exchange",True,5,True,True,"Homes and mills supplied",True,"",True,True,False
+324,"Paper Mill State","Industrial Governments",8,"The registry mill",True,4,True,True,"Six cabinet dispatches",True,"",True,True,False
+325,"Machinery Works","Industrial Governments",8,"Machine tenders",True,6,True,True,"Three installations",True,"",True,True,False
+326,"Precision Engineering Guild","Industrial Governments",8,"The inspection room",True,5,True,True,"Three high precision seals",True,"",True,True,False
+327,"Recycling Commonwealth","Industrial Governments",8,"The reclamation yard",True,4,True,True,"A second life",True,"",True,True,False
+328,"Industrial Automation State","Industrial Governments",8,"Unattended production",True,4,True,True,"Twenty automatic batches",True,"",True,True,False
+329,"Artisan Republic","Industrial Governments",8,"The master’s mark",True,6,True,True,"A master collection",True,"",True,True,False
+330,"Megaproject Authority","Industrial Governments",8,"The national aqueduct",True,5,True,True,"Water across the nation",True,"",True,True,False
+331,"Railway Company","Transportation Governments",8,"Railway franchise",True,4,True,True,"Mixed operator",True,"",True,True,False
+332,"Airline Alliance","Transportation Governments",8,"Through-ticket alliance",True,6,True,True,"International connections",True,"",True,True,False
+333,"Courier Company","Transportation Governments",8,"Courier dispatch",True,5,True,True,"Right on time",True,"",True,True,False
+334,"Trucking Federation","Transportation Governments",8,"Long-haul routes",True,4,True,True,"Long-haul network",True,"",True,True,False
+335,"Taxi Cooperative","Transportation Governments",8,"Household taxi rank",True,5,True,True,"Neighbourhood service",True,"",True,True,False
+336,"Public Transit Authority","Transportation Governments",8,"Workplace service timetable",True,4,True,True,"Rush hour",True,"",True,True,False
+337,"Maritime Freight Company","Transportation Governments",8,"Container manifests",True,4,True,True,"Port to port",True,"",True,True,False
+338,"National Postal Service","Transportation Governments",8,"Addressed post",True,9,True,True,"Universal post",True,"",True,True,False
+339,"Canal Authority","Transportation Governments",8,"Pilotage and channel rights",True,4,True,True,"Working waterway",True,"",True,True,False
+340,"Bridge Builders' Union","Transportation Governments",8,"Crossing commission",True,6,True,True,"Master of crossings",True,"",True,True,False
+341,"Highway Authority","Transportation Governments",8,"The highway register",True,5,True,True,"Maintain both road classes",True,"",True,True,False
+342,"Logistics Corporation","Transportation Governments",8,"Through freight contracts",True,4,True,True,"Complete three intermodal contracts",True,"",True,True,False
+343,"Airport Administration","Transportation Governments",8,"The runway slot auction",True,4,True,True,"Coordinate four civilian arrivals",True,"",True,True,False
+344,"Caravan Company","Transportation Governments",8,"Escorted merchant departures",True,4,True,True,"Complete three escorted caravans",True,"",True,True,False
+345,"Ferry Operator","Transportation Governments",8,"Civilian ferry services",True,4,True,True,"Complete an outward and return crossing",True,"",True,True,False
+346,"Railway Engineering Guild","Transportation Governments",8,"The route engineering office",True,4,True,True,"Hand over two rail projects",True,"",True,True,False
+347,"Bicycle Courier Republic","Transportation Governments",8,"Bicycle courier rounds",True,5,True,True,"Deliver eight local rounds",True,"",True,True,False
+348,"Freight Brokerage","Transportation Governments",8,"The commercial load board",True,4,True,True,"Fulfil three maritime loads",True,"",True,True,False
+349,"International Transport Union","Transportation Governments",8,"International freight corridors",True,4,True,True,"Fulfil three international corridors",True,"",True,True,False
+350,"Space Transit Authority","Transportation Governments",8,"Orbital cargo timetables",True,4,True,True,"Recover three long-distance flights",True,"",True,True,False
+351,"Baseball Franchise","Sports Organisations",8,"The three-inning league",True,8,True,True,"Win two pennants",True,"",True,True,False
+352,"Basketball Club","Sports Organisations",8,"The starting five",True,11,True,True,"Win after three substitutions",True,"",True,True,False
+353,"Boxing Gym","Sports Organisations",8,"The boxing matchmaker",True,16,True,True,"Win an international title",True,"",True,True,False
+354,"Chess Federation","Sports Organisations",8,"The four-board open",True,11,True,True,"Produce a 1040-rated player",True,"",True,True,False
+355,"Cricket Board","Sports Organisations",8,"The touring XI",True,11,True,True,"Complete an unbeaten tour",True,"",True,True,False
+356,"Cycling Federation","Sports Organisations",8,"The three-stage road race",True,10,True,True,"Win two stage races",True,"",True,True,False
+357,"Football Club","Sports Organisations",8,"Club president and supporters",True,17,True,True,"Win domestic and international competitions with homegrown talent",True,"",True,True,False
+358,"Ice Hockey Club","Sports Organisations",8,"The seasonal rink",True,7,True,True,"Win matches both in and out of winter",True,"",True,True,False
+359,"Motorsport Team","Sports Organisations",8,"The race engineering team",True,12,True,True,"Win with two chassis designs",True,"",True,True,False
+360,"Racing Stable","Sports Organisations",8,"The racing stable",True,10,True,True,"Win three races while protecting welfare",True,"",True,True,False
+361,"Rugby Union","Sports Organisations",8,"Forward pack and backline",True,6,True,True,"Try of the season",True,"",True,True,False
+362,"Wrestling League","Sports Organisations",8,"Championship lineage",True,7,True,True,"Defender of the belt",True,"",True,True,False
+363,"Bouldering Gym","Sports Organisations",8,"Bouldering gym",True,25,True,True,"First ascent abroad",True,"",True,True,False
+364,"Sport Climbing Federation","Sports Organisations",8,"Lead climbing qualifying ladder",True,7,True,True,"Two summits",True,"",True,True,False
+365,"Athletics Federation","Sports Organisations",8,"Track and field trials",True,9,True,True,"Three podiums",True,"",True,True,False
+366,"Swimming Federation","Sports Organisations",8,"Medley relay academy",True,6,True,True,"Clean exchanges",True,"",True,True,False
+367,"Tennis Academy","Sports Organisations",8,"Professional tennis calendar",True,7,True,True,"Complete career",True,"",True,True,False
+368,"Badminton Club","Sports Organisations",8,"Doubles partnership",True,7,True,True,"All-court champions",True,"",True,True,False
+369,"Volleyball Club","Sports Organisations",8,"Rotational volleyball",True,6,True,True,"Full rotation",True,"",True,True,False
+370,"Table Tennis Association","Sports Organisations",8,"Technical table tennis",True,7,True,True,"Three-way mastery",True,"",True,True,False
+371,"Gymnastics Federation","Sports Organisations",8,"The floor final",True,5,True,True,"A perfect landing",True,"",True,True,False
+372,"Martial Arts Academy","Sports Organisations",8,"The grading hall",True,5,True,True,"A new instructor",True,"",True,True,False
+373,"Weightlifting Federation","Sports Organisations",8,"The lifting platform",True,4,True,True,"Records in both classes",True,"",True,True,False
+374,"Marathon Organisation","Sports Organisations",8,"The endurance route",True,4,True,True,"A full marathon",True,"",True,True,False
+375,"Surfing Association","Sports Organisations",8,"The coastal heats",True,5,True,True,"Both breaks ridden",True,"",True,True,False
+376,"Ski Resort","Sports Organisations",8,"The mountain lodge",True,4,True,True,"A full season",True,"",True,True,False
+377,"Skateboarding Culture","Sports Organisations",8,"Public park jam",True,6,True,True,"Every line in the park",True,"",True,True,False
+378,"Golf Club","Sports Organisations",8,"The championship links",True,4,True,True,"Host the open",True,"",True,True,False
+379,"Archery Federation","Sports Organisations",8,"The national bow circuit",True,3,True,True,"All three ranges",True,"",True,True,False
+380,"Multi-Sport Committee","Sports Organisations",8,"National selection trials",True,5,True,True,"Three colours abroad",True,"",True,True,False
+381,"Esport Organization","Esports and Gaming",8,"Beacon Relay · Competitive team",True,22,True,True,"Cross-border champions",True,"",True,True,False
+382,"Game Studio","Esports and Gaming",8,"Original game workshop",True,8,True,True,"Release both designs",True,"",True,True,False
+383,"Esports Academy","Esports and Gaming",8,"Academy selection trials",True,7,True,True,"Fill the professional team",True,"",True,True,False
+384,"Streaming Guild","Esports and Gaming",8,"Creator programme schedule",True,5,True,True,"Three collaborations and 20 unique viewers",True,"",True,True,False
+385,"Speedrunning Community","Esports and Gaming",8,"Production time trials",True,5,True,True,"Verify both courses",True,"",True,True,False
+386,"Competitive Gaming League","Esports and Gaming",8,"Two-division championship",True,6,True,True,"Finish three seasons with promotion",True,"",True,True,False
+387,"Strategy Gaming Club","Esports and Gaming",8,"Strategy study table",True,6,True,True,"Demonstrate all three doctrines",True,"",True,True,False
+388,"Arcade Nation","Esports and Gaming",8,"Public arcade floor",True,6,True,True,"Welcome five visitors to each attraction",True,"",True,True,False
+389,"Gaming Hardware Company","Esports and Gaming",8,"Hardware generation bench",True,7,True,True,"Ship both product lines",True,"",True,True,False
+390,"Game Publisher","Esports and Gaming",8,"Independent publishing list",True,6,True,True,"Publish under both agreements",True,"",True,True,False
+391,"Indie Game Collective","Esports and Gaming",8,"The independent press",True,6,True,True,"Ambitious on a shoestring",True,"",True,True,False
+392,"Virtual Reality Federation","Esports and Gaming",8,"The immersion trials",True,6,True,True,"Immersive champion",True,"",True,True,False
+393,"Tabletop Gaming Society","Esports and Gaming",8,"The campaign table",True,5,True,True,"Two ways to play",True,"",True,True,False
+394,"Tournament Organiser","Esports and Gaming",8,"The knockout draw",True,5,True,True,"International champion",True,"",True,True,False
+395,"Professional Coaching Network","Esports and Gaming",8,"The coaching exchange",True,5,True,True,"Three complete players",True,"",True,True,False
+396,"Gaming Convention","Esports and Gaming",8,"The seasonal expo",True,6,True,True,"A world premiere",True,"",True,True,False
+397,"Game Preservation Society","Esports and Gaming",8,"The playable archive",True,6,True,True,"Six playable originals",True,"",True,True,False
+398,"Sandbox Builders' Union","Esports and Gaming",8,"Community build challenge",True,4,True,True,"Homes and gardens",True,"",True,True,False
+399,"Modding Community","Esports and Gaming",8,"The community rules desk",True,6,True,True,"Both house rules tested",True,"",True,True,False
+400,"Ranked Ladder Republic","Esports and Gaming",8,"The seasonal ladder",True,4,True,True,"Three seasons ranked",True,"",True,True,False
+401,"Fashion House","Arts and Entertainment",8,"Regional fashion ateliers",True,8,True,True,"National taste",True,"",True,True,False
+402,"Film Studio","Arts and Entertainment",8,"Production slate",True,6,True,True,"Independent studio",True,"",True,True,False
+403,"Museum Trust","Arts and Entertainment",8,"Trustees’ public collection",True,6,True,True,"A public archive",True,"",True,True,False
+404,"Music Conservatory","Arts and Entertainment",8,"National conservatory",True,7,True,True,"Three traditions",True,"",True,True,False
+405,"Theatre Republic","Arts and Entertainment",8,"Repertory company",True,5,True,True,"Sold out",True,"",True,True,False
+406,"Writers' Republic","Arts and Entertainment",8,"Literary patronage",True,9,True,True,"Three literary schools",True,"",True,True,False
+407,"Travelling Circus","Arts and Entertainment",8,"Travelling repertoire",True,7,True,True,"Acclaimed abroad",True,"",True,True,False
+408,"Opera House","Arts and Entertainment",8,"Opera production office",True,6,True,True,"National opera",True,"",True,True,False
+409,"Artist Commune","Arts and Entertainment",8,"Communal studios",True,6,True,True,"A new movement",True,"",True,True,False
+410,"Dance Academy","Arts and Entertainment",8,"Regional dance academy",True,7,True,True,"A shared language",True,"",True,True,False
+411,"Animation Collective","Arts and Entertainment",8,"Animation workshop",True,6,True,True,"Collaborative studio",True,"",True,True,False
+412,"Photography Society","Arts and Entertainment",8,"National milestone album",True,6,True,True,"A visual history",True,"",True,True,False
+413,"Architectural Movement","Arts and Entertainment",8,"Settlement design standards",True,10,True,True,"Complete three district commissions",True,"",True,True,False
+414,"Sculpture Guild","Arts and Entertainment",8,"The civic sculpture commission",True,6,True,True,"Unveil a portrait and an event sculpture",True,"",True,True,False
+415,"National Orchestra","Arts and Entertainment",8,"The orchestra season",True,9,True,True,"Present three original programmes",True,"",True,True,False
+416,"Comedy Club","Arts and Entertainment",8,"Topical comedy nights",True,7,True,True,"Respond to five public events",True,"",True,True,False
+417,"Festival Federation","Arts and Entertainment",8,"Rotating district festivals",True,6,True,True,"Rotate through three changes of host",True,"",True,True,False
+418,"Talent Agency","Arts and Entertainment",8,"The casting agency",True,11,True,True,"Place five performers",True,"",True,True,False
+419,"Cultural Heritage Foundation","Arts and Entertainment",8,"The historic building register",True,4,True,True,"Conserve three historic properties",True,"",True,True,False
+420,"Street Art Republic","Arts and Entertainment",8,"Public mural districts",True,5,True,True,"Produce both community designs",True,"",True,True,False
+421,"Creative Advertising Agency","Arts and Entertainment",8,"Industry advertising accounts",True,4,True,True,"Deliver three substantiated campaigns",True,"",True,True,False
+422,"Puppeteers' Guild","Arts and Entertainment",8,"Travelling puppet schools",True,4,True,True,"Reach twelve outlying learners",True,"",True,True,False
+423,"Storytelling League","Arts and Entertainment",8,"The travelling manuscript",True,8,True,True,"Publish three collective volumes",True,"",True,True,False
+424,"Theme Park Corporation","Arts and Entertainment",8,"The public amusement grounds",True,7,True,True,"Entertain thirty visitors",True,"",True,True,False
+425,"Cultural Export State","Arts and Entertainment",8,"The international rights catalogue",True,4,True,True,"Distribute three original works",True,"",True,True,False
+426,"Newspaper Syndicate","Media Organisations",8,"The front page",True,5,True,True,"Four issues on the record",True,"",True,True,False
+427,"Streaming Network","Media Organisations",8,"The live schedule",True,4,True,True,"A loyal following",True,"",True,True,False
+428,"National Broadcaster","Media Organisations",8,"Public service schedule",True,4,True,True,"A public service balance",True,"",True,True,False
+429,"Radio Republic","Media Organisations",8,"The transmission service",True,3,True,True,"Three towns on air",True,"",True,True,False
+430,"Investigative Journalism Guild","Media Organisations",8,"The evidence desk",True,4,True,True,"Independent corroboration",True,"",True,True,False
+431,"Documentary Studio","Media Organisations",8,"The documentary cutting room",True,3,True,True,"Three historical premieres",True,"",True,True,False
+432,"News Agency","Media Organisations",8,"The international wire",True,3,True,True,"Three licensed dispatches",True,"",True,True,False
+433,"Social Media Company","Media Organisations",8,"The community forum",True,4,True,True,"An open discussion",True,"",True,True,False
+434,"Podcast Federation","Media Organisations",8,"The interview series",True,4,True,True,"Politics and culture",True,"",True,True,False
+435,"Independent Press Republic","Media Organisations",8,"The independent editorial board",True,4,True,True,"Free of sponsor obligations",True,"",True,True,False
+436,"Sports Broadcasting Network","Media Organisations",8,"Matchday broadcasting",True,3,True,True,"Thirty subscribers",True,"",True,True,False
+437,"Educational Broadcasting Union","Media Organisations",8,"Lessons beyond the classroom",True,3,True,True,"Reach learners without a school",True,"",True,True,False
+438,"Local Media Cooperative","Media Organisations",8,"The local cooperative",True,4,True,True,"Across district lines",True,"",True,True,False
+439,"Public Information Bureau","Media Organisations",8,"Emergency notices",True,3,True,True,"A timely warning",True,"",True,True,False
+440,"Historical Chronicle Society","Media Organisations",8,"The comparative chronicle",True,5,True,True,"A chronicle across years",True,"",True,True,False
+441,"Restaurant","Food and Hospitality",8,"The chef’s table",True,32,True,True,"Three kitchens, five stars",True,"",True,True,False
+442,"Bakers' Guild","Food and Hospitality",8,"District bread roster",True,7,True,True,"Three regional loaves",True,"",True,True,False
+443,"Coffee Roasters","Food and Hospitality",8,"Coffee sourcing and roast",True,5,True,True,"Roasters’ following",True,"",True,True,False
+444,"Culinary Academy","Food and Hospitality",8,"Experimental kitchen",True,6,True,True,"A national cookbook",True,"",True,True,False
+445,"Dairy Cooperative","Food and Hospitality",8,"Dairy collection round",True,6,True,True,"Reliable dairy",True,"",True,True,False
+446,"Fisherfolk Council","Food and Hospitality",8,"Fishery licences",True,5,True,True,"Sustainable fleet",True,"",True,True,False
+447,"Spice Company","Food and Hospitality",8,"Culinary trade charter",True,3,True,True,"International supplier",True,"",True,True,False
+448,"Tea House","Food and Hospitality",8,"Regional tea houses",True,6,True,True,"A regional tea culture",True,"",True,True,False
+449,"Vineyard Republic","Food and Hospitality",8,"Harvest and cellar",True,5,True,True,"Cellar master",True,"",True,True,False
+450,"Fast Food Chain","Food and Hospitality",8,"Counter service",True,5,True,True,"Consistent service",True,"",True,True,False
+451,"Fine Dining Republic","Food and Hospitality",8,"Critics’ table",True,5,True,True,"Acclaimed dining room",True,"",True,True,False
+452,"Street Food Federation","Food and Hospitality",8,"Street vendor licences",True,3,True,True,"Follow the crowd",True,"",True,True,False
+453,"Food Truck Nation","Food and Hospitality",8,"Mobile food service",True,5,True,True,"Neighbourhood circuit",True,"",True,True,False
+454,"Community Kitchen Society","Food and Hospitality",8,"Shared supper",True,8,True,True,"A table of ten",True,"464",True,True,False
+455,"Hotel and Restaurant League","Food and Hospitality",8,"Room and board",True,4,True,True,"Four complete stays",True,"",True,True,False
+456,"Seafood Restaurant State","Food and Hospitality",8,"Harbour catch menu",True,4,True,True,"Fish and shellfish",True,"",True,True,False
+457,"Vegetarian Commonwealth","Food and Hospitality",8,"Three plant courses",True,6,True,True,"Three diverse menus",True,"",True,True,False
+458,"Chocolate Company","Food and Hospitality",8,"The confectionery house",True,5,True,True,"A perfect temper",True,"",True,True,False
+459,"Ice Cream Federation","Food and Hospitality",8,"The ice cream counter",True,4,True,True,"Twelve scoops",True,"",True,True,False
+460,"Food Preservation Guild","Food and Hospitality",8,"The preservation cellar",True,5,True,True,"Three cellar contracts",True,"",True,True,False
+461,"Agricultural Restaurant Commune","Food and Hospitality",8,"The farm table",True,4,True,True,"Five farm suppers",True,"",True,True,False
+462,"Culinary Competition League","Food and Hospitality",8,"The national cook-off",True,5,True,True,"A diverse final",True,"",True,True,False
+463,"International Cuisine Republic","Food and Hospitality",8,"The guest chef exchange",True,4,True,True,"Recipes from two partners",True,"",True,True,False
+464,"Soup Kitchen Commonwealth","Food and Hospitality",8,"Household soup relief",True,7,True,True,"Five priority meals",True,"454",True,True,False
+465,"National Catering Company","Food and Hospitality",8,"The catering calendar",True,6,True,True,"All three tables",True,"",True,True,False
+466,"Bandit Kingdom","Criminal and Outlaw Governments",8,"Camp assembly",True,6,True,True,"Trusted encampment",True,"",True,True,False
+467,"Bounty Hunters","Criminal and Outlaw Governments",8,"Civil search writs",True,5,True,True,"Open hearings",True,"",True,True,False
+468,"Freebooters' League","Criminal and Outlaw Governments",8,"Independent crews",True,6,True,True,"Both crews satisfied",True,"",True,True,False
+469,"Salvage Syndicate","Criminal and Outlaw Governments",8,"Recovery rights",True,5,True,True,"Heritage recovery",True,"",True,True,False
+470,"Smuggler Ring","Criminal and Outlaw Governments",8,"Disputed charter court",True,5,True,True,"Recognised settlements",True,"",True,True,False
+471,"Thieves' Guild","Criminal and Outlaw Governments",8,"Guild of masks",True,7,True,True,"Keeper of three seals",True,"",True,True,False
+472,"Outlaw Confederacy","Criminal and Outlaw Governments",8,"Confederate parley",True,7,True,True,"Peace across the valleys",True,"",True,True,False
+473,"Black Market Republic","Criminal and Outlaw Governments",8,"Unofficial exchange",True,7,True,True,"Stable exchange",True,"",True,True,False
+474,"Pirate Syndicate","Criminal and Outlaw Governments",8,"Syndicate harbours",True,5,True,True,"Network of harbours",True,"",True,True,False
+475,"Underground Arena","Criminal and Outlaw Governments",8,"Regulated exhibition ring",True,7,True,True,"Championship rivalry",True,"",True,True,False
+476,"Rogue Traders","Criminal and Outlaw Governments",8,"Frontier exchange expeditions",True,4,True,True,"Open three frontier markets",True,"",True,True,False
+477,"Exiled Brotherhood","Criminal and Outlaw Governments",8,"The return of the chapters",True,4,True,True,"Secure three chapter pardons",True,"",True,True,False
+478,"Crime Family","Criminal and Outlaw Governments",8,"The family compact",True,9,True,True,"Oversee two acknowledged successions",True,"",True,True,False
+479,"Outcast Colony","Criminal and Outlaw Governments",8,"Neighbourhood welcome pairs",True,7,True,True,"Complete three cross-cultural placements",True,"",True,True,False
+480,"Renegade Mercenaries","Criminal and Outlaw Governments",8,"The independent service register",True,5,True,True,"Complete four contracts at 60 recognition",True,"",True,True,False
+481,"Fence Network","Criminal and Outlaw Governments",8,"The disputed property court",True,8,True,True,"Return property in four resolved cases",True,"",True,True,False
+482,"Hidden Bazaar","Criminal and Outlaw Governments",8,"The changing bazaar",True,4,True,True,"Host eight attended market days",True,"",True,True,False
+483,"Rebel Traders","Criminal and Outlaw Governments",8,"The isolated district compact",True,4,True,True,"Verify four isolated deliveries",True,"",True,True,False
+484,"Disgraced Nobility","Criminal and Outlaw Governments",8,"The petition of the fallen house",True,5,True,True,"Restore family standing to 75",True,"",True,True,False
+485,"Reformed Outlaw Republic","Criminal and Outlaw Governments",8,"The transition to licensed enterprise",True,4,True,True,"Retire all four legacy accounts",True,"",True,True,False
+486,"Shadow Cabinet","Secret Societies",8,"The private caucus",True,5,True,True,"A working coalition",True,"",True,True,False
+487,"Illuminated Council","Secret Societies",8,"The illuminated fragments",True,4,True,True,"Three fragments without error",True,"",True,True,False
+488,"Masked Republic","Secret Societies",8,"The succession mask",True,5,True,True,"Two masks in service",True,"",True,True,False
+489,"Hidden Library","Secret Societies",8,"The hidden library",True,4,True,True,"Three field archives",True,"",True,True,False
+490,"Silent Brotherhood","Secret Societies",8,"The silent gathering",True,4,True,True,"Three witnessed ceremonies",True,"",True,True,False
+491,"Order of the Compass","Secret Societies",8,"The survey compass",True,5,True,True,"Four surveyed bearings",True,"",True,True,False
+492,"Veiled Court","Secret Societies",8,"The two diplomatic briefs",True,5,True,True,"Three aligned agreements",True,"",True,True,False
+493,"Philosophers' Circle","Secret Societies",8,"The competing manuscripts",True,5,True,True,"Two traditions of thought",True,"",True,True,False
+494,"Secret Academy","Secret Societies",8,"The concealed examination",True,5,True,True,"Both specialities",True,"",True,True,False
+495,"Ancient Order","Secret Societies",8,"The ancient order",True,4,True,True,"A tradition from the past",True,"",True,True,False
+496,"Society of Witnesses","Secret Societies",8,"The society of witnesses",True,5,True,True,"Three substantiated rulings",True,"",True,True,False
+497,"Keeper of Seals","Secret Societies",8,"The keeper’s seal",True,4,True,True,"Open under two custodians",True,"",True,True,False
+498,"Council of Masks","Secret Societies",8,"The rotating masks",True,4,True,True,"Three public revelations",True,"",True,True,False
+499,"Forgotten Brotherhood","Secret Societies",8,"The surviving register",True,4,True,True,"Three recovered members",True,"",True,True,False
+500,"Society of the Last Door","Secret Societies",8,"The society of the last door",True,6,True,True,"Both sides of the door",True,"",True,True,False
+501,"Arctic Expedition","Nomadic Governments",8,"Arctic research camps",True,5,True,True,"Polar research institute",True,"596 602",True,True,False
+502,"Desert Caravan","Nomadic Governments",8,"Water and crossing schedule",True,7,True,True,"Caravan crossroads",True,"504 507 510 511 513 596 602",True,True,False
+503,"Frontier Confederation","Nomadic Governments",8,"Expanding settlement frontier",True,5,True,True,"Three frontiers",True,"596 602",True,True,False
+504,"Nomad Confederacy","Nomadic Governments",8,"Portable administration",True,6,True,True,"Seasonal services",True,"502 507 510 511 513 596 602",True,True,False
+505,"Oasis Confederacy","Nomadic Governments",8,"Temporary access agreements",True,5,True,True,"Oasis network",True,"596 602",True,True,False
+506,"Steppe Khanate","Nomadic Governments",8,"Seasonal mounted assembly",True,5,True,True,"Households united",True,"596 602",True,True,False
+507,"Wandering Kingdom","Nomadic Governments",8,"The travelling court",True,6,True,True,"A roaming crown",True,"502 504 510 511 513 596 602",True,True,False
+508,"Migratory Republic","Nomadic Governments",8,"Seasonal relocation ballot",True,6,True,True,"Travelling mandate",True,"596 602",True,True,False
+509,"Pastoral Confederacy","Nomadic Governments",8,"Negotiated grazing circuit",True,5,True,True,"Connected pastures",True,"596 602",True,True,False
+510,"Travelling Merchants","Nomadic Governments",8,"The travelling shop",True,6,True,True,"Travelling customers",True,"502 504 507 511 513 596 602",True,True,False
+511,"Wandering Scholars","Nomadic Governments",8,"Travelling lessons",True,5,True,True,"A travelling school",True,"502 504 507 510 513 596 602",True,True,False
+512,"Mobile Workshop Guild","Nomadic Governments",8,"Mobile workshop contracts",True,5,True,True,"Intercity guild",True,"596 602",True,True,False
+513,"Refugee Caravan","Nomadic Governments",8,"Voluntary shelter caravan",True,6,True,True,"Safe shelter",True,"502 504 507 510 511 596 602",True,True,False
+514,"Seasonal Fisherfolk","Nomadic Governments",8,"Seasonal fishing camps",True,5,True,True,"Four seasons at sea",True,"596 602",True,True,False
+515,"Pilgrim Caravan","Nomadic Governments",8,"Three-stop pilgrimage",True,6,True,True,"Way of the pilgrim",True,"596 602",True,True,False
+516,"Shipwright Guild","Maritime Governments",8,"Shipwrights’ contract book",True,10,True,True,"Deliver three distinct classes",True,"",True,True,False
+517,"Free Port","Maritime Governments",8,"Harbour privileges",True,4,True,True,"Welcome three merchant shipments",True,"",True,True,False
+518,"Pirate Republic","Maritime Governments",8,"Assembly of the crews",True,5,True,True,"A flotilla of prizes",True,"",True,True,False
+519,"Admiralty","Maritime Governments",8,"Theatre commands",True,4,True,True,"Promote three theatre officers",True,"",True,True,False
+520,"Floating City","Maritime Governments",8,"The floating council chamber",True,4,True,True,"Hold four mobile councils",True,"",True,True,False
+521,"Hanseatic League","Maritime Governments",8,"The merchant city league",True,4,True,True,"Share four seaborne deliveries",True,"",True,True,False
+522,"Island Federation","Maritime Governments",8,"The inter-island assembly",True,5,True,True,"Pass both island mandates",True,"",True,True,False
+523,"Lighthouse Compact","Maritime Governments",8,"The harbour lights",True,4,True,True,"Guide three inbound passages",True,"",True,True,False
+524,"Naval Arsenal","Maritime Governments",8,"Naval construction reserves",True,7,True,True,"Complete three reserve launches",True,"",True,True,False
+525,"Pearl Principality","Maritime Governments",8,"The pearl beds",True,5,True,True,"Recover a licensed bed after five harvests",True,"",True,True,False
+526,"River Republic","Maritime Governments",8,"Upstream and downstream obligations",True,4,True,True,"Complete two return cycles",True,"",True,True,False
+527,"Whaling Fleet","Maritime Governments",8,"The whaling fleet transition",True,4,True,True,"Complete three conservation returns",True,"",True,True,False
+528,"Coastal Trading League","Maritime Governments",8,"The regional sailing schedule",True,4,True,True,"Complete three scheduled cargo deliveries",True,"",True,True,False
+529,"Oceanic Exploration State","Maritime Governments",8,"The discovery commission",True,4,True,True,"Bring three survey reports home",True,"",True,True,False
+530,"Maritime Rescue Union","Maritime Governments",8,"The maritime rescue watch",True,5,True,True,"Bring two survivors safely ashore",True,"",True,True,False
+531,"Harbour Republic","Maritime Governments",8,"The harbourmaster’s ledger",True,5,True,True,"Serve both civilian and naval arrivals",True,"",True,True,False
+532,"Fishing Fleet Federation","Maritime Governments",8,"Fishing watch rotations",True,4,True,True,"Complete four productive watches",True,"",True,True,False
+533,"Marine Research Commonwealth","Maritime Governments",8,"The coastal observation service",True,4,True,True,"Bring three coastal transects ashore",True,"",True,True,False
+534,"Naval Engineering Academy","Maritime Governments",8,"The marine engineering academy",True,4,True,True,"Qualify three ship engineers",True,"",True,True,False
+535,"Archipelago Commonwealth","Maritime Governments",8,"Island public service rotations",True,4,True,True,"Rotate services between three island assignments",True,"",True,True,False
+536,"Forest Wardens","Environmental Governments",8,"The wardens’ boundary",True,4,True,True,"Three harvest rotations",True,"",True,True,False
+537,"Wildlife Sanctuary","Environmental Governments",8,"The protected range",True,4,True,True,"Three completed placements",True,"538",True,True,False
+538,"Animal Sanctuary","Environmental Governments",8,"The donation shelter",True,5,True,True,"Three completed placements",True,"537",True,True,False
+539,"Conservation Republic","Environmental Governments",8,"The conservation treaty",True,4,True,True,"Two protected seasons",True,"",True,True,False
+540,"National Park Authority","Environmental Governments",8,"The visitor reserve",True,5,True,True,"Twenty visitors and a healthy park",True,"",True,True,False
+541,"Reforestation Commonwealth","Environmental Governments",8,"The renewal plots",True,4,True,True,"Three mature stands",True,"",True,True,False
+542,"Climate Council","Environmental Governments",8,"The adaptation calendar",True,4,True,True,"A full year of preparations",True,"",True,True,False
+543,"Water Conservation League","Environmental Governments",8,"The water allocation",True,5,True,True,"Ten low-use days",True,"",True,True,False
+544,"River Guardians","Environmental Governments",8,"The upstream watch",True,4,True,True,"Five clean shifts",True,"",True,True,False
+545,"Sustainable City State","Environmental Governments",8,"Compact city standards",True,4,True,True,"Two certified districts",True,"",True,True,False
+546,"Renewable Energy Federation","Environmental Governments",8,"Mechanical power transition",True,4,True,True,"A working renewable drive",True,"",True,True,False
+547,"Wilderness Preservation Order","Environmental Governments",8,"The wildlife corridor",True,4,True,True,"An unbroken chain",True,"",True,True,False
+548,"Ecological Restoration Guild","Environmental Governments",8,"District rehabilitation",True,4,True,True,"Three clean districts",True,"",True,True,False
+549,"Environmental Research Republic","Environmental Governments",8,"Regional field studies",True,4,True,True,"Three stable observations",True,"",True,True,False
+550,"Animal Welfare Commonwealth","Environmental Governments",8,"The animal welfare register",True,5,True,True,"Livestock and wildlife protected",True,"",True,True,False
+551,"Exiles' Council","Revolutionary Movements",8,"Council of displaced residents",True,5,True,True,"A permanent home",True,"",True,True,False
+552,"Underground Republic","Revolutionary Movements",8,"Restored representation",True,7,True,True,"Representation restored",True,"",True,True,False
+553,"Revolutionary State","Revolutionary Movements",8,"From movement to government",True,7,True,True,"A permanent constitution",True,"",True,True,False
+554,"Liberation Front","Revolutionary Movements",8,"Civil restoration mandate",True,4,True,True,"District restored",True,"",True,True,False
+555,"Reformist Movement","Revolutionary Movements",8,"Gradual reform platform",True,8,True,True,"Durable reforms",True,"",True,True,False
+556,"Peasant Republic","Revolutionary Movements",8,"Shared farm stewardship",True,4,True,True,"A rural partnership",True,"",True,True,False
+557,"Workers' Revolution","Revolutionary Movements",8,"Worker management ballots",True,4,True,True,"Worker control",True,"",True,True,False
+558,"Student Revolution","Revolutionary Movements",8,"Student reform senate",True,5,True,True,"Campus reform",True,"",True,True,False
+559,"Constitutional Convention","Revolutionary Movements",8,"Constitutional convention",True,11,True,True,"A new constitution",True,"",True,True,False
+560,"Independence Movement","Revolutionary Movements",8,"Recognition missions",True,6,True,True,"Recognised institutions",True,"",True,True,False
+561,"Transitional Council","Revolutionary Movements",8,"Scheduled transfer of power",True,5,True,True,"Peaceful transfer",True,"",True,True,False
+562,"Restoration Movement","Revolutionary Movements",8,"Surviving institutions",True,8,True,True,"Legitimate restoration",True,"",True,True,False
+563,"Anti-Corruption Republic","Revolutionary Movements",8,"Public funds inspectorate",True,6,True,True,"Transparent accounts",True,"",True,True,False
+564,"Decentralisation Movement","Revolutionary Movements",8,"Regional authority transfer",True,4,True,True,"Regional autonomy",True,"",True,True,False
+565,"National Reconciliation Council","Revolutionary Movements",8,"Reconciliation table",True,6,True,True,"Common ground",True,"",True,True,False
+566,"Utopian Commonwealth","Utopian Societies",8,"Five-day living standards",True,6,True,True,"Fulfil three five-day standards",True,"",True,True,False
+567,"Egalitarian Republic","Utopian Societies",8,"Public service equity audit",True,4,True,True,"Resolve four access cases",True,"",True,True,False
+568,"Pacifist Federation","Utopian Societies",8,"Dispute mediation service",True,4,True,True,"Mediate three accords",True,"",True,True,False
+569,"Scientific Utopia","Utopian Societies",8,"Universal research scholarships",True,8,True,True,"Celebrate three shared discoveries",True,"685 714",True,True,False
+570,"Garden City","Utopian Societies",8,"Green belt district planning",True,4,True,True,"Certify three garden districts",True,"",True,True,False
+571,"Happiness Republic","Utopian Societies",8,"Happiness referendum",True,7,True,True,"Renew four mandates",True,"",True,True,False
+572,"Post-Work Society","Utopian Societies",8,"Dividend of shorter hours",True,5,True,True,"Protect 15% of the day",True,"",True,True,False
+573,"Universal Education State","Utopian Societies",8,"Learning throughout life",True,6,True,True,"Teach all three age groups",True,"",True,True,False
+574,"Cooperative Paradise","Utopian Societies",8,"Household pantry partners",True,4,True,True,"Complete five exchanges",True,"",True,True,False
+575,"Open Knowledge Society","Utopian Societies",8,"Open proceedings",True,4,True,True,"Publish four papers",True,"",True,True,False
+576,"Artistic Utopia","Utopian Societies",8,"Public studio residencies",True,4,True,True,"Exhibit four original works",True,"",True,True,False
+577,"Universal Sanctuary","Utopian Societies",8,"Right of sanctuary",True,4,True,True,"Complete three secure placements",True,"",True,True,False
+578,"Ecological Utopia","Utopian Societies",8,"Resource renewal ledger",True,4,True,True,"Balance four seasons",True,"",True,True,False
+579,"Compassionate Commonwealth","Utopian Societies",8,"First claim on care",True,4,True,True,"Secure four household recoveries",True,"",True,True,False
+580,"Federation of Friendship","Utopian Societies",8,"Citizen friendship network",True,4,True,True,"Maintain three simultaneous friendships",True,"",True,True,False
+581,"Ministry Republic","Dystopian Societies",8,"Ministerial estimates",True,5,True,True,"Two unified budgets",True,"",True,True,False
+582,"Endless Bureaucracy","Dystopian Societies",8,"The endless queue",True,5,True,True,"Thirty applications resolved",True,"",True,True,False
+583,"Corporate Megacity","Dystopian Societies",8,"The corporate district",True,4,True,True,"A district with shared gains",True,"",True,True,False
+584,"Algorithmic State","Dystopian Societies",8,"The forecast engine",True,5,True,True,"Three correct forecasts",True,"",True,True,False
+585,"Ration Card Republic","Dystopian Societies",8,"The ration book",True,4,True,True,"Five ration cards honoured",True,"",True,True,False
+586,"Concrete Commonwealth","Dystopian Societies",8,"Concrete zoning",True,4,True,True,"Three balanced blocks",True,"",True,True,False
+587,"Perpetual Emergency State","Dystopian Societies",8,"Emergency renewals",True,4,True,True,"Three orderly stand-downs",True,"",True,True,False
+588,"Ministry of Happiness","Dystopian Societies",8,"The public happiness index",True,5,True,True,"Three accurate surveys",True,"",True,True,False
+589,"Scheduled Society","Dystopian Societies",8,"The timetable office",True,4,True,True,"A sustainable schedule",True,"",True,True,False
+590,"Merit Ranking State","Dystopian Societies",8,"The occupational merit roll",True,4,True,True,"Three merit awards",True,"",True,True,False
+591,"Vertical City","Dystopian Societies",8,"The stacked district",True,5,True,True,"Four residential tiers",True,"",True,True,False
+592,"Consumption Republic","Dystopian Societies",8,"The consumption exchange",True,4,True,True,"Five consecutive orders",True,"",True,True,False
+593,"Debt Society","Dystopian Societies",8,"Household debt office",True,5,True,True,"Three debt settlements",True,"",True,True,False
+594,"Mechanical Bureaucracy","Dystopian Societies",8,"The mechanical desk",True,4,True,True,"A desk that listens",True,"",True,True,False
+595,"The Perfect Plan","Dystopian Societies",8,"The immutable sequence",True,5,True,True,"Three plans on time",True,"",True,True,False
+596,"Adventurers' Guild","Fantasy Governments",8,"Quest register",True,4,True,True,"Legends of four journeys",True,"501 502 503 504 505 506 507 508 509 510 511 512 513 514 515 602",True,True,False
+597,"Alchemists' Lodge","Fantasy Governments",8,"Alchemical codex",True,6,True,True,"Complete codex",True,"",True,True,False
+598,"Dragon Court","Fantasy Governments",8,"Guardian dragon court",True,5,True,True,"Three guardians",True,"",True,True,False
+599,"Dwarven Kingdom","Fantasy Governments",8,"Halls below the stone",True,5,True,True,"A hall of masters",True,"",True,True,False
+600,"Elven Court","Fantasy Governments",8,"The long grove covenant",True,5,True,True,"Across generations",True,"",True,True,False
+601,"Orc Warband","Fantasy Governments",8,"Trial of the warband",True,7,True,True,"Champion of service",True,"",True,True,False
+602,"Sky Monastery","Fantasy Governments",8,"High retreats",True,4,True,True,"Above the clouds",True,"501 502 503 504 505 506 507 508 509 510 511 512 513 514 515 596",True,True,False
+603,"Undead Dominion","Fantasy Governments",8,"Ancestral echoes",True,4,True,True,"Voices remembered",True,"",True,True,False
+604,"Wizard Council","Fantasy Governments",8,"Council of three schools",True,6,True,True,"Council of disciplines",True,"",True,True,False
+605,"Kingdom of Giants","Fantasy Governments",8,"The great arches",True,5,True,True,"Twin monuments",True,"",True,True,False
+606,"Fairy Court","Fantasy Governments",8,"Court of the hedgerow",True,5,True,True,"Woodland allies",True,"",True,True,False
+607,"Arcane Republic","Fantasy Governments",8,"Arcane licensing chamber",True,6,True,True,"Both schools licensed",True,"",True,True,False
+608,"Enchanted Forest","Fantasy Governments",8,"The listening woodland",True,5,True,True,"Guardians of the glade",True,"",True,True,False
+609,"Guild of Heroes","Fantasy Governments",8,"Hall of champions",True,10,True,True,"Champion of three causes",True,"",True,True,False
+610,"Demon Court","Fantasy Governments",8,"Court of ember contracts",True,5,True,True,"Keeper of promises",True,"",True,True,False
+611,"Angelic Order","Fantasy Governments",8,"The lantern vow",True,3,True,True,"Honour four protective vows",True,"",True,True,False
+612,"Rune Kingdom","Fantasy Governments",8,"The three-stroke script",True,5,True,True,"Complete three inscriptions",True,"",True,True,False
+613,"Crystal Commonwealth","Fantasy Governments",8,"Competing crystal channels",True,4,True,True,"Complete four allocations",True,"",True,True,False
+614,"Phoenix Dynasty","Fantasy Governments",8,"Two embers of renewal",True,4,True,True,"Restore the dynasty",True,"",True,True,False
+615,"Kingdom of Dreams","Fantasy Governments",8,"The sleeping assembly",True,8,True,True,"Fulfil four citizen aspirations",True,"728 734",True,True,False
+616,"Mirror Realm","Fantasy Governments",8,"The parliament behind glass",True,5,True,True,"Harmonise three parliaments",True,"",True,True,False
+617,"Kingdom of Shadows","Fantasy Governments",8,"The long shade",True,4,True,True,"Sustain three veils",True,"",True,True,False
+618,"Eternal Winter Court","Fantasy Governments",8,"The unmelting hearth",True,4,True,True,"Carry the court through three winters",True,"",True,True,False
+619,"Sun Kingdom","Fantasy Governments",8,"Solar reservoirs",True,4,True,True,"Complete two rites and two productive cycles",True,"",True,True,False
+620,"Moonlit Republic","Fantasy Governments",8,"Night workshops and moon fairs",True,3,True,True,"Host three moon fairs",True,"",True,True,False
+621,"Realm of Spirits","Fantasy Governments",8,"The twelve memory books",True,3,True,True,"Fill six memory books",True,"",True,True,False
+622,"Elemental Council","Fantasy Governments",8,"Council of four landscapes",True,6,True,True,"Balance three assemblies",True,"",True,True,False
+623,"Kingdom of Beasts","Fantasy Governments",8,"Wild guardian bonds",True,3,True,True,"Form three guardian bonds",True,"",True,True,False
+624,"Floating Castle Dominion","Fantasy Governments",8,"Suspended fortress watch",True,3,True,True,"Complete three elevated watches",True,"",True,True,False
+625,"Chronomancer Assembly","Fantasy Governments",8,"The borrowed minute",True,4,True,True,"Advance four individual projects",True,"",True,True,False
+626,"Cybernetic Republic","Science-Fiction Governments",8,"The voluntary programme",True,5,True,True,"Ten maintenance visits",True,"",True,True,False
+627,"Space Agency","Science-Fiction Governments",8,"The exploration programme",True,4,True,True,"Three exploration milestones",True,"",True,True,False
+628,"Machine Intelligence","Science-Fiction Governments",8,"The processing queue",True,5,True,True,"Forty tasks",True,"",True,True,False
+629,"Hive Mind","Science-Fiction Governments",8,"The collective pulse",True,4,True,True,"Three synchronised decisions",True,"",True,True,False
+630,"Galactic Federation","Science-Fiction Governments",8,"The federation compact",True,3,True,True,"Three federation projects",True,"",True,True,False
+631,"Planetary Directorate","Science-Fiction Governments",8,"The territorial directorate",True,4,True,True,"Three regional mandates",True,"",True,True,False
+632,"Generation Ship","Science-Fiction Governments",8,"The generation vessel",True,4,True,True,"Three cohorts",True,"",True,True,False
+633,"Terraforming Authority","Science-Fiction Governments",8,"Controlled land recovery",True,3,True,True,"Three recovered plots",True,"",True,True,False
+634,"Orbital Republic","Science-Fiction Governments",8,"Orbital ground control",True,4,True,True,"Five operational cycles",True,"",True,True,False
+635,"Stellar Monarchy","Science-Fiction Governments",8,"The celestial succession",True,4,True,True,"A venture across reigns",True,"",True,True,False
+636,"Quantum Council","Science-Fiction Governments",8,"The computation council",True,4,True,True,"Balanced research",True,"",True,True,False
+637,"Synthetic Commonwealth","Science-Fiction Governments",8,"The participation convention",True,4,True,True,"Three negotiated charters",True,"",True,True,False
+638,"Nanotechnology Cooperative","Science-Fiction Governments",8,"The fabrication cooperative",True,4,True,True,"Four precision batches",True,"",True,True,False
+639,"Interstellar Trading League","Science-Fiction Governments",8,"The expedition syndicate",True,4,True,True,"Three future markets",True,"",True,True,False
+640,"Galactic Empire","Science-Fiction Governments",8,"The distant provinces",True,3,True,True,"Three provincial terms",True,"",True,True,False
+641,"Space Explorers' Union","Science-Fiction Governments",8,"The frontier log",True,4,True,True,"Reach the fourth frontier",True,"",True,True,False
+642,"Post-Human Republic","Science-Fiction Governments",8,"Voluntary identities",True,4,True,True,"Confirm both identities",True,"",True,True,False
+643,"Virtual Nation","Science-Fiction Governments",8,"Virtual services",True,5,True,True,"Fourteen service days",True,"",True,True,False
+644,"Artificial Intelligence Council","Science-Fiction Governments",8,"Three policy engines",True,4,True,True,"Five council decisions",True,"",True,True,False
+645,"Megastructure Collective","Science-Fiction Governments",8,"The spanning works",True,4,True,True,"Two megastructures",True,"",True,True,False
+646,"Dyson Initiative","Science-Fiction Governments",8,"Dyson collector",True,4,True,True,"Power a complete collector",True,"",True,True,False
+647,"Exoplanet Foundation","Science-Fiction Governments",8,"The foundation manifest",True,4,True,True,"Two founding expeditions",True,"",True,True,False
+648,"Galactic Archive","Science-Fiction Governments",8,"Redundant archives",True,4,True,True,"Replicate three events",True,"",True,True,False
+649,"Astral Research Union","Science-Fiction Governments",8,"Deep sky windows",True,5,True,True,"Observe every phenomenon",True,"",True,True,False
+650,"Time Capsule Society","Science-Fiction Governments",8,"A message to the future",True,5,True,True,"Honour two capsules",True,"",True,True,False
+651,"Replication Directorate","Science-Fiction Governments",8,"Conserved production templates",True,5,True,True,"Fit twelve components",True,"",True,True,False
+652,"Drone Commonwealth","Science-Fiction Governments",8,"The service fleet",True,5,True,True,"Eight shifts in both services",True,"",True,True,False
+653,"Frontier Space Colony","Science-Fiction Governments",8,"Frontier supply link",True,4,True,True,"Constitute a frontier council",True,"",True,True,False
+654,"Galactic Custodians","Science-Fiction Governments",8,"Shared stewardship",True,5,True,True,"Two joint stewardship terms",True,"",True,True,False
+655,"Singularity Assembly","Science-Fiction Governments",8,"The automation threshold",True,5,True,True,"Complete a transition",True,"",True,True,False
+656,"The Protagonist","Character Governments",8,"The unfinished book",True,6,True,True,"Two lives in one",True,"",True,True,False
+657,"The Genius","Character Governments",8,"The contingency desk",True,4,True,True,"Prepared twice",True,"",True,True,False
+658,"The Conqueror","Character Governments",8,"The campaign register",True,5,True,True,"A lasting frontier",True,"",True,True,False
+659,"The Immortal","Character Governments",8,"The enduring office",True,5,True,True,"Across generations",True,"",True,True,False
+660,"The Hero","Character Governments",8,"The relief oath",True,4,True,True,"Resolve three emergencies",True,"",True,True,False
+661,"The Villain","Character Governments",8,"The masked court",True,4,True,True,"Reach 60 notoriety and contain opposition",True,"",True,True,False
+662,"The Celebrity","Character Governments",8,"Public appearances",True,4,True,True,"Reach 85 popularity with no scandal",True,"",True,True,False
+663,"The Strategist","Character Governments",8,"Strategic map room",True,5,True,True,"Predict three developments",True,"",True,True,False
+664,"The Mentor","Character Governments",8,"School of successors",True,8,True,True,"Prepare a designated successor with three lessons",True,"",True,True,False
+665,"The Chosen One","Character Governments",8,"The oracle",True,4,True,True,"Fulfil three prophecies",True,"",True,True,False
+666,"The Lazy Ruler","Character Governments",8,"The absent ruler",True,4,True,True,"Delegate six successful days",True,"",True,True,False
+667,"The Ordinary Guy","Character Governments",8,"Learning by doing",True,4,True,True,"Learn three trades",True,"",True,True,False
+668,"The Ant Keeper","Character Governments",8,"The ant keeper",True,5,True,True,"Publish records of three colonies",True,"",True,True,False
+669,"The Speedrunner","Character Governments",8,"National time trials",True,5,True,True,"Finish four timed objectives",True,"674 680",True,True,False
+670,"The Philosopher","Character Governments",8,"Journal of public ethics",True,5,True,True,"Resolve five public dilemmas",True,"",True,True,False
+671,"The Scientist","Character Governments",8,"Lifelong research programme",True,7,True,True,"Publish in three different fields",True,"",True,True,False
+672,"The Explorer","Character Governments",8,"Field atlas",True,4,True,True,"Map three different landscapes",True,"",True,True,False
+673,"The Merchant","Character Governments",8,"The family trading house",True,4,True,True,"Complete three market ventures",True,"",True,True,False
+674,"The General","Character Governments",8,"Campaign memoirs",True,5,True,True,"Distil lessons from three campaigns",True,"669 680",True,True,False
+675,"The Pacifist","Character Governments",8,"Chamber of mediation",True,5,True,True,"Settle three disputes without declaring war",True,"",True,True,False
+676,"The Gambler","Character Governments",8,"The festival token table",True,5,True,True,"Win three token rounds",True,"",True,True,False
+677,"The Collector","Character Governments",8,"Cabinet of provenance",True,6,True,True,"Collect objects of all three origins",True,"",True,True,False
+678,"The Perfectionist","Character Governments",8,"The inspection register",True,4,True,True,"Certify three sites and earn twelve quality",True,"",True,True,False
+679,"The Comedian","Character Governments",8,"The topical stage",True,6,True,True,"Perform three topical shows",True,"",True,True,False
+680,"The Architect","Character Governments",8,"A signature cityscape",True,6,True,True,"Complete three city ensembles",True,"669 674",True,True,False
+681,"The Climber","Character Governments",8,"Personal climbing log",True,6,True,True,"Reach personal grade five",True,"",True,True,False
+682,"The Gamer","Character Governments",8,"The three-discipline circuit",True,6,True,True,"Earn all three discipline medals",True,"",True,True,False
+683,"The Underdog","Character Governments",8,"The small nation challenge",True,4,True,True,"Reach eight momentum",True,"",True,True,False
+684,"The Rival","Character Governments",8,"The lifelong rival",True,5,True,True,"Win three consecutive contests",True,"",True,True,False
+685,"The Teacher","Character Governments",8,"A teacher in office",True,7,True,True,"See two graduates enter office",True,"569 714",True,True,False
+686,"The Inventor","Character Governments",8,"A portfolio of inventions",True,3,True,True,"Register all three designs",True,"",True,True,False
+687,"The Historian","Character Governments",8,"The historian’s volumes",True,5,True,True,"Preserve five distinct accounts",True,"",True,True,False
+688,"The Dreamer","Character Governments",8,"Beyond the horizon",True,8,True,True,"Complete three early visions",True,"",True,True,False
+689,"The Survivor","Character Governments",8,"Skills earned in adversity",True,6,True,True,"Recover from three different crises",True,"",True,True,False
+690,"The Judge","Character Governments",8,"Six binding precedents",True,5,True,True,"Uphold all three kinds of ruling",True,"",True,True,False
+691,"The Diplomat","Character Governments",8,"The expanding congress",True,4,True,True,"Convene four partners",True,"",True,True,False
+692,"The Philanthropist","Character Governments",8,"A personal matching gift",True,7,True,True,"Complete four public causes",True,"",True,True,False
+693,"The Gardener","Character Governments",8,"A chain of gardens",True,3,True,True,"Maintain four connected gardens",True,"",True,True,False
+694,"The Revolutionary","Character Governments",8,"The reform campaign",True,4,True,True,"Complete a full reform campaign",True,"",True,True,False
+695,"The Nobody","Character Governments",8,"From obscurity",True,6,True,True,"Write four chapters",True,"",True,True,False
+696,"Meme Republic","Internet Cultures",8,"The topical joke book",True,5,True,True,"A national running joke",True,"",True,True,False
+697,"Online Forum","Internet Cultures",8,"Competing discussion circles",True,4,True,True,"Open floor",True,"",True,True,False
+698,"Content Creator Nation","Internet Cultures",8,"Editorial calendar",True,5,True,True,"A loyal readership",True,"",True,True,False
+699,"Viral Video Collective","Internet Cultures",8,"Short film collective",True,7,True,True,"Festival favourites",True,"",True,True,False
+700,"Fan Community","Internet Cultures",8,"National fan conventions",True,7,True,True,"Three fan communities",True,"",True,True,False
+701,"Online Marketplace","Internet Cultures",8,"Regional seller exchange",True,3,True,True,"Trusted exchange",True,"",True,True,False
+702,"Review Site Republic","Internet Cultures",8,"Citizen review service",True,3,True,True,"Independent reviews",True,"",True,True,False
+703,"Wiki Commonwealth","Internet Cultures",8,"Collaborative knowledge archive",True,10,True,True,"Verified archive",True,"",True,True,False
+704,"Livestream Republic","Internet Cultures",8,"Live public programmes",True,6,True,True,"An engaged audience",True,"",True,True,False
+705,"Virtual Community","Internet Cultures",8,"Remote interest circles",True,6,True,True,"Far-reaching community",True,"",True,True,False
+706,"Internet Café Federation","Internet Cultures",8,"Shared access cafés",True,4,True,True,"Café champions",True,"",True,True,False
+707,"Digital Art Collective","Internet Cultures",8,"Community art commissions",True,7,True,True,"Triptych",True,"",True,True,False
+708,"Community Moderator Council","Internet Cultures",8,"Community standards panel",True,8,True,True,"Both standards upheld",True,"",True,True,False
+709,"Subscription Society","Internet Cultures",8,"Voluntary membership service",True,4,True,True,"Three renewals",True,"",True,True,False
+710,"Influencer Republic","Internet Cultures",8,"Public ambassadors",True,9,True,True,"Public partnerships",True,"",True,True,False
+711,"Viral Challenge League","Internet Cultures",8,"Friendly district challenges",True,5,True,True,"Three friendly challenges",True,"",True,True,False
+712,"Recommendation Engine State","Internet Cultures",8,"Recommendation priorities",True,6,True,True,"Broad discovery",True,"",True,True,False
+713,"Open Source Republic","Internet Cultures",8,"Shared project register",True,7,True,True,"Public works library",True,"",True,True,False
+714,"Online Education Network","Internet Cultures",8,"Remote learning records",True,8,True,True,"A class of graduates",True,"569 685",True,True,False
+715,"Community Server","Internet Cultures",8,"Community channels",True,12,True,True,"Three active channels",True,"",True,True,False
+716,"Ant Keeping Society","Hobby-Based Governments",8,"The quiet colony classroom",True,4,True,True,"Host three protected displays",True,"",True,True,False
+717,"Rock Climbing Club","Hobby-Based Governments",8,"Natural climbing access",True,3,True,True,"Document four natural routes",True,"",True,True,False
+718,"Aquarium Federation","Hobby-Based Governments",8,"Aquatic habitat federation",True,5,True,True,"Welcome 32 visitors",True,"",True,True,False
+719,"Birdwatching Society","Hobby-Based Governments",8,"Seasonal habitat survey",True,3,True,True,"Survey habitats in all four seasons",True,"",True,True,False
+720,"Gardening Club","Hobby-Based Governments",8,"Community garden prizes",True,3,True,True,"Award four garden prizes",True,"",True,True,False
+721,"Model Railway Society","Hobby-Based Governments",8,"Miniature railway atlas",True,3,True,True,"Exhibit three route studies",True,"",True,True,False
+722,"Astronomy Club","Hobby-Based Governments",8,"Public sky challenge",True,4,True,True,"Score fifteen in a sky challenge",True,"",True,True,False
+723,"Hiking Federation","Hobby-Based Governments",8,"Scenic trail appointments",True,3,True,True,"Record 100 m of scenic hikes",True,"",True,True,False
+724,"Historical Reenactment Society","Hobby-Based Governments",8,"Living campaign theatre",True,5,True,True,"Stage three performances",True,"",True,True,False
+725,"Collectors' Republic","Hobby-Based Governments",8,"Loan exhibition cabinet",True,7,True,True,"Record ten object loans",True,"",True,True,False
+726,"Camping Commonwealth","Hobby-Based Governments",8,"The four-season camp",True,4,True,True,"Camp in all four seasons",True,"",True,True,False
+727,"Fishing Club","Hobby-Based Governments",8,"Dry casting practice",True,3,True,True,"Complete three dry casting meets",True,"",True,True,False
+728,"Cooking Society","Hobby-Based Governments",8,"Household recipe book",True,8,True,True,"Record three household recipes",True,"615 734",True,True,False
+729,"Photography Club","Hobby-Based Governments",8,"Regional landscape album",True,7,True,True,"Fill all four categories",True,"",True,True,False
+730,"Board Game Society","Hobby-Based Governments",8,"Pebble Crown league",True,6,True,True,"Win four league fixtures",True,"",True,True,False
+731,"Book Club Republic","Hobby-Based Governments",8,"The national reading circle",True,5,True,True,"Discuss all three books",True,"",True,True,False
+732,"Cat Lovers' Republic","Hobby-Based Governments",8,"The municipal cat shelter",True,9,True,True,"Find four permanent homes",True,"",True,True,False
+733,"Dog Training Federation","Hobby-Based Governments",8,"Companions for civilian service",True,4,True,True,"Complete four assisted visits",True,"",True,True,False
+734,"Fitness Republic","Hobby-Based Governments",8,"Personal exercise groups",True,8,True,True,"Offer all three programmes",True,"615 728",True,True,False
+735,"Hobby Workshop Guild","Hobby-Based Governments",8,"The shared makers’ bench",True,3,True,True,"Complete all three craft designs",True,"",True,True,False
+736,"The One City Republic","Absurd and Experimental Governments",8,"The vertical capital",True,4,True,True,"A city above the clouds",True,"",True,True,False
+737,"The Government of Yesterday","Absurd and Experimental Governments",8,"A day behind",True,4,True,True,"Old hands",True,"",True,True,False
+738,"The Eternal Construction Site","Absurd and Experimental Governments",8,"The unfinished hall",True,4,True,True,"No end in sight",True,"",True,True,False
+739,"The Nation of Procrastination","Absurd and Experimental Governments",8,"Tomorrow’s business",True,4,True,True,"Just in time",True,"",True,True,False
+740,"The Ministry of Bad Ideas","Absurd and Experimental Governments",8,"Dubious inventions",True,4,True,True,"Surprisingly useful",True,"",True,True,False
+741,"The Republic of Meetings","Absurd and Experimental Governments",8,"Standing committee",True,4,True,True,"Motion carried",True,"",True,True,False
+742,"The Nation of Cats","Absurd and Experimental Governments",8,"The whiskered court",True,4,True,True,"Nine chairs",True,"",True,True,False
+743,"The Infinite Queue","Absurd and Experimental Governments",8,"The national line",True,7,True,True,"First come, first served",True,"",True,True,False
+744,"The Empire of One","Absurd and Experimental Governments",8,"One indispensable citizen",True,5,True,True,"In many places",True,"",True,True,False
+745,"The Republic of Luck","Absurd and Experimental Governments",8,"The lucky draw",True,4,True,True,"Fortune favours patience",True,"",True,True,False
+746,"The Government of Opposites","Absurd and Experimental Governments",8,"Opposite day",True,4,True,True,"Contrary by design",True,"",True,True,False
+747,"The Nation That Never Sleeps","Absurd and Experimental Governments",8,"Around the clock",True,4,True,True,"Never dark",True,"",True,True,False
+748,"The World's Largest Restaurant","Absurd and Experimental Governments",8,"A table for everyone",True,5,True,True,"House full",True,"",True,True,False
+749,"The Ministry of Happiness Surveys","Absurd and Experimental Governments",8,"How was your day?",True,4,True,True,"Every question answered",True,"",True,True,False
+750,"The Country of Elections","Absurd and Experimental Governments",8,"Back to the polls",True,4,True,True,"Without missing a day",True,"",True,True,False
+751,"The Kingdom of Paperwork","Absurd and Experimental Governments",8,"Permission to issue permissions",True,6,True,True,"Issue both classes of permit",True,"",True,True,False
+752,"The Republic of Complaints","Absurd and Experimental Governments",8,"Public complaint docket",True,5,True,True,"Resolve five complaints",True,"",True,True,False
+753,"The Nation of Introverts","Absurd and Experimental Governments",8,"Quiet public service",True,4,True,True,"Operate three counters together",True,"",True,True,False
+754,"The Extrovert Commonwealth","Absurd and Experimental Governments",8,"Meet somebody new",True,4,True,True,"Complete a circle of four",True,"",True,True,False
+755,"The Competitive Queue","Absurd and Experimental Governments",8,"The infrastructure queue",True,4,True,True,"Complete three district challenges",True,"",True,True,False
+756,"The Country With No Capital","Absurd and Experimental Governments",8,"A different town for every office",True,8,True,True,"Ten days across three districts",True,"",True,True,False
+757,"The Rotating Government","Absurd and Experimental Governments",8,"The public calendar",True,4,True,True,"Prepare six handovers",True,"",True,True,False
+758,"The Empire of Roads","Absurd and Experimental Governments",8,"The continuous road",True,4,True,True,"Certify five networks",True,"",True,True,False
+759,"The Kingdom of Small Things","Absurd and Experimental Governments",8,"Small things ledger",True,4,True,True,"Ten thousand small things",True,"",True,True,False
+760,"The National Waiting Room","Absurd and Experimental Governments",8,"Take a number",True,7,True,True,"Serve ten requests",True,"",True,True,False
+761,"The Republic of Side Quests","Absurd and Experimental Governments",8,"One more small favour",True,6,True,True,"Help with all three needs",True,"",True,True,False
+762,"The Main Character Republic","Absurd and Experimental Governments",8,"Whose story is it?",True,4,True,True,"Celebrate five personal titles",True,"",True,True,False
+763,"The Tutorial Nation","Absurd and Experimental Governments",8,"The national tutorial",True,4,True,True,"Graduate the nation",True,"",True,True,False
+764,"The Final Boss Empire","Absurd and Experimental Governments",8,"The rising opposition",True,5,True,True,"Weather five confrontations",True,"",True,True,False
+765,"The Completely Normal Country","Absurd and Experimental Governments",8,"Everything is in order",True,6,True,True,"Explain ten incidents",True,"",True,True,False

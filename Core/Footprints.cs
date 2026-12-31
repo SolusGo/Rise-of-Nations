@@ -8,6 +8,12 @@ public readonly record struct Footprint(Point Center, Point HalfExtents)
     public bool Intersects(Point a, Point b)
     {
         Point offset = a - Center, direction = b - a;
+        // Most sub-metre steps in an occupied bucket are already outside
+        // the box and moving away along one axis. Keep the exact slab
+        // calculation for all other cases, including exits from inside.
+        if (offset.X >= HalfExtents.X && direction.X >= 0 || offset.X <= -HalfExtents.X && direction.X <= 0 ||
+            offset.Y >= HalfExtents.Y && direction.Y >= 0 || offset.Y <= -HalfExtents.Y && direction.Y <= 0)
+            return false;
         float enter = 0, leave = 1;
         return Axis(offset.X, direction.X, HalfExtents.X, ref enter, ref leave) &&
             Axis(offset.Y, direction.Y, HalfExtents.Y, ref enter, ref leave);
@@ -57,9 +63,8 @@ public sealed partial class Simulation
 
     private bool InBuilding(Point p)
     {
-        var footprints = _footprints.At(p);
-        for (int i = 0; i < footprints.Count; i++)
-            if (footprints[i].Contains(p)) return true;
+        foreach (ref readonly var area in _footprints.CellSpan(p))
+            if (area.Contains(p)) return true;
         return false;
     }
 

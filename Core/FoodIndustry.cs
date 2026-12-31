@@ -106,7 +106,7 @@ public sealed partial class Simulation
     {
         var free=IdleWorkers(nation.Id).Where(ReadyToBuild).Skip(nation.Administration.FreeWorkers);
         if(!nation.Computer)return free;
-        return free.Concat(State.Citizens.Values.Where(c=>CanOrder(c,nation.Id)&&
+        return free.Concat(ReviewRoster(nation.Id).Where(c=>CanOrder(c,nation.Id)&&
             c.WorkOrder==WorkerOrder.Automatic && c.Activity==Activity.Working &&
             !c.Moving && c.Cargo<=0 && c.PendingTasks is not {Count:>0} &&
             c.Court==null && c.Migration==null && c.AgentMission==0 && c.IslandCamp==0 &&
@@ -160,20 +160,32 @@ public sealed partial class Simulation
         return true;
     }
 
-    private bool FacilityCrew(Building site, F f) => OnDuty(site) || f == F.Hearth &&
-        _people.Around(site.Position, 14).Any(c => c.Health > 0 && c.Nation == site.Nation && c.Embarked == 0 &&
-            c.Unit == null && c.Adult && !c.Reserved && c.Position.DistanceTo(site.Position) <= 14);
+    private bool FacilityCrew(Building site, F f) => OnDuty(site) || f == F.Hearth && HearthHelper(site);
+
+    private bool HearthHelper(Building site)
+    {
+        var reach=new Point(14,14);
+        return _people.AnyOver(site.Position-reach,site.Position+reach,site,static (c,b) =>
+            c.Health>0 && c.Nation==b.Nation && c.Embarked==0 && c.Unit==null && c.Adult &&
+            !c.Reserved && c.Position.DistanceTo(b.Position)<=14);
+    }
 
     // A single depot line performs one recipe at a time. All checks run
     // again before stock is drawn, so urgent meals may pre-empt a batch.
-    private void TickIndustry()
+    private void TickIndustry() { foreach (var _ in TickIndustrySteps()) { } }
+    private readonly float[] _recipeStock = new float[FoodCatalog.All.Length];
+    private readonly float[] _recipeFreshness = new float[FoodCatalog.All.Length];
+    private readonly bool[] _recipeFacilities = new bool[FoodWorks.Facilities.Count];
+    private IEnumerable<byte> TickIndustrySteps()
     {
-        if (Tick % Rules.TickRate != 0) return;
+        if (Tick % Rules.TickRate != 0) yield break;
         if(HasAges && HasLocalInventories)RetryWorkshopPower();
-        Span<float> stock = stackalloc float[FoodCatalog.All.Length];
-        Span<float> freshness = stackalloc float[FoodCatalog.All.Length];
+        var stock = _recipeStock;
+        var freshness = _recipeFreshness;
+        int processed = 0;
         foreach (var (id, w) in Food.Workshops)
         {
+            if (++processed % 16 == 0 && SliceDue) yield return 0;
             if (!State.Buildings.TryGetValue(id, out var b) || !KitchenSite(b)) continue;
             var policy = FoodPlan(b.Nation);
             if (w.Installed.Contains(F.ColdStore) || w.Installed.Contains(F.Freezer))
@@ -192,20 +204,28 @@ public sealed partial class Simulation
             var pantry = GetPantry(b.Nation, id);
             if (pantry == null) continue;
             Reconcile(pantry);
-            stock.Clear();
-            freshness.Fill(1);
+            Array.Clear(stock);
+            Array.Fill(freshness, 1f);
             foreach (var lot in pantry.Lots)
             {
                 stock[(int)lot.Kind] += lot.Amount;
                 freshness[(int)lot.Kind] = Math.Min(freshness[(int)lot.Kind], lot.Freshness);
             }
             FoodRecipe? selected = null;
-            bool staff = OnDuty(b), hearth = staff || FacilityCrew(b, F.Hearth);
+            bool staff = OnDuty(b), hearth = staff || HearthHelper(b);
             float best = float.NegativeInfinity;
             string problem = "Waiting for ingredients";
+            // Preserve recipe priority. Several recipes share a facility,
+            // whose installation, research and power are fixed for this pass.
+            Array.Clear(_recipeFacilities);
+            _recipeFacilities[(int)F.Hearth] = true;
+            foreach (var f in w.Installed)
+                if ((uint)f < _recipeFacilities.Length) _recipeFacilities[(int)f] = true;
+            F? checkedFacility = null;
+            string? blocked = null;
             foreach (var r in FoodWorks.Recipes)
             {
-                if (!auto && r.Id != w.Recipe || !Installed(w, r.Facility)) continue;
+                if (!_recipeFacilities[(int)r.Facility] || !auto && r.Id != w.Recipe) continue;
                 if (r.Facility == F.Hearth ? !hearth : !staff)
                 {
                     bool supplied=true;
@@ -215,8 +235,13 @@ public sealed partial class Simulation
                         problem = "Waiting for a worker at the depot";
                     continue;
                 }
-                if (!FoodUnlocked(b.Nation, r.Facility)) { problem = "Research this annex to operate it"; continue; }
-                if (FoodWorks.Facilities[r.Facility].Power && !FoodPowered(b, w)) { problem = "Needs electrical supply"; continue; }
+                if (checkedFacility != r.Facility)
+                {
+                    checkedFacility = r.Facility;
+                    blocked = !FoodUnlocked(b.Nation, r.Facility) ? "Research this annex to operate it" :
+                        FoodWorks.Facilities[r.Facility].Power && !FoodPowered(b, w) ? "Needs electrical supply" : null;
+                }
+                if (blocked != null) { problem = blocked; continue; }
                 float scale = BatchScale(stock, r);
                 if (!CanCook(b, w, pantry, stock, freshness, r, scale, out string? reason, out float score))
                 {

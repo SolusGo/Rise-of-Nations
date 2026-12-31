@@ -20,6 +20,7 @@ internal static class FieldSupplyChecks
         Simulation.VerifySupplyTrace(rules);
         Simulation.VerifyGarrisonPosts(rules);
         Simulation.VerifyProjectCarriers(rules);
+        Simulation.VerifyMarketDiversion(rules);
         Simulation.VerifyRecruitedBuilder(rules);
         Simulation.VerifyRationApproach(rules);
         Simulation.VerifyDepotWalkEnd(rules);
@@ -290,6 +291,73 @@ namespace Sovereign.Core
             if (sim.DepotCapacity(hall, Resource.Wood) != before || sim._storageResearch.Count != 0)
                 throw new InvalidOperationException("A storage lookup outside the tick must use current research.");
             Console.WriteLine("Same-tick storage research, construction reservations, load, release and cleanup passed.");
+        }
+
+        internal static void VerifyMarketDiversion(Balance rules)
+        {
+            var sim=New(rules,42,world:new WorldSettings(LocalStores:true));
+            var n=sim.State.Nations[0];
+            n.ConstructionAutomation=true;
+            var hall=sim.State.Buildings.Values.First(b=>b.Nation==0 && b.Kind==BuildingKind.TownHall);
+            var spare=sim.AddBuilding(0,BuildingKind.Warehouse,hall.Position+new Point(20,0),1);
+            var market=sim.AddBuilding(0,BuildingKind.Marketplace,hall.Position+new Point(12,0),0);
+            market.AutoStaffConstruction=true;
+            const Resource wood=Resource.Wood;
+            int index=(int)wood;
+            spare.Inventory=new float[Nation.ResourceCount];
+            spare.Inventory[index]=8;
+            n.Stock[index]+=8;
+            var builder=sim.AddCitizen(0,hall.Position,25);
+            var door=sim.Entrance(hall,builder.Id);
+            builder.Position=door+new Point(0,2);
+            builder.Workplace=market.Id;
+            builder.WorkOrder=WorkerOrder.Automatic;
+            builder.Activity=Activity.Hauling;
+            builder.Supply=new(){Material=wood,Site=market.Id,Source=hall.Id,Quantity=8};
+            sim.FollowRoute(builder,door,[door]);
+            builder.TrafficWait=12;
+            sim.RefreshPeople();sim.RefreshAssignments();
+            bool Divert()=>sim.RecoverMarketPickup(n,[builder]);
+            bool Alert()=>sim.NationalBulletins(false).Any(b=>b.Route==BulletinRoute.MarketDelivery &&
+                b.Urgent && b.Target==market.Id && b.Detail.Contains("#"+hall.Id));
+            if(Alert())throw new InvalidOperationException("Raised a market payroll emergency without missed pay.");
+            n.MissedPay=[new(builder.Id,builder.PersonalName,"Construction",1,false)];
+            string before=sim.Save();
+            if(!Alert() || sim.Save()!=before)throw new InvalidOperationException("Pickup alert lost its target or changed the project.");
+            n.Administration.Paused=true;
+            if(Divert())throw new InvalidOperationException("Paused crew changed routes.");
+            n.Administration.Paused=false;
+            builder.WorkOrder=WorkerOrder.Build;
+            if(Divert())throw new InvalidOperationException("Manual order changed depots.");
+            builder.WorkOrder=WorkerOrder.Automatic;
+            builder.Supply.Collected=true;
+            if(Divert() || Alert())throw new InvalidOperationException("A loaded worker was sent back.");
+            builder.Supply.Collected=false;
+            var rival=sim.AddCitizen(0,hall.Position,24);
+            rival.Supply=new(){Material=wood,Site=market.Id,Source=spare.Id,Quantity=1};
+            if(Divert())throw new InvalidOperationException("A market builder claimed another worker's timber.");
+            rival.Supply=null;
+            float timber=n.Amount(wood);
+            if(!Divert() || builder.Supply.Source!=spare.Id || !builder.Moving ||
+                builder.Destination!=sim.Entrance(spare,builder.Id) || sim.ReservedAt(hall.Id,wood)!=0 ||
+                sim.ReservedAt(spare.Id,wood)!=8 || n.Amount(wood)!=timber || builder.Cargo!=0 ||
+                sim.ConstructionMaterials(market,wood)!=0 || Alert() || Divert())
+                throw new InvalidOperationException("Reroute changed inventory, failed to move the claim or repeated.");
+            n.MissedPay=null;
+            sim.RefreshPeople();sim.RefreshAssignments();
+            var copy=Load(rules,sim.Save());
+            foreach(var game in new[]{sim,copy})
+            {
+                var c=game.State.Citizens[builder.Id];var site=game.State.Buildings[market.Id];
+                c.Position=c.Destination;c.Waypoint=c.Path.Count;
+                game.BringSupplies(c,site);
+                if(c.Cargo!=8 || c.Supply is not {Collected:true} || game.State.Nations[0].Amount(wood)!=timber-8)
+                    throw new InvalidOperationException("Replacement store charged the wrong amount.");
+                c.Position=game.WorkPosition(site,c);game.BringSupplies(c,site);
+                if(c.Cargo!=0 || c.Supply!=null || game.ConstructionMaterials(site,wood)!=8)
+                    throw new InvalidOperationException("Missing or duplicated timber at the original foundation.");
+            }
+            Console.WriteLine("Market pickup, manual orders, alternate reservation, delivery, notice and reload passed.");
         }
 
         internal static void VerifyRecruitedBuilder(Balance rules)

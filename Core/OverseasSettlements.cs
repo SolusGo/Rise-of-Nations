@@ -4,6 +4,7 @@ public sealed partial class Simulation
 {
     public string? LandingProblem(int nation, int id, Point shore)
     {
+        if (!MayFoundTown(nation)) return "The One City charter forbids founding overseas settlements";
         if (!State.Vessels.TryGetValue(id, out var ship) || ship.Nation != nation || ship.Health <= 0 || ship.Moving || !HasCrew(ship))
             return "Stop an expedition vessel at the landing coast";
         if (Berth(shore) is not Point berth || ship.Position.DistanceTo(berth) > 6 || !Water.Clear(ship.Position, berth))
@@ -54,6 +55,7 @@ public sealed partial class Simulation
 
     private void EstablishCoastalTown(Building port)
     {
+        if (!MayFoundTown(port.Nation)) { port.FoundingPort = false; return; }
         var colony = AddSettlement(port.Nation, port.Position, port.Id, SettlementName(port), foundingReason: "Overseas landing and working port");
         port.Settlement = colony.Id;
         port.FoundingPort = false;
@@ -61,12 +63,57 @@ public sealed partial class Simulation
         Tell(port.Nation, $"{colony.Name} founded. Its port can accept passengers and supplies.");
     }
 
+    private bool CoastalCharterReady(Nation n) =>
+        n.Computer && n.Seat.Number is 517 or >=519 and <=535 && n.Seat.Read("book")>0 &&
+        n.Leader!=null && n.SeatLostDay==0 && n.Exile==null && n.AbsorbedBy==null &&
+        n.ConstructionAutomation && !n.Administration.Paused && n.Operation==null &&
+        n.MealCoverage>=.99f && n.MissedPay is not {Count:>0} &&
+        n.Strategy?.Goal is not (StrategicGoal.Survival or StrategicGoal.FoodSecurity or StrategicGoal.Rebuilding) &&
+        n.Treasury>=OrderedReserve(n)+20;
+
+    private void CharterFirstVessel(Nation n,Building[] ports)
+    {
+        if(ports.Any(p=>p.VesselWork!=null) ||
+           State.Vessels.Values.Any(v=>v.Nation==n.Id && v.Health>0))return;
+        var dock=ports.FirstOrDefault(p=>p.Complete && p.Health>0 && !p.BlockAutomaticCrew &&
+            Workers(p.Id)>0 && SiteOperational(p));
+        if(dock==null)return;
+        // Freight charters need a hold. A scouting crew is sufficient
+        // for observers and coastal officers. LayKeel verifies the berth,
+        // availability, local materials and the crew's walking routes.
+        var kind=n.Seat.Number is 517 or 520 or 521 or 525 or 526 or 527 or 528 or 532 or 535
+            ?VesselKind.CargoShip:VesselKind.CoastalScout;
+        var cost=Rules.Vessels[kind].Cost;
+        if(n.Treasury-cost.GetValueOrDefault(Resource.Gold)<OrderedReserve(n)+20 ||
+           n.Amount(Resource.Wood)-cost.GetValueOrDefault(Resource.Wood)<40 ||
+           n.Amount(Resource.Stone)-cost.GetValueOrDefault(Resource.Stone)<20)return;
+        LayKeel(n.Id,dock.Id,kind);
+    }
+
     private void PlanNavalActivity(Nation nation, Building[] structures, int population)
     {
-        if (!State.World.SeparateShores || Day < 14 || Day - nation.LastNavalPlanDay < 3 ||
-            population < 12 || FoodDays(nation.Id, population) < 2) return;
+        // A chartered coastal office can open its first working port even
+        // on a connected landmass. The overseas fleet and raid planner
+        // remains exclusive to worlds with separate shores.
+        bool coastalOnly=!State.World.SeparateShores;
+        if (Day < 14 || Day - nation.LastNavalPlanDay < 3 || population < 12) return;
+        if (coastalOnly && !CoastalCharterReady(nation)) return;
+        if (FoodDays(nation.Id,population)<(coastalOnly?5:2)) return;
         nation.LastNavalPlanDay = Day;
         var docks = structures.Where(b => IsPort(b.Kind)).ToArray();
+        if(coastalOnly)
+        {
+            if(docks.Length!=0)
+            {
+                CharterFirstVessel(nation,docks);
+                return;
+            }
+            var price=Rules.Buildings[BuildingKind.Dock].Cost;
+            if(BuildLock(nation.Id,BuildingKind.Dock)!=null ||
+                nation.Amount(Resource.Wood)-price.GetValueOrDefault(Resource.Wood)<40 ||
+                nation.Amount(Resource.Stone)-price.GetValueOrDefault(Resource.Stone)<20 ||
+                nation.Treasury-price.GetValueOrDefault(Resource.Gold)<OrderedReserve(nation)+20)return;
+        }
         if (docks.Length > 1) ConsiderReliefWarship(nation, docks, population);
         var scout = State.Vessels.Values.FirstOrDefault(v => v.Nation == nation.Id && v.Kind == VesselKind.CoastalScout && v.Health > 0);
         bool patrol = scout is not null && population >= 24 && nation.MealCoverage >= .98f &&

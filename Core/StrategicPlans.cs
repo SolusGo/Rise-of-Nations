@@ -87,6 +87,20 @@ public sealed partial class Simulation
                 null, $"Pursuing {State.World.Victory} campaign objectives.", "Meet and sustain the campaign thresholds.", 5, 24)
         };
 
+        if (!emergency && occupied is null && wellSupplied && CivicSurplus(nation) &&
+            SeatFacilities.All.TryGetValue(nation.Seat.Number, out var hall) && HostGoal(hall.Host) is {} focus &&
+            !choices.Any(c => c.Score >= 65) && CanDevelopHost(nation, hall.Host) &&
+            !sites.Any(b => b.Kind == hall.Host))
+        {
+            for (int i=0; i<choices.Length; i++)
+            {
+                ref var option=ref choices[i];
+                if (option.Goal != focus || option.Score < 50) continue;
+                option.Score = Math.Min(64, option.Score + 9);
+                option.Evidence += $" A {Rules.Buildings[hall.Host].Name} can house the {hall.Name}.";
+                break;
+            }
+        }
         var selected = choices.OrderByDescending(choice => choice.Score).ThenBy(choice => choice.Goal).First();
         if (previous is not null && !emergency)
         {

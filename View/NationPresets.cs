@@ -1,39 +1,29 @@
-using System.Text.Json;
 using Sovereign.Core;
 
 namespace Sovereign.View;
 
-internal sealed record NationPreset(Guid Id, NationProfile Profile, bool BuiltIn = false);
-
 internal sealed class NationPresets
 {
-    private sealed record Library(int Version, NationPreset[] Presets);
-    private readonly string _path;
+    private readonly NationLibrary _personal;
     private readonly NationPreset[] _starting;
-    private NationPreset[] _presets = [];
-    public IEnumerable<NationPreset> Items => _starting.Concat(_presets);
+    public IEnumerable<NationPreset> Items => _starting.Concat(_personal.Items);
+    public bool Shared => _personal.Shared;
+    public int SkippedLibraries => _personal.SkippedLibraries;
 
     public NationPresets(string path, NationCatalog catalog)
     {
-        _path = path;
+        _personal = OperatingSystem.IsWindows()
+            ? new NationLibrary(path, catalog, Environment.GetEnvironmentVariable("LOCALAPPDATA"),
+                Environment.GetEnvironmentVariable("SOVEREIGN_ORIGINAL_APPDATA")
+                    ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData))
+            : new NationLibrary(path, catalog);
         _starting = catalog.Defaults.Select((profile, index) => profile with { OriginId = AgeBook.Origins[index] })
             .Concat(catalog.Presets)
             .Select((profile, index) => new NationPreset(new Guid(index + 1, 0, 0, new byte[8]), profile, true))
             .ToArray();
     }
 
-    // A damaged personal library must not hide built-ins or be overwritten.
-    public void LoadSaved(NationCatalog catalog)
-    {
-        if (!File.Exists(_path))
-            return;
-        var data = JsonSerializer.Deserialize<Library>(File.ReadAllText(_path), Balance.Json);
-        if (data is null || data.Version != 1 || data.Presets is null ||
-            data.Presets.Any(p => p is null || p.Id == Guid.Empty || p.Profile is null) ||
-            data.Presets.Select(p => p.Id).Distinct().Count() != data.Presets.Length)
-            throw new InvalidDataException("The nation preset library is invalid.");
-        _presets = data.Presets.Select(p => p with { Profile = p.Profile.Restore(catalog), BuiltIn = false }).ToArray();
-    }
+    public void LoadSaved() => _personal.Load();
 
     // Prefer distinct map colours and flag silhouettes in the random lineup.
     // Fall back to the shuffled order on large maps or in a small library.
@@ -62,23 +52,8 @@ internal sealed class NationPresets
         }
     }
 
-    public Guid Save(Guid? id, NationProfile profile)
-    {
-        if (_presets.Any(p => p.Id != id && StringComparer.OrdinalIgnoreCase.Equals(p.Profile.Name, profile.Name)))
-            throw new InvalidDataException("That preset name is taken. Load the existing preset to update it, or change the nation name.");
-        Guid key = id ?? Guid.NewGuid();
-        Write([.._presets.Where(p => p.Id != key), new NationPreset(key, profile)]);
-        return key;
-    }
-
-    public void Remove(Guid id) => Write(_presets.Where(p => p.Id != id).ToArray());
-
-    private void Write(NationPreset[] edited)
-    {
-        var sorted = edited.OrderBy(p => p.Profile.Name, StringComparer.OrdinalIgnoreCase).ToArray();
-        LocalJson.Write(_path, JsonSerializer.Serialize(new Library(1, sorted), Balance.Json));
-        _presets = sorted;
-    }
+    public Guid Save(Guid? id, NationProfile profile) => _personal.Save(id, profile);
+    public void Remove(Guid id) => _personal.Remove(id);
 }
 
 internal static class LocalJson

@@ -42,25 +42,60 @@ public sealed partial class Simulation
     }
 
     private readonly List<Citizen> _civilianSlice = [];
-    private void AdvanceMovement(int batch)
+    private readonly List<Citizen> _impacts = [];
+
+    // Use the movement census for both stationary and travelling defenders.
+    // Resolve in citizen order so a save between impact and motion replays identically.
+    private void ResolveImpacts()
+    {
+        foreach (var person in _impacts)
+        {
+            var service = person.Field!;
+            var from = person.Position;
+            var next = from + service.Recoil;
+            service.Recoil = default;
+            if (service.Captor >= 0 || service.Stagger < Tick || !Terrain.Walkable(next) ||
+                !_steps.RoomToStep(person, next) || !Navigation.Clear(from, next, TravelBarrier(person.Nation))) continue;
+            person.Position = next;
+            person.StepHints.MarchSpeed = 0;
+            _steps.Moved(person, from);
+            if ((next-from).LengthSquared > .025f) service.Recoil = (next-from) * .5f;
+        }
+    }
+    private void AdvanceMovement(int batch) { foreach (var _ in MoveTravelers(batch)) { } }
+
+    private IEnumerable<byte> MoveTravelers(int batch)
     {
         long start = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         _traffic.Clear();
         _steps.Clear();
+        _steps.FormationClearance(FieldArmy.Rules);
         _marches.Clear();
         if (_movementBarriers.Length < State.Nations.Count) _movementBarriers = new RouteObstacles[State.Nations.Count];
         else Array.Clear(_movementBarriers);
         _requests.Clear();
         _granted.Clear();
         _civilianSlice.Clear();
+        _impacts.Clear();
         int current = (int)(Tick % batch), requests = 0;
+        var homeSlot=Tick % Rules.TickRate;
         foreach (var bucket in _movementPriority) bucket.Clear();
         _unusualMovementPriority.Clear();
+        int indexed = 0;
         foreach (var person in MovementRoster())
         {
+            // A large formation measures its pace during this pass. Resume
+            // the same census before resolving any impacts or granting routes.
+            if ((++indexed & 255) == 0 && SliceDue)
+            {
+                ProfileTicks?.Record(TickStage.TrafficIndex, start);
+                yield return 0;
+                if (ProfileTicks is not null) start = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             if (person.Id % batch == current) _civilianSlice.Add(person);
             if (person.Health <= 0 || person.Embarked != 0) continue;
             _steps.Add(person);
+            if (person.Field is { } service && service.Recoil != default) _impacts.Add(person);
             if (!person.Moving)
             {
                 if (person.Tactics is { Follow: 0 } stopped) stopped.Status = "";
@@ -70,7 +105,7 @@ public sealed partial class Simulation
             if (person.Tactics is not null) MeasureMarch(person);
             // A home can change while its resident is already walking.
             // Check overdue returns once per second, including older saves.
-            if (person.Activity == Activity.GoingHome && Tick % Rules.TickRate == person.Id % Rules.TickRate)
+            if (person.Activity == Activity.GoingHome && homeSlot == person.Id % Rules.TickRate)
                 CheckHomewardGoal(person);
             if (person.RouteRoadRevision != State.RoadRevision && Eligible(person))
             {
@@ -91,6 +126,7 @@ public sealed partial class Simulation
         int budget = RouteBudget(requests);
         while (_requests.Count > budget) _requests.Dequeue();
         _steps.FinishCensus();
+        if (_impacts.Count != 0) ResolveImpacts();
         if (ProfileTicks is not null) start = ProfileTicks.Record(TickStage.TrafficIndex, start);
         foreach (var request in _requests.UnorderedItems) _granted.Add(request.Element);
         PendingReplans = 0;
@@ -105,9 +141,17 @@ public sealed partial class Simulation
         ProfileTicks?.Record(TickStage.MoverOrder, start);
         foreach (var person in _unusualMovementPriority)
             if (person.TrafficWait >= _movementPriority.Length) AdvanceTraveler(person, movementPass: true);
+        int completed = 0;
         for (int priority = _movementPriority.Length - 1; priority >= 0; priority--)
             foreach (var person in _movementPriority[priority])
+            {
+                // A road revision can put a dozen full path searches in one
+                // otherwise cheap group. Check the deadline after each stale
+                // route, keeping the same grants, wait order and live grid.
+                bool stale = person.RouteRoadRevision != State.RoadRevision;
                 AdvanceTraveler(person, movementPass: true);
+                if (((++completed & 31) == 0 || stale) && SliceDue) yield return 0;
+            }
         foreach (var person in _unusualMovementPriority)
             if (person.TrafficWait < 0) AdvanceTraveler(person, movementPass: true);
     }
@@ -180,7 +224,10 @@ public sealed partial class Simulation
         Point from = person.Position;
         if (person.Tactics is not null) MatchMarch(person);
         Move(person, Step, movementPass);
+        if(Rider(person))RiderStep(person,person.Field!,from);
         _steps.Moved(person, from);
+        if(person.Field!=null && person.Moving && person.Position!=from)
+            Terrain.RememberStep(person.Position,ref person.StepHints);
         if (!person.Moving)
         {
             if (person.Tactics is { Action: Tactic.Move or Tactic.Home or Tactic.Regroup or Tactic.Retreat or Tactic.Resupply } done &&
@@ -224,16 +271,45 @@ public sealed partial class Simulation
         person.RetryRouteAt = Tick + (1L << person.RouteFailures) * Rules.TickRate / 2 + person.Id % 5;
     }
 
+    // Formation pacing, turning and the actual stride can all sample the same
+    // four terrain heights. Only slope is immutable. Keep weather, orders,
+    // fatigue and the commander's live position out of this local hint.
+    private float TravelSlope(Citizen person, Point position)
+    {
+        ref var hint = ref person.StepHints;
+        int x = BitConverter.SingleToInt32Bits(position.X);
+        int y = BitConverter.SingleToInt32Bits(position.Y);
+        if (ReferenceEquals(hint.SlopeSource, Terrain) && hint.SlopeX == x && hint.SlopeY == y)
+            return hint.Slope;
+        hint.Slope = Terrain.SlopeAfterStep(position, x, y);
+        hint.SlopeX = x;
+        hint.SlopeY = y;
+        hint.SlopeSource = Terrain;
+        return hint.Slope;
+    }
+
+    // Keep the scout-only search out of the common walking path. Capturing
+    // the traveller in a predicate allocates even on an ordinary civilian step.
+    private bool TrailSignal(Citizen c)
+    {
+        foreach (var cell in _sites.NearbyCells(c.Position, 26))
+        foreach (var site in cell)
+            if (site.Nation == c.Nation && site.Kind == BuildingKind.TownHall && site.Complete &&
+                site.Health > 0 && site.Design!.SignalUntil > Day && site.Position.DistanceTo(c.Position) <= 26)
+                return true;
+        return false;
+    }
+
     private float BaseTravelSpeed(Citizen c)
     {
         float speed = c.Unit is UnitKind unit ? Rules.Units[unit].Speed : Rules.WalkingSpeed;
         if (c.Unit.HasValue)
         {
+            if(c.Field is {} f)speed*=FieldPace(c,f);
             speed *= Policy(c.Nation).Factor(NationEffect.March);
             if(Arm(c) is {} arm&&(arm.Id!="motor-logistics"||c.Kit!.Fuel>0))speed*=arm.March;
-            if (HasAges&&c.Unit==UnitKind.Scout&&State.Nations[c.Nation].Research.Completed.Contains("trail-signs")&&
-                _sites.Around(c.Position,26).Any(b=>b.Nation==c.Nation&&b.Kind==BuildingKind.TownHall&&b.Complete&&
-                    b.Health>0&&b.Design!.SignalUntil>Day&&b.Position.DistanceTo(c.Position)<=26))speed*=1.15f;
+            if (HasAges && c.Unit == UnitKind.Scout && State.Nations[c.Nation].Research.Completed.Contains("trail-signs") &&
+                TrailSignal(c)) speed *= 1.15f;
             if (c.Unit == UnitKind.Scout) speed *= Policy(c.Nation).Factor(NationEffect.Scouting)*(HasAges?ResearchFactor(c.Nation,NationEffect.Scouting):1);
         }
         else if (c.Cargo > 0) speed *= Policy(c.Nation).Factor(NationEffect.Hauling);
@@ -252,6 +328,31 @@ public sealed partial class Simulation
         return barrier;
     }
 
+    // A movement stride is at most .44 m. Without walls or floods
+    // it needs one ground sample. In a shared bucket, a single scan
+    // answers both the crossing and endpoint questions.
+    private bool ClearStride(Point from, Point to, in RouteObstacles obstacle)
+    {
+        if (obstacle.HasRamparts)
+        {
+            // A distant rampart still requires the 30 cm terrain samples.
+            // In a single empty footprint cell with no nearby defences we
+            // can answer both samples without repeated gate/footprint scans.
+            // A flood has no NearDefences delegate and always takes the full path.
+            if (obstacle.NearDefences is { } nearby && from != to && (to-from).LengthSquared <= .25f &&
+                Point.Lerp(from,to,1) == to && _footprints.SharedCell(from,to,out var local) &&
+                local.IsEmpty && !nearby(from,to))
+                return Navigation.OpenDefenceStride(from,to);
+            return Navigation.Clear(from,to,obstacle);
+        }
+        if (from == to || (to-from).LengthSquared > 1 ||
+            Point.Lerp(from,to,1) != to || !_footprints.SharedCell(from,to,out var areas))
+            return Navigation.Clear(from,to,obstacle);
+        foreach (ref readonly var area in areas)
+            if (area.Contains(to) || area.Intersects(from,to) && !area.Contains(from)) return false;
+        return Navigation.StrideGround(to);
+    }
+
     private void Move(Citizen c, float dt, bool movementPass = false)
     {
         if (!c.Moving) return;
@@ -266,7 +367,12 @@ public sealed partial class Simulation
         }
         var roads = Paving;
         var obstacle = movementPass ? MovementBarrier(c.Nation) : TravelBarrier(c.Nation);
-        float baseSpeed = BaseTravelSpeed(c);
+        float baseSpeed = movementPass && c.Tactics != null && c.StepHints.MarchSpeed > 0
+            ? c.StepHints.MarchSpeed : BaseTravelSpeed(c);
+        // Every substep has the same effective speed on unpaved maps.
+        // Mounted turning below still uses the current direction on each leg.
+        bool paved = roads.Count != 0 && roads.Speed > 1;
+        float groundSpeed = paved ? 0 : TravelPace(c, baseSpeed, 1);
         float remaining = dt;
         bool advanced = false;
         while (remaining > .00001f && c.Moving)
@@ -286,21 +392,27 @@ public sealed partial class Simulation
             Point waypoint = c.Path[c.Waypoint];
             Point direction = waypoint - c.Position;
             float distance = direction.Length;
-            if (distance <= .001f)
+            // File past a shared bend instead of converging on the same point.
+            // Only bypass a waypoint when the complete next leg is traversable.
+            if (distance <= .001f || c.Field is { UnderOrders:true } && distance < 1.1f &&
+                c.Waypoint+1 < c.Path.Count && Navigation.Clear(c.Position,c.Path[c.Waypoint+1],obstacle))
             {
                 c.Waypoint++;
                 continue;
             }
             direction *= 1 / distance;
             float sample = Math.Min(.44f, distance);
-            float roadSpeed = roads.SpeedAt(c.Position + direction * (sample * .5f));
-            float speed = TravelPace(c, baseSpeed, roadSpeed);
+            float speed = paved ? TravelPace(c, baseSpeed,
+                roads.SpeedAt(c.Position + direction * (sample * .5f))) : groundSpeed;
+            if(speed<=0)return;
+            if(c.Field is {Horse:>0,Dismounted:false} mounted)
+                speed*=Math.Clamp(.7f+.6f*Dot(mounted.Facing,direction),.15f,1);
             float traveled = Math.Min(sample, remaining * speed);
             Point next = c.Position + direction * traveled;
             ref var hints = ref c.StepHints;
-            bool clear = c.TrafficWait > 0 && !obstacle.HasRamparts && hints.Clear &&
+            bool clear = c.TrafficWait > 0 && hints.Clear && obstacle.Passage==hints.Passage && hints.Nation==c.Nation &&
                 hints.Revision == State.RoadRevision && hints.From == c.Position && hints.Next == next;
-            if (!clear) clear = Navigation.Clear(c.Position, next, obstacle);
+            if (!clear) clear = ClearStride(c.Position, next, obstacle);
             if (!clear && !(obstacle.Blocks(c.Position) && Navigation.Clear(c.Position, waypoint, obstacle)))
             {
                 // A long leg may clear a corner while its rounded first
@@ -320,8 +432,11 @@ public sealed partial class Simulation
 
             if (!_steps.RoomToStep(c, next, ref hints.Straight))
             {
-                // Reuse only a proven static segment. Traffic is always live.
-                hints.Clear = clear && !obstacle.HasRamparts;
+                // Gate access can change between ticks without a road edit.
+                // No key is available during floods. Always retest traffic.
+                hints.Clear = clear && obstacle.Passage.HasValue;
+                hints.Passage = obstacle.Passage.GetValueOrDefault();
+                hints.Nation = c.Nation;
                 hints.Revision = State.RoadRevision;
                 hints.From = c.Position;
                 hints.Next = next;
@@ -349,7 +464,7 @@ public sealed partial class Simulation
                 // A bend is a route hint, not an entrance. Don't queue for its
                 // exact centre if the next leg is already safely walkable.
                 bool late = LatePedestrian(c);
-                if ((HasLocalInventories && (c.Unit is null || c.ReturningToSafety) || late) &&
+                if ((HasLocalInventories && (c.Unit is null || c.ReturningToSafety) || late || c.Field is {UnderOrders:true}) &&
                     c.TrafficWait >= 3 && (late || distance <= 1.5f) && c.Waypoint + 1 < c.Path.Count &&
                     Navigation.Clear(c.Position, c.Path[c.Waypoint + 1], obstacle))
                 {
@@ -363,7 +478,7 @@ public sealed partial class Simulation
                 {
                     var lane = c.Position + direction * (traveled * .58f) + side * (sign * traveled * .78f);
                     ref int previous = ref (sign == 1 ? ref hints.Right : ref hints.Left);
-                    if (!_steps.RoomToStep(c, lane, ref previous) || !Navigation.Clear(c.Position, lane, obstacle) ||
+                    if (!_steps.RoomToStep(c, lane, ref previous) || !ClearStride(c.Position, lane, obstacle) ||
                         !Navigation.Clear(lane, waypoint, obstacle))
                         continue;
                     c.Position = lane;
@@ -773,13 +888,14 @@ public sealed partial class Simulation
         }
     }
 
-    private bool Travel(Citizen c, Point p, [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
+    private bool Travel(Citizen c, Point p, [System.Runtime.CompilerServices.CallerMemberName] string caller = "",
+        List<Point>? prepared = null)
     {
         if (c.Moving && c.Destination.DistanceTo(p) < .55f)
             return true;
         if (c.RouteRoadRevision == State.RoadRevision && Tick < c.RetryRouteAt)
             return false;
-        FollowRoute(c, p, TravelRoute(c.Position, p, c.Nation, caller));
+        FollowRoute(c, p, prepared ?? TravelRoute(c.Position, p, c.Nation, caller));
         if (!c.Moving) DelayRoute(c);
         return c.Moving;
     }

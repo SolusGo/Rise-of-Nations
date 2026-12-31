@@ -91,6 +91,7 @@ public sealed partial class Simulation
                         if (pass==0) target=Math.Min(target,FieldMeal(member));
                         float issue=Math.Min(left,Math.Max(0,target-member.Rations));
                         member.Rations+=issue;
+                        BattleDelivery(member,Resource.Food,issue);
                         left-=issue;
                     }
                     float served=received-left;

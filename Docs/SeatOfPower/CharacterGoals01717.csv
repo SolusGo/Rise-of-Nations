@@ -1,0 +1,241 @@
+Seed,StartAge,Number,Government,Goal,Status,VerdictDay,HonourDay,Observed,Actions,Distinct,NoPriority,First,Last,Trust,ShortPay,MealGaps,Term,Reloads
+42,0,656,The Protagonist,Two lives in one,Open,0,0,48,5,4,43,arc,study,54,20,0,1,5
+42,0,657,The Genius,Prepared twice,Open,0,0,48,12,3,36,forecast,debrief,54,23,0,1,5
+42,0,658,The Conqueror,A lasting frontier,Open,0,0,48,2,2,46,legacy,frontier,54,18,0,1,5
+42,0,659,The Immortal,Across generations,Won,10,11,16,3,3,7,identity,renew,55,0,0,1,3
+42,0,660,The Hero,Resolve three emergencies,Open,0,0,48,2,2,46,watch,aid-2,15,17,0,1,5
+42,0,661,The Villain,Reach 60 notoriety and contain opposition,Won,7,8,13,7,2,0,masque,apology,55,0,0,1,3
+42,0,662,The Celebrity,Reach 85 popularity with no scandal,Won,6,7,12,6,3,0,celebrate,break,55,0,0,1,3
+42,0,663,The Strategist,Predict three developments,Won,12,13,18,3,1,9,forecast-3,forecast-3,58,0,0,1,2
+42,0,664,The Mentor,Prepare a designated successor with three lessons,Won,4,5,10,4,2,0,pupil-2,teach-1,55,0,0,1,2
+42,0,665,The Chosen One,Fulfil three prophecies,Won,6,7,12,6,2,0,service,sacrifice,55,0,0,1,3
+42,0,666,The Lazy Ruler,Delegate six successful days,Won,7,8,13,2,2,5,office,delegate-2,52,0,0,1,3
+42,0,667,The Ordinary Guy,Learn three trades,Open,0,0,48,7,2,41,visit-2,visit-0,54,15,0,1,5
+42,0,668,The Ant Keeper,Publish records of three colonies,Won,17,18,23,17,10,0,colony-0,publish-2,50,0,0,1,3
+42,0,669,The Speedrunner,Finish four timed objectives,Won,13,14,19,5,3,8,clock,run2,57,0,0,1,3
+42,0,670,The Philosopher,Resolve five public dilemmas,Won,14,15,20,14,5,0,journal,duty,56,0,0,1,3
+42,0,671,The Scientist,Publish in three different fields,Won,12,13,18,7,5,5,lab,publish,56,0,0,1,2
+42,0,672,The Explorer,Map three different landscapes,Open,0,0,48,14,5,34,atlas,lens,29,19,0,1,5
+42,0,673,The Merchant,Complete three market ventures,Open,0,0,48,1,1,47,charter,charter,54,16,0,1,5
+42,0,674,The General,Distil lessons from three campaigns,Open,0,0,48,1,1,47,staff,staff,54,16,0,1,5
+42,0,675,The Pacifist,Settle three disputes without declaring war,Open,0,0,48,1,1,47,mission,mission,54,16,0,1,5
+42,0,676,The Gambler,Win three token rounds,Won,12,13,18,10,3,2,table,draw1,55,0,0,1,2
+42,0,677,The Collector,Collect objects of all three origins,Open,0,0,48,10,5,38,cabinet,open,17,19,0,1,5
+42,0,678,The Perfectionist,Certify three sites and earn twelve quality,Won,18,19,24,5,4,13,standards,inspect1,61,0,0,1,4
+42,0,679,The Comedian,Perform three topical shows,Won,14,15,20,7,5,7,troupe,show1,56,0,0,1,3
+42,0,680,The Architect,Complete three city ensembles,Open,0,0,48,5,4,43,blueprint,anchor1,37,17,0,1,5
+42,0,681,The Climber,Reach personal grade five,Won,37,38,43,31,6,6,wall,climb,56,15,0,1,5
+42,0,682,The Gamer,Earn all three discipline medals,Open,0,0,48,13,5,35,contest,event-2,54,17,0,1,5
+42,0,683,The Underdog,Reach eight momentum,Open,0,0,48,4,3,44,challenge,review,54,17,0,1,5
+42,0,684,The Rival,Win three consecutive contests,Open,0,0,48,17,6,31,rival,meet,52,16,0,1,5
+42,0,685,The Teacher,See two graduates enter office,Open,0,0,48,10,7,38,lessons,teach-23,54,19,0,1,5
+42,0,686,The Inventor,Register all three designs,Open,0,0,48,12,4,36,workshop,prototype-40,50,17,0,1,5
+42,0,687,The Historian,Preserve five distinct accounts,Won,21,22,27,11,7,10,chronicle,annotate,61,0,0,1,4
+42,0,688,The Dreamer,Complete three early visions,Open,0,0,48,10,4,38,vision,vision-Marketplace,52,19,0,1,5
+42,0,689,The Survivor,Recover from three different crises,Open,0,0,48,1,1,47,endurance,endurance,54,16,0,1,5
+42,0,690,The Judge,Uphold all three kinds of ruling,Open,0,0,48,11,2,37,court,rule-1,55,16,0,1,5
+42,0,691,The Diplomat,Convene four partners,Open,0,0,48,7,2,41,congress,practice,54,17,0,1,5
+42,0,692,The Philanthropist,Complete four public causes,Won,27,28,33,9,5,18,cause,extend,57,5,0,1,4
+42,0,693,The Gardener,Maintain four connected gardens,Open,0,0,48,17,4,31,grounds,plant-33,48,17,0,1,5
+42,0,694,The Revolutionary,Complete a full reform campaign,Open,0,0,48,17,4,31,reform,phase,53,19,0,1,5
+42,0,695,The Nobody,Write four chapters,Open,0,0,48,8,3,40,memoir,chapter-3,54,16,0,1,5
+17232,0,656,The Protagonist,Two lives in one,Open,0,0,48,5,4,43,arc,study,54,20,0,1,5
+17232,0,657,The Genius,Prepared twice,Open,0,0,48,12,3,36,forecast,debrief,54,23,0,1,5
+17232,0,658,The Conqueror,A lasting frontier,Open,0,0,48,2,2,46,legacy,frontier,54,18,0,1,5
+17232,0,659,The Immortal,Across generations,Won,10,11,16,3,3,7,identity,renew,55,0,0,1,3
+17232,0,660,The Hero,Resolve three emergencies,Open,0,0,48,2,2,46,watch,aid-2,18,18,0,1,5
+17232,0,661,The Villain,Reach 60 notoriety and contain opposition,Won,7,8,13,7,2,0,masque,apology,55,0,0,1,3
+17232,0,662,The Celebrity,Reach 85 popularity with no scandal,Won,6,7,12,6,3,0,celebrate,break,55,0,0,1,3
+17232,0,663,The Strategist,Predict three developments,Won,12,13,18,3,1,9,forecast-3,forecast-3,58,0,0,1,2
+17232,0,664,The Mentor,Prepare a designated successor with three lessons,Won,4,5,10,4,2,0,pupil-2,teach-1,55,0,0,1,2
+17232,0,665,The Chosen One,Fulfil three prophecies,Won,6,7,12,6,2,0,service,sacrifice,55,0,0,1,3
+17232,0,666,The Lazy Ruler,Delegate six successful days,Won,7,8,13,2,2,5,office,delegate-2,52,0,0,1,3
+17232,0,667,The Ordinary Guy,Learn three trades,Open,0,0,48,6,2,42,visit-2,visit-2,54,18,0,1,5
+17232,0,668,The Ant Keeper,Publish records of three colonies,Won,17,18,23,17,10,0,colony-0,publish-2,47,0,0,1,3
+17232,0,669,The Speedrunner,Finish four timed objectives,Won,13,14,19,5,3,8,clock,run2,57,0,0,1,3
+17232,0,670,The Philosopher,Resolve five public dilemmas,Won,14,15,20,14,5,0,journal,duty,56,0,0,1,3
+17232,0,671,The Scientist,Publish in three different fields,Won,12,13,18,7,5,5,lab,publish,56,0,0,1,2
+17232,0,672,The Explorer,Map three different landscapes,Open,0,0,48,9,4,39,atlas,lens,16,18,0,1,5
+17232,0,673,The Merchant,Complete three market ventures,Open,0,0,48,1,1,47,charter,charter,54,17,0,1,5
+17232,0,674,The General,Distil lessons from three campaigns,Open,0,0,48,1,1,47,staff,staff,54,17,0,1,5
+17232,0,675,The Pacifist,Settle three disputes without declaring war,Open,0,0,48,1,1,47,mission,mission,54,17,0,1,5
+17232,0,676,The Gambler,Win three token rounds,Won,6,7,12,4,2,2,table,draw1,56,0,0,1,3
+17232,0,677,The Collector,Collect objects of all three origins,Open,0,0,48,10,5,38,cabinet,open,18,19,0,1,5
+17232,0,678,The Perfectionist,Certify three sites and earn twelve quality,Won,16,17,22,4,3,12,standards,inspect1,62,0,0,1,3
+17232,0,679,The Comedian,Perform three topical shows,Won,11,12,17,7,5,4,troupe,show1,56,0,0,1,3
+17232,0,680,The Architect,Complete three city ensembles,Open,0,0,48,5,4,43,blueprint,anchor1,37,18,0,1,5
+17232,0,681,The Climber,Reach personal grade five,Won,37,38,43,31,6,6,wall,climb,56,15,0,1,5
+17232,0,682,The Gamer,Earn all three discipline medals,Open,0,0,48,13,5,35,contest,event-2,52,18,0,1,5
+17232,0,683,The Underdog,Reach eight momentum,Open,0,0,48,4,3,44,challenge,review,54,16,0,1,5
+17232,0,684,The Rival,Win three consecutive contests,Open,0,0,48,17,6,31,rival,meet,52,17,0,1,5
+17232,0,685,The Teacher,See two graduates enter office,Open,0,0,48,10,7,38,lessons,teach-25,54,19,0,1,5
+17232,0,686,The Inventor,Register all three designs,Open,0,0,48,12,4,36,workshop,prototype-34,53,18,0,1,5
+17232,0,687,The Historian,Preserve five distinct accounts,Won,21,22,27,11,7,10,chronicle,annotate,61,0,0,1,4
+17232,0,688,The Dreamer,Complete three early visions,Open,0,0,48,10,4,38,vision,vision-Marketplace,52,18,0,1,5
+17232,0,689,The Survivor,Recover from three different crises,Open,0,0,48,1,1,47,endurance,endurance,54,17,0,1,5
+17232,0,690,The Judge,Uphold all three kinds of ruling,Open,0,0,48,11,2,37,court,rule-1,55,17,0,1,5
+17232,0,691,The Diplomat,Convene four partners,Open,0,0,48,6,2,42,congress,practice,54,19,0,1,5
+17232,0,692,The Philanthropist,Complete four public causes,Won,27,28,33,9,6,18,cause,extend,57,5,0,1,4
+17232,0,693,The Gardener,Maintain four connected gardens,Open,0,0,48,17,4,31,grounds,plant-23,47,18,0,1,5
+17232,0,694,The Revolutionary,Complete a full reform campaign,Open,0,0,48,17,4,31,reform,phase,53,19,0,1,5
+17232,0,695,The Nobody,Write four chapters,Open,0,0,48,8,3,40,memoir,chapter-3,54,17,0,1,5
+42,1,656,The Protagonist,Two lives in one,Open,0,0,48,2,2,46,arc,build,58,0,0,1,5
+42,1,657,The Genius,Prepared twice,Open,0,0,48,19,4,29,forecast,pantry,55,3,0,1,5
+42,1,658,The Conqueror,A lasting frontier,Open,0,0,48,2,2,46,legacy,frontier,58,0,0,1,5
+42,1,659,The Immortal,Across generations,Won,10,11,16,3,3,7,identity,renew,55,0,0,1,3
+42,1,660,The Hero,Resolve three emergencies,Open,0,0,48,7,3,41,watch,reserve,39,0,0,1,5
+42,1,661,The Villain,Reach 60 notoriety and contain opposition,Won,7,8,13,7,2,0,masque,apology,55,0,0,1,3
+42,1,662,The Celebrity,Reach 85 popularity with no scandal,Won,6,7,12,6,3,0,celebrate,break,55,0,0,1,3
+42,1,663,The Strategist,Predict three developments,Won,12,13,18,3,1,9,forecast-3,forecast-3,58,0,0,1,2
+42,1,664,The Mentor,Prepare a designated successor with three lessons,Won,4,5,10,4,2,0,pupil-2,teach-1,55,0,0,1,2
+42,1,665,The Chosen One,Fulfil three prophecies,Won,6,7,12,6,2,0,service,sacrifice,55,0,0,1,3
+42,1,666,The Lazy Ruler,Delegate six successful days,Won,7,8,13,2,2,5,office,delegate-2,52,0,0,1,3
+42,1,667,The Ordinary Guy,Learn three trades,Open,0,0,48,5,2,43,visit-2,visit-2,58,0,0,1,5
+42,1,668,The Ant Keeper,Publish records of three colonies,Won,17,18,23,17,10,0,colony-0,publish-2,50,0,0,1,3
+42,1,669,The Speedrunner,Finish four timed objectives,Won,14,15,20,6,4,8,clock,run2,57,0,0,1,3
+42,1,670,The Philosopher,Resolve five public dilemmas,Won,14,15,20,14,5,0,journal,duty,56,0,0,1,3
+42,1,671,The Scientist,Publish in three different fields,Won,21,22,27,7,5,14,lab,publish,60,0,0,1,4
+42,1,672,The Explorer,Map three different landscapes,Open,0,0,48,18,4,30,atlas,lens,53,0,0,1,5
+42,1,673,The Merchant,Complete three market ventures,Open,0,0,48,1,1,47,charter,charter,58,0,0,1,5
+42,1,674,The General,Distil lessons from three campaigns,Open,0,0,48,1,1,47,staff,staff,58,0,0,1,5
+42,1,675,The Pacifist,Settle three disputes without declaring war,Open,0,0,48,1,1,47,mission,mission,58,0,0,1,5
+42,1,676,The Gambler,Win three token rounds,Won,12,13,18,10,3,2,table,draw1,55,0,0,1,2
+42,1,677,The Collector,Collect objects of all three origins,Open,0,0,48,16,5,32,cabinet,open,54,0,0,1,5
+42,1,678,The Perfectionist,Certify three sites and earn twelve quality,Open,0,0,48,3,3,45,standards,warranty,58,0,0,1,5
+42,1,679,The Comedian,Perform three topical shows,Open,0,0,48,3,3,45,troupe,show1,58,0,0,1,5
+42,1,680,The Architect,Complete three city ensembles,Open,0,0,48,7,4,41,blueprint,anchor1,58,0,0,1,5
+42,1,681,The Climber,Reach personal grade five,Won,37,38,43,31,6,6,wall,climb,56,0,0,1,5
+42,1,682,The Gamer,Earn all three discipline medals,Open,0,0,48,15,5,33,contest,event-2,55,0,0,1,5
+42,1,683,The Underdog,Reach eight momentum,Open,0,0,48,3,3,45,challenge,review,55,0,0,1,5
+42,1,684,The Rival,Win three consecutive contests,Open,0,0,48,17,6,31,rival,meet,56,0,0,1,5
+42,1,685,The Teacher,See two graduates enter office,Open,0,0,48,15,7,33,lessons,extend,55,0,0,1,5
+42,1,686,The Inventor,Register all three designs,Open,0,0,48,1,1,47,workshop,workshop,58,0,0,1,5
+42,1,687,The Historian,Preserve five distinct accounts,Won,21,22,27,11,7,10,chronicle,annotate,61,0,0,1,4
+42,1,688,The Dreamer,Complete three early visions,Open,0,0,48,11,4,37,vision,vision-Marketplace,55,0,0,1,5
+42,1,689,The Survivor,Recover from three different crises,Open,0,0,48,1,1,47,endurance,endurance,58,0,0,1,5
+42,1,690,The Judge,Uphold all three kinds of ruling,Open,0,0,48,11,2,37,court,rule-1,59,0,0,1,5
+42,1,691,The Diplomat,Convene four partners,Open,0,0,48,9,2,39,congress,practice,56,0,0,1,5
+42,1,692,The Philanthropist,Complete four public causes,Open,0,0,48,5,4,43,cause,extend,58,0,0,1,5
+42,1,693,The Gardener,Maintain four connected gardens,Open,0,0,48,1,1,47,grounds,grounds,58,0,0,1,5
+42,1,694,The Revolutionary,Complete a full reform campaign,Open,0,0,48,19,4,29,reform,assemble,55,0,0,1,5
+42,1,695,The Nobody,Write four chapters,Open,0,0,48,8,3,40,memoir,chapter-3,58,0,0,1,5
+17232,1,656,The Protagonist,Two lives in one,Open,0,0,48,2,2,46,arc,build,59,0,0,1,5
+17232,1,657,The Genius,Prepared twice,Open,0,0,48,19,4,29,forecast,pantry,55,3,0,1,5
+17232,1,658,The Conqueror,A lasting frontier,Open,0,0,48,2,2,46,legacy,frontier,59,0,0,1,5
+17232,1,659,The Immortal,Across generations,Won,10,11,16,3,3,7,identity,renew,55,0,0,1,3
+17232,1,660,The Hero,Resolve three emergencies,Open,0,0,48,8,3,40,watch,reserve,43,0,0,1,5
+17232,1,661,The Villain,Reach 60 notoriety and contain opposition,Won,7,8,13,7,2,0,masque,apology,55,0,0,1,3
+17232,1,662,The Celebrity,Reach 85 popularity with no scandal,Won,6,7,12,6,3,0,celebrate,break,55,0,0,1,3
+17232,1,663,The Strategist,Predict three developments,Won,12,13,18,3,1,9,forecast-3,forecast-3,58,0,0,1,2
+17232,1,664,The Mentor,Prepare a designated successor with three lessons,Won,4,5,10,4,2,0,pupil-2,teach-1,55,0,0,1,2
+17232,1,665,The Chosen One,Fulfil three prophecies,Won,6,7,12,6,2,0,service,sacrifice,55,0,0,1,3
+17232,1,666,The Lazy Ruler,Delegate six successful days,Won,7,8,13,2,2,5,office,delegate-2,53,0,0,1,3
+17232,1,667,The Ordinary Guy,Learn three trades,Open,0,0,48,6,2,42,visit-2,visit-2,59,0,0,1,5
+17232,1,668,The Ant Keeper,Publish records of three colonies,Won,17,18,23,17,10,0,colony-0,publish-2,50,0,0,1,3
+17232,1,669,The Speedrunner,Finish four timed objectives,Won,21,22,27,7,4,14,clock,run2,61,0,0,1,4
+17232,1,670,The Philosopher,Resolve five public dilemmas,Won,14,15,20,14,5,0,journal,duty,56,0,0,1,3
+17232,1,671,The Scientist,Publish in three different fields,Won,20,21,26,7,5,13,lab,publish,60,0,0,1,4
+17232,1,672,The Explorer,Map three different landscapes,Open,0,0,48,16,4,32,atlas,review,53,0,0,1,5
+17232,1,673,The Merchant,Complete three market ventures,Open,0,0,48,1,1,47,charter,charter,59,0,0,1,5
+17232,1,674,The General,Distil lessons from three campaigns,Open,0,0,48,1,1,47,staff,staff,59,0,0,1,5
+17232,1,675,The Pacifist,Settle three disputes without declaring war,Open,0,0,48,1,1,47,mission,mission,59,0,0,1,5
+17232,1,676,The Gambler,Win three token rounds,Won,6,7,12,4,2,2,table,draw1,56,0,0,1,3
+17232,1,677,The Collector,Collect objects of all three origins,Open,0,0,48,16,5,32,cabinet,open,54,0,0,1,5
+17232,1,678,The Perfectionist,Certify three sites and earn twelve quality,Open,0,0,48,3,3,45,standards,warranty,59,0,0,1,5
+17232,1,679,The Comedian,Perform three topical shows,Open,0,0,48,3,3,45,troupe,show1,59,0,0,1,5
+17232,1,680,The Architect,Complete three city ensembles,Open,0,0,48,7,4,41,blueprint,anchor1,59,0,0,1,5
+17232,1,681,The Climber,Reach personal grade five,Won,37,38,43,31,6,6,wall,climb,56,0,0,1,5
+17232,1,682,The Gamer,Earn all three discipline medals,Open,0,0,48,13,5,35,contest,extend,54,0,0,1,5
+17232,1,683,The Underdog,Reach eight momentum,Open,0,0,48,3,3,45,challenge,review,56,0,0,1,5
+17232,1,684,The Rival,Win three consecutive contests,Open,0,0,48,17,6,31,rival,meet,57,0,0,1,5
+17232,1,685,The Teacher,See two graduates enter office,Open,0,0,48,15,7,33,lessons,extend,55,0,0,1,5
+17232,1,686,The Inventor,Register all three designs,Open,0,0,48,1,1,47,workshop,workshop,59,0,0,1,5
+17232,1,687,The Historian,Preserve five distinct accounts,Won,21,22,27,11,7,10,chronicle,annotate,61,0,0,1,4
+17232,1,688,The Dreamer,Complete three early visions,Open,0,0,48,11,4,37,vision,vision-Marketplace,56,0,0,1,5
+17232,1,689,The Survivor,Recover from three different crises,Open,0,0,48,1,1,47,endurance,endurance,59,0,0,1,5
+17232,1,690,The Judge,Uphold all three kinds of ruling,Open,0,0,48,11,2,37,court,rule-1,60,0,0,1,5
+17232,1,691,The Diplomat,Convene four partners,Open,0,0,48,10,3,38,congress,practice,61,0,0,1,5
+17232,1,692,The Philanthropist,Complete four public causes,Open,0,0,48,3,3,45,cause,extend,59,0,0,1,5
+17232,1,693,The Gardener,Maintain four connected gardens,Open,0,0,48,1,1,47,grounds,grounds,59,0,0,1,5
+17232,1,694,The Revolutionary,Complete a full reform campaign,Open,0,0,48,19,4,29,reform,assemble,55,0,0,1,5
+17232,1,695,The Nobody,Write four chapters,Open,0,0,48,8,3,40,memoir,chapter-3,59,0,0,1,5
+42,14,656,The Protagonist,Two lives in one,Open,0,0,48,5,4,43,arc,study,54,26,0,1,5
+42,14,657,The Genius,Prepared twice,Open,0,0,48,9,3,39,forecast,debrief,54,30,0,1,5
+42,14,658,The Conqueror,A lasting frontier,Open,0,0,48,2,2,46,legacy,frontier,54,28,0,1,5
+42,14,659,The Immortal,Across generations,Won,8,9,14,2,2,6,identity,witness,55,0,0,1,3
+42,14,660,The Hero,Resolve three emergencies,Open,0,0,48,2,2,46,watch,reserve,0,27,0,1,5
+42,14,661,The Villain,Reach 60 notoriety and contain opposition,Won,7,8,13,7,2,0,masque,apology,58,0,0,1,3
+42,14,662,The Celebrity,Reach 85 popularity with no scandal,Won,6,7,12,6,3,0,celebrate,break,58,0,0,1,3
+42,14,663,The Strategist,Predict three developments,Won,12,13,18,3,1,9,forecast-3,forecast-3,61,0,0,1,2
+42,14,664,The Mentor,Prepare a designated successor with three lessons,Won,4,5,10,4,2,0,pupil-2,teach-1,58,0,0,1,2
+42,14,665,The Chosen One,Fulfil three prophecies,Won,6,7,12,6,2,0,service,sacrifice,58,0,0,1,3
+42,14,666,The Lazy Ruler,Delegate six successful days,Won,7,8,13,2,2,5,office,delegate-2,49,0,0,1,3
+42,14,667,The Ordinary Guy,Learn three trades,Open,0,0,48,5,2,43,visit-0,visit-2,54,26,0,1,5
+42,14,668,The Ant Keeper,Publish records of three colonies,Won,17,18,23,17,10,0,colony-0,publish-2,45,5,0,1,3
+42,14,669,The Speedrunner,Finish four timed objectives,Won,13,14,19,5,3,8,clock,run2,59,0,0,1,3
+42,14,670,The Philosopher,Resolve five public dilemmas,Won,14,15,20,14,5,0,journal,care,56,0,0,1,3
+42,14,671,The Scientist,Publish in three different fields,Won,10,11,16,7,5,3,lab,publish,59,0,0,1,3
+42,14,672,The Explorer,Map three different landscapes,Open,0,0,48,6,4,42,atlas,lens,4,28,0,1,5
+42,14,673,The Merchant,Complete three market ventures,Open,0,0,48,1,1,47,charter,charter,54,27,0,1,5
+42,14,674,The General,Distil lessons from three campaigns,Open,0,0,48,1,1,47,staff,staff,54,27,0,1,5
+42,14,675,The Pacifist,Settle three disputes without declaring war,Open,0,0,48,1,1,47,mission,mission,54,27,0,1,5
+42,14,676,The Gambler,Win three token rounds,Won,12,13,18,10,3,2,table,draw1,57,0,0,1,2
+42,14,677,The Collector,Collect objects of all three origins,Open,0,0,48,8,5,40,cabinet,open,8,28,0,1,5
+42,14,678,The Perfectionist,Certify three sites and earn twelve quality,Won,16,17,22,4,3,12,standards,inspect1,56,1,0,1,3
+42,14,679,The Comedian,Perform three topical shows,Won,12,13,18,7,5,5,troupe,show1,58,0,0,1,2
+42,14,680,The Architect,Complete three city ensembles,Open,0,0,48,3,3,45,blueprint,anchor1,4,27,0,1,5
+42,14,681,The Climber,Reach personal grade five,Open,0,0,48,23,6,25,wall,climb,54,29,0,1,5
+42,14,682,The Gamer,Earn all three discipline medals,Open,0,0,48,9,4,39,contest,event-2,54,27,0,1,5
+42,14,683,The Underdog,Reach eight momentum,Open,0,0,48,4,3,44,challenge,review,54,27,0,1,5
+42,14,684,The Rival,Win three consecutive contests,Open,0,0,48,17,6,31,rival,meet,52,27,0,1,5
+42,14,685,The Teacher,See two graduates enter office,Open,0,0,48,7,5,41,lessons,extend,54,28,0,1,5
+42,14,686,The Inventor,Register all three designs,Open,0,0,48,11,4,37,workshop,prototype-40,54,28,0,1,5
+42,14,687,The Historian,Preserve five distinct accounts,Won,21,22,27,11,7,10,chronicle,annotate,56,7,0,1,4
+42,14,688,The Dreamer,Complete three early visions,Open,0,0,48,7,4,41,vision,vision-Marketplace,54,27,0,1,5
+42,14,689,The Survivor,Recover from three different crises,Open,0,0,48,1,1,47,endurance,endurance,54,27,0,1,5
+42,14,690,The Judge,Uphold all three kinds of ruling,Open,0,0,48,11,2,37,court,rule-1,55,27,0,1,5
+42,14,691,The Diplomat,Convene four partners,Open,0,0,48,4,2,44,congress,practice,54,26,0,1,5
+42,14,692,The Philanthropist,Complete four public causes,Won,23,24,29,8,6,15,cause,give-37,57,10,0,1,4
+42,14,693,The Gardener,Maintain four connected gardens,Open,0,0,48,17,4,31,grounds,review,49,28,0,1,5
+42,14,694,The Revolutionary,Complete a full reform campaign,Open,0,0,48,11,4,37,reform,phase,52,28,0,1,5
+42,14,695,The Nobody,Write four chapters,Open,0,0,48,6,3,42,memoir,chapter-3,54,27,0,1,5
+17232,14,656,The Protagonist,Two lives in one,Open,0,0,48,5,4,43,arc,study,54,26,0,1,5
+17232,14,657,The Genius,Prepared twice,Open,0,0,48,9,3,39,forecast,debrief,54,28,0,1,5
+17232,14,658,The Conqueror,A lasting frontier,Open,0,0,48,2,2,46,legacy,frontier,54,25,0,1,5
+17232,14,659,The Immortal,Across generations,Won,8,9,14,2,2,6,identity,witness,55,0,0,1,3
+17232,14,660,The Hero,Resolve three emergencies,Open,0,0,48,3,3,45,watch,aid-2,0,25,0,1,5
+17232,14,661,The Villain,Reach 60 notoriety and contain opposition,Won,7,8,13,7,2,0,masque,apology,55,0,0,1,3
+17232,14,662,The Celebrity,Reach 85 popularity with no scandal,Won,6,7,12,6,3,0,celebrate,break,55,0,0,1,3
+17232,14,663,The Strategist,Predict three developments,Won,12,13,18,3,1,9,forecast-3,forecast-3,58,0,0,1,2
+17232,14,664,The Mentor,Prepare a designated successor with three lessons,Won,4,5,10,4,2,0,pupil-2,teach-1,58,0,0,1,2
+17232,14,665,The Chosen One,Fulfil three prophecies,Won,6,7,12,6,2,0,service,sacrifice,55,0,0,1,3
+17232,14,666,The Lazy Ruler,Delegate six successful days,Won,7,8,13,2,2,5,office,delegate-2,49,0,0,1,3
+17232,14,667,The Ordinary Guy,Learn three trades,Open,0,0,48,5,2,43,visit-0,visit-2,54,24,0,1,5
+17232,14,668,The Ant Keeper,Publish records of three colonies,Won,17,18,23,17,10,0,colony-0,publish-2,47,2,0,1,3
+17232,14,669,The Speedrunner,Finish four timed objectives,Won,13,14,19,5,3,8,clock,run2,57,0,0,1,3
+17232,14,670,The Philosopher,Resolve five public dilemmas,Won,14,15,20,14,5,0,journal,duty,56,0,0,1,3
+17232,14,671,The Scientist,Publish in three different fields,Won,10,11,16,7,5,3,lab,publish,56,0,0,1,3
+17232,14,672,The Explorer,Map three different landscapes,Open,0,0,48,6,4,42,atlas,lens,4,25,0,1,5
+17232,14,673,The Merchant,Complete three market ventures,Open,0,0,48,1,1,47,charter,charter,54,25,0,1,5
+17232,14,674,The General,Distil lessons from three campaigns,Open,0,0,48,1,1,47,staff,staff,54,25,0,1,5
+17232,14,675,The Pacifist,Settle three disputes without declaring war,Open,0,0,48,1,1,47,mission,mission,54,25,0,1,5
+17232,14,676,The Gambler,Win three token rounds,Won,6,7,12,4,2,2,table,draw1,56,0,0,1,3
+17232,14,677,The Collector,Collect objects of all three origins,Open,0,0,48,8,5,40,cabinet,open,8,25,0,1,5
+17232,14,678,The Perfectionist,Certify three sites and earn twelve quality,Won,16,17,22,4,3,12,standards,inspect1,56,0,0,1,3
+17232,14,679,The Comedian,Perform three topical shows,Won,11,12,17,7,5,4,troupe,show1,56,0,0,1,3
+17232,14,680,The Architect,Complete three city ensembles,Open,0,0,48,3,3,45,blueprint,anchor1,4,25,0,1,5
+17232,14,681,The Climber,Reach personal grade five,Open,0,0,48,23,6,25,wall,climb,54,26,0,1,5
+17232,14,682,The Gamer,Earn all three discipline medals,Open,0,0,48,10,5,38,contest,event-2,54,25,0,1,5
+17232,14,683,The Underdog,Reach eight momentum,Open,0,0,48,4,3,44,challenge,review,54,25,0,1,5
+17232,14,684,The Rival,Win three consecutive contests,Open,0,0,48,17,6,31,rival,meet,52,25,0,1,5
+17232,14,685,The Teacher,See two graduates enter office,Open,0,0,48,8,6,40,lessons,teach-6,54,26,0,1,5
+17232,14,686,The Inventor,Register all three designs,Open,0,0,48,11,4,37,workshop,prototype-41,54,25,0,1,5
+17232,14,687,The Historian,Preserve five distinct accounts,Won,21,22,27,11,7,10,chronicle,annotate,56,4,0,1,4
+17232,14,688,The Dreamer,Complete three early visions,Open,0,0,48,7,4,41,vision,vision-Marketplace,54,24,0,1,5
+17232,14,689,The Survivor,Recover from three different crises,Open,0,0,48,1,1,47,endurance,endurance,54,25,0,1,5
+17232,14,690,The Judge,Uphold all three kinds of ruling,Open,0,0,48,11,2,37,court,rule-1,55,25,0,1,5
+17232,14,691,The Diplomat,Convene four partners,Open,0,0,48,4,2,44,congress,practice,54,24,0,1,5
+17232,14,692,The Philanthropist,Complete four public causes,Open,0,0,48,7,5,41,cause,extend,54,26,0,1,5
+17232,14,693,The Gardener,Maintain four connected gardens,Open,0,0,48,13,4,35,grounds,review,54,25,0,1,5
+17232,14,694,The Revolutionary,Complete a full reform campaign,Open,0,0,48,11,4,37,reform,phase,54,25,0,1,5
+17232,14,695,The Nobody,Write four chapters,Open,0,0,48,6,3,42,memoir,chapter-3,54,25,0,1,5

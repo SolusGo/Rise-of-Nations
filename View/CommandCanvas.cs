@@ -43,6 +43,8 @@ public sealed partial class Game
         bool fullPaths=HeldKey("Paths") || _options.PathsSeparate || _options.Paths==RouteStyle.Detailed;
         bool paths=HeldKey("Paths") || tactical && _options.ShowPaths || _options.Paths==RouteStyle.Detailed;
         bool large=CountSelected>=100;
+        bool mass=large && !inspect && !_battle && Camera.ViewSize>=85;
+        float spotSize=Math.Clamp(_options.Ring*.82f,1.35f,2.5f);
         bool share=large && !fullPaths;
         _sharedSegments=0;
         bool detailed=_options.Markers is MarkerStyle.Selected or MarkerStyle.All or MarkerStyle.OutlineAndDots;
@@ -107,14 +109,21 @@ public sealed partial class Game
         {
             if (!Sim.State.Citizens.TryGetValue(id,out var c)) continue;
             bool current=_signals.TryGetValue(id,out var signal);
-            var at=Project(c.Position);
+            var at=Project(mass?_view.Units.At(c):c.Position);
             if(screen.HasPoint(at))
             {
-                Status(c,at,true);
-                if (_options.Rings)
+                if(!_battle||inspect||CountSelected==1)Status(c,at,true);
+                if (_options.Rings&&!_battle)
                 {
                     Color ring=c.Unit!=null?Ui.Gold:Jade;
-                    if (large && !inspect) d.DrawArc(at,5,0,Mathf.Tau,12,new Color(ring,.78f),_options.Ring);
+                    // At this scale one full-size ring obscures the next soldier.
+                    // Keep one foot marker per selected unit and honour inspection.
+                    if (mass)
+                    {
+                        if(_options.HighContrast)d.DrawCircle(at,spotSize+1,Ink);
+                        d.DrawCircle(at,spotSize,new Color(ring,_options.HighContrast?1:.82f));
+                    }
+                    else if (large && !inspect) d.DrawArc(at,5,0,Mathf.Tau,12,new Color(ring,.78f),_options.Ring);
                     else d.DrawArc(at,Math.Max(5,scale*8),0,Mathf.Tau,16,ring,_options.Ring,true);
                 }
                 if (_responses.TryGetValue(c.Id,out float since) && CanShow && !_options.ReducedMotion && _clock-since<.55f)
@@ -324,6 +333,8 @@ public sealed partial class Game
             d.DrawCircle(down,3,Ui.Gold);
         }
 
+        if(_battle)PaintField(d);
+
         void Endpoint(Citizen c,Point location,string action)
         {
             var point=Project(c.Moving?c.Destination:location);
@@ -431,6 +442,12 @@ public sealed partial class Game
                 return;
             }
             if(!bars && !label && !supply && !hazard && !badge) return;
+            if(mass && selected && _options.CompanyBars && c.Unit!=null && c.Embarked==0 &&
+               Sim.InWing(c) is {Nation:0} wing)
+            {
+                CountCompany(c,at,hp,bars,supply,hazard,wing.Id);
+                return;
+            }
             if (large && selected && !inspect && !injured && !label && !supply && !hazard && _options.Health==Bars.Selected &&
                 !_labels.Add(((int)at.X/76,-20000-(int)at.Y/44))) return;
             float width=_options.Bar;

@@ -39,7 +39,7 @@ public sealed partial class Simulation
         var n=State.Nations[id];var k=Studies(id);
         if(k.LastReviewDay!=0&&Day-k.LastReviewDay<24)return "Allow 24 days between reviews.";
         if(n.Amount(Resource.Gold)<6)return "The review requires 6 gold.";
-        var pair=State.Citizens.Values.Where(c=>c.Nation==id&&c.CareerStudy is { Work:>10 }&&StaffedTier(c)>0)
+        var pair=ReviewRoster(id).Where(c=>c.Nation==id&&c.CareerStudy is { Work:>10 }&&StaffedTier(c)>0)
             .OrderByDescending(c=>c.CareerStudy!.Work).ThenBy(c=>c.Id).Take(2).ToArray();
         if(pair.Length!=2)return "Two working scholars with over ten work each must attend.";
         n.Spend(Resource.Gold,6);
@@ -71,18 +71,31 @@ public sealed partial class Simulation
             State.Buildings.GetValueOrDefault(c.Workplace)?.BlockAutomaticCrew==true)return "The scholar has a protected post or cannot leave.";
         if(c.Happiness>=85||Population(origin)<=5||Studies(origin).Lead==person&&ResearchStaff(origin,1)<2)
             return "Declined to leave home or abandon the only teaching post.";
-        var post=State.Buildings.Values.Where(b=>b.Nation==host&&b.Complete&&b.Health>0&&
-            !b.BlockAutomaticCrew&&TeachingTier(b)>0&&StaffingLimit(b)>Workers(b.Id)+
-            State.Citizens.Values.Count(x=>x.CareerStudy?.ContractSite==b.Id&&x.CareerStudy.FellowshipUntil>Day))
+        // Fellows may still be abroad. Count all live bookings once, not
+        // once for each campus with an apparent vacancy.
+        Dictionary<int,int>? bookings = null;
+        int Booked(int site)
+        {
+            if (bookings == null)
+            {
+                bookings = [];
+                foreach (var resident in State.Citizens.Values)
+                    if (resident.CareerStudy is {} study && study.FellowshipUntil > Day)
+                        bookings[study.ContractSite] = bookings.GetValueOrDefault(study.ContractSite) + 1;
+            }
+            return bookings.GetValueOrDefault(site);
+        }
+        var post=ReviewSites(host).Where(b=>b.Nation==host&&b.Complete&&b.Health>0&&
+            !b.BlockAutomaticCrew&&TeachingTier(b)>0&&StaffingLimit(b)>Workers(b.Id)+Booked(b.Id))
             .OrderByDescending(TeachingTier).ThenBy(b=>b.Id).FirstOrDefault();
         if(n.Amount(Resource.Gold)<18||post==null)return "Provide a vacant teaching post and 18 gold.";
         if(FoodDays(host,Math.Max(1,Population(host)))<4)return "Keep four days of food at the destination.";
-        var family=State.Citizens.Values.Where(p=>p.Nation==origin&&p.Household==c.Household&&p.Health>0).ToArray();
+        var family=ReviewRoster(origin).Where(p=>p.Nation==origin&&p.Household==c.Household&&p.Health>0).ToArray();
         if(family.Length==0||family.Any(p=>!FreeToRelocate(p)||p.Rations>.001f||
             p.CareerStudy is {HigherPay:true}||p.CareerStudy?.FellowshipUntil>Day||
             State.Buildings.GetValueOrDefault(p.Workplace)?.BlockAutomaticCrew==true))return "The household cannot travel together.";
         var reserved=ReservedBedsByHome();
-        foreach(var home in State.Buildings.Values.Where(b=>b.Nation==host&&b.Complete&&b.Health>0&&
+        foreach(var home in ReviewSites(host).Where(b=>b.Nation==host&&b.Complete&&b.Health>0&&
             SettlementOf(b)?.OccupyingNation==null&&Capacity(b)-Residents(b.Id)-reserved.GetValueOrDefault(b.Id)>=family.Length)
             .OrderBy(b=>b.Position.DistanceTo(post.Position)).ThenBy(b=>b.Id))
         {
@@ -134,7 +147,7 @@ public sealed partial class Simulation
         if(k.Visits>0)
         {
             k.Visits=0;
-            foreach(var c in State.Citizens.Values.Where(c=>c.Nation==n.Id&&c.CareerStudy is {VisitEnd:>0}))
+            foreach(var c in ReviewRoster(n.Id).Where(c=>c.Nation==n.Id&&c.CareerStudy is {VisitEnd:>0}))
             {
                 var job=c.CareerStudy!;
                 if(job.VisitEnd>Day){k.Visits++;continue;}
@@ -160,7 +173,7 @@ public sealed partial class Simulation
                     c.Happiness<70&&CanSeeCitizen(n.Id,c)&&ShelterOpen(c.Nation,n.Id)).OrderByDescending(c=>c.CareerStudy!.Work).ThenBy(c=>c.Id).Take(3))
                     if(OfferScholarPost(n.Id,visitor.Id,HasService(n,"visiting-fellows"))==null)break;
             if(k.Age>=9&&k.Directions[2]==0)ChooseDirection(n.Id,2,n.Amount(Resource.Steel)>10?1:2);
-            if(k.Age>=13&&k.Directions[3]==0)ChooseDirection(n.Id,3,State.Buildings.Values.Any(b=>b.Nation==n.Id&&b.Kind==BuildingKind.PowerStation)?1:2);
+            if(k.Age>=13&&k.Directions[3]==0)ChooseDirection(n.Id,3,ReviewSites(n.Id).Any(b=>b.Nation==n.Id&&b.Kind==BuildingKind.PowerStation)?1:2);
             if(k.Age>=2&&k.Directions[0]==0)ChooseDirection(n.Id,0,FoodDays(n.Id,Math.Max(1,Population(n.Id)))<4?1:2);
             if(k.Age>=5&&k.Directions[1]==0)ChooseDirection(n.Id,1,ResearchStaff(n.Id,1)>2?1:2);
         }

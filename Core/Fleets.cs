@@ -266,6 +266,7 @@ public sealed partial class Simulation
             if (HasLocalInventories && moved > 0) landing.Inventory![index] -= moved;
             TransferFromStores(nation, material, moved);
             ship.Hold[index] += moved;
+            if(moved>0 && faction.Seat.Number==518)PrizeTransfer(faction,ship,landing,material,moved,true);
             return moved;
         }
         float room = CargoSpace(landing, material, ship.Id);
@@ -282,6 +283,7 @@ public sealed partial class Simulation
         }
         faction.Stock[index] += unloaded;
         ship.Hold[index] -= unloaded;
+        if(unloaded>0 && faction.Seat.Number==518)PrizeTransfer(faction,ship,landing,material,unloaded,false);
         return unloaded;
     }
 

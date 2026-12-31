@@ -17,6 +17,7 @@ internal enum CommandPreset { StandardRTS, Classic, CompetitiveRTS, TacticalComm
 internal sealed record Stroke(Key Key, int Mask = 0);
 internal sealed class CommandOptions
 {
+    public BattleOptions Battlefield {get;set;}=new();
     public NavigationOptions Navigation { get; set; } = new();
     public CommandPreset Preset {get;set;}
     public Dictionary<string,Stroke> Keys {get;set;} = [];
@@ -39,6 +40,10 @@ internal sealed class CommandOptions
     public bool ReducedMotion {get;set;}
     public bool ReducedFlash {get;set;}
     public bool WorkerAlerts {get;set;} = true;
+    public bool OverrideFounderPresentation {get;set;}
+    public bool HistoricInstitutions {get;set;} = true;
+    public bool SuggestBuildings {get;set;} = true;
+    public bool SuggestDecisions {get;set;} = true;
     public bool ProductionAlerts {get;set;} = true;
     public int AlertSeverity {get;set;} = 1;
     public HashSet<string> MutedAlerts {get;set;} = [];
@@ -123,7 +128,7 @@ public sealed partial class Game
             ["Status"]=new(Key.Alt), ["Paths"]=new(Key.Space,1), ["Commands"]=new(Key.Slash,1),
             ["Retreat"]=new(Key.T,4), ["Resupply"]=new(Key.U,1), ["Home"]=new(Key.H,1),
             ["Defend"]=new(Key.D,1), ["Escort"]=new(Key.E,1), ["Regroup"]=new(Key.G,4),
-            ["Stop"]=new(Key.S,1), ["History"]=new(Key.Y,1), ["Alerts"]=new(Key.J,1),
+            ["Stop"]=new(Key.S,1), ["History"]=new(Key.Y,1), ["Alerts"]=new(Key.J,1), ["NationalAlerts"]=new(Key.J,3),
             ["NextIdle"]=new(Key.I,4), ["PreviousIdle"]=new(Key.I,5), ["Roster"]=new(Key.M,1),
             ["Views"]=new(Key.B,4), ["RenameView"]=new(Key.F2,3), ["ClearView"]=new(Key.Delete,1),
             ["NextView"]=new(Key.Period,1), ["CentreSelection"]=new(Key.Space,4), ["CentreCompany"]=new(Key.K,4),
@@ -172,6 +177,10 @@ public sealed partial class Game
             _options.MutedAlerts ??= [];
             _options.AlertSeverity = Math.Clamp(_options.AlertSeverity,0,2);
             _options.Navigation ??= new();
+            _options.Battlefield ??= new();
+            _options.Battlefield.Keys ??= [];
+            _options.Battlefield.Schemes ??= [];
+            _options.Battlefield.Drills ??= [];
             _options.Keys ??= [];
             _options.Plan ??= new(Shape:Formation.Line);
             _options.Reports = Math.Clamp(_options.Reports,1,80);
@@ -193,6 +202,7 @@ public sealed partial class Game
     {
         if (WorldInputBlocked || Spectating || key.MetaPressed || !key.Pressed || key.Echo) return false;
         var code = key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode;
+        if(BattleKey(code,key))return true;
         if (code == Key.Escape) return CancelCommand();
         var mask = Modifiers(key);
         foreach (var name in Bindings.Keys)
@@ -235,6 +245,7 @@ public sealed partial class Game
             case "Roster": ShowRoster(); break;
             case "History": Reports(); break;
             case "Alerts": DispatchCentre(); break;
+            case "NationalAlerts": OpenBulletins(null); break;
             case "Status": case "Ranges": case "Paths": case "TacticalHold": break;
             default: Navigate(name); break;
         }

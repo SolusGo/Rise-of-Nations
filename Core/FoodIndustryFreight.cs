@@ -10,6 +10,7 @@ public sealed partial class Simulation
 {
     private float WorkshopDemand(Building from,Building to,FreightOrder order,WorkshopRun run)
     {
+        if(RestaurantFreightDemand(from,to,order,run) is float meals)return meals;
         int n=to.Nation;
         if(!HasFood || !HasLocalInventories || !from.Complete || !to.Complete ||
             State.Nations[n].Administration.Paused || FoodPlan(n) is not {Automation:true,Process:true,Distribute:true} ||
@@ -59,11 +60,11 @@ public sealed partial class Simulation
         if(!HasAges || !n.Computer || !HasLocalInventories || CurrentAge(n.Id)<10 ||
             n.Administration.Paused || FoodPlan(n.Id) is not { Automation:true, Process:true })return;
         int id=n.Id;
-        var plants=State.Buildings.Values.Where(b=>b.Nation==id && b.Kind==BuildingKind.PowerStation && b.Complete &&
+        var plants=ReviewSites(id).Where(b=>b.Nation==id && b.Kind==BuildingKind.PowerStation && b.Complete &&
             b.Health>0 && !b.BlockAutomaticCrew && b.Design is not {Paused:true} && b.Factory is not
             ({ AirPause:true } or { OperatorPause:true })).ToArray();
         if(plants.Length==0)return;
-        var stores=State.Buildings.Values.Where(b=>b.Nation==id && b.Complete && b.Health>0 && !b.BlockAutomaticCrew).ToArray();
+        var stores=ReviewSites(id).Where(b=>b.Nation==id && b.Complete && b.Health>0 && !b.BlockAutomaticCrew).ToArray();
         var sites=stores.Where(b=>KitchenSite(b)&&Food.Workshops.TryGetValue(b.Id,out var w) &&
             w.Order==FoodOrder.Automatic && !w.PowerOff && InFoodGrid(b))
             .OrderByDescending(b=>Food.Workshops[b.Id].Installed.Count(AdvancedLine))
@@ -92,7 +93,7 @@ public sealed partial class Simulation
         foreach(var site in sites)
             if((FoodGridLoad(site)||Installed(Food.Workshops[site.Id],F.FertiliserPlant))&&Staff(site))break;
         if(!FoodPlan(id).Distribute)return;
-        var trips=State.Citizens.Values.Where(c=>c.Nation==id && c.Freight!=null).Select(c=>c.Freight!).ToArray();
+        var trips=ReviewRoster(id).Where(c=>c.Nation==id && c.Freight!=null).Select(c=>c.Freight!).ToArray();
         if(trips.Count(t=>t.Workshop!=null)>=2)return;
         Citizen[]? crew=null;
         bool Schedule(Building to,Resource material,float target,K? kind=null,Building? surplus=null)

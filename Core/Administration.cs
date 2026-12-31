@@ -233,8 +233,9 @@ public sealed partial class Simulation
         if (!State.Buildings.TryGetValue(siteId, out var site) || site.Nation != nation || site.Complete ||
             site.Health <= 0 || Rules.Buildings[site.Kind].Jobs <= 0 ||
             minimum < 0 || minimum > maximum || maximum > Rules.Buildings[site.Kind].Jobs) return false;
-        site.OnCompletion = minimum == 0 && maximum == Rules.Buildings[site.Kind].Jobs
-            ? null : new OpeningCrew(minimum, maximum);
+        bool staffSite=site.OnCompletion?.StaffSite==true;
+        site.OnCompletion = !staffSite && minimum == 0 && maximum == Rules.Buildings[site.Kind].Jobs
+            ? null : new OpeningCrew(minimum, maximum) { StaffSite=staffSite };
         return true;
     }
 

@@ -8,6 +8,16 @@ Choose **Shuffle presets** for a random lineup from built-in and personal nation
 
 ![Westbridge in the nation designer with search and the Mine filter under Saved nations](NationPresets.jpg)
 
+## Shared designs on Windows
+
+In [0.18.0](../Play%20SOVEREIGN%200.18.0.cmd) and previews from [0.17.4](../Play%20SOVEREIGN%200.17.4%20Dev.cmd) onward, open **New campaign → Saved nations → Mine**. The designer brings together personal nations from the original Windows game and earlier Seat of Power previews. Flags travel with the design. Browser favourites, display settings, campaign saves and campaign progress remain separate.
+
+* The shared file is `%LOCALAPPDATA%\SOVEREIGN\Shared\nation-presets.json`. Back up the entire file to keep your designs and import history together.
+* Earlier executables keep their own libraries. Opening the designer in a newer build picks up new designs or changes made in those older libraries. Older builds do not see your newer changes.
+* Repeated imports skip the same saved design. Two designs with the same name get distinct names. If a design has changed in an older build, the new version is kept separately so it cannot silently replace your shared edits.
+* Deleting a preset affects all linked builds. It leaves older files untouched and the unchanged original stays hidden on later imports. If another window has already changed the same preset, reopen the designer to refresh it before editing.
+* A damaged older library is skipped with a warning. If the shared file cannot be read, the designer keeps the built-in choices and disables changes to protect the file.
+
 ## Founding nations
 
 | Nation | Government | Traits | Architecture | Doctrine |

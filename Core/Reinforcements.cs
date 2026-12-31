@@ -97,6 +97,17 @@ public sealed partial class Simulation
                 if (soldier.Moving)
                     Command(soldier.Nation, [soldier.Id], Order.Hold, soldier.Position, Formation.Column, preserveQueue: true);
                 AddCompanyMembers(soldier.Nation, company.Id, [soldier.Id]);
+                if(soldier.Company==company.Id && InWing(soldier)==null)
+                {
+                    var wing=FieldArmy.Wings.Values.FirstOrDefault(w=>!w.Locked&&w.Nation==soldier.Nation&&w.Number==ArmGroup(soldier)&&
+                        Ranks(w).Any(member=>member.Company==company.Id));
+                    if(wing!=null)
+                    {
+                        MusterWing(wing.Nation,[soldier.Id],wing.Number,wing.Name,wing);
+                        soldier.Field!.UnderOrders=wing.Action!=Manoeuvre.Await;
+                        wing.Fill=true;
+                    }
+                }
                 company.ReplacementBlocker = null;
             }
             else if (Time >= soldier.NextAction)

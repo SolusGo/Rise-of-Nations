@@ -188,6 +188,7 @@ public sealed partial class Simulation
         Array.Resize(ref _beds, State.Nations.Count);
         Array.Resize(ref _policies, State.Nations.Count);
         _policies[successor] = new NationPolicy(Rules.Nations, profile);
+        PrepareSeat(country, false);
 
         town.Capital = true;
         town.AnchorBuilding = seat.Id;

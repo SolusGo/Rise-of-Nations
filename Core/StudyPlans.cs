@@ -55,10 +55,28 @@ public sealed partial class Simulation
         var k=n.Knowledge!;var done=n.Research.Completed;var book=AgeBook.Current;
         var fields=done.Select(s=>book.ById[s]).Where(d=>d.Common&&d.Age==k.Age).Select(d=>d.Field).ToHashSet();
         var fav=Preferred(n);
-        bool hungry=FoodDays(n.Id,Math.Max(1,Population(n.Id)))<8;
+        float stores=FoodDays(n.Id,Math.Max(1,Population(n.Id)));
+        bool hungry=stores<8;
+        // A town paying its wages with outside sales needs the commercial
+        // prerequisites before Age V. Select the study, never award it. A
+        // later age can also catch up on a missed marketplace unlock.
+        if(k.Age>=3&&State.World.Ages!.Ceiling>=5&&!done.Contains("ledger-books")&&
+            n.MealCoverage>=.99f&&stores>=4&&(NeedsMarketIncome(n) ||
+            k.Age is 5 or 6 && done.Contains("coinage") && FoundingTrade(n,Population(n.Id),false))&&
+            (k.Age!=3||done.Contains("writing")))
+        {
+            string commerce=k.Age switch{3=>"weighed-trade",4=>"coinage",_=>"ledger-books"};
+            if(!done.Contains(commerce))
+            {
+                reasons?.Add(!NeedsMarketIncome(n)?"open the first market before local trading stocks run out":
+                    n.MissedPay is {Count:>0}?"prepare marketplace income for unpaid wages":
+                    "prepare marketplace income before the next two paydays");
+                return book.ById[commerce];
+            }
+        }
         bool threatened=n.Computer&&FightingWar(n.Id);
         bool local=HasLocalInventories;
-        bool coastal=n.Computer&&(State.World.SeparateShores||State.Buildings.Values.Any(s=>s.Nation==n.Id&&IsPort(s.Kind)));
+        bool coastal=n.Computer&&(State.World.SeparateShores||ReviewSites(n.Id).Any(s=>s.Nation==n.Id&&IsPort(s.Kind)));
         (int Weight,string Reason) Need(Discovery d)
         {
             if(!n.Computer)return default;
@@ -232,7 +250,7 @@ public sealed partial class Simulation
         // never pulls a replacement off another order.
         int tier=nation.Research.Queue.Count>0&&!k.Commissioned
             ?Rules.Technologies[nation.Research.Queue[0]].Facility:NeededTier(k.Age);
-        var next=State.Citizens.Values.Where(c=>c.Nation==nation.Id&&StaffedTier(c)>=tier)
+        var next=ReviewRoster(nation.Id).Where(c=>c.Nation==nation.Id&&StaffedTier(c)>=tier)
             .OrderByDescending(c=>k.Lead!=0&&c.CareerStudy?.Mentor==k.Lead)
             .ThenByDescending(c=>c.CareerStudy?.Work??0).ThenBy(c=>c.Id).FirstOrDefault();
         if(next!=null&&k.Lead!=0&&next.Id!=k.Lead)
@@ -246,12 +264,12 @@ public sealed partial class Simulation
         float standard=Studies(owner).Directions[1]==1&&n.Amount(Resource.Gold)>=1?.5f:.25f;
         // An audit cuts a real expense. It never grants cash or reduces
         // the lecturer's salary, and does not depend on monetary economy.
-        return HasService(n,"public-accounts")&&State.Buildings.Values.Any(b=>b.Nation==owner&&
+        return HasService(n,"public-accounts")&&ReviewSites(owner).Any(b=>b.Nation==owner&&
             b.Kind==BuildingKind.CivicOffice&&b.Complete&&b.Health>0&&b.Design?.Paused!=true&&OnDuty(b))
             ?standard*.8f:standard;
     }
 
-    private void Credit(Nation n,string id,float amount)
+    private void Credit(Nation n,string id,float amount,List<(Citizen Person,int Tier)> faculty)
     {
         var k=Studies(n.Id);var d=AgeBook.Current.ById[id];
         if(k.LastStudied!=Day)
@@ -263,20 +281,34 @@ public sealed partial class Simulation
                 n.Spend(Resource.Gold,fee);k.CivicDays++;
             }
         }
-        var people=State.Citizens.Values.Where(c=>c.Nation==n.Id&&StaffedTier(c)>=d.Facility).OrderByDescending(c=>c.Id==k.Lead).ToArray();
-        if(people.Length==0)return;
-        k.Lead=people[0].Id;k.Site=people[0].Workplace;
+        // Credit the current chair first, then everyone else in census
+        // order. The order determines mentor links and the six named slots.
+        Citizen? lead = null;
+        int count = 0;
+        foreach (var (person,tier) in faculty)
+        {
+            if (tier < d.Facility) continue;
+            count++;
+            if (lead == null || person.Id == k.Lead) lead = person;
+        }
+        if(lead==null)return;
+        k.Lead=lead.Id;k.Site=lead.Workplace;
         if(!k.Credits.TryGetValue(id,out var ledger))k.Credits[id]=ledger=[];
-        foreach(var c in people)
+        float share = amount/count;
+        Award(lead);
+        foreach (var (person,tier) in faculty)
+            if (tier >= d.Facility && person.Id != lead.Id) Award(person);
+
+        void Award(Citizen c)
         {
             var career=c.CareerStudy??=new(){Field=d.Field};
-            career.Work+=amount/people.Length;
+            career.Work+=share;
             // Mentor is a permanent biographical link. Rotating chairs and
             // temporary cover must not rewrite an apprenticeship.
-            if(c.Id!=k.Lead&&career.Mentor==0&&people[0].CareerStudy?.Mentor!=c.Id)
+            if(c.Id!=k.Lead&&career.Mentor==0&&lead.CareerStudy?.Mentor!=c.Id)
                 career.Mentor=k.Lead;
             int contributor=ledger.Count<6||ledger.ContainsKey(c.Id)?c.Id:0;
-            ledger[contributor]=ledger.GetValueOrDefault(contributor)+amount/people.Length;
+            ledger[contributor]=ledger.GetValueOrDefault(contributor)+share;
         }
     }
     private void Recognise(Nation n,Discovery d)

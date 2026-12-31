@@ -35,6 +35,20 @@ public sealed class MonetaryAccount
     // The ledger also applies to campaigns using the standard treasury.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public float MarketReserve { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int PaySaleLimit {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PaydayNotes? Notes {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AllowCollection {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PaydayCollection? Collection {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AllowNotes {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public float? TradeTaxBase {get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PaySale? LastPaySale {get;set;}
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public float MarketIncomeToday { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -250,7 +264,7 @@ public sealed partial class Simulation
             float funds = buyers.Sum(b => b.Wealth);
             if (funds <= .0001f || amount - purchased <= .0001f) break;
             float available = FactoryStock(market, Resource.Food);
-            if (price <= 0 || available <= .001f || TravelRoute(home, entrance, faction.Id).Count == 0) continue;
+            if (price <= 0 || available <= .001f || !CanShop(home,entrance,faction.Id)) continue;
             float bought = Math.Min(amount - purchased, Math.Min(available, funds / price));
             float cost = CollectPayment(buyers, bought * price, Resource.Food);
             market.Inventory![(int)Resource.Food] -= bought;
@@ -269,7 +283,7 @@ public sealed partial class Simulation
             if (cash > .0001f)
                 foreach (var offer in offers)
                 {
-                    if (offer.Price <= 0 || TravelRoute(home, offer.Door, faction.Id).Count == 0) continue;
+                    if (offer.Price <= 0 || !CanShop(home,offer.Door,faction.Id)) continue;
                     var quote = (offer.Site.Retail ??= new()).Conditions ??= new();
                     quote.GrainWanted += Math.Min(amount - purchased, cash / offer.Price);
                     break;

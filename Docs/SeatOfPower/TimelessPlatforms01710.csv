@@ -1,0 +1,36 @@
+Seed,Number,Government,PreviousShortPay,ShortPay,PreviousGaps,MealGaps,PreviousResidents,Residents,PreviousHonours,Honours,PreviousStarts,Started,PreviousKept,Kept,Unmet,Pending,Ongoing,LastShort,Cash,Actions
+77701,1,Crowned Monarchy,12,1,0,0,27,28,1,1,2,2,1,1,1,0,False,11,228.39,15
+77701,26,City State,32,3,0,0,31,42,1,1,2,2,1,2,0,0,False,58,173.95,17
+77701,56,Imperial Bureaucracy,28,3,0,0,27,34,0,1,2,2,1,1,0,1,False,56,245.24,58
+77701,81,Trade Union,15,0,0,0,35,42,1,1,4,2,3,1,0,1,False,0,308.44,47
+77701,101,Council of Clans,23,13,0,0,39,43,1,1,3,2,3,2,0,0,True,96,0,64
+77701,121,Feudal Empire,21,10,0,0,34,35,0,0,1,3,1,3,0,0,False,66,536.72,32
+77701,136,Theocracy,10,5,0,0,41,36,1,1,4,4,4,4,0,0,False,36,604.96,52
+77701,166,Archer Brotherhood,17,8,0,0,37,35,0,0,2,3,2,3,0,0,False,37,113.97,25
+77701,191,Architects' Guild,31,8,1,0,27,35,1,1,1,2,1,2,0,0,False,89,67.69,24
+77701,226,Banking House,2,0,0,0,35,35,1,1,5,4,5,4,0,0,False,0,593.34,50
+77701,241,Research Collective,11,0,0,0,35,29,1,1,2,0,2,0,0,0,False,0,140.16,94
+77701,266,Examination State,37,9,1,0,20,26,0,0,0,3,0,3,0,0,False,38,92.84,5
+77701,281,Medical College,4,0,0,0,58,62,1,1,4,4,3,3,0,1,False,0,661.19,22
+77701,291,Agrarian Union,0,0,0,0,40,44,1,1,5,4,4,3,0,1,False,0,674.55,16
+77701,311,Mining Syndicate,15,4,0,0,35,35,0,0,2,2,2,2,0,0,False,29,22.69,1
+77701,331,Railway Company,32,0,0,0,26,28,0,0,1,3,0,3,0,0,False,0,74.59,1
+77701,351,Baseball Franchise,2,0,1,0,41,36,0,0,5,6,5,5,1,0,False,0,691.45,92
+77701,381,Esport Organization,1,0,0,0,29,35,1,1,4,6,4,6,0,0,False,0,693.84,94
+77701,401,Fashion House,9,0,0,0,35,34,0,0,3,4,3,4,0,0,False,0,660.51,1
+77701,426,Newspaper Syndicate,59,0,0,0,20,35,1,1,0,1,0,1,0,0,False,0,344.37,84
+78141,441,Restaurant,7,0,1,0,34,43,1,1,3,5,2,4,0,1,False,0,807.34,58
+78141,466,Bandit Kingdom,42,11,0,0,23,27,1,1,1,2,0,1,0,1,False,59,399.44,22
+78141,486,Shadow Cabinet,4,0,0,0,42,35,1,1,5,4,4,3,0,1,False,0,98.6,88
+78141,501,Arctic Expedition,9,9,0,0,37,34,0,0,4,4,3,3,0,1,False,41,82.52,3
+78141,516,Shipwright Guild,14,13,0,0,27,28,0,0,2,3,2,3,0,0,False,90,16.56,1
+78141,536,Forest Wardens,2,0,0,0,35,47,1,1,4,4,4,4,0,0,False,0,539.48,24
+78141,551,Exiles' Council,4,0,0,0,43,55,1,1,4,4,4,4,0,0,False,0,902.54,39
+78141,566,Utopian Commonwealth,30,0,0,0,27,35,1,1,2,4,2,4,0,0,False,0,419.4,18
+78141,581,Ministry Republic,19,5,0,0,34,34,1,1,1,1,1,1,0,0,False,38,230.62,50
+78141,596,Adventurers' Guild,15,0,0,0,28,35,0,0,1,2,0,2,0,0,False,0,356.73,1
+78141,626,Cybernetic Republic,3,0,0,3,42,35,0,0,1,1,1,1,0,0,False,0,268.55,1
+78141,656,The Protagonist,2,0,0,0,35,27,1,1,2,1,2,1,0,0,False,0,419.18,14
+78141,696,Meme Republic,2,0,0,0,34,35,1,1,0,6,0,5,0,1,False,0,678.89,54
+78141,716,Ant Keeping Society,10,0,0,0,32,47,1,1,4,5,3,4,0,1,False,0,457.04,49
+78141,736,The One City Republic,9,3,0,0,44,45,1,1,2,1,1,0,1,0,False,13,524.75,23

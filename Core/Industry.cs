@@ -93,7 +93,7 @@ public sealed partial class Simulation
         if (factory.Factory is { AirPause: true } && State.Nations[factory.Nation].Computer)
             return "Production paused until air near occupied homes improves";
         if (factory.Health < Rules.Buildings[factory.Kind].Health * .35f) return "Repair the facility before restarting";
-        if (!OnDuty(factory)) return "Waiting for workers to report for duty";
+        if (!OnDuty(factory) && !AutomaticWorkshop(factory)) return "Waiting for workers to report for duty";
         if (factory.Kind == BuildingKind.PowerStation)
         {
             if (findSource)
@@ -177,7 +177,10 @@ public sealed partial class Simulation
         if (op.Work < recipe.Work) return false;
         op.Work -= recipe.Work;
         op.Batches++;
-        op.EmissionsToday += recipe.Emissions * (op.FilterInstalled ? .35f : 1);
+        var seat=State.Nations[site.Nation].Seat;
+        bool mechanical=seat.Number==546 && seat.Read("shop")==site.Id && seat.Read("running")==1 &&
+            InstitutionSite(State.Nations[site.Nation],seat.Read("mill")) is {Kind:BuildingKind.Windmill} mill && SiteOperational(mill);
+        op.EmissionsToday += recipe.Emissions * (op.FilterInstalled ? .35f : 1) * (mechanical ? .5f : 1);
         foreach (var (material, amount) in recipe.Inputs)
         {
             float used=site.Kind==BuildingKind.Toolworks&&site.Design is {Paused:false} d&&d.ToolUntil>Day?amount*.9f:amount;

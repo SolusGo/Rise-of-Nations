@@ -11,7 +11,7 @@ public sealed partial class Game
         if(preset==CommandPreset.Custom) {old.Preset=preset; return;}
         _options=new CommandOptions
         {
-            Preset=preset, Keys=old.Keys, Mouse=old.Mouse, ReducedMotion=old.ReducedMotion,
+            Battlefield=old.Battlefield, Preset=preset, Keys=old.Keys, Mouse=old.Mouse, ReducedMotion=old.ReducedMotion,
             ReducedFlash=old.ReducedFlash, Colourblind=old.Colourblind, HighContrast=old.HighContrast,
             Voice=old.Voice, ArmyVoice=old.ArmyVoice, WorkerVoice=old.WorkerVoice,
             Warnings=old.Warnings, Feedback=old.Feedback, MutedAlerts=old.MutedAlerts

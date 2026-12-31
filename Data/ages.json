@@ -1308,7 +1308,7 @@
       ],
       "Foundation": true,
       "Eligibility": "common",
-      "Outcome": "Build formal barracks and teach advanced formation drills",
+      "Outcome": "Build formal barracks and accelerate formation exercises",
       "Work": 37,
       "Cost": {
         "Gold": 4,
@@ -2126,7 +2126,7 @@
       ],
       "Foundation": false,
       "Eligibility": "common",
-      "Outcome": "Build stables, train mounted scouts and maintain cavalry",
+      "Outcome": "Train riders and mounted archers at a barracks using horses or Classic procurement",
       "Work": 57,
       "Cost": {
         "Gold": 5,
@@ -2751,7 +2751,7 @@
       ],
       "Foundation": false,
       "Eligibility": "common",
-      "Outcome": "Enable field officers to rally dispersed regiments",
+      "Outcome": "Add six morale to an officer rally",
       "Work": 67,
       "Cost": {
         "Gold": 6,
@@ -3188,7 +3188,7 @@
       ],
       "Foundation": false,
       "Eligibility": "common",
-      "Outcome": "Establish officer training and improve command effectiveness",
+      "Outcome": "Extend battlefield leadership by four metres",
       "Work": 77,
       "Cost": {
         "Gold": 6,
@@ -4884,7 +4884,7 @@
       ],
       "Foundation": false,
       "Eligibility": "common",
-      "Outcome": "Coordinate formations and logistics through operational command posts",
+      "Outcome": "Extend battlefield leadership by eight metres and coordinate logistics",
       "Work": 137,
       "Cost": {
         "Gold": 9,

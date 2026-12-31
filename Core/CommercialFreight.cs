@@ -54,6 +54,34 @@ public sealed partial class Simulation
         }
     }
 
+    private bool CommercialDestinationReachable(Point from,Point to,int seller)
+    {
+        const string caller=nameof(DispatchCommercialCargo);
+        if(!ReuseRoutes || (from-to).LengthSquared<=LocalReach*LocalReach)
+            return TravelRoute(from,to,seller,caller).Count!=0;
+
+        long started=ProfileTicks is null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        var barriers=TravelBarrier(seller);
+        bool reachable;
+        if(_recentRouteRevision==State.RoadRevision && barriers.Passage is ulong key &&
+           _recentRoutes.TryGetValue((from,to,seller,key),out var route))
+        {
+            if(ProfileTicks is {} cached)cached.RouteHits++;
+            reachable=route.Length!=0;
+        }
+        // Only skip route construction for a proven positive. Narrow gates,
+        // disconnected islands and inconclusive probes still get the full
+        // road and gate search. Carriers plan their actual travel as usual.
+        else reachable=Navigation.ProveFreightConnection(from,to,barriers) || FindTravelRoute(from,to,seller).Count!=0;
+        if(ProfileTicks is {} profile)
+        {
+            profile.RouteRequests++;
+            profile.RouteCost(caller,started,!reachable);
+            if(!reachable)profile.RouteFailures++;
+        }
+        return reachable;
+    }
+
     private void DispatchCommercialCargo(Treaty treaty, bool allowWait = true)
     {
         int seller = treaty.Receiver, buyer = treaty.Proposer;
@@ -76,7 +104,7 @@ public sealed partial class Simulation
         }
 
         var capital = State.Nations[seller].Capital;
-        var source = State.Buildings.Values.Where(site => site.Nation == seller && DepotCapacity(site, material) > 0 &&
+        var source = ReviewSites(seller).Where(site => site.Nation == seller && DepotCapacity(site, material) > 0 &&
                 LocalStock(site, material) - ReservedAt(site.Id, material) >= quantity &&
                 (!State.World.Seasons || !FloodAt(BuildingEntrance(site))))
             .OrderBy(site => site.Position.DistanceTo(capital)).ThenBy(site => site.Id).FirstOrDefault();
@@ -89,13 +117,13 @@ public sealed partial class Simulation
             !treaty.PreferSea && State.Nations[buyer].Research.Completed.Contains("rail-engineering") &&
             State.Nations[seller].Research.Completed.Contains("rail-engineering") &&
             ExportWindow(treaty) >= 5;
-        var destination = State.Buildings.Values.Where(site => CommercialDestination(treaty, site) &&
+        var destination = ReviewSites(buyer).Where(site => CommercialDestination(treaty, site) &&
                 DepotCapacity(site, material) - LocalStock(site, material) >= quantity &&
                 (!State.World.Seasons || !FloodAt(BuildingEntrance(site))))
             .OrderByDescending(site => terminal && site.Kind == BuildingKind.FreightStation && OnDuty(site) &&
                 site.Position.DistanceTo(departure) <= 215 && site.Position.DistanceTo(State.Nations[buyer].Capital) <= 44)
             .ThenBy(site => site.Position.DistanceTo(departure)).ThenBy(site => site.Id).Take(4)
-            .FirstOrDefault(site => TravelRoute(departure, BuildingEntrance(site), seller).Count > 0);
+            .FirstOrDefault(site => CommercialDestinationReachable(departure,BuildingEntrance(site),seller));
         if (destination is null)
         {
             DispatchCommercialVoyage(treaty, material, quantity);

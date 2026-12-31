@@ -124,7 +124,12 @@ public sealed partial class Simulation
 
     private void Survey()
     {
-        if (_recon is null) return;
+        foreach (var _ in SurveySteps()) { }
+    }
+
+    private IEnumerable<byte> SurveySteps()
+    {
+        if (_recon is null) yield break;
         _recon.BeginSurvey();
         while (_observers.Count < State.Nations.Count) _observers.Add([]);
         foreach (var group in _observers) group.Clear();
@@ -135,13 +140,15 @@ public sealed partial class Simulation
         foreach (var cells in _contactCells) cells.Clear();
         foreach (var person in MovementRoster())
         {
-            if (person.Health <= 0 || person.Embarked != 0 || person.AgentMission != 0) continue;
+            if (person.Health <= 0 || person.Field is {Captor:>=0} || person.Embarked != 0 || person.AgentMission != 0) continue;
             int cell = _recon.Cell(person.Position);
             if (cell < 0) continue;
-            _contactCells[person.Nation].Add(cell);
             bool scout = person.Unit == UnitKind.Scout;
             float range = VisionRange(person);
-            AddObserver(person.Nation, cell, range, 1.55f, scout);
+            // Equal observers share a cell. A second copy cannot change
+            // whether another nation detects this owner in that cell.
+            if (AddObserver(person.Nation, cell, range, 1.55f, scout))
+                _contactCells[person.Nation].Add(cell);
         }
         if(HasAges)
             foreach(var n in State.Nations)
@@ -171,6 +178,9 @@ public sealed partial class Simulation
         }
         foreach (var viewer in State.Nations)
         {
+            // Each mask and its memories are completed together. Commands
+            // can see them only after the whole tick has been committed.
+            if (SliceDue) yield return 0;
             var intel = viewer.Intel;
             intel.LastSurvey = _observers[viewer.Id].ToArray();
             Array.Sort(intel.LastSurvey, static (a, b) =>
@@ -211,9 +221,9 @@ public sealed partial class Simulation
         SightRevision++;
     }
 
-    private void AddObserver(int nation, int cell, float range, float eye, bool scout)
+    private bool AddObserver(int nation, int cell, float range, float eye, bool scout)
     {
-        _observers[nation].Add(new SightObserver(cell, Math.Max(1, (int)MathF.Round(range / _recon!.Step)), eye, scout));
+        return _observers[nation].Add(new SightObserver(cell, Math.Max(1, (int)MathF.Round(range / _recon!.Step)), eye, scout));
     }
 
     private KnownStructure Remember(Building site) => new(site.Id, site.Nation, site.Kind, site.Position, site.Complete, site.Level,

@@ -81,7 +81,7 @@ public sealed partial class Game
                 1 => book.ShortMeals > 0,
                 2 => book.Unpaid > .0001f,
                 3 => book.Savings <= .001f,
-                4 => book.Purchases > book.TakeHome + .0001f,
+                4 => book.Purchases + book.Contribution > book.TakeHome + .0001f,
                 5 => book.ClothingDue > 0,
                 _ => true
             }).Where(book => term.Length == 0 || book.Members.Any(c => idSearch ? c.Id == member :
@@ -104,6 +104,7 @@ public sealed partial class Game
                 {
                     text.Add($"{book.TakeHome:N2} take-home");
                     text.Add($"{book.Purchases:N2} spent");
+                    if(book.Contribution>0)text.Add($"{book.Contribution:N2} donated");
                     if (book.ShortMeals > 0) text.Add($"Short meals {book.ShortMeals}");
                     if (book.Unpaid > .0001f) text.Add($"{book.Unpaid:N2} unpaid");
                 }
@@ -136,8 +137,9 @@ public sealed partial class Game
             NationText.Paragraph(details, $"Gross wages {book.Gross:N2}   −   Tax {book.Tax:N2}{bonus}   =   Take-home pay {book.TakeHome:N2}", 16, Ui.Paper);
             if (book.Unpaid > .0001f) NationText.Paragraph(details, $"Unpaid wages {book.Unpaid:N2}. Check the national treasury.", 15, Ui.Red);
             NationText.Paragraph(details, $"Grain {book.Grain:N2}   ·   Clothing {book.Clothes:N2}   ·   Furnishings {book.Furnishings:N2}", 15);
-            float balance = book.TakeHome - book.Purchases;
-            Ui.Text(details, $"Pay after purchases   {balance:N2} gold", 16, balance < 0 ? Ui.Red : Ui.Green);
+            if(book.Contribution>0)NationText.Paragraph(details,$"Voluntary payday gifts   {book.Contribution:N2} gold",15);
+            float balance = book.TakeHome - book.Purchases - book.Contribution;
+            Ui.Text(details, $"Pay after purchases and gifts   {balance:N2} gold", 16, balance < 0 ? Ui.Red : Ui.Green);
             NationText.Paragraph(details, "Totals cover current members at the last daily review. Free meals, transfers and inheritances are excluded from pay and purchases.", 13);
             if (book.ShortMeals > 0) NationText.Paragraph(details, $"{book.ShortMeals} short meals. Check local food stocks and supply routes.", 14, Ui.Red);
         }
@@ -147,7 +149,9 @@ public sealed partial class Game
         foreach (var person in book.Members)
         {
             var row = Ui.Row(details, 8);
-            NationText.Paragraph(row, $"{person.PersonalName}  #{person.Id}   ·   {Sim.Occupation(person)}   ·   {person.Wealth:N2} saved", 15, Ui.Paper)
+            string gift=current && person.LastBudget.Nation==person.Nation && person.LastBudget.Contribution>0
+                ? $"   ·   Gave {person.LastBudget.Contribution:N2}" : "";
+            NationText.Paragraph(row, $"{person.PersonalName}  #{person.Id}   ·   {Sim.Occupation(person)}   ·   {person.Wealth:N2} saved{gift}", 15, Ui.Paper)
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             MenuButton(row, "Biography", () => ShowBiography(person.Id));
         }

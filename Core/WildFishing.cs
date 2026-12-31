@@ -24,10 +24,19 @@ public sealed partial class Simulation
         return true;
     }
 
-    private float EmergencyHarvest(Nation n, Building hall)
+    private float EmergencyHarvest(Nation n, Building hall, Building? reliefCamp=null)
     {
-        var patch = NearbyWild(hall.Position,30).Where(g => g.Plant is { } kind && FoodCatalog.Get(kind).Edible &&
-            UnreservedWild(n.Id,g)>0 && SameShore(hall.Position,g.Position)).MinBy(g => g.Position.DistanceTo(hall.Position));
+        // A staffed relief party may make a longer trip to known ground.
+        // Do not spend a full trip on a nearly depleted patch if a complete
+        // load is available. The normal hall search keeps its short radius.
+        var options = NearbyWild(hall.Position,reliefCamp==null?30:52).Where(g => g.Plant is { } kind &&
+            FoodCatalog.Get(kind).Edible && UnreservedWild(n.Id,g)>0 && SameShore(hall.Position,g.Position));
+        var patch = reliefCamp==null ? options.MinBy(g=>g.Position.DistanceTo(hall.Position)) :
+            options.OrderByDescending(g=>Math.Min(5,UnreservedWild(n.Id,g)))
+                .ThenBy(g=>g.Position.DistanceTo(hall.Position)).ThenBy(g=>g.Id)
+                .FirstOrDefault(g=>g.Position.DistanceTo(hall.Position)<=30 ||
+                    VisibilityAt(n.Id,g.Position)!=Sight.Unexplored && FindEnemy(n.Id,g.Position,9,true)==null &&
+                    TravelRoute(BuildingEntrance(reliefCamp),g.Position,n.Id).Count>0);
         if (patch == null) return 0;
         int load = Math.Min(5, Math.Min(UnreservedWild(n.Id,patch), (int)FoodSpace(n.Id,hall.Id)));
         if (load <= 0) return 0;

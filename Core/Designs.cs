@@ -106,7 +106,7 @@ public sealed partial class Simulation
         if(!HasAges||start.Nation!=nation||limit<1)return 0;
         var n=State.Nations[nation];
         int issued=0;
-        foreach(var s in State.Buildings.Values.Where(b=>b.Nation==nation&&b.Settlement==start.Settlement&&
+        foreach(var s in ReviewSites(nation).Where(b=>b.Nation==nation&&b.Settlement==start.Settlement&&
             (!sameKind||b.Kind==start.Kind)&&!IsRouteSegment(b.Kind)&&!b.BlockAutomaticCrew&&b.Design is {Protected:false})
             .OrderByDescending(s=>s.Id==start.Id).ThenByDescending(s=>Residents(s.Id)).ThenBy(s=>s.Id))
         {
@@ -121,8 +121,8 @@ public sealed partial class Simulation
     {
         var k=n.Knowledge!;
         if(k.Age<2||k.PreserveDesigns||(!n.Computer&&!k.Renew)||n.Administration.Paused||Day-k.LastInvestment<12||
-            Population(n.Id)<14||n.MealCoverage<.99f||State.Buildings.Values.Any(s=>s.Nation==n.Id&&NeedsConstruction(s)))return;
-        var b=State.Buildings.Values.FirstOrDefault(s=>s.Nation==n.Id&&s.Kind==BuildingKind.House&&s.Design is {Protected:false} d&&
+            Population(n.Id)<14||n.MealCoverage<.99f||ReviewSites(n.Id).Any(s=>s.Nation==n.Id&&NeedsConstruction(s)))return;
+        var b=ReviewSites(n.Id).FirstOrDefault(s=>s.Nation==n.Id&&s.Kind==BuildingKind.House&&s.Design is {Protected:false} d&&
             d.Installed<k.Age&&Residents(s.Id)>=Capacity(s)&&s.Complete);
         if(b!=null&&RenewDistrict(n.Id,b,true,1)>0)k.LastInvestment=Day;
     }

@@ -5,8 +5,10 @@ namespace Sovereign.Core;
 public enum DepositKind { Forest, Stone, Iron, Forage }
 public readonly record struct Deposit(DepositKind Kind, Point Position, float Radius);
 
-public sealed class Terrain
+public sealed partial class Terrain
 {
+    // Optional terrain fixture supplied only by the simulation test assembly.
+    partial void ShapeScenario(Point point, ref float height);
     public float Half { get; }
     public const float Sea = 0;
     private readonly int _seed;
@@ -17,7 +19,9 @@ public sealed class Terrain
     private readonly (Point Centre, float Radius)[] _outerIslands;
     private readonly SpatialIndex<Point> _towns = new(44, 11);
     private readonly WalkabilitySample[] _walkability = new WalkabilitySample[1 << 15];
-    private readonly record struct WalkabilitySample(int X, int Y, byte Result);
+    private readonly record struct WalkabilitySample(int X, int Y, byte Result, float Slope);
+    private readonly float[] _noiseGrid;
+    private readonly int _noiseOrigin, _noiseWidth;
     public Point[] Capitals { get; }
     public List<Deposit> Deposits { get; } = [];
 
@@ -27,6 +31,15 @@ public sealed class Terrain
         if (settings.Problem is string problem) throw new ArgumentException(problem, nameof(settings));
         Half = settings.HalfExtent;
         _seed = seed;
+        // Every terrain octave uses the same seeded integer lattice. The
+        // finest height octave is 12 m. Keep its corners, not sampled or
+        // rounded heights, so interpolation remains identical at every point.
+        _noiseOrigin = (int)MathF.Ceiling(Half / 12) + 2;
+        _noiseWidth = 2 * _noiseOrigin + 1;
+        _noiseGrid = new float[_noiseWidth * _noiseWidth];
+        for (int y = 0; y < _noiseWidth; y++)
+        for (int x = 0; x < _noiseWidth; x++)
+            _noiseGrid[y * _noiseWidth + x] = Hash(x - _noiseOrigin, y - _noiseOrigin);
         _coastPhase = Noise(new Point(7, 12), 1) * 6;
         _geography = settings.Geography;
         float turn = Noise(new Point(9, 14), 1) * MathF.Tau;
@@ -99,6 +112,11 @@ public sealed class Terrain
 
     public float Height(Point p)
     {
+        float gentle = 3.8f + Noise(p, 40) * 4 + Noise(p, 12) * 1.8f;
+        float hills = MathF.Pow(Noise(p, 30), 3) * 16;
+        float ridge = MathF.Max(0, 1 - p.DistanceTo(new Point(-9, 1)) / 63);
+        float height = gentle + hills;
+        if (ridge != 0) height += ridge * (12 + 25 * Noise(p, 15));
         float land;
         if (_geography == Geography.IslandRealms)
         {
@@ -129,14 +147,18 @@ public sealed class Terrain
         }
         else
         {
-            float angle = MathF.Atan2(p.Y, p.X);
-            float coast = Half - 27 + 11 * MathF.Sin(angle * 5 + _coastPhase) + (Noise(p, 26) - 0.5f) * 14;
-            land = coast - p.Length;
+            float radius = p.Length;
+            // The coast cannot be closer than Half - 27 - 11 - 7.
+            // Allow another metre for rounding. Only omit the trig and
+            // noise when the coast cannot possibly lower this height.
+            land = Half - 46 - radius;
+            if (height >= land * .67f)
+            {
+                float angle = MathF.Atan2(p.Y, p.X);
+                float coast = Half - 27 + 11 * MathF.Sin(angle * 5 + _coastPhase) + (Noise(p, 26) - 0.5f) * 14;
+                land = coast - radius;
+            }
         }
-        float gentle = 3.8f + Noise(p, 40) * 4 + Noise(p, 12) * 1.8f;
-        float hills = MathF.Pow(Noise(p, 30), 3) * 16;
-        float ridge = MathF.Max(0, 1 - p.DistanceTo(new Point(-9, 1)) / 63);
-        float height = gentle + hills + ridge * (12 + 25 * Noise(p, 15));
         height = MathF.Min(height, land * 0.67f);
         foreach (var lake in _lakes)
             height = MathF.Min(height, (p.DistanceTo(lake) - 13) * 0.61f);
@@ -148,6 +170,7 @@ public sealed class Terrain
             float blend = Smooth(Math.Clamp((56 - town.DistanceTo(p)) / 14, 0, 1));
             height += (gentle - height) * blend;
         }
+        ShapeScenario(p, ref height);
         return height;
     }
 
@@ -156,6 +179,33 @@ public sealed class Terrain
         float dx = (Height(p + new Point(0.8f, 0)) - Height(p - new Point(0.8f, 0))) / 1.6f;
         float dy = (Height(p + new Point(0, 0.8f)) - Height(p - new Point(0, 0.8f))) / 1.6f;
         return MathF.Sqrt(dx * dx + dy * dy);
+    }
+
+    private ref WalkabilitySample GroundSample(int x, int y)
+    {
+        uint key = unchecked((uint)x * 0x9E3779B1u + BitOperations.RotateLeft((uint)y * 0x85EBCA77u, 11));
+        return ref _walkability[(key ^ key >> 16) & (uint)(_walkability.Length - 1)];
+    }
+
+    // A step outside a capital already had its slope checked before the
+    // traveller moved. Reuse that exact value only at the accepted endpoint.
+    internal float SlopeAfterStep(Point p, int x, int y)
+    {
+        ref var sample = ref GroundSample(x, y);
+        return sample.Result == 1 && sample.X == x && sample.Y == y ? sample.Slope : Slope(p);
+    }
+
+    // The shared path cache can evict this sample before the soldier's
+    // next turn. Preserve the exact tested slope, never a rounded neighbour.
+    internal void RememberStep(Point point,ref StepHints hint)
+    {
+        int x=BitConverter.SingleToInt32Bits(point.X), y=BitConverter.SingleToInt32Bits(point.Y);
+        ref var sample=ref GroundSample(x,y);
+        if(sample.Result!=1 || sample.X!=x || sample.Y!=y)return;
+        hint.SlopeSource=this;
+        hint.SlopeX=x;
+        hint.SlopeY=y;
+        hint.Slope=sample.Slope;
     }
 
     public bool Walkable(Point p)
@@ -170,11 +220,11 @@ public sealed class Terrain
             if ((towns[i] - p).LengthSquared <= 41 * 41) return true;
         // Many routes revisit the exact same grid and entrance coordinates. Use the full float bits as the cache key.
         int x = BitConverter.SingleToInt32Bits(p.X), y = BitConverter.SingleToInt32Bits(p.Y);
-        uint key = unchecked((uint)x * 0x9E3779B1u + BitOperations.RotateLeft((uint)y * 0x85EBCA77u, 11));
-        ref var sample = ref _walkability[(key ^ key >> 16) & (uint)(_walkability.Length - 1)];
+        ref var sample = ref GroundSample(x, y);
         if (sample.Result != 0 && sample.X == x && sample.Y == y) return sample.Result == 1;
-        bool walkable = Height(p) > 0.36f && Slope(p) < 1.2f;
-        sample = new WalkabilitySample(x, y, walkable ? (byte)1 : (byte)2);
+        float slope = Height(p) > 0.36f ? Slope(p) : float.PositiveInfinity;
+        bool walkable = slope < 1.2f;
+        sample = new WalkabilitySample(x, y, walkable ? (byte)1 : (byte)2, slope);
         return walkable;
     }
 
@@ -195,6 +245,15 @@ public sealed class Terrain
         float x = p.X / size, y = p.Y / size;
         int ix = (int)MathF.Floor(x), iy = (int)MathF.Floor(y);
         float sx = Smooth(x - ix), sy = Smooth(y - iy);
+        int col = ix + _noiseOrigin, row = iy + _noiseOrigin;
+        if ((uint)col < _noiseWidth - 1 && (uint)row < _noiseWidth - 1)
+        {
+            int i = row * _noiseWidth + col;
+            float upper = _noiseGrid[i] * (1 - sx) + _noiseGrid[i + 1] * sx;
+            i += _noiseWidth;
+            float lower = _noiseGrid[i] * (1 - sx) + _noiseGrid[i + 1] * sx;
+            return upper * (1 - sy) + lower * sy;
+        }
         float top = Hash(ix, iy) * (1 - sx) + Hash(ix + 1, iy) * sx;
         float bottom = Hash(ix, iy + 1) * (1 - sx) + Hash(ix + 1, iy + 1) * sx;
         return top * (1 - sy) + bottom * sy;

@@ -1,0 +1,766 @@
+Seed,Number,Government,Platform,Started,SponsoredLaws,Kept,Unmet,Pending,BenefitDays,ShortPay,MealGaps,Honours
+77701,1,Crowned Monarchy,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,2,Elective Kingdom,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,3,Grand Duchy,Endow the royal archives,1,1,0,0,1,0,0,0,0
+77701,4,Patrician Oligarchy,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,5,Constitutional Monarchy,Endow the royal archives,0,0,0,0,0,0,0,0,1
+77701,6,Absolute Monarchy,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,7,Dual Monarchy,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,8,Regency Kingdom,Endow the royal archives,0,0,0,0,0,0,0,0,1
+77701,9,Imperial Dynasty,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,10,Merchant Crown,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,11,Warrior Monarchy,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,12,Maritime Kingdom,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,13,Sacred Kingship,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,14,Matrilineal Kingdom,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,15,Rotating Crown,Endow the royal archives,0,0,0,0,0,0,0,0,1
+77701,16,Palace Aristocracy,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,17,Enlightened Despotism,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,18,Federal Monarchy,Endow the royal archives,0,0,0,0,0,0,0,0,1
+77701,19,Exiled Monarchy,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77701,20,Royal Protectorate,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77721,21,Knightly Monarchy,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77721,22,Hereditary Principality,Endow the royal archives,0,0,0,0,0,0,0,0,0
+77721,23,Scholar Monarchy,Endow the royal archives,1,1,0,0,1,0,0,0,1
+77721,24,Ceremonial Crown,Endow the royal archives,0,0,0,0,0,0,0,0,1
+77721,25,Crown of Conquest,Endow the royal archives,1,1,1,0,0,6,0,0,0
+77721,26,City State,Publish the public accounts,0,0,0,0,0,0,0,0,1
+77721,27,Neutral Charter,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77721,28,Citizen Assembly,Publish the public accounts,0,0,0,0,0,0,0,0,1
+77721,29,Civic Commonwealth,Publish the public accounts,0,0,0,0,0,0,1,0,1
+77721,30,Direct Democracy,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77721,31,Federal Republic,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77721,32,Judicial Republic,Publish the public accounts,0,0,0,0,0,0,0,0,1
+77721,33,Municipal League,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77721,34,Parliamentary Republic,Publish the public accounts,0,0,0,0,0,0,0,0,1
+77721,35,Sortition Senate,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77721,36,Presidential Republic,Publish the public accounts,0,0,0,0,0,0,0,0,1
+77721,37,Semi-Presidential Republic,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77721,38,Representative Democracy,Publish the public accounts,0,0,0,0,0,0,0,0,1
+77721,39,Participatory Democracy,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77721,40,Liquid Democracy,Publish the public accounts,0,0,0,0,0,0,0,0,1
+77741,41,Consensus Democracy,Publish the public accounts,0,0,0,0,0,0,0,0,1
+77741,42,Deliberative Democracy,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77741,43,Council Republic,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77741,44,Bicameral Republic,Publish the public accounts,0,0,0,0,0,0,0,0,1
+77741,45,Constitutional Republic,Publish the public accounts,1,1,1,0,0,6,0,0,1
+77741,46,Green Republic,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77741,47,Social Republic,Publish the public accounts,0,0,0,0,0,0,0,0,1
+77741,48,Cooperative Republic,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77741,49,Pirate Democracy,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77741,50,Frontier Democracy,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77741,51,Digital Democracy,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77741,52,Citizens' Initiative Republic,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77741,53,Town Meeting Federation,Publish the public accounts,0,0,0,0,0,0,0,0,0
+77741,54,Recall Democracy,Publish the public accounts,1,1,0,0,1,0,0,0,0
+77741,55,Coalition Commonwealth,Publish the public accounts,1,1,0,0,1,0,0,0,0
+77741,56,Imperial Bureaucracy,Review the chain of command,0,0,0,0,0,0,0,0,0
+77741,57,Military Directorate,Review the chain of command,0,0,0,0,0,0,0,0,0
+77741,58,Military Dictatorship,Review the chain of command,0,0,0,0,0,0,0,0,0
+77741,59,Personalist Dictatorship,Review the chain of command,0,0,0,0,0,0,0,0,0
+77741,60,One-Party State,Review the chain of command,0,0,0,0,0,0,0,0,0
+77761,61,Emergency Government,Review the chain of command,0,0,0,0,0,0,0,0,0
+77761,62,Security State,Review the chain of command,1,1,0,0,1,0,0,0,1
+77761,63,Centralised Autocracy,Review the chain of command,1,1,0,0,1,0,0,0,0
+77761,64,Technocratic Dictatorship,Review the chain of command,0,0,0,0,0,0,0,0,1
+77761,65,Supreme Council,Review the chain of command,1,1,1,0,0,6,0,0,0
+77761,66,Corporate Dictatorship,Review the chain of command,0,0,0,0,0,0,0,0,1
+77761,67,Revolutionary Directorate,Review the chain of command,0,0,0,0,0,0,0,0,1
+77761,68,Military Junta,Review the chain of command,0,0,0,0,0,0,0,0,1
+77761,69,Surveillance Republic,Review the chain of command,0,0,0,0,0,0,0,0,0
+77761,70,Authoritarian Federation,Review the chain of command,0,0,0,0,0,0,0,0,0
+77761,71,Emergency Protectorate,Review the chain of command,0,0,0,0,0,0,0,0,1
+77761,72,Bureaucratic Absolutism,Review the chain of command,0,0,0,0,0,0,0,0,1
+77761,73,National Unity State,Review the chain of command,0,0,0,0,0,0,0,0,0
+77761,74,Command Economy State,Review the chain of command,0,0,0,0,0,0,0,0,0
+77761,75,Executive Presidency,Review the chain of command,0,0,0,0,0,0,0,0,0
+77761,76,Imperial Viceroyalty,Review the chain of command,0,0,0,0,0,0,0,0,1
+77761,77,Managed Democracy,Review the chain of command,0,0,0,0,0,0,0,0,1
+77761,78,Strongman Republic,Review the chain of command,0,0,0,0,0,0,0,0,1
+77761,79,Permanent Mobilisation State,Review the chain of command,0,0,0,0,0,0,0,0,0
+77761,80,Dissolving Autocracy,Review the chain of command,0,0,0,0,0,0,0,0,1
+77781,81,Trade Union,A wage for every shift,1,1,0,0,1,0,0,0,0
+77781,82,Workers' Cooperative,A wage for every shift,0,0,0,0,0,0,0,0,0
+77781,83,Communist State,A wage for every shift,0,0,0,0,0,0,0,0,0
+77781,84,Socialist Republic,A wage for every shift,1,1,1,0,0,6,0,0,1
+77781,85,Syndicalist Federation,A wage for every shift,1,1,1,0,0,6,0,0,0
+77781,86,Council Communism,A wage for every shift,0,0,0,0,0,0,0,0,0
+77781,87,Agrarian Socialism,A wage for every shift,0,0,0,0,0,0,0,0,1
+77781,88,Market Socialism,A wage for every shift,0,0,0,0,0,0,0,0,0
+77781,89,Democratic Socialism,A wage for every shift,0,0,0,0,0,0,0,0,1
+77781,90,Communal Republic,A wage for every shift,0,0,0,0,0,0,0,0,1
+77781,91,Industrial Commune,A wage for every shift,0,0,0,0,0,0,0,0,0
+77781,92,Resource Distribution Council,A wage for every shift,0,0,0,0,0,0,0,0,1
+77781,93,Labour Commonwealth,A wage for every shift,0,0,0,0,0,0,0,0,1
+77781,94,Planned Federation,A wage for every shift,0,0,0,0,0,0,0,0,0
+77781,95,Participatory Socialism,A wage for every shift,0,0,0,0,0,0,0,0,1
+77781,96,Cooperative Confederation,A wage for every shift,1,0,1,0,0,6,0,0,0
+77781,97,Public Housing State,A wage for every shift,1,1,1,0,0,6,0,0,1
+77781,98,Universal Provision Republic,A wage for every shift,0,0,0,0,0,0,0,0,0
+77781,99,Post-Scarcity Collective,A wage for every shift,0,0,0,0,0,0,0,0,0
+77781,100,Mutual Aid Commune,A wage for every shift,0,0,0,0,0,0,0,0,0
+77801,101,Council of Clans,Protect the common pastures,0,0,0,0,0,0,0,0,1
+77801,102,Highland Clans,Protect the common pastures,0,0,0,0,0,0,0,0,0
+77801,103,Tundra Commune,Protect the common pastures,0,0,0,0,0,0,0,0,0
+77801,104,Wetland Compact,Protect the common pastures,0,0,0,0,0,0,2,0,1
+77801,105,Tribal Confederacy,Protect the common pastures,1,1,1,0,0,6,0,0,0
+77801,106,Elder Council,Protect the common pastures,0,0,0,0,0,0,0,0,0
+77801,107,Matriarchal Clan,Protect the common pastures,0,0,0,0,0,0,0,0,1
+77801,108,Warrior Tribe,Protect the common pastures,0,0,0,0,0,0,0,0,0
+77801,109,Hunter Council,Protect the common pastures,0,0,0,0,0,0,3,0,1
+77801,110,Gatherer Confederation,Protect the common pastures,0,0,0,0,0,0,0,0,0
+77801,111,River Clan Society,Protect the common pastures,0,0,0,0,0,0,0,0,1
+77801,112,Ancestral Fellowship,Protect the common pastures,0,0,0,0,0,0,0,0,1
+77801,113,Sacred Grove Council,Protect the common pastures,0,0,0,0,0,0,2,0,0
+77801,114,Kinship Federation,Protect the common pastures,0,0,0,0,0,0,0,0,0
+77801,115,Seasonal Council,Protect the common pastures,1,1,0,0,1,0,1,0,0
+77801,116,Great Gathering Society,Protect the common pastures,0,0,0,0,0,0,0,0,0
+77801,117,Mountain Clan Compact,Protect the common pastures,1,1,1,0,0,6,1,0,1
+77801,118,Coastal Clan League,Protect the common pastures,0,0,0,0,0,0,0,0,0
+77801,119,Oral Tradition Council,Protect the common pastures,0,0,0,0,0,0,0,0,0
+77801,120,Gift Economy Society,Protect the common pastures,0,0,0,0,0,0,0,0,0
+77821,121,Feudal Empire,Keep the manors supplied,1,1,1,0,0,6,0,0,0
+77821,122,Mountain Hold,Keep the manors supplied,0,0,0,0,0,0,0,0,0
+77821,123,Feudal Kingdom,Keep the manors supplied,0,0,0,0,0,0,4,0,0
+77821,124,Marcher Lordship,Keep the manors supplied,1,1,1,0,0,6,0,0,0
+77821,125,Knightly Fiefdom,Keep the manors supplied,1,1,1,0,0,6,0,0,0
+77821,126,Manor Confederation,Keep the manors supplied,0,0,0,0,0,0,0,0,1
+77821,127,Merchant Fiefdom,Keep the manors supplied,0,0,0,0,0,0,0,0,0
+77821,128,Ecclesiastical Principality,Keep the manors supplied,0,0,0,0,0,0,0,0,1
+77821,129,Castle League,Keep the manors supplied,0,0,0,0,0,0,0,0,0
+77821,130,Baronial Republic,Keep the manors supplied,0,0,0,0,0,0,0,0,1
+77821,131,Tribute Empire,Keep the manors supplied,0,0,0,0,0,0,0,0,1
+77821,132,Landed Aristocracy,Keep the manors supplied,0,0,0,0,0,0,0,0,1
+77821,133,Frontier Principality,Keep the manors supplied,0,0,0,0,0,0,4,0,0
+77821,134,Imperial Marches,Keep the manors supplied,0,0,0,0,0,0,0,0,0
+77821,135,Vassal Confederation,Keep the manors supplied,0,0,0,0,0,0,0,0,0
+77821,136,Theocracy,Open the parish kitchens,1,1,1,0,0,6,0,0,0
+77821,137,Archive Priesthood,Open the parish kitchens,1,1,1,0,0,6,0,0,1
+77821,138,Hospitaller State,Open the parish kitchens,1,1,1,0,0,2,0,0,0
+77821,139,Monastic Order,Open the parish kitchens,0,0,0,0,0,0,0,0,1
+77821,140,Oracle Council,Open the parish kitchens,0,0,0,0,0,0,0,0,0
+77841,141,Pilgrim League,Open the parish kitchens,0,0,0,0,0,0,0,0,0
+77841,142,Reform Synod,Open the parish kitchens,1,1,0,0,1,0,0,0,0
+77841,143,Sacred Dynasty,Open the parish kitchens,0,0,0,0,0,0,0,0,0
+77841,144,Shrine Federation,Open the parish kitchens,0,0,0,0,0,0,0,0,0
+77841,145,Temple City,Open the parish kitchens,1,1,1,0,0,6,0,0,0
+77841,146,Papal Republic,Open the parish kitchens,0,0,0,0,0,0,0,0,1
+77841,147,Missionary Order,Open the parish kitchens,0,0,0,0,0,0,0,0,0
+77841,148,Ascetic Commonwealth,Open the parish kitchens,0,0,0,0,0,0,0,0,1
+77841,149,Monastic Federation,Open the parish kitchens,0,0,0,0,0,0,0,0,1
+77841,150,Holy See,Open the parish kitchens,0,0,0,0,0,0,0,0,0
+77841,151,Cathedral State,Open the parish kitchens,0,0,0,0,0,0,0,0,0
+77841,152,Mystical Fellowship,Open the parish kitchens,0,0,0,0,0,0,0,0,0
+77841,153,Clerical Republic,Open the parish kitchens,1,0,0,0,1,0,0,0,0
+77841,154,Prophetic Movement,Open the parish kitchens,0,0,0,0,0,0,0,0,0
+77841,155,Sacred Council,Open the parish kitchens,0,0,0,0,0,0,0,0,0
+77841,156,Covenant Society,Open the parish kitchens,1,1,1,0,0,6,0,0,0
+77841,157,Temple Guardians,Open the parish kitchens,1,1,1,0,0,6,0,0,0
+77841,158,Religious Commonwealth,Open the parish kitchens,0,0,0,0,0,0,0,0,0
+77841,159,Wandering Mission,Open the parish kitchens,0,0,0,0,0,0,0,0,1
+77841,160,Cult of Personality,Open the parish kitchens,0,0,0,0,0,0,0,0,1
+77861,161,Apocalyptic Fellowship,Open the parish kitchens,1,1,0,0,1,0,0,0,1
+77861,162,Astral Priesthood,Open the parish kitchens,1,1,0,0,1,0,0,0,0
+77861,163,Nature Faith,Open the parish kitchens,0,0,0,0,0,0,4,0,0
+77861,164,Ancestor Veneration State,Open the parish kitchens,1,1,1,0,0,6,0,0,1
+77861,165,Interfaith Republic,Open the parish kitchens,1,1,1,0,0,6,0,0,0
+77861,166,Archer Brotherhood,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,167,Border Legion,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,168,Fortress Command,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,169,Knightly Order,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,170,Mercenary Company,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,171,People's Militia,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,172,Royal Guard,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,173,Siege Guild,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,174,Stratocracy,Bring the veterans home,1,1,0,0,1,0,0,0,0
+77861,175,Ranger Compact,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,176,Military Academy,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,177,Expeditionary Force,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,178,Veteran Republic,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,179,Warrior Federation,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77861,180,Cavalry Dominion,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77881,181,Artillery Directorate,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77881,182,Defensive Coalition,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77881,183,Military Industrial State,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77881,184,Professional Army Republic,Bring the veterans home,1,1,1,0,0,6,0,0,0
+77881,185,Guerrilla Council,Bring the veterans home,1,1,1,0,0,6,0,0,0
+77881,186,Naval Military State,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77881,187,Strategic Command,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77881,188,Honour Guard Confederacy,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77881,189,Peacekeeping Directorate,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77881,190,Last Stand Republic,Bring the veterans home,0,0,0,0,0,0,0,0,0
+77881,191,Architects' Guild,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77881,192,Car Brand,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77881,193,Clothing Store,Secure the weekly payroll,1,0,0,0,1,0,2,0,0
+77881,194,Merchant Republic,Secure the weekly payroll,1,1,0,0,1,0,0,0,1
+77881,195,Software Cooperative,Secure the weekly payroll,1,1,0,0,1,0,0,0,0
+77881,196,Multinational Corporation,Secure the weekly payroll,1,1,1,0,0,6,0,0,1
+77881,197,Technology Corporation,Secure the weekly payroll,1,1,1,0,0,6,0,0,0
+77881,198,Retail Empire,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77881,199,Supermarket Chain,Secure the weekly payroll,0,0,0,0,0,0,0,0,1
+77881,200,Furniture Company,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77901,201,Hotel Corporation,Secure the weekly payroll,1,1,0,0,1,0,0,0,0
+77901,202,Electronics Manufacturer,Secure the weekly payroll,1,1,0,0,1,0,0,0,0
+77901,203,Toy Company,Secure the weekly payroll,1,1,0,0,1,0,0,0,1
+77901,204,Publishing Company,Secure the weekly payroll,2,2,1,0,1,6,0,0,0
+77901,205,Agricultural Corporation,Secure the weekly payroll,1,1,1,0,0,6,0,0,0
+77901,206,Pharmaceutical Corporation,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77901,207,Cosmetics Company,Secure the weekly payroll,0,0,0,0,0,0,0,0,1
+77901,208,Telecommunications Company,Secure the weekly payroll,0,0,0,0,0,0,0,0,1
+77901,209,Insurance Corporation,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77901,210,Real Estate Company,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77901,211,Construction Conglomerate,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77901,212,Space Corporation,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77901,213,Entertainment Conglomerate,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77901,214,Sportswear Company,Secure the weekly payroll,1,1,0,0,1,0,0,0,0
+77901,215,Luxury Goods Company,Secure the weekly payroll,1,1,0,0,1,0,0,0,0
+77901,216,Farming Equipment Company,Secure the weekly payroll,1,1,1,0,0,6,0,0,0
+77901,217,Restaurant Franchise,Secure the weekly payroll,1,1,1,0,0,6,0,0,0
+77901,218,Auction Corporation,Secure the weekly payroll,1,1,1,0,0,2,0,0,1
+77901,219,Consulting Company,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77901,220,Recruitment Agency,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77921,221,Security Company,Secure the weekly payroll,2,1,1,0,1,6,0,0,0
+77921,222,Aerospace Manufacturer,Secure the weekly payroll,1,1,0,0,1,0,0,0,0
+77921,223,Shipping Corporation,Secure the weekly payroll,1,1,0,0,1,0,0,0,0
+77921,224,Animation Studio,Secure the weekly payroll,0,0,0,0,0,0,0,0,0
+77921,225,Corporate Conglomerate,Secure the weekly payroll,1,1,1,0,0,6,0,0,1
+77921,226,Banking House,Cover the public debt,0,0,0,0,0,0,0,0,0
+77921,227,Auction Exchange,Cover the public debt,0,0,0,0,0,0,0,0,1
+77921,228,Central Bank,Cover the public debt,0,0,0,0,0,0,0,0,1
+77921,229,Investment Fund,Cover the public debt,0,0,0,0,0,0,0,0,0
+77921,230,Cooperative Bank,Cover the public debt,0,0,0,0,0,0,0,0,0
+77921,231,Insurance Mutual,Cover the public debt,0,0,0,0,0,0,0,0,0
+77921,232,Merchant Bank,Cover the public debt,0,0,0,0,0,0,0,0,0
+77921,233,Development Bank,Cover the public debt,1,1,0,0,1,0,0,0,0
+77921,234,Stock Exchange,Cover the public debt,1,1,0,0,1,0,0,0,0
+77921,235,Treasury Republic,Cover the public debt,1,1,0,0,1,0,0,0,0
+77921,236,Credit Union,Cover the public debt,1,1,0,1,0,0,0,0,1
+77921,237,Venture Capital State,Cover the public debt,2,2,1,1,0,1,0,0,1
+77921,238,Sovereign Wealth Fund,Cover the public debt,0,0,0,0,0,0,0,0,0
+77921,239,Pension Commonwealth,Cover the public debt,0,0,0,0,0,0,0,0,0
+77921,240,Commodity Exchange,Cover the public debt,0,0,0,0,0,0,0,0,1
+77941,241,Research Collective,Keep the laboratories funded,1,1,0,0,1,0,0,0,1
+77941,242,Academy of Engineers,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,243,Astronomers' Circle,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,244,Botanical Society,Keep the laboratories funded,1,0,1,0,0,6,0,0,1
+77941,245,Cartographers' Guild,Keep the laboratories funded,1,1,1,0,0,6,0,0,0
+77941,246,Inventors' Union,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,247,Technocracy,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,248,Physics Institute,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,249,Archaeological Society,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,250,Geological Institute,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,251,Meteorological Bureau,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,252,Oceanographic Institute,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,253,Mathematical Academy,Keep the laboratories funded,1,1,0,0,1,0,0,0,1
+77941,254,Robotics Institute,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,255,Environmental Institute,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,256,Materials Laboratory,Keep the laboratories funded,0,0,0,0,0,0,0,0,1
+77941,257,Agricultural Research Institute,Keep the laboratories funded,1,1,1,0,0,6,0,0,0
+77941,258,Wildlife Research Society,Keep the laboratories funded,0,0,0,0,0,0,0,0,1
+77941,259,Myrmecological Society,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77941,260,Archaeological Expedition,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77961,261,Linguistic Academy,Keep the laboratories funded,1,1,0,0,1,0,0,0,0
+77961,262,Philosophy Institute,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77961,263,Scientific Expeditionary State,Keep the laboratories funded,0,0,0,0,0,0,0,0,0
+77961,264,Innovation Republic,Keep the laboratories funded,0,0,0,0,0,0,0,0,1
+77961,265,Experimental Method Society,Keep the laboratories funded,1,1,1,0,0,6,0,0,0
+77961,266,Examination State,Open the classrooms,0,0,0,0,0,0,0,0,0
+77961,267,University Senate,Open the classrooms,0,0,0,0,0,0,0,0,0
+77961,268,Public School District,Open the classrooms,0,0,0,0,0,0,0,0,1
+77961,269,Private Academy,Open the classrooms,0,0,0,0,0,0,0,0,0
+77961,270,Boarding School,Open the classrooms,0,0,0,0,0,0,0,0,1
+77961,271,Vocational College,Open the classrooms,0,0,0,0,0,0,0,0,0
+77961,272,Military Boarding Academy,Open the classrooms,0,0,0,0,0,0,0,0,0
+77961,273,Open University,Open the classrooms,1,1,0,0,1,0,0,0,0
+77961,274,Apprenticeship Guild,Open the classrooms,0,0,0,0,0,0,0,0,0
+77961,275,Library Commonwealth,Open the classrooms,0,0,0,0,0,0,0,0,1
+77961,276,Teachers' Federation,Open the classrooms,0,0,0,0,0,0,0,0,1
+77961,277,International University,Open the classrooms,1,1,1,0,0,6,0,0,0
+77961,278,Scholarship Foundation,Open the classrooms,0,0,0,0,0,0,0,0,0
+77961,279,Student Republic,Open the classrooms,0,0,0,0,0,0,0,0,0
+77961,280,Lifelong Learning Society,Open the classrooms,0,0,0,0,0,0,0,0,0
+77981,281,Medical College,Extend district care,0,0,0,0,0,0,0,0,0
+77981,282,Hospital Network,Extend district care,0,0,0,0,0,0,0,0,0
+77981,283,Public Health Authority,Extend district care,0,0,0,0,0,0,0,0,1
+77981,284,Emergency Response Service,Extend district care,1,1,1,0,0,6,0,0,0
+77981,285,Rehabilitation Institute,Extend district care,1,1,1,0,0,6,0,0,0
+77981,286,Rural Healthcare Union,Extend district care,0,0,0,0,0,0,0,0,0
+77981,287,Volunteer Ambulance State,Extend district care,0,0,0,0,0,0,0,0,0
+77981,288,Veterinary Council,Extend district care,0,0,0,0,0,0,0,0,0
+77981,289,Mental Wellness Foundation,Extend district care,0,0,0,0,0,0,0,0,0
+77981,290,Universal Healthcare Republic,Extend district care,0,0,0,0,0,0,0,0,0
+77981,291,Agrarian Union,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+77981,292,Orchard League,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+77981,293,Farming Commune,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+77981,294,Pastoral Kingdom,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+77981,295,Grain Republic,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+77981,296,Rice Federation,Protect the seed harvest,1,1,1,0,0,6,0,0,0
+77981,297,Vineyard Confederacy,Protect the seed harvest,1,1,1,0,0,6,2,0,0
+77981,298,Plantation Council,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+77981,299,Beekeepers' Commonwealth,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+77981,300,Agricultural Cooperative,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+78001,301,Agricultural Export State,Protect the seed harvest,1,1,1,0,0,6,0,0,1
+78001,302,Permaculture Society,Protect the seed harvest,1,1,0,0,1,0,3,0,0
+78001,303,Seed Preservation Union,Protect the seed harvest,0,0,0,0,0,0,4,0,0
+78001,304,Livestock Republic,Protect the seed harvest,1,1,1,0,0,6,0,0,0
+78001,305,Irrigation Kingdom,Protect the seed harvest,1,1,1,0,0,6,0,0,1
+78001,306,Greenhouse Federation,Protect the seed harvest,0,0,0,0,0,0,0,0,1
+78001,307,Mountain Farming League,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+78001,308,Mushroom Cultivation Guild,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+78001,309,Orchard Monastery,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+78001,310,Harvest Festival Republic,Protect the seed harvest,0,0,0,0,0,0,0,0,0
+78001,311,Mining Syndicate,Supply the workshops,0,0,0,0,0,0,0,0,0
+78001,312,Construction Firm,Supply the workshops,0,0,0,0,0,0,0,0,1
+78001,313,Energy Utility,Supply the workshops,1,1,0,0,1,0,0,0,0
+78001,314,Glassmakers' Guild,Supply the workshops,0,0,0,0,0,0,0,0,1
+78001,315,Steel Consortium,Supply the workshops,1,1,0,0,1,0,0,0,0
+78001,316,Timber Company,Supply the workshops,0,0,0,0,0,0,0,0,0
+78001,317,Volcanic Enclave,Supply the workshops,0,0,0,0,0,0,0,0,1
+78001,318,Factory Republic,Supply the workshops,0,0,0,0,0,0,0,0,0
+78001,319,Industrial Federation,Supply the workshops,0,0,0,0,0,0,0,0,0
+78001,320,Shipbreaking Company,Supply the workshops,0,0,0,0,0,0,0,0,0
+78021,321,Toolmakers' Council,Supply the workshops,0,0,0,0,0,0,0,0,0
+78021,322,Ceramic Guild,Supply the workshops,0,0,0,0,0,0,0,0,0
+78021,323,Textile Federation,Supply the workshops,0,0,0,0,0,0,0,0,0
+78021,324,Paper Mill State,Supply the workshops,0,0,0,0,0,0,0,0,1
+78021,325,Machinery Works,Supply the workshops,1,1,1,0,0,6,0,0,0
+78021,326,Precision Engineering Guild,Supply the workshops,0,0,0,0,0,0,0,0,0
+78021,327,Recycling Commonwealth,Supply the workshops,0,0,0,0,0,0,0,0,0
+78021,328,Industrial Automation State,Supply the workshops,0,0,0,0,0,0,0,0,0
+78021,329,Artisan Republic,Supply the workshops,0,0,0,0,0,0,0,0,0
+78021,330,Megaproject Authority,Supply the workshops,0,0,0,0,0,0,0,0,0
+78021,331,Railway Company,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78021,332,Airline Alliance,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78021,333,Courier Company,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78021,334,Trucking Federation,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78021,335,Taxi Cooperative,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78021,336,Public Transit Authority,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78021,337,Maritime Freight Company,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78021,338,National Postal Service,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78021,339,Canal Authority,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78021,340,Bridge Builders' Union,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78041,341,Highway Authority,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78041,342,Logistics Corporation,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78041,343,Airport Administration,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78041,344,Caravan Company,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78041,345,Ferry Operator,Maintain the freight network,1,1,1,0,0,6,0,0,0
+78041,346,Railway Engineering Guild,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78041,347,Bicycle Courier Republic,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78041,348,Freight Brokerage,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78041,349,International Transport Union,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78041,350,Space Transit Authority,Maintain the freight network,0,0,0,0,0,0,0,0,0
+78041,351,Baseball Franchise,Open the training grounds,0,0,0,0,0,0,0,0,0
+78041,352,Basketball Club,Open the training grounds,0,0,0,0,0,0,0,0,0
+78041,353,Boxing Gym,Open the training grounds,0,0,0,0,0,0,0,0,0
+78041,354,Chess Federation,Open the training grounds,0,0,0,0,0,0,0,0,1
+78041,355,Cricket Board,Open the training grounds,1,0,0,0,1,0,0,0,0
+78041,356,Cycling Federation,Open the training grounds,1,1,1,0,0,6,0,0,1
+78041,357,Football Club,Open the training grounds,1,1,1,0,0,6,0,0,0
+78041,358,Ice Hockey Club,Open the training grounds,0,0,0,0,0,0,0,0,0
+78041,359,Motorsport Team,Open the training grounds,0,0,0,0,0,0,0,0,0
+78041,360,Racing Stable,Open the training grounds,0,0,0,0,0,0,0,0,0
+78061,361,Rugby Union,Open the training grounds,0,0,0,0,0,0,0,0,0
+78061,362,Wrestling League,Open the training grounds,0,0,0,0,0,0,0,0,0
+78061,363,Bouldering Gym,Open the training grounds,1,1,1,0,0,6,0,0,0
+78061,364,Sport Climbing Federation,Open the training grounds,1,1,0,1,0,0,0,0,0
+78061,365,Athletics Federation,Open the training grounds,1,1,1,0,0,6,0,0,1
+78061,366,Swimming Federation,Open the training grounds,0,0,0,0,0,0,0,0,0
+78061,367,Tennis Academy,Open the training grounds,0,0,0,0,0,0,0,0,0
+78061,368,Badminton Club,Open the training grounds,0,0,0,0,0,0,0,0,1
+78061,369,Volleyball Club,Open the training grounds,0,0,0,0,0,0,0,0,0
+78061,370,Table Tennis Association,Open the training grounds,0,0,0,0,0,0,0,0,0
+78061,371,Gymnastics Federation,Open the training grounds,0,0,0,0,0,0,0,0,0
+78061,372,Martial Arts Academy,Open the training grounds,0,0,0,0,0,0,0,0,0
+78061,373,Weightlifting Federation,Open the training grounds,0,0,0,0,0,0,0,0,1
+78061,374,Marathon Organisation,Open the training grounds,0,0,0,0,0,0,0,0,1
+78061,375,Surfing Association,Open the training grounds,0,0,0,0,0,0,0,0,0
+78061,376,Ski Resort,Open the training grounds,0,0,0,0,0,0,0,0,1
+78061,377,Skateboarding Culture,Open the training grounds,1,1,0,1,0,0,0,0,1
+78061,378,Golf Club,Open the training grounds,0,0,0,0,0,0,0,0,1
+78061,379,Archery Federation,Open the training grounds,0,0,0,0,0,0,0,0,1
+78061,380,Multi-Sport Committee,Open the training grounds,0,0,0,0,0,0,0,0,1
+78081,381,Esport Organization,Host a ranked season,0,0,0,0,0,0,0,0,0
+78081,382,Game Studio,Host a ranked season,1,1,0,0,1,0,0,0,0
+78081,383,Esports Academy,Host a ranked season,0,0,0,0,0,0,0,0,0
+78081,384,Streaming Guild,Host a ranked season,1,1,1,0,0,6,0,0,0
+78081,385,Speedrunning Community,Host a ranked season,1,1,0,1,0,0,0,0,0
+78081,386,Competitive Gaming League,Host a ranked season,0,0,0,0,0,0,0,0,0
+78081,387,Strategy Gaming Club,Host a ranked season,0,0,0,0,0,0,0,0,1
+78081,388,Arcade Nation,Host a ranked season,0,0,0,0,0,0,0,0,1
+78081,389,Gaming Hardware Company,Host a ranked season,0,0,0,0,0,0,0,0,1
+78081,390,Game Publisher,Host a ranked season,0,0,0,0,0,0,0,0,0
+78081,391,Indie Game Collective,Host a ranked season,0,0,0,0,0,0,0,0,0
+78081,392,Virtual Reality Federation,Host a ranked season,0,0,0,0,0,0,0,0,1
+78081,393,Tabletop Gaming Society,Host a ranked season,0,0,0,0,0,0,0,0,0
+78081,394,Tournament Organiser,Host a ranked season,1,1,0,0,1,0,0,0,1
+78081,395,Professional Coaching Network,Host a ranked season,0,0,0,0,0,0,0,0,0
+78081,396,Gaming Convention,Host a ranked season,0,0,0,0,0,0,3,0,0
+78081,397,Game Preservation Society,Host a ranked season,1,1,0,1,0,0,0,0,0
+78081,398,Sandbox Builders' Union,Host a ranked season,0,0,0,0,0,0,0,0,0
+78081,399,Modding Community,Host a ranked season,0,0,0,0,0,0,1,0,0
+78081,400,Ranked Ladder Republic,Host a ranked season,0,0,0,0,0,0,0,0,0
+78101,401,Fashion House,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,402,Film Studio,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,403,Museum Trust,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,404,Music Conservatory,Fund the public arts,1,0,1,0,0,6,0,0,0
+78101,405,Theatre Republic,Fund the public arts,1,1,1,0,0,6,3,0,0
+78101,406,Writers' Republic,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,407,Travelling Circus,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,408,Opera House,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,409,Artist Commune,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,410,Dance Academy,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,411,Animation Collective,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,412,Photography Society,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,413,Architectural Movement,Fund the public arts,1,1,0,0,1,0,0,0,1
+78101,414,Sculpture Guild,Fund the public arts,1,1,0,0,1,0,0,0,1
+78101,415,National Orchestra,Fund the public arts,1,0,0,0,1,0,0,0,1
+78101,416,Comedy Club,Fund the public arts,1,0,1,0,0,6,0,0,1
+78101,417,Festival Federation,Fund the public arts,1,1,1,0,0,6,0,0,0
+78101,418,Talent Agency,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,419,Cultural Heritage Foundation,Fund the public arts,0,0,0,0,0,0,0,0,0
+78101,420,Street Art Republic,Fund the public arts,0,0,0,0,0,0,0,0,0
+78121,421,Creative Advertising Agency,Fund the public arts,0,0,0,0,0,0,0,0,0
+78121,422,Puppeteers' Guild,Fund the public arts,0,0,0,0,0,0,0,0,0
+78121,423,Storytelling League,Fund the public arts,1,1,0,0,1,0,0,0,0
+78121,424,Theme Park Corporation,Fund the public arts,1,1,1,0,0,6,0,0,0
+78121,425,Cultural Export State,Fund the public arts,1,1,1,0,0,6,0,0,0
+78121,426,Newspaper Syndicate,Defend independent reporting,0,0,0,0,0,0,0,0,0
+78121,427,Streaming Network,Defend independent reporting,0,0,0,0,0,0,0,0,1
+78121,428,National Broadcaster,Defend independent reporting,0,0,0,0,0,0,0,0,0
+78121,429,Radio Republic,Defend independent reporting,0,0,0,0,0,0,0,0,0
+78121,430,Investigative Journalism Guild,Defend independent reporting,0,0,0,0,0,0,0,0,0
+78121,431,Documentary Studio,Defend independent reporting,0,0,0,0,0,0,0,0,0
+78121,432,News Agency,Defend independent reporting,0,0,0,0,0,0,0,0,0
+78121,433,Social Media Company,Defend independent reporting,0,0,0,0,0,0,0,0,0
+78121,434,Podcast Federation,Defend independent reporting,0,0,0,0,0,0,0,0,1
+78121,435,Independent Press Republic,Defend independent reporting,0,0,0,0,0,0,1,0,1
+78121,436,Sports Broadcasting Network,Defend independent reporting,1,1,0,0,1,0,0,0,0
+78121,437,Educational Broadcasting Union,Defend independent reporting,0,0,0,0,0,0,0,0,0
+78121,438,Local Media Cooperative,Defend independent reporting,0,0,0,0,0,0,0,0,0
+78121,439,Public Information Bureau,Defend independent reporting,0,0,0,0,0,0,0,0,0
+78121,440,Historical Chronicle Society,Defend independent reporting,0,0,0,0,0,0,0,0,0
+78141,441,Restaurant,Keep civilian tables supplied,1,0,0,0,1,0,0,0,0
+78141,442,Bakers' Guild,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,443,Coffee Roasters,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,444,Culinary Academy,Keep civilian tables supplied,1,1,1,0,0,6,0,0,0
+78141,445,Dairy Cooperative,Keep civilian tables supplied,1,1,1,0,0,6,0,0,0
+78141,446,Fisherfolk Council,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,447,Spice Company,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,448,Tea House,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,449,Vineyard Republic,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,450,Fast Food Chain,Keep civilian tables supplied,0,0,0,0,0,0,0,0,1
+78141,451,Fine Dining Republic,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,452,Street Food Federation,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,453,Food Truck Nation,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,454,Community Kitchen Society,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,455,Hotel and Restaurant League,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,456,Seafood Restaurant State,Keep civilian tables supplied,1,1,1,0,0,6,0,0,0
+78141,457,Vegetarian Commonwealth,Keep civilian tables supplied,1,1,1,0,0,6,0,0,0
+78141,458,Chocolate Company,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,459,Ice Cream Federation,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78141,460,Food Preservation Guild,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78161,461,Agricultural Restaurant Commune,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78161,462,Culinary Competition League,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78161,463,International Cuisine Republic,Keep civilian tables supplied,0,0,0,0,0,0,0,0,0
+78161,464,Soup Kitchen Commonwealth,Keep civilian tables supplied,1,1,1,0,0,6,0,0,0
+78161,465,National Catering Company,Keep civilian tables supplied,1,1,1,0,0,6,0,0,0
+78161,466,Bandit Kingdom,Protect the caravan trade,0,0,0,0,0,0,0,0,1
+78161,467,Bounty Hunters,Protect the caravan trade,0,0,0,0,0,0,0,0,0
+78161,468,Freebooters' League,Protect the caravan trade,0,0,0,0,0,0,0,0,0
+78161,469,Salvage Syndicate,Protect the caravan trade,0,0,0,0,0,0,0,0,0
+78161,470,Smuggler Ring,Protect the caravan trade,0,0,0,0,0,0,0,0,0
+78161,471,Thieves' Guild,Protect the caravan trade,0,0,0,0,0,0,0,0,1
+78161,472,Outlaw Confederacy,Protect the caravan trade,0,0,0,0,0,0,0,0,0
+78161,473,Black Market Republic,Protect the caravan trade,0,0,0,0,0,0,0,0,1
+78161,474,Pirate Syndicate,Protect the caravan trade,1,1,0,0,1,0,0,0,0
+78161,475,Underground Arena,Protect the caravan trade,0,0,0,0,0,0,0,0,0
+78161,476,Rogue Traders,Protect the caravan trade,0,0,0,0,0,0,0,0,0
+78161,477,Exiled Brotherhood,Protect the caravan trade,1,1,1,0,0,6,0,0,0
+78161,478,Crime Family,Protect the caravan trade,0,0,0,0,0,0,0,0,0
+78161,479,Outcast Colony,Protect the caravan trade,0,0,0,0,0,0,0,0,0
+78161,480,Renegade Mercenaries,Protect the caravan trade,0,0,0,0,0,0,0,0,0
+78181,481,Fence Network,Protect the caravan trade,1,1,0,0,1,0,0,0,0
+78181,482,Hidden Bazaar,Protect the caravan trade,1,1,0,0,1,0,0,0,0
+78181,483,Rebel Traders,Protect the caravan trade,0,0,0,0,0,0,0,0,0
+78181,484,Disgraced Nobility,Protect the caravan trade,0,0,0,0,0,0,0,0,1
+78181,485,Reformed Outlaw Republic,Protect the caravan trade,1,1,1,0,0,6,0,0,0
+78181,486,Shadow Cabinet,Maintain a trusted inner circle,1,1,1,0,0,2,0,0,1
+78181,487,Illuminated Council,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,1
+78181,488,Masked Republic,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,1
+78181,489,Hidden Library,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,0
+78181,490,Silent Brotherhood,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,0
+78181,491,Order of the Compass,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,1
+78181,492,Veiled Court,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,0
+78181,493,Philosophers' Circle,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,0
+78181,494,Secret Academy,Maintain a trusted inner circle,0,0,0,0,0,0,2,0,0
+78181,495,Ancient Order,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,1
+78181,496,Society of Witnesses,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,1
+78181,497,Keeper of Seals,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,0
+78181,498,Council of Masks,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,0
+78181,499,Forgotten Brotherhood,Maintain a trusted inner circle,0,0,0,0,0,0,2,0,0
+78181,500,Society of the Last Door,Maintain a trusted inner circle,0,0,0,0,0,0,0,0,1
+78201,501,Arctic Expedition,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,502,Desert Caravan,Maintain mobile supply camps,1,1,0,0,1,0,0,0,0
+78201,503,Frontier Confederation,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,504,Nomad Confederacy,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,505,Oasis Confederacy,Maintain mobile supply camps,1,1,1,0,0,6,0,0,0
+78201,506,Steppe Khanate,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,507,Wandering Kingdom,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,508,Migratory Republic,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,509,Pastoral Confederacy,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,510,Travelling Merchants,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,511,Wandering Scholars,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,512,Mobile Workshop Guild,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,513,Refugee Caravan,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,514,Seasonal Fisherfolk,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,515,Pilgrim Caravan,Maintain mobile supply camps,0,0,0,0,0,0,0,0,0
+78201,516,Shipwright Guild,Protect the pilot stations,1,1,0,0,1,0,0,0,0
+78201,517,Free Port,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78201,518,Pirate Republic,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78201,519,Admiralty,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78201,520,Floating City,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,521,Hanseatic League,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,522,Island Federation,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,523,Lighthouse Compact,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,524,Naval Arsenal,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,525,Pearl Principality,Protect the pilot stations,1,1,1,0,0,6,0,0,0
+78221,526,River Republic,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,527,Whaling Fleet,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,528,Coastal Trading League,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,529,Oceanic Exploration State,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,530,Maritime Rescue Union,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,531,Harbour Republic,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,532,Fishing Fleet Federation,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,533,Marine Research Commonwealth,Protect the pilot stations,1,1,0,0,1,0,0,0,0
+78221,534,Naval Engineering Academy,Protect the pilot stations,0,0,0,0,0,0,0,0,0
+78221,535,Archipelago Commonwealth,Protect the pilot stations,1,0,0,0,1,0,0,0,0
+78221,536,Forest Wardens,Restore the watersheds,0,0,0,0,0,0,0,0,0
+78221,537,Wildlife Sanctuary,Restore the watersheds,1,1,1,0,0,6,0,0,0
+78221,538,Animal Sanctuary,Restore the watersheds,0,0,0,0,0,0,0,0,1
+78221,539,Conservation Republic,Restore the watersheds,0,0,0,0,0,0,0,0,1
+78221,540,National Park Authority,Restore the watersheds,0,0,0,0,0,0,0,0,0
+78241,541,Reforestation Commonwealth,Restore the watersheds,0,0,0,0,0,0,0,0,0
+78241,542,Climate Council,Restore the watersheds,0,0,0,0,0,0,3,0,0
+78241,543,Water Conservation League,Restore the watersheds,0,0,0,0,0,0,0,0,1
+78241,544,River Guardians,Restore the watersheds,1,1,1,0,0,6,0,0,0
+78241,545,Sustainable City State,Restore the watersheds,1,1,1,0,0,6,0,0,0
+78241,546,Renewable Energy Federation,Restore the watersheds,0,0,0,0,0,0,0,0,0
+78241,547,Wilderness Preservation Order,Restore the watersheds,0,0,0,0,0,0,0,0,0
+78241,548,Ecological Restoration Guild,Restore the watersheds,0,0,0,0,0,0,0,0,0
+78241,549,Environmental Research Republic,Restore the watersheds,0,0,0,0,0,0,0,0,0
+78241,550,Animal Welfare Commonwealth,Restore the watersheds,0,0,0,0,0,0,0,0,0
+78241,551,Exiles' Council,Give the districts a voice,0,0,0,0,0,0,0,0,1
+78241,552,Underground Republic,Give the districts a voice,0,0,0,0,0,0,0,0,1
+78241,553,Revolutionary State,Give the districts a voice,0,0,0,0,0,0,0,0,1
+78241,554,Liberation Front,Give the districts a voice,0,0,0,0,0,0,0,0,0
+78241,555,Reformist Movement,Give the districts a voice,0,0,0,0,0,0,0,0,0
+78241,556,Peasant Republic,Give the districts a voice,1,0,1,0,0,6,0,0,0
+78241,557,Workers' Revolution,Give the districts a voice,1,1,1,0,0,6,0,0,0
+78241,558,Student Revolution,Give the districts a voice,0,0,0,0,0,0,0,0,0
+78241,559,Constitutional Convention,Give the districts a voice,0,0,0,0,0,0,0,0,1
+78241,560,Independence Movement,Give the districts a voice,0,0,0,0,0,0,0,0,0
+78261,561,Transitional Council,Give the districts a voice,1,1,1,0,0,6,0,0,1
+78261,562,Restoration Movement,Give the districts a voice,0,0,0,0,0,0,0,0,1
+78261,563,Anti-Corruption Republic,Give the districts a voice,0,0,0,0,0,0,0,0,0
+78261,564,Decentralisation Movement,Give the districts a voice,1,1,1,0,0,6,0,0,0
+78261,565,National Reconciliation Council,Give the districts a voice,1,1,1,0,0,6,0,0,0
+78261,566,Utopian Commonwealth,Guarantee civic housing,0,0,0,0,0,0,0,0,0
+78261,567,Egalitarian Republic,Guarantee civic housing,0,0,0,0,0,0,0,0,0
+78261,568,Pacifist Federation,Guarantee civic housing,0,0,0,0,0,0,0,0,1
+78261,569,Scientific Utopia,Guarantee civic housing,0,0,0,0,0,0,0,0,1
+78261,570,Garden City,Guarantee civic housing,0,0,0,0,0,0,0,0,0
+78261,571,Happiness Republic,Guarantee civic housing,0,0,0,0,0,0,0,0,1
+78261,572,Post-Work Society,Guarantee civic housing,0,0,0,0,0,0,0,0,0
+78261,573,Universal Education State,Guarantee civic housing,0,0,0,0,0,0,0,0,0
+78261,574,Cooperative Paradise,Guarantee civic housing,0,0,0,0,0,0,0,0,0
+78261,575,Open Knowledge Society,Guarantee civic housing,1,1,0,0,1,0,0,0,1
+78261,576,Artistic Utopia,Guarantee civic housing,1,1,1,0,0,6,0,0,0
+78261,577,Universal Sanctuary,Guarantee civic housing,1,1,1,0,0,6,0,0,0
+78261,578,Ecological Utopia,Guarantee civic housing,0,0,0,0,0,0,0,0,0
+78261,579,Compassionate Commonwealth,Guarantee civic housing,0,0,0,0,0,0,0,0,0
+78261,580,Federation of Friendship,Guarantee civic housing,0,0,0,0,0,0,0,0,1
+78281,581,Ministry Republic,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,582,Endless Bureaucracy,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,583,Corporate Megacity,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,584,Algorithmic State,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,585,Ration Card Republic,Enforce the production quota,1,1,1,0,0,6,0,0,1
+78281,586,Concrete Commonwealth,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,587,Perpetual Emergency State,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,588,Ministry of Happiness,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,589,Scheduled Society,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,590,Merit Ranking State,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,591,Vertical City,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,592,Consumption Republic,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,593,Debt Society,Enforce the production quota,1,1,0,0,1,0,0,0,0
+78281,594,Mechanical Bureaucracy,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,595,The Perfect Plan,Enforce the production quota,0,0,0,0,0,0,0,0,0
+78281,596,Adventurers' Guild,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78281,597,Alchemists' Lodge,Preserve the ancestral orders,0,0,0,0,0,0,0,0,1
+78281,598,Dragon Court,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78281,599,Dwarven Kingdom,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78281,600,Elven Court,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,601,Orc Warband,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,602,Sky Monastery,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,603,Undead Dominion,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,604,Wizard Council,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,605,Kingdom of Giants,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,606,Fairy Court,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,607,Arcane Republic,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,608,Enchanted Forest,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,609,Guild of Heroes,Preserve the ancestral orders,0,0,0,0,0,0,0,0,1
+78301,610,Demon Court,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,611,Angelic Order,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,612,Rune Kingdom,Preserve the ancestral orders,0,0,0,0,0,0,0,0,1
+78301,613,Crystal Commonwealth,Preserve the ancestral orders,1,1,0,0,1,0,0,0,0
+78301,614,Phoenix Dynasty,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,615,Kingdom of Dreams,Preserve the ancestral orders,0,0,0,0,0,0,2,0,0
+78301,616,Mirror Realm,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,617,Kingdom of Shadows,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,618,Eternal Winter Court,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78301,619,Sun Kingdom,Preserve the ancestral orders,0,0,0,0,0,0,0,0,1
+78301,620,Moonlit Republic,Preserve the ancestral orders,0,0,0,0,0,0,1,0,0
+78321,621,Realm of Spirits,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78321,622,Elemental Council,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78321,623,Kingdom of Beasts,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78321,624,Floating Castle Dominion,Preserve the ancestral orders,0,0,0,0,0,0,0,0,0
+78321,625,Chronomancer Assembly,Preserve the ancestral orders,1,1,1,0,0,6,0,0,0
+78321,626,Cybernetic Republic,Fund frontier science,0,0,0,0,0,0,0,0,0
+78321,627,Space Agency,Fund frontier science,0,0,0,0,0,0,0,0,0
+78321,628,Machine Intelligence,Fund frontier science,0,0,0,0,0,0,0,0,1
+78321,629,Hive Mind,Fund frontier science,0,0,0,0,0,0,3,0,0
+78321,630,Galactic Federation,Fund frontier science,0,0,0,0,0,0,0,0,0
+78321,631,Planetary Directorate,Fund frontier science,0,0,0,0,0,0,0,0,0
+78321,632,Generation Ship,Fund frontier science,0,0,0,0,0,0,2,0,0
+78321,633,Terraforming Authority,Fund frontier science,0,0,0,0,0,0,0,0,0
+78321,634,Orbital Republic,Fund frontier science,1,1,0,0,1,0,0,0,0
+78321,635,Stellar Monarchy,Fund frontier science,1,1,0,0,1,0,0,0,0
+78321,636,Quantum Council,Fund frontier science,1,0,1,0,0,6,0,0,0
+78321,637,Synthetic Commonwealth,Fund frontier science,0,0,0,0,0,0,0,0,0
+78321,638,Nanotechnology Cooperative,Fund frontier science,0,0,0,0,0,0,0,0,0
+78321,639,Interstellar Trading League,Fund frontier science,0,0,0,0,0,0,0,0,0
+78321,640,Galactic Empire,Fund frontier science,0,0,0,0,0,0,0,0,0
+78341,641,Space Explorers' Union,Fund frontier science,0,0,0,0,0,0,0,0,1
+78341,642,Post-Human Republic,Fund frontier science,0,0,0,0,0,0,0,0,1
+78341,643,Virtual Nation,Fund frontier science,0,0,0,0,0,0,0,0,0
+78341,644,Artificial Intelligence Council,Fund frontier science,1,0,1,0,0,6,0,0,0
+78341,645,Megastructure Collective,Fund frontier science,1,1,1,0,0,6,0,0,0
+78341,646,Dyson Initiative,Fund frontier science,0,0,0,0,0,0,0,0,0
+78341,647,Exoplanet Foundation,Fund frontier science,0,0,0,0,0,0,0,0,0
+78341,648,Galactic Archive,Fund frontier science,0,0,0,0,0,0,0,0,1
+78341,649,Astral Research Union,Fund frontier science,0,0,0,0,0,0,0,0,1
+78341,650,Time Capsule Society,Fund frontier science,0,0,0,0,0,0,0,0,0
+78341,651,Replication Directorate,Fund frontier science,0,0,0,0,0,0,0,0,0
+78341,652,Drone Commonwealth,Fund frontier science,0,0,0,0,0,0,0,0,1
+78341,653,Frontier Space Colony,Fund frontier science,0,0,0,0,0,0,0,0,0
+78341,654,Galactic Custodians,Fund frontier science,1,1,0,0,1,0,0,0,0
+78341,655,Singularity Assembly,Fund frontier science,0,0,0,0,0,0,0,0,1
+78341,656,The Protagonist,Win a personal mandate,0,0,0,0,0,0,0,0,1
+78341,657,The Genius,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78341,658,The Conqueror,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78341,659,The Immortal,Win a personal mandate,0,0,0,0,0,0,0,0,1
+78341,660,The Hero,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78361,661,The Villain,Win a personal mandate,0,0,0,0,0,0,0,0,1
+78361,662,The Celebrity,Win a personal mandate,1,1,0,0,1,0,0,0,1
+78361,663,The Strategist,Win a personal mandate,0,0,0,0,0,0,0,0,1
+78361,664,The Mentor,Win a personal mandate,1,1,1,0,0,6,0,0,1
+78361,665,The Chosen One,Win a personal mandate,0,0,0,0,0,0,0,0,1
+78361,666,The Lazy Ruler,Win a personal mandate,0,0,0,0,0,0,0,0,1
+78361,667,The Ordinary Guy,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78361,668,The Ant Keeper,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78361,669,The Speedrunner,Win a personal mandate,0,0,0,0,0,0,0,0,1
+78361,670,The Philosopher,Win a personal mandate,0,0,0,0,0,0,0,0,1
+78361,671,The Scientist,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78361,672,The Explorer,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78361,673,The Merchant,Win a personal mandate,1,1,0,0,1,0,0,0,0
+78361,674,The General,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78361,675,The Pacifist,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78361,676,The Gambler,Win a personal mandate,1,1,0,0,1,0,0,0,1
+78361,677,The Collector,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78361,678,The Perfectionist,Win a personal mandate,0,0,0,0,0,0,0,0,1
+78361,679,The Comedian,Win a personal mandate,0,0,0,0,0,0,0,0,1
+78361,680,The Architect,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,681,The Climber,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,682,The Gamer,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,683,The Underdog,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,684,The Rival,Win a personal mandate,1,1,1,0,0,6,0,0,0
+78381,685,The Teacher,Win a personal mandate,1,1,1,0,0,6,1,0,0
+78381,686,The Inventor,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,687,The Historian,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,688,The Dreamer,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,689,The Survivor,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,690,The Judge,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,691,The Diplomat,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,692,The Philanthropist,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,693,The Gardener,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,694,The Revolutionary,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,695,The Nobody,Win a personal mandate,0,0,0,0,0,0,0,0,0
+78381,696,Meme Republic,Open the information commons,1,0,1,0,0,6,0,0,1
+78381,697,Online Forum,Open the information commons,1,1,1,0,0,6,0,0,1
+78381,698,Content Creator Nation,Open the information commons,0,0,0,0,0,0,0,0,1
+78381,699,Viral Video Collective,Open the information commons,0,0,0,0,0,0,0,0,0
+78381,700,Fan Community,Open the information commons,0,0,0,0,0,0,0,0,0
+78401,701,Online Marketplace,Open the information commons,0,0,0,0,0,0,0,0,0
+78401,702,Review Site Republic,Open the information commons,0,0,0,0,0,0,0,0,1
+78401,703,Wiki Commonwealth,Open the information commons,0,0,0,0,0,0,0,0,0
+78401,704,Livestream Republic,Open the information commons,1,1,1,0,0,6,0,0,1
+78401,705,Virtual Community,Open the information commons,1,1,1,0,0,6,0,0,0
+78401,706,Internet Café Federation,Open the information commons,0,0,0,0,0,0,0,0,1
+78401,707,Digital Art Collective,Open the information commons,0,0,0,0,0,0,0,0,0
+78401,708,Community Moderator Council,Open the information commons,0,0,0,0,0,0,0,0,1
+78401,709,Subscription Society,Open the information commons,0,0,0,0,0,0,0,0,1
+78401,710,Influencer Republic,Open the information commons,0,0,0,0,0,0,0,0,0
+78401,711,Viral Challenge League,Open the information commons,0,0,0,0,0,0,0,0,0
+78401,712,Recommendation Engine State,Open the information commons,0,0,0,0,0,0,0,0,1
+78401,713,Open Source Republic,Open the information commons,0,0,0,0,0,0,0,0,1
+78401,714,Online Education Network,Open the information commons,0,0,0,0,0,0,0,0,0
+78401,715,Community Server,Open the information commons,1,1,0,0,1,0,0,0,1
+78401,716,Ant Keeping Society,Provide community meeting space,1,1,1,0,0,6,0,0,1
+78401,717,Rock Climbing Club,Provide community meeting space,1,1,1,0,0,6,0,0,0
+78401,718,Aquarium Federation,Provide community meeting space,0,0,0,0,0,0,0,0,0
+78401,719,Birdwatching Society,Provide community meeting space,0,0,0,0,0,0,1,0,0
+78401,720,Gardening Club,Provide community meeting space,0,0,0,0,0,0,0,0,0
+78421,721,Model Railway Society,Provide community meeting space,1,1,0,0,1,0,0,0,0
+78421,722,Astronomy Club,Provide community meeting space,1,0,0,0,1,0,2,0,1
+78421,723,Hiking Federation,Provide community meeting space,0,0,0,0,0,0,0,0,0
+78421,724,Historical Reenactment Society,Provide community meeting space,1,1,1,0,0,6,0,0,0
+78421,725,Collectors' Republic,Provide community meeting space,1,1,1,0,0,6,0,0,1
+78421,726,Camping Commonwealth,Provide community meeting space,0,0,0,0,0,0,2,0,0
+78421,727,Fishing Club,Provide community meeting space,0,0,0,0,0,0,0,0,0
+78421,728,Cooking Society,Provide community meeting space,0,0,0,0,0,0,0,0,1
+78421,729,Photography Club,Provide community meeting space,0,0,0,0,0,0,0,0,0
+78421,730,Board Game Society,Provide community meeting space,0,0,0,0,0,0,0,0,1
+78421,731,Book Club Republic,Provide community meeting space,0,0,0,0,0,0,4,0,1
+78421,732,Cat Lovers' Republic,Provide community meeting space,0,0,0,0,0,0,0,0,0
+78421,733,Dog Training Federation,Provide community meeting space,0,0,0,0,0,0,0,0,0
+78421,734,Fitness Republic,Provide community meeting space,0,0,0,0,0,0,2,0,1
+78421,735,Hobby Workshop Guild,Provide community meeting space,0,0,0,0,0,0,0,0,0
+78421,736,The One City Republic,Put the experiment to a vote,1,1,0,0,1,0,0,0,0
+78421,737,The Government of Yesterday,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78421,738,The Eternal Construction Site,Put the experiment to a vote,0,0,0,0,0,0,3,0,1
+78421,739,The Nation of Procrastination,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78421,740,The Ministry of Bad Ideas,Put the experiment to a vote,0,0,0,0,0,0,1,0,0
+78441,741,The Republic of Meetings,Put the experiment to a vote,1,1,0,0,1,0,0,0,0
+78441,742,The Nation of Cats,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,743,The Infinite Queue,Put the experiment to a vote,0,0,0,0,0,0,0,0,1
+78441,744,The Empire of One,Put the experiment to a vote,1,1,1,0,0,6,0,0,0
+78441,745,The Republic of Luck,Put the experiment to a vote,1,1,1,0,0,6,0,0,0
+78441,746,The Government of Opposites,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,747,The Nation That Never Sleeps,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,748,The World's Largest Restaurant,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,749,The Ministry of Happiness Surveys,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,750,The Country of Elections,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,751,The Kingdom of Paperwork,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,752,The Republic of Complaints,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,753,The Nation of Introverts,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,754,The Extrovert Commonwealth,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,755,The Competitive Queue,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,756,The Country With No Capital,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,757,The Rotating Government,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,758,The Empire of Roads,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,759,The Kingdom of Small Things,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78441,760,The National Waiting Room,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78461,761,The Republic of Side Quests,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78461,762,The Main Character Republic,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78461,763,The Tutorial Nation,Put the experiment to a vote,0,0,0,0,0,0,0,0,0
+78461,764,The Final Boss Empire,Put the experiment to a vote,1,1,1,0,0,6,0,0,0
+78461,765,The Completely Normal Country,Put the experiment to a vote,1,1,1,0,0,6,0,0,0

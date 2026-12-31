@@ -1,5 +1,7 @@
 # Administration update measurements
 
+See [v0.15.0 frame pacing and established campaign measurements](PACING.md) for the current Windows comparison.
+
 ## 0.11.277 · Windows frame pacing and autosaves
 
 The mature Ultra camera run at 1080p held **4×** with more than 5,000 residents. The first series measured **58.3 FPS** on the new build. A second series alternating old and new measured **81.3 → 85.6 FPS**. The variation is too large to guarantee 60 FPS or infer a general speedup from either set alone. The repeatable improvements were lower unit upload volume and reliable catch-up. Day and save spikes remain visible.

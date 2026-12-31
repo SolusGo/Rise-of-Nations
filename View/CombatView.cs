@@ -40,11 +40,12 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
     private static readonly Color Steel = new("#cbe7ee"), Gold = new("#ffd171"), Dust = new("#bfa57e");
     private readonly record struct Blow(CombatStrike Event, int Viewer, Vector3 From, Vector3 To,
         BattleCue Launch, BattleCue Contact, float Due, float Age, bool Launched, bool Landed,
-        bool HandSling, Vector3? Tip = null, Vector3? Tail = null)
+        bool HandSling, FieldWeapon Weapon, bool FieldShot, bool SourceSeen, bool TargetSeen, Vector3? Tip = null, Vector3? Tail = null)
     {
         public float ReleaseTime => HandSling ? SlingRelease : Release;
     }
     public event Action<BattleCue, Vector3, int>? Sound;
+    internal void FormationSound(BattleCue cue,Vector3 at,int owner)=>Sound?.Invoke(cue,at,owner);
     internal int Count => _active.Count;
 
     public void Start(CombatStrike strike)
@@ -54,6 +55,15 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
         bool destination = sim.VisibilityAt(viewer, strike.To) == Sight.Visible;
         if (!source && !destination) return;
         var shooter=sim.State.Citizens.GetValueOrDefault(strike.Attacker);
+        var recipient=sim.State.Citizens.GetValueOrDefault(strike.Defender);
+        // A lookout can reveal a patch of terrain while a unit in cover
+        // remains undetected. Cues and trails must respect that distinction.
+        if(sim.HasReconnaissance)
+        {
+            source&=shooter==null || sim.CanSeeCitizen(viewer,shooter);
+            destination&=recipient==null || sim.CanSeeCitizen(viewer,recipient);
+            if(!source&&!destination)return;
+        }
         var kind=shooter?.Unit;
         bool handSling = strike.Ranged && kind == UnitKind.Slinger;
         BattleCue launch = !strike.Ranged ? BattleCue.Swing : shooter?.Kit?.Equipped switch
@@ -70,19 +80,30 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
         if (handSling) due = SlingRelease + Mathf.Clamp(distance / 23, .12f, .48f);
         if(launch==BattleCue.Rifle)due=Release+Mathf.Clamp(distance/135,.065f,.18f);
         if(launch==BattleCue.Cannon)due=Release+Mathf.Clamp(distance/53,.14f,.46f);
-        units.Strike(strike, due, source, destination);
+        var weapon=shooter==null?FieldWeapon.Standard:Simulation.Weapon(shooter);
+        bool fieldShot=strike.Flight!=null;
+        if(strike.Flight is {} flight)
+        {
+            float travel=sim.FieldArmy.Rules.Projectiles?(flight.Impact-sim.Tick)*sim.Step:0;
+            due=Math.Max(handSling?SlingRelease+.04f:Release+.04f,travel);
+        }
+        units.Strike(strike,due,source,destination&&!fieldShot);
         float reach = Math.Max(72, camera.Size * 2.1f) + distance;
         if ((strike.To - camera.FocusPoint).LengthSquared > reach * reach || _active.Count >= 384) return;
         var from = land.Ground(strike.From, strike.Height + land.RoadLift(strike.From));
         var to = land.Ground(strike.To, 1.13f + land.RoadLift(strike.To));
         if (strike.Defender != 0 && distance > 1)
             to += (from - to).Normalized() * (strike.Ranged ? .27f : .46f);
-        bool shield = sim.State.Citizens.GetValueOrDefault(strike.Defender)?.Unit is UnitKind.Infantry or UnitKind.Militia;
+        bool shield=recipient!=null && Simulation.Shield(recipient);
+        bool blocking=recipient?.Field?.ShieldUp==true && sim.Protection(recipient,strike.From,strike.Ranged)<1;
         var cue = strike.Ranged ? BattleCue.ArrowHit : scout ? BattleCue.Knife :
             strike.Defender == 0 || shield && (sim.Tick / 4 + strike.Attacker) % 2 == 0 ? BattleCue.Shield : BattleCue.Parry;
-        if (launch==BattleCue.Rifle)cue=BattleCue.Pierce;
+        if(blocking)cue=BattleCue.Shield;
+        else if (launch==BattleCue.Rifle)cue=BattleCue.Pierce;
         else if (launch is BattleCue.Cannon or BattleCue.Sling || kind == UnitKind.Clubman)cue=BattleCue.Shield;
-        _active.Add(new(strike, viewer, from, to, launch, cue, due, 0, !source, !destination, handSling));
+        if(shooter!=null && Simulation.Rider(shooter))from.Y+=.68f;
+        if(recipient!=null && Simulation.Rider(recipient))to.Y+=.68f;
+        _active.Add(new(strike,viewer,from,to,launch,cue,due,0,!source,!destination,handSling,weapon,fieldShot,source,destination));
     }
 
     public void Render(float dt, bool reduced)
@@ -100,13 +121,13 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
                 _active.RemoveAt(i);
                 continue;
             }
-            bool source = sim.VisibilityAt(blow.Viewer, strike.From) == Sight.Visible;
-            bool target = sim.VisibilityAt(blow.Viewer, strike.To) == Sight.Visible;
+            bool source = blow.SourceSeen && sim.VisibilityAt(blow.Viewer, strike.From) == Sight.Visible;
+            bool target = blow.TargetSeen && sim.VisibilityAt(blow.Viewer, strike.To) == Sight.Visible;
             if (dt > 0 && !blow.Launched && age >= (strike.Ranged ? blow.ReleaseTime : .025f))
             {
                 if(source)
                 {
-                    if(blow.Launch is BattleCue.Rifle or BattleCue.Cannon or BattleCue.Sling &&
+                    if((blow.Launch is BattleCue.Rifle or BattleCue.Cannon or BattleCue.Sling || blow.Weapon is FieldWeapon.Crossbow or FieldWeapon.Javelin) &&
                         units.Muzzle(strike.Attacker) is Vector3 origin && origin.DistanceSquaredTo(blow.From)<16)
                         blow=blow with {From=origin};
                     Sound?.Invoke(blow.Launch, blow.From, strike.Nation);
@@ -117,6 +138,14 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
             {
                 if (target)
                 {
+                    if(blow.FieldShot && strike.Defender!=0)
+                    {
+                        var victim=sim.State.Citizens.GetValueOrDefault(strike.Defender);
+                        if(victim!=null && victim.Position.DistanceTo(strike.To)<1.5f)
+                            units.Flinch(strike.Defender);
+                        else if (blow.Launch==BattleCue.Release)
+                            blow=blow with { To=land.Ground(strike.To,.08f), Contact=BattleCue.ArrowHit };
+                    }
                     Sound?.Invoke(blow.Contact, blow.To, strike.Nation);
                     if (strike.Defender != 0 && (strike.Defender + strike.Attacker) % 3 == 0)
                         Sound?.Invoke(BattleCue.Armour, blow.To, strike.Nation);
@@ -130,7 +159,7 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
                 if (strike.Ranged && blow.Launch!=BattleCue.Release && age>=blow.ReleaseTime)
                     Ballistics(blow,age);
                 else if (strike.Ranged && age >= blow.ReleaseTime && age < blow.Due)
-                    Arrow(blow.From, blow.To, (age - Release) / (blow.Due - Release));
+                    Arrow(blow.From,blow.To,(age-Release)/(blow.Due-Release),blow.Weapon,strike.Flight?.Arc);
                 else if (!strike.Ranged && age < blow.Due + .08f)
                 {
                     if (units.BladeTip(strike.Attacker) is Vector3 tip)
@@ -179,8 +208,8 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
         if(age<blow.Due)
         {
             float t=elapsed/(blow.Due-blow.ReleaseTime);
-            float rise=blow.HandSling ? Mathf.Clamp(blow.From.DistanceTo(blow.To)*.105f,.2f,1.1f)
-                : stone?2.9f:cannon?.82f:0;
+            float rise=blow.Event.Flight?.Arc ?? (blow.HandSling ? Mathf.Clamp(blow.From.DistanceTo(blow.To)*.105f,.2f,1.1f)
+                : stone?2.9f:cannon?.82f:0);
             var pos=blow.From.Lerp(blow.To,t)+Vector3.Up*(4*t*(1-t)*rise);
             if(cannon||stone)
             {
@@ -213,13 +242,22 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
         }
     }
 
-    private void Arrow(Vector3 start, Vector3 end, float t)
+    private void Arrow(Vector3 start,Vector3 end,float t,FieldWeapon weapon,float? arc)
     {
-        float height = Mathf.Clamp(start.DistanceTo(end) * .12f, .34f, 2.1f);
+        float height=arc??Mathf.Clamp(start.DistanceTo(end)*.12f,.34f,2.1f)* (weapon switch
+        {
+            FieldWeapon.Crossbow=>.19f, FieldWeapon.Longbow=>1.63f, FieldWeapon.Javelin=>1.18f, _=>1
+        });
         var tip = start.Lerp(end, t) + Vector3.Up * (4 * height * t * (1 - t));
         var tangent = (end - start + Vector3.Up * (4 * height * (1 - 2 * t))).Normalized();
-        var tail = tip - tangent * .94f;
+        var tail = tip - tangent * (weapon switch { FieldWeapon.Crossbow=>.59f,FieldWeapon.Javelin=>1.71f,_=>.94f });
         float width = Mathf.Clamp(camera.Size * .0017f, .036f, .16f);
+        if(weapon==FieldWeapon.Javelin)
+        {
+            Stroke(tail,tip,width*1.45f,new("#985735"));
+            Stroke(tip-tangent*.28f,tip,width*2.4f,Steel);
+            return;
+        }
         Stroke(tail, tip, width, new Color("#ca9c65"));
         Stroke(tip - tangent * .14f, tip, width * 1.7f, Steel);
         if (camera.Size <= 48)

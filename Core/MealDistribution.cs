@@ -9,6 +9,21 @@ public sealed partial class Simulation
     private sealed class MealStores
     {
         public float Buffer;
+        public int Revision;
+        public ulong? Passage;
+        public readonly Dictionary<int,float> Portions=[];
+        public readonly List<MealDraw> Draws=[];
+        public readonly List<(int Home,Point Source,float Need,float Given,int Group)> Pending=[];
+        public (int Index,float Hunger,int Favoured)[] Order=[];
+
+        public void Clear()
+        {
+            Buffer=0;
+            Revision=-1;
+            Passage=null;
+            Sources.Clear();Markets.Clear();Nearby.Clear();Grain.Clear();Buyers.Clear();
+            Portions.Clear();Draws.Clear();Pending.Clear();
+        }
         public readonly List<(Building Site, Point Door)> Sources = [];
         public readonly List<(Building Site, Point Door)> Markets = [];
         public readonly List<(Building Site, Point Door, float Distance)> Nearby = [];
@@ -16,10 +31,21 @@ public sealed partial class Simulation
         public readonly List<Citizen> Buyers = [];
     }
 
+    // CloseAccounts consumes the previous nation's portions before serving
+    // another. Ad hoc checks receive independent tables that they can retain.
+    private readonly MealStores _dailyMeals=new();
+
     private IEnumerable<Building> MealStoresNear(int nation, Point home, MealStores stores)
     {
+        static int Compare((Building Site, Point Door, float Distance) a, (Building Site, Point Door, float Distance) b)
+        {
+            int order = a.Distance.CompareTo(b.Distance);
+            return order != 0 ? order : a.Site.Id.CompareTo(b.Site.Id);
+        }
+
         var candidates = stores.Nearby;
         candidates.Clear();
+        int nearest = 0;
         foreach (var (site, door) in stores.Sources)
         {
             float stock = LocalStock(site, Resource.Food);
@@ -30,27 +56,48 @@ public sealed partial class Simulation
             // choices. The buffer changes preference, never eligibility.
             if (stock < stores.Buffer) distance += LocalReach * (1 - stock / stores.Buffer);
             candidates.Add((site, door, distance));
+            if (candidates.Count > 1 && Compare(candidates[^1], candidates[nearest]) < 0)
+                nearest = candidates.Count - 1;
         }
-        candidates.Sort(static (a, b) =>
-        {
-            int order = a.Distance.CompareTo(b.Distance);
-            return order != 0 ? order : a.Site.Id.CompareTo(b.Site.Id);
-        });
+        // Most orders stop at the first door. Sort the remaining offers
+        // only if the caller needs another one, using the original distances.
+        if (candidates.Count == 0) yield break;
+        var first = candidates[nearest];
+        if (StoreReachable(nation, home, first.Door, LocalReach, stores)) yield return first.Site;
+        if (candidates.Count == 1) yield break;
+        candidates[nearest] = candidates[^1];
+        candidates.RemoveAt(candidates.Count - 1);
+        if (candidates.Count > 1) candidates.Sort(Compare);
         foreach (var candidate in candidates)
-            if (StoreReachable(nation, home, candidate.Door, LocalReach)) yield return candidate.Site;
+            if (StoreReachable(nation, home, candidate.Door, LocalReach, stores)) yield return candidate.Site;
     }
 
     // A shortage used to exhaust shared depots in citizen enumeration order.
     // Give each home a first share, then try to redistribute unclaimed food.
     // The fraction is only a spending limit. Every meal still needs actual
     // stock and a route from that home to a store within local reach.
-    private Dictionary<int, float> ServeLocalMeals(Nation nation, Citizen[] population, float size, IEnumerable<Building>? sites = null)
+    private Dictionary<int, float> ServeLocalMeals(Nation nation, Citizen[] population, float size,
+        IEnumerable<Building>? sites = null, DailyGroups? groups = null) =>
+        ServeLocalMeals(nation,population,size,sites,groups,out _);
+
+    private Dictionary<int, float> ServeLocalMeals(Nation nation, Citizen[] population, float size,
+        IEnumerable<Building>? sites, DailyGroups? groups, out HashSet<int>? sent)
     {
-        var groups = population.Where(c => !EatsProvisions(c)).ToLookup(MealLocation);
-        int diners = groups.Sum(group => group.Count());
-        var portions = new Dictionary<int, float>(groups.Count);
+        sent = null;
+        groups ??= new();
+        groups.Clear();
+        int diners = 0;
+        foreach (var c in population)
+        {
+            if (EatsProvisions(c)) continue;
+            groups.Add(MealLocation(c), c);
+            diners++;
+        }
+        var stores = ReferenceEquals(groups,_dayGroups) ? _dailyMeals : new MealStores();
+        stores.Clear();
+        var portions=stores.Portions;
         if (diners == 0) return portions;
-        var stores = new MealStores();
+        portions.EnsureCapacity(groups.Count);
         foreach (var site in (sites ?? State.Buildings.Values))
         {
             if (site.Nation != nation.Id) continue;
@@ -71,19 +118,44 @@ public sealed partial class Simulation
                 protectedStock += order.Quantity;
         float share = Math.Clamp((nation.Amount(Resource.Food) - protectedStock) / (diners * size), 0, 1);
         var mode = HasFood ? FoodPlan(nation.Id).Distribution : FoodDistribution.Balanced;
-        var split = share < 1 && SplitMeals(nation.Id)
-            ? MealShares(diners, groups.Sum(g => g.Count(c => Favoured(c, mode))), share)
-            : (Regular: share, Priority: share);
-        List<MealDraw>? draws = (share == 1 || HasFood && share > 0) && groups.Count > 1 ? new(groups.Count) : null;
-        List<(int Home, Point Source, float Need, float Given)>? pending = null;
-        // Stable ties retain the old order when no household is hungry.
-        foreach (var home in groups.OrderByDescending(group => group.Max(c => c.Hunger)))
+        bool prioritise = share < 1 && SplitMeals(nation.Id);
+        int favoured = 0;
+        if(stores.Order.Length<groups.Count)Array.Resize(ref stores.Order,Math.Max(groups.Count,stores.Order.Length*2));
+        var mealOrder=stores.Order.AsSpan(0,groups.Count);
+        bool ordered=true;
+        for (int i = 0; i < groups.Count; i++)
         {
-            Point source = State.Buildings.TryGetValue(home.Key, out var residence) ? BuildingEntrance(residence) :
+            var members = groups[i];
+            float hunger = members[0].Hunger;
+            int priority = 0;
+            foreach (var c in members)
+            {
+                if (c.Hunger.CompareTo(hunger) > 0) hunger = c.Hunger;
+                if (prioritise && Favoured(c, mode)) priority++;
+            }
+            favoured += priority;
+            if(i>0 && hunger.CompareTo(mealOrder[i-1].Hunger)>0)ordered=false;
+            mealOrder[i] = (i, hunger, priority);
+        }
+        var split = prioritise ? MealShares(diners, favoured, share) : (Regular: share, Priority: share);
+        List<MealDraw>? draws = (share == 1 || HasFood && share > 0) && groups.Count > 1 ? stores.Draws : null;
+        List<(int Home, Point Source, float Need, float Given, int Group)>? pending = null;
+        // Equal hunger always settles in first-seen order, including ties
+        // between homes drawing from the last accessible stock.
+        if(!ordered)mealOrder.Sort(static (a, b) =>
+        {
+            int comparison = b.Hunger.CompareTo(a.Hunger);
+            return comparison != 0 ? comparison : a.Index.CompareTo(b.Index);
+        });
+        foreach (var entry in mealOrder)
+        {
+            var home = groups[entry.Index];
+            int location = MealLocation(home[0]);
+            Point source = State.Buildings.TryGetValue(location, out var residence) ? BuildingEntrance(residence) :
                 AccessiblePoint(nation.Id, nation.Capital, 6, nation.Capital + new Point(0, 5));
-            float need = home.Count() * size;
+            float need = home.Count * size;
             float target = split.Regular == split.Priority ? share :
-                split.Regular + (split.Priority - split.Regular) * home.Count(c => Favoured(c, mode)) / home.Count();
+                split.Regular + (split.Priority - split.Regular) * entry.Favoured / home.Count;
             float purchased = HasMonetaryEconomy && stores.Markets.Count > 0
                 ? PurchaseForHome(nation, home, source, HasFood ? size * Math.Min(1, target / .30f) : size, stores) : 0;
             float remaining = need * target - purchased;
@@ -96,9 +168,9 @@ public sealed partial class Simulation
                 float missing=Math.Min(need*target-given,nation.Amount(Resource.Food)-floor);
                 if(missing>.001f)given+=ReassignMeals(nation.Id,source,missing,stores,draws);
             }
-            portions[home.Key] = given / need;
+            portions[location] = given / need;
             if (given < need - .001f)
-                (pending ??= []).Add((home.Key, source, need, given));
+                (pending ??= stores.Pending).Add((location, source, need, given, entry.Index));
         }
         if (pending is not null)
             foreach (var home in pending)
@@ -109,19 +181,163 @@ public sealed partial class Simulation
                     : ReassignMeals(nation.Id, home.Source, Math.Min(home.Need-home.Given,nation.Amount(Resource.Food)-floor), stores, draws);
                 portions[home.Home] = (home.Given + extra) / home.Need;
             }
+        // A commuter can collect a small parcel for their own household.
+        // Finish normal meals and swaps first. Both walks use the same
+        // path test as a local meal. No new stock or order is created.
+        if (pending != null && share == 1 && HasFood && !nation.Administration.Paused &&
+            FoodPlan(nation.Id) is { Automation:true, Distribute:true })
+        {
+            foreach (var home in pending)
+            {
+                float left = Math.Min(home.Need * (1 - portions[home.Home]), nation.Amount(Resource.Food) - protectedStock);
+                if (left <= .001f || home.Home == 0 || !State.Buildings.TryGetValue(home.Home, out var house) ||
+                    house.Kind != BuildingKind.House || house.Nation != nation.Id || !house.Complete || house.Health <= 0) continue;
+                foreach (var member in groups[home.Group])
+                {
+                    if (!CanOrder(member,nation.Id) || member.WorkOrder != WorkerOrder.Automatic || member.Cargo > 0 ||
+                        member.Freight != null || member.Supply != null || member.Resupply != null || member.Wild != null ||
+                        member.PendingTasks is {Count:>0} || member.Migration != null || member.IslandCamp != 0 ||
+                        member.AgentMission != 0 || member.Court != null || member.StrikeUntilDay > Day ||
+                        member.Activity is not (Activity.Working or Activity.GoingToWork or Activity.Idle or Activity.Gathering) ||
+                        !StoreReachable(nation.Id,home.Source,member.Position,LocalReach)) continue;
+                    float collected = SpendNear(nation.Id,Resource.Food,Math.Min(left,5),member.Position,stores);
+                    if (collected <= 0) continue;
+                    portions[home.Home] = Math.Min(1,portions[home.Home] + collected / home.Need);
+                    left -= collected;
+                    if (left <= .001f) break;
+                }
+            }
+
+            // An idle neighbour can carry one parcel when a family has no
+            // available commuter. Households needing help cannot supply it.
+            HashSet<int>? excluded=null;
+            // Finish unassigned neighbour deliveries first. When ordinary
+            // service fails, a staffed market or warehouse can put one load
+            // per available clerk on its regular distribution round.
+            for(int pass=0;pass<2;pass++)
+            foreach(var home in pending)
+            {
+                float gap=Math.Min(home.Need*(1-portions[home.Home]),nation.Amount(Resource.Food)-protectedStock);
+                if(gap<=.001f || !State.Buildings.TryGetValue(home.Home,out var house) ||
+                    house.Kind!=BuildingKind.House || house.Nation!=nation.Id || !house.Complete ||
+                    house.Health<=0 || SettlementOf(house)?.OccupyingNation!=null)continue;
+                excluded??=pending.Select(h=>h.Home).ToHashSet();
+                foreach(var helper in population)
+                {
+                    if(excluded.Contains(helper.Home) || sent?.Contains(helper.Id)==true ||
+                        !CanCarryMeal(helper,nation.Id,pass==1) ||
+                        !StoreReachable(nation.Id,home.Source,helper.Position,LocalReach))continue;
+                    float parcel=SpendNear(nation.Id,Resource.Food,Math.Min(gap,pass==0?5:10),helper.Position,stores);
+                    if(parcel<=0)continue;
+                    (sent??=[]).Add(helper.Id);
+                    portions[home.Home]=Math.Min(1,portions[home.Home]+parcel/home.Need);
+                    gap-=parcel;
+                    if(gap<=.001f)break;
+                }
+            }
+
+            // An outlying home may be more than one collection trip from
+            // every stocked depot. Give two available carriers a handoff
+            // only after every direct delivery. Every leg must be walkable.
+            // Neither household can be waiting for food. Reserve both
+            // workers for the day, including the later field ration round.
+            if(excluded!=null && !FoodPlan(nation.Id).PausedByPlayer)
+            {
+                List<Citizen>? carriers=null;
+                foreach(var home in pending)
+                {
+                    float gap=Math.Min(home.Need*(1-portions[home.Home]),nation.Amount(Resource.Food)-protectedStock);
+                    if(gap<=.001f || !State.Buildings.TryGetValue(home.Home,out var house) ||
+                        house.Kind!=BuildingKind.House || house.Nation!=nation.Id || !house.Complete ||
+                        house.Health<=0 || SettlementOf(house)?.OccupyingNation!=null)continue;
+                    if(carriers==null)
+                    {
+                        carriers=[];
+                        foreach(var c in population)
+                            if(!excluded.Contains(c.Home) && sent?.Contains(c.Id)!=true &&
+                                CanCarryMeal(c,nation.Id,c.Workplace!=0))carriers.Add(c);
+                    }
+                    if(carriers.Count<2)break;
+                    foreach(var last in carriers)
+                    {
+                        if(sent?.Contains(last.Id)==true ||
+                            !StoreReachable(nation.Id,home.Source,last.Position,LocalReach,stores))continue;
+                        foreach(var first in carriers)
+                        {
+                            if(first==last || sent?.Contains(first.Id)==true ||
+                                !StoreReachable(nation.Id,last.Position,first.Position,LocalReach,stores))continue;
+                            int limit=first.Workplace!=0 && last.Workplace!=0 ? 10 : 5;
+                            float parcel=SpendNear(nation.Id,Resource.Food,Math.Min(gap,limit),first.Position,stores);
+                            if(parcel<=0)continue;
+                            (sent??=[]).Add(first.Id);
+                            sent.Add(last.Id);
+                            portions[home.Home]=Math.Min(1,portions[home.Home]+parcel/home.Need);
+                            gap-=parcel;
+                            break;
+                        }
+                        if(gap<=.001f)break;
+                    }
+                }
+                // Keep the normal delivery order, including scarce clerk and
+                // relay capacity. Only then let a resident on the way back
+                // to this house collect one parcel for their own household.
+                foreach(var home in pending)
+                {
+                    float gap=Math.Min(home.Need*(1-portions[home.Home]),nation.Amount(Resource.Food)-protectedStock);
+                    if(gap<=.001f || !State.Buildings.TryGetValue(home.Home,out var house) ||
+                        house.Kind!=BuildingKind.House || house.Nation!=nation.Id || !house.Complete ||
+                        house.Health<=0 || SettlementOf(house)?.OccupyingNation!=null)continue;
+                    foreach(var member in groups[home.Group])
+                    {
+                        if(member.Activity!=Activity.GoingHome || member.Home!=home.Home || member.ManualGround!=0 ||
+                            !FreeMealCarrier(member,nation.Id) || sent?.Contains(member.Id)==true ||
+                            !StoreReachable(nation.Id,home.Source,member.Position,LocalReach,stores))continue;
+                        float parcel=SpendNear(nation.Id,Resource.Food,Math.Min(gap,5),member.Position,stores);
+                        if(parcel<=0)continue;
+                        (sent??=[]).Add(member.Id);
+                        portions[home.Home]=Math.Min(1,portions[home.Home]+parcel/home.Need);
+                        gap-=parcel;
+                        if(gap<=.001f)break;
+                    }
+                }
+            }
+        }
         return portions;
+    }
+
+    private bool CanCarryMeal(Citizen helper, int nation, bool clerk)
+    {
+        if (clerk)
+        {
+            if (helper.Activity != Activity.Working || !State.Buildings.TryGetValue(helper.Workplace,out var post) ||
+                post.Kind is not (BuildingKind.Warehouse or BuildingKind.Marketplace) ||
+                post.Nation != nation || !SiteOperational(post)) return false;
+        }
+        else if (helper.Activity != Activity.Idle || helper.Workplace != 0) return false;
+        return !helper.Moving && FreeMealCarrier(helper,nation);
+    }
+
+    private bool FreeMealCarrier(Citizen helper,int nation)
+    {
+        return helper.Unit == null && helper.Adult && helper.Home != 0 && CanOrder(helper,nation) &&
+            helper.WorkOrder == WorkerOrder.Automatic && helper.Freight == null && helper.Cargo <= 0 &&
+            helper.PausedDelivery == null && !helper.PausedWorkQueue && helper.Supply == null &&
+            helper.Resupply == null && helper.Migration == null && helper.Wild == null &&
+            helper.PendingTasks is not {Count:>0} && helper.IslandCamp == 0 && helper.AgentMission == 0 &&
+            helper.Court == null && helper.StrikeUntilDay <= Day && !helper.Reserved && helper.Embarked == 0;
     }
 
     // Most homes have one account. Preserve the order of first appearance
     // and the original per-account rounding in shared homes and town halls.
-    private float PurchaseForHome(Nation nation, IGrouping<int, Citizen> residents, Point door, float size, MealStores stores)
+    private float PurchaseForHome(Nation nation, IEnumerable<Citizen> members, Point door, float size, MealStores stores)
     {
-        var account = HouseholdAccount(residents.First());
+        var residents = members as List<Citizen> ?? members.ToList();
+        var account = HouseholdAccount(residents[0]);
         foreach (var person in residents)
             if (HouseholdAccount(person) != account)
                 return residents.GroupBy(HouseholdAccount).Sum(family =>
                     PurchaseGrain(nation, family, door, family.Count() * size * .30f, stores));
-        return PurchaseGrain(nation, residents, door, residents.Count() * size * .30f, stores);
+        return PurchaseGrain(nation, residents, door, residents.Count * size * .30f, stores);
     }
 
     // An outlying household may share its only reachable depot with a

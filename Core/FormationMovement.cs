@@ -78,6 +78,7 @@ public sealed partial class Simulation
 
     private void MeasureMarch(Citizen person)
     {
+        person.StepHints.MarchSpeed = 0;
         if (person.Tactics is not { } state) return;
         state.Pace = float.PositiveInfinity;
         if (!AtPace(state) || person.Activity == Activity.Fighting && state.Plan.BreakCombat ||
@@ -93,7 +94,9 @@ public sealed partial class Simulation
         if (gun && !plan.WaitArtillery || person.Unit == UnitKind.FlagBearer && !plan.WaitSupport ||
             person.Unit is null && !plan.WaitCarriers) return;
         float toGo = person.Position.DistanceTo(person.Destination);
-        if (!_marches.TryGetValue(state.Group, out var group))
+        ref var group = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(
+            _marches, state.Group, out bool exists);
+        if (!exists)
             group = new MarchGroup { Speed = float.PositiveInfinity, Front = float.PositiveInfinity };
         group.Front = Math.Min(group.Front, toGo);
         if (toGo >= group.Rear)
@@ -103,8 +106,13 @@ public sealed partial class Simulation
             group.Support = support;
         }
         group.Members++;
-        group.Speed = Math.Min(group.Speed, BaseTravelSpeed(person) * Paving.SpeedAt(person.Position));
-        _marches[state.Group] = group;
+        float speed = BaseTravelSpeed(person);
+        group.Speed = Math.Min(group.Speed, speed * Paving.SpeedAt(person.Position));
+        // The officer may move before this soldier, changing command range
+        // during a forced march. Recompute in that case and after any recoil.
+        // Surface speed and formation limits are always applied per stride.
+        if (person.Unit != null && InWing(person)?.Ability != Signal.ForcedMarch)
+            person.StepHints.MarchSpeed = speed;
     }
 
     private void MatchMarch(Citizen person)

@@ -79,6 +79,285 @@ public sealed partial class Game
             }
             Mount(sim,true);
             SetSpeed(0);
+            if(args.Contains("--battle-check"))
+            {
+                Camera.Zoom(8); Camera.Animate(1,Vector2.Zero,0);
+                var field=centre+new Point(0,12);
+                Camera.Focus(field,true);
+                for(int i=0;i<40;i++)
+                {
+                    units[i].Unit=i switch {<16=>UnitKind.Infantry,<24=>UnitKind.Archer,<32=>UnitKind.Spearman,_=>UnitKind.Scout};
+                    units[i].Health=Sim.Rules.Units[units[i].Unit!.Value].Health;
+                    if(i>=32)units[i].Field=new(){Horse=100};
+                }
+                ChooseUnits(units.Take(40).Select(c=>c.Id));
+                KeyPress(Key.F12);KeyPress(Key.Key1);KeyPress(Key.F3);
+                Require(Soldiers.Count==16&&_branch==3,"Formation selection and branch");
+                await Shot("menu");
+                KeyPress(Key.F2);
+                Require(MarkedWings()[0].Plan.Shape==Formation.ShieldWall,"Shield wall");
+                var from=Project(field+new Point(-5,0));var to=Project(field+new Point(5,0));
+                Mouse(MouseButton.Right,true,from);
+                GetViewport().WarpMouse(to);
+                await Frame();await Shot("drag");
+                Mouse(MouseButton.Right,false,to);
+                KeyPress(Key.Key5);KeyPress(Key.F3);KeyPress(Key.F9);
+                PlaceRanks(field+new Point(0,3),false,false,false);
+                KeyPress(Key.F4);KeyPress(Key.F7);
+                KeyPress(Key.Key3);KeyPress(Key.F3);KeyPress(Key.F6);
+                PlaceRanks(field+new Point(7,0),false,false,false);
+                KeyPress(Key.Key2);KeyPress(Key.F4);KeyPress(Key.F2);
+                KeyPress(Key.Key1,false,true);
+                Require(Soldiers.Count==24,"Multi-select");
+                KeyPress(Key.Key0);
+                Require(Soldiers.Count==40,"Army recall");
+                SetSpeed(1);
+                // Wait for the troops to turn, independent of the render frame rate.
+                long readyAt=Sim.Tick+Sim.Rules.TickRate;
+                for(int t=0;t<600&&(Sim.Tick<readyAt||!units.Any(c=>c.Field?.ShieldUp==true));t++)await Frame();
+                SetSpeed(0);
+                while(Sim.TickInProgress)await Frame();
+                Require(units.Any(c=>c.Field?.ShieldUp==true),$"Shield poses, tick {Sim.Tick}, {Sim.InWing(units[0])?.Plan.Shape}");
+                await Shot();
+                ArmyDesk();await Shot("army");CloseOverlay();
+                while(Sim.TickInProgress)await Frame();
+                Press(_battleBar!,"Tools");
+                await Shot("field-tools");
+                int followed=MarkedWings()[0].Id;
+                Press(_overlay!,"Follow formation");
+                Require(_followFormation==followed,"Formation camera did not lock");
+                Press(_battleBar!,"Tools");
+                Press(_overlay!,"Stop tracking");
+                Require(!_tracking,"Formation camera did not release");
+                Press(_overlay!,"Rules & layers");
+                await Shot("field-settings");
+                var rules=Sim.FieldArmy.Rules;
+                var friendly=_overlay!.FindChildren("*","CheckBox",true,false).OfType<CheckBox>().Single(b=>b.Text=="Friendly fire");
+                bool previousRule=rules.FriendlyFire;
+                friendly.ButtonPressed=!previousRule;
+                Require(rules.FriendlyFire!=previousRule,"Friendly fire control did not change campaign rules");
+                friendly.ButtonPressed=previousRule;
+                Press(_overlay!,"Resume");
+                Press(_battleBar!,"Tools");
+                Press(_overlay!,"Riders  ",false);
+                Require(Soldiers.Count==8&&units.Skip(32).Take(8).All(c=>Soldiers.Contains(c.Id)),"Rider filter");
+                KeyPress(Key.Key1);
+                // Use the campaign's in-memory template store. Display preferences
+                // and templates on the player's device must survive a test run.
+                var sourceWing=MarkedWings().Single();
+                var template=Sim.SaveArmyPattern("Wall guard",[sourceWing])!;
+                var army=Sim.FieldArmy;
+                var originalPositions=units.Select(c=>c.Position).ToArray();
+                var anchor=field+new Point(0,6);
+                Camera.Focus(anchor,true);
+                var issue=Sim.StageArmyPattern(template,Soldiers,anchor,false);
+                Require(issue==null&&army.Deployment.Count==0,"Template preview "+issue);
+                Press(_battleBar!,"Army");
+                Press(_overlay!,"Stage here");
+                Require(_planning&&army.Deployment.Count==1&&army.Deployment.Values.Single().Plan.Shape==Formation.ShieldWall,
+                    "Stage here did not prepare the selected formation");
+                var draft=army.Deployment.Single();
+                Require(units.Select(c=>c.Position).SequenceEqual(originalPositions),"Staging moved soldiers");
+                await Shot("field-stage");
+                Press(_battleBar!,"Army");
+                Press(_overlay!,"Queue phase");
+                Require(army.Deployment.Count==0&&army.Phases.Count==1&&army.Phases[0][draft.Key]==draft.Value,"Queue staged phase");
+                Press(_overlay!,"Undo last phase");
+                Require(army.Deployment[draft.Key]==draft.Value&&army.Phases.Count==0,"Restore staged phase");
+                Press(_overlay!,"Queue phase");
+                Press(_overlay!,"Next phase");
+                var dispatchedWing=army.Wings[draft.Key];
+                Require(!_planning&&army.Phases.Count==0&&army.Deployment.Count==0&&Sim.Ranks(dispatchedWing).All(c=>c.Field?.UnderOrders==true),
+                    "Dispatch staged phase · "+_fieldNote);
+                Require(units.Select(c=>c.Position).SequenceEqual(originalPositions),"Dispatch teleported soldiers");
+                await Shot("field-dispatch");
+                Camera.Focus(field,true);
+                KeyPress(Key.Key0);
+                Require(Soldiers.Count==40,"Army recall after template dispatch");
+                GD.Print("PASS field tools, camera follow, battle rules, filters, preview, queue, undo and dispatch");
+                var archer=units[16];
+                int spent=archer.ShotsUsed;
+                archer.ShotsUsed=24;
+                DispatchCentre();
+                Require(_outstanding.TryGetValue(OutOfShots,out var alert)&&alert.Members.Contains(archer.Id),"Ammunition dispatch");
+                Press(_overlay!,"Sidearms");
+                Require(Sim.InWing(archer)!.Melee,"Alert did not issue a formation order");
+                archer.ShotsUsed=spent;
+                SurveyOrders(false);
+                Require(!_outstanding.ContainsKey(OutOfShots),"Recovered alert remained active");
+                KeyPress(Key.Key2);
+                KeyPress(Key.F4);KeyPress(Key.F6);
+                Require(!Sim.InWing(archer)!.Melee,"Archers did not resume ranged combat");
+                GD.Print("PASS empty quiver warning, linked sidearm order, cleared alert and return to bows");
+                long shortcutTick=Sim.Tick;
+                KeyPress(Key.Key1);
+                var vanguard=MarkedWings().Single();
+                KeyPress(Key.F1);KeyPress(Key.F6);
+                Require(vanguard.Action==Manoeuvre.Stop,"Stop from movement branch");
+                var initialFacing=vanguard.Plan.Facing;
+                KeyPress(Key.F2);KeyPress(Key.F5);
+                Require(vanguard.Plan.Facing.DistanceTo(initialFacing*-1)<.01f,"Reverse facing from command branch");
+                float spacing=vanguard.Plan.Spacing;
+                KeyPress(Key.F5);KeyPress(Key.F1);KeyPress(Key.F11);
+                Require(vanguard.Plan.Spacing>spacing+.6f,"Rapid spacing adjustments");
+                KeyPress(Key.F5);KeyPress(Key.F3);
+                Require(vanguard.Plan.Width>0,"Extra depth");
+                KeyPress(Key.F6);KeyPress(Key.F2);
+                Require(vanguard.Delegate==Delegation.Automatic,"Delegation from menu");
+                KeyPress(Key.F6);KeyPress(Key.F1);
+                Require(vanguard.Delegate==Delegation.Manual,"Immediate reclaim");
+                KeyPress(Key.F4);KeyPress(Key.F7);
+                Require(_fieldNote.Contains("Needs spears"),"No equipment warning");
+                FieldPrefs.Numbers=[0,2,1,3,4,5,6,7,8,9];
+                FieldPrefs.Keys[0]=[3,2,1,4,5,6,7,8,9,10];
+                KeyPress(Key.Key1);KeyPress(Key.F1);
+                Require(Soldiers.Count==8 && Soldiers.All(id=>Sim.State.Citizens[id].Unit==UnitKind.Archer) &&
+                    _branch==3,"Custom group and category keys");
+                KeyPress(Key.Escape);
+                FieldPrefs.Keys.Clear();
+                FieldPrefs.Numbers=Enumerable.Range(0,10).ToArray();
+                KeyPress(Key.F10);
+                Require(_closeCamera,"Field lens");
+                KeyPress(Key.F10);
+                Require(!_closeCamera&&Sim.Tick==shortcutTick,"Strategic return while paused");
+                KeyPress(Key.Key0);
+                var groups=MarkedWings();
+                var firstLeader=groups[0].Officer;
+                var nextLeader=groups[1].Officer;
+                groups[0].Officer=0;
+                groups[1].Officer=Sim.Ranks(groups[1]).First().Id;
+                SelectWings(groups.Take(2),false);
+                KeyPress(Key.F7);KeyPress(Key.F3);
+                Require(groups[1].Ability==Core.Signal.Inspire && groups[1].Until>Sim.Tick &&
+                    _fieldNote.Contains("No available commander"),"A missing officer blocked the next formation");
+                groups[0].Officer=firstLeader;
+                groups[1].Officer=nextLeader;
+                KeyPress(Key.Key0);
+                GD.Print("PASS F1-F7, F10 and F11, mixed officer eligibility, rapid orders, invalid feedback, group and branch remapping, paused clock");
+                _displayLevel=4; _showGraph=true;
+                SetSpeed(1);
+                for(int t=0;t<40;t++)await Frame();
+                while(Sim.TickInProgress)await Frame();
+                Require(_reading!.Text.Contains(RunningVersion)&&_frames.Count>0,"Live diagnostics");
+                await Shot("monitor");
+                while(Sim.TickInProgress)await Frame();
+                SetSpeed(0);
+                ShowDiagnostics(); await Shot("diagnostics");
+                ExportReport();
+                string diagnostic=await _report!;
+                using(var parsed=System.Text.Json.JsonDocument.Parse(File.ReadAllText(diagnostic)))
+                    Require(parsed.RootElement.GetProperty("frames").GetArrayLength()>0,"Missing exported frame samples");
+                GD.Print($"Verified frame export · {diagnostic}");
+                CloseOverlay();
+                _displayLevel=0;
+                KeyPress(Key.F12);
+                Require(!_battle&&Soldiers.Count==40,"Exit field mode");
+                await CheckFieldPresentation(units.ToArray(),field,Frame,tag=>Shot(tag));
+                await _audio!.VerifyBattleMixer(Frame);
+                // Give the encounter two distinct sides in a separate, paused campaign.
+                _rules.StartingCitizens=250;
+                var drill=Simulation.New(_rules,42,world:new WorldSettings(MapSize.Small,2,Diplomacy:true));
+                _rules.StartingCitizens=previous;
+                Mount(drill,true);
+                SetSpeed(0);
+                var ground=Sim.State.Nations[0].Capital;
+                var encounter=new Engagement
+                {
+                    Name="River crossing",Position=ground,Began=10,LastAction=90,Attacks=32,StartedDay=1,EndedDay=1,
+                    ControlAtContact=0,ControlAtClose=1,GroundAtContact=[0,0,1,0,0,1,0,0,-1],GroundAtClose=[0,0,1,0,1,1,0,1,1],
+                    Objective="Southern gate",ObjectiveResult="unconfirmed",
+                    FollowUp=new(){Day=2,Control=[0,0,1,0,1,1,1,1,1],Objective="owned by Verdant League"},
+                    First=new(){Nation=0,Engaged=24,Strength=24,Survivors=22,MilitaryLosses=2,Shots=18,Rations=4,
+                        Supplies=new(){Food=6,Wood=1,ConvoyFood=6,ConvoyAmmo=12,DistantAmmo=12,DistantFood=6}},
+                    Second=new(){Nation=1,Engaged=16,Strength=16,Survivors=10,MilitaryLosses=6,Routs=3}
+                };
+                for(int i=0;i<9;i++)
+                    encounter.Trace.Add(new(10+i*10,ground+new Point(-8+i,-7+i),ground+new Point(-4+i,-5+i*1.5f),
+                        i/4,i*3/4,0,i*3/8,i*4));
+                await Frame();
+                string worldBefore=Sim.Save();
+                ShowEngagement(encounter);
+                var reportLabels=_overlay!.FindChildren("*","Label",true,false).OfType<Label>().Select(l=>l.Text).ToArray();
+                Require(reportLabels.Any(t=>t.Contains("12 rounds")) && reportLabels.Any(t=>t.Contains("owned by Verdant League")),
+                    "Missing supply delivery or later objective in report");
+                Press(_overlay!,"Replay contacts");
+                var slider=_overlay!.FindChildren("*","HSlider",true,false).OfType<HSlider>().Single();
+                Press(_overlay!,"Next");
+                Require(slider.Value==1,"Advance replay");
+                Press(_overlay!,"Previous");
+                Require(slider.Value==0,"Rewind replay");
+                slider.Value=slider.MaxValue;
+                Press(_overlay!,"Play");
+                Require(slider.Value==0,"Restart replay");
+                var playTimer=_overlay!.FindChildren("*","Timer",true,false).OfType<Godot.Timer>().Single();
+                Require(!playTimer.IsStopped(),"Replay did not start");
+                playTimer.EmitSignal(Godot.Timer.SignalName.Timeout);
+                Press(_overlay!,"Pause");
+                Require(playTimer.IsStopped()&&slider.Value==1,"Pause playback");
+                slider.Value=slider.MaxValue;
+                Require(_overlay!.FindChildren("*","Label",true,false).OfType<Label>().Any(l=>l.Text.Contains("32 attacks")&&l.Text.Contains("6 lost")),
+                    "Replay did not update accumulated casualties");
+                await Shot("contact-replay");
+                Press(_overlay!,"Report");
+                await Shot("battle-report");
+                Press(_overlay!,"Locate");
+                Require(Sim.Save()==worldBefore,"Replay mutated the campaign");
+                GD.Print("PASS recorded contacts, controls, cumulative losses, report round trip and campaign isolation");
+                var column=Sim.State.Citizens.Values.Where(c=>Sim.CanOrder(c,0)).Take(240).ToArray();
+                Require(column.Length==240,"Missing soldiers for mass deployment");
+                var yard=ground+new Point(0,21);
+                for(int i=0;i<column.Length;i++)
+                {
+                    var c=column[i];
+                    c.Unit=UnitKind.Infantry;
+                    c.Health=Sim.Rules.Units[UnitKind.Infantry].Health;
+                    c.Position=c.OrderPoint=yard+new Point((i%20-9.5f)*1.35f,(i/20-5.5f)*1.35f);
+                    c.Order=Order.Hold;
+                    c.Activity=Activity.Guarding;
+                }
+                Camera.Focus(yard,true);
+                CombatFrame(.13f);
+                ChooseUnits(column.Select(c=>c.Id));
+                KeyPress(Key.F12);
+                await Frame();
+                await Frame();
+                long beforeDispatch=Sim.Tick;
+                int drawn=_view.Units.DrawnCount;
+                Require(drawn>=200&&Soldiers.Count==240,"Mass deployment visibility");
+                var atRest=column.Select(c=>c.Position).ToArray();
+                int slices=0;
+                _rateWindow=0;
+                // Force a yield on fast machines. Keep the normal dispatch path,
+                // including its receipt and frame-to-frame rendering, in the test.
+                double normalBudget=_fieldBudgetMs;
+                try
+                {
+                    _fieldBudgetMs=.15;
+                    PlaceRanks(yard+new Point(4,5),false,false,false);
+                    for(;_fieldWork!=null&&slices<600;slices++)
+                    {
+                        Require(_orderReceipt?.Visible==true && _battleBar?.Visible==true && drawn==_view.Units.DrawnCount,
+                            "Deployment presentation lost a visible frame");
+                        if(slices==0)
+                        {
+                            await Shot("field-assigning");
+                            Require(_rateWindow>0,"Deployment omitted from the measured time window");
+                        }
+                        else await Frame();
+                    }
+                }
+                finally{_fieldBudgetMs=normalBudget;}
+                Require(slices>0 && _fieldWork==null && _orderReceipt?.Visible!=true,"Sliced deployment did not run to completion");
+                Require(Sim.Tick==beforeDispatch && column.Select(c=>c.Position).SequenceEqual(atRest),"Time advanced during dispatch");
+                int posted=column.Count(c=>c.Field is {UnderOrders:true,Post:not null});
+                Require(posted>=200&&Soldiers.Count==240,"Incomplete deployment · "+_fieldNote);
+                await Shot("field-mass");
+                Require(_view.Units.DrawnCount==drawn,"Visible roster changed during dispatch");
+                GD.Print($"PASS 240-person field order, {posted} assigned in {slices} frame checks, stable visible roster, no elapsed ticks");
+                KeyPress(Key.F12);
+                GD.Print("PASS battlefield hierarchy, selection, deployment, live poses, army desk and exit");
+                await DrainTestAudio(); GetTree().Quit(0); return;
+            }
             Camera.Zoom(5);
             Camera.Animate(1,Vector2.Zero,0);
             Camera.Focus(centre+new Point(6,6),true);

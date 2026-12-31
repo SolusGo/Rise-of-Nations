@@ -51,13 +51,24 @@ internal static class NationText
         _ => throw new ArgumentOutOfRangeException(nameof(effect))
     };
 
+    // Show the difference between playable rates, including any extra
+    // links to the traits already in the draft. Happiness uses points.
+    public static string DraftChange(NationPolicy current,NationPolicy proposed)
+    {
+        var changes=Effects(effect=>effect==NationEffect.Happiness
+            ? proposed.Adjustment(effect)-current.Adjustment(effect)
+            : proposed.Factor(effect)-current.Factor(effect));
+        return string.Join("\n",changes.OrderByDescending(item=>item.Benefit)
+            .Select(item=>$"{item.Name}   {item.Value}"));
+    }
+
     public static string Summary(NationRule rule) =>
         string.Join("  ·  ", Effects(rule).Select(item => $"{item.Value} {item.Name.ToLowerInvariant()}"));
 
     public static string Pair(GovernmentRule rule)
     {
-        var bonus = Effects(effect => rule.PairBonus.GetValueOrDefault(effect)).Single();
-        return $"{bonus.Value} {bonus.Name.ToLowerInvariant()}";
+        return string.Join(" · ", Effects(effect => rule.PairBonus.GetValueOrDefault(effect))
+            .Select(bonus => $"{bonus.Value} {bonus.Name.ToLowerInvariant()}"));
     }
 
     private static IEnumerable<(string Value, string Name, bool Benefit)> Effects(Func<NationEffect, float> adjustment)

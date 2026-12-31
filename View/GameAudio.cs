@@ -5,11 +5,11 @@ namespace Sovereign.View;
 
 internal enum Reply { Select, Move, Build, Gather, Wood, Stone, Iron, Food, Release, Queue }
 internal enum MilitaryReply { Select, Move, Attack, Hold, Patrol, Explore, Defend, Passive }
-internal enum BattleCue { Swing, Parry, Shield, Knife, Release, ArrowHit, Armour, Rifle, Cannon, Bolt, Pierce, Sling, Banner }
+internal enum BattleCue { Swing, Parry, Shield, Knife, Release, ArrowHit, Armour, Rifle, Cannon, Bolt, Pierce, Sling, Banner, Gallop, Brace, RaiseShield, Draw, Carriage, Withdraw, Rally, Horse, Cheer, Distant }
 
 internal enum SurveyCue { Open, Pin, Save, Cancel, Place }
 
-internal sealed class GameAudio
+internal sealed partial class GameAudio
 {
     // Each action rotates independently, without consuming any campaign random numbers.
     private sealed class Takes(params string[] names)
@@ -59,6 +59,8 @@ internal sealed class GameAudio
     private readonly AudioStreamWav[] _survey = [Load("map-open"), Load("map-pin"), Load("seal"), Load("map-cancel"), Load("placement")];
     private readonly AudioStreamPlayer _orders = new();
     private readonly AudioStreamPlayer _voice = new();
+    private readonly AudioStreamPlayer _accession = new();
+    private int _ceremonyLevel;
     private readonly AudioStreamPlayer[] _beds = new AudioStreamPlayer[4];
     private readonly float[] _gain = new float[4], _target = new float[4];
     private float _untilSample, _duck;
@@ -68,7 +70,8 @@ internal sealed class GameAudio
     private AudioStreamWav? _pending;
     private float _pendingPitch;
     internal CommandOptions Controls { get; set; } = new();
-    private int _voiceChannel=100, _pendingLevel=100;
+    private enum VoiceRole { Worker, Soldier, Commander }
+    private VoiceRole _requestedRole, _playingRole, _pendingRole;
     private ulong _lastOrder;
     private AudioStreamWav? _lastOrderClip;
     private readonly Dictionary<(int, Reply), int> _rotation = [];
@@ -88,9 +91,13 @@ internal sealed class GameAudio
         new("sabre", "battle-swing"), new("field-clash", "blade-ring", "blade-bind", "battle-parry"),
         new("guard-hit", "battle-buckler"), new("quick-cut", "battle-knife"),
         new("bow-snap", "battle-loose"), new("shaft-hit", "battle-arrow-hit"), new("mail-turn", "battle-mail"),
-        new("field-rifle"), new("field-cannon"), new("field-bolt"), new("field-pierce"), new("field-clatter"), new("field-flag")
+        new("field-rifle"), new("field-cannon"), new("field-bolt"), new("field-pierce"), new("field-clatter"), new("field-flag"), new("wild:gallop"), new("wild:brace"),
+        new("wild:shield-rise"), new("wild:bow-draw"), new("wild:gun-trail"), new("wild:withdraw"),
+        new("wild:rally"), new("wild:horse"), new("wild:cheer"), new("wild:skirmish")
     ];
     private readonly ulong[] _lastBattle = new ulong[Enum.GetValues<BattleCue>().Length];
+    private ulong _lastBattleEffect;
+    private readonly record struct BattleEffect(BattleCue Cue,int Priority);
     private static readonly string[][] Lark =
     [
         ["hello", "hand", "help"], ["move", "follow", "gladly"], ["build", "hammer"],
@@ -105,6 +112,7 @@ internal sealed class GameAudio
     private readonly Dictionary<string, AudioStreamWav> _voices = new();
     private readonly AudioListener3D _listener = new();
     private readonly AudioStreamPlayer3D[] _emitters;
+    private readonly Dictionary<AudioStreamPlayer3D,BattleEffect> _battlePriority=[];
     private readonly HashSet<AudioStreamPlayer3D> _animalEmitters = [];
     private readonly Dictionary<Takes, ulong> _lastPlayed = [];
     private readonly Landscape _land;
@@ -121,9 +129,10 @@ internal sealed class GameAudio
         _listener.MakeCurrent();
         world.AddChild(_orders);
         world.AddChild(_voice);
+        world.AddChild(_accession);
         _voice.Finished += () =>
         {
-            if (!_muted && _pending is { } next) { _voiceChannel=_pendingLevel; Speak(next, _pendingPitch); }
+            if (!_muted && _pending is { } next) { _requestedRole=_pendingRole; Speak(next, _pendingPitch); }
         };
         string[] scenery = ["meadow", "evening", "harbour-water", "village-yard"];
         for (int i = 0; i < scenery.Length; i++)
@@ -160,24 +169,30 @@ internal sealed class GameAudio
         {
             _orders.VolumeDb = -12 + SoundMix.Db(mix.Effects);
             if (mix.Effects == 0) _orders.Stop();
+            if (mix.Effects == 0) _accession.Stop();
+            else if (_accession.Playing)_accession.VolumeDb=-13+SoundMix.Db(mix.Effects)+SoundMix.Db(_ceremonyLevel);
         }
-        if (mix.Effects != _levels.Effects || mix.Ambience != _levels.Ambience)
+        if (mix!=_levels)
             foreach (var player in _emitters)
             {
                 if (!player.Playing) continue;
                 bool animal = _animalEmitters.Contains(player);
                 int old = animal ? _levels.Ambience : _levels.Effects;
                 int level = animal ? mix.Ambience : mix.Effects;
+                if(_battlePriority.TryGetValue(player,out var effect))
+                {
+                    int channel=BattleLevel(mix,effect.Cue);
+                    if(mix.Combat==0 || mix.Density==0 || channel==0){player.Stop();continue;}
+                    player.VolumeDb+=SoundMix.Db(mix.Combat)-SoundMix.Db(_levels.Combat)
+                        +SoundMix.Db(channel)-SoundMix.Db(BattleLevel(_levels,effect.Cue));
+                }
                 if (level == 0) player.Stop();
                 else player.VolumeDb += SoundMix.Db(level)-SoundMix.Db(old);
             }
-        _voice.VolumeDb = -6 + SoundMix.Db(mix.Voices);
-        if (mix.Voices == 0)
-        {
-            _pending = null;
-            _voice.Stop();
-        }
         _levels = mix;
+        if(!CanSpeak(_pendingRole))_pending=null;
+        if(!CanSpeak(_playingRole))_voice.Stop();
+        else _voice.VolumeDb=VoiceGain(_playingRole);
     }
 
     private void SampleScenery(Point focus)
@@ -243,6 +258,7 @@ internal sealed class GameAudio
         foreach (var bed in _beds) bed.Stop();
         _pending = null;
         _orders.Stop();
+        _accession.Stop();
         _voice.Stop();
         foreach (var emitter in _emitters)
             emitter.Stop();
@@ -252,6 +268,7 @@ internal sealed class GameAudio
     {
         SetMuted(true);
         _orders.Stream = null;
+        _accession.Stream = null;
         _voice.Stream = null;
         foreach (var bed in _beds) bed.Stream = null;
         foreach (var emitter in _emitters)
@@ -259,6 +276,22 @@ internal sealed class GameAudio
     }
 
     public bool Select() => PlayOrder(_select);
+    internal void Accession(GovernmentGroup group,int level)
+    {
+        _accession.Stop();
+        _ceremonyLevel=Math.Clamp(level,0,100);
+        if(EffectsOff||_ceremonyLevel==0)return;
+        _accession.Stream=group switch
+        {
+            GovernmentGroup.Traditional or GovernmentGroup.Faith=>_worldClips[GameCue.NewAge].Next(),
+            GovernmentGroup.Frontier or GovernmentGroup.Maritime=>_survey[(int)SurveyCue.Open],
+            GovernmentGroup.Science or GovernmentGroup.Arts=>_worldClips[GameCue.Discovery].Next(),
+            GovernmentGroup.Military or GovernmentGroup.Competitive=>_battle[(int)BattleCue.Banner].Next(),
+            _=>_survey[(int)SurveyCue.Save]
+        };
+        _accession.VolumeDb=-13+SoundMix.Db(_levels.Effects)+SoundMix.Db(_ceremonyLevel);
+        _accession.Play();
+    }
     public bool Acknowledge() => PlayOrder(_march);
     public bool Survey(SurveyCue cue)
     {
@@ -274,7 +307,7 @@ internal sealed class GameAudio
     public bool CitizenReply(int id, Reply action)
     {
         if (_muted) return false;
-        _voiceChannel=Controls.WorkerVoice;
+        _requestedRole=VoiceRole.Worker;
         // A citizen keeps the same voice across selections and save loads.
         int voice = id % 3;
         int index = _rotation.GetValueOrDefault((voice, action));
@@ -288,10 +321,19 @@ internal sealed class GameAudio
         return Speak(_voices[(voice==0 ? "reed-" : "lark-") + pool[index % pool.Length]], (voice==0 ? 1.10f : 1f) + (id % 5 - 2) * .014f);
     }
 
-    public bool SoldierReply(UnitKind kind, MilitaryReply action, Citizen? speaker = null)
+    internal bool IsCommander(Citizen soldier) => _sim.InWing(soldier)?.Officer==soldier.Id ||
+        soldier.Company>0 && _sim.State.Companies.GetValueOrDefault(soldier.Company)?.Commander==soldier.Id;
+
+    internal bool PreviewResponse(bool command) => ServiceReply(UnitKind.Infantry,
+        command?MilitaryReply.Hold:MilitaryReply.Move,null,command?VoiceRole.Commander:VoiceRole.Soldier);
+
+    public bool SoldierReply(UnitKind kind, MilitaryReply action, Citizen? speaker = null) =>
+        ServiceReply(kind,action,speaker,speaker!=null && IsCommander(speaker)?VoiceRole.Commander:VoiceRole.Soldier);
+
+    private bool ServiceReply(UnitKind kind,MilitaryReply action,Citizen? speaker,VoiceRole voiceRole)
     {
-        _voiceChannel=Controls.ArmyVoice;
-        if (_muted) return false;
+        _requestedRole=voiceRole;
+        if (!CanSpeak(voiceRole)) return false;
         if (Simulation.IsLevy(kind))
         {
             // Use existing, weapon-neutral responses. Don't ask slingers for bows
@@ -354,43 +396,92 @@ internal sealed class GameAudio
         return Speak(_voices[role+"-"+pool[index%pool.Length]],1.025f);
     }
 
-    public void Battle(BattleCue cue, Vector3 origin, int nation)
+    private static int BattleLevel(SoundMix mix,BattleCue cue)=>cue switch
     {
-        if (EffectsOff || origin.DistanceSquaredTo(_listener.Position) > 68 * 68) return;
-        ulong now = Time.GetTicksMsec();
+        BattleCue.Banner or BattleCue.Brace or BattleCue.Rally or BattleCue.Withdraw=>mix.Formation,
+        BattleCue.Gallop or BattleCue.Horse or BattleCue.Cheer or BattleCue.Distant=>mix.FieldAmbience,
+        _=>mix.Equipment
+    };
+
+    public void Battle(BattleCue cue, Vector3 origin, int nation) => PlayBattle(cue,origin,nation,Time.GetTicksMsec());
+
+    internal bool PlayBattle(BattleCue cue,Vector3 origin,int nation,ulong now)
+    {
+        if (EffectsOff || _levels.Combat==0 || _levels.Density==0) return false;
+        float range=origin.DistanceSquaredTo(_listener.Position);
+        if(range>68*68)return false;
+        if(range>42*42 && cue is BattleCue.Swing or BattleCue.Parry or BattleCue.ArrowHit or BattleCue.Pierce)
+            cue=BattleCue.Distant;
+        int channel=BattleLevel(_levels,cue);
+        if(channel==0)return false;
+        // Density limits the combined stream. Cooldown limits one cue across all emitters.
+        if(_lastBattleEffect!=0 && now-_lastBattleEffect<(ulong)(100-_levels.Density)*2)return false;
         int index = (int)cue;
-        uint separation = cue switch { BattleCue.Banner => 2400u, BattleCue.Cannon => 280u,
-            BattleCue.Bolt or BattleCue.Armour => 370u, _ => 115u };
-        if (_lastBattle[index] != 0 && now - _lastBattle[index] < separation) return;
+        uint separation = cue switch { BattleCue.Gallop => 155u, BattleCue.Brace => 420u, BattleCue.Banner => 2400u, BattleCue.Cannon => 280u,
+            BattleCue.Bolt or BattleCue.Armour => 370u, BattleCue.Carriage or BattleCue.RaiseShield or BattleCue.Draw=>640u,
+            BattleCue.Distant=>1050u, BattleCue.Rally or BattleCue.Cheer or BattleCue.Withdraw or BattleCue.Horse=>1800u,
+            _ => 115u };
+        if (_lastBattle[index] != 0 && now - _lastBattle[index] < separation*(ulong)_levels.Repeat/100) return false;
         var emitter = _emitters.FirstOrDefault(e => !e.Playing);
-        if (emitter is null) return;
-        _lastBattle[index] = now;
+        int priority=cue switch {
+            BattleCue.Rally or BattleCue.Withdraw or BattleCue.Cannon or BattleCue.Brace => 3,
+            BattleCue.Distant or BattleCue.Armour or BattleCue.Gallop or BattleCue.Swing => 1,
+            _=>2
+        };
+        if (emitter is null)
+        {
+            // A nearby signal can replace a lesser combat effect. Civilian and animal sounds retain their slots.
+            if(priority<3)return false;
+            foreach(var player in _emitters)
+                if(_battlePriority.TryGetValue(player,out var active) && active.Priority<priority)
+                {emitter=player;priority=active.Priority;if(active.Priority==1)break;}
+            if(emitter is null)return false;
+            emitter.Stop();
+            priority=3;
+        }
+        _battlePriority[emitter]=new(cue,priority);
+        _lastBattle[index] = _lastBattleEffect = now;
         _animalEmitters.Remove(emitter);
         emitter.Stream = _battle[index].Next();
         emitter.Position = origin;
         emitter.VolumeDb = (cue switch
         {
             BattleCue.Banner => -19, BattleCue.Cannon => -5, BattleCue.Rifle => -8, BattleCue.Bolt => -14,
-            BattleCue.Swing => -15, BattleCue.Armour => -14, BattleCue.Release or BattleCue.Knife => -7, _ => -10
-        }) - (nation == _sim.ObservationNation ? 0 : 3) - _duck + SoundMix.Db(_levels.Effects);
+            BattleCue.Distant=>-12, BattleCue.Horse=>-16, BattleCue.Cheer or BattleCue.Rally=>-15,
+            BattleCue.Draw or BattleCue.RaiseShield=>-16, BattleCue.Swing => -15, BattleCue.Armour => -14, BattleCue.Release or BattleCue.Knife => -7, _ => -10
+        }) - (nation == _sim.ObservationNation ? 0 : 3) - _duck + SoundMix.Db(_levels.Effects)+SoundMix.Db(_levels.Combat)+SoundMix.Db(channel);
         emitter.PitchScale = .94f + (now % 141) * .001f;
         emitter.Play();
+        return emitter.Playing;
     }
+
+    private int VoiceLevel(VoiceRole role)=>role switch
+    {
+        VoiceRole.Commander=>_levels.Commander,
+        VoiceRole.Soldier=>_levels.Soldier,
+        _=>100
+    };
+
+    private int CommandLevel(VoiceRole role)=>role==VoiceRole.Worker?Controls.WorkerVoice:Controls.ArmyVoice;
+    private float VoiceGain(VoiceRole role)=>-6+SoundMix.Db(_levels.Voices)+SoundMix.Db(Controls.Voice)
+        +SoundMix.Db(CommandLevel(role))+SoundMix.Db(VoiceLevel(role));
+    private bool CanSpeak(VoiceRole role)=>!_muted && _levels.Voices>0 && Controls.Voice>0 && CommandLevel(role)>0 &&
+        VoiceLevel(role)>0 && Controls.Acknowledgements is not (Responses.VisualOnly or Responses.Disabled);
 
     private bool Speak(AudioStreamWav clip, float pitch)
     {
-        if (_muted || _levels.Voices == 0 || Controls.Voice==0 || _voiceChannel==0 ||
-            Controls.Acknowledgements is Responses.VisualOnly or Responses.Disabled) return false;
+        if (!CanSpeak(_requestedRole)) return false;
         // Keep only the newest command while a short reply finishes.
         if (_voice.Playing)
         {
             _pending = _voice.Stream == clip ? null : clip;
             _pendingPitch = pitch;
-            _pendingLevel=_voiceChannel;
+            _pendingRole=_requestedRole;
             return true;
         }
         _pending = null;
-        _voice.VolumeDb=-6+SoundMix.Db(_levels.Voices)+SoundMix.Db(Controls.Voice)+SoundMix.Db(_voiceChannel);
+        _playingRole=_requestedRole;
+        _voice.VolumeDb=VoiceGain(_playingRole);
         _voice.Stream = clip;
         _voice.PitchScale = pitch;
         _voice.Play();
@@ -405,6 +496,7 @@ internal sealed class GameAudio
         var emitter = _emitters.FirstOrDefault(e => !e.Playing);
         if (emitter is null) return;
         _lastStep = now;
+        _battlePriority.Remove(emitter);
         _animalEmitters.Remove(emitter);
         emitter.Position = position;
         emitter.VolumeDb = -16 + SoundMix.Db(_levels.Effects);
@@ -457,6 +549,7 @@ internal sealed class GameAudio
         var emitter = _emitters.FirstOrDefault(e => !e.Playing);
         if (emitter is null) return false;
         _lastPlayed[takes] = now;
+        _battlePriority.Remove(emitter);
         if (wildlife) { _animalEmitters.Add(emitter); _lastAnimal=now; }
         else _animalEmitters.Remove(emitter);
         float gain = cue switch

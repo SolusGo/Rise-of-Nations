@@ -12,6 +12,22 @@ public sealed class SimulationProfile
     private readonly long[] _samples = new long[Enum.GetValues<TickStage>().Length];
     private readonly long[] _total = new long[Enum.GetValues<TickStage>().Length];
     private readonly long[] _worst = new long[Enum.GetValues<TickStage>().Length];
+    internal readonly struct Scope(SimulationProfile profile, string name, long start) : IDisposable
+    {
+        public void Dispose() => profile.Detail(name, start);
+    }
+
+    internal Scope Track(string name) => new(this, name, Stopwatch.GetTimestamp());
+    public bool Detailed { get; set; } = true;
+    public TickStage LastStage, PreviousStage, PeakStage;
+    public double PeakMs, DetailMs, RouteMs;
+    public string HeavyDetail = "";
+    public void BeginFrame()
+    {
+        PeakMs = DetailMs = RouteMs = 0;
+        HeavyDetail = "";
+    }
+
     public long RouteRequests { get; internal set; }
     public long RouteHits { get; internal set; }
     public long CatchmentHits { get; internal set; }
@@ -30,10 +46,12 @@ public sealed class SimulationProfile
     internal long Decision(string name, long start) => Measure(Decisions, name, start);
     internal long Detail(string name, long start) => Measure(Details, name, start);
 
-    private static long Measure(SortedDictionary<string, DecisionTiming> group, string name, long start)
+    private long Measure(SortedDictionary<string, DecisionTiming> group, string name, long start)
     {
         long now = Stopwatch.GetTimestamp();
         double elapsed = Stopwatch.GetElapsedTime(start, now).TotalMilliseconds;
+        if (elapsed > DetailMs) (DetailMs, HeavyDetail) = (elapsed, name);
+        if (!Detailed) return now;
         var prior = group.GetValueOrDefault(name);
         group[name] = new(prior.Reviews + 1, prior.TotalMs + elapsed, Math.Max(prior.WorstMs, elapsed));
         return now;
@@ -42,6 +60,9 @@ public sealed class SimulationProfile
     internal void RouteCost(string caller, long start, bool failed)
     {
         double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        RouteMs += elapsed;
+        if (elapsed > DetailMs) (DetailMs, HeavyDetail) = (elapsed, caller);
+        if (!Detailed) return;
         var prior = RouteSources.GetValueOrDefault(caller);
         RouteSources[caller] = new RouteTiming(prior.Requests + 1, prior.Failed + (failed ? 1 : 0),
             prior.TotalMs + elapsed, Math.Max(prior.WorstMs, elapsed));
@@ -51,6 +72,9 @@ public sealed class SimulationProfile
     {
         long now = Stopwatch.GetTimestamp();
         long elapsed = now - start;
+        (PreviousStage, LastStage) = (LastStage, stage);
+        double ms = Stopwatch.GetElapsedTime(start, now).TotalMilliseconds;
+        if (ms > PeakMs) (PeakStage, PeakMs) = (stage, ms);
         int index = (int)stage;
         _samples[index]++;
         _total[index] += elapsed;

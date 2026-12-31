@@ -6,9 +6,21 @@ public sealed partial class Simulation
 {
     public const float WallSpacing = 2.16f;
     private const float TowerLinkDistance = 4.15f;
-    private readonly SpatialIndex<Barrier> _barriers = new(8);
+    private readonly SpatialIndex<Barrier> _barriers;
     private int _fortificationRevision = -1;
     private int _barrierCount;
+    private readonly HashSet<int> _gateOwners = [];
+
+    // Gate permissions can expire between road edits. Empty and failed
+    // routes have exactly the same dependencies as successful trips.
+    private ulong? PassageKey(int nation)
+    {
+        if (_floods.Length != 0 || State.Nations.Count > 64) return null;
+        ulong key = 0;
+        foreach (int owner in _gateOwners)
+            if (MayUseGate(nation, owner)) key |= 1UL << owner;
+        return key;
+    }
     private readonly record struct Barrier(Point A, Point B, int Owner, float Radius, bool OpenA, bool OpenB);
 
     public static bool IsRampart(BuildingKind kind) => kind is BuildingKind.Wall or BuildingKind.Gate;
@@ -71,10 +83,12 @@ public sealed partial class Simulation
         _fortificationRevision = State.RoadRevision;
         _barriers.Clear();
         _barrierCount = 0;
+        _gateOwners.Clear();
         foreach (var site in State.Buildings.Values)
             if (site.Complete && site.Health > 0 && IsRampart(site.Kind))
             {
                 bool open = site.Kind == BuildingKind.Gate && !site.GateClosed;
+                if (open) _gateOwners.Add(site.Nation);
                 AddBarrier(new Barrier(site.Position, site.Position, site.Nation, .94f, open, open));
             }
         foreach (var (a, b) in DefenseLinks())
@@ -85,7 +99,12 @@ public sealed partial class Simulation
 
     private void AddBarrier(Barrier barrier)
     {
-        _barriers.Add(Point.Lerp(barrier.A, barrier.B, .5f), barrier);
+        // Index the whole capsule once. An open gate can only shorten the segment.
+        var a = barrier.A;
+        var b = barrier.B;
+        float r = barrier.Radius + .001f;
+        _barriers.Cover(new Point(Math.Min(a.X,b.X)-r, Math.Min(a.Y,b.Y)-r),
+            new Point(Math.Max(a.X,b.X)+r, Math.Max(a.Y,b.Y)+r), barrier);
         _barrierCount++;
     }
 
@@ -98,8 +117,10 @@ public sealed partial class Simulation
 
     private bool BlockedAt(int nation, Point p)
     {
-        foreach (var barrier in _barriers.Around(p, 3.5f))
+        var local = _barriers.CellSpan(p);
+        for (int i = 0; i < local.Length; i++)
         {
+            var barrier = local[i];
             Point a = barrier.A, b = barrier.B;
             float length = a.DistanceTo(b);
             if ((barrier.OpenA || barrier.OpenB) && MayUseGate(nation, barrier.Owner))
@@ -127,7 +148,8 @@ public sealed partial class Simulation
             _travelBlocks[nation] = pointBlocked = CreatePointTest(nation);
         if (State.World.Seasons && _floodDay != Day) FloodAt(default);
         return new RouteObstacles(pointBlocked, _travelCrossesBuilding ??= CrossesBuilding, _barrierCount > 0 || _floods.Length > 0)
-            { StaticRevision = State.RoadRevision, Nation = nation };
+            { StaticRevision = State.RoadRevision, Nation = nation, Passage = PassageKey(nation),
+                NearDefences = _floods.Length > 0 ? null : _nearDefences ??= NearDefences };
     }
 
     // Capture the nation only on a cache miss. The test still reads the
@@ -136,7 +158,9 @@ public sealed partial class Simulation
         State.World.Seasons && FloodAt(p) || _barrierCount > 0 && BlockedAt(nation, p);
 
     private readonly Dictionary<int, Func<Point, bool>> _travelBlocks = [];
-    private Func<Point, Point, bool>? _travelCrossesBuilding;
+    private Func<Point, Point, bool>? _travelCrossesBuilding, _nearDefences;
+    private bool NearDefences(Point a, Point b) =>
+        _barriers.AnyOver(a,b,0,static (_,_) => true);
 
     private bool StructureScreens(int nation, Point a, Point b)
     {

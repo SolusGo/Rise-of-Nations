@@ -13,6 +13,8 @@ internal sealed partial class WorldView
     private readonly Dictionary<int, SiteModel> _sites = [];
     private readonly Dictionary<int, Node3D> _ruins = [];
     private readonly UnitView _units;
+    private UnitView.Batch? _rankRings, _looseRings;
+    private static readonly Color SelectionGold = new("#ffe9a5");
     private readonly UnitView.Batch _walls, _roofs, _roundRoofs;
     private readonly ChimneySmoke _smoke;
     private readonly SettlementLife _life;
@@ -21,6 +23,7 @@ internal sealed partial class WorldView
     private readonly List<SiteModel> _activeSites = [];
     private int _selectedSite;
     internal bool ShowSettlementSigns { get; set; } = true;
+    internal int RevealedBuildings { get; private set; }
     internal int BatchedBuildings { get; private set; }
     private readonly ConstructionGhost _ghost;
     private readonly SettlementMarkers _settlements;
@@ -45,19 +48,29 @@ internal sealed partial class WorldView
 
     private sealed record SiteWorks(Node3D Root, Node3D Stakes, Node3D Foundation, Node3D Frame, Node3D Scaffolding, Node3D Damage);
 
-    private sealed record SiteModel(Node3D Root, Node3D Structure, BuildingKind Kind, int Level, int Nation, int Era)
+    private sealed record SiteModel(Node3D Root, BuildingKind Kind, int Level, int Nation, int Era, ArchitectureTheme? Architecture)
     {
+        public bool Matches(Building site)=>Kind==site.Kind && Era==(site.Design?.Installed??0) && Level==site.Level &&
+            Nation==site.Nation && Architecture==site.Architecture;
         public SiteWorks? Works { get; set; }
         public float Phase, Velocity, Target;
         public Node3D[]? Animals;
-        public Node3D? Animated { get; } = Kind switch
+        public Node3D? Structure { get; private set; }
+        public Node3D? Animated { get; private set; }
+
+        public void Attach(Node3D structure)
         {
-            BuildingKind.Farm => Structure.GetNodeOrNull<Node3D>("Crops"),
-            BuildingKind.Windmill => Structure.GetNodeOrNull<Node3D>("Sails"),
-            BuildingKind.Pasture => Structure.GetNodeOrNull<Node3D>("Herd"),
-            BuildingKind.Gate => Structure.GetNodeOrNull<Node3D>("Portcullis"),
-            _ => null
-        };
+            Structure = structure;
+            Root.AddChild(structure);
+            Animated = Kind switch
+            {
+                BuildingKind.Farm => structure.GetNodeOrNull<Node3D>("Crops"),
+                BuildingKind.Windmill => structure.GetNodeOrNull<Node3D>("Sails"),
+                BuildingKind.Pasture => structure.GetNodeOrNull<Node3D>("Herd"),
+                BuildingKind.Gate => structure.GetNodeOrNull<Node3D>("Portcullis"),
+                _ => null
+            };
+        }
         public (bool Visible, float Progress, bool Damage, bool Improving, float Crops)? LastState { get; set; }
     }
 
@@ -90,6 +103,7 @@ internal sealed partial class WorldView
         root.AddChild(_windows);
         Combat = new CombatView(root, sim, camera, Land, _units);
         _sim.Strike += Combat.Start;
+        _units.FormationSound += Combat.FormationSound;
     }
 
     internal readonly record struct PhaseTiming(long Frames, double TotalMs, double WorstMs);
@@ -129,6 +143,8 @@ internal sealed partial class WorldView
             _siteRevision = _sim.State.RoadRevision;
             RenderSites();
         }
+        // Gallery/heritage use can change while time is paused.
+        RenderInstitutionWings(buildingDetail==0);
         clock = Mark("Buildings", clock);
         var viewport = _camera.GetViewport();
         var samples = buildingDetail >= 2 ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled;
@@ -146,7 +162,7 @@ internal sealed partial class WorldView
         RenderWindows();
         _smoke.Render(_camera, _sim, speed, dt, !_wide && !reducedEffects && !ClothFlags.ReducedMotion);
         clock = Mark("Lighting", clock);
-        _units.Render(dt, speed, _camera, unitDetail, profile, reducedEffects, animationRange, dynamicLod);
+        _units.Render(dt, speed, _camera, unitDetail, profile, reducedEffects, animationRange, dynamicLod, person, soldiers);
         clock = Mark("Citizens", clock);
         _overlays.Housing(housing, showHousing, selectedDistrict, housingBlocked);
         Land.ShowBorders(political);
@@ -219,19 +235,19 @@ internal sealed partial class WorldView
         _life.Clear();
         _activeSites.Clear();
         Land.BeginPlots();
-        BatchedBuildings = 0;
+        RevealedBuildings = BatchedBuildings = 0;
         foreach (var site in _sim.State.Buildings.Values)
         {
             if (site.Kind == BuildingKind.Road)
                 continue;
-            if (_sites.TryGetValue(site.Id, out var previous) &&
-                (previous.Kind != site.Kind || previous.Era!=(site.Design?.Installed??0) || previous.Level != site.Level || previous.Nation != site.Nation))
+            if (_sites.TryGetValue(site.Id, out var previous) && !previous.Matches(site))
             {
+                previous.Root.Visible=false;
                 previous.Root.QueueFree();
                 _sites.Remove(site.Id);
             }
             bool seen = _sim.CanSeeBuilding(_sim.ObservationNation, site);
-            if (seen) Land.MarkPlot(site.Id);
+            if (seen) { RevealedBuildings++; Land.MarkPlot(site.Id); }
             bool damaged = site.Complete && site.Health < _sim.MaxStructureHealth(site) * .72f;
             // Release temporary meshes even when zooming out sends a newly
             // completed building straight to the distant batch.
@@ -277,14 +293,21 @@ internal sealed partial class WorldView
             bool staged = _sim.BuildingFootprint(site.Kind, site.Position) is not null;
             if (needsWorks)
             {
-                var works = view.Works ??= DrawWorks(view.Root, site);
+                var works = view.Works ??= MarkSite(view.Root, site);
+                if (staged && (site.Complete || site.Progress >= .12f) && works.Foundation.GetChildCount() == 0)
+                    DrawWorks(works, site);
                 works.Stakes.Visible = !site.Complete && site.Progress < .2f;
                 works.Foundation.Visible = staged && !site.Complete && site.Progress is >= .12f and < .76f;
                 works.Frame.Visible = staged && !site.Complete && site.Progress is >= .32f and < .76f;
                 works.Scaffolding.Visible = staged && ((!site.Complete && site.Progress is >= .44f and < .97f) || site.Improvement is not null);
                 works.Damage.Visible = staged && damaged;
             }
-            view.Structure.Visible = site.Complete || site.Progress >= (staged ? .76f : .43f);
+            // A plot can be cancelled while it is still marked with stakes.
+            // Build the detailed model once, on the first frame that needs it.
+            bool showStructure = site.Complete || site.Progress >= (staged ? .76f : .43f);
+            if (showStructure && view.Structure == null) DrawStructure(view, site);
+            if (view.Structure == null) continue;
+            view.Structure.Visible = showStructure;
             if (_sim.HasFood && site.Kind is BuildingKind.Farm or BuildingKind.Pasture && view.Animated is not null)
             {
                 view.Animated.Visible = false;
@@ -335,17 +358,28 @@ internal sealed partial class WorldView
             RenderSites();
             var model = _sites[hall.Id];
             if (model.Works is not null) throw new InvalidOperationException("A finished hall kept its construction models.");
+            // Re-enter as a newly discovered foundation, with no finished model.
+            _sites.Remove(hall.Id);
+            model.Root.QueueFree();
             hall.Progress = .05f;
             RenderSites();
-            if (model.Works is not { Stakes.Visible: true, Foundation.Visible: false } || model.Structure.Visible)
+            model = _sites[hall.Id];
+            if (model.Works is not { Stakes.Visible: true, Foundation.Visible: false } ||
+                model.Works.Foundation.GetChildCount() != 0 || model.Structure != null)
                 throw new InvalidOperationException("The marked plot needs stakes.");
             hall.Progress = .5f;
             RenderSites();
             if (model.Works is not { Stakes.Visible: false, Frame.Visible: true, Foundation.Visible: true, Scaffolding.Visible: true })
                 throw new InvalidOperationException("The half-built hall lost its frame.");
+            if (model.Works.Frame.GetChildCount() == 0 || model.Structure != null)
+                throw new InvalidOperationException("Incorrect half-built geometry");
+            hall.Progress = .8f;
+            RenderSites();
+            var structure = model.Structure;
+            if (structure is not { Visible: true }) throw new InvalidOperationException("Missing late-stage structure");
             hall.Progress = 1;
             RenderSites();
-            if (model.Works is not null || !model.Structure.Visible)
+            if (model.Works is not null || model.Structure != structure || !structure.Visible)
                 throw new InvalidOperationException("Completed building failed to release scaffolds.");
             hall.Health /= 2;
             hall.Improvement = new BuildingImprovement();
@@ -420,15 +454,33 @@ internal sealed partial class WorldView
     {
         var root = new Node3D { Position = Land.Ground(site.Position, 0.07f) };
         _root.AddChild(root);
-        var architecture = site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture;
-        var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation), site.Level, architecture, _structureMeshes,site.Design?.Installed??0);
-        root.AddChild(structure);
-        if (Simulation.IsPort(site.Kind) && _sim.Berth(site.Position) is Point berth)
-            AddPier(structure, root.Position, site.Position, berth);
-        return new SiteModel(root, structure, site.Kind, site.Level, site.Nation,site.Design?.Installed??0);
+        return new SiteModel(root, site.Kind, site.Level, site.Nation, site.Design?.Installed ?? 0, site.Architecture);
     }
 
-    private SiteWorks DrawWorks(Node3D parent, Building site)
+    internal static void CheckArchitectureRefresh()
+    {
+        var home=new Building { Kind=BuildingKind.House, Architecture=ArchitectureTheme.Nordic };
+        var root=new Node3D();
+        try
+        {
+            var cached=new SiteModel(root,home.Kind,home.Level,home.Nation,0,home.Architecture);
+            if(!cached.Matches(home))throw new InvalidOperationException("Unchanged home lost its cached model.");
+            home.Architecture=ArchitectureTheme.GardenCity;
+            if(cached.Matches(home))throw new InvalidOperationException("Redesigned home retained the old architecture.");
+        }
+        finally { root.Free(); }
+    }
+
+    private void DrawStructure(SiteModel view, Building site)
+    {
+        var architecture = site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture;
+        var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation), site.Level, architecture, _structureMeshes,site.Design?.Installed??0);
+        view.Attach(structure);
+        if (Simulation.IsPort(site.Kind) && _sim.Berth(site.Position) is Point berth)
+            AddPier(structure, view.Root.Position, site.Position, berth);
+    }
+
+    private SiteWorks MarkSite(Node3D parent, Building site)
     {
         var root = new Node3D();
         var stakes = new Node3D();
@@ -448,6 +500,12 @@ internal sealed partial class WorldView
         root.AddChild(frame);
         root.AddChild(scaffold);
         root.AddChild(damage);
+        return new SiteWorks(root, stakes, foundation, frame, scaffold, damage);
+    }
+
+    private void DrawWorks(SiteWorks works, Building site)
+    {
+        var (_, _, foundation, frame, scaffold, damage) = works;
         if (_sim.BuildingFootprint(site.Kind, site.Position) is Footprint footprint)
         {
             var extent = footprint.HalfExtents * .92f;
@@ -470,7 +528,6 @@ internal sealed partial class WorldView
                 Art.Box(damage, new Vector3(.38f + i * .14f, .17f, .35f),
                     new Vector3((i - 1) * .66f, .14f, extent.Y + .21f), Art.Stone.Darkened(.28f), i * .43f);
         }
-        return new SiteWorks(root, stakes, foundation, frame, scaffold, damage);
     }
 
     private void AddPier(Node3D structure, Vector3 origin, Point shore, Point berth)
@@ -524,10 +581,47 @@ internal sealed partial class WorldView
     public int[] TracedCitizens { get; set; } = [];
     public SupplyRouteReport? TracedSupply { get; set; }
 
+    private UnitView.Batch SelectionBatch(float radius, float width, int sides)
+    {
+        using var ring = new SurfaceTool();
+        ring.Begin(Mesh.PrimitiveType.Triangles);
+        for (int i = 0; i < sides; i++)
+            Landscape.DrawRibbon(null, ring, Point.Polar(Mathf.Tau * i / sides, radius),
+                Point.Polar(Mathf.Tau * (i + 1) / sides, radius), width, 0, Colors.White);
+        return new UnitView.Batch(_root, ring.Commit(), true);
+    }
+
     private void RenderMarkers(HashSet<int> selected, HashSet<int> workers, int person, int site, Point? preview,
         BuildingKind? kind, bool valid, GatherSource? hover, IReadOnlyList<Point>? line, Point? anchor, Point? gap)
     {
-        if (selected.Count == 0 && workers.Count == 0 && person == 0 && site == 0 && preview is null && line is not { Count: > 0 })
+        bool batched = selected.Count >= 48;
+        if (batched) _rankRings ??= SelectionBatch(.46f, .054f, 12);
+        _rankRings?.Begin(batched ? selected.Count : 0);
+        _looseRings?.Begin();
+        bool needsSurface = (!batched && selected.Count > 0) || workers.Count > 0 || person != 0 ||
+            site != 0 || preview != null || line is { Count: > 0 } || hover != null ||
+            TracedCitizens.Length != 0 || TracedSupply != null;
+        if (batched)
+        {
+            foreach (int id in selected)
+            {
+                if (!TryPersonPosition(id, out var p)) continue;
+                var soldier = _sim.State.Citizens[id];
+                bool ranked = soldier.Field is { Wing: > 0 };
+                // Keep both original ring sizes when soldiers leave a wing.
+                // Only the larger standard aura needs a ground-following mesh.
+                var rings = ranked ? _rankRings! : (_looseRings ??= SelectionBatch(.83f, .16f, 16));
+                float radius = ranked ? .46f : .83f;
+                var centre = Land.Ground(p);
+                var x = (Land.Ground(p + new Point(radius, 0)) - centre) / radius;
+                var z = (Land.Ground(p + new Point(0, radius)) - centre) / radius;
+                rings.Put(new Transform3D(new Basis(x, Vector3.Up, z), centre + Vector3.Up * .52f), SelectionGold);
+                needsSurface |= soldier.Unit == UnitKind.FlagBearer;
+            }
+        }
+        _rankRings?.End();
+        _looseRings?.End();
+        if (!needsSurface)
         {
             _markers.Visible = false;
             return;
@@ -583,7 +677,11 @@ internal sealed partial class WorldView
         foreach (int id in selected)
             if (TryPersonPosition(id, out var p))
             {
-                Ring(mesh, p, 0.83f, 0.16f, new Color("#ffe9a5"), 16);
+                if (!batched)
+                {
+                    if (_sim.State.Citizens[id].Field is { Wing: > 0 }) Ring(mesh, p, .46f, .054f, SelectionGold, 12);
+                    else Ring(mesh, p, .83f, .16f, SelectionGold, 16);
+                }
                 if (_sim.State.Citizens[id].Unit == UnitKind.FlagBearer)
                     for (int i = 0; i < 40; i++)
                     {

@@ -398,11 +398,46 @@ public sealed partial class Game
 
     private void ShowEngagement(Engagement battle)
     {
-        var body = CampaignPanel(battle.Name, 415, 233);
+        var frame = CampaignPanel(battle.Name, 478, 301);
+        var scroll=new ScrollContainer {SizeFlagsVertical=Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled};
+        frame.AddChild(scroll);
+        var body=Ui.Column(scroll,8);
+        body.SizeFlagsHorizontal=Control.SizeFlags.ExpandFill;
         string duration = battle.EndedDay is int day ? $"Ended {new CampaignDate(day)}" : "Fighting continues";
         Ui.Text(body, $"Began {new CampaignDate(battle.StartedDay)} · {duration} · {battle.Attacks} attacks", 15, Ui.Gold);
         if (Sim.ObservationNation < 0 || Sim.ObservationNation == battle.First.Nation || Sim.ObservationNation == battle.Second.Nation)
         {
+            Ui.Text(body,$"{(battle.LastAction-battle.Began)*Sim.Step:0.#} s between first and last contact",13,Ui.Muted);
+            if(battle.ControlAtContact is int opening && battle.ControlAtClose is int closing)
+            {
+                string Holder(int id)=>id>=0 && id<Sim.State.Nations.Count?Sim.State.Nations[id].Name:
+                    id==-1?"Unclaimed":"Unobserved";
+                var ground=Simulation.GroundReport(battle);
+                var line=Ui.Text(body,$"Ground  ·  {Holder(opening)} → {Holder(closing)}"+(ground==null?"":"    ·    "+ground),13,Ui.Muted);
+                line.MouseFilter=Control.MouseFilterEnum.Pass;
+                line.TooltipText="A 3 × 3 grid at 12 m intervals around first contact. Only ground observed by both sides at entry and close counts.";
+                if(battle.Objective!=null)
+                    Ui.Text(body,$"Nearby position   {battle.Objective}   ·   {battle.ObjectiveResult}",13,Ui.Muted);
+                if(battle.FollowUp is {Day:int reviewed,Control:{Length:9} sample} review)
+                {
+                    string changes=Simulation.GroundChange(battle.GroundAtClose,sample)??"No shared view of the same ground";
+                    string centre=closing>=-1 && sample[4]>=-1?$"   ·   Centre {Holder(closing)} → {Holder(sample[4])}":"";
+                    var later=Ui.Text(body,$"Since close   ·   {new CampaignDate(reviewed)}   ·   {changes}{centre}",13,Ui.Muted);
+                    later.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+                    later.MouseFilter=Control.MouseFilterEnum.Pass;
+                    later.TooltipText="The armies observed these positions again after one day. Other events may have changed control.";
+                    if(review.Objective!=null)Ui.Text(body,"Later position report   ·   "+review.Objective,13,Ui.Muted);
+                }
+                else if(battle.FollowUp!=null)Ui.Text(body,"A second survey is due one day after close.",13,Ui.Muted);
+            }
+            if(!Spectating && battle.EndedDay!=null)
+            {
+                var rename=Ui.Row(body);
+                var title=new LineEdit { Text=battle.Name, MaxLength=48, SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+                rename.AddChild(title);
+                MenuButton(rename,"Rename battle",()=>{if(Sim.RenameBattle(battle.Id,title.Text))ShowEngagement(battle);});
+            }
             var sides = Ui.Row(body, 14);
             foreach (var party in new[] { battle.First, battle.Second })
             {
@@ -410,13 +445,59 @@ public sealed partial class Game
                 column.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 NationFlags.Add(column, new Vector2(50, 30), _view.Nations.Flag(party.Nation));
                 Ui.Text(column, Sim.State.Nations[party.Nation].Name, 18, Ui.Gold, true);
+                if(battle.Trace.Count!=0)
+                {
+                    var verdict=Ui.Text(column,Simulation.BattleVerdict(battle,party),15,Ui.Gold,true);
+                    verdict.MouseFilter=Control.MouseFilterEnum.Pass;
+                    verdict.TooltipText="Military deaths plus surrenders as a share of engaged troops. Under 10 points apart is inconclusive. A 40 point lead with under 25% lost is decisive. Losing 30% makes victory costly. An ordered retreat by half the survivors with under half lost counts as withdrawal.";
+                    Ui.Text(column,$"{party.Reinforcements} joined from outside · {party.Withdrawing} withdrawing",13);
+                    if(Sim.ObservationNation<0 || party.Nation==Sim.ObservationNation)
+                    {
+                        Ui.Text(column,$"{party.Shots} ammunition spent · {party.Rations:0.##} food consumed",13);
+                        if(party.Supplies is {} supply)
+                        {
+                            var handover=Ui.Text(column,$"Issued   ·   {supply.Food:0.##} food   ·   {(supply.Wood+supply.Steel)*Simulation.ArrowBundle} rounds   ·   {supply.Tools+supply.Iron} repairs",13,Ui.Muted);
+                            handover.MouseFilter=Control.MouseFilterEnum.Pass;
+                            handover.TooltipText=$"{supply.Wood} wood and {supply.Steel} steel for ammunition. {supply.Tools} tools and {supply.Iron} iron for repairs. Counts confirmed deliveries to combatants during this battle. Excludes ambiguous transfers.";
+                            if(supply.ConvoyFood+supply.ConvoyAmmo+supply.ConvoyRepairs>0)
+                            {
+                                Ui.Text(column,$"By carrier   ·   {supply.ConvoyFood:0.##} food   ·   {supply.ConvoyAmmo} rounds   ·   {supply.ConvoyRepairs} repairs",13,Ui.Muted);
+                                if(supply.DistantFood+supply.DistantAmmo+supply.DistantRepairs>0)
+                                    Ui.Text(column,$"From beyond 24 m   ·   {supply.DistantFood:0.##} food   ·   {supply.DistantAmmo} rounds   ·   {supply.DistantRepairs} repairs",13,Ui.Muted);
+                            }
+                        }
+                    }
+                }
                 Ui.Text(column, $"{party.Strength} soldiers present at contact", 14);
+                Ui.Text(column,$"{party.Routs} routs · {party.PrisonersLost} surrendered · {party.LineBreaks} broken formations",13);
+                Ui.Text(column,$"{party.MissileHits} missile hits ({party.BatteriesHit} artillery) · {party.MountedHits} mounted hits",13);
+                if(party.FriendlyHits>0)
+                    Ui.Text(column,$"{party.FriendlyHits} friendly hits · {party.FriendlyDeaths} friendly deaths included in losses",13);
+                if(party.KitsLost+party.ShotsLost+party.MountedCasualties>0)
+                    Ui.Text(column,$"{party.MountedCasualties} riders killed · {party.KitsLost} kits and {party.ShotsLost} shots lost",13);
+                if(party.Engaged>0)
+                {
+                    Ui.Text(column,$"{party.Engaged} combatants recorded · {party.OfficersLost} officers killed",13);
+                    if(battle.EndedDay!=null)Ui.Text(column,$"{party.Survivors} alive at close, including {party.WoundedAtClose} wounded",13);
+                    void Roll(string label,Dictionary<int,string>? names)
+                    {
+                        if(names==null || names.Count==0)return;
+                        var summary=Ui.Text(column,$"{label} ({names.Count})   {string.Join(", ",names.Values.Take(2))}",13,Ui.Muted);
+                        summary.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+                        summary.MouseFilter=Control.MouseFilterEnum.Pass;
+                        summary.TooltipText=string.Join("\n",names.Values);
+                    }
+                    Roll("Companies",party.Companies);
+                    Roll("Formations",party.Formations);
+                }
                 Ui.Text(column, $"{party.MilitaryLosses} military deaths · {party.CivilianLosses} civilian deaths", 14);
                 Ui.Text(column, $"{party.StructuresLost} structures lost", 14);
                 if (party.Commander != 0) MenuButton(column, "Commander biography", () => ShowBiography(party.Commander));
             }
         }
-        var buttons = Ui.Row(body, 8);
+        var buttons = Ui.Row(frame, 8);
+        if(battle.Trace.Count!=0 && (Sim.ObservationNation<0 || Sim.ObservationNation==battle.First.Nation || Sim.ObservationNation==battle.Second.Nation))
+            MenuButton(buttons,"Replay contacts",()=>ShowBattleTrace(battle));
         MenuButton(buttons, "Locate", () => { CloseOverlay(); Camera.Focus(battle.Position); }, true);
         MenuButton(buttons, "Chronicle", ShowChronicle);
     }

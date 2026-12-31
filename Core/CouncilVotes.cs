@@ -35,6 +35,7 @@ public sealed partial class Simulation
         var election = CurrentElection(nation);
         bool endorsed = election is { Coalition: true } && election.Matches(motion);
         bool shortfall = CouncilCost(motion) > nation.Amount(Resource.Gold);
+        int preference = PoliticalIdentity.CivicPreference(nation, policy);
         var groups = new CouncilGroup[CouncilInterests.Length];
         var effects = new SwingVotes[VoteReasons.Length];
         Span<float> weights = stackalloc float[VoteReasons.Length];
@@ -125,6 +126,7 @@ public sealed partial class Simulation
             weights[(int)VoteReason.Happiness] = (voter.Happiness - 60) * .20f;
             weights[(int)VoteReason.Treasury] = shortfall ? -30 : 0;
             weights[(int)VoteReason.Preference] = RandomInt(voter.Id + motion.Id * 277, 17) - 8;
+            if (preference != 0) weights[(int)VoteReason.Preference] += preference * (voter.Id % 3);
             if (endorsed && election!.BackedBy(interest)) weights[(int)VoteReason.Coalition] = 5;
             if (motion.Relief is { } aid)
                 weights[(int)VoteReason.Relief] += NeedsRelief(voter, aid.Grant) ? 16 :

@@ -35,16 +35,25 @@ public sealed partial class Simulation
         // Levies maintain simple gear in the field and gather sling stones locally.
         // They draw the normal meal and exertion rations, never quivers or spares.
         if (soldier.Unit is UnitKind kind && IsLevy(kind)) return 1;
-        if (!UsesFieldRations(soldier)&&soldier.Kit==null) return 1;
+        if (soldier.Field==null&&!UsesFieldRations(soldier)&&soldier.Kit==null) return 1;
         float effect = 1 - Math.Max(0, soldier.EquipmentWear - RepairThreshold) * .005f;
         if (shooting)
         {
-            soldier.ShotsUsed++;
+            soldier.ShotsUsed=Math.Min(Quiver,soldier.ShotsUsed+(Weapon(soldier)==FieldWeapon.Javelin?2:1));
             if (Arrows(soldier) == 6)
                 Tell(soldier.Nation, $"{soldier.PersonalName} has six shots left. Bring {Ammunition(soldier)} to the supply depot.");
         }
         else if (soldier.Unit == UnitKind.Archer) effect *= .38f;
-        soldier.EquipmentWear = Math.Min(MaximumWear, soldier.EquipmentWear + 1);
+        int wear=1;
+        if(soldier.Field is {UnderOrders:true} field)
+        {
+            // Fractional wear persists across saves and repairs, so changing
+            // campaign tuning never resets an existing soldier's equipment.
+            field.WearCarry+=1/Math.Max(.1f,FieldArmy.Rules.Durability);
+            wear=(int)field.WearCarry;
+            field.WearCarry-=wear;
+        }
+        soldier.EquipmentWear = Math.Min(MaximumWear, soldier.EquipmentWear + wear);
         return effect;
     }
 
@@ -60,11 +69,12 @@ public sealed partial class Simulation
         TransferFromStores(depot.Nation, kind, quantity);
     }
 
-    private void IssueKit(Citizen soldier, Resource kind)
+    private void IssueKit(Citizen soldier, Resource kind,CompanySupply? carrier=null)
     {
         if (kind is Resource.Wood or Resource.Steel) soldier.ShotsUsed -= ArrowBundle;
         else soldier.EquipmentWear = kind == Resource.Tools ? 0 : soldier.EquipmentWear - RepairThreshold;
         State.Nations[soldier.Nation].UsedToday[(int)kind]++;
+        BattleDelivery(soldier,kind,carrier:carrier);
     }
 
     private void RefitAtDepot(Citizen soldier)
@@ -144,7 +154,7 @@ public sealed partial class Simulation
         {
             if (worker.Position.DistanceTo(soldier.Position) > 3 ||
                 !Navigation.Clear(worker.Position, soldier.Position, TravelBarrier(worker.Nation))) continue;
-            IssueKit(soldier, kind);
+            IssueKit(soldier,kind,worker.Resupply);
             if (--worker.Cargo <= 0)
             {
                 worker.CargoAlreadyCounted = false;

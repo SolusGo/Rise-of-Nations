@@ -89,6 +89,22 @@ public sealed class SpatialIndex<T>(float bucketSize, int halfCells = 0)
             Add((x, y), item);
     }
 
+    // Valid only until the next insert or rebuild. A point test can
+    // check the live bucket without interface dispatch per obstacle.
+    internal ReadOnlySpan<T> CellSpan(Point p)
+    {
+        var (x, y) = Cell(p);
+        return System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Entries(x, y));
+    }
+
+    internal bool SharedCell(Point a,Point b,out ReadOnlySpan<T> entries)
+    {
+        var cell=Cell(a);
+        if (cell!=Cell(b)) { entries=default; return false; }
+        entries=System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Entries(cell.Item1,cell.Item2));
+        return true;
+    }
+
     public IReadOnlyList<T> At(Point p)
     {
         var (x, y) = Cell(p);
@@ -97,8 +113,10 @@ public sealed class SpatialIndex<T>(float bucketSize, int halfCells = 0)
 
     public IEnumerable<T> Over(Point a, Point b)
     {
-        var (x0, y0) = Cell(new Point(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y)));
-        var (x1, y1) = Cell(new Point(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)));
+        var (x0, y0) = Cell(a);
+        var (x1, y1) = Cell(b);
+        if (x0 > x1) (x0, x1) = (x1, x0);
+        if (y0 > y1) (y0, y1) = (y1, y0);
         for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++)
             if (Entries(x, y) is { } entries)
@@ -117,10 +135,49 @@ public sealed class SpatialIndex<T>(float bucketSize, int halfCells = 0)
                     yield return entry;
     }
 
+    // Combat reads hundreds of neighbours per query in a packed line.
+    // Traverse each occupied cell once, in precisely the order of Around.
+    // A span is valid only during the synchronous scan of this index.
+    internal Cells NearbyCells(Point p, float radius)
+    {
+        var extent = new Point(radius, radius);
+        return new(this, Cell(p - extent), Cell(p + extent));
+    }
+
+    internal struct Cells
+    {
+        private readonly SpatialIndex<T> _index;
+        private readonly int _left, _right, _bottom;
+        private int _x, _y;
+        private List<T>? _entries;
+        internal Cells(SpatialIndex<T> index, (int X,int Y) min, (int X,int Y) max)
+        {
+            _index = index;
+            _x = _left = min.X;
+            _y = min.Y;
+            _right = max.X;
+            _bottom = max.Y;
+        }
+        public readonly Cells GetEnumerator() => this;
+        public readonly ReadOnlySpan<T> Current => System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_entries);
+        public bool MoveNext()
+        {
+            while (_y <= _bottom)
+            {
+                if (_x > _right) { _x = _left; _y++; continue; }
+                _entries = _index.Entries(_x++, _y);
+                if (_entries is { Count: > 0 }) return true;
+            }
+            return false;
+        }
+    }
+
     public bool AnyOver<TState>(Point a, Point b, TState state, Func<T, TState, bool> matches)
     {
-        var (x0, y0) = Cell(new Point(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y)));
-        var (x1, y1) = Cell(new Point(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)));
+        var (x0, y0) = Cell(a);
+        var (x1, y1) = Cell(b);
+        if (x0 > x1) (x0, x1) = (x1, x0);
+        if (y0 > y1) (y0, y1) = (y1, y0);
         for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++)
             if (Entries(x, y) is { } entries)

@@ -234,10 +234,19 @@ public sealed partial class Simulation
             for (int x = 0; x < reference.Resolution; x++)
             {
                 var at = reference.Position(x, y);
+                CheckSample(at);
+                CheckSample(at + new Point(.71f, 1.32f));
+            }
+
+            void CheckSample(Point at)
+            {
                 reference.SignedMargins(at, expected);
                 game.Borders.SignedMargins(at, actual);
                 if (!expected.AsSpan().SequenceEqual(actual) || game.Borders.OwnerAt(at) != reference.OwnerAt(at))
-                    throw new InvalidOperationException($"Residential influence changed at {x}, {y}.");
+                    throw new InvalidOperationException($"Residential influence changed at {at}.");
+                for (int i = 0; i < actual.Length; i++)
+                    if (game.Borders.Signed(i, at) != expected[i])
+                        throw new InvalidOperationException($"Influence margin changed for nation {i} at {at}.");
             }
         }
         Compare();

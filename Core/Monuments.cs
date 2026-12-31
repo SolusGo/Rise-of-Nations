@@ -52,9 +52,14 @@ public sealed partial class Simulation
         (SettlementOf(site) is not Settlement town || Occupant(town) is null) &&
         (!WorldWonder(site.Kind) || State.UniqueMonuments.GetValueOrDefault(site.Kind) == site.Id);
 
-    private float NearbyMonument(int nation, Point position, BuildingKind kind, float multiplier) =>
-        _sites.Around(position, 24).Any(site => site.Nation == nation && site.Kind == kind &&
-            site.Position.DistanceTo(position) <= 24 && ActiveMonument(site)) ? multiplier : 1;
+    private float NearbyMonument(int nation, Point position, BuildingKind kind, float multiplier)
+    {
+        foreach (var cell in _sites.NearbyCells(position, 24))
+        foreach (var site in cell)
+            if (site.Kind == kind && site.Nation == nation &&
+                site.Position.DistanceTo(position) <= 24 && ActiveMonument(site)) return multiplier;
+        return 1;
+    }
 
     private void PlanMonument(Nation nation, Building[] sites, int population, StrategicPlan strategy)
     {

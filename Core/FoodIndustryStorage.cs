@@ -67,7 +67,7 @@ public sealed partial class Simulation
     {
         if (!n.Computer || !HasAges || CurrentAge(n.Id)<10 || n.MealCoverage<.99f ||
             Population(n.Id)<32 || FoodDays(n.Id,Population(n.Id))<8) return;
-        foreach (var site in State.Buildings.Values)
+        foreach (var site in ReviewSites(n.Id))
         {
             if (site.Nation!=n.Id || !site.Complete || site.Health<=0 || site.BlockAutomaticCrew ||
                 site.Kind is not (BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.PowerStation) ||
@@ -87,7 +87,9 @@ public sealed partial class Simulation
         }
     }
 
-    private void DayIndustry()
+    private void DayIndustry() { foreach (var _ in DayIndustrySteps()) { } }
+
+    private IEnumerable<byte> DayIndustrySteps()
     {
         RefreshWorkshops();
         if (!HasAges) DispatchTimelessColdStorage();
@@ -95,6 +97,7 @@ public sealed partial class Simulation
             if (State.Buildings[id] is { Improvement.Addition: not null } site) AssignKitchenBuilder(site);
         foreach (var n in State.Nations)
         {
+            if (SliceDue) yield return 0;
             var plan = FoodPlan(n.Id);
             RunLocalFoodIndustry(n);
             if (n.Administration.Paused || !plan.Automation || !plan.Build || !plan.Process || !(n.Computer || plan.AutoAnnexes) ||
@@ -102,7 +105,9 @@ public sealed partial class Simulation
                 Population(n.Id)<12) continue;
             StaffFoodIndustry(n);
             if (!KitchenCandidates(n).Any()) continue;
-            var sites = Food.Workshops.Keys.Select(id => State.Buildings[id]).Where(b => b.Nation == n.Id).ToArray();
+            // Both the ownership census and workshop map are in building
+            // order. Intersect locally instead of resolving every foreign ID.
+            var sites = ReviewSites(n.Id).Where(b => b.Nation == n.Id && Food.Workshops.ContainsKey(b.Id)).ToArray();
             if (sites.Any(b => b.Improvement?.Addition != null)) continue;
             // Concentrate the first advanced line where there is room for its
             // output. Remote inputs trigger real deliveries, never a pooled draw.

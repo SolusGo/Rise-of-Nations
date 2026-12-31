@@ -20,7 +20,8 @@ internal static partial class WildAudio
         if (Calls.TryGetValue(source,out var call))
             return new AudioStreamWav { Format = (AudioStreamWav.FormatEnum)1, MixRate=rate, Data=CallSamples(call,rate) };
         int count = source switch { "wolf" => rate*2, "cow" or "horse" => rate*3/2,
-            "growl" or "bees" or "sheep" => rate, "splash" or "net" => rate*2/3, "bird" or "duck" or "rifle" => rate/2, _ => rate/3 };
+            "skirmish" => rate*3/2, "gun-trail" or "bow-draw" or "shield-rise"=>rate*2/3,
+            "growl" or "bees" or "sheep" or "cheer" or "withdraw" or "rally" => rate, "splash" or "net" => rate*2/3, "bird" or "duck" or "rifle" => rate/2, _ => rate/3 };
         var samples = new byte[count * 2];
         Random rng = new(439);
         float phase = 0, noise = 0, bass = 0;
@@ -31,7 +32,43 @@ internal static partial class WildAudio
             noise = .7f*noise + .3f*(2*rng.NextSingle()-1);
             bass = .88f*bass + .12f*noise;
             float sample;
-            if (source == "splash")
+            if(source is "shield-rise" or "bow-draw" or "gun-trail" or "withdraw" or "rally" or "cheer" or "skirmish")
+            {
+                // Noise, resonances and several irregularly spaced transients make a group response.
+                // Local envelopes and the seeded generator keep playback independent of the simulation.
+                float now=i/(float)rate;
+                float Knock(float start,float decay,float frequency)
+                {
+                    float age=now-start;
+                    return age<=0?0:MathF.Exp(-age*decay)*Math.Min(1,age*1300)*
+                        (.42f*MathF.Sin(MathF.Tau*age*(frequency-47*age))+.73f*noise+.41f*bass);
+                }
+                float scrape=(noise-bass)*(.48f+.37f*MathF.Sin(t*59))+.42f*bass;
+                sample=source switch
+                {
+                    "shield-rise"=>.65f*scrape*envelope+Knock(.18f,25,209)+.65f*Knock(.24f,21,677)+.41f*Knock(.42f,27,314),
+                    "bow-draw"=>.62f*scrape*envelope+.11f*MathF.Sin(t*(910+650*t))*envelope*envelope+
+                        .38f*Knock(.44f,49,870),
+                    "gun-trail"=>Knock(.01f,14,87)+.67f*Knock(.14f,34,562)+.9f*Knock(.45f,20,132)+.28f*scrape*envelope,
+                    "skirmish"=>1.84f*bass*envelope+.31f*noise*envelope+.55f*Knock(.1f,9,85)+.36f*Knock(.34f,23,560)+
+                        .51f*Knock(.87f,18,180)+.38f*Knock(1.2f,30,408),
+                    "rally"=>Knock(.015f,17,98)+Knock(.135f,14,113)+.77f*Knock(.52f,13,106)+.37f*scrape*envelope,
+                    "withdraw"=>Knock(.05f,8,132)+.67f*Knock(.40f,12,87)+Knock(.55f,12,93)+.4f*bass*envelope,
+                    _=>envelope*(1.74f*bass+.45f*noise)+.48f*Knock(.21f,20,379)+.65f*Knock(.32f,28,307)+.54f*Knock(.74f,26,273)
+                };
+            }
+            else if(source is "gallop" or "brace")
+            {
+                float Hit(float delay,float pitch)
+                {
+                    float age=i/(float)rate-delay;
+                    return age<0?0:MathF.Exp(-age*35)*Math.Min(1,age*900)*
+                        (.4f*MathF.Sin(MathF.Tau*age*(pitch-110*age))+.42f*noise+.8f*bass);
+                }
+                sample=source=="gallop"?Hit(0,126)+.85f*Hit(.074f,97):
+                    Hit(0,285)+Hit(.037f,318)+.6f*Hit(.107f,220)+.28f*noise*envelope;
+            }
+            else if (source == "splash")
                 sample = ((noise+.45f*bass)*MathF.Exp(-5*t) +
                     .25f*(noise-bass)*MathF.Sin(43*t)*envelope +
                     .06f*MathF.Sin((2900+1600*t)*t)*MathF.Exp(-19*Math.Abs(t-.37f))) * Math.Min(1,t*60)*.66f;

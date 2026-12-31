@@ -91,6 +91,10 @@ public sealed partial class Simulation
         target.AvoidPatrols = true;
         target.Patrolling = false;
         target.Escort = null;
+        if (State.Nations[attacker.Nation].Seat.Number == 518)
+            DividePrize(attacker, target, sailors, owner);
+        else if (State.Nations[attacker.Nation].Seat.Number == 49)
+            FleetBallotPrize(attacker, target, sailors);
         // A returning manifest with no treaty uses ordinary harbour recovery.
         // No sale is settled and no hold is emptied until a suitable berth is reached.
         ReturnCommercialVessel(target, new CommercialVoyage(0, target.HomePort, 0, Returning: true));

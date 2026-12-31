@@ -21,7 +21,7 @@ internal sealed partial class WorldView
             _canopies.Put(new Transform3D(Basis.Identity.Scaled(scale),baseAt+at),tint);
         bool Detailed(int id)
         {
-            if (!_sites.TryGetValue(id,out var view) || !view.Root.Visible || !view.Structure.Visible ||
+            if (!_sites.TryGetValue(id,out var view) || !view.Root.Visible || view.Structure is not { Visible: true } ||
                 !_sim.State.Buildings.TryGetValue(id,out var site) || !site.Complete ||
                 (_wide && _selectedSite!=id) || !_sim.CanSeeBuilding(_sim.ObservationNation,site) ||
                 _camera.FocusPoint.DistanceTo(site.Position)>100) return false;

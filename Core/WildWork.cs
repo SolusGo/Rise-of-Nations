@@ -76,9 +76,27 @@ public sealed partial class Simulation
         return floor;
     }
 
+    private static bool WildlifeProtected(SeatState seat,WildGroup g)=>g.Role==WildRole.Hunt &&
+        (seat.Number==550 && seat.Read("ban")>0 ||
+         seat.Number is 537 or 538 && seat.Read("due")>0 && seat.Read("animal")==g.Id);
+
     private int WildAllowance(int nation, WildGroup g)
     {
         int amount = g.Count;
+        var seat=State.Nations[nation].Seat;
+        if(WildlifeProtected(seat,g))return 0;
+        if(seat.Number==109 && g.Role==WildRole.Hunt && seat.Read("herd")==g.Id)
+        {
+            if(seat.Read("rest")>0)return 0;
+            if(seat.Read("patrol")>0 && seat.Read("quota")>0)
+                amount=Math.Min(amount,seat.Read("quota")-(seat.Read("huntDay")==Day?seat.Read("taken"):0));
+        }
+        if(seat.Number==110 && g.Role==WildRole.Forage && seat.Read("permit")>0 &&
+            (g.Position.X>=State.Nations[nation].Capital.X)!=(seat.Read("east")==1))return 0;
+        if(seat.Number==163 && seat.Read("reserve")>0 &&
+            g.Position.DistanceTo(State.Nations[nation].Capital)<=seat.Read("reserve"))return 0;
+        if(seat.Number==118 && g.Role==WildRole.Fish && seat.Read("closure")>0)return 0;
+        if(seat.Number==446 && g.Role==WildRole.Fish)amount=Math.Min(amount,FishingRight(seat,g));
         foreach (var area in FoodPlan(nation).Grounds)
         {
             if (area.Role != g.Role || !area.Contains(g.Position)) continue;
@@ -92,7 +110,17 @@ public sealed partial class Simulation
     private void HarvestWild(int nation, WildGroup g, int amount)
     {
         if (amount <= 0) return;
+        var seat=State.Nations[nation].Seat;
+        if(WildlifeProtected(seat,g))return;
         Lose(g,amount);
+        if(seat.Number==109 && g.Role==WildRole.Hunt && seat.Read("herd")==g.Id)
+        {
+            if(seat.Read("huntDay")!=Day){seat.Set("huntDay",Day);seat.Set("taken",0);}
+            seat.Add("taken",amount);
+        }
+        if(seat.Number==110 && g.Role==WildRole.Forage && seat.Read("permit")>0)seat.Add("harvested",amount);
+        if(seat.Number==118 && g.Role==WildRole.Fish)seat.Add("catch",amount);
+        if(seat.Number==446 && g.Role==WildRole.Fish)RegisterCatch(seat,g,amount);
         foreach (var area in FoodPlan(nation).Grounds)
             if (area.Role == g.Role && area.Contains(g.Position)) area.Today += amount;
     }
@@ -408,15 +436,32 @@ public sealed partial class Simulation
     }
 
     public bool WildStockAvailable(int nation,Point pen,string species) =>
-        NearbyWild(pen,65).Any(g => g.Plant == null && g.Count > 1 && g.Traits.Domestic == species &&
+        WildStockAvailable(nation,pen,species,65);
+
+    // Fitted collection stalls let cooperative herders range farther.
+    // The herd must still be visible, unprotected and on the same shore.
+    private int StockSearchRange(Building pen, StockKind kind)
+    {
+        var seat=State.Nations[pen.Nation].Seat;
+        return seat.Number==445 && seat.Read("milkPen")==pen.Id && Dairy(kind) &&
+            pen.Complete && pen.Health>0 && SiteOpen(pen) ?
+            (seat.Read("survey")>0 && seat.Read("surveyPen")==pen.Id ? 160 : 100) : 65;
+    }
+
+    private bool StockInReach(Building pen, StockKind kind) =>
+        WildStockAvailable(pen.Nation,pen.Position,kind.ToString(),StockSearchRange(pen,kind));
+
+    private bool WildStockAvailable(int nation,Point pen,string species,int reach) =>
+        NearbyWild(pen,reach).Any(g => g.Plant == null && g.Count > 1 && g.Traits.Domestic == species &&
             !Refuge(nation,g) && CanTrack(nation,g) && SameShore(pen,g.Position));
 
-    private bool TryCatchWild(Citizen person,Building pasture,string species)
+    private bool TryCatchWild(Citizen person,Building pasture,StockKind kind)
     {
+        string species=kind.ToString();
         var task = person.Wild;
         if (task?.Role != WildRole.Capture || WildById(task.Target) is not WildGroup g || g.Traits.Domestic != species)
         {
-            var group = NearbyWild(pasture.Position,65).Where(a => a.Plant == null && a.Count > 1 &&
+            var group = NearbyWild(pasture.Position,StockSearchRange(pasture,kind)).Where(a => a.Plant == null && a.Count > 1 &&
                 a.Traits.Domestic == species && !Refuge(person.Nation,a) && CanTrack(person.Nation,a) &&
                 SameShore(pasture.Position,a.Position)).MinBy(a => person.Position.DistanceTo(a.Position));
             if (group == null) return false;

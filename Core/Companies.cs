@@ -292,12 +292,13 @@ public sealed partial class Simulation
         foreach (int id in units.Distinct())
         {
             if (!State.Citizens.TryGetValue(id, out var person) || person.Nation != nation || person.Health <= 0 ||
-                person.Activity == Activity.Fighting || person.Embarked != 0 || person.Unit is not UnitKind unit) continue;
+                person.Field is {Captor:>=0} || person.Activity == Activity.Fighting || person.Embarked != 0 || person.Unit is not UnitKind unit) continue;
             if (State.Companies.TryGetValue(person.Company, out var force))
                 force.Members = force.Members.Where(member => member != person.Id).ToArray();
             person.Health = Math.Clamp(person.Health * 100 / Rules.Units[unit].Health, 1, 100);
             person.AwaitingDeployment = false;
             person.Kit=null;
+            person.Field=null;
             person.Unit = null;
             person.ServiceUntil = 0;
             if (completed) person.ReenlistAfter = Math.Max(person.ReenlistAfter, Day + 3);
@@ -403,7 +404,7 @@ public sealed partial class Simulation
     {
         if(!HasAges||force.Nation!=owner||force.Archived||!HasService(State.Nations[owner],"rotating-command"))return 0;
         return force.Members.Where(id=>id!=force.Commander).Select(id=>State.Citizens.GetValueOrDefault(id))
-            .Where(p=>p!=null&&p.Health>0&&p.Embarked==0&&p.Company==force.Id&&p.Nation==owner&&p.Unit!=null)
+            .Where(p=>p!=null&&p.Health>0&&p.Field is not {Captor:>=0}&&p.Embarked==0&&p.Company==force.Id&&p.Nation==owner&&p.Unit!=null)
             .OrderByDescending(p=>p!.Experience).ThenByDescending(p=>p!.ServiceDays).ThenBy(p=>p!.Id).FirstOrDefault()?.Id??0;
     }
     public bool RotateOfficer(int owner,int company)
@@ -420,13 +421,44 @@ public sealed partial class Simulation
     {
         foreach (var force in State.Companies.Values)
         {
-            force.Members = force.Members.Where(id => State.Citizens.TryGetValue(id, out var soldier) &&
-                soldier.Nation == force.Nation && soldier.Health > 0 && soldier.Unit is not null && soldier.Company == force.Id)
-                .ToArray();
-            if (force.Members.Contains(force.Commander)) continue;
-            int commander = force.Members.Select(id => State.Citizens[id])
-                .OrderBy(p => p.Embarked != 0).ThenByDescending(p => p.Experience).ThenByDescending(p => p.ServiceDays)
-                .ThenBy(p => p.Id).FirstOrDefault()?.Id ?? 0;
+            // Keep the published array when the roster is unchanged. Never
+            // compact in place as orders may still refer to the old roster.
+            var members=force.Members;
+            List<int>? survivors=null;
+            bool serving=false;
+            for(int i=0;i<members.Length;i++)
+            {
+                int id=members[i];
+                if(State.Citizens.TryGetValue(id,out var soldier) && soldier.Nation==force.Nation &&
+                    soldier.Health>0 && soldier.Unit!=null && soldier.Company==force.Id)
+                {
+                    if(id==force.Commander && soldier.Field is not {Captor:>=0})serving=true;
+                    survivors?.Add(id);
+                }
+                else if(survivors==null)
+                {
+                    survivors=new(members.Length);
+                    for(int j=0;j<i;j++)survivors.Add(members[j]);
+                }
+            }
+            if(survivors!=null)force.Members=survivors.ToArray();
+            if(serving)continue;
+            Citizen? best=null;
+            foreach(int id in force.Members)
+            {
+                var applicant=State.Citizens[id];
+                if(applicant.Field is {Captor:>=0})continue;
+                if(best!=null)
+                {
+                    int rank=(best.Embarked!=0).CompareTo(applicant.Embarked!=0);
+                    if(rank==0)rank=applicant.Experience.CompareTo(best.Experience);
+                    if(rank==0)rank=applicant.ServiceDays.CompareTo(best.ServiceDays);
+                    if(rank==0)rank=best.Id.CompareTo(id);
+                    if(rank<=0)continue;
+                }
+                best=applicant;
+            }
+            int commander=best?.Id??0;
             if (commander == force.Commander) continue;
             force.Commander = commander;
             if (commander != 0)
@@ -449,7 +481,7 @@ public sealed partial class Simulation
         if (!State.Companies.TryGetValue(soldier.Company, out var company))
             return 0;
         float losses = company.Casualties > 0 && Day - company.LastLossDay <= 2 ? -8 : 0;
-        if (State.Citizens.TryGetValue(company.Commander, out var leader) && leader.Health > 0 &&
+        if (State.Citizens.TryGetValue(company.Commander, out var leader) && leader.Health > 0 && leader.Field is not {Captor:>=0} &&
             leader.Position.DistanceTo(soldier.Position) <= Rules.Service.CommandRadius)
             return losses + Rules.Service.CommandMorale;
         return losses;

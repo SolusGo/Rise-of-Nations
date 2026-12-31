@@ -9,6 +9,7 @@ public sealed partial class Game
 {
     private void VerifyStylePicker(ConfirmationDialog dialog, OptionButton styles)
     {
+        WorldView.CheckArchitectureRefresh();
         var search = (LineEdit)dialog.FindChild("ArchitectureSearch", true, false);
         var groups = (OptionButton)dialog.FindChild("ArchitectureFamily", true, false);
         var ages = (OptionButton)dialog.FindChild("ArchitectureAge", true, false);

@@ -53,8 +53,10 @@ public sealed partial class Simulation
     {
         if ((uint)nation >= State.Nations.Count || State.Nations[nation].Leader is not Office office ||
             Policy(nation).Government.Succession != SuccessionMode.Hereditary) return null;
-        var eligible = State.Citizens.Values.Where(c => c.Nation == nation && c.Health > 0 &&
-            c.Adult && c.Id != office.Citizen).ToArray();
+        int appointed = State.Nations[nation].Ministry.CrownHeir;
+        if (appointed != office.Citizen && State.Citizens.TryGetValue(appointed,out var heir) &&
+            heir.Nation == nation && heir.Health > 0 && heir.Field is not { Captor:>=0 }) return heir;
+        var eligible = State.Citizens.Values.Where(c => CanServe(c,nation) && c.Id != office.Citizen).ToArray();
         return eligible.Length > 0 ? SelectHeir(office, eligible).Item1 : null;
     }
 

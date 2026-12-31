@@ -48,6 +48,7 @@ public sealed partial class Game
             Ui.Text(parent, text, size, color).AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var actions = Ui.Row(body, 10);
         MenuButton(actions, "Return to campaign", CloseOverlay);
+        MenuButton(actions, "Ministry", ShowMinistry);
         Ui.Space(actions);
         if (office is not null) MenuButton(actions, "Military service", () => ShowOfficerService());
         MenuButton(actions, "Council", () => ShowCouncil());
@@ -75,6 +76,7 @@ public sealed partial class Game
         }
 
         var vote = terms[selected];
+        var detail = nation.Ministry.Counts.LastOrDefault(v => v.Day == vote.Day && v.Term == vote.Term && v.Seats.Length == vote.Candidates.Length);
         var winner = vote.WinningCandidate();
         bool current = ReferenceEquals(vote, Simulation.CurrentElection(nation));
         string PolicyName(CivicPolicy key) => Sim.Rules.CivicPolicies.GetValueOrDefault(key)?.Name ?? key.ToString();
@@ -82,9 +84,35 @@ public sealed partial class Game
         var right = Column(0);
         Ui.Text(left, $"{vote.Franchise.TrimEnd('.').ToUpperInvariant()}   ·   {vote.Turnout} VOTES", 13, Ui.Muted);
         Line(left, winner.Name, Ui.Gold, 22);
-        string result = winner.Votes * 2 > vote.Turnout ? "Majority" :
+        int winnerIndex = Array.IndexOf(vote.Candidates,winner);
+        string result = detail?.Method == SeatVote.RegionalCollege ? $"College · {detail.Seats[winnerIndex]} of {detail.Seats.Sum()} seats" :
+            winner.Votes * 2 > vote.Turnout ? "Majority" :
             vote.Candidates.Count(c => c.Votes == winner.Votes) > 1 ? "Tied vote, first nominee wins" : "Plurality";
         Line(left, $"{result}   ·   {winner.Votes} of {vote.Turnout} votes");
+        if (detail != null)
+        {
+            int margin = winner.Votes - vote.Candidates.Where(c=>c!=winner).Select(c=>c.Votes).DefaultIfEmpty().Max();
+            Line(left,$"{detail.Eligible} eligible   ·   Vote margin {margin:+0;-0;0}   ·   {detail.Method}",Ui.Muted,14);
+            if (detail.Method == SeatVote.RegionalCollege) Line(left,"One seat per district. Seat ties favour the popular vote, then nomination order.",Ui.Muted,14);
+            if (detail.Rounds.Length > 1)
+                foreach(var round in detail.Rounds.Select((r,i)=>(r,i)))
+                    Line(left,$"Round {round.i+1}   ·   {string.Join(" / ",round.r)} in nomination order",Ui.Muted,14);
+        }
+        if (selected > 0) Line(left,$"Prior winner   ·   {terms[selected-1].WinningCandidate().Name}   ·   {terms[selected-1].Turnout} cast",Ui.Muted,14);
+        if(current)
+        {
+            Line(left,$"Current approval {nation.Ministry.Approval}%   ·   Trust {nation.Seat.Trust}   ·   Authority {nation.Seat.Legitimacy}",Ui.Muted,14);
+            if(government.Succession is SuccessionMode.PopularVote or SuccessionMode.Parliament)
+            {
+                var prospect=Sim.ReviewChallenge(0);
+                Line(left,prospect.Block??$"{prospect.Opponent} can contest this mandate before {prospect.Electorate}.",Ui.Paper,14);
+                MenuButton(left,"Leadership challenge",()=>MinistryPage(2));
+            }
+            var links=Ui.Row(left,6);
+            MenuButton(links,"Inauguration",()=>MinistryPage(0,ceremony:true));
+            MenuButton(links,"Cabinet",()=>MinistryPage(1));
+            MenuButton(links,"Politics",()=>GovernmentPage(4));
+        }
         Line(left, $"Pledge   ·   {PolicyName(winner.Priority)}", Ui.Gold);
         if (vote.EnactedDay > 0)
             Line(left, $"Enacted on {new CampaignDate(vote.EnactedDay)}. Supporters favour candidates who carry this policy forward.", Ui.Green);
@@ -101,15 +129,27 @@ public sealed partial class Game
                 group.Support * 2 == group.Voters ? "Split" : "Minority", 14, group.Endorsed ? Ui.Green : Ui.Muted);
             Ui.Text(row, $"{group.Support} / {group.Voters}", 15);
         }
+        if (detail != null)
+        {
+            Ui.Text(left,"DISTRICTS   ·   WINNER SUPPORT",13,Ui.Gold);
+            foreach(var district in detail.Districts)
+                Line(left,$"{district.Name}   ·   {district.Votes[winnerIndex]} of {district.Votes.Sum()}",Ui.Paper,14);
+        }
         Ui.Text(right, "CANDIDATES   ·   AT THE BALLOT", 13, Ui.Muted);
         foreach (var candidate in vote.Candidates.OrderByDescending(c => c.Votes))
         {
             var card = Ui.Column(Ui.PanelCard(right), 3);
             var row = Ui.Row(card, 9);
+            OfficePortrait(row,candidate.Citizen,36);
             bool elected = candidate.Citizen == vote.Winner;
             Ui.Text(row, candidate.Name, 16, elected ? Ui.Gold : Ui.Paper);
             Ui.Space(row);
-            Ui.Text(row, $"{candidate.Votes} / {vote.Turnout}", 16, elected ? Ui.Green : Ui.Paper);
+            Ui.Text(row, $"{candidate.Votes} · {(double)candidate.Votes/Math.Max(1,vote.Turnout):P1}", 15, elected ? Ui.Green : Ui.Paper);
+            var bar = new ProgressBar { MaxValue = Math.Max(1,vote.Turnout), ShowPercentage = false,
+                CustomMinimumSize = new(0,8), Step = .01 };
+            card.AddChild(bar);
+            if (ClothFlags.ReducedMotion) bar.Value = candidate.Votes;
+            else bar.CreateTween().TweenProperty(bar,"value",candidate.Votes,.48);
             MenuButton(row, "Biography", () => ShowBiography(candidate.Citizen)).AddThemeFontSizeOverride("font_size", 13);
             var details = new List<string> { InterestName(candidate.Interest), PolicyName(candidate.Priority) };
             if (candidate.Job is { } job) details.Add(job);

@@ -16,10 +16,25 @@ public sealed partial class Simulation
     public bool AutomaticStaffing(Building site) => AutomaticJob(State.Nations[site.Nation], site);
     public bool AvailableForAssignment(Citizen citizen, int nation) => CanOrder(citizen, nation) && ReadyToBuild(citizen);
 
-    public bool SiteOperational(Building b) => b.Health > 0 && b.Complete && b.Design?.Paused != true &&
+    private bool SiteOpen(Building b) => b.Health > 0 && b.Complete && b.Design?.Paused != true &&
         b.Factory is not ({ OperatorPause:true } or { AirPause:true }) &&
-        (SettlementOf(b) is not { } town || Occupant(town) == null) &&
+        (SettlementOf(b) is not { } town || Occupant(town) == null);
+
+    public bool SiteOperational(Building b) => SiteOpen(b) &&
         (StaffingCapacity(b) == 0 || Workers(b.Id) >= Math.Max(1, b.MinimumWorkers));
+
+    // In Ages the capital gains an optional teaching job. The ruler can
+    // conduct civic business without turning that desk into a staffed school.
+    // This exception is for government hosts only, never production or study.
+    private bool InstitutionalHost(Nation n,Building b)
+    {
+        if(b.Nation!=n.Id)return false;
+        if(SiteOperational(b))return true;
+        return HasAges && b.Kind==BuildingKind.TownHall && b.MinimumWorkers==0 && StaffingLimit(b)>0 &&
+            b.Position.DistanceTo(n.Capital)<10 && n.SeatLostDay==0 && n.Exile==null &&
+            n.Leader is {} leader && State.Citizens.TryGetValue(leader.Citizen,out var c) && c.Nation==n.Id &&
+            c.Health>0 && c.Field is not {Captor:>=0} && SiteOpen(b);
+    }
 
     public IReadOnlyList<BuildingDecision> CommandBuildings(int nation, IEnumerable<int> buildings,
         BuildingCommand command, int value = 0, string recipe = "")

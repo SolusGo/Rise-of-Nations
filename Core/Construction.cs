@@ -146,7 +146,9 @@ public sealed partial class Simulation
         !building.BlockAutomaticCrew && !State.Nations[building.Nation].Administration.Paused && (building.AutoStaffConstruction
             ? HasFood && building.Kind is BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.Pasture or BuildingKind.Granary or BuildingKind.GatheringCamp or BuildingKind.HuntingCamp
                 ? FoodPlan(building.Nation) is { Automation:true, Build:true } : State.Nations[building.Nation].ConstructionAutomation
-            : StaffingOverride(State.Nations[building.Nation], building)?.ManualSites ?? State.Nations[building.Nation].StaffManualConstruction);
+            : StaffingOverride(State.Nations[building.Nation], building)?.ManualSites ??
+                (State.Nations[building.Nation].StaffManualConstruction ||
+                 building.OnCompletion?.StaffSite==true));
 
     public void SetConstructionAutomation(int nation, bool enabled)
     {
@@ -183,7 +185,7 @@ public sealed partial class Simulation
 
     // Fill the first crews immediately, including while paused. Subsequent
     // jobs and newly free workers use the ordinary once-per-second review.
-    private void DispatchIdleBuilders(Nation owner)
+    private void DispatchIdleBuilders(Nation owner,int onlySite=0)
     {
         var admin = owner.Administration;
         if (owner.Computer || admin.Paused) return;
@@ -191,7 +193,7 @@ public sealed partial class Simulation
         if (ready.Count <= admin.FreeWorkers) return;
         RefreshAssignments();
         var sites = State.Buildings.Values.Where(b => b.Nation == owner.Id && b.Health > 0 &&
-                !b.Complete && !b.AutoStaffConstruction && CanAutoStaff(b) && Workers(b.Id) < StaffingLimit(b))
+                !b.Complete && !b.AutoStaffConstruction && (onlySite==0 || b.Id==onlySite) && CanAutoStaff(b) && Workers(b.Id) < StaffingLimit(b))
             .OrderByDescending(b => admin.EmergencyFood && owner.MealCoverage < .99f && FoodWork(b))
             .ThenByDescending(b => Workers(b.Id) < b.MinimumWorkers)
             .ThenByDescending(b => admin.Priorities.GetValueOrDefault(b.Kind))
@@ -266,6 +268,7 @@ public sealed partial class Simulation
         }
         State.Buildings.Add(building.Id, building);
         _sites.Add(p, building);
+        if(building.Complete && (uint)nation<State.Nations.Count && State.Nations[nation].Seat.Number==191)NoteGuildWork(building);
         if (building.Complete && ChangesTravel(building)) State.RoadRevision++;
         return building;
     }
@@ -392,16 +395,70 @@ public sealed partial class Simulation
             bool urgentFood = foodPressure || !nation.Computer && policy.EmergencyFood && nation.MealCoverage < .99f;
             // A cash-poor town needs one builder or trainer even when the
             // marketplace has vacancies. A food emergency still comes first.
+            // A proven civilian fleet can seek a military customer. Staff a
+            // real testing post only while stock and payroll both permit it.
+            bool armyTrial=nation.Computer && !HasAges && nation.Seat.Number==192 &&
+                !policy.Paused && nation.ConstructionAutomation && nation.SeatLostDay==0 &&
+                nation.AbsorbedBy==null && nation.Exile==null && !urgentFood && nation.MealCoverage>=.99f &&
+                nation.Seat.Read("civilian")>=2 && nation.Seat.Read("military")<2 &&
+                nation.Seat.Read("parts")>0 && nation.MissedPay is not {Count:>0} &&
+                nation.Treasury>=RoutineReserve(nation)+Math.Max(40,8*PreviousPayday(nation)) &&
+                !sites.Any(b=>b.Kind==BuildingKind.Barracks && Workers(b.Id)>0) &&
+                !State.Companies.Values.Any(c=>c.Nation==nation.Id && !c.Archived && c.Members.Length>=2);
             bool guardDuty = nation.Computer && !HasAges && !urgentFood &&
-                (wagePressure || nation.Amount(Resource.Gold) < 4);
-            bool GuardVacancy(Building b) => guardDuty && b.Kind == BuildingKind.Barracks && Workers(b.Id) == 0;
-            List<Building> RankJobs(IEnumerable<Building> openings) => openings
-                .OrderByDescending(b => urgentFood && FoodWork(b))
-                .ThenByDescending(GuardVacancy)
-                .ThenByDescending(b => wagePressure && b.Kind == BuildingKind.Marketplace)
-                .ThenByDescending(b => Workers(b.Id) < b.MinimumWorkers)
-                .ThenByDescending(b => policy.Priorities.GetValueOrDefault(b.Kind))
-                .ThenByDescending(b => b.Priority).ThenBy(b => b.Complete).ThenBy(b => b.Id).ToList();
+                (armyTrial || wagePressure || nation.Amount(Resource.Gold) < 4);
+            bool GuardVacancy(Building b) => guardDuty && b.Kind == BuildingKind.Barracks && Workers(b.Id) == 0 &&
+                (!armyTrial || !b.BlockAutomaticCrew && b.Health>0 && b.Design?.Paused!=true);
+            var fiscal = FiscalStaffing(nation, sites, urgentFood);
+            int timber=FoundingTimber(nation,sites,citizens.Count,urgentFood);
+            int shift=GuildTradeShift(nation,citizens.Count,foodPressure);
+            bool opening=FoundingTrade(nation,citizens.Count,urgentFood) &&
+                sites.Any(site=>site.Complete && site.Health>0 && FoodWork(site));
+            if(opening)shift=citizens.Count<9?1:Math.Clamp((int)Math.Ceiling(PreviousPayday(nation)/4),2,4);
+            bool bridge=shift>0 || BridgeMarket(nation,citizens.Count,foodPressure);
+            // Older settlements can lose several traders to a building
+            // rush between reviews. Fill vacancies from newly available
+            // workers until trade can cover a day's wages again.
+            int merchants=0;
+            if(shift>0 || bridge && citizens.Count>=18 && FoodDays(nation.Id,citizens.Count)>=14)
+            {
+                merchants=shift>0 ? shift : Math.Clamp((int)Math.Ceiling(PreviousPayday(nation)/3),2,10);
+                foreach(var site in sites)
+                    if(site.Kind==BuildingKind.Marketplace && site.Complete && SiteOpen(site))
+                        merchants=Math.Max(0,merchants-Workers(site.Id));
+            }
+            // Review once at dawn, before a new vacancy can pre-empt the
+            // existing crew. Only an outstanding pickup may change depots.
+            if (Day > State.LastDay && HasLocalInventories && nation.MissedPay is { Count: > 0 })
+                RecoverMarketPickup(nation, citizens);
+            var guild=GuildWork(nation,sites,urgentFood);
+            int GuildRank(Building b)=>b.Id==guild.Market && Workers(b.Id)<guild.Hands ? 2 :
+                b.Id==guild.Contract && Workers(b.Id)==0 ? 1 : 0;
+            bool dairyShift = nation.Computer && nation.Seat.Number==445 && HasFood && !policy.Paused &&
+                !wagePressure && !urgentFood && FoodPlan(nation.Id) is { Automation:true,Herd:true };
+            int milkPen=dairyShift?nation.Seat.Read("milkPen"):0;
+            int IncomeRank(Building b)
+            {
+                if(timber==b.Id && Workers(b.Id)==0)return 4;
+                if(milkPen!=0 && b.Id==milkPen && b.Complete && Workers(b.Id)==0 &&
+                    !b.BlockAutomaticCrew && SiteOpen(b))return 2;
+                if(opening && b.Kind==BuildingKind.Marketplace && !b.Complete && merchants>0 &&
+                    Workers(b.Id)<2 && !b.BlockAutomaticCrew)return 4;
+                if(bridge && b.Kind==BuildingKind.Marketplace && b.Complete && (Workers(b.Id)==0 || merchants>0))return 5;
+                int rank = fiscal.Active ? fiscal.Rank(b.Id) : 0;
+                return rank > 0 && Workers(b.Id) == 0 ? rank : wagePressure && b.Kind == BuildingKind.Marketplace ? 1 : 0;
+            }
+            List<Building> RankJobs(IEnumerable<Building> openings)
+            {
+                var ranked = openings.OrderByDescending(b => urgentFood && FoodWork(b))
+                    .ThenByDescending(GuardVacancy)
+                    .ThenByDescending(IncomeRank)
+                    .ThenByDescending(b => Workers(b.Id) < b.MinimumWorkers)
+                    .ThenByDescending(b => policy.Priorities.GetValueOrDefault(b.Kind))
+                    .ThenByDescending(b => b.Priority);
+                if (guild != default) ranked = ranked.ThenByDescending(GuildRank);
+                return ranked.ThenBy(b => b.Complete).ThenBy(b => b.Id).ToList();
+            }
             // A new campus should not fill every post at the expense of the first farm or trainer.
             int AutomaticLimit(Building site)
             {
@@ -464,26 +521,53 @@ public sealed partial class Simulation
                 if (!nation.Computer && !job.Complete && !job.AutoStaffConstruction && !ReadyToBuild(c))
                     continue;
                 Assign(c, job);
+                bool shiftFilled=merchants>0 && job.Complete && job.Kind==BuildingKind.Marketplace && --merchants==0;
                 available--;
                 if (Workers(job.Id) >= AutomaticLimit(job)) jobs.Remove(job);
-                else if (jobs.Count > 1 && (Workers(job.Id) == job.MinimumWorkers ||
+                else if (jobs.Count > 1 && (shiftFilled || Workers(job.Id) == job.MinimumWorkers ||
+                    job.Id==guild.Market && Workers(job.Id)==guild.Hands || job.Id==guild.Contract && Workers(job.Id)==1 ||
+                    fiscal.Active && fiscal.Rank(job.Id) > 0 && Workers(job.Id) == 1 ||
                     guardDuty && job.Kind == BuildingKind.Barracks && Workers(job.Id) == 1))
                     jobs = RankJobs(jobs);
             }
 
+            // Check once between paydays after long journeys have finished.
+            // A delivery in progress at dawn can make every farmhand ineligible.
+            if(merchants>0 && HasFood && nation.Treasury<3*PreviousPayday(nation) &&
+                Tick%(Rules.SecondsPerDay*Rules.TickRate)==Rules.SecondsPerDay*Rules.TickRate/2)
+                ReopenMarketShift(nation,sites,citizens);
             // During a player shortage, draw only from surplus automatic jobs
             // once a day. Leave builders, explicit orders and minimum crews alone.
             Building? provision = relief ? (Day>State.LastDay ? jobs.FirstOrDefault(b=>b.Complete&&b.Kind==BuildingKind.Farm) : null) :
                 foodPressure ? jobs.FirstOrDefault(FoodWork) : null;
             if (guardDuty) provision ??= jobs.FirstOrDefault(GuardVacancy);
+            if (fiscal.Active && Day > State.LastDay && jobs.Count > 0 && IncomeRank(jobs[0]) > 1)
+                provision ??= jobs[0];
             provision ??= wagePressure ? jobs.FirstOrDefault(site => site.Kind == BuildingKind.Marketplace) : null;
             if (provision is not null)
             {
+                // Only transfer a spare hand into a missing essential post.
+                // A later market expansion must not raid the first shift.
+                bool firstShift = fiscal.Active && IncomeRank(provision) > 1;
                 bool urgentHarvest = nation.Computer && FoodWork(provision) && provision.Complete &&
                     FoodDays(nation.Id, citizens.Count) < 3 && nation.Amount(Resource.Gold) > citizens.Count * Rules.DailyWage * 5;
+                // A Timeless town can have every spare worker at the farms.
+                // Keep two growers and every required post. Take one empty-handed
+                // volunteer only after ordinary vacancies and transfers fail.
+                bool train = guardDuty && HasLocalInventories && HasFood && !policy.Paused &&
+                    provision.Kind == BuildingKind.Barracks && provision.Complete && SiteOpen(provision) &&
+                    !provision.BlockAutomaticCrew && nation.MealCoverage >= .99f &&
+                    FoodDays(nation.Id,citizens.Count) >= 8;
+                bool SpareGrower(Citizen c,Building source) => train && source.Complete && source.Priority <= 0 && !source.BlockAutomaticCrew &&
+                    source.Kind == BuildingKind.Farm && Workers(source.Id) > Math.Max(2,source.MinimumWorkers) &&
+                    c.Activity is (Activity.Idle or Activity.Working or Activity.Gathering or Activity.GoingToWork) &&
+                    c.Cargo==0 && c.Supply==null && c.Freight==null && !c.PausedWorkQueue &&
+                    c.Resupply==null && c.PendingTasks is not {Count:>0} && !c.Reserved && c.PausedDelivery==null;
                 var worker = citizens.Where(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic &&
                         c.Cargo <= .001f && c.Migration is null && c.StrikeUntilDay <= Day && SameShore(c.Position, provision.Position) &&
-                        State.Buildings.TryGetValue(c.Workplace, out var current) && !FoodWork(current) &&
+                        State.Buildings.TryGetValue(c.Workplace, out var current) && (!FoodWork(current) || SpareGrower(c,current)) &&
+                        (!fiscal.Active || fiscal.Rank(current.Id)==0 || Workers(current.Id)>1) &&
+                        (!firstShift || current.Complete && current.Priority<=0 && Workers(current.Id)>Math.Max(1,current.MinimumWorkers)) &&
                         (!relief || current.Complete && current.Priority<=0 && Workers(current.Id)>Math.Max(1,current.MinimumWorkers)) &&
                         (!guardDuty || current.Kind != BuildingKind.Barracks || Workers(current.Id) > 1) &&
                         (provision.Kind == BuildingKind.Barracks
@@ -491,7 +575,8 @@ public sealed partial class Simulation
                             : current.Kind != BuildingKind.Marketplace || !wagePressure &&
                             Workers(current.Id) > (urgentHarvest ? Math.Max(1, current.MinimumWorkers) : 2)) &&
                         (current.Kind != BuildingKind.LumberCamp || Workers(current.Id) > 1))
-                    .OrderBy(c => c.Position.DistanceTo(provision.Position)).ThenBy(c => c.Id).FirstOrDefault();
+                    .OrderBy(c => train && FoodWork(State.Buildings[c.Workplace]))
+                    .ThenBy(c => c.Position.DistanceTo(provision.Position)).ThenBy(c => c.Id).FirstOrDefault();
                 if (worker is not null)
                 {
                     Release(worker);
@@ -500,15 +585,33 @@ public sealed partial class Simulation
                 }
             }
 
-            if (Day > State.LastDay) RelieveBlockedConstruction(nation, sites, citizens);
-            var urgent = jobs.FirstOrDefault(b => !b.Complete && (b.Priority > 0 || b.Kind == BuildingKind.House));
+            if (Day > State.LastDay)
+            {
+                RelieveBlockedConstruction(nation, sites, citizens);
+                if(timber>0 && Workers(timber)==0)
+                    TransferSpareWorker(nation,citizens,State.Buildings[timber],2);
+                if (HasFood && (bridge || !HasAges && wagePressure && !policy.Paused && nation.MissedPay is {Count:>0}) &&
+                    nation.MealCoverage>=.99f && FoodDays(nation.Id,citizens.Count)>=7)
+                    ReopenMarketShift(nation,sites,citizens);
+                if (HasAges && HasFood && fiscal.Active && !urgentFood)
+                    RecoverPaydayShift(nation,sites,citizens,fiscal);
+                if (HasLocalInventories && nation.Computer && nation.ConstructionAutomation &&
+                    !policy.Paused && nation.MealCoverage >= .99f && nation.SeatLostDay == 0)
+                    SupplyBlockedHome(nation, sites, citizens);
+            }
+            var urgent = guild.Contract!=0 ? jobs.FirstOrDefault(b=>b.Id==guild.Contract && Workers(b.Id)==0) : null;
+            urgent ??= jobs.FirstOrDefault(b => !b.Complete && (b.Priority > 0 || b.Kind == BuildingKind.House));
             if (Day > State.LastDay && urgent is null && provision is null)
                 RelieveTrainers(nation, sites, citizens);
             if (urgent is null || !nation.Computer)
                 continue;
             var helper = citizens.Where(c => c.Cargo == 0 && (nation.Computer || c.WorkOrder == WorkerOrder.Automatic) &&
                 !c.Moving && c.Activity == Activity.Working && SameShore(c.Position, urgent.Position) && State.Buildings.TryGetValue(c.Workplace, out var site) &&
-                site.Complete && Workers(site.Id) > 1 && (site.Kind != BuildingKind.Farm || nation.Amount(Resource.Food) > 160))
+                (urgent.Id!=guild.Contract || c.WorkOrder==WorkerOrder.Automatic && site.Priority<=0 && Workers(site.Id)>site.MinimumWorkers &&
+                    c.Supply==null && c.Resupply==null && c.Freight==null && c.PendingTasks is not {Count:>0} &&
+                    c.Id!=nation.Leader?.Citizen && (!FoodWork(site) || Workers(site.Id)>2 && FoodDays(nation.Id,citizens.Count)>=7)) &&
+                (!bridge || site.Kind!=BuildingKind.Marketplace) &&
+                site.Complete && Workers(site.Id) > (site.Id==guild.Market?Math.Max(1,guild.Hands):1) && (site.Kind != BuildingKind.Farm || nation.Amount(Resource.Food) > 160))
                 .MinBy(c => c.Position.DistanceTo(urgent.Position));
             if (helper is not null)
             {

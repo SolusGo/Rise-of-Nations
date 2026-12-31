@@ -6,7 +6,7 @@ internal sealed class RoadNetwork
 {
     public const float Width = 1.94f;
     private readonly SpatialIndex<int> _nodes;
-    private readonly SpatialIndex<(Point A, Point B, float Speed)> _paving;
+    private readonly SpatialIndex<(Point A, Point Line, float LengthSquared, float Speed)> _paving;
     private readonly List<Point> _points = [];
     private readonly List<float> _speeds = [];
     private readonly List<List<int>> _links = [];
@@ -61,17 +61,21 @@ internal sealed class RoadNetwork
         if (Count == 0 || Speed <= 1)
             return 1;
         float best = 1;
+        // Each network is rebuilt on a paving revision. Link speeds are
+        // bounded by the fastest node, so no later segment can improve it.
         var nearby = _paving.At(point);
-        for (int i = 0; i < nearby.Count; i++)
+        int count = nearby.Count;
+        for (int i = 0; i < count; i++)
         {
-            var (a, b, speed) = nearby[i];
+            var (a, line, lengthSquared, speed) = nearby[i];
             if (speed <= best) continue;
-            Point line = b - a;
             Point offset = point - a;
-            float lengthSquared = line.LengthSquared;
             float t = lengthSquared <= 0.0001f ? 0 : Math.Clamp((offset.X * line.X + offset.Y * line.Y) / lengthSquared, 0, 1);
             if ((offset - line * t).LengthSquared <= Width * Width * 0.25f)
+            {
                 best = Math.Max(best, speed);
+                if (best == Speed) return best;
+            }
         }
         return best;
     }
@@ -93,6 +97,18 @@ internal sealed class RoadNetwork
         for (int i = 0; i < samples; i++)
             sum += 1 / SpeedAt(Point.Lerp(a, b, (i + 0.5f) / samples));
         return distance / samples * sum;
+    }
+
+    // Paving is immutable for one road revision. Only fixed terrain and
+    // network vertices have stable IDs. Direction preserves the original
+    // sampling order, and the caller still checks passage on every offer.
+    private readonly Dictionary<(int From, int To), float> _fixedCosts = [];
+    internal float FixedCost(int from, int to, Point a, Point b)
+    {
+        if (_fixedCosts.TryGetValue((from, to), out float cost)) return cost;
+        cost = SegmentCost(a, b);
+        if (_fixedCosts.Count < 32768) _fixedCosts.Add((from, to), cost);
+        return cost;
     }
 
     public float TripCost(Point from, IEnumerable<Point> route)
@@ -126,7 +142,8 @@ internal sealed class RoadNetwork
     private void LinkSurface(Point a, Point b, float speed)
     {
         const float pad = Width * .5f + .001f;
+        Point line = b - a;
         _paving.Cover(new Point(Math.Min(a.X, b.X) - pad, Math.Min(a.Y, b.Y) - pad),
-            new Point(Math.Max(a.X, b.X) + pad, Math.Max(a.Y, b.Y) + pad), (a, b, speed));
+            new Point(Math.Max(a.X, b.X) + pad, Math.Max(a.Y, b.Y) + pad), (a, line, line.LengthSquared, speed));
     }
 }

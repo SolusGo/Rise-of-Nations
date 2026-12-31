@@ -189,6 +189,7 @@ public sealed partial class Simulation
             return;
         float productivity = 0.65f + c.Happiness * 0.005f;
         productivity *= Policy(c.Nation).YieldFactor(resource);
+        if(resource==Resource.Wood)productivity*=ManagedTimber(c.Nation,job.Position);
         if (resource == Resource.Gold) productivity *= LocalFactor(job, NationEffect.Trade) * ResearchFactor(c.Nation, NationEffect.Trade);
         float output = rule.Yield * c.Worked / Rules.SecondsPerDay * productivity;
         c.Worked = 0;
@@ -251,6 +252,7 @@ public sealed partial class Simulation
             WorkOnImprovement(worker, site, improvement, dt * speed / rule.Builders);
             return;
         }
+        if(site.Kind==BuildingKind.Road&&LeagueCrew(site))speed*=1.35f;
         float previous = site.Progress;
         site.Progress = Math.Min(1, site.Progress + dt * speed / (rule.Seconds * rule.Builders));
         TrackConstructionUse(site, site.Progress - previous);
@@ -260,6 +262,7 @@ public sealed partial class Simulation
         site.CropStock = HasFood && site.Kind is BuildingKind.Farm or BuildingKind.Pasture ? 0 : Rules.Buildings[site.Kind].Crops;
         OpenWorkplace(site);
         CompleteMonument(site);
+        if (State.Nations[site.Nation].Seat.Number == 191) NoteGuildWork(site);
         if (!IsRouteSegment(site.Kind))
             Record(HistoricalEventKind.StructureCompleted, site.Nation, site.Id, rule.Name, site.Position, "Construction", worker.Id);
         if (site.FoundingPort) EstablishCoastalTown(site);
@@ -370,6 +373,14 @@ public sealed partial class Simulation
             _ownedSites.Count < State.Nations.Count) GroupOwnedSites();
     }
 
+    // Census in building ID order. Refresh on ownership transfer, new
+    // construction or removal using the same invalidation as deliveries.
+    private List<Building> NationalSites(int id)
+    {
+        CheckWorkSites();
+        return _ownedSites[id];
+    }
+
     private Building? WorkSite(int id)
     {
         if (id == 0) return null;
@@ -381,7 +392,10 @@ public sealed partial class Simulation
 
     private IEnumerable<Building> DeliverySites(int nation)
     {
-        if (!_inCivilianWork) return State.Buildings.Values.Where(site => site.Nation == nation);
+        // Food review uses the same ordered ownership groups as deliveries,
+        // including every potential storage site while policies change.
+        if (!_inCivilianWork) return _inFoodReview ? NationalSites(nation) :
+            State.Buildings.Values.Where(site => site.Nation == nation);
         CheckWorkSites();
         return _depots[nation];
     }
@@ -400,6 +414,8 @@ public sealed partial class Simulation
         bool alternate = automatic && HasLocalInventories && c.Supply is null && c.Freight is null &&
             c.Resupply is null && c.PendingTasks is not { Count: > 0 } && !c.Reserved && Day - c.RestedDay >= 8;
         Point? overrideSlot = null;
+        List<Point>? deliveryRoute = null;
+        Point checkedDoor = default;
         bool saturated = automatic && !HasLocalInventories && NationalStoreFull(c.Nation, c.CargoKind);
         bool typed = HasFood && HasLocalInventories && c.CargoKind==Resource.Food;
         bool Room(Building b) => typed ? FoodSpace(c.Nation,b.Id)>.001f :
@@ -416,11 +432,35 @@ public sealed partial class Simulation
                 // Use the same island test as RoomForHarvest before trying
                 // every road on the map for a depot across open water.
                 if (!SameShore(c.Position, door)) return false;
-                return automatic && HasLocalInventories
-                    ? TravelRoute(c.Position, door, c.Nation).Count > 0
-                    : Navigation.Route(c.Position, door, barrier).Count > 0;
+                if (!automatic || !HasLocalInventories)
+                    return Navigation.Route(c.Position, door, barrier).Count > 0;
+                var route = TravelRoute(c.Position, door, c.Nation);
+                if (route.Count == 0) return false;
+                checkedDoor = door;
+                deliveryRoute = route;
+                return true;
             }
-            store = DeliverySites(c.Nation).Where(b => b.Complete && b.Health > 0 &&
+            // A full timber yard elsewhere cannot pay a local levy bill.
+            // Keep one real harvest load close enough to a staffed barracks.
+            // Manual deliveries and existing destinations are never diverted.
+            Building? trainingStore=null;
+            if(c.CargoKind==Resource.Wood && automatic && c.WorkOrder==WorkerOrder.Automatic &&
+                HasLocalInventories && HasFood && !HasAges && c.Supply==null && c.Resupply==null &&
+                c.Freight==null && !c.Reserved && c.PendingTasks is not {Count:>0} &&
+                State.Nations[c.Nation] is {Computer:true,Administration:{Paused:false,Supply:true}} owner &&
+                owner.Treasury<4 && owner.MealCoverage>=.99f)
+            {
+                float kit=Rules.Units[UnitKind.Militia].Cost[Resource.Wood];
+                var yard=ReviewSites(c.Nation).FirstOrDefault(b=>b.Nation==c.Nation && b.Kind==BuildingKind.Barracks &&
+                    !b.BlockAutomaticCrew && SiteOperational(b) && Workers(b.Id)>0 &&
+                    AvailableNearby(c.Nation,Resource.Wood,BuildingEntrance(b))<kit);
+                if(yard!=null)
+                    trainingStore=DeliverySites(c.Nation)
+                        .Where(b=>SiteOpen(b) && DepotCapacity(b,Resource.Wood)-LocalStock(b,Resource.Wood)>=c.Cargo &&
+                            StoreReachable(c.Nation,BuildingEntrance(yard),BuildingEntrance(b),LocalReach))
+                        .OrderBy(b=>b.Position.DistanceTo(c.Position)).ThenBy(b=>b.Id).FirstOrDefault(Reachable);
+            }
+            store = trainingStore ?? DeliverySites(c.Nation).Where(b => b.Complete && b.Health > 0 &&
                 (!saturated || PlatformRoom(b, c)) &&
                 (HasLocalInventories ? Room(b) :
                     Rules.Buildings[b.Kind].Storage > 0 || Rules.Buildings[b.Kind].DropOff == c.CargoKind))
@@ -462,7 +502,7 @@ public sealed partial class Simulation
                 TryHarvestSlot(c, store, out _, true)))
         {
             c.Activity = Activity.Hauling;
-            if (!Travel(c, door))
+            if (!Travel(c, door, prepared: checkedDoor == door ? deliveryRoute : null))
             {
                 c.Storehouse = 0;
                 c.NextAction = Time + 2;
@@ -514,7 +554,40 @@ public sealed partial class Simulation
     private float RestedHealth(Citizen c,NationPolicy policy) =>
         Math.Min(c.Unit is UnitKind type ? Rules.Units[type].Health : 100, c.Health + 2 * ShortageFactor(c, .5f, 0) * policy.Factor(NationEffect.Recovery) * (HasAges?ResearchFactor(c.Nation,NationEffect.Recovery):1));
 
-    private void NewDay()
+    private void NewDay() { foreach (var _ in CloseAccounts()) { } }
+
+    // One workspace per day. Keep first-seen order for both homes and their
+    // residents, and reuse list capacity across nations without retaining
+    // citizens past the end of the review.
+    private sealed class DailyGroups
+    {
+        private readonly Dictionary<int, int> _indices = [];
+        private readonly List<List<Citizen>> _members = [];
+        public int Count => _indices.Count;
+        public List<Citizen> this[int i] => _members[i];
+
+        public void Clear()
+        {
+            for (int i = 0; i < Count; i++) _members[i].Clear();
+            _indices.Clear();
+        }
+
+        public void Add(int key, Citizen member)
+        {
+            if (!_indices.TryGetValue(key, out int index))
+            {
+                index = Count;
+                _indices.Add(key, index);
+                if (index == _members.Count) _members.Add([]);
+            }
+            _members[index].Add(member);
+        }
+    }
+
+    private readonly DailyGroups _dayGroups=new();
+    private readonly HashSet<int> _claimedHomes=[];
+    private readonly Dictionary<int,float> _dayExposure=[];
+    private IEnumerable<byte> CloseAccounts()
     {
         State.LastDay = Day;
         var commitments = WartimeCommitments();
@@ -522,16 +595,33 @@ public sealed partial class Simulation
         _townMeals.Clear();
         foreach (var town in State.Settlements.Values) town.Accounts?.CloseDay();
         var nearbyIndustry = State.Buildings.Values.Where(b => b.Factory is { Pollution: > .01f }).ToArray();
-        var householdExposure = new Dictionary<int, float>();
-        var claimed = new HashSet<int>();
-        var census = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c =>
+        var householdExposure = _dayExposure;
+        householdExposure.Clear();
+        // Capture one census before any nation's payroll can change health
+        // or add residents. Both passes use the original citizen order.
+        var claimed = _claimedHomes;
+        claimed.Clear();
+        var groups = _dayGroups;
+        groups.Clear();
+        int indexedPantries = -1;
+        var counts = new int[State.Nations.Count];
+        var roster = MovementRoster();
+        foreach (var c in roster)
         {
+            if (!(c.Health > 0)) continue;
             if (c.Household > 0) claimed.Add(c.Household);
-            return c.Nation;
-        });
+            counts[c.Nation]++;
+        }
+        var census = new Citizen[counts.Length][];
+        for (int i = 0; i < counts.Length; i++) census[i] = new Citizen[counts[i]];
+        Array.Clear(counts);
+        foreach (var c in roster)
+            if (c.Health > 0) census[c.Nation][counts[c.Nation]++] = c;
         foreach (var nation in State.Nations)
         {
+            if (SliceDue) yield return 0;
             long daily = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+            var previousShortfalls=nation.MissedPay;
             nation.MissedPay = null;
             float servicePaid = 0;
             if (!nation.Computer) nation.LastHarvest = nation.HarvestToday;
@@ -539,10 +629,17 @@ public sealed partial class Simulation
             var policy = Policy(nation.Id);
             var sites = _ownedSites[nation.Id];
             MaintainStructures(nation, sites);
-            var population = census[nation.Id].ToArray();
-            ReviewHouseholds(population, claimed);
+            var population = census[nation.Id];
+            ReviewHouseholds(population, claimed, groups);
             if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Maintenance and households", daily);
+            if (SliceDue) { yield return 0; daily = System.Diagnostics.Stopwatch.GetTimestamp(); }
+            ReviewPayrollRate(nation,previousShortfalls,population);
             nation.Money.MarketReserve = MarketReserve(population.Length);
+            WageEstimate? estimate=null;
+            if (HasAges) CoverEarlyPayday(nation, population, sites,ref estimate);
+            if(nation.Money.Notes!=null || nation.Money.AllowNotes || HasAges && nation.Computer && HasLocalInventories)
+                ReviewPaydayNotes(nation,population,ref estimate);
+            if(HasAges)ClosePayrollGap(nation,population,ref estimate);
             nation.Money.LastMarketIncome = nation.Money.MarketIncomeToday;
             nation.Money.MarketIncomeToday = 0;
             if (HasMonetaryEconomy) nation.Money.GrainVolume = nation.Money.GrainRevenue = 0;
@@ -550,22 +647,24 @@ public sealed partial class Simulation
             nation.Money.StandardPayRecorded = !HasMonetaryEconomy;
             nation.Money.BudgetDay = Day;
             foreach (var person in population) person.LastBudget = default;
-            ReviewRetail(nation, population, sites);
+            ReviewRetail(nation, population, sites, groups);
             if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Retail", daily);
+            if (SliceDue) { yield return 0; daily = System.Diagnostics.Stopwatch.GetTimestamp(); }
             bool rationed = PolicyActive(nation.Id, CivicPolicy.Rationing);
             float wageTax = EffectiveWageTax(nation.Id);
             bool safeguards = PolicyActive(nation.Id, CivicPolicy.WorkerProtection);
             float sizeOfMeal = Rules.Meal * (rationed ? .86f : 1) * FoodPortion(nation.Id);
-            float congestion = Math.Max(0, population.Length - Beds(nation.Id)) / (float)Math.Max(1, Beds(nation.Id));
+            int beds = Beds(nation.Id);
+            float congestion = Math.Max(0, population.Length - beds) / (float)Math.Max(1, beds);
             float serving=Math.Max(0,nation.Amount(Resource.Food)-LockedReserve(nation.Id));
             float availableFood = population.Length == 0 ? 1 : Math.Clamp(serving /
                 (population.Length * sizeOfMeal), 0, 1);
-            AccountMeals(nation.Id, false);
+            var pantries=BeginMealAccounts(nation.Id,ref indexedPantries);
             Dictionary<int, float>? localMeals = null;
             if (HasLocalInventories)
             {
-                localMeals = ServeLocalMeals(nation, population, sizeOfMeal, sites);
-                ShareFieldMeals(nation, population, sizeOfMeal, localMeals);
+                localMeals = ServeLocalMeals(nation, population, sizeOfMeal, sites, groups, out var sent);
+                ShareFieldMeals(nation, population, sizeOfMeal, localMeals, sent);
                 PayShopkeepers(nation, population);
                 availableFood = population.Length == 0 ? 1 : population.Average(c => EatsProvisions(c)
                     ? Math.Min(1, c.Rations / MealDue(c, sizeOfMeal)) : localMeals[MealLocation(c)]);
@@ -577,13 +676,21 @@ public sealed partial class Simulation
                 nation.Spend(Resource.Food, Math.Min(serving,regular * sizeOfMeal));
             }
             else nation.Spend(Resource.Food, Math.Min(serving,population.Length * sizeOfMeal));
-            AccountMeals(nation.Id, true);
-            var individual = IndividualMeals(nation.Id, population, availableFood, localMeals);
+            foreach (var pantry in pantries) Reconcile(pantry, true);
+            pantries.Clear();
+            var individual = IndividualMeals(nation.Id, population, availableFood, localMeals, groups);
+            CollectForPayday(nation,population,availableFood,wageTax);
             if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Meals", daily);
-            int fieldShort = 0, localShort = 0;
+            int fieldShort = 0, localShort = 0, served = 0;
             Point? firstShort = null;
             foreach (var c in population)
             {
+                if (served++ % 32 == 0 && SliceDue)
+                {
+                    if (served > 1) ProfileTicks?.Detail("Daily.Citizens", daily);
+                    yield return 0;
+                    daily = System.Diagnostics.Stopwatch.GetTimestamp();
+                }
                 bool wasAdult = c.Adult;
                 bool belowRetirement = c.Age < Rules.RetirementAge;
                 if (c.MaturesOn > 0 && !c.Adult)
@@ -612,11 +719,13 @@ public sealed partial class Simulation
                         c.Rations += extra;
                     }
                     float eaten = Math.Min(c.Rations, due);
+                    if(c.Unit!=null)BattleMeal(c,eaten);
                     c.Rations -= eaten;
                     nation.UsedToday[(int)Resource.Food] += eaten;
                     meal = eaten / due;
                     if (UsesFieldRations(c)) ReviewFieldMeal(c, meal);
                 }
+                else if(c.Unit!=null)BattleMeal(c,meal*sizeOfMeal);
                 if(HasFood)
                 {
                     c.MealDeficit = Math.Clamp(1 - meal, 0, 1);
@@ -714,7 +823,7 @@ public sealed partial class Simulation
                     c.Health -= (5 + (c.Hunger - 56) * 0.24f) * (1 - meal);
                     if (c.Health <= 0) c.DeathCause ??= "Starvation";
                 }
-                else if (c.Age >= 76)
+                else if (c.Age >= 76 && !EnduringOffice(nation,c))
                 {
                     bool supported=HasAges&&State.Buildings.GetValueOrDefault(c.Home)?.Design is {CareDay:>0} care&&care.CareDay>=Day-1;
                     c.Health -= (c.Age - 75) * (supported?.42f:.7f);
@@ -752,18 +861,25 @@ public sealed partial class Simulation
             }
             ReviewIslandRelief(nation, sites, population);
             if (localMeals is not null)
+            {
                 ReviewLocalRelief(nation, sites, population, localMeals);
+                _dailyMeals.Clear();
+            }
             if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Relief", daily);
+            if (SliceDue) { yield return 0; daily = System.Diagnostics.Stopwatch.GetTimestamp(); }
             UpdatePopulation(nation, population, availableFood, sites);
             nation.Money.LastUpkeep = servicePaid;
+            if (population.Length>0 && OutcomesToday(nation) is {} outcomes)
+                outcomes.CloseDay(Day,nation.MissedPay is { Count:>0 },localShort>0,fieldShort>0);
             if (HasMonetaryEconomy) ReviewMoney(nation, population, availableFood, sites);
             if (commitments?.GetValueOrDefault(nation.Id) is { } fronts) CloseWarAccounts(nation, fronts, servicePaid);
             if (ProfileTicks is not null) ProfileTicks.Detail("Daily.Population and money", daily);
         }
+        groups.Clear();
     }
 
     private static int MealLocation(Citizen person) => person.IslandCamp != 0 ? person.IslandCamp : person.Home;
 
-    private bool EatsProvisions(Citizen person) => UsesFieldRations(person) || person.Migration?.UsesProvisions == true ||
+    internal bool EatsProvisions(Citizen person) => UsesFieldRations(person) || person.Migration?.UsesProvisions == true ||
         person.IslandCamp != 0 && person.Rations >= Rules.Meal;
 }

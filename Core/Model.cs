@@ -15,7 +15,7 @@ public enum BuildingKind
 }
 public enum UnitKind { Infantry, Archer, Scout, FlagBearer, Militia, Spearman, Slinger, Clubman }
 public enum Order { Move, AttackMove, Hold, Explore, Patrol, Escort, Focus }
-public enum Formation { Line, Column, Wedge, Automatic, Box, Square, Staggered, Loose, Tight, Defensive, Marching, MixedArms, Custom }
+public enum Formation { Line, Column, Wedge, Automatic, Box, Square, Staggered, Loose, Tight, Defensive, Marching, MixedArms, Custom, ShieldWall, Phalanx, Circle, Crescent, Testudo, PikeSquare, EchelonLeft, EchelonRight }
 public enum Activity { Idle, GoingToWork, Building, Working, Hauling, GoingHome, Resting, Training, Marching, Guarding, Fighting, Gathering, Migrating }
 
 public sealed partial class Balance
@@ -168,6 +168,9 @@ public sealed class Nation
     public string Name { get; set; } = "";
     public NationProfile? Profile { get; set; }
     public Office? Leader { get; set; }
+    public SeatLeadership Ministry { get; set; } = new();
+    public SeatState Seat { get; set; } = new();
+    public SeatAgenda Agenda { get; set; } = new();
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<int, ArchivedCitizen>? Departures { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ElectionResult[]? Elections { get; set; }
     public Point Capital { get; set; }
@@ -260,7 +263,11 @@ public sealed class Nation
     public void Refund(Resource resource, float amount, float capacity) => Store(resource, amount, capacity);
 }
 
-public sealed record OpeningCrew(int Minimum, int Maximum);
+public sealed record OpeningCrew(int Minimum, int Maximum)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StaffSite {get;init;}
+}
 
 public sealed class Building
 {
@@ -322,6 +329,7 @@ public sealed class Training
 
 public sealed class Citizen
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public FieldService? Field { get; set; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool KitchenBuilder {get;set;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public WildTask? Wild {get;set;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public FoodKind? FoodLoad {get;set;}
@@ -463,8 +471,10 @@ public sealed class GameState
     public int LastDay { get; set; }
     public int NextId { get; set; } = 1;
     public List<Nation> Nations { get; set; } = [];
-    public SortedDictionary<int, Citizen> Citizens { get; set; } = [];
-    public SortedDictionary<int, Building> Buildings { get; set; } = [];
+    // IDs are allocated in ascending order. Dense sorted storage keeps that
+    // deterministic iteration order, including after a load with gaps in IDs.
+    public SortedList<int, Citizen> Citizens { get; set; } = [];
+    public SortedList<int, Building> Buildings { get; set; } = [];
     public List<HistoricalEvent> History { get; set; } = [];
     public int NextSettlementId { get; set; } = 1;
     public int NextHousingDistrictId { get; set; } = 1;
@@ -473,6 +483,7 @@ public sealed class GameState
     public SortedDictionary<int, RuinedSite> Ruins { get; set; } = [];
     public int NextCompanyId { get; set; } = 1;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public long TacticalSequence { get; set; }
+    public Battlefield Battlefield { get; set; } = new();
     public SortedDictionary<int, Company> Companies { get; set; } = [];
     public int NextDiplomaticId { get; set; } = 1;
     public SortedDictionary<string, Relation> Relations { get; set; } = [];

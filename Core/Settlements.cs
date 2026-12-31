@@ -122,7 +122,7 @@ public sealed partial class Simulation
         return town;
     }
 
-    private void ReviewSettlements()
+    private IEnumerable<byte> ReviewSettlements()
     {
         RehouseCommuters();
         var homes = new Dictionary<int, int>();
@@ -135,7 +135,7 @@ public sealed partial class Simulation
         var eligible = new HashSet<int>();
         foreach (var anchor in State.Buildings.Values)
         {
-            if (!anchor.Complete || anchor.Health <= 0 ||
+            if (!anchor.Complete || anchor.Health <= 0 || !MayFoundTown(anchor.Nation) ||
                 anchor.Kind is not (BuildingKind.Farm or BuildingKind.Pasture or BuildingKind.Windmill or BuildingKind.LumberCamp or
                     BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Marketplace))
                 continue;
@@ -176,9 +176,12 @@ public sealed partial class Simulation
         }
         foreach (int id in State.SettlementCandidates.Keys.Where(id => !eligible.Contains(id)).ToArray())
             State.SettlementCandidates.Remove(id);
-        RefreshSettlementLinks();
+        if (SliceDue) yield return 0;
+        foreach(var step in SettlementLinkSteps(null))yield return step;
+        if (SliceDue) yield return 0;
         UpdateSettlementTotals(advance: true);
         ReviewDistricts();
+        if (SliceDue) yield return 0;
         ReviewLocalGovernments();
         SettlementRevision++;
     }
@@ -324,6 +327,18 @@ public sealed partial class Simulation
 
     private void RefreshSettlementLinks(IEnumerable<Building>? preparing = null)
     {
+        foreach(var _ in SettlementLinkSteps(preparing)) { }
+    }
+
+    // Preparation runs in small batches. Reuse only storage, always rebuild
+    // the live lists in town ID order after a transfer or abandonment.
+    private List<Settlement>?[] _linkTowns=[];
+    private readonly ulong[] _linkAccess=new ulong[64];
+    private readonly float[] _linkDistances=new float[3];
+    private readonly Settlement[] _linkNearest=new Settlement[3];
+
+    private IEnumerable<byte> SettlementLinkSteps(IEnumerable<Building>? preparing)
+    {
         if (preparing is null) _pendingLinks = null;
         if (State.RoadRevision != _catchmentRevision)
         {
@@ -334,8 +349,8 @@ public sealed partial class Simulation
         // Include every current permission in the key, and bypass moving floods.
         CheckFortifications();
         bool reuse = State.Nations.Count <= 64 && !FloodAffectsLinks(Day);
-        Span<ulong> access = stackalloc ulong[64];
-        access.Clear();
+        var access=_linkAccess;
+        Array.Clear(access);
         if (reuse && _barrierCount > 0 && HasDiplomacy)
         {
             // Read the archive once, including cancelled passes in their
@@ -345,15 +360,26 @@ public sealed partial class Simulation
                 if (GatePassCurrent(pass) && !MayFight(pass.Proposer, pass.Receiver))
                     access[pass.Proposer] |= 1UL << pass.Receiver;
         }
-        var byNation = State.Settlements.Values.Where(town => town.AbandonedDay is null).ToLookup(town => town.Nation);
+        if(_linkTowns.Length!=State.Nations.Count)_linkTowns=new List<Settlement>?[State.Nations.Count];
+        var byNation=_linkTowns;
+        foreach(var list in byNation)list?.Clear();
+        foreach(var town in State.Settlements.Values)
+            if(town.AbandonedDay==null)(byNation[town.Nation]??=[]).Add(town);
         // The settlements are ordered by ID. Insert after ties to preserve the
         // distance/ID ordering without sorting an array for each site.
-        var nearest = new Settlement[3];
-        Span<float> distances = stackalloc float[3];
+        var nearest=_linkNearest;
+        var distances=_linkDistances;
+        int visited=0;
         foreach (var building in preparing ?? State.Buildings.Values)
         {
+            if(preparing==null && (++visited & 15)==0 && SliceDue)yield return 0;
+            if((uint)building.Nation>=byNation.Length || byNation[building.Nation] is not {} candidates)
+            {
+                if(preparing==null)building.Settlement=0;
+                continue;
+            }
             int count = 0;
-            foreach (var town in byNation[building.Nation])
+            foreach (var town in candidates)
             {
                 float distance = town.Center.DistanceTo(building.Position);
                 if (distance > Rules.Settlements.CatchmentRadius) continue;
@@ -377,8 +403,10 @@ public sealed partial class Simulation
             float best = float.PositiveInfinity;
             Settlement? preferred = null;
             Point from = BuildingEntrance(building);
-            foreach (var town in nearest.AsSpan(0, count))
+            for(int i=0;i<count;i++)
             {
+                if(preparing==null && SliceDue)yield return 0;
+                var town=nearest[i];
                 Point to = State.Buildings.TryGetValue(town.AnchorBuilding, out var around)
                     ? BuildingEntrance(around) : town.Center;
                 float cost = CatchmentCost(from, to, building.Nation, reuse ? access[building.Nation] : 0, reuse);
@@ -389,6 +417,8 @@ public sealed partial class Simulation
             }
             if (preparing is null) building.Settlement = preferred?.Id ?? 0;
         }
+        Array.Clear(nearest);
+        foreach(var list in byNation)list?.Clear();
     }
 
     private void UpdateSettlementTotals(bool advance)

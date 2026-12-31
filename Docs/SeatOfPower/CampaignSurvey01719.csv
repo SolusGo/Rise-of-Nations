@@ -1,0 +1,766 @@
+Number,Government,Starts,ActiveStarts,Decisions,PostedGold,MissedPaydays,StartsWithMissedPay,MealShortfalls,CrisisStarts,LaterClear,HonouredStarts,QuietSeeds,NoClearDaySeeds,MissedPaySeeds,Category,Objective,Age1Decisions,Age1MissedPaydays,Age1CrisisDays,Age1Clearances,Age1Honours,Age5Decisions,Age5MissedPaydays,Age5CrisisDays,Age5Clearances,Age5Honours,Age8Decisions,Age8MissedPaydays,Age8CrisisDays,Age8Clearances,Age8Honours,Age11Decisions,Age11MissedPaydays,Age11CrisisDays,Age11Clearances,Age11Honours,Age14Decisions,Age14MissedPaydays,Age14CrisisDays,Age14Clearances,Age14Honours,TimelessDecisions,TimelessMissedPaydays,TimelessCrisisDays,TimelessClearances,TimelessHonours,DistinctCommands
+1,Crowned Monarchy,6,6,58,507,0,0,0,1,1,5,,,,Monarchies and Aristocracies,An undisputed line,8,0,0,0,1,7,0,0,0,0,9,0,0,0,1,10,0,0,0,1,10,0,0,0,1,14,0,4,1,1,19
+2,Elective Kingdom,6,6,124,117,0,0,0,0,0,0,,,,Monarchies and Aristocracies,Unanimous diet,20,0,0,0,0,22,0,0,0,0,20,0,0,0,0,22,0,0,0,0,20,0,0,0,0,20,0,0,0,0,23
+3,Grand Duchy,6,6,63,142,0,0,0,0,0,4,,,,Monarchies and Aristocracies,United lands,9,0,0,0,0,12,0,0,0,0,10,0,0,0,1,12,0,0,0,1,10,0,0,0,1,10,0,0,0,1,6
+4,Patrician Oligarchy,6,6,71,156,0,0,0,0,0,5,,,,Monarchies and Aristocracies,An open market,11,0,0,0,0,12,0,0,0,1,12,0,0,0,1,12,0,0,0,1,12,0,0,0,1,12,0,0,0,1,6
+5,Constitutional Monarchy,6,6,44,223,0,0,0,1,1,6,,,,Monarchies and Aristocracies,Settlement of powers,7,0,0,0,1,6,0,0,0,1,8,0,0,0,1,7,0,1,1,1,8,0,0,0,1,8,0,0,0,1,6
+6,Absolute Monarchy,6,6,48,86,0,0,0,0,0,0,,,,Monarchies and Aristocracies,An obedient court,7,0,0,0,0,7,0,0,0,0,10,0,0,0,0,7,0,0,0,0,9,0,0,0,0,8,0,0,0,0,4
+7,Dual Monarchy,6,6,102,315,0,0,0,0,0,1,,,,Monarchies and Aristocracies,Union by consent,8,0,0,0,0,11,0,0,0,0,22,0,0,0,0,17,0,0,0,1,22,0,0,0,0,22,0,0,0,0,6
+8,Regency Kingdom,6,6,42,66,2,1,0,0,0,6,,,16700,Monarchies and Aristocracies,Peaceful handover,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,2,0,0,1,7
+9,Imperial Dynasty,6,6,19,87,0,0,0,0,0,0,,,,Monarchies and Aristocracies,Three reigns remembered,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,4,0,0,0,0,4
+10,Merchant Crown,6,6,94,6,0,0,0,0,0,0,,,,Monarchies and Aristocracies,Crown without debt,17,0,0,0,0,16,0,0,0,0,20,0,0,0,0,8,0,0,0,0,12,0,0,0,0,21,0,0,0,0,7
+11,Warrior Monarchy,6,0,0,0,0,0,0,0,0,0,16701 16705 16708 16711 16714 16700,,,Monarchies and Aristocracies,Commander in person,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+12,Maritime Kingdom,6,6,34,272,3,2,0,0,0,0,,,16711 16700,Monarchies and Aristocracies,Master of the currents,4,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,2,0,0,0,6,0,0,0,0,6,1,0,0,0,1
+13,Sacred Kingship,6,6,52,171,0,0,0,1,1,0,,,,Monarchies and Aristocracies,A full calendar,6,0,0,0,0,7,0,0,0,0,9,0,0,0,0,10,0,0,0,0,9,0,0,0,0,11,0,1,1,0,5
+14,Matrilineal Kingdom,6,6,68,175,0,0,0,6,6,3,,,,Monarchies and Aristocracies,Continuity of the house,8,0,2,2,0,8,0,11,2,0,16,0,3,3,1,14,0,3,3,1,8,0,2,2,0,14,0,3,3,1,6
+15,Rotating Crown,6,6,96,287,0,0,0,0,0,6,,,,Monarchies and Aristocracies,Three houses in office,9,0,0,0,1,13,0,0,0,1,20,0,0,0,1,16,0,0,0,1,19,0,0,0,1,19,0,0,0,1,5
+16,Palace Aristocracy,6,6,53,175,0,0,0,1,1,1,,,,Monarchies and Aristocracies,Court of equals,4,0,0,0,0,10,0,0,0,0,12,0,0,0,0,8,0,0,0,0,13,0,1,1,1,6,0,0,0,0,5
+17,Enlightened Despotism,6,6,65,414,1,1,0,0,0,4,,,16711,Monarchies and Aristocracies,Enlightened settlement,5,0,0,0,0,9,0,0,0,1,18,0,0,0,1,12,1,0,0,1,13,0,0,0,1,8,0,0,0,0,5
+18,Federal Monarchy,6,6,43,430,0,0,0,0,0,6,,,,Monarchies and Aristocracies,United muster,4,0,0,0,1,7,0,0,0,1,8,0,0,0,1,9,0,0,0,1,9,0,0,0,1,6,0,0,0,1,1
+19,Exiled Monarchy,6,6,35,327,0,0,0,0,0,5,,,,Monarchies and Aristocracies,The long return,4,0,0,0,0,6,0,0,0,1,6,0,0,0,1,7,0,0,0,1,6,0,0,0,1,6,0,0,0,1,3
+20,Royal Protectorate,6,6,38,236,0,0,0,0,0,4,,,,Monarchies and Aristocracies,An accepted protector,4,0,0,0,1,6,0,0,0,0,8,0,0,0,1,7,0,0,0,1,8,0,0,0,1,5,0,0,0,0,2
+21,Knightly Monarchy,6,6,22,70,0,0,0,2,0,0,,16801 16805,,Monarchies and Aristocracies,Two orders united,3,0,11,0,0,2,0,12,0,0,5,0,0,0,0,4,0,0,0,0,3,0,0,0,0,5,0,0,0,0,2
+22,Hereditary Principality,6,6,90,323,0,0,0,0,0,3,,,,Monarchies and Aristocracies,No disputed estates,7,0,0,0,0,10,0,0,0,0,20,0,0,0,1,19,0,0,0,1,21,0,0,0,1,13,0,0,0,0,6
+23,Scholar Monarchy,6,6,96,379,0,0,0,0,0,4,,,,Monarchies and Aristocracies,Scholar sovereign,7,0,0,0,0,14,0,0,0,1,22,0,0,0,1,15,0,0,0,0,21,0,0,0,1,17,0,0,0,1,4
+24,Ceremonial Crown,6,6,93,229,0,0,0,6,6,5,,,,Monarchies and Aristocracies,Beloved in every ward,8,0,1,1,1,12,0,2,2,0,22,0,1,1,1,18,0,2,2,1,16,0,2,2,1,17,0,2,2,1,4
+25,Crown of Conquest,6,6,6,18,0,0,0,0,0,0,,,,Monarchies and Aristocracies,Three realms reconciled,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+26,City State,6,6,47,191,1,1,0,0,0,6,,,16811,Democratic Systems,Every district represented,6,0,0,0,1,8,0,0,0,1,8,0,0,0,1,8,1,0,0,1,8,0,0,0,1,9,0,0,0,1,4
+27,Neutral Charter,6,6,96,318,0,0,0,0,0,5,,,,Democratic Systems,An impartial charter,6,0,0,0,0,13,0,0,0,1,21,0,0,0,1,16,0,0,0,1,22,0,0,0,1,18,0,0,0,1,4
+28,Citizen Assembly,6,6,108,214,0,0,0,1,1,6,,,,Democratic Systems,A full house,9,0,0,0,1,14,0,7,1,1,22,0,0,0,1,20,0,0,0,1,21,0,0,0,1,22,0,0,0,1,3
+29,Civic Commonwealth,6,6,92,253,3,1,0,0,0,6,,,16800,Democratic Systems,Common purpose,11,0,0,0,1,14,0,0,0,1,18,0,0,0,1,17,0,0,0,1,18,0,0,0,1,14,3,0,0,1,3
+30,Direct Democracy,6,6,88,352,0,0,0,0,0,5,,,,Democratic Systems,The people have spoken,7,0,0,0,1,9,0,0,0,0,17,0,0,0,1,16,0,0,0,1,22,0,0,0,1,17,0,0,0,1,3
+31,Federal Republic,6,6,25,12,0,0,0,0,0,2,,,,Democratic Systems,Reliable partner,5,0,0,0,0,5,0,0,0,0,3,0,0,0,1,4,0,0,0,0,3,0,0,0,1,5,0,0,0,0,5
+32,Judicial Republic,6,6,60,327,0,0,0,0,0,5,,,,Democratic Systems,Settled law,5,0,0,0,0,8,0,0,0,1,12,0,0,0,1,9,0,0,0,1,15,0,0,0,1,11,0,0,0,1,5
+33,Municipal League,6,6,25,214,0,0,0,2,2,0,,,,Democratic Systems,Interlinked,2,0,0,0,0,3,0,13,1,0,5,0,0,0,0,5,0,1,1,0,4,0,0,0,0,6,0,0,0,0,2
+34,Parliamentary Republic,6,6,77,58,0,0,0,0,0,4,,,,Democratic Systems,A durable majority,7,0,0,0,0,7,0,0,0,0,17,0,0,0,1,13,0,0,0,1,17,0,0,0,1,16,0,0,0,1,4
+35,Sortition Senate,6,6,55,137,0,0,0,0,0,0,,,,Democratic Systems,Many voices,4,0,0,0,0,11,0,0,0,0,10,0,0,0,0,10,0,0,0,0,10,0,0,0,0,10,0,0,0,0,3
+36,Presidential Republic,6,6,66,263,4,2,0,6,6,5,,,16831 16820,Democratic Systems,A decisive presidency,5,0,7,4,0,9,0,4,3,1,16,0,1,1,1,11,1,3,2,1,16,0,1,1,1,9,3,4,3,1,4
+37,Semi-Presidential Republic,6,6,49,145,0,0,0,3,3,6,,,,Democratic Systems,A working cohabitation,7,0,1,1,1,8,0,1,1,1,8,0,0,0,1,8,0,0,0,1,7,0,0,0,1,11,0,1,1,1,4
+38,Representative Democracy,6,6,82,260,0,0,0,0,0,6,,,,Democratic Systems,Two district mandates,7,0,0,0,1,9,0,0,0,1,15,0,0,0,1,13,0,0,0,1,18,0,0,0,1,20,0,0,0,1,4
+39,Participatory Democracy,6,6,100,354,0,0,0,2,2,4,,,,Democratic Systems,Three public budgets,8,0,1,1,0,13,0,1,1,0,21,0,0,0,1,17,0,0,0,1,22,0,0,0,1,19,0,0,0,1,6
+40,Liquid Democracy,6,6,58,64,0,0,0,0,0,6,,,,Democratic Systems,Two independent proxies,11,0,0,0,1,11,0,0,0,1,8,0,0,0,1,9,0,0,0,1,8,0,0,0,1,11,0,0,0,1,7
+41,Consensus Democracy,6,6,66,124,0,0,0,0,0,6,,,,Democratic Systems,Two unanimous settlements,9,0,0,0,1,12,0,0,0,1,11,0,0,0,1,14,0,0,0,1,10,0,0,0,1,10,0,0,0,1,4
+42,Deliberative Democracy,6,6,40,254,0,0,0,0,0,5,,,,Democratic Systems,Evidence in government,3,0,0,0,0,5,0,0,0,1,10,0,0,0,1,7,0,0,0,1,10,0,0,0,1,5,0,0,0,1,2
+43,Council Republic,6,6,78,315,0,0,0,0,0,6,,,,Democratic Systems,Two national motions,7,0,0,0,1,10,0,0,0,1,16,0,0,0,1,16,0,0,0,1,16,0,0,0,1,13,0,0,0,1,4
+44,Bicameral Republic,6,6,67,197,0,0,0,4,4,6,,,,Democratic Systems,Two transport acts,7,0,3,1,1,12,0,3,1,1,12,0,0,0,1,12,0,2,1,1,12,0,0,0,1,12,0,1,1,1,3
+45,Constitutional Republic,6,6,18,48,0,0,0,0,0,6,,,,Democratic Systems,Five days under the charter,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3
+46,Green Republic,6,6,47,184,0,0,0,2,1,0,,16821,,Democratic Systems,A protected generation,4,0,11,0,0,7,0,0,0,0,10,0,0,0,0,9,0,0,0,0,9,0,0,0,0,8,0,6,1,0,6
+47,Social Republic,6,6,88,444,0,0,0,0,0,6,,,,Democratic Systems,Security for every family,6,0,0,0,1,10,0,0,0,1,18,0,0,0,1,17,0,0,0,1,18,0,0,0,1,19,0,0,0,1,2
+48,Cooperative Republic,6,6,66,142,0,0,0,4,3,5,,16821,,Democratic Systems,Workplace democracy,5,0,9,0,0,8,0,7,1,1,13,0,1,1,1,13,0,0,0,1,14,0,0,0,1,13,0,1,1,1,11
+49,Pirate Democracy,6,6,23,276,0,0,0,0,0,0,,,,Democratic Systems,Every hand paid,3,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,1
+50,Frontier Democracy,6,6,63,273,0,0,0,0,0,0,,,,Democratic Systems,A city with a voice,8,0,0,0,0,11,0,0,0,0,11,0,0,0,0,11,0,0,0,0,11,0,0,0,0,11,0,0,0,0,2
+51,Digital Democracy,6,6,61,174,0,0,0,4,3,1,,16821,,Democratic Systems,Connected electorate,4,0,13,0,0,7,0,9,1,0,12,0,0,0,0,10,0,5,1,0,18,0,1,1,1,10,0,0,0,0,5
+52,Citizens' Initiative Republic,6,6,83,151,0,0,0,0,0,5,,,,Democratic Systems,From street to statute,6,0,0,0,0,10,0,0,0,1,18,0,0,0,1,17,0,0,0,1,17,0,0,0,1,15,0,0,0,1,7
+53,Town Meeting Federation,6,6,103,243,0,0,0,4,3,0,,16821,,Democratic Systems,A full circuit,10,0,9,0,0,15,0,3,1,0,22,0,0,0,0,19,0,5,1,0,22,0,0,0,0,15,0,4,1,0,4
+54,Recall Democracy,6,6,132,0,0,0,0,0,0,0,,,,Democratic Systems,Confidence restored,22,0,0,0,0,22,0,0,0,0,22,0,0,0,0,22,0,0,0,0,22,0,0,0,0,22,0,0,0,0,1
+55,Coalition Commonwealth,6,6,96,261,0,0,0,3,3,3,,,,Democratic Systems,Two durable compromises,7,0,0,0,0,10,0,7,1,0,22,0,0,0,1,16,0,2,1,1,22,0,0,0,1,19,0,5,1,0,8
+56,Imperial Bureaucracy,6,6,89,80,0,0,0,0,0,2,,,,Authoritarian Systems,No petition unanswered,7,0,0,0,1,17,0,0,0,0,17,0,0,0,0,16,0,0,0,0,14,0,0,0,1,18,0,0,0,0,36
+57,Military Directorate,6,6,53,268,1,1,0,0,0,2,,,16911,Authoritarian Systems,A united general staff,6,0,0,0,0,4,0,0,0,0,12,0,0,0,1,9,1,0,0,0,10,0,0,0,0,12,0,0,0,1,5
+58,Military Dictatorship,6,6,6,24,0,0,0,0,0,0,,,,Authoritarian Systems,No rival to the marshal,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+59,Personalist Dictatorship,6,6,36,138,0,0,0,0,0,3,,,,Authoritarian Systems,An orderly secretariat,4,0,0,0,0,4,0,0,0,0,8,0,0,0,1,7,0,0,0,1,8,0,0,0,1,5,0,0,0,0,3
+60,One-Party State,6,6,59,31,0,0,0,1,1,4,,,,Authoritarian Systems,Broad mandate,13,0,1,1,0,14,0,0,0,0,9,0,0,0,1,9,0,0,0,1,7,0,0,0,1,7,0,0,0,1,11
+61,Emergency Government,6,6,6,12,0,0,0,0,0,0,,,,Authoritarian Systems,Return to civil administration,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+62,Security State,6,6,36,54,0,0,0,0,0,6,,,,Authoritarian Systems,Accountable service,6,0,0,0,1,6,0,0,0,1,6,0,0,0,1,6,0,0,0,1,6,0,0,0,1,6,0,0,0,1,3
+63,Centralised Autocracy,6,6,92,208,0,0,0,0,0,0,,,,Authoritarian Systems,Every province heard,8,0,0,0,0,8,0,0,0,0,22,0,0,0,0,17,0,0,0,0,22,0,0,0,0,15,0,0,0,0,3
+64,Technocratic Dictatorship,6,6,64,182,0,0,0,0,0,5,,,,Authoritarian Systems,Proof by results,6,0,0,0,1,8,0,0,0,1,13,0,0,0,1,9,0,0,0,1,12,0,0,0,0,16,0,0,0,1,12
+65,Supreme Council,6,6,59,107,0,0,0,0,0,4,,,,Authoritarian Systems,Three equal voices,8,0,0,0,0,6,0,0,0,0,12,0,0,0,1,12,0,0,0,1,12,0,0,0,1,9,0,0,0,1,7
+66,Corporate Dictatorship,6,6,29,126,0,0,0,0,0,5,,,,Authoritarian Systems,A voice on every board,2,0,0,0,1,2,0,0,0,1,4,0,0,0,1,6,0,0,0,1,9,0,0,0,0,6,0,0,0,1,3
+67,Revolutionary Directorate,6,6,60,140,0,0,0,0,0,6,,,,Authoritarian Systems,From barricades to bureaus,9,0,0,0,1,9,0,0,0,1,12,0,0,0,1,10,0,0,0,1,10,0,0,0,1,10,0,0,0,1,3
+68,Military Junta,6,6,106,96,0,0,0,0,0,6,,,,Authoritarian Systems,A full circuit of command,13,0,0,0,1,13,0,0,0,1,22,0,0,0,1,18,0,0,0,1,22,0,0,0,1,18,0,0,0,1,7
+69,Surveillance Republic,6,6,40,92,0,0,0,0,0,5,,,,Authoritarian Systems,Watch with consent,7,0,0,0,0,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,6,0,0,0,1,6,0,0,0,1,3
+70,Authoritarian Federation,6,0,0,0,2,1,0,0,0,0,16921 16925 16928 16931 16934 16920,,16920,Authoritarian Systems,"One federation, many charters",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0
+71,Emergency Protectorate,6,6,102,132,2,1,0,0,0,5,,,16925,Authoritarian Systems,A promise of self-rule,9,0,0,0,1,13,2,0,0,0,22,0,0,0,1,16,0,0,0,1,21,0,0,0,1,21,0,0,0,1,5
+72,Bureaucratic Absolutism,6,6,15,51,1,1,0,0,0,6,,,16925,Authoritarian Systems,A spotless administration,3,0,0,0,1,3,1,0,0,1,3,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2
+73,National Unity State,6,6,52,168,0,0,0,0,0,3,,,,Authoritarian Systems,Former rivals,6,0,0,0,0,7,0,0,0,0,11,0,0,0,1,8,0,0,0,0,10,0,0,0,1,10,0,0,0,1,5
+74,Command Economy State,6,6,69,129,0,0,0,0,0,1,,,,Authoritarian Systems,On time and in full,7,0,0,0,0,7,0,0,0,0,15,0,0,0,0,16,0,0,0,0,16,0,0,0,0,8,0,0,0,1,2
+75,Executive Presidency,6,6,30,52,0,0,0,0,0,0,,,,Authoritarian Systems,An active presidency,5,0,0,0,0,4,0,0,0,0,6,0,0,0,0,2,0,0,0,0,7,0,0,0,0,6,0,0,0,0,4
+76,Imperial Viceroyalty,6,6,27,48,0,0,0,0,0,6,,,,Authoritarian Systems,An honest remittance,2,0,0,0,1,3,0,0,0,1,6,0,0,0,1,5,0,0,0,1,5,0,0,0,1,6,0,0,0,1,3
+77,Managed Democracy,6,6,51,81,0,0,0,0,0,6,,,,Authoritarian Systems,A competitive mandate,7,0,0,0,1,7,0,0,0,1,10,0,0,0,1,9,0,0,0,1,10,0,0,0,1,8,0,0,0,1,3
+78,Strongman Republic,6,6,63,27,0,0,0,0,0,6,,,,Authoritarian Systems,As good as their word,8,0,0,0,1,8,0,0,0,1,12,0,0,0,1,11,0,0,0,1,12,0,0,0,1,12,0,0,0,1,2
+79,Permanent Mobilisation State,6,6,56,116,0,0,0,0,0,3,,,,Authoritarian Systems,Defence in depth,5,0,0,0,0,4,0,0,0,0,12,0,0,0,1,9,0,0,0,0,13,0,0,0,1,13,0,0,0,1,3
+80,Dissolving Autocracy,6,6,41,87,0,0,0,0,0,6,,,,Authoritarian Systems,The last absolute governor,6,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,5
+81,Trade Union,6,6,52,88,0,0,0,2,2,3,,,,Communist and Socialist Systems,Maintain three simultaneous profession agreements,2,0,0,0,0,8,0,0,0,0,10,0,0,0,1,13,0,1,1,1,10,0,1,1,0,9,0,0,0,1,8
+82,Workers' Cooperative,6,6,85,104,0,0,0,0,0,4,,,,Communist and Socialist Systems,Reinvest twice and distribute four gold,8,0,0,0,0,10,0,0,0,1,22,0,0,0,1,13,0,0,0,1,20,0,0,0,1,12,0,0,0,0,3
+83,Communist State,6,6,126,24,0,0,0,0,0,0,,,,Communist and Socialist Systems,Finish a two-year plan and distribute five meals,20,0,0,0,0,22,0,0,0,0,20,0,0,0,0,22,0,0,0,0,22,0,0,0,0,20,0,0,0,0,2
+84,Socialist Republic,6,6,30,70,0,0,0,0,0,6,,,,Communist and Socialist Systems,Balance ownership for twelve days,2,0,0,0,1,4,0,0,0,1,7,0,0,0,1,4,0,0,0,1,6,0,0,0,1,7,0,0,0,1,2
+85,Syndicalist Federation,6,6,30,63,0,0,0,2,1,0,,17001,,Communist and Socialist Systems,Match output on eight days,3,0,11,0,0,4,0,0,0,0,5,0,0,0,0,3,0,0,0,0,2,0,0,0,0,13,0,7,1,0,4
+86,Council Communism,6,6,101,141,0,0,0,2,2,6,,,,Communist and Socialist Systems,Coordinate four regional assemblies,9,0,0,0,1,16,0,0,0,1,22,0,0,0,1,16,0,1,1,1,22,0,0,0,1,16,0,3,1,1,3
+87,Agrarian Socialism,6,6,112,64,0,0,0,0,0,5,,,,Communist and Socialist Systems,Share three harvests among three households,7,0,0,0,0,22,0,0,0,1,19,0,0,0,1,22,0,0,0,1,20,0,0,0,1,22,0,0,0,1,4
+88,Market Socialism,6,6,67,77,0,0,0,0,0,4,,,,Communist and Socialist Systems,Fund four services from market profits,6,0,0,0,0,10,0,0,0,0,14,0,0,0,1,13,0,0,0,1,11,0,0,0,1,13,0,0,0,1,4
+89,Democratic Socialism,6,6,83,264,0,0,0,0,0,6,,,,Communist and Socialist Systems,Deliver both welfare and public ownership pledges,8,0,0,0,1,6,0,0,0,1,16,0,0,0,1,15,0,0,0,1,20,0,0,0,1,18,0,0,0,1,4
+90,Communal Republic,6,6,130,12,0,0,0,0,0,6,,,,Communist and Socialist Systems,Serve four household agreements,20,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,3
+91,Industrial Commune,6,6,6,24,0,0,0,0,0,0,,,,Communist and Socialist Systems,Service ten batches across two plants,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+92,Resource Distribution Council,6,6,130,4,1,1,0,0,0,6,,,17000,Communist and Socialist Systems,Serve six households in order,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,20,0,0,0,1,22,0,0,0,1,22,1,0,0,1,3
+93,Labour Commonwealth,6,6,65,12,0,0,0,0,0,6,,,,Communist and Socialist Systems,Transfer service credits and redeem three,6,0,0,0,1,13,0,0,0,1,11,0,0,0,1,13,0,0,0,1,11,0,0,0,1,11,0,0,0,1,3
+94,Planned Federation,6,6,37,66,3,1,0,0,0,4,,,17000,Communist and Socialist Systems,Deliver four regional schedules,3,0,0,0,0,6,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,3,0,0,0,3
+95,Participatory Socialism,6,6,86,83,0,0,0,1,1,6,,,,Communist and Socialist Systems,Meet three citizen targets,7,0,0,0,1,11,0,0,0,1,20,0,1,1,1,12,0,0,0,1,18,0,0,0,1,18,0,0,0,1,4
+96,Cooperative Confederation,6,6,30,45,0,0,0,0,0,4,,,,Communist and Socialist Systems,Maintain shared logistics for ten days,2,0,0,0,0,4,0,0,0,0,6,0,0,0,1,6,0,0,0,1,5,0,0,0,1,7,0,0,0,1,3
+97,Public Housing State,6,6,23,57,0,0,0,5,5,4,,,,Communist and Socialist Systems,Keep the housing margin for ten days,4,0,2,2,0,4,0,1,1,1,5,0,3,1,0,3,0,2,1,1,4,0,2,1,1,3,0,0,0,1,3
+98,Universal Provision Republic,6,6,24,60,0,0,0,1,1,4,,,,Communist and Socialist Systems,Guarantee both services for fourteen days,5,0,0,0,0,4,0,1,1,0,4,0,0,0,1,3,0,0,0,1,3,0,0,0,1,5,0,0,0,1,2
+99,Post-Scarcity Collective,6,6,18,64,0,0,0,0,0,1,,,,Communist and Socialist Systems,Maintain fully automated public workshops for five days,1,0,0,0,0,2,0,0,0,0,3,0,0,0,0,5,0,0,0,0,6,0,0,0,1,1,0,0,0,0,2
+100,Mutual Aid Commune,6,6,71,40,0,0,0,0,0,0,,,,Communist and Socialist Systems,Complete four gifts and one intertown agreement,9,0,0,0,0,8,0,0,0,0,13,0,0,0,0,14,0,0,0,0,11,0,0,0,0,16,0,0,0,0,4
+101,Council of Clans,6,6,95,361,0,0,0,0,0,6,,,,Tribal and Kinship Societies,Shared table,9,0,0,0,1,7,0,0,0,1,22,0,0,0,1,19,0,0,0,1,22,0,0,0,1,16,0,0,0,1,4
+102,Highland Clans,6,6,89,300,0,0,0,0,0,4,,,,Tribal and Kinship Societies,Accepted boundaries,7,0,0,0,0,8,0,0,0,0,20,0,0,0,1,16,0,0,0,1,17,0,0,0,1,21,0,0,0,1,5
+103,Tundra Commune,6,6,10,36,0,0,0,0,0,5,,,,Tribal and Kinship Societies,Through the long winter,1,0,0,0,1,5,0,0,0,0,1,0,0,0,1,1,0,0,0,1,1,0,0,0,1,1,0,0,0,1,2
+104,Wetland Compact,6,6,86,138,1,1,0,0,0,4,,,17025,Tribal and Kinship Societies,Floodplain harvest,5,0,0,0,1,16,1,0,0,1,14,0,0,0,1,19,0,0,0,0,16,0,0,0,1,16,0,0,0,0,3
+105,Tribal Confederacy,6,6,32,75,0,0,0,0,0,0,,,,Tribal and Kinship Societies,Common defence,3,0,0,0,0,3,0,0,0,0,8,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,3
+106,Elder Council,6,6,100,129,0,0,0,5,4,4,,17025,,Tribal and Kinship Societies,Across generations,8,0,0,0,0,8,0,15,0,0,22,0,9,2,1,18,0,13,2,1,22,0,9,6,1,22,0,9,2,1,5
+107,Matriarchal Clan,6,6,92,164,1,1,0,0,0,6,,,17028,Tribal and Kinship Societies,A continuous line,8,0,0,0,1,8,0,0,0,1,19,1,0,0,1,17,0,0,0,1,22,0,0,0,1,18,0,0,0,1,4
+108,Warrior Tribe,6,6,32,80,0,0,0,0,0,2,,,,Tribal and Kinship Societies,Witnessed by all,4,0,0,0,0,4,0,0,0,0,6,0,0,0,1,6,0,0,0,0,6,0,0,0,0,6,0,0,0,1,2
+109,Hunter Council,6,6,57,64,0,0,0,1,0,6,,17034,,Tribal and Kinship Societies,Returning herds,8,0,0,0,1,9,0,0,0,1,11,0,0,0,1,10,0,0,0,1,9,0,7,0,1,10,0,0,0,1,4
+110,Gatherer Confederation,6,6,45,72,0,0,0,0,0,1,,,,Tribal and Kinship Societies,Gather in turns,4,0,0,0,0,5,0,0,0,0,11,0,0,0,0,8,0,0,0,1,9,0,0,0,0,8,0,0,0,0,4
+111,River Clan Society,6,6,65,122,0,0,0,0,0,6,,,,Tribal and Kinship Societies,Reliable passage,8,0,0,0,1,8,0,0,0,1,13,0,0,0,1,12,0,0,0,1,13,0,0,0,1,11,0,0,0,1,4
+112,Ancestral Fellowship,6,6,89,221,4,2,0,0,0,6,,,17025 17020,Tribal and Kinship Societies,Keeper of promises,8,0,0,0,1,8,1,0,0,1,22,0,0,0,1,18,0,0,0,1,22,0,0,0,1,11,3,0,0,1,3
+113,Sacred Grove Council,6,6,60,159,4,1,0,3,3,4,,,17025,Tribal and Kinship Societies,A living sanctuary,7,0,2,1,0,6,4,2,1,0,13,0,0,0,1,11,0,2,1,1,12,0,0,0,1,11,0,0,0,1,5
+114,Kinship Federation,6,6,40,46,3,1,0,0,0,4,,,17025,Tribal and Kinship Societies,Kin across borders,3,0,0,0,0,3,3,0,0,0,7,0,0,0,1,8,0,0,0,1,12,0,0,0,1,7,0,0,0,1,2
+115,Seasonal Council,6,6,43,80,1,1,0,6,6,0,,,17031,Tribal and Kinship Societies,A full calendar,4,0,8,1,0,8,0,3,2,0,9,0,2,1,0,7,1,2,1,0,8,0,2,1,0,7,0,2,1,0,4
+116,Great Gathering Society,6,6,48,174,4,1,0,0,0,4,,,17025,Tribal and Kinship Societies,In one place,4,0,0,0,0,3,4,0,0,0,11,0,0,0,1,9,0,0,0,1,11,0,0,0,1,10,0,0,0,1,3
+117,Mountain Clan Compact,6,6,31,24,3,1,0,1,0,6,,17034,17025,Tribal and Kinship Societies,Year-round passage,6,0,0,0,1,6,3,0,0,1,5,0,0,0,1,5,0,0,0,1,4,0,1,0,1,5,0,0,0,1,2
+118,Coastal Clan League,6,6,92,197,0,0,0,0,0,0,,,,Tribal and Kinship Societies,A watch in every harbour,9,0,0,0,0,11,0,0,0,0,22,0,0,0,0,17,0,0,0,0,22,0,0,0,0,11,0,0,0,0,3
+119,Oral Tradition Council,6,6,101,129,0,0,0,2,0,4,,17021 17025,,Tribal and Kinship Societies,Unbroken account,9,0,8,0,0,9,0,8,0,0,22,0,0,0,1,17,0,0,0,1,22,0,0,0,1,22,0,0,0,1,37
+120,Gift Economy Society,6,6,40,148,3,1,0,0,0,0,,,17025,Tribal and Kinship Societies,Reciprocity,3,0,0,0,0,3,3,0,0,0,7,0,0,0,0,8,0,0,0,0,12,0,0,0,0,7,0,0,0,0,2
+121,Feudal Empire,6,6,48,0,0,0,0,0,0,0,,,,Feudal Systems,Two faithful vassals,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,2
+122,Mountain Hold,6,6,22,15,0,0,0,0,0,0,,,,Feudal Systems,"Three hearths, one hold",5,0,0,0,0,5,0,0,0,0,3,0,0,0,0,3,0,0,0,0,2,0,0,0,0,4,0,0,0,0,5
+123,Feudal Kingdom,6,6,27,80,0,0,0,0,0,0,,,,Feudal Systems,Service across generations,3,0,0,0,0,5,0,0,0,0,6,0,0,0,0,4,0,0,0,0,4,0,0,0,0,5,0,0,0,0,3
+124,Marcher Lordship,6,6,20,12,0,0,0,0,0,0,,,,Feudal Systems,Beyond the frontier,5,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,4
+125,Knightly Fiefdom,6,6,35,80,0,0,0,0,0,0,,,,Feudal Systems,A knight in good standing,4,0,0,0,0,5,0,0,0,0,7,0,0,0,0,5,0,0,0,0,7,0,0,0,0,7,0,0,0,0,2
+126,Manor Confederation,6,6,33,76,0,0,0,0,0,6,,,,Feudal Systems,Terms both sides can keep,3,0,0,0,1,5,0,0,0,1,7,0,0,0,1,6,0,0,0,1,6,0,0,0,1,6,0,0,0,1,3
+127,Merchant Fiefdom,6,6,28,89,0,0,0,2,1,0,,17101,,Feudal Systems,The merchant’s causeway,2,0,13,0,0,4,0,7,1,0,6,0,0,0,0,5,0,0,0,0,6,0,0,0,0,5,0,0,0,0,3
+128,Ecclesiastical Principality,6,6,81,111,1,1,0,3,2,6,,17101,17100,Feudal Systems,A shared benefice,11,0,10,0,1,12,0,6,1,1,15,0,0,0,1,15,0,0,0,1,15,0,0,0,1,13,1,7,1,1,4
+129,Castle League,6,6,36,0,0,0,0,0,0,0,,,,Feudal Systems,Fire on three towers,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,4
+130,Baronial Republic,6,6,22,22,0,0,0,0,0,6,,,,Feudal Systems,The three seals,2,0,0,0,1,4,0,0,0,1,4,0,0,0,1,4,0,0,0,1,4,0,0,0,1,4,0,0,0,1,2
+131,Tribute Empire,6,6,12,16,0,0,0,0,0,6,,,,Feudal Systems,Tribute without revolt,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,3
+132,Landed Aristocracy,6,6,27,110,0,0,0,0,0,5,,,,Feudal Systems,A freehold at last,2,0,0,0,0,6,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,10,0,0,0,1,4
+133,Frontier Principality,6,6,20,56,0,0,0,0,0,5,,,,Feudal Systems,A flourishing frontier,2,0,0,0,0,3,0,0,0,1,4,0,0,0,1,4,0,0,0,1,3,0,0,0,1,4,0,0,0,1,2
+134,Imperial Marches,6,6,50,60,0,0,0,0,0,0,,,,Feudal Systems,Shoulder to shoulder,6,0,0,0,0,9,0,0,0,0,9,0,0,0,0,9,0,0,0,0,9,0,0,0,0,8,0,0,0,0,3
+135,Vassal Confederation,6,6,6,18,0,0,0,0,0,0,,,,Feudal Systems,Power returned freely,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+136,Theocracy,6,6,53,109,0,0,0,0,0,6,,,,Religious Governments,Honour three mandates and reach 75 authority,6,0,0,0,1,7,0,0,0,1,10,0,0,0,1,8,0,0,0,1,7,0,0,0,1,15,0,0,0,1,2
+137,Archive Priesthood,6,6,93,239,0,0,0,3,2,5,,17121,,Religious Governments,Preserve six records and grant a privilege,7,0,2,0,0,12,0,4,2,1,21,0,0,0,1,15,0,3,1,1,21,0,0,0,1,17,0,0,0,1,4
+138,Hospitaller State,6,6,102,72,0,0,0,4,3,0,,17121,,Religious Governments,Treat three wounds and welcome a traveller,11,0,8,0,0,16,0,6,1,0,21,0,0,0,0,16,0,4,1,0,20,0,0,0,0,18,0,1,1,0,3
+139,Monastic Order,6,6,29,44,0,0,0,0,0,3,,,,Religious Governments,Provide ten independent service days,3,0,0,0,0,6,0,0,0,1,4,0,0,0,0,5,0,0,0,1,5,0,0,0,1,6,0,0,0,0,4
+140,Oracle Council,6,6,51,108,0,0,0,0,0,0,,,,Religious Governments,Prepare for three realised dangers,6,0,0,0,0,7,0,0,0,0,10,0,0,0,0,9,0,0,0,0,7,0,0,0,0,12,0,0,0,0,3
+141,Pilgrim League,6,6,50,106,0,0,0,4,4,4,,,,Religious Governments,Welcome guests in all four quarters,5,0,0,0,0,9,0,0,0,0,9,0,1,1,1,9,0,1,1,1,9,0,1,1,1,9,0,1,1,1,5
+142,Reform Synod,6,6,81,99,0,0,0,0,0,2,,,,Religious Governments,Reform both education and care,8,0,0,0,0,8,0,0,0,1,20,0,0,0,0,18,0,0,0,0,8,0,0,0,1,19,0,0,0,0,6
+143,Sacred Dynasty,6,6,24,54,0,0,0,0,0,0,,,,Religious Governments,Witness an heir’s actual accession,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,8
+144,Shrine Federation,6,6,86,248,2,1,0,0,0,2,,,17131,Religious Governments,Maintain at least four grants in every shrine,7,0,0,0,0,10,0,0,0,0,20,0,0,0,1,14,2,0,0,0,19,0,0,0,1,16,0,0,0,0,4
+145,Temple City,6,6,27,72,1,1,0,0,0,0,,,17120,Religious Governments,Complete all four stages,4,0,0,0,0,3,0,0,0,0,6,0,0,0,0,5,0,0,0,0,4,0,0,0,0,5,1,0,0,0,2
+146,Papal Republic,6,6,22,22,0,0,0,0,0,6,,,,Religious Governments,Seat a pontiff elected in conclave,2,0,0,0,1,4,0,0,0,1,4,0,0,0,1,4,0,0,0,1,4,0,0,0,1,4,0,0,0,1,8
+147,Missionary Order,6,6,37,77,0,0,0,0,0,0,,,,Religious Governments,Complete three invited exchanges,3,0,0,0,0,5,0,0,0,0,7,0,0,0,0,6,0,0,0,0,9,0,0,0,0,7,0,0,0,0,4
+148,Ascetic Commonwealth,6,6,58,59,0,0,0,0,0,6,,,,Religious Governments,Honour both forms of restraint,5,0,0,0,1,8,0,0,0,1,12,0,0,0,1,9,0,0,0,1,14,0,0,0,1,10,0,0,0,1,4
+149,Monastic Federation,6,6,46,94,0,0,0,0,0,6,,,,Religious Governments,Give every order three days of service,8,0,0,0,1,8,0,0,0,1,7,0,0,0,1,8,0,0,0,1,7,0,0,0,1,8,0,0,0,1,5
+150,Holy See,6,6,31,62,0,0,0,0,0,0,,,,Religious Governments,Broker a signed peace,4,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,4,0,0,0,0,8,0,0,0,0,2
+151,Cathedral State,6,6,46,82,0,0,0,0,0,1,,,,Religious Governments,An inheritance in stone,12,0,0,0,0,9,0,0,0,1,7,0,0,0,0,6,0,0,0,0,5,0,0,0,0,7,0,0,0,0,5
+152,Mystical Fellowship,6,6,52,58,0,0,0,0,0,4,,,,Religious Governments,Two ways of knowing,3,0,0,0,0,6,0,0,0,0,10,0,0,0,1,10,0,0,0,1,13,0,0,0,1,10,0,0,0,1,5
+153,Clerical Republic,6,6,45,76,1,1,0,0,0,2,,,17140,Religious Governments,Mutual assent,4,0,0,0,0,7,0,0,0,0,10,0,0,0,1,7,0,0,0,0,8,0,0,0,0,9,1,0,0,1,4
+154,Prophetic Movement,6,6,52,67,0,0,0,0,0,1,,,,Religious Governments,A fulfilled word,4,0,0,0,0,6,0,0,0,0,10,0,0,0,0,11,0,0,0,0,16,0,0,0,0,5,0,0,0,1,4
+155,Sacred Council,6,6,94,163,0,0,0,0,0,5,,,,Religious Governments,Every voice heard,8,0,0,0,0,10,0,0,0,1,22,0,0,0,1,16,0,0,0,1,22,0,0,0,1,16,0,0,0,1,4
+156,Covenant Society,6,6,35,119,0,0,0,0,0,4,,,,Religious Governments,A covenant renewed,4,0,0,0,1,6,0,0,0,0,8,0,0,0,1,6,0,0,0,1,5,0,0,0,0,6,0,0,0,1,2
+157,Temple Guardians,6,6,25,81,0,0,0,0,0,0,,,,Religious Governments,Guardians of memory,3,0,0,0,0,5,0,0,0,0,5,0,0,0,0,3,0,0,0,0,4,0,0,0,0,5,0,0,0,0,3
+158,Religious Commonwealth,6,6,31,24,0,0,0,0,0,0,,,,Religious Governments,Room for everyone,7,0,0,0,0,6,0,0,0,0,5,0,0,0,0,4,0,0,0,0,4,0,0,0,0,5,0,0,0,0,2
+159,Wandering Mission,6,6,104,151,0,0,0,0,0,5,,,,Religious Governments,A welcome in every valley,8,0,0,0,0,12,0,0,0,1,22,0,0,0,1,20,0,0,0,1,22,0,0,0,1,20,0,0,0,1,3
+160,Cult of Personality,6,6,41,128,0,0,0,0,0,6,,,,Religious Governments,Sustain a following of eighty and arrange succession,7,0,0,0,1,6,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,3
+161,Apocalyptic Fellowship,6,6,96,208,0,0,0,0,0,6,,,,Religious Governments,Conduct three emergency deployments,14,0,0,0,1,15,0,0,0,1,17,0,0,0,1,17,0,0,0,1,16,0,0,0,1,17,0,0,0,1,2
+162,Astral Priesthood,6,6,91,119,0,0,0,0,0,0,,,,Religious Governments,Observe four seasonal alignments,10,0,0,0,0,14,0,0,0,0,16,0,0,0,0,17,0,0,0,0,16,0,0,0,0,18,0,0,0,0,5
+163,Nature Faith,6,6,40,92,0,0,0,2,0,0,,17141 17145,,Religious Governments,Tend four seasons without outstanding harm,4,0,6,0,0,4,0,6,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,3
+164,Ancestor Veneration State,6,6,18,48,0,0,0,0,0,6,,,,Religious Governments,Keep a memorial for three observances,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3
+165,Interfaith Republic,6,6,59,184,0,0,0,4,3,5,,17141,,Religious Governments,Fund twelve days of shared service,6,0,11,0,0,8,0,3,1,1,12,0,0,0,1,11,0,2,1,1,11,0,0,0,1,11,0,2,1,1,4
+166,Archer Brotherhood,6,6,14,54,0,0,0,3,1,0,,17161 17165,,Military Governments,Longbow laureate,1,0,12,0,0,1,0,12,0,0,3,0,0,0,0,3,0,1,1,0,3,0,0,0,0,3,0,0,0,0,2
+167,Border Legion,6,6,6,6,0,0,0,0,0,0,,,,Military Governments,The line holds,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+168,Fortress Command,6,6,24,48,1,1,0,3,0,0,,17161 17165 17160,17171,Military Governments,Defence in depth,3,0,12,0,0,4,0,11,0,0,5,0,0,0,0,4,1,0,0,0,4,0,0,0,0,4,0,10,0,0,3
+169,Knightly Order,6,6,15,75,0,0,0,0,0,0,,,,Military Governments,A company of honour,2,0,0,0,0,1,0,0,0,0,4,0,0,0,0,2,0,0,0,0,3,0,0,0,0,3,0,0,0,0,1
+170,Mercenary Company,6,6,6,6,0,0,0,0,0,0,,,,Military Governments,Reliable retainers,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+171,People's Militia,6,6,6,18,0,0,0,0,0,0,,,,Military Governments,A shield and a plough,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+172,Royal Guard,6,6,12,5,0,0,0,0,0,0,,,,Military Governments,Never out of sight,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,7,0,0,0,0,7
+173,Siege Guild,6,6,51,138,0,0,0,0,0,0,,,,Military Governments,A corps of engineers,6,0,0,0,0,6,0,0,0,0,11,0,0,0,0,11,0,0,0,0,11,0,0,0,0,6,0,0,0,0,4
+174,Stratocracy,6,6,17,44,0,0,0,0,0,0,,,,Military Governments,A settled service franchise,2,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,2
+175,Ranger Compact,6,6,9,9,0,0,0,0,0,0,,,,Military Governments,Eyes on every road,2,0,0,0,0,2,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,2,0,0,0,0,1
+176,Military Academy,6,6,6,12,0,0,0,0,0,0,,,,Military Governments,A field faculty,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+177,Expeditionary Force,6,6,19,68,0,0,0,0,0,0,,,,Military Governments,There and back,2,0,0,0,0,2,0,0,0,0,4,0,0,0,0,3,0,0,0,0,3,0,0,0,0,5,0,0,0,0,3
+178,Veteran Republic,6,6,6,0,0,0,0,0,0,0,,,,Military Governments,An honourable retirement,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+179,Warrior Federation,6,6,14,15,0,0,0,0,0,0,,,,Military Governments,Win three consecutive games with one commander,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,9,0,0,0,0,5
+180,Cavalry Dominion,6,6,12,24,0,0,0,0,0,0,,,,Military Governments,Maintain six tradition and supply a remount,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2
+181,Artillery Directorate,6,6,6,12,1,1,0,0,0,0,,,17191,Military Governments,Certify three crews and coordinate two guns,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+182,Defensive Coalition,6,6,6,6,0,0,0,0,0,0,,,,Military Governments,Staff two allied defence plans,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+183,Military Industrial State,6,3,22,27,0,0,0,0,0,1,17185 17188 17194,,,Military Governments,Complete three contracts and issue four kits,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,12,0,0,0,1,3
+184,Professional Army Republic,6,6,6,24,0,0,0,0,0,0,,,,Military Governments,Complete a pension in good standing,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+185,Guerrilla Council,6,6,6,12,0,0,0,0,0,0,,,,Military Governments,Protect an occupied district for four days,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+186,Naval Military State,6,6,6,18,0,0,0,0,0,0,,,,Military Governments,Give a captain six days of active command,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+187,Strategic Command,6,6,12,30,0,0,0,0,0,0,,,,Military Governments,Activate plans in two different theatres,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2
+188,Honour Guard Confederacy,6,6,6,12,3,1,0,0,0,0,,,17185,Military Governments,Fulfil two watches of honour,1,0,0,0,0,1,3,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+189,Peacekeeping Directorate,6,6,6,6,0,0,0,0,0,0,,,,Military Governments,Fulfil two peacekeeping mandates,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+190,Last Stand Republic,6,6,23,54,0,0,0,0,0,0,,,,Military Governments,Prepare three layers and dispatch a household,3,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,2
+191,Architects' Guild,6,6,76,58,0,0,0,0,0,1,,,,Corporate Governments,A portfolio of cities,14,0,0,0,0,18,0,0,0,0,15,0,0,0,0,6,0,0,0,0,9,0,0,0,0,14,0,0,0,1,7
+192,Car Brand,6,6,53,119,0,0,0,0,0,0,,,,Corporate Governments,Fleet supplier,2,0,0,0,0,7,0,0,0,0,14,0,0,0,0,10,0,0,0,0,9,0,0,0,0,11,0,0,0,0,6
+193,Clothing Store,6,6,103,81,0,0,0,0,0,0,,,,Corporate Governments,Four seasons in fashion,10,0,0,0,0,15,0,0,0,0,19,0,0,0,0,19,0,0,0,0,19,0,0,0,0,21,0,0,0,0,6
+194,Merchant Republic,6,6,69,34,0,0,0,0,0,5,,,,Corporate Governments,Two houses afloat,1,0,0,0,0,13,0,0,0,1,16,0,0,0,1,12,0,0,0,1,16,0,0,0,1,11,0,0,0,1,9
+195,Software Cooperative,6,6,72,217,2,1,0,0,0,5,,,17200,Corporate Governments,Compatible by design,10,0,0,0,0,12,0,0,0,1,13,0,0,0,1,11,0,0,0,1,12,0,0,0,1,14,2,0,0,1,7
+196,Multinational Corporation,6,6,127,48,0,0,0,0,0,6,,,,Corporate Governments,Two profitable markets,22,0,0,0,1,22,0,0,0,1,19,0,0,0,1,22,0,0,0,1,20,0,0,0,1,22,0,0,0,1,6
+197,Technology Corporation,6,6,74,153,0,0,0,2,1,0,,17201,,Corporate Governments,A research legacy,6,0,8,0,0,10,0,4,1,0,15,0,0,0,0,15,0,0,0,0,15,0,0,0,0,13,0,0,0,0,5
+198,Retail Empire,6,6,83,184,0,0,0,3,2,0,,17201,,Corporate Governments,Everyday customers,10,0,14,0,0,13,0,9,1,0,15,0,0,0,0,15,0,6,1,0,15,0,0,0,0,15,0,0,0,0,3
+199,Supermarket Chain,6,6,99,0,0,0,0,0,0,6,,,,Corporate Governments,Fresh at the counter,12,0,0,0,1,19,0,0,0,1,18,0,0,0,1,21,0,0,0,1,17,0,0,0,1,12,0,0,0,1,4
+200,Furniture Company,6,6,40,19,0,0,0,0,0,0,,,,Corporate Governments,Furnished neighbourhood,3,0,0,0,0,11,0,0,0,0,11,0,0,0,0,7,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4
+201,Hotel Corporation,6,6,77,112,0,0,0,1,0,4,,17201,,Corporate Governments,Guest of every nation,8,0,13,0,0,15,0,0,0,0,13,0,0,0,1,14,0,0,0,1,13,0,0,0,1,14,0,0,0,1,19
+202,Electronics Manufacturer,6,6,86,64,0,0,0,0,0,3,,,,Corporate Governments,A trusted device maker,17,0,0,0,1,15,0,0,0,0,15,0,0,0,0,17,0,0,0,1,17,0,0,0,1,5,0,0,0,0,4
+203,Toy Company,6,6,106,64,0,0,0,0,0,5,,,,Corporate Governments,Sell four sets including a child’s play set and a puzzle,9,0,0,0,1,13,0,0,0,1,19,0,0,0,1,21,0,0,0,0,22,0,0,0,1,22,0,0,0,1,3
+204,Publishing Company,6,6,55,89,0,0,0,1,1,0,,,,Corporate Governments,Publish three original books across two reading rooms,5,0,0,0,0,11,0,2,2,0,10,0,0,0,0,9,0,0,0,0,9,0,0,0,0,11,0,0,0,0,4
+205,Agricultural Corporation,6,6,30,61,0,0,0,0,0,0,,,,Corporate Governments,Fulfil five cultivation contracts,1,0,0,0,0,4,0,0,0,0,4,0,0,0,0,6,0,0,0,0,5,0,0,0,0,10,0,0,0,0,4
+206,Pharmaceutical Corporation,6,6,40,114,0,0,0,4,2,0,,17201 17208,,Corporate Governments,Treat four volunteers with approved care,5,0,11,0,0,6,0,7,1,0,7,0,1,0,0,7,0,1,1,0,7,0,0,0,0,8,0,0,0,0,3
+207,Cosmetics Company,6,6,107,57,0,0,0,0,0,6,,,,Corporate Governments,Earn four local endorsements,9,0,0,0,1,14,0,0,0,1,22,0,0,0,1,20,0,0,0,1,20,0,0,0,1,22,0,0,0,1,3
+208,Telecommunications Company,6,6,130,18,0,0,0,0,0,6,,,,Corporate Governments,Deliver twenty subscriber days,20,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,2
+209,Insurance Corporation,6,6,18,78,0,0,0,0,0,0,,,,Corporate Governments,Settle two insured weather claims,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,2
+210,Real Estate Company,6,6,49,93,0,0,0,0,0,0,,,,Corporate Governments,Maintain eight occupied reviews in a three-house estate,1,0,0,0,0,4,0,0,0,0,10,0,0,0,0,13,0,0,0,0,11,0,0,0,0,10,0,0,0,0,5
+211,Construction Conglomerate,6,6,55,90,0,0,0,0,0,0,,,,Corporate Governments,Complete two contracts for each division,5,0,0,0,0,8,0,0,0,0,11,0,0,0,0,8,0,0,0,0,13,0,0,0,0,10,0,0,0,0,5
+212,Space Corporation,6,6,47,96,0,0,0,0,0,0,,,,Corporate Governments,Complete an international launch service,6,0,0,0,0,6,0,0,0,0,9,0,0,0,0,6,0,0,0,0,8,0,0,0,0,12,0,0,0,0,3
+213,Entertainment Conglomerate,6,6,64,121,0,0,0,6,6,0,,,,Corporate Governments,Present two joint releases,5,0,1,1,0,8,0,1,1,0,13,0,2,2,0,12,0,2,2,0,10,0,2,2,0,16,0,3,3,0,6
+214,Sportswear Company,6,6,101,104,0,0,0,6,6,0,,,,Corporate Governments,Win three races with a third-generation design,8,0,1,1,0,10,0,2,1,0,22,0,6,5,0,17,0,4,4,0,22,0,6,5,0,22,0,6,5,0,5
+215,Luxury Goods Company,6,6,115,60,0,0,0,0,0,4,,,,Corporate Governments,Sell four exclusive editions,13,0,0,0,0,18,0,0,0,0,22,0,0,0,1,22,0,0,0,1,18,0,0,0,1,22,0,0,0,1,5
+216,Farming Equipment Company,6,6,46,40,0,0,0,0,0,0,,,,Corporate Governments,Run both attachments in the field,1,0,0,0,0,7,0,0,0,0,15,0,0,0,0,6,0,0,0,0,11,0,0,0,0,6,0,0,0,0,4
+217,Restaurant Franchise,6,6,44,88,0,0,0,0,0,0,,,,Corporate Governments,Serve ten regional meals,4,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,4
+218,Auction Corporation,6,6,49,60,0,0,0,0,0,5,,,,Corporate Governments,Clear three auctions,3,0,0,0,0,8,0,0,0,1,11,0,0,0,1,8,0,0,0,1,10,0,0,0,1,9,0,0,0,1,4
+219,Consulting Company,6,6,42,74,0,0,0,0,0,0,,,,Corporate Governments,Close four verified mandates,5,0,0,0,0,8,0,0,0,0,8,0,0,0,0,7,0,0,0,0,6,0,0,0,0,8,0,0,0,0,4
+220,Recruitment Agency,6,6,33,46,0,0,0,4,0,0,,17221 17225 17234 17220,,Corporate Governments,Retain four placements,5,0,8,0,0,3,0,6,0,0,6,0,0,0,0,7,0,0,0,0,6,0,7,0,0,6,0,4,0,0,4
+221,Security Company,6,6,16,34,0,0,0,0,0,0,,,,Corporate Governments,Fulfil three protection contracts,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,2,0,0,0,0,2,0,0,0,0,3,0,0,0,0,2
+222,Aerospace Manufacturer,6,6,71,86,0,0,0,0,0,2,,,,Corporate Governments,Complete three flight trials,6,0,0,0,0,11,0,0,0,0,21,0,0,0,1,6,0,0,0,0,6,0,0,0,0,21,0,0,0,1,5
+223,Shipping Corporation,6,6,19,19,0,0,0,0,0,0,,,,Corporate Governments,Keep four sailing commitments,2,0,0,0,0,3,0,0,0,0,4,0,0,0,0,3,0,0,0,0,3,0,0,0,0,4,0,0,0,0,1
+224,Animation Studio,6,6,94,213,0,0,0,0,0,2,,,,Corporate Governments,Premiere three original productions,8,0,0,0,0,13,0,0,0,0,20,0,0,0,1,16,0,0,0,0,16,0,0,0,0,21,0,0,0,1,5
+225,Corporate Conglomerate,6,6,50,261,0,0,0,2,1,4,,17221,,Corporate Governments,Run three integrated subsidiaries together,4,0,10,0,0,8,0,0,0,0,9,0,0,0,1,10,0,0,0,1,9,0,0,0,1,10,0,1,1,1,3
+226,Banking House,6,6,69,129,0,0,0,1,1,1,,,,Financial Institutions,Reliable credit,6,0,0,0,0,9,0,0,0,0,12,0,0,0,0,15,0,2,1,0,13,0,0,0,0,14,0,0,0,1,5
+227,Auction Exchange,6,6,74,55,1,1,0,0,0,6,,,17225,Financial Institutions,A liquid exchange,13,0,0,0,1,16,1,0,0,1,11,0,0,0,1,12,0,0,0,1,11,0,0,0,1,11,0,0,0,1,3
+228,Central Bank,6,6,11,0,0,0,0,0,0,6,,,,Financial Institutions,Stable tender,1,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,1
+229,Investment Fund,6,6,28,112,0,0,0,0,0,0,,,,Financial Institutions,Diversified capital,4,0,0,0,0,5,0,0,0,0,5,0,0,0,0,4,0,0,0,0,4,0,0,0,0,6,0,0,0,0,2
+230,Cooperative Bank,6,6,50,111,0,0,0,0,0,3,,,,Financial Institutions,Regional consent,5,0,0,0,0,6,0,0,0,0,10,0,0,0,1,9,0,0,0,1,10,0,0,0,1,10,0,0,0,0,4
+231,Insurance Mutual,6,6,12,36,0,0,0,0,0,0,,,,Financial Institutions,Mutual relief,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2
+232,Merchant Bank,6,6,12,24,0,0,0,0,0,0,,,,Financial Institutions,International clearing,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2
+233,Development Bank,6,5,17,49,0,0,0,0,0,0,17241,,,Financial Institutions,Public works financier,0,0,0,0,0,4,0,0,0,0,4,0,0,0,0,1,0,0,0,0,3,0,0,0,0,5,0,0,0,0,2
+234,Stock Exchange,6,6,26,42,0,0,0,0,0,0,,,,Financial Institutions,An orderly market,4,0,0,0,0,4,0,0,0,0,10,0,0,0,0,4,0,0,0,0,2,0,0,0,0,2,0,0,0,0,3
+235,Treasury Republic,6,6,15,27,0,0,0,1,0,0,,17241,,Financial Institutions,Full faith and credit,2,0,2,0,0,3,0,0,0,0,1,0,0,0,0,4,0,0,0,0,1,0,0,0,0,4,0,0,0,0,4
+236,Credit Union,6,6,90,0,0,0,0,0,0,6,,,,Financial Institutions,Mutual progress,15,0,0,0,1,15,0,0,0,1,15,0,0,0,1,15,0,0,0,1,15,0,0,0,1,15,0,0,0,1,2
+237,Venture Capital State,6,6,37,141,0,0,0,0,0,5,,,,Financial Institutions,A portfolio of inventions,4,0,0,0,1,6,0,0,0,1,6,0,0,0,1,7,0,0,0,1,5,0,0,0,0,9,0,0,0,1,4
+238,Sovereign Wealth Fund,6,6,13,120,0,0,0,0,0,0,,,,Financial Institutions,National inheritance,2,0,0,0,0,1,0,0,0,0,2,0,0,0,0,3,0,0,0,0,3,0,0,0,0,2,0,0,0,0,2
+239,Pension Commonwealth,6,6,22,36,0,0,0,0,0,0,,,,Financial Institutions,Lifetime provision,3,0,0,0,0,3,0,0,0,0,4,0,0,0,0,3,0,0,0,0,5,0,0,0,0,4,0,0,0,0,3
+240,Commodity Exchange,6,6,116,231,0,0,0,0,0,6,,,,Financial Institutions,Dependable supplier,14,0,0,0,1,16,0,0,0,1,22,0,0,0,1,21,0,0,0,1,22,0,0,0,1,21,0,0,0,1,5
+241,Research Collective,6,6,132,95,0,0,0,0,0,5,,,,Scientific Institutions,Publish three joint papers,22,0,0,0,0,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,5
+242,Academy of Engineers,6,6,25,45,0,0,0,0,0,0,,,,Scientific Institutions,Pass the advanced engineering practical,4,0,0,0,0,5,0,0,0,0,3,0,0,0,0,5,0,0,0,0,3,0,0,0,0,5,0,0,0,0,3
+243,Astronomers' Circle,6,6,59,91,0,0,0,3,2,1,,17241,,Scientific Institutions,Finish two celestial campaigns,5,0,11,0,0,10,0,5,1,0,15,0,0,0,1,11,0,2,1,0,12,0,0,0,0,6,0,0,0,0,4
+244,Botanical Society,6,6,55,87,0,0,0,2,1,5,,17241,,Scientific Institutions,Conserve three kinds of plant,5,0,7,0,0,9,0,2,1,1,11,0,0,0,1,11,0,0,0,1,9,0,0,0,1,10,0,0,0,1,4
+245,Cartographers' Guild,6,6,96,185,0,0,0,0,0,1,,,,Scientific Institutions,Exchange two verified regional maps,8,0,0,0,0,10,0,0,0,0,21,0,0,0,1,19,0,0,0,0,20,0,0,0,0,18,0,0,0,0,4
+246,Inventors' Union,6,5,24,56,0,0,0,0,0,1,17241,,,Scientific Institutions,License both inventions,0,0,0,0,0,6,0,0,0,1,3,0,0,0,0,6,0,0,0,0,3,0,0,0,0,6,0,0,0,0,4
+247,Technocracy,6,6,35,71,0,0,0,0,0,1,,,,Scientific Institutions,Complete two technical tenures,3,0,0,0,0,5,0,0,0,0,9,0,0,0,1,7,0,0,0,0,7,0,0,0,0,4,0,0,0,0,4
+248,Physics Institute,6,6,107,132,0,0,0,0,0,2,,,,Scientific Institutions,Replicate three paired studies,9,0,0,0,0,17,0,0,0,0,22,0,0,0,1,19,0,0,0,0,22,0,0,0,1,18,0,0,0,0,4
+249,Archaeological Society,6,6,6,6,0,0,0,0,0,0,,,,Scientific Institutions,Complete a documented reconstruction,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+250,Geological Institute,6,6,82,104,0,0,0,0,0,5,,,,Scientific Institutions,Publish both stone and iron maps,9,0,0,0,1,8,0,0,0,0,17,0,0,0,1,17,0,0,0,1,21,0,0,0,1,10,0,0,0,1,6
+251,Meteorological Bureau,6,6,46,52,0,0,0,0,0,0,,,,Scientific Institutions,Issue four seasonal outlooks and prepare for a real warning,5,0,0,0,0,7,0,0,0,0,9,0,0,0,0,7,0,0,0,0,9,0,0,0,0,9,0,0,0,0,3
+252,Oceanographic Institute,6,6,6,12,0,0,0,0,0,0,,,,Scientific Institutions,Complete two coastal expeditions,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+253,Mathematical Academy,6,6,75,56,0,0,0,0,0,6,,,,Scientific Institutions,Demonstrate all three planning methods,9,0,0,0,1,14,0,0,0,1,13,0,0,0,1,13,0,0,0,1,11,0,0,0,1,15,0,0,0,1,6
+254,Robotics Institute,6,6,56,70,0,0,0,0,0,5,,,,Scientific Institutions,Certify both control systems,5,0,0,0,0,7,0,0,0,1,11,0,0,0,1,10,0,0,0,1,12,0,0,0,1,11,0,0,0,1,5
+255,Environmental Institute,6,6,30,30,1,1,0,0,0,0,,,17265,Scientific Institutions,Observe four clean season changes,5,0,0,0,0,5,1,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,3
+256,Materials Laboratory,6,6,113,64,0,0,0,0,0,6,,,,Scientific Institutions,Publish both standards,12,0,0,0,1,18,0,0,0,1,22,0,0,0,1,20,0,0,0,1,22,0,0,0,1,19,0,0,0,1,5
+257,Agricultural Research Institute,6,6,8,25,0,0,0,0,0,0,,,,Scientific Institutions,Complete three matched field trials,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,3,0,0,0,0,1,0,0,0,0,3
+258,Wildlife Research Society,6,6,80,72,0,0,0,0,0,6,,,,Scientific Institutions,Publish three wildlife records,9,0,0,0,1,12,0,0,0,1,15,0,0,0,1,14,0,0,0,1,15,0,0,0,1,15,0,0,0,1,4
+259,Myrmecological Society,6,6,57,45,0,0,0,0,0,0,,,,Scientific Institutions,Document six seasons of colony activity,8,0,0,0,0,9,0,0,0,0,10,0,0,0,0,10,0,0,0,0,10,0,0,0,0,10,0,0,0,0,5
+260,Archaeological Expedition,6,6,12,30,0,0,0,0,0,0,,,,Scientific Institutions,Curate four different sites,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2
+261,Linguistic Academy,6,6,18,30,0,0,0,0,0,0,,,,Scientific Institutions,Translate three diplomatic sessions,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3
+262,Philosophy Institute,6,6,77,72,1,1,0,0,0,4,,,17271,Scientific Institutions,Hear both schools twice,7,0,0,0,0,7,0,0,0,0,17,0,0,0,1,13,1,0,0,1,17,0,0,0,1,16,0,0,0,1,5
+263,Scientific Expeditionary State,6,6,23,39,0,0,0,1,0,0,,17261,,Scientific Institutions,Bring back three surveys,3,0,1,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,3
+264,Innovation Republic,6,6,92,308,0,0,0,1,0,5,,17261,,Scientific Institutions,Reward three new inventions,7,0,11,0,0,13,0,0,0,1,19,0,0,0,1,16,0,0,0,1,19,0,0,0,1,18,0,0,0,1,3
+265,Experimental Method Society,6,6,50,69,2,1,0,0,0,2,,,17260,Scientific Institutions,Replicate and adopt three findings,3,0,0,0,0,6,0,0,0,0,11,0,0,0,0,9,0,0,0,0,11,0,0,0,1,10,2,0,0,1,4
+266,Examination State,6,6,41,54,0,0,0,0,0,0,,,,Educational Institutions,First-class civil service,3,0,0,0,0,9,0,0,0,0,9,0,0,0,0,8,0,0,0,0,9,0,0,0,0,3,0,0,0,0,6
+267,University Senate,6,6,81,207,1,1,0,0,0,2,,,17265,Educational Institutions,Fund each faculty through three votes,6,0,0,0,0,6,1,0,0,0,17,0,0,0,0,16,0,0,0,1,21,0,0,0,0,15,0,0,0,1,2
+268,Public School District,6,6,12,12,0,0,0,0,0,6,,,,Educational Institutions,Reach three quarters of learners for four censuses,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2,0,0,0,1,2
+269,Private Academy,6,6,40,66,0,0,0,0,0,0,,,,Educational Institutions,Graduate four students including two bursary recipients,4,0,0,0,0,6,0,0,0,0,7,0,0,0,0,8,0,0,0,0,10,0,0,0,0,5,0,0,0,0,3
+270,Boarding School,6,6,54,72,0,0,0,0,0,6,,,,Educational Institutions,Complete two terms with an alumni visit,4,0,0,0,1,7,0,0,0,1,9,0,0,0,1,11,0,0,0,1,16,0,0,0,1,7,0,0,0,1,3
+271,Vocational College,6,6,10,12,0,0,0,0,0,0,,,,Educational Institutions,Certify five workplace placements,2,0,0,0,0,1,0,0,0,0,1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2
+272,Military Boarding Academy,6,6,106,117,0,0,0,0,0,3,,,,Educational Institutions,Graduate three commanders,11,0,0,0,0,13,0,0,0,0,22,0,0,0,1,16,0,0,0,0,22,0,0,0,1,22,0,0,0,1,4
+273,Open University,6,6,24,72,0,0,0,0,0,3,,,,Educational Institutions,Reach a dozen adult completions,2,0,0,0,0,3,0,0,0,0,5,0,0,0,0,4,0,0,0,1,5,0,0,0,1,5,0,0,0,1,1
+274,Apprenticeship Guild,6,6,72,45,0,0,0,0,0,3,,,,Educational Institutions,Complete three apprenticeships,3,0,0,0,0,10,0,0,0,0,16,0,0,0,1,16,0,0,0,1,19,0,0,0,1,8,0,0,0,0,4
+275,Library Commonwealth,6,6,102,61,0,0,0,0,0,1,,,,Educational Institutions,Share eight books across two libraries,13,0,0,0,0,17,0,0,0,1,22,0,0,0,0,21,0,0,0,0,22,0,0,0,0,7,0,0,0,0,5
+276,Teachers' Federation,6,6,113,62,0,0,0,0,0,6,,,,Educational Institutions,Deliver six district visits,12,0,0,0,1,17,0,0,0,1,22,0,0,0,1,18,0,0,0,1,22,0,0,0,1,22,0,0,0,1,2
+277,International University,6,6,13,24,0,0,0,0,0,0,,,,Educational Institutions,Complete three exchanges and host a visiting lecture,1,0,0,0,0,1,0,0,0,0,3,0,0,0,0,1,0,0,0,0,6,0,0,0,0,1,0,0,0,0,3
+278,Scholarship Foundation,6,6,33,165,1,1,0,0,0,1,,,17288,Educational Institutions,Graduate five scholarship recipients,2,0,0,0,0,5,0,0,0,0,6,1,0,0,0,7,0,0,0,0,8,0,0,0,1,5,0,0,0,0,3
+279,Student Republic,6,6,48,64,0,0,0,0,0,0,,,,Educational Institutions,Hold four student ballots,3,0,0,0,0,10,0,0,0,0,11,0,0,0,0,9,0,0,0,0,8,0,0,0,0,7,0,0,0,0,4
+280,Lifelong Learning Society,6,6,6,12,0,0,0,0,0,0,,,,Educational Institutions,Support four changes of profession,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+281,Medical College,6,6,35,64,0,0,0,0,0,1,,,,Healthcare Organisations,Graduate three physicians,3,0,0,0,0,5,0,0,0,0,9,0,0,0,1,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,4
+282,Hospital Network,6,6,7,20,0,0,0,0,0,0,,,,Healthcare Organisations,Complete four referrals,1,0,0,0,0,2,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,2
+283,Public Health Authority,6,6,112,40,0,0,0,0,0,6,,,,Healthcare Organisations,Conduct six priority rounds,10,0,0,0,1,17,0,0,0,1,22,0,0,0,1,20,0,0,0,1,22,0,0,0,1,21,0,0,0,1,2
+284,Emergency Response Service,6,6,11,22,0,0,0,0,0,0,,,,Healthcare Organisations,Complete three real responses,1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1
+285,Rehabilitation Institute,6,6,6,12,0,0,0,0,0,0,,,,Healthcare Organisations,Support three returns to employment,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+286,Rural Healthcare Union,6,6,7,19,1,1,0,0,0,0,,,17285,Healthcare Organisations,Reach two separate rural settlements,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,2,0,0,0,0,1,0,0,0,0,2
+287,Volunteer Ambulance State,6,6,6,12,0,0,0,0,0,0,,,,Healthcare Organisations,Complete three volunteer transfers,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+288,Veterinary Council,6,6,91,42,0,0,0,6,6,0,,,,Healthcare Organisations,Serve both livestock and wildlife,4,0,1,1,0,10,0,2,2,0,17,0,4,4,0,21,0,5,5,0,20,0,5,5,0,19,0,5,5,0,3
+289,Mental Wellness Foundation,6,6,6,12,0,0,0,0,0,0,,,,Healthcare Organisations,Run both kinds of support and reach six sessions,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+290,Universal Healthcare Republic,6,6,26,12,0,0,0,0,0,4,,,,Healthcare Organisations,Honour two agreements,4,0,0,0,0,3,0,0,0,0,5,0,0,0,1,4,0,0,0,1,5,0,0,0,1,5,0,0,0,1,3
+291,Agrarian Union,6,6,24,54,0,0,0,0,0,0,,,,Agricultural Governments,United harvest,3,0,0,0,0,4,0,0,0,0,5,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,2
+292,Orchard League,6,6,18,30,1,1,0,0,0,0,,,17311,Agricultural Governments,Generational orchard,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,1,0,0,0,3,0,0,0,0,3,0,0,0,0,4
+293,Farming Commune,6,6,24,30,0,0,0,0,0,0,,,,Agricultural Governments,Common abundance,2,0,0,0,0,3,0,0,0,0,7,0,0,0,0,4,0,0,0,0,5,0,0,0,0,3,0,0,0,0,4
+294,Pastoral Kingdom,6,6,16,12,0,0,0,0,0,0,,,,Agricultural Governments,The long drove,1,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,7
+295,Grain Republic,6,6,7,3,3,1,0,0,0,0,,,17305,Agricultural Governments,Breadbasket,1,0,0,0,0,1,3,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,2,0,0,0,0,2
+296,Rice Federation,6,6,6,12,0,0,0,0,0,0,,,,Agricultural Governments,Water in every paddy,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+297,Vineyard Confederacy,6,6,62,61,0,0,0,3,1,4,,17301 17305,,Agricultural Governments,Grand reserve,5,0,8,0,0,6,0,6,0,0,14,0,0,0,1,12,0,1,1,1,14,0,0,0,1,11,0,0,0,1,5
+298,Plantation Council,6,6,38,62,0,0,0,0,0,3,,,,Agricultural Governments,A fair compact,1,0,0,0,0,5,0,0,0,0,9,0,0,0,1,8,0,0,0,1,7,0,0,0,1,8,0,0,0,0,5
+299,Beekeepers' Commonwealth,6,6,30,18,2,1,0,0,0,0,,,17305,Agricultural Governments,Golden comb,5,0,0,0,0,5,2,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,4
+300,Agricultural Cooperative,6,6,33,26,1,1,0,0,0,1,,,17305,Agricultural Governments,Equipment for all,1,0,0,0,0,4,1,0,0,0,9,0,0,0,1,7,0,0,0,0,5,0,0,0,0,7,0,0,0,0,7
+301,Agricultural Export State,6,6,86,0,0,0,0,1,0,5,,17301,,Agricultural Governments,Food first,8,0,6,0,0,17,0,0,0,1,13,0,0,0,1,17,0,0,0,1,17,0,0,0,1,14,0,0,0,1,5
+302,Permaculture Society,6,6,42,70,0,0,0,3,1,0,,17305 17314,,Agricultural Governments,A living mosaic,1,0,0,0,0,3,0,9,0,0,14,0,0,0,0,5,0,0,0,0,14,0,5,0,0,5,0,1,1,0,6
+303,Seed Preservation Union,6,6,39,23,0,0,0,0,0,0,,,,Agricultural Governments,Genetic lifeline,4,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7
+304,Livestock Republic,6,6,26,36,1,1,0,0,0,0,,,17305,Agricultural Governments,Well-fed herds,2,0,0,0,0,3,1,0,0,0,6,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,6
+305,Irrigation Kingdom,6,6,27,17,0,0,0,0,0,4,,,,Agricultural Governments,The two banks,1,0,0,0,0,6,0,0,0,1,6,0,0,0,1,5,0,0,0,1,5,0,0,0,1,4,0,0,0,0,9
+306,Greenhouse Federation,6,6,68,28,0,0,0,0,0,6,,,,Agricultural Governments,A winter garden,12,0,0,0,1,13,0,0,0,1,12,0,0,0,1,10,0,0,0,1,9,0,0,0,1,12,0,0,0,1,5
+307,Mountain Farming League,6,6,34,49,4,1,0,0,0,2,,,17305,Agricultural Governments,Hillside engineer,1,0,0,0,0,5,4,0,0,0,6,0,0,0,0,6,0,0,0,0,7,0,0,0,1,9,0,0,0,1,10
+308,Mushroom Cultivation Guild,6,6,77,54,0,0,0,0,0,4,,,,Agricultural Governments,Cellar master,10,0,0,0,0,11,0,0,0,0,16,0,0,0,1,14,0,0,0,1,12,0,0,0,1,14,0,0,0,1,5
+309,Orchard Monastery,6,6,36,34,0,0,0,0,0,1,,,,Agricultural Governments,Unbroken lineage,5,0,0,0,0,6,0,0,0,0,7,0,0,0,1,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,3
+310,Harvest Festival Republic,6,6,34,36,1,1,0,1,0,3,,17301,17305,Agricultural Governments,The four celebrations,3,0,12,0,0,2,1,0,0,0,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,5,0,0,0,0,3
+311,Mining Syndicate,6,6,8,20,0,0,0,0,0,0,,,,Industrial Governments,Serve both stone and iron,1,0,0,0,0,3,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,3
+312,Construction Firm,6,6,68,102,1,1,0,0,0,6,,,17325,Industrial Governments,Complete three contracts on time,7,0,0,0,1,7,1,0,0,1,14,0,0,0,1,16,0,0,0,1,16,0,0,0,1,8,0,0,0,1,35
+313,Energy Utility,6,6,20,18,0,0,0,0,0,0,,,,Industrial Governments,Restore three interrupted services,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,8,0,0,0,0,8,0,0,0,0,1,0,0,0,0,2
+314,Glassmakers' Guild,6,6,81,142,0,0,0,0,0,6,,,,Industrial Governments,Supply both windows and optics,8,0,0,0,1,12,0,0,0,1,18,0,0,0,1,13,0,0,0,1,12,0,0,0,1,18,0,0,0,1,5
+315,Steel Consortium,6,6,6,24,1,1,0,0,0,0,,,17325,Industrial Governments,Fulfil three steel deliveries,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+316,Timber Company,6,6,24,30,3,1,0,0,0,0,,,17325,Industrial Governments,Fulfil four concessions and recover to eight cover,3,0,0,0,0,3,3,0,0,0,1,0,0,0,0,6,0,0,0,0,1,0,0,0,0,10,0,0,0,0,9
+317,Volcanic Enclave,6,6,82,69,0,0,0,0,0,6,,,,Industrial Governments,Finish three cycles with a relief plan,12,0,0,0,1,12,0,0,0,1,15,0,0,0,1,14,0,0,0,1,14,0,0,0,1,15,0,0,0,1,6
+318,Factory Republic,6,6,6,18,0,0,0,0,0,0,,,,Industrial Governments,Record six runs and two scheduled services,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+319,Industrial Federation,6,6,6,18,0,0,0,0,0,0,,,,Industrial Governments,Complete three production chains,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+320,Shipbreaking Company,6,6,6,18,1,1,0,0,0,0,,,17325,Industrial Governments,Reclaim thirty wood from retired hulls,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+321,Toolmakers' Council,6,6,80,145,0,0,0,0,0,4,,,,Industrial Governments,Tools for three shortages,7,0,0,0,0,5,0,0,0,0,15,0,0,0,1,18,0,0,0,1,18,0,0,0,1,17,0,0,0,1,6
+322,Ceramic Guild,6,6,85,239,0,0,0,0,0,6,,,,Industrial Governments,A jar for every shelf,8,0,0,0,1,7,0,0,0,1,18,0,0,0,1,16,0,0,0,1,18,0,0,0,1,18,0,0,0,1,3
+323,Textile Federation,6,6,102,136,0,0,0,6,4,0,,17321 17325,,Industrial Governments,Homes and mills supplied,9,0,6,0,0,9,0,6,0,0,22,0,1,1,0,20,0,1,1,0,22,0,1,1,0,20,0,1,1,0,4
+324,Paper Mill State,6,6,49,104,0,0,0,0,0,6,,,,Industrial Governments,Six cabinet dispatches,7,0,0,0,1,6,0,0,0,1,9,0,0,0,1,8,0,0,0,1,8,0,0,0,1,11,0,0,0,1,4
+325,Machinery Works,6,6,19,59,0,0,0,1,0,0,,17325,,Industrial Governments,Three installations,2,0,0,0,0,2,0,7,0,0,3,0,0,0,0,4,0,0,0,0,3,0,0,0,0,5,0,0,0,0,5
+326,Precision Engineering Guild,6,6,98,161,0,0,0,0,0,4,,,,Industrial Governments,Three high precision seals,6,0,0,0,0,9,0,0,0,0,22,0,0,0,1,18,0,0,0,1,22,0,0,0,1,21,0,0,0,1,4
+327,Recycling Commonwealth,6,6,42,72,0,0,0,0,0,0,,,,Industrial Governments,A second life,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,17,0,0,0,0,21,0,0,0,0,1,0,0,0,0,3
+328,Industrial Automation State,6,6,6,24,0,0,0,0,0,0,,,,Industrial Governments,Twenty automatic batches,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+329,Artisan Republic,6,6,65,149,2,1,0,0,0,4,,,17325,Industrial Governments,A master collection,7,0,0,0,0,7,2,0,0,0,13,0,0,0,1,12,0,0,0,1,13,0,0,0,1,13,0,0,0,1,5
+330,Megaproject Authority,6,6,33,114,0,0,0,0,0,1,,,,Industrial Governments,Water across the nation,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,13,0,0,0,1,4
+331,Railway Company,6,6,6,24,0,0,0,0,0,0,,,,Transportation Governments,Mixed operator,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+332,Airline Alliance,6,6,14,36,3,1,0,0,0,0,,,17345,Transportation Governments,International connections,1,0,0,0,0,1,3,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,5
+333,Courier Company,6,6,38,38,0,0,0,0,0,3,,,,Transportation Governments,Right on time,1,0,0,0,0,7,0,0,0,0,11,0,0,0,1,1,0,0,0,0,10,0,0,0,1,8,0,0,0,1,6
+334,Trucking Federation,6,6,9,18,0,0,0,0,0,0,,,,Transportation Governments,Long-haul network,2,0,0,0,0,1,0,0,0,0,2,0,0,0,0,1,0,0,0,0,2,0,0,0,0,1,0,0,0,0,3
+335,Taxi Cooperative,6,6,18,12,6,1,0,0,0,0,,,17345,Transportation Governments,Neighbourhood service,3,0,0,0,0,3,6,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,2
+336,Public Transit Authority,6,6,40,38,0,0,0,4,3,0,,17341,,Transportation Governments,Rush hour,6,0,13,0,0,7,0,6,1,0,7,0,1,1,0,7,0,0,0,0,6,0,0,0,0,7,0,6,1,0,14
+337,Maritime Freight Company,6,6,6,18,1,1,0,0,0,0,,,17345,Transportation Governments,Port to port,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+338,National Postal Service,6,6,12,12,2,1,0,0,0,0,,,17345,Transportation Governments,Universal post,2,0,0,0,0,2,2,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,3
+339,Canal Authority,6,6,6,12,0,0,0,0,0,0,,,,Transportation Governments,Working waterway,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+340,Bridge Builders' Union,6,6,6,18,0,0,0,0,0,0,,,,Transportation Governments,Master of crossings,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+341,Highway Authority,6,6,6,12,0,0,0,0,0,0,,,,Transportation Governments,Maintain both road classes,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+342,Logistics Corporation,6,6,6,18,0,0,0,0,0,0,,,,Transportation Governments,Complete three intermodal contracts,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+343,Airport Administration,6,6,6,12,1,1,0,0,0,0,,,17345,Transportation Governments,Coordinate four civilian arrivals,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+344,Caravan Company,6,6,6,18,0,0,0,0,0,0,,,,Transportation Governments,Complete three escorted caravans,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+345,Ferry Operator,6,6,6,18,2,1,0,0,0,0,,,17345,Transportation Governments,Complete an outward and return crossing,1,0,0,0,0,1,2,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+346,Railway Engineering Guild,6,6,6,12,0,0,0,0,0,0,,,,Transportation Governments,Hand over two rail projects,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+347,Bicycle Courier Republic,6,6,14,13,0,0,0,0,0,0,,,,Transportation Governments,Deliver eight local rounds,2,0,0,0,0,2,0,0,0,0,4,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,4
+348,Freight Brokerage,6,6,6,12,0,0,0,0,0,0,,,,Transportation Governments,Fulfil three maritime loads,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+349,International Transport Union,6,6,45,20,0,0,0,0,0,0,,,,Transportation Governments,Fulfil three international corridors,7,0,0,0,0,7,0,0,0,0,10,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,9
+350,Space Transit Authority,6,6,6,18,1,1,0,0,0,0,,,17345,Transportation Governments,Recover three long-distance flights,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+351,Baseball Franchise,6,6,132,30,2,1,0,6,6,0,,,17365,Sports Organisations,Win two pennants,22,0,6,6,0,22,2,6,6,0,22,0,7,6,0,22,0,7,6,0,22,0,7,6,0,22,0,6,6,0,5
+352,Basketball Club,6,6,132,34,0,0,0,4,4,0,,,,Sports Organisations,Win after three substitutions,22,0,1,1,0,22,0,0,0,0,22,0,0,0,0,22,0,1,1,0,22,0,1,1,0,22,0,1,1,0,4
+353,Boxing Gym,6,6,77,72,0,0,0,0,0,0,,,,Sports Organisations,Win an international title,9,0,0,0,0,9,0,0,0,0,22,0,0,0,0,14,0,0,0,0,10,0,0,0,0,13,0,0,0,0,8
+354,Chess Federation,6,6,126,64,0,0,0,0,0,5,,,,Sports Organisations,Produce a 1040-rated player,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,0,22,0,0,0,1,16,0,0,0,1,10
+355,Cricket Board,6,6,132,51,2,1,0,0,0,1,,,17365,Sports Organisations,Complete an unbeaten tour,22,0,0,0,0,22,2,0,0,0,22,0,0,0,0,22,0,0,0,0,22,0,0,0,1,22,0,0,0,0,9
+356,Cycling Federation,6,6,132,42,0,0,0,1,1,5,,,,Sports Organisations,Win two stage races,22,0,3,3,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,0,7
+357,Football Club,6,6,132,35,0,0,0,2,2,0,,,,Sports Organisations,Win domestic and international competitions with homegrown talent,22,0,0,0,0,22,0,0,0,0,22,0,1,1,0,22,0,1,1,0,22,0,0,0,0,22,0,0,0,0,9
+358,Ice Hockey Club,6,6,129,48,1,1,0,3,3,2,,,17360,Sports Organisations,Win matches both in and out of winter,21,0,2,1,1,21,0,2,1,0,22,0,0,0,1,22,0,0,0,0,22,0,0,0,0,21,1,2,1,0,5
+359,Motorsport Team,6,6,95,57,0,0,0,3,1,0,,17361 17365,,Sports Organisations,Win with two chassis designs,14,0,9,0,0,14,0,9,0,0,1,0,0,0,0,22,0,1,1,0,22,0,0,0,0,22,0,0,0,0,7
+360,Racing Stable,6,6,6,24,4,1,0,0,0,0,,,17365,Sports Organisations,Win three races while protecting welfare,1,0,0,0,0,1,4,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+361,Rugby Union,6,6,92,104,0,0,0,0,0,4,,,,Sports Organisations,Try of the season,10,0,0,0,0,9,0,0,0,0,22,0,0,0,1,18,0,0,0,1,22,0,0,0,1,11,0,0,0,1,6
+362,Wrestling League,6,6,101,205,0,0,0,0,0,5,,,,Sports Organisations,Defender of the belt,9,0,0,0,0,10,0,0,0,1,22,0,0,0,1,16,0,0,0,1,22,0,0,0,1,22,0,0,0,1,3
+363,Bouldering Gym,6,6,132,154,0,0,0,2,0,1,,17361 17365,,Sports Organisations,First ascent abroad,22,0,8,0,0,22,0,8,0,0,22,0,0,0,0,22,0,0,0,0,22,0,0,0,1,22,0,0,0,0,13
+364,Sport Climbing Federation,6,6,91,122,3,1,0,0,0,0,,,17360,Sports Organisations,Two summits,10,0,0,0,0,11,0,0,0,0,22,0,0,0,0,14,0,0,0,0,20,0,0,0,0,14,3,0,0,0,6
+365,Athletics Federation,6,6,99,102,0,0,0,0,0,3,,,,Sports Organisations,Three podiums,7,0,0,0,0,12,0,0,0,0,22,0,0,0,1,15,0,0,0,0,21,0,0,0,1,22,0,0,0,1,6
+366,Swimming Federation,6,6,91,158,2,1,0,0,0,4,,,17371,Sports Organisations,Clean exchanges,7,0,0,0,0,7,0,0,0,0,20,0,0,0,1,15,2,0,0,1,22,0,0,0,1,20,0,0,0,1,6
+367,Tennis Academy,6,6,79,66,4,1,0,0,0,0,,,17360,Sports Organisations,Complete career,11,0,0,0,0,8,0,0,0,0,17,0,0,0,0,16,0,0,0,0,16,0,0,0,0,11,4,0,0,0,5
+368,Badminton Club,6,6,104,100,0,0,0,0,0,4,,,,Sports Organisations,All-court champions,10,0,0,0,1,11,0,0,0,0,22,0,0,0,1,19,0,0,0,0,22,0,0,0,1,20,0,0,0,1,7
+369,Volleyball Club,6,6,99,90,0,0,0,0,0,4,,,,Sports Organisations,Full rotation,9,0,0,0,0,9,0,0,0,0,22,0,0,0,1,15,0,0,0,1,22,0,0,0,1,22,0,0,0,1,5
+370,Table Tennis Association,6,6,101,100,0,0,0,0,0,4,,,,Sports Organisations,Three-way mastery,10,0,0,0,0,13,0,0,0,1,22,0,0,0,1,19,0,0,0,1,22,0,0,0,0,15,0,0,0,1,8
+371,Gymnastics Federation,6,6,89,172,0,0,0,0,0,0,,,,Sports Organisations,A perfect landing,9,0,0,0,0,8,0,0,0,0,22,0,0,0,0,14,0,0,0,0,16,0,0,0,0,20,0,0,0,0,5
+372,Martial Arts Academy,6,6,87,123,1,1,0,0,0,0,,,17385,Sports Organisations,A new instructor,9,0,0,0,0,7,1,0,0,0,18,0,0,0,0,13,0,0,0,0,19,0,0,0,0,21,0,0,0,0,5
+373,Weightlifting Federation,6,6,64,128,1,1,0,0,0,6,,,17385,Sports Organisations,Records in both classes,4,0,0,0,1,6,1,0,0,1,13,0,0,0,1,13,0,0,0,1,14,0,0,0,1,14,0,0,0,1,5
+374,Marathon Organisation,6,6,95,202,0,0,0,0,0,6,,,,Sports Organisations,A full marathon,7,0,0,0,1,9,0,0,0,1,22,0,0,0,1,15,0,0,0,1,22,0,0,0,1,20,0,0,0,1,5
+375,Surfing Association,6,6,6,18,0,0,0,0,0,0,,,,Sports Organisations,Both breaks ridden,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+376,Ski Resort,6,6,53,177,5,1,0,0,0,6,,,17385,Sports Organisations,A full season,7,0,0,0,1,7,5,0,0,1,10,0,0,0,1,9,0,0,0,1,10,0,0,0,1,10,0,0,0,1,4
+377,Skateboarding Culture,6,6,94,218,0,0,0,0,0,6,,,,Sports Organisations,Every line in the park,8,0,0,0,1,9,0,0,0,1,22,0,0,0,1,16,0,0,0,1,22,0,0,0,1,17,0,0,0,1,7
+378,Golf Club,6,6,59,180,0,0,0,0,0,5,,,,Sports Organisations,Host the open,7,0,0,0,0,9,0,0,0,1,11,0,0,0,1,10,0,0,0,1,11,0,0,0,1,11,0,0,0,1,4
+379,Archery Federation,6,6,78,155,0,0,0,0,0,6,,,,Sports Organisations,All three ranges,7,0,0,0,1,9,0,0,0,1,19,0,0,0,1,16,0,0,0,1,16,0,0,0,1,11,0,0,0,1,4
+380,Multi-Sport Committee,6,6,66,190,0,0,0,0,0,6,,,,Sports Organisations,Three colours abroad,6,0,0,0,1,11,0,0,0,1,15,0,0,0,1,12,0,0,0,1,16,0,0,0,1,6,0,0,0,1,6
+381,Esport Organization,6,6,131,151,0,0,0,0,0,3,,,,Esports and Gaming,Cross-border champions,22,0,0,0,1,21,0,0,0,0,22,0,0,0,1,22,0,0,0,0,22,0,0,0,1,22,0,0,0,0,28
+382,Game Studio,6,6,75,153,0,0,0,0,0,5,,,,Esports and Gaming,Release both designs,4,0,0,0,0,9,0,0,0,1,16,0,0,0,1,12,0,0,0,1,18,0,0,0,1,16,0,0,0,1,6
+383,Esports Academy,6,6,77,90,0,0,0,0,0,3,,,,Esports and Gaming,Fill the professional team,8,0,0,0,0,7,0,0,0,0,17,0,0,0,1,13,0,0,0,0,14,0,0,0,1,18,0,0,0,1,5
+384,Streaming Guild,6,6,101,97,0,0,0,0,0,6,,,,Esports and Gaming,Three collaborations and 20 unique viewers,19,0,0,0,1,18,0,0,0,1,16,0,0,0,1,16,0,0,0,1,16,0,0,0,1,16,0,0,0,1,5
+385,Speedrunning Community,6,6,36,73,0,0,0,5,5,1,,,,Esports and Gaming,Verify both courses,3,0,1,1,0,5,0,1,1,0,8,0,4,3,0,5,0,9,2,0,7,0,6,3,0,8,0,0,0,1,4
+386,Competitive Gaming League,6,6,90,124,0,0,0,0,0,4,,,,Esports and Gaming,Finish three seasons with promotion,6,0,0,0,0,10,0,0,0,0,19,0,0,0,1,17,0,0,0,1,19,0,0,0,1,19,0,0,0,1,6
+387,Strategy Gaming Club,6,6,80,104,0,0,0,0,0,5,,,,Esports and Gaming,Demonstrate all three doctrines,6,0,0,0,0,9,0,0,0,1,17,0,0,0,1,14,0,0,0,1,17,0,0,0,1,17,0,0,0,1,5
+388,Arcade Nation,6,6,87,77,0,0,0,2,1,6,,17381,,Esports and Gaming,Welcome five visitors to each attraction,10,0,11,0,1,13,0,7,1,1,16,0,0,0,1,16,0,0,0,1,16,0,0,0,1,16,0,0,0,1,5
+389,Gaming Hardware Company,6,6,106,121,0,0,0,6,6,6,,,,Esports and Gaming,Ship both product lines,11,0,2,2,1,14,0,3,2,1,21,0,2,2,1,17,0,2,2,1,21,0,2,2,1,22,0,2,2,1,6
+390,Game Publisher,6,6,74,248,1,1,0,0,0,4,,,17385,Esports and Gaming,Publish under both agreements,5,0,0,0,0,5,1,0,0,0,17,0,0,0,1,16,0,0,0,1,17,0,0,0,1,14,0,0,0,1,5
+391,Indie Game Collective,6,6,84,184,0,0,0,0,0,0,,,,Esports and Gaming,Ambitious on a shoestring,8,0,0,0,0,9,0,0,0,0,17,0,0,0,0,19,0,0,0,0,15,0,0,0,0,16,0,0,0,0,5
+392,Virtual Reality Federation,6,6,81,178,0,0,0,0,0,3,,,,Esports and Gaming,Immersive champion,7,0,0,0,0,7,0,0,0,1,19,0,0,0,1,12,0,0,0,1,18,0,0,0,0,18,0,0,0,0,6
+393,Tabletop Gaming Society,6,6,87,57,2,1,0,1,0,4,,17401,17405,Esports and Gaming,Two ways to play,10,0,7,0,0,6,2,0,0,0,19,0,0,0,1,14,0,0,0,1,19,0,0,0,1,19,0,0,0,1,5
+394,Tournament Organiser,6,6,98,183,2,1,0,0,0,6,,,17405,Esports and Gaming,International champion,8,0,0,0,1,7,2,0,0,1,22,0,0,0,1,19,0,0,0,1,22,0,0,0,1,20,0,0,0,1,5
+395,Professional Coaching Network,6,6,62,142,0,0,0,0,0,0,,,,Esports and Gaming,Three complete players,5,0,0,0,0,8,0,0,0,0,13,0,0,0,0,10,0,0,0,0,13,0,0,0,0,13,0,0,0,0,5
+396,Gaming Convention,6,6,98,213,1,1,0,4,2,3,,17401 17405,17405,Esports and Gaming,A world premiere,7,0,12,0,0,7,1,12,0,0,22,0,0,0,1,19,0,5,1,1,22,0,0,0,1,21,0,5,1,0,6
+397,Game Preservation Society,6,6,82,162,3,2,0,2,2,0,,,17408 17411,Esports and Gaming,Six playable originals,8,0,0,0,0,11,0,6,1,0,14,1,1,1,0,13,2,0,0,0,19,0,0,0,0,17,0,0,0,0,6
+398,Sandbox Builders' Union,6,6,16,29,0,0,0,3,0,0,,17401 17405 17411,,Esports and Gaming,Homes and gardens,1,0,9,0,0,1,0,9,0,0,4,0,0,0,0,2,0,9,0,0,4,0,0,0,0,4,0,0,0,0,3
+399,Modding Community,6,6,44,66,0,0,0,0,0,0,,,,Esports and Gaming,Both house rules tested,4,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,4
+400,Ranked Ladder Republic,6,6,103,115,0,0,0,0,0,5,,,,Esports and Gaming,Three seasons ranked,8,0,0,0,0,14,0,0,0,1,22,0,0,0,1,18,0,0,0,1,22,0,0,0,1,19,0,0,0,1,3
+401,Fashion House,6,6,6,0,0,0,0,0,0,0,,,,Arts and Entertainment,National taste,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+402,Film Studio,6,6,64,102,1,1,0,2,0,4,,17401 17405,17405,Arts and Entertainment,Independent studio,6,0,7,0,0,6,1,6,0,0,13,0,0,0,1,13,0,0,0,1,13,0,0,0,1,13,0,0,0,1,4
+403,Museum Trust,6,6,67,164,0,0,0,0,0,3,,,,Arts and Entertainment,A public archive,7,0,0,0,0,9,0,0,0,0,13,0,0,0,1,12,0,0,0,0,13,0,0,0,1,13,0,0,0,1,29
+404,Music Conservatory,6,6,66,109,0,0,0,2,1,0,,17401,,Arts and Entertainment,Three traditions,5,0,10,0,0,8,0,4,1,0,14,0,0,0,0,11,0,0,0,0,14,0,0,0,0,14,0,0,0,0,5
+405,Theatre Republic,6,6,74,160,0,0,0,2,1,3,,17401,,Arts and Entertainment,Sold out,5,0,12,0,0,9,0,6,1,0,16,0,0,0,1,14,0,0,0,1,14,0,0,0,0,16,0,0,0,1,5
+406,Writers' Republic,6,6,74,162,0,0,0,0,0,0,,,,Arts and Entertainment,Three literary schools,6,0,0,0,0,9,0,0,0,0,17,0,0,0,0,14,0,0,0,0,17,0,0,0,0,11,0,0,0,0,11
+407,Travelling Circus,6,6,14,22,3,1,0,0,0,0,,,17405,Arts and Entertainment,Acclaimed abroad,1,0,0,0,0,3,3,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,1,0,0,0,0,3
+408,Opera House,6,6,66,84,0,0,0,2,1,0,,17401,,Arts and Entertainment,National opera,6,0,7,0,0,9,0,2,1,0,13,0,0,0,0,13,0,0,0,0,12,0,0,0,0,13,0,0,0,0,5
+409,Artist Commune,6,6,101,22,0,0,0,0,0,0,,,,Arts and Entertainment,A new movement,11,0,0,0,0,22,0,0,0,0,18,0,0,0,0,16,0,0,0,0,17,0,0,0,0,17,0,0,0,0,7
+410,Dance Academy,6,6,75,95,0,0,0,1,1,0,,,,Arts and Entertainment,A shared language,7,0,0,0,0,9,0,0,0,0,17,0,0,0,0,15,0,0,0,0,17,0,0,0,0,10,0,3,1,0,5
+411,Animation Collective,6,6,77,62,0,0,0,0,0,2,,,,Arts and Entertainment,Collaborative studio,9,0,0,0,0,13,0,0,0,0,16,0,0,0,1,6,0,0,0,0,20,0,0,0,1,13,0,0,0,0,5
+412,Photography Society,6,6,105,72,1,1,0,4,3,0,,17421,17425,Arts and Entertainment,A visual history,12,0,11,0,0,15,1,10,1,0,22,0,0,0,0,17,0,3,1,0,22,0,0,0,0,17,0,5,1,0,41
+413,Architectural Movement,6,6,48,26,2,1,0,0,0,4,,,17425,Arts and Entertainment,Complete three district commissions,5,0,0,0,0,7,2,0,0,1,11,0,0,0,1,7,0,0,0,0,9,0,0,0,1,9,0,0,0,1,5
+414,Sculpture Guild,6,6,69,42,0,0,0,0,0,6,,,,Arts and Entertainment,Unveil a portrait and an event sculpture,7,0,0,0,1,8,0,0,0,1,15,0,0,0,1,14,0,0,0,1,15,0,0,0,1,10,0,0,0,1,35
+415,National Orchestra,6,6,82,37,0,0,0,0,0,5,,,,Arts and Entertainment,Present three original programmes,14,0,0,0,1,14,0,0,0,1,13,0,0,0,1,13,0,0,0,1,13,0,0,0,1,15,0,0,0,0,9
+416,Comedy Club,6,6,105,37,0,0,0,0,0,6,,,,Arts and Entertainment,Respond to five public events,18,0,0,0,1,19,0,0,0,1,17,0,0,0,1,17,0,0,0,1,17,0,0,0,1,17,0,0,0,1,43
+417,Festival Federation,6,6,30,36,0,0,0,0,0,0,,,,Arts and Entertainment,Rotate through three changes of host,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,4
+418,Talent Agency,6,6,94,75,0,0,0,0,0,0,,,,Arts and Entertainment,Place five performers,10,0,0,0,0,11,0,0,0,0,18,0,0,0,0,19,0,0,0,0,18,0,0,0,0,18,0,0,0,0,13
+419,Cultural Heritage Foundation,6,6,8,18,0,0,0,0,0,0,,,,Arts and Entertainment,Conserve three historic properties,3,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,3
+420,Street Art Republic,6,6,30,18,0,0,0,0,0,0,,,,Arts and Entertainment,Produce both community designs,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,4
+421,Creative Advertising Agency,6,6,17,29,0,0,0,0,0,1,,,,Arts and Entertainment,Deliver three substantiated campaigns,2,0,0,0,0,2,0,0,0,0,1,0,0,0,0,5,0,0,0,0,1,0,0,0,0,6,0,0,0,1,4
+422,Puppeteers' Guild,6,6,6,12,0,0,0,0,0,0,,,,Arts and Entertainment,Reach twelve outlying learners,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+423,Storytelling League,6,6,91,72,2,1,0,0,0,2,,,17425,Arts and Entertainment,Publish three collective volumes,11,0,0,0,0,11,2,0,0,0,19,0,0,0,1,15,0,0,0,0,16,0,0,0,0,19,0,0,0,1,50
+424,Theme Park Corporation,6,6,73,79,0,0,0,5,3,0,,17421 17425,,Arts and Entertainment,Entertain thirty visitors,5,0,3,0,0,7,0,15,0,0,20,0,1,1,0,14,0,8,1,0,18,0,3,1,0,9,0,0,0,0,6
+425,Cultural Export State,6,6,72,90,0,0,0,0,0,0,,,,Arts and Entertainment,Distribute three original works,9,0,0,0,0,10,0,0,0,0,13,0,0,0,0,12,0,0,0,0,12,0,0,0,0,16,0,0,0,0,10
+426,Newspaper Syndicate,6,6,97,145,1,1,0,0,0,4,,,17425,Media Organisations,Four issues on the record,8,0,0,0,0,7,1,0,0,0,22,0,0,0,1,19,0,0,0,1,22,0,0,0,1,19,0,0,0,1,4
+427,Streaming Network,6,6,79,210,0,0,0,3,1,6,,17421 17425,,Media Organisations,A loyal following,7,0,13,0,1,7,0,13,0,1,18,0,0,0,1,12,0,1,1,1,18,0,0,0,1,17,0,0,0,1,4
+428,National Broadcaster,6,6,59,71,0,0,0,0,0,4,,,,Media Organisations,A public service balance,6,0,0,0,0,5,0,0,0,0,12,0,0,0,1,12,0,0,0,1,12,0,0,0,1,12,0,0,0,1,3
+429,Radio Republic,6,6,30,102,0,0,0,0,0,0,,,,Media Organisations,Three towns on air,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,3
+430,Investigative Journalism Guild,6,6,36,48,0,0,0,0,0,0,,,,Media Organisations,Independent corroboration,4,0,0,0,0,4,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,4
+431,Documentary Studio,6,6,80,212,0,0,0,0,0,4,,,,Media Organisations,Three historical premieres,6,0,0,0,0,9,0,0,0,0,21,0,0,0,1,14,0,0,0,1,16,0,0,0,1,14,0,0,0,1,4
+432,News Agency,6,6,6,18,0,0,0,0,0,0,,,,Media Organisations,Three licensed dispatches,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+433,Social Media Company,6,6,95,136,0,0,0,1,0,4,,17441,,Media Organisations,An open discussion,8,0,12,0,0,7,0,0,0,0,22,0,0,0,1,16,0,0,0,1,22,0,0,0,1,20,0,0,0,1,4
+434,Podcast Federation,6,6,106,120,0,0,0,0,0,6,,,,Media Organisations,Politics and culture,8,0,0,0,1,13,0,0,0,1,22,0,0,0,1,21,0,0,0,1,22,0,0,0,1,20,0,0,0,1,5
+435,Independent Press Republic,6,6,110,127,0,0,0,6,5,6,,17441,,Media Organisations,Free of sponsor obligations,8,0,15,0,1,15,0,8,1,1,22,0,2,2,1,22,0,2,2,1,22,0,1,1,1,21,0,4,4,1,4
+436,Sports Broadcasting Network,6,6,98,229,1,1,0,3,1,4,,17441 17445,17445,Media Organisations,Thirty subscribers,7,0,11,0,0,7,1,11,0,0,22,0,0,0,1,20,0,0,0,1,22,0,0,0,1,20,0,1,1,1,4
+437,Educational Broadcasting Union,6,6,98,150,0,0,0,0,0,6,,,,Media Organisations,Reach learners without a school,7,0,0,0,1,9,0,0,0,1,22,0,0,0,1,19,0,0,0,1,22,0,0,0,1,19,0,0,0,1,4
+438,Local Media Cooperative,6,6,100,112,0,0,0,0,0,0,,,,Media Organisations,Across district lines,9,0,0,0,0,9,0,0,0,0,22,0,0,0,0,17,0,0,0,0,22,0,0,0,0,21,0,0,0,0,4
+439,Public Information Bureau,6,6,51,76,2,1,0,0,0,0,,,17445,Media Organisations,A timely warning,5,0,0,0,0,5,2,0,0,0,11,0,0,0,0,8,0,0,0,0,11,0,0,0,0,11,0,0,0,0,3
+440,Historical Chronicle Society,6,6,98,117,1,1,0,0,0,0,,,17445,Media Organisations,A chronicle across years,9,0,0,0,0,7,1,0,0,0,22,0,0,0,0,17,0,0,0,0,22,0,0,0,0,21,0,0,0,0,5
+441,Restaurant,6,6,132,339,0,0,0,3,3,0,,,,Food and Hospitality,"Three kitchens, five stars",22,0,0,0,0,22,0,0,0,0,22,0,3,1,0,22,0,8,1,0,22,0,4,1,0,22,0,0,0,0,17
+442,Bakers' Guild,6,6,6,0,3,1,0,0,0,0,,,17445,Food and Hospitality,Three regional loaves,1,0,0,0,0,1,3,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+443,Coffee Roasters,6,6,64,60,0,0,0,0,0,0,,,,Food and Hospitality,Roasters’ following,9,0,0,0,0,9,0,0,0,0,17,0,0,0,0,10,0,0,0,0,13,0,0,0,0,6,0,0,0,0,4
+444,Culinary Academy,6,6,52,71,0,0,0,2,1,0,,17441,,Food and Hospitality,A national cookbook,5,0,13,0,0,13,0,5,1,0,10,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,4
+445,Dairy Cooperative,6,5,8,17,0,0,0,0,0,0,17441,,,Food and Hospitality,Reliable dairy,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,3
+446,Fisherfolk Council,6,6,6,18,0,0,0,0,0,0,,,,Food and Hospitality,Sustainable fleet,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+447,Spice Company,6,6,6,24,0,0,0,0,0,0,,,,Food and Hospitality,International supplier,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+448,Tea House,6,6,38,78,0,0,0,0,0,0,,,,Food and Hospitality,A regional tea culture,4,0,0,0,0,2,0,0,0,0,2,0,0,0,0,18,0,0,0,0,8,0,0,0,0,4,0,0,0,0,4
+449,Vineyard Republic,6,6,6,18,0,0,0,0,0,0,,,,Food and Hospitality,Cellar master,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+450,Fast Food Chain,6,6,131,14,0,0,0,0,0,3,,,,Food and Hospitality,Consistent service,21,0,0,0,1,22,0,0,0,0,22,0,0,0,1,22,0,0,0,0,22,0,0,0,1,22,0,0,0,0,5
+451,Fine Dining Republic,6,6,23,60,0,0,0,3,1,0,,17461 17465,,Food and Hospitality,Acclaimed dining room,3,0,9,0,0,3,0,7,0,0,5,0,0,0,0,3,0,3,1,0,4,0,0,0,0,5,0,0,0,0,2
+452,Street Food Federation,6,6,68,32,0,0,0,0,0,0,,,,Food and Hospitality,Follow the crowd,9,0,0,0,0,8,0,0,0,0,11,0,0,0,0,15,0,0,0,0,15,0,0,0,0,10,0,0,0,0,4
+453,Food Truck Nation,6,6,14,18,0,0,0,0,0,0,,,,Food and Hospitality,Neighbourhood circuit,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,4,0,0,0,0,3
+454,Community Kitchen Society,6,6,6,18,0,0,0,0,0,0,,,,Food and Hospitality,A table of ten,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+455,Hotel and Restaurant League,6,6,38,69,6,1,0,3,1,0,,17461 17465,17465,Food and Hospitality,Four complete stays,4,0,10,0,0,4,6,10,0,0,8,0,0,0,0,6,0,4,1,0,8,0,0,0,0,8,0,0,0,0,3
+456,Seafood Restaurant State,6,6,6,12,0,0,0,0,0,0,,,,Food and Hospitality,Fish and shellfish,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+457,Vegetarian Commonwealth,6,6,13,19,0,0,0,0,0,0,,,,Food and Hospitality,Three diverse menus,2,0,0,0,0,2,0,0,0,0,3,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,3
+458,Chocolate Company,6,6,22,78,0,0,0,2,1,0,,17461,,Food and Hospitality,A perfect temper,2,0,6,0,0,4,0,2,1,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,2
+459,Ice Cream Federation,6,6,33,132,3,1,0,0,0,0,,,17465,Food and Hospitality,Twelve scoops,4,0,0,0,0,3,3,0,0,0,8,0,0,0,0,5,0,0,0,0,6,0,0,0,0,7,0,0,0,0,1
+460,Food Preservation Guild,6,6,35,82,0,0,0,2,1,0,,17461,,Food and Hospitality,Three cellar contracts,4,0,8,0,0,4,0,0,0,0,7,0,0,0,0,6,0,4,1,0,7,0,0,0,0,7,0,0,0,0,3
+461,Agricultural Restaurant Commune,6,6,33,78,1,1,0,2,1,0,,17465,17465,Food and Hospitality,Five farm suppers,1,0,0,0,0,4,1,8,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,1,1,0,4
+462,Culinary Competition League,6,6,36,93,0,0,0,2,1,0,,17461,,Food and Hospitality,A diverse final,3,0,9,0,0,5,0,5,1,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,2
+463,International Cuisine Republic,6,6,6,18,0,0,0,0,0,0,,,,Food and Hospitality,Recipes from two partners,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+464,Soup Kitchen Commonwealth,6,6,25,18,1,1,0,0,0,0,,,17465,Food and Hospitality,Five priority meals,1,0,0,0,0,1,1,0,0,0,3,0,0,0,0,1,0,0,0,0,6,0,0,0,0,13,0,0,0,0,4
+465,National Catering Company,6,6,50,112,0,0,0,3,2,0,,17461,,Food and Hospitality,All three tables,4,0,14,0,0,6,0,10,1,0,10,0,0,0,0,9,0,0,0,0,10,0,2,1,0,11,0,0,0,0,3
+466,Bandit Kingdom,6,6,41,26,1,1,0,0,0,3,,,17460,Criminal and Outlaw Governments,Trusted encampment,7,0,0,0,1,8,0,0,0,1,8,0,0,0,1,6,0,0,0,0,6,0,0,0,0,6,1,0,0,0,4
+467,Bounty Hunters,6,6,77,131,0,0,0,1,1,4,,,,Criminal and Outlaw Governments,Open hearings,4,0,0,0,0,9,0,7,1,0,17,0,0,0,1,13,0,0,0,1,16,0,0,0,1,18,0,0,0,1,6
+468,Freebooters' League,6,6,6,18,2,1,0,0,0,0,,,17460,Criminal and Outlaw Governments,Both crews satisfied,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,2,0,0,0,1
+469,Salvage Syndicate,6,6,6,18,0,0,0,0,0,0,,,,Criminal and Outlaw Governments,Heritage recovery,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+470,Smuggler Ring,6,6,70,114,0,0,0,2,1,4,,17461,,Criminal and Outlaw Governments,Recognised settlements,7,0,8,0,0,7,0,8,1,0,14,0,0,0,1,14,0,0,0,1,14,0,0,0,1,14,0,0,0,1,5
+471,Thieves' Guild,6,6,72,74,0,0,0,1,1,4,,,,Criminal and Outlaw Governments,Keeper of three seals,12,0,0,0,1,8,0,5,1,0,14,0,0,0,1,14,0,0,0,1,15,0,0,0,1,9,0,0,0,0,7
+472,Outlaw Confederacy,6,6,86,71,0,0,0,0,0,4,,,,Criminal and Outlaw Governments,Peace across the valleys,9,0,0,0,0,11,0,0,0,0,18,0,0,0,1,16,0,0,0,1,18,0,0,0,1,14,0,0,0,1,4
+473,Black Market Republic,6,6,64,34,0,0,0,0,0,6,,,,Criminal and Outlaw Governments,Stable exchange,9,0,0,0,1,10,0,0,0,1,11,0,0,0,1,11,0,0,0,1,12,0,0,0,1,11,0,0,0,1,3
+474,Pirate Syndicate,6,6,6,18,0,0,0,0,0,0,,,,Criminal and Outlaw Governments,Network of harbours,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+475,Underground Arena,6,6,93,90,0,0,0,2,1,0,,17481,,Criminal and Outlaw Governments,Championship rivalry,9,0,8,0,0,15,0,1,1,0,17,0,0,0,0,18,0,0,0,0,18,0,0,0,0,16,0,0,0,0,7
+476,Rogue Traders,6,6,12,24,0,0,0,0,0,0,,,,Criminal and Outlaw Governments,Open three frontier markets,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2
+477,Exiled Brotherhood,6,6,48,24,0,0,0,0,0,0,,,,Criminal and Outlaw Governments,Secure three chapter pardons,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,3
+478,Crime Family,6,6,24,24,0,0,0,0,0,0,,,,Criminal and Outlaw Governments,Oversee two acknowledged successions,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,7
+479,Outcast Colony,6,6,12,12,0,0,0,0,0,0,,,,Criminal and Outlaw Governments,Complete three cross-cultural placements,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,3
+480,Renegade Mercenaries,6,6,6,18,0,0,0,0,0,0,,,,Criminal and Outlaw Governments,Complete four contracts at 60 recognition,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+481,Fence Network,6,6,121,84,0,0,0,0,0,4,,,,Criminal and Outlaw Governments,Return property in four resolved cases,17,0,0,0,0,17,0,0,0,0,22,0,0,0,1,21,0,0,0,1,22,0,0,0,1,22,0,0,0,1,13
+482,Hidden Bazaar,6,6,56,18,0,0,0,0,0,4,,,,Criminal and Outlaw Governments,Host eight attended market days,1,0,0,0,0,7,0,0,0,0,14,0,0,0,1,11,0,0,0,1,13,0,0,0,1,10,0,0,0,1,8
+483,Rebel Traders,6,6,6,12,2,1,0,0,0,0,,,17485,Criminal and Outlaw Governments,Verify four isolated deliveries,1,0,0,0,0,1,2,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+484,Disgraced Nobility,6,6,74,25,0,0,0,0,0,3,,,,Criminal and Outlaw Governments,Restore family standing to 75,13,0,0,0,1,13,0,0,0,1,13,0,0,0,0,11,0,0,0,0,9,0,0,0,0,15,0,0,0,1,31
+485,Reformed Outlaw Republic,6,6,31,50,0,0,0,0,0,0,,,,Criminal and Outlaw Governments,Retire all four legacy accounts,3,0,0,0,0,4,0,0,0,0,5,0,0,0,0,6,0,0,0,0,5,0,0,0,0,8,0,0,0,0,7
+486,Shadow Cabinet,6,6,101,177,0,0,0,0,0,6,,,,Secret Societies,A working coalition,8,0,0,0,1,11,0,0,0,1,20,0,0,0,1,19,0,0,0,1,22,0,0,0,1,21,0,0,0,1,5
+487,Illuminated Council,6,6,97,133,0,0,0,0,0,6,,,,Secret Societies,Three fragments without error,7,0,0,0,1,13,0,0,0,1,22,0,0,0,1,19,0,0,0,1,22,0,0,0,1,14,0,0,0,1,4
+488,Masked Republic,6,6,68,142,0,0,0,0,0,6,,,,Secret Societies,Two masks in service,7,0,0,0,1,9,0,0,0,1,13,0,0,0,1,13,0,0,0,1,13,0,0,0,1,13,0,0,0,1,4
+489,Hidden Library,6,6,70,155,0,0,0,0,0,4,,,,Secret Societies,Three field archives,5,0,0,0,0,9,0,0,0,0,14,0,0,0,1,13,0,0,0,1,18,0,0,0,1,11,0,0,0,1,4
+490,Silent Brotherhood,6,6,31,47,0,0,0,1,0,3,,17481,,Secret Societies,Three witnessed ceremonies,3,0,10,0,0,4,0,0,0,0,6,0,0,0,1,6,0,0,0,0,6,0,0,0,1,6,0,0,0,1,2
+491,Order of the Compass,6,6,86,162,1,1,0,0,0,6,,,17500,Secret Societies,Four surveyed bearings,9,0,0,0,1,13,0,0,0,1,22,0,0,0,1,12,0,0,0,1,21,0,0,0,1,9,1,0,0,1,3
+492,Veiled Court,6,6,99,193,0,0,0,0,0,4,,,,Secret Societies,Three aligned agreements,8,0,0,0,0,10,0,0,0,0,22,0,0,0,1,18,0,0,0,1,20,0,0,0,1,21,0,0,0,1,5
+493,Philosophers' Circle,6,6,59,106,0,0,0,0,0,4,,,,Secret Societies,Two traditions of thought,4,0,0,0,0,6,0,0,0,0,10,0,0,0,1,14,0,0,0,1,15,0,0,0,1,10,0,0,0,1,5
+494,Secret Academy,6,6,104,174,0,0,0,0,0,0,,,,Secret Societies,Both specialities,8,0,0,0,0,13,0,0,0,0,22,0,0,0,0,18,0,0,0,0,22,0,0,0,0,21,0,0,0,0,4
+495,Ancient Order,6,6,79,121,0,0,0,0,0,6,,,,Secret Societies,A tradition from the past,6,0,0,0,1,10,0,0,0,1,18,0,0,0,1,11,0,0,0,1,17,0,0,0,1,17,0,0,0,1,4
+496,Society of Witnesses,6,6,103,115,0,0,0,0,0,6,,,,Secret Societies,Three substantiated rulings,8,0,0,0,1,15,0,0,0,1,22,0,0,0,1,18,0,0,0,1,22,0,0,0,1,18,0,0,0,1,4
+497,Keeper of Seals,6,6,73,134,0,0,0,0,0,1,,,,Secret Societies,Open under two custodians,8,0,0,0,0,7,0,0,0,0,15,0,0,0,1,11,0,0,0,0,15,0,0,0,0,17,0,0,0,0,4
+498,Council of Masks,6,6,46,76,0,0,0,0,0,4,,,,Secret Societies,Three public revelations,4,0,0,0,0,6,0,0,0,0,10,0,0,0,1,8,0,0,0,1,8,0,0,0,1,10,0,0,0,1,4
+499,Forgotten Brotherhood,6,6,56,101,0,0,0,0,0,3,,,,Secret Societies,Three recovered members,3,0,0,0,0,6,0,0,0,0,11,0,0,0,1,13,0,0,0,1,15,0,0,0,1,8,0,0,0,0,4
+500,Society of the Last Door,6,6,98,243,0,0,0,0,0,6,,,,Secret Societies,Both sides of the door,7,0,0,0,1,14,0,0,0,1,22,0,0,0,1,17,0,0,0,1,21,0,0,0,1,17,0,0,0,1,6
+501,Arctic Expedition,6,6,18,18,1,1,0,0,0,0,,,17505,Nomadic Governments,Polar research institute,3,0,0,0,0,3,1,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,2
+502,Desert Caravan,6,6,17,18,0,0,0,0,0,0,,,,Nomadic Governments,Caravan crossroads,2,0,0,0,0,2,0,0,0,0,4,0,0,0,0,4,0,0,0,0,2,0,0,0,0,3,0,0,0,0,6
+503,Frontier Confederation,6,6,12,18,0,0,0,0,0,0,,,,Nomadic Governments,Three frontiers,3,0,0,0,0,1,0,0,0,0,1,0,0,0,0,3,0,0,0,0,1,0,0,0,0,3,0,0,0,0,5
+504,Nomad Confederacy,6,6,6,18,4,2,0,0,0,0,,,17505 17511,Nomadic Governments,Seasonal services,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,3,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+505,Oasis Confederacy,6,6,12,18,0,0,0,0,0,0,,,,Nomadic Governments,Oasis network,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2
+506,Steppe Khanate,6,6,6,18,0,0,0,0,0,0,,,,Nomadic Governments,Households united,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+507,Wandering Kingdom,6,6,6,18,0,0,0,0,0,0,,,,Nomadic Governments,A roaming crown,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+508,Migratory Republic,6,6,46,40,0,0,0,3,2,0,,17501,,Nomadic Governments,Travelling mandate,8,0,12,0,0,9,0,9,1,0,8,0,0,0,0,6,0,0,0,0,6,0,0,0,0,9,0,2,1,0,5
+509,Pastoral Confederacy,6,6,11,18,2,1,0,0,0,0,,,17511,Nomadic Governments,Connected pastures,1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,2,0,0,0,2,0,0,0,0,2,0,0,0,0,5
+510,Travelling Merchants,6,6,6,12,1,1,0,0,0,0,,,17505,Nomadic Governments,Travelling customers,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+511,Wandering Scholars,6,6,6,12,0,0,0,0,0,0,,,,Nomadic Governments,A travelling school,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+512,Mobile Workshop Guild,6,6,6,12,0,0,0,0,0,0,,,,Nomadic Governments,Intercity guild,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+513,Refugee Caravan,6,6,6,12,2,1,0,0,0,0,,,17525,Nomadic Governments,Safe shelter,1,0,0,0,0,1,2,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+514,Seasonal Fisherfolk,6,6,6,12,0,0,0,0,0,0,,,,Nomadic Governments,Four seasons at sea,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+515,Pilgrim Caravan,6,6,12,18,0,0,0,0,0,0,,,,Nomadic Governments,Way of the pilgrim,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,3
+516,Shipwright Guild,6,6,6,24,0,0,0,0,0,0,,,,Maritime Governments,Deliver three distinct classes,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+517,Free Port,6,6,6,18,0,0,0,0,0,0,,,,Maritime Governments,Welcome three merchant shipments,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+518,Pirate Republic,6,6,26,112,0,0,0,0,0,0,,,,Maritime Governments,A flotilla of prizes,3,0,0,0,0,3,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,2
+519,Admiralty,6,6,6,18,0,0,0,0,0,0,,,,Maritime Governments,Promote three theatre officers,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+520,Floating City,6,6,6,24,0,0,0,0,0,0,,,,Maritime Governments,Hold four mobile councils,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+521,Hanseatic League,6,6,6,18,1,1,0,0,0,0,,,17525,Maritime Governments,Share four seaborne deliveries,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+522,Island Federation,6,6,6,18,0,0,0,0,0,0,,,,Maritime Governments,Pass both island mandates,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+523,Lighthouse Compact,6,6,6,24,0,0,0,0,0,0,,,,Maritime Governments,Guide three inbound passages,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+524,Naval Arsenal,6,6,6,24,0,0,0,0,0,0,,,,Maritime Governments,Complete three reserve launches,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+525,Pearl Principality,6,6,6,18,0,0,0,0,0,0,,,,Maritime Governments,Recover a licensed bed after five harvests,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+526,River Republic,6,6,6,18,1,1,0,0,0,0,,,17525,Maritime Governments,Complete two return cycles,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+527,Whaling Fleet,6,6,6,24,1,1,0,0,0,0,,,17531,Maritime Governments,Complete three conservation returns,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+528,Coastal Trading League,6,6,6,12,0,0,0,0,0,0,,,,Maritime Governments,Complete three scheduled cargo deliveries,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+529,Oceanic Exploration State,6,6,6,18,0,0,0,0,0,0,,,,Maritime Governments,Bring three survey reports home,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+530,Maritime Rescue Union,6,6,6,12,3,1,0,0,0,0,,,17525,Maritime Governments,Bring two survivors safely ashore,1,0,0,0,0,1,3,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+531,Harbour Republic,6,6,6,12,3,1,0,0,0,0,,,17545,Maritime Governments,Serve both civilian and naval arrivals,1,0,0,0,0,1,3,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+532,Fishing Fleet Federation,6,6,6,12,0,0,0,0,0,0,,,,Maritime Governments,Complete four productive watches,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+533,Marine Research Commonwealth,6,6,6,18,0,0,0,0,0,0,,,,Maritime Governments,Bring three coastal transects ashore,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+534,Naval Engineering Academy,6,6,6,18,0,0,0,0,0,0,,,,Maritime Governments,Qualify three ship engineers,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+535,Archipelago Commonwealth,6,6,6,12,3,1,0,0,0,0,,,17545,Maritime Governments,Rotate services between three island assignments,1,0,0,0,0,1,3,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+536,Forest Wardens,6,6,39,77,0,0,0,0,0,3,,,,Environmental Governments,Three harvest rotations,4,0,0,0,0,4,0,0,0,0,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,7,0,0,0,0,4
+537,Wildlife Sanctuary,6,6,49,95,0,0,0,0,0,4,,,,Environmental Governments,Three completed placements,4,0,0,0,0,5,0,0,0,0,11,0,0,0,1,9,0,0,0,1,10,0,0,0,1,10,0,0,0,1,4
+538,Animal Sanctuary,6,6,100,35,2,1,0,1,1,6,,,17545,Environmental Governments,Three completed placements,16,0,0,0,1,16,2,0,0,1,17,0,0,0,1,18,0,1,1,1,17,0,0,0,1,16,0,0,0,1,5
+539,Conservation Republic,6,6,26,57,4,1,0,0,0,6,,,17545,Environmental Governments,Two protected seasons,3,0,0,0,1,3,4,0,0,1,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,4
+540,National Park Authority,6,6,57,92,0,0,0,0,0,0,,,,Environmental Governments,Twenty visitors and a healthy park,5,0,0,0,0,5,0,0,0,0,12,0,0,0,0,11,0,0,0,0,13,0,0,0,0,11,0,0,0,0,5
+541,Reforestation Commonwealth,6,6,24,51,6,2,0,0,0,0,,,17545 17540,Environmental Governments,Three mature stands,3,0,0,0,0,3,3,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,3,3,0,0,0,4
+542,Climate Council,6,6,46,98,1,1,0,0,0,0,,,17545,Environmental Governments,A full year of preparations,5,0,0,0,0,5,1,0,0,0,9,0,0,0,0,9,0,0,0,0,9,0,0,0,0,9,0,0,0,0,4
+543,Water Conservation League,6,6,18,24,1,1,0,0,0,6,,,17540,Environmental Governments,Ten low-use days,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3,0,0,0,1,3,1,0,0,1,3
+544,River Guardians,6,6,6,18,0,0,0,0,0,0,,,,Environmental Governments,Five clean shifts,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+545,Sustainable City State,6,6,36,48,0,0,0,0,0,0,,,,Environmental Governments,Two certified districts,2,0,0,0,0,5,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,5,0,0,0,0,4
+546,Renewable Energy Federation,6,6,6,24,0,0,0,0,0,0,,,,Environmental Governments,A working renewable drive,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+547,Wilderness Preservation Order,6,6,38,88,7,2,0,0,0,4,,,17545 17540,Environmental Governments,An unbroken chain,6,0,0,0,1,8,5,0,0,1,3,0,0,0,0,3,0,0,0,0,9,0,0,0,1,9,2,0,0,1,3
+548,Ecological Restoration Guild,6,6,6,24,0,0,0,0,0,0,,,,Environmental Governments,Three clean districts,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+549,Environmental Research Republic,6,6,45,73,0,0,0,0,0,2,,,,Environmental Governments,Three stable observations,5,0,0,0,0,7,0,0,0,0,10,0,0,0,1,7,0,0,0,0,9,0,0,0,1,7,0,0,0,0,3
+550,Animal Welfare Commonwealth,6,6,54,52,2,1,0,0,0,0,,,17545,Environmental Governments,Livestock and wildlife protected,6,0,0,0,0,6,2,0,0,0,10,0,0,0,0,10,0,0,0,0,10,0,0,0,0,12,0,0,0,0,4
+551,Exiles' Council,6,6,48,51,0,0,0,1,0,6,,17561,,Revolutionary Movements,A permanent home,7,0,7,0,1,8,0,0,0,1,11,0,0,0,1,7,0,0,0,1,7,0,0,0,1,8,0,0,0,1,5
+552,Underground Republic,6,6,65,80,0,0,0,0,0,6,,,,Revolutionary Movements,Representation restored,7,0,0,0,1,8,0,0,0,1,15,0,0,0,1,10,0,0,0,1,15,0,0,0,1,10,0,0,0,1,4
+553,Revolutionary State,6,6,38,46,0,0,0,1,1,6,,,,Revolutionary Movements,A permanent constitution,6,0,0,0,1,6,0,0,0,1,5,0,0,0,1,10,0,1,1,1,5,0,0,0,1,6,0,0,0,1,6
+554,Liberation Front,6,6,12,24,0,0,0,0,0,0,,,,Revolutionary Movements,District restored,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2
+555,Reformist Movement,6,6,76,76,1,1,0,1,0,1,,17560,17560,Revolutionary Movements,Durable reforms,5,0,0,0,0,9,0,0,0,0,20,0,0,0,1,14,0,0,0,0,20,0,0,0,0,8,1,3,0,0,9
+556,Peasant Republic,6,6,36,20,0,0,0,0,0,0,,,,Revolutionary Movements,A rural partnership,1,0,0,0,0,9,0,0,0,0,8,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6
+557,Workers' Revolution,6,6,34,31,0,0,0,0,0,4,,,,Revolutionary Movements,Worker control,1,0,0,0,0,9,0,0,0,1,6,0,0,0,1,7,0,0,0,1,4,0,0,0,0,7,0,0,0,1,6
+558,Student Revolution,6,6,37,59,0,0,0,2,2,1,,,,Revolutionary Movements,Campus reform,2,0,0,0,0,9,0,4,1,0,16,0,0,0,1,3,0,1,1,0,3,0,0,0,0,4,0,0,0,0,6
+559,Constitutional Convention,6,6,30,30,0,0,0,0,0,6,,,,Revolutionary Movements,A new constitution,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5
+560,Independence Movement,6,6,54,140,0,0,0,1,1,2,,,,Revolutionary Movements,Recognised institutions,5,0,0,0,0,7,0,7,1,0,14,0,0,0,1,10,0,0,0,1,9,0,0,0,0,9,0,0,0,0,7
+561,Transitional Council,6,6,50,38,0,0,0,2,1,6,,17561,,Revolutionary Movements,Peaceful transfer,7,0,7,0,1,8,0,4,1,1,11,0,0,0,1,7,0,0,0,1,7,0,0,0,1,10,0,0,0,1,5
+562,Restoration Movement,6,6,30,30,1,1,0,0,0,6,,,17560,Revolutionary Movements,Legitimate restoration,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5,1,0,0,1,6
+563,Anti-Corruption Republic,6,6,59,97,0,0,0,2,1,2,,17561,,Revolutionary Movements,Transparent accounts,5,0,7,0,0,8,0,2,1,0,13,0,0,0,1,10,0,0,0,0,13,0,0,0,1,10,0,0,0,0,5
+564,Decentralisation Movement,6,6,6,12,0,0,0,0,0,0,,,,Revolutionary Movements,Regional autonomy,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+565,National Reconciliation Council,6,6,34,50,0,0,0,4,3,0,,17561,,Revolutionary Movements,Common ground,1,0,14,0,0,6,0,7,1,0,9,0,0,0,0,8,0,6,1,0,3,0,0,0,0,7,0,3,1,0,8
+566,Utopian Commonwealth,6,6,27,21,0,0,0,0,0,0,,,,Utopian Societies,Fulfil three five-day standards,4,0,0,0,0,5,0,0,0,0,5,0,0,0,0,4,0,0,0,0,4,0,0,0,0,5,0,0,0,0,3
+567,Egalitarian Republic,6,6,69,105,0,0,0,0,0,5,,,,Utopian Societies,Resolve four access cases,1,0,0,0,0,10,0,0,0,1,18,0,0,0,1,10,0,0,0,1,19,0,0,0,1,11,0,0,0,1,8
+568,Pacifist Federation,6,6,65,42,0,0,0,0,0,6,,,,Utopian Societies,Mediate three accords,10,0,0,0,1,11,0,0,0,1,11,0,0,0,1,11,0,0,0,1,11,0,0,0,1,11,0,0,0,1,8
+569,Scientific Utopia,6,6,44,73,1,1,0,0,0,5,,,17560,Utopian Societies,Celebrate three shared discoveries,8,0,0,0,1,10,0,0,0,1,10,0,0,0,1,7,0,0,0,1,8,0,0,0,1,1,1,0,0,0,10
+570,Garden City,6,6,36,40,0,0,0,0,0,0,,,,Utopian Societies,Certify three garden districts,1,0,0,0,0,7,0,0,0,0,6,0,0,0,0,11,0,0,0,0,3,0,0,0,0,8,0,0,0,0,10
+571,Happiness Republic,6,6,42,12,0,0,0,0,0,6,,,,Utopian Societies,Renew four mandates,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,3
+572,Post-Work Society,6,6,39,21,0,0,0,0,0,0,,,,Utopian Societies,Protect 15% of the day,5,0,0,0,0,6,0,0,0,0,9,0,0,0,0,7,0,0,0,0,5,0,0,0,0,7,0,0,0,0,5
+573,Universal Education State,6,6,30,36,0,0,0,0,0,0,,,,Utopian Societies,Teach all three age groups,3,0,0,0,0,6,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,6,0,0,0,0,4
+574,Cooperative Paradise,6,6,6,12,0,0,0,0,0,0,,,,Utopian Societies,Complete five exchanges,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+575,Open Knowledge Society,6,6,85,82,0,0,0,0,0,5,,,,Utopian Societies,Publish four papers,13,0,0,0,1,14,0,0,0,1,17,0,0,0,1,17,0,0,0,1,17,0,0,0,1,7,0,0,0,0,10
+576,Artistic Utopia,6,6,19,28,0,0,0,0,0,0,,,,Utopian Societies,Exhibit four original works,1,0,0,0,0,6,0,0,0,0,9,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,5
+577,Universal Sanctuary,6,6,6,12,0,0,0,0,0,0,,,,Utopian Societies,Complete three secure placements,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+578,Ecological Utopia,6,6,36,20,0,0,0,0,0,0,,,,Utopian Societies,Balance four seasons,8,0,0,0,0,5,0,0,0,0,5,0,0,0,0,6,0,0,0,0,5,0,0,0,0,7,0,0,0,0,6
+579,Compassionate Commonwealth,6,6,6,12,0,0,0,0,0,0,,,,Utopian Societies,Secure four household recoveries,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+580,Federation of Friendship,6,6,87,77,0,0,0,0,0,6,,,,Utopian Societies,Maintain three simultaneous friendships,10,0,0,0,1,13,0,0,0,1,17,0,0,0,1,14,0,0,0,1,17,0,0,0,1,16,0,0,0,1,21
+581,Ministry Republic,6,6,74,114,0,0,0,0,0,4,,,,Dystopian Societies,Two unified budgets,6,0,0,0,0,8,0,0,0,0,16,0,0,0,1,13,0,0,0,1,16,0,0,0,1,15,0,0,0,1,5
+582,Endless Bureaucracy,6,6,99,145,0,0,0,3,1,4,,17581 17585,,Dystopian Societies,Thirty applications resolved,8,0,9,0,0,11,0,8,0,0,22,0,0,0,1,16,0,3,2,1,22,0,0,0,1,20,0,0,0,1,5
+583,Corporate Megacity,6,6,21,74,0,0,0,4,2,0,,17588 17591,,Dystopian Societies,A district with shared gains,1,0,0,0,0,4,0,0,0,0,4,0,9,0,0,4,0,8,0,0,4,0,1,1,0,4,0,1,1,0,4
+584,Algorithmic State,6,6,54,115,0,0,0,0,0,1,,,,Dystopian Societies,Three correct forecasts,5,0,0,0,0,8,0,0,0,0,12,0,0,0,1,9,0,0,0,0,13,0,0,0,0,7,0,0,0,0,4
+585,Ration Card Republic,6,6,102,40,0,0,0,0,0,6,,,,Dystopian Societies,Five ration cards honoured,15,0,0,0,1,15,0,0,0,1,18,0,0,0,1,18,0,0,0,1,19,0,0,0,1,17,0,0,0,1,4
+586,Concrete Commonwealth,6,6,24,60,0,0,0,0,0,0,,,,Dystopian Societies,Three balanced blocks,1,0,0,0,0,5,0,0,0,0,4,0,0,0,0,5,0,0,0,0,4,0,0,0,0,5,0,0,0,0,4
+587,Perpetual Emergency State,6,6,32,51,0,0,0,0,0,2,,,,Dystopian Societies,Three orderly stand-downs,3,0,0,0,0,5,0,0,0,0,7,0,0,0,1,5,0,0,0,0,7,0,0,0,1,5,0,0,0,0,2
+588,Ministry of Happiness,6,6,85,128,2,1,0,6,6,4,,,17580,Dystopian Societies,Three accurate surveys,8,0,2,2,0,14,0,2,2,1,18,0,2,2,1,16,0,2,2,1,18,0,2,2,1,11,2,2,2,0,4
+589,Scheduled Society,6,6,46,52,0,0,0,0,0,3,,,,Dystopian Societies,A sustainable schedule,4,0,0,0,0,6,0,0,0,0,10,0,0,0,1,7,0,0,0,0,10,0,0,0,1,9,0,0,0,1,4
+590,Merit Ranking State,6,6,76,133,0,0,0,0,0,3,,,,Dystopian Societies,Three merit awards,7,0,0,0,0,6,0,0,0,0,16,0,0,0,1,14,0,0,0,0,15,0,0,0,1,18,0,0,0,1,4
+591,Vertical City,6,6,30,133,0,0,0,3,3,0,,,,Dystopian Societies,Four residential tiers,1,0,0,0,0,4,0,0,0,0,8,0,1,1,0,6,0,1,1,0,8,0,1,1,0,3,0,0,0,0,5
+592,Consumption Republic,6,6,73,85,0,0,0,2,1,4,,17601,,Dystopian Societies,Five consecutive orders,7,0,1,0,0,8,0,1,1,0,15,0,0,0,1,14,0,0,0,1,15,0,0,0,1,14,0,0,0,1,3
+593,Debt Society,6,6,73,145,0,0,0,0,0,5,,,,Dystopian Societies,Three debt settlements,7,0,0,0,0,10,0,0,0,1,15,0,0,0,1,11,0,0,0,1,15,0,0,0,1,15,0,0,0,1,5
+594,Mechanical Bureaucracy,6,6,100,202,0,0,0,0,0,5,,,,Dystopian Societies,A desk that listens,7,0,0,0,0,11,0,0,0,1,22,0,0,0,1,17,0,0,0,1,22,0,0,0,1,21,0,0,0,1,4
+595,The Perfect Plan,6,6,73,136,0,0,0,4,0,2,,17601 17605 17608 17600,,Dystopian Societies,Three plans on time,6,0,17,0,0,10,0,11,0,0,16,0,2,0,1,12,0,0,0,0,16,0,0,0,1,13,0,17,0,0,5
+596,Adventurers' Guild,6,6,6,18,0,0,0,0,0,0,,,,Fantasy Governments,Legends of four journeys,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+597,Alchemists' Lodge,6,6,54,64,0,0,0,2,1,4,,17601,,Fantasy Governments,Complete codex,7,0,13,0,0,9,0,0,0,1,9,0,0,0,1,9,0,0,0,1,9,0,0,0,1,11,0,1,1,0,6
+598,Dragon Court,6,6,27,36,2,1,0,0,0,0,,,17600,Fantasy Governments,Three guardians,3,0,0,0,0,3,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,3,2,0,0,0,3
+599,Dwarven Kingdom,6,6,68,78,0,0,0,2,0,0,,17601 17605,,Fantasy Governments,A hall of masters,9,0,8,0,0,8,0,7,0,0,14,0,0,0,0,10,0,0,0,0,14,0,0,0,0,13,0,0,0,0,7
+600,Elven Court,6,6,23,24,1,1,0,0,0,0,,,17605,Fantasy Governments,Across generations,4,0,0,0,0,4,1,0,0,0,4,0,0,0,0,4,0,0,0,0,3,0,0,0,0,4,0,0,0,0,5
+601,Orc Warband,6,6,101,69,0,0,0,0,0,4,,,,Fantasy Governments,Champion of service,10,0,0,0,0,9,0,0,0,0,22,0,0,0,1,22,0,0,0,1,20,0,0,0,1,18,0,0,0,1,5
+602,Sky Monastery,6,6,6,18,0,0,0,0,0,0,,,,Fantasy Governments,Above the clouds,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+603,Undead Dominion,6,6,6,18,0,0,0,0,0,0,,,,Fantasy Governments,Voices remembered,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+604,Wizard Council,6,6,48,70,1,1,0,3,2,3,,17601,17611,Fantasy Governments,Council of disciplines,5,0,8,0,0,7,0,2,1,0,9,0,0,0,1,9,1,1,1,0,9,0,0,0,1,9,0,0,0,1,7
+605,Kingdom of Giants,6,6,45,32,0,0,0,0,0,0,,,,Fantasy Governments,Twin monuments,6,0,0,0,0,7,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,8,0,0,0,0,6
+606,Fairy Court,6,6,53,66,0,0,0,0,0,2,,,,Fantasy Governments,Woodland allies,5,0,0,0,0,7,0,0,0,0,10,0,0,0,0,9,0,0,0,0,11,0,0,0,1,11,0,0,0,1,3
+607,Arcane Republic,6,6,48,48,0,0,0,0,0,5,,,,Fantasy Governments,Both schools licensed,4,0,0,0,0,8,0,0,0,1,12,0,0,0,1,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,5
+608,Enchanted Forest,6,6,31,52,0,0,0,2,1,3,,17601,,Fantasy Governments,Guardians of the glade,2,0,10,0,0,5,0,0,0,0,4,0,0,0,1,8,0,0,0,1,4,0,0,0,1,8,0,9,1,0,5
+609,Guild of Heroes,6,6,45,51,0,0,0,0,0,5,,,,Fantasy Governments,Champion of three causes,4,0,0,0,0,6,0,0,0,1,9,0,0,0,1,8,0,0,0,1,10,0,0,0,1,8,0,0,0,1,6
+610,Demon Court,6,6,41,108,1,1,0,0,0,1,,,17605,Fantasy Governments,Keeper of promises,5,0,0,0,0,6,1,0,0,0,9,0,0,0,1,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,4
+611,Angelic Order,6,6,6,12,0,0,0,0,0,0,,,,Fantasy Governments,Honour four protective vows,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+612,Rune Kingdom,6,6,36,12,0,0,0,0,0,4,,,,Fantasy Governments,Complete three inscriptions,7,0,0,0,1,6,0,0,0,1,6,0,0,0,1,5,0,0,0,0,5,0,0,0,0,7,0,0,0,1,4
+613,Crystal Commonwealth,6,6,49,36,0,0,0,0,0,2,,,,Fantasy Governments,Complete four allocations,6,0,0,0,0,10,0,0,0,0,10,0,0,0,0,7,0,0,0,1,7,0,0,0,1,9,0,0,0,0,3
+614,Phoenix Dynasty,6,6,6,12,0,0,0,0,0,0,,,,Fantasy Governments,Restore the dynasty,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+615,Kingdom of Dreams,6,6,62,104,1,1,0,0,0,5,,,17625,Fantasy Governments,Fulfil four citizen aspirations,6,0,0,0,1,8,1,0,0,1,16,0,0,0,1,7,0,0,0,0,9,0,0,0,1,16,0,0,0,1,12
+616,Mirror Realm,6,6,39,18,0,0,0,0,0,0,,,,Fantasy Governments,Harmonise three parliaments,7,0,0,0,0,7,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,7,0,0,0,0,4
+617,Kingdom of Shadows,6,6,28,24,0,0,0,0,0,2,,,,Fantasy Governments,Sustain three veils,4,0,0,0,1,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,5,0,0,0,0,4,0,0,0,1,3
+618,Eternal Winter Court,6,6,49,12,0,0,0,0,0,0,,,,Fantasy Governments,Carry the court through three winters,10,0,0,0,0,9,0,0,0,0,8,0,0,0,0,6,0,0,0,0,6,0,0,0,0,10,0,0,0,0,4
+619,Sun Kingdom,6,6,48,18,0,0,0,0,0,6,,,,Fantasy Governments,Complete two rites and two productive cycles,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,3
+620,Moonlit Republic,6,6,23,12,0,0,0,0,0,0,,,,Fantasy Governments,Host three moon fairs,3,0,0,0,0,4,0,0,0,0,3,0,0,0,0,4,0,0,0,0,5,0,0,0,0,4,0,0,0,0,5
+621,Realm of Spirits,6,6,6,12,0,0,0,0,0,0,,,,Fantasy Governments,Fill six memory books,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+622,Elemental Council,6,6,89,18,2,1,0,0,0,2,,,17625,Fantasy Governments,Balance three assemblies,7,0,0,0,0,11,2,0,0,0,16,0,0,0,0,22,0,0,0,1,17,0,0,0,0,16,0,0,0,1,7
+623,Kingdom of Beasts,6,6,6,12,1,1,0,0,0,0,,,17625,Fantasy Governments,Form three guardian bonds,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+624,Floating Castle Dominion,6,6,10,18,6,1,0,0,0,0,,,17625,Fantasy Governments,Complete three elevated watches,3,0,0,0,0,3,6,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,3
+625,Chronomancer Assembly,6,6,41,18,0,0,0,0,0,0,,,,Fantasy Governments,Advance four individual projects,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,6,0,0,0,0,7,0,0,0,0,4
+626,Cybernetic Republic,6,6,18,54,0,0,0,3,3,0,,,,Science-Fiction Governments,Ten maintenance visits,1,0,0,0,0,4,0,6,1,0,4,0,1,1,0,4,0,2,1,0,4,0,0,0,0,1,0,0,0,0,3
+627,Space Agency,6,6,48,172,0,0,0,0,0,1,,,,Science-Fiction Governments,Three exploration milestones,1,0,0,0,0,6,0,0,0,0,14,0,0,0,0,11,0,0,0,0,15,0,0,0,1,1,0,0,0,0,5
+628,Machine Intelligence,6,6,37,46,0,0,0,0,0,4,,,,Science-Fiction Governments,Forty tasks,4,0,0,0,0,5,0,0,0,1,7,0,0,0,1,8,0,0,0,1,9,0,0,0,1,4,0,0,0,0,4
+629,Hive Mind,6,6,93,165,1,1,0,0,0,6,,,17620,Science-Fiction Governments,Three synchronised decisions,9,0,0,0,1,11,0,0,0,1,21,0,0,0,1,15,0,0,0,1,22,0,0,0,1,15,1,0,0,1,3
+630,Galactic Federation,6,6,6,24,0,0,0,0,0,0,,,,Science-Fiction Governments,Three federation projects,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+631,Planetary Directorate,6,6,42,84,0,0,0,0,0,4,,,,Science-Fiction Governments,Three regional mandates,5,0,0,0,0,5,0,0,0,0,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,3
+632,Generation Ship,6,6,68,80,0,0,0,1,0,3,,17641,,Science-Fiction Governments,Three cohorts,7,0,3,0,0,9,0,0,0,0,14,0,0,0,1,11,0,0,0,0,14,0,0,0,1,13,0,0,0,1,4
+633,Terraforming Authority,6,6,63,139,0,0,0,0,0,2,,,,Science-Fiction Governments,Three recovered plots,1,0,0,0,0,8,0,0,0,0,17,0,0,0,1,10,0,0,0,0,13,0,0,0,1,14,0,0,0,0,3
+634,Orbital Republic,6,6,24,66,0,0,0,2,2,0,,,,Science-Fiction Governments,Five operational cycles,1,0,0,0,0,6,0,0,0,0,8,0,8,1,0,7,0,8,1,0,1,0,0,0,0,1,0,0,0,0,3
+635,Stellar Monarchy,6,6,66,195,0,0,0,0,0,0,,,,Science-Fiction Governments,A venture across reigns,4,0,0,0,0,8,0,0,0,0,16,0,0,0,0,12,0,0,0,0,16,0,0,0,0,10,0,0,0,0,4
+636,Quantum Council,6,6,89,131,0,0,0,4,3,4,,17651,,Science-Fiction Governments,Balanced research,8,0,0,0,0,8,0,0,0,0,19,0,13,2,1,18,0,5,0,1,18,0,14,1,1,18,0,3,1,1,4
+637,Synthetic Commonwealth,6,6,27,45,0,0,0,0,0,4,,,,Science-Fiction Governments,Three negotiated charters,3,0,0,0,0,4,0,0,0,0,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,3
+638,Nanotechnology Cooperative,6,6,41,78,0,0,0,0,0,2,,,,Science-Fiction Governments,Four precision batches,1,0,0,0,0,7,0,0,0,0,12,0,0,0,1,8,0,0,0,0,12,0,0,0,1,1,0,0,0,0,4
+639,Interstellar Trading League,6,6,37,119,1,1,0,0,0,0,,,17645,Science-Fiction Governments,Three future markets,4,0,0,0,0,5,1,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,3
+640,Galactic Empire,6,6,26,58,1,1,0,0,0,4,,,17640,Science-Fiction Governments,Three provincial terms,3,0,0,0,0,4,0,0,0,0,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,4,1,0,0,1,2
+641,Space Explorers' Union,6,6,65,70,0,0,0,0,0,6,,,,Science-Fiction Governments,Reach the fourth frontier,8,0,0,0,1,11,0,0,0,1,11,0,0,0,1,11,0,0,0,1,9,0,0,0,1,15,0,0,0,1,2
+642,Post-Human Republic,6,6,29,29,0,0,0,0,0,6,,,,Science-Fiction Governments,Confirm both identities,5,0,0,0,1,4,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,4
+643,Virtual Nation,6,6,31,46,0,0,0,0,0,4,,,,Science-Fiction Governments,Fourteen service days,4,0,0,0,0,6,0,0,0,0,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,6,0,0,0,1,5
+644,Artificial Intelligence Council,6,6,39,63,0,0,0,0,0,4,,,,Science-Fiction Governments,Five council decisions,4,0,0,0,0,3,0,0,0,0,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,4
+645,Megastructure Collective,6,6,62,112,0,0,0,0,0,3,,,,Science-Fiction Governments,Two megastructures,5,0,0,0,0,10,0,0,0,0,15,0,0,0,1,12,0,0,0,1,6,0,0,0,0,14,0,0,0,1,5
+646,Dyson Initiative,6,6,42,60,8,2,0,3,0,1,,17641 17645 17640,17645 17640,Science-Fiction Governments,Power a complete collector,4,0,3,0,0,4,6,4,0,0,9,0,0,0,0,9,0,0,0,0,10,0,0,0,1,6,2,5,0,0,4
+647,Exoplanet Foundation,6,6,58,108,4,1,0,0,0,3,,,17640,Science-Fiction Governments,Two founding expeditions,4,0,0,0,0,5,0,0,0,0,13,0,0,0,1,12,0,0,0,1,17,0,0,0,1,7,4,0,0,0,4
+648,Galactic Archive,6,6,60,73,0,0,0,6,3,3,,17641 17648 17640,,Science-Fiction Governments,Replicate three events,2,0,21,0,0,13,0,3,3,1,2,0,21,0,0,19,0,5,5,1,22,0,6,5,1,2,0,21,0,0,5
+649,Astral Research Union,6,6,60,36,0,0,0,0,0,6,,,,Science-Fiction Governments,Observe every phenomenon,10,0,0,0,1,10,0,0,0,1,10,0,0,0,1,10,0,0,0,1,10,0,0,0,1,10,0,0,0,1,6
+650,Time Capsule Society,6,6,18,60,0,0,0,0,0,0,,,,Science-Fiction Governments,Honour two capsules,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3
+651,Replication Directorate,6,6,84,24,0,0,0,0,0,0,,,,Science-Fiction Governments,Fit twelve components,14,0,0,0,0,14,0,0,0,0,14,0,0,0,0,14,0,0,0,0,14,0,0,0,0,14,0,0,0,0,5
+652,Drone Commonwealth,6,6,34,80,2,1,0,4,2,6,,17661 17660,17660,Science-Fiction Governments,Eight shifts in both services,3,0,12,0,1,5,0,7,1,1,7,0,0,0,1,5,0,6,1,1,8,0,0,0,1,6,2,2,0,1,2
+653,Frontier Space Colony,6,6,10,24,0,0,0,1,1,0,,,,Science-Fiction Governments,Constitute a frontier council,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,5,0,1,1,0,1,0,0,0,0,1,0,0,0,0,4
+654,Galactic Custodians,6,6,79,97,0,0,0,0,0,0,,,,Science-Fiction Governments,Two joint stewardship terms,7,0,0,0,0,10,0,0,0,0,21,0,0,0,0,8,0,0,0,0,21,0,0,0,0,12,0,0,0,0,5
+655,Singularity Assembly,6,6,72,132,0,0,0,1,1,6,,,,Science-Fiction Governments,Complete a transition,6,0,0,0,1,9,0,5,1,1,18,0,0,0,1,12,0,0,0,1,17,0,0,0,1,10,0,0,0,1,4
+656,The Protagonist,6,6,59,80,0,0,0,0,0,5,,,,Character Governments,Two lives in one,9,0,0,0,1,11,0,0,0,1,15,0,0,0,1,11,0,0,0,1,8,0,0,0,1,5,0,0,0,0,4
+657,The Genius,6,6,48,84,3,1,0,6,6,0,,,17665,Character Governments,Prepared twice,5,0,4,2,0,6,3,4,2,0,9,0,6,3,0,8,0,5,2,0,10,0,6,3,0,10,0,5,2,0,4
+658,The Conqueror,6,6,12,42,0,0,0,0,0,0,,,,Character Governments,A lasting frontier,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2
+659,The Immortal,6,6,56,228,0,0,0,6,5,6,,17661,,Character Governments,Across generations,3,0,3,0,1,4,0,1,1,1,14,0,3,3,1,9,0,5,2,1,15,0,2,2,1,11,0,1,1,1,3
+660,The Hero,6,6,6,12,0,0,0,0,0,0,,,,Character Governments,Resolve three emergencies,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+661,The Villain,6,6,100,178,0,0,0,0,0,6,,,,Character Governments,Reach 60 notoriety and contain opposition,9,0,0,0,1,15,0,0,0,1,22,0,0,0,1,17,0,0,0,1,22,0,0,0,1,15,0,0,0,1,2
+662,The Celebrity,6,6,107,95,0,0,0,0,0,6,,,,Character Governments,Reach 85 popularity with no scandal,9,0,0,0,1,12,0,0,0,1,22,0,0,0,1,20,0,0,0,1,22,0,0,0,1,22,0,0,0,1,3
+663,The Strategist,6,6,39,39,0,0,0,0,0,6,,,,Character Governments,Predict three developments,3,0,0,0,1,5,0,0,0,1,8,0,0,0,1,7,0,0,0,1,8,0,0,0,1,8,0,0,0,1,1
+664,The Mentor,6,6,105,86,0,0,0,0,0,6,,,,Character Governments,Prepare a designated successor with three lessons,10,0,0,0,1,14,0,0,0,1,22,0,0,0,1,15,0,0,0,1,22,0,0,0,1,22,0,0,0,1,8
+665,The Chosen One,6,6,96,216,0,0,0,3,2,6,,17661,,Character Governments,Fulfil three prophecies,14,0,10,0,1,14,0,12,1,1,16,0,0,0,1,18,0,0,0,1,20,0,0,0,1,14,0,6,1,1,2
+666,The Lazy Ruler,6,6,32,30,0,0,0,0,0,6,,,,Character Governments,Delegate six successful days,6,0,0,0,1,5,0,0,0,1,6,0,0,0,1,5,0,0,0,1,5,0,0,0,1,5,0,0,0,1,8
+667,The Ordinary Guy,6,6,26,0,0,0,0,0,0,1,,,,Character Governments,Learn three trades,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,6,0,0,0,1,3
+668,The Ant Keeper,6,6,129,77,0,0,0,0,0,4,,,,Character Governments,Publish records of three colonies,22,0,0,0,0,22,0,0,0,0,21,0,0,0,1,22,0,0,0,1,21,0,0,0,1,21,0,0,0,1,10
+669,The Speedrunner,6,6,46,12,0,0,0,1,0,6,,17661,,Character Governments,Finish four timed objectives,7,0,3,0,1,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,7,0,0,0,1,3
+670,The Philosopher,6,6,132,28,0,0,0,0,0,6,,,,Character Governments,Resolve five public dilemmas,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,5
+671,The Scientist,6,6,69,100,0,0,0,1,1,4,,,,Character Governments,Publish in three different fields,5,0,0,0,0,6,0,2,1,0,14,0,0,0,1,13,0,0,0,1,16,0,0,0,1,15,0,0,0,1,8
+672,The Explorer,6,6,53,26,0,0,0,1,0,1,,17681,,Character Governments,Map three different landscapes,9,0,3,0,0,9,0,0,0,0,11,0,0,0,0,9,0,0,0,0,7,0,0,0,1,8,0,0,0,0,5
+673,The Merchant,6,6,74,12,1,1,0,0,0,5,,,17691,Character Governments,Complete three market ventures,1,0,0,0,0,8,0,0,0,1,19,0,0,0,1,17,1,0,0,1,18,0,0,0,1,11,0,0,0,1,7
+674,The General,6,6,6,12,0,0,0,0,0,0,,,,Character Governments,Distil lessons from three campaigns,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+675,The Pacifist,6,6,6,12,0,0,0,0,0,0,,,,Character Governments,Settle three disputes without declaring war,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+676,The Gambler,6,6,60,12,0,0,0,0,0,6,,,,Character Governments,Win three token rounds,10,0,0,0,1,10,0,0,0,1,10,0,0,0,1,12,0,0,0,1,9,0,0,0,1,9,0,0,0,1,3
+677,The Collector,6,6,49,53,0,0,0,3,2,5,,17681,,Character Governments,Collect objects of all three origins,6,0,11,0,0,10,0,6,1,1,8,0,0,0,1,8,0,0,0,1,8,0,0,0,1,9,0,6,1,1,7
+678,The Perfectionist,6,6,37,17,0,0,0,0,0,5,,,,Character Governments,Certify three sites and earn twelve quality,6,0,0,0,1,6,0,0,0,1,6,0,0,0,1,6,0,0,0,0,7,0,0,0,1,6,0,0,0,1,7
+679,The Comedian,6,6,89,12,0,0,0,0,0,6,,,,Character Governments,Perform three topical shows,15,0,0,0,1,15,0,0,0,1,14,0,0,0,1,15,0,0,0,1,15,0,0,0,1,15,0,0,0,1,44
+680,The Architect,6,6,28,18,0,0,0,1,0,0,,17681,,Character Governments,Complete three city ensembles,3,0,5,0,0,6,0,0,0,0,6,0,0,0,0,4,0,0,0,0,4,0,0,0,0,5,0,0,0,0,10
+681,The Climber,6,6,102,58,0,0,0,0,0,0,,,,Character Governments,Reach personal grade five,10,0,0,0,0,14,0,0,0,0,21,0,0,0,0,15,0,0,0,0,21,0,0,0,0,21,0,0,0,0,7
+682,The Gamer,6,6,36,16,0,0,0,0,0,0,,,,Character Governments,Earn all three discipline medals,7,0,0,0,0,5,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,5
+683,The Underdog,6,6,7,12,0,0,0,0,0,0,,,,Character Governments,Reach eight momentum,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,2,0,0,0,0,1,0,0,0,0,2
+684,The Rival,6,6,42,12,0,0,0,0,0,0,,,,Character Governments,Win three consecutive contests,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,7,0,0,0,0,6
+685,The Teacher,6,6,37,44,0,0,0,0,0,0,,,,Character Governments,See two graduates enter office,4,0,0,0,0,6,0,0,0,0,7,0,0,0,0,5,0,0,0,0,8,0,0,0,0,7,0,0,0,0,15
+686,The Inventor,6,6,26,19,0,0,0,0,0,1,,,,Character Governments,Register all three designs,5,0,0,0,0,5,0,0,0,1,4,0,0,0,0,5,0,0,0,0,3,0,0,0,0,4,0,0,0,0,10
+687,The Historian,6,6,68,36,0,0,0,0,0,3,,,,Character Governments,Preserve five distinct accounts,10,0,0,0,0,11,0,0,0,0,12,0,0,0,1,12,0,0,0,1,12,0,0,0,1,11,0,0,0,0,36
+688,The Dreamer,6,6,10,18,0,0,0,0,0,0,,,,Character Governments,Complete three early visions,4,0,0,0,0,2,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,3
+689,The Survivor,6,6,6,12,0,0,0,0,0,0,,,,Character Governments,Recover from three different crises,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+690,The Judge,6,6,36,12,0,0,0,0,0,0,,,,Character Governments,Uphold all three kinds of ruling,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,6,0,0,0,0,2
+691,The Diplomat,6,6,48,42,0,0,0,0,0,3,,,,Character Governments,Convene four partners,9,0,0,0,0,9,0,0,0,0,8,0,0,0,1,8,0,0,0,0,6,0,0,0,1,8,0,0,0,1,8
+692,The Philanthropist,6,6,40,64,0,0,0,0,0,0,,,,Character Governments,Complete four public causes,4,0,0,0,0,6,0,0,0,0,8,0,0,0,0,7,0,0,0,0,7,0,0,0,0,8,0,0,0,0,16
+693,The Gardener,6,6,34,26,0,0,0,0,0,0,,,,Character Governments,Maintain four connected gardens,1,0,0,0,0,7,0,0,0,0,5,0,0,0,0,8,0,0,0,0,6,0,0,0,0,7,0,0,0,0,12
+694,The Revolutionary,6,6,43,28,0,0,0,0,0,2,,,,Character Governments,Complete a full reform campaign,7,0,0,0,0,8,0,0,0,0,7,0,0,0,1,7,0,0,0,0,7,0,0,0,1,7,0,0,0,0,4
+695,The Nobody,6,6,31,12,0,0,0,0,0,0,,,,Character Governments,Write four chapters,5,0,0,0,0,6,0,0,0,0,5,0,0,0,0,5,0,0,0,0,4,0,0,0,0,6,0,0,0,0,6
+696,Meme Republic,6,6,127,20,0,0,0,0,0,6,,,,Internet Cultures,A national running joke,22,0,0,0,1,21,0,0,0,1,21,0,0,0,1,20,0,0,0,1,22,0,0,0,1,21,0,0,0,1,58
+697,Online Forum,6,6,122,46,0,0,0,0,0,6,,,,Internet Cultures,Open floor,18,0,0,0,1,19,0,0,0,1,22,0,0,0,1,20,0,0,0,1,22,0,0,0,1,21,0,0,0,1,4
+698,Content Creator Nation,6,6,90,12,0,0,0,0,0,6,,,,Internet Cultures,A loyal readership,15,0,0,0,1,15,0,0,0,1,15,0,0,0,1,15,0,0,0,1,15,0,0,0,1,15,0,0,0,1,3
+699,Viral Video Collective,6,6,106,35,0,0,0,0,0,3,,,,Internet Cultures,Festival favourites,11,0,0,0,0,12,0,0,0,0,22,0,0,0,1,18,0,0,0,0,22,0,0,0,1,21,0,0,0,1,5
+700,Fan Community,6,6,83,36,2,1,0,2,0,4,,17701 17705,17705,Internet Cultures,Three fan communities,8,0,6,0,0,8,2,5,0,0,17,0,0,0,1,17,0,0,0,1,17,0,0,0,1,16,0,0,0,1,7
+701,Online Marketplace,6,6,74,35,2,1,0,0,0,4,,,17705,Internet Cultures,Trusted exchange,1,0,0,0,0,1,2,0,0,0,19,0,0,0,1,18,0,0,0,1,19,0,0,0,1,16,0,0,0,1,13
+702,Review Site Republic,6,6,114,12,0,0,0,0,0,5,,,,Internet Cultures,Independent reviews,5,0,0,0,0,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,21,0,0,0,1,26
+703,Wiki Commonwealth,6,6,85,49,0,0,0,2,1,4,,17701,,Internet Cultures,Verified archive,7,0,9,0,0,9,0,5,1,0,18,0,0,0,1,16,0,0,0,1,17,0,0,0,1,18,0,0,0,1,34
+704,Livestream Republic,6,6,132,44,0,0,0,0,0,6,,,,Internet Cultures,An engaged audience,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,4
+705,Virtual Community,6,6,6,12,0,0,0,0,0,0,,,,Internet Cultures,Far-reaching community,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+706,Internet Café Federation,6,6,66,12,0,0,0,0,0,5,,,,Internet Cultures,Café champions,1,0,0,0,0,15,0,0,0,1,13,0,0,0,1,12,0,0,0,1,13,0,0,0,1,12,0,0,0,1,8
+707,Digital Art Collective,6,6,58,68,0,0,0,0,0,5,,,,Internet Cultures,Triptych,5,0,0,0,0,8,0,0,0,1,12,0,0,0,1,12,0,0,0,1,11,0,0,0,1,10,0,0,0,1,5
+708,Community Moderator Council,6,6,132,12,0,0,0,0,0,6,,,,Internet Cultures,Both standards upheld,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,7
+709,Subscription Society,6,6,42,12,0,0,0,0,0,4,,,,Internet Cultures,Three renewals,9,0,0,0,1,8,0,0,0,1,8,0,0,0,1,5,0,0,0,0,5,0,0,0,0,7,0,0,0,1,8
+710,Influencer Republic,6,6,53,27,0,0,0,0,0,0,,,,Internet Cultures,Public partnerships,8,0,0,0,0,7,0,0,0,0,10,0,0,0,0,10,0,0,0,0,8,0,0,0,0,10,0,0,0,0,10
+711,Viral Challenge League,6,6,6,12,0,0,0,0,0,0,,,,Internet Cultures,Three friendly challenges,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+712,Recommendation Engine State,6,6,132,12,0,0,0,0,0,6,,,,Internet Cultures,Broad discovery,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,5
+713,Open Source Republic,6,6,64,16,2,1,0,0,0,6,,,17731,Internet Cultures,Public works library,10,0,0,0,1,10,0,0,0,1,11,0,0,0,1,11,2,0,0,1,11,0,0,0,1,11,0,0,0,1,7
+714,Online Education Network,6,6,69,36,0,0,0,0,0,4,,,,Internet Cultures,A class of graduates,7,0,0,0,0,9,0,0,0,0,14,0,0,0,1,14,0,0,0,1,11,0,0,0,1,14,0,0,0,1,17
+715,Community Server,6,6,112,12,0,0,0,0,0,6,,,,Internet Cultures,Three active channels,17,0,0,0,1,19,0,0,0,1,19,0,0,0,1,19,0,0,0,1,19,0,0,0,1,19,0,0,0,1,19
+716,Ant Keeping Society,6,6,75,27,0,0,0,0,0,6,,,,Hobby-Based Governments,Host three protected displays,11,0,0,0,1,12,0,0,0,1,13,0,0,0,1,13,0,0,0,1,13,0,0,0,1,13,0,0,0,1,4
+717,Rock Climbing Club,6,6,36,26,1,1,0,0,0,0,,,17725,Hobby-Based Governments,Document four natural routes,3,0,0,0,0,6,1,0,0,0,9,0,0,0,0,9,0,0,0,0,7,0,0,0,0,2,0,0,0,0,11
+718,Aquarium Federation,6,6,57,68,0,0,0,0,0,4,,,,Hobby-Based Governments,Welcome 32 visitors,7,0,0,0,0,6,0,0,0,0,11,0,0,0,1,11,0,0,0,1,11,0,0,0,1,11,0,0,0,1,4
+719,Birdwatching Society,6,6,98,21,0,0,0,0,0,4,,,,Hobby-Based Governments,Survey habitats in all four seasons,18,0,0,0,0,2,0,0,0,0,22,0,0,0,1,22,0,0,0,1,14,0,0,0,1,20,0,0,0,1,16
+720,Gardening Club,6,6,34,33,0,0,0,0,0,0,,,,Hobby-Based Governments,Award four garden prizes,1,0,0,0,0,4,0,0,0,0,6,0,0,0,0,8,0,0,0,0,6,0,0,0,0,9,0,0,0,0,5
+721,Model Railway Society,6,6,34,18,0,0,0,0,0,3,,,,Hobby-Based Governments,Exhibit three route studies,3,0,0,0,0,8,0,0,0,1,8,0,0,0,0,5,0,0,0,1,5,0,0,0,0,5,0,0,0,1,17
+722,Astronomy Club,6,6,108,47,0,0,0,0,0,4,,,,Hobby-Based Governments,Score fifteen in a sky challenge,10,0,0,0,0,14,0,0,0,1,22,0,0,0,1,21,0,0,0,1,22,0,0,0,1,19,0,0,0,0,3
+723,Hiking Federation,6,6,11,17,5,1,0,0,0,0,,,17725,Hobby-Based Governments,Record 100 m of scenic hikes,1,0,0,0,0,1,5,0,0,0,1,0,0,0,0,3,0,0,0,0,1,0,0,0,0,4,0,0,0,0,5
+724,Historical Reenactment Society,6,6,38,44,4,1,0,0,0,3,,,17725,Hobby-Based Governments,Stage three performances,4,0,0,0,0,4,4,0,0,0,8,0,0,0,1,6,0,0,0,0,8,0,0,0,1,8,0,0,0,1,20
+725,Collectors' Republic,6,6,63,19,3,1,0,0,0,6,,,17725,Hobby-Based Governments,Record ten object loans,10,0,0,0,1,11,3,0,0,1,10,0,0,0,1,10,0,0,0,1,11,0,0,0,1,11,0,0,0,1,5
+726,Camping Commonwealth,6,6,88,12,0,0,0,0,0,0,,,,Hobby-Based Governments,Camp in all four seasons,15,0,0,0,0,15,0,0,0,0,15,0,0,0,0,15,0,0,0,0,13,0,0,0,0,15,0,0,0,0,4
+727,Fishing Club,6,6,6,12,0,0,0,0,0,0,,,,Hobby-Based Governments,Complete three dry casting meets,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+728,Cooking Society,6,6,127,12,0,0,0,0,0,6,,,,Hobby-Based Governments,Record three household recipes,19,0,0,0,1,21,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,21,0,0,0,1,13
+729,Photography Club,6,6,124,12,0,0,0,0,0,0,,,,Hobby-Based Governments,Fill all four categories,19,0,0,0,0,17,0,0,0,0,22,0,0,0,0,22,0,0,0,0,22,0,0,0,0,22,0,0,0,0,7
+730,Board Game Society,6,6,132,12,0,0,0,0,0,6,,,,Hobby-Based Governments,Win four league fixtures,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,22,0,0,0,1,6
+731,Book Club Republic,6,6,83,12,0,0,0,0,0,5,,,,Hobby-Based Governments,Discuss all three books,14,0,0,0,0,14,0,0,0,1,14,0,0,0,1,14,0,0,0,1,14,0,0,0,1,13,0,0,0,1,10
+732,Cat Lovers' Republic,6,6,65,50,0,0,0,0,0,5,,,,Hobby-Based Governments,Find four permanent homes,5,0,0,0,0,9,0,0,0,1,12,0,0,0,1,14,0,0,0,1,15,0,0,0,1,10,0,0,0,1,11
+733,Dog Training Federation,6,6,31,36,4,1,0,0,0,0,,,17745,Hobby-Based Governments,Complete four assisted visits,3,0,0,0,0,3,4,0,0,0,6,0,0,0,0,7,0,0,0,0,6,0,0,0,0,6,0,0,0,0,4
+734,Fitness Republic,6,6,41,12,0,0,0,0,0,4,,,,Hobby-Based Governments,Offer all three programmes,7,0,0,0,0,6,0,0,0,0,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,7,0,0,0,1,11
+735,Hobby Workshop Guild,6,6,21,15,0,0,0,0,0,0,,,,Hobby-Based Governments,Complete all three craft designs,4,0,0,0,0,4,0,0,0,0,1,0,0,0,0,3,0,0,0,0,1,0,0,0,0,8,0,0,0,0,5
+736,The One City Republic,6,6,58,672,0,0,0,0,0,0,,,,Absurd and Experimental Governments,A city above the clouds,3,0,0,0,0,6,0,0,0,0,13,0,0,0,0,12,0,0,0,0,14,0,0,0,0,10,0,0,0,0,5
+737,The Government of Yesterday,6,6,46,57,4,1,0,0,0,4,,,17740,Absurd and Experimental Governments,Old hands,5,0,0,0,0,8,0,0,0,1,9,0,0,0,1,8,0,0,0,1,10,0,0,0,1,6,4,0,0,0,4
+738,The Eternal Construction Site,6,6,98,92,0,0,0,0,0,6,,,,Absurd and Experimental Governments,No end in sight,19,0,0,0,1,17,0,0,0,1,15,0,0,0,1,15,0,0,0,1,15,0,0,0,1,17,0,0,0,1,3
+739,The Nation of Procrastination,6,6,105,99,0,0,0,6,6,0,,,,Absurd and Experimental Governments,Just in time,9,0,5,4,0,13,0,7,6,0,22,0,12,10,0,17,0,9,8,0,22,0,11,11,0,22,0,12,10,0,3
+740,The Ministry of Bad Ideas,6,6,54,92,0,0,0,0,0,2,,,,Absurd and Experimental Governments,Surprisingly useful,5,0,0,0,0,9,0,0,0,0,10,0,0,0,1,8,0,0,0,0,12,0,0,0,0,10,0,0,0,1,3
+741,The Republic of Meetings,6,6,41,87,1,1,0,0,0,4,,,17740,Absurd and Experimental Governments,Motion carried,4,0,0,0,0,5,0,0,0,0,9,0,0,0,1,7,0,0,0,1,9,0,0,0,1,7,1,0,0,1,2
+742,The Nation of Cats,6,6,89,102,0,0,0,0,0,5,,,,Absurd and Experimental Governments,Nine chairs,9,0,0,0,0,12,0,0,0,1,18,0,0,0,1,17,0,0,0,1,18,0,0,0,1,15,0,0,0,1,4
+743,The Infinite Queue,6,6,71,65,0,0,0,0,0,5,,,,Absurd and Experimental Governments,"First come, first served",10,0,0,0,1,10,0,0,0,1,17,0,0,0,1,11,0,0,0,1,15,0,0,0,1,8,0,0,0,0,5
+744,The Empire of One,6,6,44,56,0,0,0,0,0,2,,,,Absurd and Experimental Governments,In many places,5,0,0,0,0,4,0,0,0,0,10,0,0,0,1,8,0,0,0,0,10,0,0,0,1,7,0,0,0,0,4
+745,The Republic of Luck,6,6,65,34,0,0,0,0,0,4,,,,Absurd and Experimental Governments,Fortune favours patience,7,0,0,0,0,11,0,0,0,0,15,0,0,0,1,10,0,0,0,1,13,0,0,0,1,9,0,0,0,1,4
+746,The Government of Opposites,6,6,49,112,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Contrary by design,5,0,0,0,0,9,0,0,0,0,10,0,0,0,0,8,0,0,0,0,10,0,0,0,0,7,0,0,0,0,4
+747,The Nation That Never Sleeps,6,6,56,98,1,1,0,0,0,6,,,17751,Absurd and Experimental Governments,Never dark,6,0,0,0,1,6,0,0,0,1,12,0,0,0,1,9,1,0,0,1,12,0,0,0,1,11,0,0,0,1,2
+748,The World's Largest Restaurant,6,6,132,120,0,0,0,6,6,0,,,,Absurd and Experimental Governments,House full,22,0,1,1,0,22,0,1,1,0,22,0,1,1,0,22,0,1,1,0,22,0,1,1,0,22,0,1,1,0,3
+749,The Ministry of Happiness Surveys,6,6,70,95,0,0,0,3,0,2,,17748 17754 17740,,Absurd and Experimental Governments,Every question answered,7,0,0,0,0,11,0,0,0,0,14,0,3,0,1,11,0,0,0,0,13,0,1,0,0,14,0,3,0,1,4
+750,The Country of Elections,6,6,55,131,0,0,0,6,6,4,,,,Absurd and Experimental Governments,Without missing a day,5,0,2,2,0,7,0,3,3,0,11,0,4,4,1,10,0,7,4,1,11,0,4,4,1,11,0,4,4,1,3
+751,The Kingdom of Paperwork,6,6,53,41,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Issue both classes of permit,5,0,0,0,0,8,0,0,0,0,11,0,0,0,0,9,0,0,0,0,10,0,0,0,0,10,0,0,0,0,5
+752,The Republic of Complaints,6,6,6,12,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Resolve five complaints,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+753,The Nation of Introverts,6,6,38,64,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Operate three counters together,4,0,0,0,0,6,0,0,0,0,8,0,0,0,0,6,0,0,0,0,7,0,0,0,0,7,0,0,0,0,4
+754,The Extrovert Commonwealth,6,6,98,101,0,0,0,0,0,4,,,,Absurd and Experimental Governments,Complete a circle of four,9,0,0,0,0,11,0,0,0,0,21,0,0,0,1,17,0,0,0,1,21,0,0,0,1,19,0,0,0,1,10
+755,The Competitive Queue,6,6,24,27,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Complete three district challenges,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,3
+756,The Country With No Capital,6,6,12,24,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Ten days across three districts,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2,0,0,0,0,2
+757,The Rotating Government,6,6,35,41,0,0,0,3,3,0,,,,Absurd and Experimental Governments,Prepare six handovers,4,0,2,2,0,4,0,3,3,0,7,0,0,0,0,6,0,1,1,0,7,0,0,0,0,7,0,0,0,0,3
+758,The Empire of Roads,6,6,6,12,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Certify five networks,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
+759,The Kingdom of Small Things,6,6,26,26,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Ten thousand small things,1,0,0,0,0,5,0,0,0,0,3,0,0,0,0,8,0,0,0,0,5,0,0,0,0,4,0,0,0,0,3
+760,The National Waiting Room,6,6,105,70,3,1,0,3,0,0,,17761 17765 17760,17760,Absurd and Experimental Governments,Serve ten requests,12,0,10,0,0,14,0,10,0,0,22,0,0,0,0,21,0,0,0,0,22,0,0,0,0,14,3,7,0,0,6
+761,The Republic of Side Quests,6,6,18,16,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Help with all three needs,1,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,4,0,0,0,0,1,0,0,0,0,4
+762,The Main Character Republic,6,6,30,36,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Celebrate five personal titles,3,0,0,0,0,4,0,0,0,0,6,0,0,0,0,5,0,0,0,0,6,0,0,0,0,6,0,0,0,0,2
+763,The Tutorial Nation,6,6,27,6,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Graduate the nation,2,0,0,0,0,5,0,0,0,0,5,0,0,0,0,6,0,0,0,0,4,0,0,0,0,5,0,0,0,0,3
+764,The Final Boss Empire,6,6,57,44,0,0,0,0,0,0,,,,Absurd and Experimental Governments,Weather five confrontations,5,0,0,0,0,7,0,0,0,0,13,0,0,0,0,11,0,0,0,0,13,0,0,0,0,8,0,0,0,0,2
+765,The Completely Normal Country,6,6,52,43,0,0,0,1,1,0,,,,Absurd and Experimental Governments,Explain ten incidents,8,0,0,0,0,8,0,0,0,0,10,0,1,1,0,8,0,0,0,0,9,0,0,0,0,9,0,0,0,0,6

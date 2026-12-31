@@ -4,7 +4,7 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    public const int SaveVersion = 29;
+    public const int SaveVersion = 31;
     public Balance Rules { get; }
     public SimulationProfile? ProfileTicks { get; set; }
     public Terrain Terrain { get; }
@@ -17,8 +17,9 @@ public sealed partial class Simulation
     public float Step => 1f / Rules.TickRate;
     public event Action<Notice>? Notified;
 
-    private readonly SpatialIndex<Building> _sites = new(14);
-    private readonly SpatialIndex<Citizen> _people = new(12);
+    private readonly SpatialIndex<Building> _sites;
+    private readonly SpatialIndex<Citizen> _people;
+    private readonly SpatialIndex<Citizen> _fieldStandards = new(12);
     private readonly Dictionary<int, int> _assigned = [];
     private readonly Dictionary<int, int> _improvementCrews = [];
     private readonly Dictionary<int, int> _residents = [];
@@ -34,6 +35,12 @@ public sealed partial class Simulation
         Rules = state.World.Ages is { } options ? balance.OriginalRules.ForAges(options) : balance.OriginalRules;
         State = state;
         Terrain = new Terrain(state.GenerationSeed ?? state.Seed, state.World);
+        // The daily census, site searches and wall checks reuse these
+        // cells throughout the tick. Keep each dense array below 80 KiB.
+        // SpatialIndex retains its sparse fringe for large and coastal maps.
+        _people = new(12,Math.Clamp((int)(Terrain.Half/12)+1,1,50));
+        _sites = new(14,Math.Clamp((int)(Terrain.Half/14)+1,1,50));
+        _barriers = new(8,Math.Clamp((int)(Terrain.Half/8)+1,1,50));
         _traffic = new(3, Math.Clamp((int)(Terrain.Half / 3) + 1, 1, 150));
         _footprints = new(5, Math.Clamp((int)(Terrain.Half / 5) + 1, 1, 90));
         Navigation = new Navigation(Terrain);
@@ -124,11 +131,12 @@ public sealed partial class Simulation
             foreach (var nation in state.Nations)
             foreach (var rival in state.Nations.Where(n => n.Id > nation.Id))
                 simulation.DeclareWar(nation.Id, rival.Id, "Hostile opening scenario");
+        simulation.PrepareSeats(false);
         simulation.ArchiveAtlas();
         return simulation;
     }
 
-    public string Save() => JsonSerializer.Serialize(State, Balance.Json);
+    public string Save() => TickInProgress ? throw new InvalidOperationException("Cannot save an incomplete tick.") : JsonSerializer.Serialize(State, Balance.Json);
 
     private bool ValidStartingAreas()
     {
@@ -250,8 +258,10 @@ public sealed partial class Simulation
         if (state.Version < 18) ExpandMaterialLedgers(state);
         ValidateProgression(state);
         bool migrateHousing = state.Version < 24;
+        bool existingSeats = state.Version >= 31;
         state.Version = SaveVersion;
         var simulation = new Simulation(rules, state);
+        simulation.ReviewMuster();
         foreach (var person in state.Citizens.Values)
         {
             // Older campaigns could keep a provisional cause after the resident recovered.
@@ -270,24 +280,107 @@ public sealed partial class Simulation
         simulation.ValidateItineraries();
         simulation.RestoreTactics();
         simulation.RestoreSeaOrders();
+        simulation.PrepareSeats(existingSeats);
         if (simulation.State.Atlas.Count == 0) simulation.ArchiveAtlas();
         return simulation;
     }
 
     public NationPolicy Policy(int nation) => _policies[nation];
 
-    public void SetTax(int nation, float rate) =>
+    public void SetTax(int nation, float rate)
+    {
+        State.Nations[nation].Money.TradeTaxBase=null;
         State.Nations[nation].Tax = Math.Clamp(rate, 0, Policy(nation).Government.MaxTax);
+    }
 
-    public void Advance()
+    private IEnumerator<byte>? _continuation;
+    private long _deadline = long.MaxValue;
+    private bool SliceDue => _deadline != long.MaxValue && System.Diagnostics.Stopwatch.GetTimestamp() >= _deadline;
+    public bool TickInProgress => _continuation != null;
+
+    public void Advance() => AdvanceSlice(double.PositiveInfinity);
+
+    internal void WarmDailyJobs()
+    {
+        if (TickInProgress) throw new InvalidOperationException("Cannot rehearse an incomplete tick.");
+        // Capture here so that a different world with a matching revision
+        // number can never supply the live map with routes.
+        var detached=CampaignSnapshot.CaptureForWrite(State).Value;
+        var trial=RestoreWorld(Rules,detached,false);
+        int day=trial.Day;
+        // Retain valid arrival dates, scheduled jobs and the real tick order.
+        while(trial.Day==day)trial.Advance();
+        // National reviews now run after dawn, outside the loop above. Prime
+        // only the active institutions on the disposable copy. In particular
+        // keep the first large engagement free of cold cabinet and vote code.
+        foreach (var n in trial.State.Nations) trial.ReviewSeat(n);
+        _ = SeatDebates.Book.Count;
+        // Remember daily requests even if the rehearsal changed the map.
+        _dailyVisits.Clear();
+        _dailyVisits.AddRange(trial._dailyVisits);
+        _visitRevision=-1;
+
+        // No decisions, bookings, or world objects cross this boundary.
+        // The normal caches distinguish exact endpoints, nation and passage
+        // grants. Flooded trips never enter them. A future revision in the
+        // trial might mean something entirely different once play starts.
+        if (!ReuseRoutes || !Navigation.ShareCorridors) return;
+        Navigation.TakeTerrainSamples(trial.Navigation);
+        int revision = State.RoadRevision;
+        if (trial.State.RoadRevision != revision) return;
+        if (trial._recentRouteRevision == revision && _recentRoutes.Count == 0)
+        {
+            foreach (var key in trial._routeOrder)
+            {
+                _recentRoutes.Add(key, trial._recentRoutes[key]);
+                _routeOrder.Enqueue(key);
+            }
+            _recentRouteRevision = revision;
+        }
+        if (trial._localAccessRevision == revision && _localAccess.Count == 0)
+        {
+            foreach (var (key, value) in trial._localAccess) _localAccess.Add(key, value);
+            _localAccessRevision = revision;
+        }
+        if (trial._catchmentRevision == revision && _catchmentCosts.Count == 0 && _pendingLinks == null)
+        {
+            foreach (var (key, value) in trial._catchmentCosts) _catchmentCosts.Add(key, value);
+            _catchmentRevision = revision;
+        }
+    }
+
+    // One owner, one in-flight tick. A deadline may suspend execution only
+    // between jobs. It never changes their order, inputs or frequency.
+    public bool AdvanceSlice(double milliseconds)
+    {
+        _deadline = double.IsPositiveInfinity(milliseconds) ? long.MaxValue :
+            System.Diagnostics.Stopwatch.GetTimestamp() + (long)(milliseconds * System.Diagnostics.Stopwatch.Frequency / 1000);
+        _continuation ??= AdvanceTick().GetEnumerator();
+        try
+        {
+            if (_continuation.MoveNext()) return false;
+        }
+        catch
+        {
+            _continuation.Dispose();
+            _continuation = null;
+            throw;
+        }
+        _continuation.Dispose();
+        _continuation = null;
+        return true;
+    }
+
+    private IEnumerable<byte> AdvanceTick()
     {
         // Do not retain a snapshot across commands, loads or a failed tick.
         _inTick = true;
         _inLocalTick = HasLocalInventories;
-        try { AdvanceTick(); }
+        try { foreach (var step in TickJobs()) yield return step; }
         finally
         {
             _inCivilianWork = false;
+            _recordVisits=false;
             _inLocalTick = _projectCarriersCurrent = false;
             _projectCarriers.Clear();
             _storageResearch.Clear();
@@ -299,7 +392,7 @@ public sealed partial class Simulation
         }
     }
 
-    private void AdvanceTick()
+    private IEnumerable<byte> TickJobs()
     {
         long profile = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         State.Tick++;
@@ -312,72 +405,198 @@ public sealed partial class Simulation
                     (HasAges?FieldConditions(field):CropWeather(field.Position)) * NearbyMonument(field.Nation, field.Position, BuildingKind.TerracedReservoir, 1.18f) *
                     (HasAges&&Studies(field.Nation).SeedDeliveryUntil>Day?1.25f:1));
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Workforce, profile);
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
         }
 
-        if (Day <= State.LastDay && PrepareSettlementLinks() && ProfileTicks is not null)
-            profile = ProfileTicks.Record(TickStage.SettlementPreparation, profile);
+        if (Day <= State.LastDay)
+        {
+            if(PrepareSettlementLinks() && ProfileTicks is not null)
+                profile=ProfileTicks.Record(TickStage.SettlementPreparation,profile);
+            if(SliceDue){yield return 0;profile=System.Diagnostics.Stopwatch.GetTimestamp();}
+            if(PrepareVisits() && ProfileTicks is not null)
+                profile=ProfileTicks.Record(TickStage.SettlementPreparation,profile);
+            if(SliceDue){yield return 0;profile=System.Diagnostics.Stopwatch.GetTimestamp();}
+        }
         if (Day > State.LastDay)
         {
+            StartVisits();
             if (HasLocalInventories) RecountLocalStocks();
             ReviewWeather();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Weather, profile);
             ReviewIndustrialAir();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Air, profile);
-            if (HasFood) BeginFoodDay();
-            NewDay();
-            if (HasFood) EndFoodDay();
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
+            if (HasFood)
+            {
+                long start = System.Diagnostics.Stopwatch.GetTimestamp();
+                foreach (var step in BeginFoodDay())
+                {
+                    ProfileTicks?.Detail("Food.Dawn",start);
+                    ProfileTicks?.Record(TickStage.DailyEconomy,profile);
+                    yield return step;
+                    profile = start = System.Diagnostics.Stopwatch.GetTimestamp();
+                }
+                ProfileTicks?.Detail("Food.Dawn",start);
+            }
+            foreach (var step in CloseAccounts())
+            {
+                ProfileTicks?.Record(TickStage.DailyEconomy,profile);
+                yield return step;
+                profile = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+            if (HasFood)
+            {
+                long start = System.Diagnostics.Stopwatch.GetTimestamp();
+                foreach (var step in EndFoodDay())
+                {
+                    ProfileTicks?.Detail("Food.Dusk",start);
+                    ProfileTicks?.Record(TickStage.DailyEconomy,profile);
+                    yield return step;
+                    profile = start = System.Diagnostics.Stopwatch.GetTimestamp();
+                }
+                ProfileTicks?.Detail("Food.Dusk",start);
+            }
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.DailyEconomy, profile);
-            ReviewSettlements();
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
+            _recordVisits=false;
+            foreach (var step in ReviewSettlements())
+            {
+                ProfileTicks?.Record(TickStage.SettlementLinks, profile);
+                yield return step;
+                profile = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.SettlementLinks, profile);
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
             ReviewOccupations();
             ReviewEvacuations();
             ReviewHomecomings();
             ReviewDisplacedSeats();
             ReviewLabourDisputes();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Labour, profile);
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
             ReviewRegionalMovements();
             ReviewCommunities();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.LocalPolitics, profile);
-            CountPolicyPopulation();
-            ReviewTreaties();
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
+            foreach (var step in CountPolicyPopulation())
+            {
+                ProfileTicks?.Record(TickStage.LocalPolitics,profile);
+                yield return step;
+                profile=System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+            if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.LocalPolitics, profile);
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
+            foreach (var step in TreatyReviewSteps())
+            {
+                ProfileTicks?.Record(TickStage.Treaties, profile);
+                yield return step;
+                profile = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+            if (SliceDue)
+            {
+                ProfileTicks?.Record(TickStage.Treaties,profile);
+                yield return 0;
+                profile=System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             ReviewOrganisations();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Treaties, profile);
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
             ReviewCouncil();
             ReviewServiceTerms();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Council, profile);
             ReviewVictory();
             _policyPopulation = null;
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Victory, profile);
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
             ReviewCampaignViability();
             if ((Day - 1) % AtlasIntervalDays == 0) ArchiveAtlas();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.DailyHistory, profile);
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
         }
 
         bool combat = Tick % Math.Max(1, Rules.TickRate / 2) == 0;
         if (combat)
         {
             RefreshPeople();
-            Survey();
+            if (_recon != null)
+            {
+                foreach (var step in SurveySteps())
+                {
+                    ProfileTicks?.Record(TickStage.Visibility, profile);
+                    yield return step;
+                    profile = System.Diagnostics.Stopwatch.GetTimestamp();
+                }
+            }
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Visibility, profile);
-            ResolveCombat();
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
+            foreach (var step in ReviewBattlefield())
+            {
+                ProfileTicks?.Detail("Combat.Formations",profile);
+                ProfileTicks?.Record(TickStage.Combat,profile);
+                yield return step;
+                profile = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+            ProfileTicks?.Detail("Combat.Formations",profile);
+            long strikes = System.Diagnostics.Stopwatch.GetTimestamp();
+            foreach (var step in CombatSteps())
+            {
+                ProfileTicks?.Detail("Combat.Strikes",strikes);
+                ProfileTicks?.Record(TickStage.Combat,profile);
+                yield return step;
+                profile = strikes = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+            ProfileTicks?.Detail("Combat.Strikes",strikes);
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Combat, profile);
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
         }
+        if(!combat && FieldArmy.Missiles.Count!=0)
+            foreach(var step in LandMissiles(refreshOnImpact:true))
+            {
+                ProfileTicks?.Record(TickStage.Combat,profile);
+                yield return step;
+                profile=System.Diagnostics.Stopwatch.GetTimestamp();
+            }
         int batch = Math.Min(4, Rules.TickRate);
-        AdvanceMovement(batch);
-        if (HasFood) TickFood();
+        foreach (var step in MoveTravelers(batch))
+        {
+            ProfileTicks?.Record(TickStage.Movement,profile);
+            yield return step;
+            profile = System.Diagnostics.Stopwatch.GetTimestamp();
+        }
+        if (HasFood)
+        {
+            long foodStart=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+            foreach(var step in FoodSteps())
+            {
+                ProfileTicks?.Detail("Food.Tick",foodStart);
+                ProfileTicks?.Record(TickStage.Movement,profile);
+                yield return step;
+                profile=foodStart=System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+            ProfileTicks?.Detail("Food.Tick",foodStart);
+        }
         AdvanceVessels(combat);
         if(HasAges){AirTraffic();AdvanceArmour();SurfaceTraffic();}
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Movement, profile);
+        if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
         // The traffic pass collected IDs before vessel movement. Read live
         // embarkation and health now, including passengers who just landed.
         _inCivilianWork = true;
+        int completed = 0;
         foreach (var citizen in _civilianSlice)
         {
+            if (++completed % 16 == 0 && SliceDue)
+            {
+                ProfileTicks?.Record(TickStage.CivilianWork,profile);
+                yield return 0;
+                profile = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             if (citizen.Health > 0 && citizen.Embarked == 0 && citizen.Unit is null && !citizen.Reserved)
                 Civilian(citizen, Step * batch);
         }
         _inCivilianWork = false;
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.CivilianWork, profile);
+        if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
 
         if (second)
         {
@@ -388,8 +607,20 @@ public sealed partial class Simulation
             if (Tick % (Rules.TickRate * 4) != 0) ReviewBeachCasualties();
             AdvanceTraining();
             if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Training and casualties", service);
+            if (SliceDue)
+            {
+                ProfileTicks?.Record(TickStage.Services,profile);
+                yield return 0;
+                profile=service=System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             ResupplyAtDepots();
             if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Depot resupply", service);
+            if (SliceDue)
+            {
+                ProfileTicks?.Record(TickStage.Services, profile);
+                yield return 0;
+                profile = service = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             foreach (var soldier in State.Citizens.Values)
             {
                 if (soldier.DeploymentRally is not Point rally || soldier.Unit is null || soldier.Embarked != 0 ||
@@ -398,33 +629,83 @@ public sealed partial class Simulation
             }
             ReceiveWaitingHarvest();
             if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Rallies and harvests", service);
-            AdvanceResearch();
+            foreach (var step in ResearchSteps())
+            {
+                ProfileTicks?.Detail("Services.Research",service);
+                ProfileTicks?.Record(TickStage.Services,profile);
+                yield return step;
+                profile = service = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+            if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Research", service);
+            if (SliceDue)
+            {
+                ProfileTicks?.Record(TickStage.Services, profile);
+                yield return 0;
+                profile = service = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             AdvanceShipyards();
             AdvanceIntelligenceMissions();
-            if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Research ships and missions", service);
+            if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Ships and missions", service);
             AdvanceFactories();
             StaffMarkets();
             if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Factories and markets", service);
             DispatchTrains();
             if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Trains", service);
+            if (SliceDue)
+            {
+                ProfileTicks?.Record(TickStage.Services,profile);
+                yield return 0;
+                profile=service=System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             ReviewLeadership();
             if (ProfileTicks is not null) ProfileTicks.Detail("Services.Leadership", service);
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Services, profile);
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
             ReviewCompanies();
             if (State.Companies.Count > 0) ReviewReinforcements();
+            if (SliceDue)
+            {
+                ProfileTicks?.Record(TickStage.CompanyOrders,profile);
+                yield return 0;
+                profile=System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             if (State.Companies.Count > 0) ReviewCompanySupply();
             PruneControlGroups();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.CompanyOrders, profile);
         }
         if (Tick % (Rules.TickRate * 4) == 0)
         {
+            // Every fourth second can coincide with a day change. Do not
+            // stack a complete border refresh onto an exhausted service slice.
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
             Borders.Update();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Borders, profile);
-            DevelopNations();
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
+            foreach (var step in DevelopNations())
+            {
+                ProfileTicks?.Record(TickStage.Strategy,profile);
+                yield return step;
+                profile = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Strategy, profile);
         }
         AdvanceTrains();
         ProfileTicks?.Record(TickStage.Rail, profile);
+        // Distribute national business around the day, away from the dawn batch.
+        int period = Math.Max(1, (int)(Rules.TickRate * Rules.SecondsPerDay));
+        int slot = (int)((Tick + period - Math.Min(period - 1, 3)) % period);
+        for (int i = slot; i < State.Nations.Count; i += period)
+        {
+            long start = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+            foreach(var step in SeatReviewSteps(State.Nations[i]))
+            {
+                ProfileTicks?.Detail("Politics.National",start);
+                yield return step;
+                start=System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+            ProfileTicks?.Detail("Politics.National", start);
+            if (SliceDue) yield return 0;
+        }
     }
 
     public float Storage(int nation, Resource resource) => resource == Resource.Gold ? float.PositiveInfinity :
@@ -469,23 +750,66 @@ public sealed partial class Simulation
     // windows. Never carry a head count across a birth, death or transfer.
     private int[]? _policyPopulation;
     private int[] _foodPopulation = [];
+    // Only reuse these rosters within a single food or study pass. In those
+    // passes jobs, health and inventories change, national allegiances do not.
+    private bool _inStudyReview, _reviewRosterCurrent;
+    private int _reviewNextId, _reviewCount;
+    private readonly List<List<Citizen>> _reviewRosters=[];
+    private List<Citizen> ReviewRoster(int nation)
+    {
+        if(!(_inStudyReview || _inFoodReview) || (uint)nation>=State.Nations.Count)return MovementRoster();
+        if(!_reviewRosterCurrent || _reviewCount!=State.Citizens.Count || _reviewNextId!=State.NextId)
+        {
+            foreach(var roster in _reviewRosters)roster.Clear();
+            while(_reviewRosters.Count<State.Nations.Count)_reviewRosters.Add([]);
+            foreach(var c in MovementRoster())_reviewRosters[c.Nation].Add(c);
+            _reviewCount=State.Citizens.Count;
+            _reviewNextId=State.NextId;
+            _reviewRosterCurrent=true;
+        }
+        return _reviewRosters[nation];
+    }
+
+    private IEnumerable<Building> ReviewSites(int nation) =>
+        _inTick && (uint)nation<State.Nations.Count ? NationalSites(nation) : State.Buildings.Values;
+
     private bool _inFoodReview;
 
     private void FinishFoodReview()
     {
         _policyPopulation = null;
         _inFoodReview = false;
+        _reviewRosterCurrent=false;
     }
 
-    private void CountPolicyPopulation()
+    private IEnumerable<byte> CountPolicyPopulation()
     {
+        // Census and population share one traversal. Finish both before
+        // treaties can query them, yielding only at safe roster boundaries.
+        int remaining = 256;
         var counts = new int[State.Nations.Count];
-        foreach (var person in State.Citizens.Values)
-            if (person.Health > 0) counts[person.Nation]++;
+        foreach (var n in State.Nations) n.Seat.Census.Begin();
+        foreach (var person in MovementRoster())
+        {
+            if (--remaining == 0)
+            {
+                remaining = 256;
+                if (SliceDue) yield return 0;
+            }
+            if (person.Health <= 0) continue;
+            counts[person.Nation]++;
+            if (person.Adult) State.Nations[person.Nation].Seat.Census.Add(person, Interest(person));
+        }
         _policyPopulation = counts;
     }
 
-    private int CountLiving(int nation) => State.Citizens.Values.Count(c => c.Nation == nation && c.Health > 0);
+    private int CountLiving(int nation)
+    {
+        int count=0;
+        foreach(var person in ReviewRoster(nation))
+            if(person.Nation==nation && person.Health>0) count++;
+        return count;
+    }
 
     public int Population(int nation)
     {
@@ -493,7 +817,7 @@ public sealed partial class Simulation
         {
             if (_foodPopulation.Length != State.Nations.Count) _foodPopulation = new int[State.Nations.Count];
             else Array.Clear(_foodPopulation);
-            foreach (var c in State.Citizens.Values)
+            foreach (var c in MovementRoster())
                 if (c.Health > 0) _foodPopulation[c.Nation]++;
             _policyPopulation = _foodPopulation;
         }
@@ -512,9 +836,13 @@ public sealed partial class Simulation
     private void RefreshPeople()
     {
         _people.Clear();
+        _fieldStandards.Clear();
         foreach (var citizen in MovementRoster())
             if (citizen.Health > 0 && citizen.Embarked == 0)
+            {
                 _people.Add(citizen.Position, citizen);
+                if(citizen.Unit==UnitKind.FlagBearer)_fieldStandards.Add(citizen.Position,citizen);
+            }
     }
 
     private int CountCapacity(Building site)

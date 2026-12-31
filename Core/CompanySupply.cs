@@ -16,7 +16,7 @@ public sealed partial class Simulation
     // guards, yet unable to reach the door. Check spare field rations
     // before asking an adjacent harvest worker for food.
     private void ShareFieldMeals(Nation nation, Citizen[] population, float meal,
-        Dictionary<int, float>? civilianMeals = null)
+        Dictionary<int, float>? civilianMeals = null, HashSet<int>? sent = null)
     {
         if (!nation.Computer || nation.Administration is { Supply: false } or { Paused: true }) return;
         bool Available(Citizen c) => c.Nation == nation.Id && c.Health > 0 && UsesFieldRations(c) &&
@@ -24,6 +24,7 @@ public sealed partial class Simulation
             c.Activity != Activity.Fighting && !c.ManualMilitaryOrder && !c.Reserved && c.Orders.Count == 0;
         SpatialIndex<Citizen>? packs = null;
         SpatialIndex<Citizen>? harvest = null;
+        List<Citizen>? waiting = null;
         foreach (var soldier in population)
         {
             if (!soldier.ReturningToSafety || !Available(soldier)) continue;
@@ -73,10 +74,129 @@ public sealed partial class Simulation
                 .Where(c => c.Cargo >= meal + missing && c.Position.DistanceTo(soldier.Position) <= 1.25f &&
                     Navigation.Clear(c.Position, soldier.Position, barrier))
                 .OrderBy(c => c.Position.DistanceTo(soldier.Position)).ThenBy(c => c.Id).FirstOrDefault();
-            if (carrier is null) continue;
+            if (carrier is null)
+            {
+                // At a crowded doorway an uncommitted helper can pass a
+                // single meal across the queue. This never stocks a pack.
+                if (HasFood)
+                {
+                    PassDepotMeal(soldier, population, missing, barrier);
+                    if (soldier.Activity == Activity.Marching && soldier.Rations < MealDue(soldier,meal))
+                        (waiting ??= []).Add(soldier);
+                }
+                continue;
+            }
             carrier.Cargo -= missing;
             soldier.Rations += missing;
+            BattleDelivery(soldier,Resource.Food,missing);
             nation.ProducedToday[(int)Resource.Food] += missing;
+        }
+        if (waiting is { Count: >= 2 }) DeliverGuardMeals(nation,population,waiting,meal,sent);
+    }
+
+    // Returning guards can be stuck behind the same street queue even
+    // when the local warehouse is open. After civilian rounds, one free
+    // clerk can take a single parcel to a stalled group on a safe route.
+    private void DeliverGuardMeals(Nation nation, Citizen[] people, List<Citizen> waiting, float meal,
+        HashSet<int>? sent)
+    {
+        int id = nation.Id;
+        if (FoodPlan(id) is not { Automation:true, Distribute:true, PausedByPlayer:false }) return;
+        bool Safe(Point p) => FindEnemy(id,p,9,true)==null;
+        bool SafeLeg(Point from,Point to)
+        {
+            if (from.DistanceTo(to) > LocalReach || !Safe(from)) return false;
+            if (from == to) return true;
+            var path = TravelRoute(from,to,id);
+            if (path.Count == 0 || TravelCost(from,path) > LocalReach) return false;
+            foreach (var end in path)
+            {
+                int steps = Math.Max(1,(int)Math.Ceiling(from.DistanceTo(end)/RationReach));
+                for (int i=1; i<=steps; i++)
+                    if (!Safe(Point.Lerp(from,end,(float)i/steps))) return false;
+                from = end;
+            }
+            return true;
+        }
+        foreach (var guard in waiting)
+        {
+            if (guard.TrafficWait < 6 || !Safe(guard.Position)) continue;
+            var group = waiting.Where(c => c.Position.DistanceTo(guard.Position) <= RationReach &&
+                (c.Position == guard.Position || Safe(c.Position) && StoreReachable(id,guard.Position,c.Position,RationReach)))
+                .Take(Math.Max(2,(int)(10/meal))).ToArray();
+            if (group.Length < 2) continue;
+            float load = group.Sum(c=>MealDue(c,meal)-c.Rations);
+            if (load > 10 || load > nation.Amount(Resource.Food)-LockedReserve(id)) continue;
+            foreach (var site in _sites.Around(guard.Position,LocalReach+7)
+                .OrderBy(s=>s.Position.DistanceTo(guard.Position)).ThenBy(s=>s.Id))
+            {
+                if (site.Nation != id || !site.Complete || site.Health <= 0 || site.Design?.Paused == true ||
+                    DepotCapacity(site,Resource.Food) <= 0 || RationStock(site) < load ||
+                    SettlementOf(site)?.OccupyingNation != null) continue;
+                var door = BuildingEntrance(site);
+                if (!SafeLeg(door,guard.Position)) continue;
+                foreach (var clerk in people)
+                {
+                    if (sent?.Contains(clerk.Id)==true || !CanCarryMeal(clerk,id,true) ||
+                        clerk.Orders.Count != 0 || !SafeLeg(clerk.Position,door)) continue;
+                    foreach (var soldier in group)
+                    {
+                        float due = MealDue(soldier,meal)-soldier.Rations;
+                        float issued = CollectRations(site,due);
+                        soldier.Rations += issued;
+                        if (issued > 0) BattleDelivery(soldier,Resource.Food,issued);
+                    }
+                    return;
+                }
+            }
+        }
+    }
+
+    private void PassDepotMeal(Citizen soldier, Citizen[] people, float missing, RouteObstacles barrier)
+    {
+        int nation = soldier.Nation;
+        if (State.Nations[nation].Amount(Resource.Food) - LockedReserve(nation) < missing ||
+            FindEnemy(nation,soldier.Position,9,true)!=null) return;
+
+        // A crowded gate may require two hands to pass the same parcel.
+        // Keep the last hop local, and require a clear walk for every leg.
+        var queue = new SpatialIndex<Citizen>(RationReach);
+        foreach (var helper in people)
+        {
+            if (helper == soldier || helper.Nation != nation || helper.Health <= 0 || !helper.Adult ||
+                helper.Embarked != 0 || helper.Cargo > 0 || helper.Reserved || helper.Migration != null ||
+                helper.Supply != null || helper.Resupply != null || helper.Freight != null || helper.PausedDelivery != null ||
+                helper.ManualMilitaryOrder || helper.Orders.Count != 0 || helper.Company != 0 ||
+                helper.JoiningCompany != 0 || helper.DeploymentRally != null || helper.GuardDestination != 0 ||
+                helper.WorkOrder != WorkerOrder.Automatic || helper.PendingTasks is { Count: > 0 } ||
+                helper.PausedWorkQueue || helper.AgentMission!=0 || helper.Court!=null || helper.Wild!=null ||
+                helper.StrikeUntilDay>Day || helper.IslandCamp!=0 ||
+                (helper.Activity is not (Activity.Idle or Activity.Working or Activity.Guarding) &&
+                 !(helper.Unit != null && helper.ReturningToSafety && helper.Activity == Activity.Marching && helper.TrafficWait >= 6)) ||
+                helper.Position.DistanceTo(soldier.Position)>2*RationReach) continue;
+            queue.Add(helper.Position,helper);
+        }
+        bool Clear(Point a, Point b) => a.DistanceTo(b)<=RationReach &&
+            (a==b || Navigation.Clear(a,b,barrier));
+        foreach (var site in _sites.Around(soldier.Position, 3 * RationReach + 7))
+        {
+            if (site.Nation != nation || !site.Complete || site.Health <= 0 || site.Design?.Paused==true ||
+                DepotCapacity(site, Resource.Food) <= 0 || RationStock(site) < missing ||
+                SettlementOf(site)?.OccupyingNation != null) continue;
+            var door = BuildingEntrance(site);
+            if (door.DistanceTo(soldier.Position) > 3 * RationReach ||
+                FindEnemy(nation, door, 9, true) != null) continue;
+            foreach (var helper in queue.Around(door,RationReach))
+            {
+                if (!Clear(helper.Position,door)) continue;
+                if (!Clear(helper.Position,soldier.Position) &&
+                    !queue.Around(soldier.Position,RationReach).Any(last=>last!=helper &&
+                        Clear(last.Position,soldier.Position) && Clear(last.Position,helper.Position))) continue;
+                float issued = CollectRations(site,missing);
+                soldier.Rations += issued;
+                if (issued > 0) BattleDelivery(soldier, Resource.Food, issued);
+                return;
+            }
         }
     }
 
@@ -334,6 +454,7 @@ public sealed partial class Simulation
         {
             float collected = CollectRations(depot.Site, PackTarget(soldier) - soldier.Rations, reserve, joining);
             soldier.Rations += collected;
+            BattleDelivery(soldier,Resource.Food,collected);
             if (collected > 0) pickup = depot.Door;
             if (soldier.Rations >= Rules.Meal) break;
         }
@@ -456,6 +577,7 @@ public sealed partial class Simulation
                 float moved = Math.Min(worker.Cargo, goal - soldier.Rations);
                 if (moved <= 0) continue;
                 soldier.Rations += moved;
+                BattleDelivery(soldier,Resource.Food,moved,assignment);
                 worker.Cargo -= moved;
                 company.LastRationDelivery = Tick;
                 company.DeliveredSinceReview += moved;
@@ -499,7 +621,7 @@ public sealed partial class Simulation
 
     private IEnumerable<Citizen> FieldMembers(Company company) => company.Members
         .Select(State.Citizens.GetValueOrDefault)
-        .OfType<Citizen>().Where(soldier => soldier.Health > 0 && UsesFieldRations(soldier));
+        .OfType<Citizen>().Where(soldier => soldier.Health > 0 && soldier.Field is not {Captor:>=0} && UsesFieldRations(soldier));
 
     private void ReviewCompanySupply()
     {

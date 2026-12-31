@@ -103,7 +103,11 @@ public sealed partial class Simulation
             {
                 float served=Math.Min(d.PreparedFood,HasLocalInventories?RationCapacity-soldier.Rations:soldier.Hunger);
                 if(served<=0)continue;
-                if(HasLocalInventories)soldier.Rations+=served;
+                if(HasLocalInventories)
+                {
+                    soldier.Rations+=served;
+                    BattleDelivery(soldier,Resource.Food,served);
+                }
                 else soldier.Hunger-=served;
                 d.PreparedFood-=served;
                 if(d.PreparedFood<=0)break;

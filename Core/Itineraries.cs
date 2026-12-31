@@ -3,6 +3,8 @@ namespace Sovereign.Core;
 public sealed record MarchIntent(Tactic Action, FormationPlan Plan, int Follow, float Radius, RetreatTo Refuge)
 {
     public long Group { get; init; }
+    public int Wing {get;init;}
+    public Disposition? FieldOrder {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public Point Offset { get; init; }
 }
@@ -112,7 +114,24 @@ public sealed partial class Simulation
         return c.Orders.Count;
     }
 
-    private bool StartQueuedMarch(Citizen person, Point destination, MarchIntent order) =>
-        PlanOrder(person.Nation, [person.Id], order.Action, destination, order.Plan,
-            false, order.Follow, order.Radius, order.Refuge, true, false, order)[0].Accepted;
+    private bool StartQueuedMarch(Citizen person, Point destination, MarchIntent order)
+    {
+        var wing=InWing(person);
+        _fieldDispatch=wing!=null&&order.Wing==wing.Id&&order.FieldOrder!=null;
+        try
+        {
+            bool accepted=PlanOrder(person.Nation,[person.Id],order.Action,destination,order.Plan,
+                false,order.Follow,order.Radius,order.Refuge,true,false,order)[0].Accepted;
+            if(accepted && _fieldDispatch && order.FieldOrder is {} field)
+            {
+                wing!.Plan=order.Plan;wing.Target=field.Target;wing.Action=field.Action;
+                var f=person.Field!;
+                f.UnderOrders=true; f.Post=person.OrderPoint;
+                f.Aim=SlotFace(order.Plan,person.OrderPoint-wing.Target);
+                f.Ready=Tick+Rules.TickRate;
+            }
+            return accepted;
+        }
+        finally{_fieldDispatch=false;}
+    }
 }

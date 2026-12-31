@@ -38,7 +38,16 @@ public sealed partial class Simulation
             (error==null ? "" : $" · {error}");
     }
 
-    private string? PlanShipment(int seller,int buyer,FoodKind kind,float quantity,bool gift,out Shipment? offer)
+    // One seller and buyer, across several goods and progressively smaller
+    // bids. No order is placed until every offer has been compared.
+    private sealed class ImportQuotes(Citizen[] crew)
+    {
+        public readonly Citizen[] Crew = crew;
+        public Building[]? Sources, Targets;
+    }
+
+    private string? PlanShipment(int seller,int buyer,FoodKind kind,float quantity,bool gift,out Shipment? offer,
+        ImportQuotes? quotes=null)
     {
         offer=null;
         if(!HasFood||!HasDiplomacy||!ValidParties(seller,buyer)||!KnowsNation(seller,buyer)||
@@ -53,25 +62,28 @@ public sealed partial class Simulation
         if(quantity>10/d.Weight)return $"A carrier can take at most {MathF.Floor(10/d.Weight)} whole units of {d.Name}.";
         if(FoodPlan(seller).Trade==FoodTrade.ExportBan||d.Edible&&from.Amount(Resource.Food)-quantity<FoodFloor(seller))
             return "The export policy protects this supply.";
-        if(State.Citizens.Values.Any(c=>c.Nation==seller&&c.Freight?.Contract?.Buyer==buyer))return "A shipment is already on its way.";
-        var crew=KitchenCandidates(from).ToArray();
+        // The automatic search already rejected outstanding contracts to
+        // this buyer, including those from other sellers.
+        if(quotes==null&&State.Citizens.Values.Any(c=>c.Nation==seller&&c.Freight?.Contract?.Buyer==buyer))return "A shipment is already on its way.";
+        var crew=quotes?.Crew??KitchenCandidates(from).ToArray();
         if(crew.Length==0)return "An idle carrier is required.";
-        IEnumerable<Building> Depots(int owner)=>State.Buildings.Values.Where(b=>b.Nation==owner&&b.Complete&&
-            b.Health>0&&DepotCapacity(b,Resource.Food)>0).OrderBy(b=>b.Position.DistanceTo(to.Capital));
-        var targets=Depots(buyer).Where(b=>FoodSpace(buyer,b.Id)>=quantity).ToArray();
+        Building[] Depots(int owner)=>ReviewSites(owner).Where(b=>b.Nation==owner&&b.Complete&&
+            b.Health>0&&DepotCapacity(b,Resource.Food)>0).OrderBy(b=>b.Position.DistanceTo(to.Capital)).ToArray();
+        var destinations=quotes==null ? Depots(buyer) : (quotes.Targets??=Depots(buyer));
+        var targets=destinations.Where(b=>FoodSpace(buyer,b.Id)>=quantity).ToArray();
         if(targets.Length==0)return "The destination needs more storage.";
         string problem="No single accessible store holds enough of that commodity.";
         float seasonal=SeasonalFoodPrice(d);
-        foreach(var source in Depots(seller))
+        var sources=quotes==null ? Depots(seller) : (quotes.Sources??=Depots(seller));
+        foreach(var source in sources)
         {
-            float available=FoodStock(seller,source.Id,kind);
+            var (available,freshness)=InspectFood(seller,source.Id,kind);
             if(available<quantity)continue;
             var porter=crew.Where(c=>SameShore(c.Position,source.Position))
                 .MinBy(c=>(c.Workplace!=0,c.Position.DistanceTo(source.Position)));
             var target=targets.FirstOrDefault(t=>SameShore(source.Position,t.Position));
             if(porter==null||target==null){problem="Use a sea supply agreement for islands.";continue;}
             float distance=source.Position.DistanceTo(target.Position);
-            float freshness=FoodFreshness(seller,source.Id,kind);
             float days=distance/Rules.WalkingSpeed/Rules.SecondsPerDay*1.4f;
             float decay=ClimateDecay(seller)*(ColdChain(seller,source.Id)?.45f:1);
             if(d.Life>0 && d.Life*freshness<days*decay)
@@ -145,10 +157,13 @@ public sealed partial class Simulation
         Release(c);c.WorkOrder=WorkerOrder.Automatic;
     }
 
-    public string RequestFoodImport(int buyer)
+    public string RequestFoodImport(int buyer) => RequestFoodImport(buyer,null);
+
+    private string RequestFoodImport(int buyer,List<Citizen>? carriers)
     {
         if(!HasFood||!HasDiplomacy||buyer<0||buyer>=State.Nations.Count)return "Open peaceful trade relations first.";
-        if(State.Citizens.Values.Any(c=>c.Freight?.Contract?.Buyer==buyer))
+        IEnumerable<Citizen> incoming = carriers is null ? State.Citizens.Values : carriers;
+        if(incoming.Any(c=>c.Freight?.Contract?.Buyer==buyer))
             return "Food is already on its way.";
         Shipment? best=null;
         float score=float.NegativeInfinity;
@@ -156,7 +171,10 @@ public sealed partial class Simulation
             !n.Administration.Paused&&KnowsNation(buyer,n.Id)&&!MayFight(n.Id,buyer)&&FoodRisk(n.Id)>10))
         {
             float spare=n.Amount(Resource.Food)-Math.Max(FoodFloor(n.Id),Population(n.Id)*Rules.Meal*10);
-            if(spare<1 || !KitchenCandidates(n).Any() || HasLocalInventories&&!CommercialPassage(n.Id,buyer))continue;
+            if(spare<1)continue;
+            var crew=KitchenCandidates(n).ToArray();
+            if(crew.Length==0 || HasLocalInventories&&!CommercialPassage(n.Id,buyer))continue;
+            var quotes=new ImportQuotes(crew);
             // Group compatible lots at one depot. A rejected or unaffordable
             // offer should not conceal smaller loads or cheaper staples.
             var goods=Food.Stores.Values.Where(s=>s.Nation==n.Id).SelectMany(s=>s.Lots
@@ -168,7 +186,7 @@ public sealed partial class Simulation
                 float amount=MathF.Floor(Math.Min(Math.Min(g.Stock,spare),8));
                 while(amount>=1)
                 {
-                    if(PlanShipment(n.Id,buyer,g.Kind,amount,false,out var candidate)==null)
+                    if(PlanShipment(n.Id,buyer,g.Kind,amount,false,out var candidate,quotes)==null)
                     {
                         var bid=candidate!;
                         float rating=amount*bid.Freshness/(bid.Contract.Price*(1+bid.Days*.25f));
@@ -179,7 +197,12 @@ public sealed partial class Simulation
                 }
             }
         }
-        if(best!=null)return DispatchShipment(best);
+        if(best!=null)
+        {
+            string result=DispatchShipment(best);
+            carriers?.Add(best.Porter);
+            return result;
+        }
         return "No nearby trade partner can supply a carrier and surplus food. Try a grain agreement.";
     }
 }

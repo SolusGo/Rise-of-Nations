@@ -61,6 +61,7 @@ public sealed partial class Simulation
         VerifyApronPickup(rules);
         VerifyFieldSharing(rules);
         VerifyHarvestRation(rules);
+        VerifyDepotHandoff(rules);
         VerifyRecruitDetour(rules);
         VerifyTrainingEntrance(rules);
         var game = New(rules, 42, world: new WorldSettings(LocalStores: true));
@@ -333,6 +334,131 @@ public sealed partial class Simulation
                 throw new InvalidOperationException("The carrier or warehouse counted the same food twice.");
         }
         if (sim.Save() != replay.Save()) throw new InvalidOperationException("Harvest ration delivery diverged on reload.");
+    }
+
+    private static void VerifyDepotHandoff(Balance rules)
+    {
+        var sim = New(rules,42,world:new WorldSettings(LocalStores:true,Food:new FoodSettings()));
+        var country = sim.State.Nations[0];
+        country.Computer = true;
+        var depot = sim.AddBuilding(0,BuildingKind.Farmhouse,country.Capital+new Point(0,15),1);
+        var door = sim.BuildingEntrance(depot);
+        var helper = sim.AddCitizen(0,door+new Point(0,3),25);
+        var guard = sim.AddCitizen(0,door+new Point(0,6),25);
+        guard.Unit = UnitKind.Archer;
+        guard.ReturningToSafety = true;
+        guard.Rations = .1f;
+        helper.Activity = Activity.Idle;
+        sim.RefreshPeople();
+        sim.RefreshAssignments();
+        if (sim.PutFood(0,depot.Id,FoodKind.Provisions,8)<7.99f)
+            throw new InvalidOperationException("Could not stock the test depot.");
+        float start = sim.LocalStock(depot,Resource.Food);
+        void Review(float coverage=1) => sim.ShareFieldMeals(country,[helper,guard],rules.Meal,new(){[0]=coverage});
+        Review(.7f);
+        country.Administration.Paused=true;Review();country.Administration.Paused=false;
+        helper.WorkOrder=WorkerOrder.Gather;Review();helper.WorkOrder=WorkerOrder.Automatic;
+        helper.Position=door+new Point(0,5);Review();
+        helper.Position=door+new Point(0,3);
+        if(guard.Rations!=.1f || sim.LocalStock(depot,Resource.Food)!=start)
+            throw new InvalidOperationException("Depot bypassed a civilian shortage, manual task, pause or reach limit.");
+        Review();Review();
+        float difference=start-sim.LocalStock(depot,Resource.Food);
+        if(Math.Abs(guard.Rations-rules.Meal)>.0001f || Math.Abs(difference+.1f-guard.Rations)>.0001f)
+            throw new InvalidOperationException($"One depot ration failed conservation. Issued {difference}, carried {guard.Rations}.");
+        var check=Load(rules,sim.Save());
+        if(check.State.Citizens[guard.Id].Rations!=guard.Rations ||
+            check.LocalStock(check.State.Buildings[depot.Id],Resource.Food)!=sim.LocalStock(depot,Resource.Food))
+            throw new InvalidOperationException("Depot handoff changed across a checkpoint.");
+        guard.Position=door+new Point(0,10);
+        guard.Rations=0;
+        var link=sim.AddCitizen(0,door+new Point(0,6.5f),27);
+        link.Activity=Activity.Idle;
+        link.WorkOrder=WorkerOrder.Gather;
+        float before=sim.LocalStock(depot,Resource.Food);
+        void Transfer()=>sim.ShareFieldMeals(country,[helper,link,guard],rules.Meal,new(){[0]=1});
+        Transfer();
+        link.WorkOrder=WorkerOrder.Automatic;link.Reserved=true;Transfer();link.Reserved=false;
+        helper.Position=door+new Point(0,1);Transfer();helper.Position=door+new Point(0,3);
+        if(guard.Rations!=0 || sim.LocalStock(depot,Resource.Food)!=before)
+            throw new InvalidOperationException("Meal skipped a leg of the queue, order or reservation.");
+        Transfer();Transfer();
+        if(Math.Abs(guard.Rations-rules.Meal)>.0001f ||
+            Math.Abs(before-sim.LocalStock(depot,Resource.Food)-guard.Rations)>.0001f)
+            throw new InvalidOperationException("Two helpers must transfer precisely one meal.");
+        guard.Rations=0;
+        link.Unit=UnitKind.Infantry;
+        // Isolate the handoff. A returning guard without a meal can also
+        // request one for himself during the same roll call.
+        link.Rations=rules.Meal;
+        link.Activity=Activity.Marching;
+        link.TrafficWait=9;
+        before=sim.LocalStock(depot,Resource.Food);
+        Transfer();
+        link.ReturningToSafety=true;link.ManualMilitaryOrder=true;Transfer();
+        link.ManualMilitaryOrder=false;link.TrafficWait=1;Transfer();
+        if(guard.Rations!=0 || sim.LocalStock(depot,Resource.Food)!=before)
+            throw new InvalidOperationException("A marching unit abandoned an order to pass rations.");
+        link.TrafficWait=9;
+        var destination=link.Destination;
+        float pack=link.Rations;
+        Transfer();Transfer();
+        if(Math.Abs(guard.Rations-rules.Meal)>.0001f ||
+            Math.Abs(before-sim.LocalStock(depot,Resource.Food)-guard.Rations)>.0001f ||
+            link.Rations!=pack || link.Destination!=destination || !link.ReturningToSafety)
+            throw new InvalidOperationException("The returning guard changed assignment or lost rations.");
+        Console.WriteLine("Depot handoff, two helpers, reach, civilian priority, automation, conservation and reload passed.");
+        VerifyClerkRound(rules);
+    }
+
+    private static void VerifyClerkRound(Balance rules)
+    {
+        var sim=New(rules,42,world:new WorldSettings(LocalStores:true,Food:new FoodSettings()));
+        var n=sim.State.Nations[0];
+        n.Computer=true;
+        var depot=sim.AddBuilding(0,BuildingKind.Warehouse,n.Capital+new Point(0,15),1);
+        var door=sim.BuildingEntrance(depot);
+        var clerk=sim.AddCitizen(0,door+new Point(0,1),28);
+        clerk.Home=sim.State.Buildings.Values.First(b=>b.Nation==0 && b.Kind==BuildingKind.TownHall).Id;
+        clerk.Workplace=depot.Id;
+        clerk.Activity=Activity.Working;
+        var guards=Enumerable.Range(0,6).Select(i=>
+        {
+            var soldier=sim.AddCitizen(0,door+new Point(.2f*i,15),25);
+            soldier.Unit=UnitKind.Archer;
+            soldier.Activity=Activity.Marching;
+            soldier.ReturningToSafety=true;
+            soldier.Rations=0;
+            return soldier;
+        }).ToArray();
+        guards[1].Rations=.1f;
+        sim.RefreshPeople();
+        sim.RefreshAssignments();
+        if (!sim.SiteOperational(depot) || sim.PutFood(0,depot.Id,FoodKind.Provisions,10)<9.99f)
+            throw new InvalidOperationException("Missing warehouse staff or provisions.");
+        var group=guards.Append(clerk).ToArray();
+        float start=sim.LocalStock(depot,Resource.Food),total=n.Amount(Resource.Food);
+        void Serve(float portion=1,HashSet<int>? sent=null) =>
+            sim.ShareFieldMeals(n,group,rules.Meal,new(){[clerk.Home]=portion},sent);
+        Serve();
+        guards[0].TrafficWait=6;
+        Serve(.9f);
+        Serve(sent:[clerk.Id]);
+        clerk.Cargo=1;Serve();clerk.Cargo=0;
+        clerk.Reserved=true;Serve();clerk.Reserved=false;
+        sim.FoodPlan(0).Distribute=false;Serve();sim.FoodPlan(0).Distribute=true;
+        guards[0].ManualMilitaryOrder=true;Serve();guards[0].ManualMilitaryOrder=false;
+        var post=clerk.Position;
+        clerk.Position=door+new Point(0,80);Serve();clerk.Position=post;
+        if (guards.Sum(c=>c.Rations)!=.1f || sim.LocalStock(depot,Resource.Food)!=start || n.Amount(Resource.Food)!=total)
+            throw new InvalidOperationException("Clerk ignored an unavailable route, civilian priority, duty or orders.");
+        Serve();Serve();
+        float issued=6*rules.Meal-.1f;
+        if (guards.Any(c=>Math.Abs(c.Rations-rules.Meal)>.0001f || !c.ReturningToSafety || c.Activity!=Activity.Marching) ||
+            Math.Abs(start-sim.LocalStock(depot,Resource.Food)-issued)>.001f ||
+            Math.Abs(total-n.Amount(Resource.Food)-issued)>.001f || clerk.Workplace!=depot.Id || clerk.Position!=post)
+            throw new InvalidOperationException("Stalled guards must receive only the missing portions from one real load.");
+        Console.WriteLine("Six returning guards, one clerk, prior jobs, physical stock and civilian priority passed.");
     }
 
     private static void VerifyFieldSharing(Balance rules)

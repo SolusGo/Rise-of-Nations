@@ -225,9 +225,22 @@ public sealed partial class Game
         var life = new Button { Text = "Life events" };
         var family = new Button { Text = "Family tree" };
         var service = new Button { Text = "Military service" };
+        // Historical terms are domestic records. A witnessed event abroad
+        // does not grant the viewer access to another state's ministry.
+        var officeNation=(uint)viewer<Sim.State.Nations.Count?Sim.State.Nations[viewer]:null;
+        var past=officeNation?.Ministry.History.Where(t=>t.Citizen==id).Reverse().ToArray()??[];
+        var incumbent=officeNation?.Ministry.Current;
+        if(incumbent?.Citizen!=id)incumbent=null;
+        Button? offices=null;
         tabs.AddChild(life);
         tabs.AddChild(family);
         tabs.AddChild(service);
+        if(past.Length!=0||incumbent!=null)
+        {
+            offices=new Button {Text="Public office"};
+            tabs.AddChild(offices);
+            offices.Pressed+=()=>Show(3);
+        }
         life.Pressed += () => Show(0);
         family.Pressed += () => Show(1);
         service.Pressed += () => Show(2);
@@ -238,6 +251,23 @@ public sealed partial class Game
             life.Disabled = tab == 0;
             family.Disabled = tab == 1;
             service.Disabled = tab == 2;
+            if(offices!=null)offices.Disabled=tab==3;
+            if(tab==3&&officeNation!=null)
+            {
+                if(incumbent!=null)
+                {
+                    SeatLine(details,$"Serving   ·   {incumbent.Title}   ·   since {new CampaignDate(incumbent.Day)}",Ui.Gold,17);
+                    SeatLine(details,$"Term pledge   ·   {incumbent.Pledge}   ·   {incumbent.Personality}");
+                    TermPanel(details,officeNation,incumbent,false,false,false);
+                }
+                foreach(var term in past)
+                {
+                    SeatLine(details,$"{term.Title}   ·   {new CampaignDate(term.Day)} — {new CampaignDate(term.End)}",Ui.Gold,16);
+                    SeatLine(details,$"{term.Personality}   ·   {term.Departure}");
+                    TermPanel(details,officeNation,term,false,false,true);
+                }
+                return;
+            }
             if (tab == 1)
             {
                 int parent = person?.Parent ?? retained?.Parent ??

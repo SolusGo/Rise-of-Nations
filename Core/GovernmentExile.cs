@@ -8,7 +8,7 @@ public sealed record CourtJourney(int Host, int Seat, bool Returning, bool Arriv
 public sealed partial class Simulation
 {
     private bool CourtPact(int nation, int host) => !MayFight(nation, host) &&
-        (LiveTreaties(nation, host, TreatyKind.DefensiveAlliance).Any() ||
+        (ProtectedCourt(State.Nations[nation],host) || LiveTreaties(nation, host, TreatyKind.DefensiveAlliance).Any() ||
          LiveTreaties(nation, host, TreatyKind.Federation).Any() || ProtectionOf(nation)?.Proposer == host);
 
     private void ReviewExile(Nation nation, bool functioning)
@@ -18,6 +18,7 @@ public sealed partial class Simulation
         if (functioning || nation.AbsorbedBy is not null || office is null ||
             !State.Citizens.TryGetValue(office.Citizen, out var leader) || leader.Health <= 0 || leader.Nation != nation.Id)
         {
+            EndAsylum(nation,functioning?"Domestic seat restored.":"Mandate ended.");
             if (previous is not null) EndExile(nation, functioning ? "Domestic seat restored" : "Mandate ended", functioning);
             if (functioning || nation.AbsorbedBy is not null) nation.SeatLostDay = 0;
             return;
@@ -33,7 +34,7 @@ public sealed partial class Simulation
                     t.Residents > 0 && Occupant(t) is null) &&
                 State.Buildings.Values.Any(site => site.Nation == n.Id && site.Complete && site.Health > 0 &&
                     (site.Id == n.SeatBuilding || site.Kind == BuildingKind.TownHall && site.Position.DistanceTo(n.Capital) < 10)))
-            .OrderByDescending(n => previous?.Host == n.Id).ThenBy(n => n.Capital.DistanceTo(nation.Capital))
+            .OrderByDescending(n => ProtectedCourt(nation,n.Id)).ThenByDescending(n => previous?.Host == n.Id).ThenBy(n => n.Capital.DistanceTo(nation.Capital))
             .ThenBy(n => n.Id).FirstOrDefault();
         if (previous is ExileMission mission)
         {

@@ -120,7 +120,11 @@ public sealed partial class Game
             Ui.Text(advice,"Advisor",18,Ui.Gold,true);
             string issue;
             if(n.Administration.Paused){issue="Automation is paused. Resume in Overview.";}
-            else if(n.MealCoverage<.97f&&days>=3){issue="Food is out of reach. Check distribution.";Go(advice,"Supply routes","Distribution");}
+            else if(n.MealCoverage<.999f && workers.Any(c=>c.MealDeficit>.01f))
+            {
+                issue=days>=3?"Check the residents and field units that missed meals.":"Reserves are low. Check the last meal and available stores.";
+                Go(advice,"Find shortages","Nutrition");
+            }
             else if(plan.Waste>daily){issue="Preserve surplus before it expires.";Go(advice,"Processing","Processing");}
             else if(days<6){issue="Reserves are low. Add gatherers or request supplies.";Go(advice,"Forage","Hunting");Go(advice,"Imports","Trade");}
             else if(fields.Any(f=>f.Workers==0)){issue="A field needs workers.";Go(advice,"Assign","Agriculture");}
@@ -141,9 +145,29 @@ public sealed partial class Game
             if(tab=="Nutrition")
             {
                 Line($"Last menu   ·   {(plan.LastMenu==Diet.None?"No recorded meal":plan.LastMenu)}   ·   Meal policy   ·   {FoodCatalog.Label(plan.Distribution)}");
-                var hungry=workers.Where(c=>c.MealDeficit>.01f).GroupBy(c=>c.Home)
+                var affected=workers.Where(c=>c.MealDeficit>.01f).ToArray();
+                var hungry=affected.Where(c=>!Sim.EatsProvisions(c)).GroupBy(c=>c.IslandCamp!=0?c.IslandCamp:c.Home)
                     .OrderByDescending(g=>g.Sum(c=>c.MealDeficit)).ToArray();
-                Line($"{hungry.Sum(g=>g.Count())} residents missed part of their last meal. {workers.Count(c=>c.Hunger>56)} are severely hungry.");
+                var field=affected.Where(Sim.EatsProvisions).OrderByDescending(c=>c.MealDeficit).ThenBy(c=>c.Id).ToArray();
+                Line($"{affected.Length} residents missed part of their last meal. {workers.Count(c=>c.Hunger>56)} are severely hungry.");
+                if(field.Length>0)
+                {
+                    Line($"{field.Length} short on provisions · Locate the unit or traveller, then check its route to a stocked depot.",Ui.Red);
+                    Go(content,"Military supplies","Military supplies");
+                    foreach(var person in field.Take(4))
+                    {
+                        var row=Ui.Row(content);
+                        Ui.Text(row,$"{person.PersonalName}   ·   {person.Unit?.ToString()??"Traveller"}   ·   {person.Rations:0.#} food carried",15,Ui.Paper);
+                        Locate(row,person.Position);
+                    }
+                }
+                if(hungry.Length>0 && Sim.HasLocalInventories)
+                {
+                    Line("Households need a walkable route to food. Build a farmhouse nearby if no depot is within reach.",Ui.Muted);
+                    var links=Ui.Row(content);
+                    Go(links,"Supply routes","Distribution");
+                    Ui.Button(links,"Send emergency delivery",()=>Say(Sim.RequestFoodRelief(id)));
+                }
                 foreach(var family in hungry.Take(6))
                 {
                     bool housed=Sim.State.Buildings.TryGetValue(family.Key,out var home);

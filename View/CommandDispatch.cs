@@ -59,6 +59,7 @@ public sealed partial class Game
         _outstanding.Clear();
         _alertTimes.Clear();
         _nextAlert=0;
+        ResetBulletins();
         _rosterKey="";
         _viewMode=0;
         _rallyKind=null;
@@ -70,6 +71,7 @@ public sealed partial class Game
 
     private void UnmountCommands()
     {
+        ResetBattle();
         _pendingMarch=null;
         CancelCommand();
         if (_ink == null) return;
@@ -81,9 +83,11 @@ public sealed partial class Game
     private void UpdateCommands(float dt)
     {
         _clock+=dt;
+        BattleFrame();
         SyncSelection();
         if (_audio!=null) _audio.Controls=_options;
         if (_clock>=_nextAlert && !WorldInputBlocked) ScanAlerts();
+        UpdateBulletins();
         if (_clock>=_hoverAt)
         {
             _hoverAt=_clock+.125f;
@@ -91,7 +95,7 @@ public sealed partial class Game
             Request? old=_hover;
             _hover=null;
             _hint="";
-            if (!WorldInputBlocked && !DrawingHousing && !Placement.HasValue && !_dragSelection &&
+            if (!_battle && !WorldInputBlocked && !DrawingHousing && !Placement.HasValue && !_dragSelection &&
                 _rightStart==null && (CountSelected>0 || _rallyArmed || _selectedVessel!=0) && !DragBlocked(cursor) && Camera.PickGround(cursor) is Point p)
             {
                 if (CommandVessel is {} ship)

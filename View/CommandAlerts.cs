@@ -14,6 +14,8 @@ public sealed partial class Game
     private readonly Dictionary<int,(int Job,bool Soldier,bool Builder,int Follow)> _lastDuty=[];
     private float _nextAlert;
     private int _idleIndex;
+    private const string OutOfShots="Empty quivers",MissingShields="Unshielded front rank",
+        Stragglers="Away from formation posts",BrokenRanks="Broken formations",Fleeing="Routed soldiers";
     private const string FreeHands="Available workers", ReserveHands="Free worker reserve", HeldHands="Awaiting manual orders",
         Unstaffed="No workers", SlotsOpen="Open positions", LowMeals="Low field provisions",
         IndependentArmy="Idle independents", IdleArmy="Idle military", NoRoute="Soldiers unable to travel",
@@ -52,9 +54,18 @@ public sealed partial class Game
         int reserve=nation.Administration.FreeWorkers;
         var carriers=new HashSet<int>();
         var waiting=new Dictionary<int,List<int>>();
+        bool pollRelief=Sim.Rules.DailyWage>0 && state.Motions.Values.Any(m=>m.Nation==0 && m.Status==MotionStatus.Pending);
+        PoliticalInterest? signers=null;
+        _reliefSignatures=false;
         foreach (var c in state.Citizens.Values)
         {
             if (c.Nation!=0 || c.Health<=0) continue;
+            if(pollRelief && !_reliefSignatures && Simulation.NeedsRelief(c,Sim.Rules.DailyWage))
+            {
+                var group=Sim.Interest(c);
+                signers??=group;
+                _reliefSignatures=signers!=group;
+            }
             bool soldier=c.Unit!=null;
             bool old=_lastDuty.TryGetValue(c.Id,out var last);
             _lastDuty[c.Id]=(c.Workplace,soldier,c.WorkOrder==WorkerOrder.Build,c.Tactics?.Follow??0);
@@ -63,6 +74,22 @@ public sealed partial class Game
             if (soldier)
             {
                 void Army(string title,int level=0) => Add(title,SignalType.Army,level,c.Position,c.Id);
+                if(c.Field is {Captor:>=0})continue;
+                if(c.Field is {UnderOrders:true} service && Sim.InWing(c) is {} group)
+                {
+                    if(service.Routed)Army(Fleeing,1);
+                    else
+                    {
+                        if(group.DisorderedUntil>Sim.Tick)Army(BrokenRanks,1);
+                        if(!group.Melee && c.Unit==UnitKind.Archer && Simulation.Arrows(c)==0)Army(OutOfShots,1);
+                        if(group.Plan.Shape is Formation.Testudo or Formation.ShieldWall &&
+                            service.Slot>=0 && service.Slot<group.Front.Count && !Simulation.Shield(c))
+                            Army(MissingShields,1);
+                        if(!c.Moving && service.Post is {} post && service.Ready<Sim.Tick &&
+                            group.Action is Manoeuvre.Regroup or Manoeuvre.Move or Manoeuvre.Advance &&
+                            c.Position.DistanceTo(post)>5)Army(Stragglers,1);
+                    }
+                }
                 if (old && !last.Soldier) Army("Recruits ready");
                 if (old && last.Follow>0 && c.Tactics?.Follow is not >0 &&
                     (!state.Citizens.TryGetValue(last.Follow,out var escort) || escort.Health<=0 || escort.Nation!=0))
@@ -119,7 +146,8 @@ public sealed partial class Game
             bool noCarrier=Sim.HasLocalInventories && force.AutoResupply && force.EstimatedCarriers>0 && !carriers.Contains(force.Id);
             foreach(int id in force.Members)
             {
-                if (!state.Citizens.TryGetValue(id,out var c) || c.Nation!=0 || c.Health<=0 || c.Embarked!=0) continue;
+                if (!state.Citizens.TryGetValue(id,out var c) || c.Nation!=0 || c.Health<=0 ||
+                    c.Embarked!=0 || c.Field is {Captor:>=0}) continue;
                 void Group(string text,int level=1) => Add(text,SignalType.Army,level,c.Position,id);
                 if (complete) Group("Idle companies · members",0);
                 if (casualty) Group("Companies taking casualties · survivors",2);
@@ -128,9 +156,11 @@ public sealed partial class Game
                 if (Match(c,UnitFilter.Stragglers)) Group("Separated company members");
             }
         }
+        bool inspect=StartSiteSurvey();
         foreach (var b in state.Buildings.Values)
         {
             if (b.Nation!=0 || b.Health<=0) continue;
+            if(inspect && (Sim.MayHaveSiteActions(b) || CheckSiteOrders(b)))_surveySites.Add(b.Id);
             void SiteAlert(string name,int level=0) => Add(name,SignalType.Site,level,b.Position,b.Id);
             int staff=Sim.Workers(b.Id), limit=Sim.StaffingLimit(b);
             if (staff<limit)
@@ -220,6 +250,7 @@ public sealed partial class Game
             int n=i;
             Chip(tabs,titles[i],()=>DispatchPage(n),"Show "+titles[i].ToLowerInvariant()+" information.",tab==i);
         }
+        if(tab==0)Chip(tabs,"National alerts",()=>OpenBulletins(null),"Petitions, decisions and building opportunities.");
         var body=AdministrationRows(panel);
         void Note(string text,bool urgent=false) => Ui.Text(body,text,15,urgent?Ui.Gold:Ui.Muted)
             .AutowrapMode=TextServer.AutowrapMode.WordSmart;
@@ -251,6 +282,8 @@ public sealed partial class Game
             Note("Choose what appears on the map and in dispatch messages. All active conditions remain visible here.");
             Check(body,"Idle and unavailable workers",_options.WorkerAlerts,enabled=>{_options.WorkerAlerts=enabled;SaveCommandOptions();});
             Check(body,"Army and supply alerts",_options.ArmyAlerts,enabled=>{_options.ArmyAlerts=enabled;SaveCommandOptions();});
+            Check(body,"Building opportunities in the alert strip",_options.SuggestBuildings,enabled=>{_options.SuggestBuildings=enabled;SaveCommandOptions();});
+            Check(body,"Available government actions in the alert strip",_options.SuggestDecisions,enabled=>{_options.SuggestDecisions=enabled;SaveCommandOptions();});
             Check(body,"Staffing and production",_options.ProductionAlerts,enabled=>{_options.ProductionAlerts=enabled;SaveCommandOptions();});
             NumberSetting(body,"Seconds between repeated alerts",_options.Cooldown,5,300,seconds=>{_options.Cooldown=seconds; SaveCommandOptions();},5);
             NumberSetting(body,"Warning volume",_options.Warnings,0,100,volume=>{_options.Warnings=volume; SaveCommandOptions();},5);
@@ -370,6 +403,34 @@ public sealed partial class Game
                             .FirstOrDefault(f=>f is {Nation:0,Archived:false});
                         if (force!=null)
                             Chip(row,"Supply",()=>ShowCompanySupply(force),$"Inspect supply routes for {force.Name}.");
+                    }
+                    if(alert.Title is OutOfShots or MissingShields or Stragglers or BrokenRanks or Fleeing)
+                    {
+                        void HandleGroup(int category=0,int index=0)
+                        {
+                            CloseOverlay();
+                            ChooseUnits(ids,true,true);
+                            if(!_battle)OpenBattle();
+                            if(!_battle)return;
+                            _participating.UnionWith(ids);
+                            if(category==0)ArmyDesk();
+                            else IssueField(category,index);
+                        }
+                        Chip(row,"Army",()=>HandleGroup(),"Inspect the affected formations and their equipment.");
+                        void Remedy(string caption,int category,int index)
+                        {
+                            Chip(row,caption,()=>HandleGroup(category,index),
+                                "Orders apply to the affected formations. Finish planning before giving immediate commands.").Disabled=_planning;
+                        }
+                        if(alert.Title==OutOfShots)
+                        {
+                            Remedy("Fetch ammo",8,6);
+                            Remedy("Hold fire",4,1);
+                            Remedy("Sidearms",4,4);
+                        }
+                        else if(alert.Title==MissingShields)Remedy("Form line",3,0);
+                        else if(alert.Title==Fleeing)Remedy("Rally",7,0);
+                        else Remedy("Regroup",1,7);
                     }
                     if (alert.Title is NoRoute or CivilRoute or "Separated company members")
                         Chip(row,"Fleet",()=>ShowFleet(),"Find eligible transport and open ports.");

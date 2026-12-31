@@ -55,7 +55,7 @@ public sealed partial class Simulation
             if (missing <= .001f) continue;
             if (!HasAges&&platform == null && !Industrial(material)) return null;
 
-            var depots = State.Buildings.Values.Where(b => b.Nation == id && DepotCapacity(b, material) > 0).ToArray();
+            var depots = ReviewSites(id).Where(b => b.Nation == id && DepotCapacity(b, material) > 0).ToArray();
             var nearby = depots.Where(b => StoreReachable(id, here, BuildingEntrance(b), LocalReach))
                 .OrderBy(b => b.Kind is BuildingKind.TownHall or BuildingKind.Warehouse ? 0 : 1)
                 .ThenBy(b => b.Position.DistanceTo(here)).ThenBy(b => b.Id).ToArray();
@@ -123,8 +123,9 @@ public sealed partial class Simulation
 
     private void EndResearchDelivery(Citizen worker)
     {
+        bool restore = worker.Freight?.ReturnToAutomation == true;
         Release(worker);
-        worker.WorkOrder = State.Nations[worker.Nation].Computer ? WorkerOrder.Automatic : WorkerOrder.Hold;
+        worker.WorkOrder = restore || State.Nations[worker.Nation].Computer ? WorkerOrder.Automatic : WorkerOrder.Hold;
     }
 
     private void PlanResearchFreight(Nation nation, Citizen[] people, StrategicPlan strategy)

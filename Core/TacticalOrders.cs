@@ -2,9 +2,14 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    // Keep the active command's occupancy separate from cursor previews.
+    private readonly SpatialIndex<Point> _deploymentSlots = new(1.6f);
+
     private string? TacticalBlock(Citizen person, int nation, Tactic tactic, int follow)
     {
         if (person.Nation != nation || person.Health <= 0) return "Unit unavailable";
+        if (person.Field is {Captor:>=0}) return "Prisoner of war";
+        if (person.Field is {Routed:true} && tactic != Tactic.Retreat) return "Routing";
         if (person.Embarked != 0) return "Disembark before giving a land order";
         if (person.Reserved) return "Unit reserved for another duty";
         if (person.Unit is null)
@@ -16,6 +21,7 @@ public sealed partial class Simulation
         if (tactic is Tactic.Follow or Tactic.Escort && follow == person.Id) return "Cannot follow self";
         if (tactic == Tactic.Resupply)
         {
+            if (_fieldDispatch && (NeedsArrows(person) || HasLocalInventories && NeedsRepair(person))) return null;
             if (!UsesFieldRations(person)) return "This campaign has no field rations";
             if (person.Rations >= PackTarget(person) - .001f) return "Ration pack is full";
         }
@@ -50,6 +56,16 @@ public sealed partial class Simulation
     {
         ids.TryGetNonEnumeratedCount(out int capacity);
         var results = new List<TacticalSlot>(capacity);
+        foreach(var _ in PlanOrderSteps(results,nation,ids,tactic,target,plan,preview,follow,radius,refuge,preserveQueue,queue,pending)){}
+        return results;
+    }
+
+    private IEnumerable<byte> PlanOrderSteps(List<TacticalSlot> results,int nation,IEnumerable<int> ids,
+        Tactic tactic,Point target,FormationPlan plan,bool preview,int follow,float radius,
+        RetreatTo refuge,bool preserveQueue,bool queue,MarchIntent? pending=null,Func<bool>? shouldYield=null)
+    {
+        ids.TryGetNonEnumeratedCount(out int capacity);
+        results.EnsureCapacity(capacity);
         var people = new List<Citizen>(capacity);
         var selected = new HashSet<int>(capacity);
         bool tracking = tactic is Tactic.Follow or Tactic.Escort;
@@ -78,6 +94,7 @@ public sealed partial class Simulation
         Point center = default;
         foreach (int id in ids)
         {
+            if(_fieldDispatch && (selected.Count&63)==63 && (shouldYield?.Invoke()??SliceDue))yield return 0;
             if (!selected.Add(id)) continue;
             State.Citizens.TryGetValue(id, out var person);
             var reason = person is null ? "Unit unavailable" : TacticalBlock(person, nation, tactic, follow) ?? invalid;
@@ -90,7 +107,7 @@ public sealed partial class Simulation
             people.Add(person!);
             center += person!.Position;
         }
-        if (people.Count == 0) return results;
+        if (people.Count == 0) yield break;
         center *= 1f / people.Count;
         if (stop || individual) target = center;
         int company = people[0].Company;
@@ -99,14 +116,16 @@ public sealed partial class Simulation
             ActiveCompany(nation, company)?.PreferredFormation is { } preset)
             plan = preset with { Facing = plan.Facing == default ? preset.Facing : plan.Facing };
         plan = plan.Normalise(target - center);
-        var placed = _formationSlots;
+        var placed = _fieldDispatch && !preview ? _deploymentSlots : _formationSlots;
         placed.Clear();
         var arrangement = ArrangeRanks(people, plan);
-        var crossing = !preview && !stop && !individual && people.Count >= 3
+        if(_fieldDispatch && (shouldYield?.Invoke()??SliceDue))yield return 0;
+        var crossing = (!_fieldDispatch || FieldArmy.Rules.NarrowPassages) && !preview && !stop && !individual && people.Count >= 3
             ? FormationPassages(nation, center, target) : null;
         long group = pending is { Group: > 0 } ? pending.Group : State.TacticalSequence + 1;
         for (int index = 0; index < people.Count; index++)
         {
+            if(_fieldDispatch && (shouldYield?.Invoke()??SliceDue))yield return 0;
             var c = people[index];
             bool delayed = queue && NeedsQueue(c);
             if (delayed && (c.Unit != null ? c.Orders.Count : c.PendingTasks?.Count) >= 8)
@@ -205,6 +224,7 @@ public sealed partial class Simulation
                 c.CombatAim = null;
                 c.Activity = stop ? Activity.Guarding : Activity.Marching;
             }
+            RelieveFieldOrder(c);
             c.Tactics = state;
             if (stop)
             {
@@ -215,14 +235,57 @@ public sealed partial class Simulation
             }
             else FollowRoute(c, goal, route!);
         }
-        return results;
     }
 
     private bool StockedFor(Citizen person, Building site)
     {
+        if (_fieldDispatch)
+        {
+            if (!HasLocalInventories)
+                return NeedsArrows(person) && State.Nations[person.Nation].Amount(Ammunition(person)) >= 1 &&
+                    (site.Kind == BuildingKind.Barracks || site.Kind == BuildingKind.TownHall &&
+                        site.Position.DistanceTo(State.Nations[person.Nation].Capital) < 1);
+            if (NeedsArrows(person)) return AvailableKit(site, Ammunition(person)) > 0;
+            if (NeedsRepair(person) && (AvailableKit(site, Resource.Tools) > 0 || AvailableKit(site, Resource.Iron) > 0))
+                return true;
+            if (person.Rations >= PackTarget(person) - .001f) return false;
+        }
         if (!HasLocalInventories || DepotCapacity(site, Resource.Food) <= 0) return false;
         return (State.Companies.TryGetValue(person.Company, out var company) ?
             AvailableRations(company, site) : RationStock(site)) >= Rules.Meal;
+    }
+
+    // In a retreat hundreds of soldiers can leave one hillside on the
+    // same tick. Find the trunk once per 8 m sector, with a deterministic
+    // start and approach. Joining troops keep their own validated first
+    // leg and staggered door position. An empty cache produces the same
+    // waypoints as a warm one. Roads and gates retain the full planner.
+    private List<Point>? RetreatCorridor(Citizen person, Building site, Point goal)
+    {
+        var from=person.Position;
+        if((from-goal).LengthSquared<96*96 || Paving.Count!=0)return null;
+        var barrier=TravelBarrier(person.Nation);
+        if(barrier.HasRamparts || barrier.StaticRevision==null)return null;
+        var sector=new Point(MathF.Round(from.X/8)*8,MathF.Round(from.Y/8)*8);
+        if(!Terrain.Walkable(sector)||barrier.Blocks(sector))return null;
+        var door=Entrance(site,3);
+        var path=TravelRoute(sector,door,person.Nation);
+        if(path.Count==0)return null;
+        // Each TravelRoute result is a private copy. Bypass the shared
+        // endpoint if there is a clear segment to this soldier's position.
+        if(path.Count==1 && Navigation.Clear(from,goal,barrier))return [goal];
+        if(!Navigation.Clear(from,path[0],barrier))
+        {
+            if(!Navigation.Clear(from,sector,barrier))return null;
+            path.Insert(0,sector);
+        }
+        if(door!=goal)
+        {
+            if(path.Count>=2 && Navigation.Clear(path[^2],goal,barrier))path[^1]=goal;
+            else if(Navigation.Clear(door,goal,barrier))path.Add(goal);
+            else return null;
+        }
+        return path;
     }
 
     private string? SafeDestination(Citizen person, RetreatTo kind, out Point goal, out List<Point>? route)
@@ -262,10 +325,14 @@ public sealed partial class Simulation
             var door = BuildingEntrance(site);
             goal = kind == RetreatTo.Depot ? door : Entrance(site, person.Id);
             if (HasDiplomacy && Demilitarised(nation, goal)) continue;
-            route = TravelRoute(person.Position, goal, nation);
+            if(_fieldDispatch && kind==RetreatTo.Settlement)
+                route=RetreatCorridor(person,site,goal);
+            else route=null;
+            route ??= TravelRoute(person.Position, goal, nation);
             if (route.Count == 0) continue;
             return null;
         }
+        if (!hasSite && _fieldDispatch && kind == RetreatTo.Depot) return "No depot with the supplies needed";
         if (!hasSite) return kind == RetreatTo.Depot ? "No stocked ration depot" : $"No friendly {kind.ToString().ToLowerInvariant()}";
         return !sameShore ? "Transport required" : "No safe route to a friendly destination";
     }

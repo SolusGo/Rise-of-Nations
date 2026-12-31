@@ -146,10 +146,20 @@ public sealed partial class Navigation
                 throw new InvalidOperationException("Reopening a directed edge changed the normal route.");
             calls++;
         }
-        long count = IsolatedTargets;
-        Route(from, target, sealedRing with { HasRamparts = true });
-        if (IsolatedTargets != count)
-            throw new InvalidOperationException("Gate and flood permissions must bypass the static check.");
+        // The reverse search checks live directed edges too. Test the
+        // permission boundary itself, including a change without a road edit.
+        var dynamicShut=sealedRing with {HasRamparts=true};
+        var dynamicOpen=breach with {HasRamparts=true,StaticRevision=sealedRing.StaticRevision};
+        var detour=reference.Route(from,target,dynamicOpen);
+        if(detour.Count==0 || Route(from,target,dynamicShut).Count!=0 ||
+            !Route(from,target,dynamicOpen).SequenceEqual(detour) ||
+            Route(from,target,dynamicShut).Count!=0)
+            throw new InvalidOperationException("Gate and flood permissions reused a static approach.");
+        // Two nations with opposing permissions must not share defended edges.
+        if(Route(from,target,dynamicShut with {Passage=0}).Count!=0 ||
+            !Route(from,target,dynamicOpen with {Passage=1}).SequenceEqual(detour) ||
+            Route(from,target,dynamicShut with {Passage=0}).Count!=0)
+            throw new InvalidOperationException("A gate admitted another nation's traffic.");
         Point near = target + new Point(6.05f, 0);
         var shut = sealedRing with { HasRamparts = true };
         if (!NoRoadApproach(near, target, roads, shut) || NoRoadApproach(target, near, roads, shut) ||

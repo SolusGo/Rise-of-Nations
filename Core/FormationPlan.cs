@@ -7,7 +7,7 @@ public enum RetreatTo { Settlement, Fortification, Headquarters, Selected, Medic
 public sealed record FormationPlan(Formation Shape = Formation.Automatic, int Width = 0, float Spacing = 2,
     Point Facing = default, Cohesion Cohesion = Cohesion.Free, float Separation = 10, bool WaitSlow = true,
     bool WaitSupport = true, bool Regroup = true, bool Maintain = true, bool BreakCombat = true, bool Reform = true,
-    bool WaitArtillery = true, bool WaitCarriers = true)
+    bool WaitArtillery = true, bool WaitCarriers = true, float RankGap = 1, float Arc = 180)
 {
     public int Frontage(int count) => Math.Clamp(Width > 0 ? Width : Shape switch
     {
@@ -22,7 +22,7 @@ public sealed record FormationPlan(Formation Shape = Formation.Automatic, int Wi
     [System.Text.Json.Serialization.JsonIgnore]
     public float Interval => Math.Clamp(Spacing * (Shape switch
     {
-        Formation.Tight => .65f, Formation.Loose => 1.65f, Formation.Marching => .8f, _ => 1
+        Formation.ShieldWall or Formation.Testudo or Formation.Phalanx => .72f, Formation.Tight => .65f, Formation.Loose => 1.65f, Formation.Marching => .8f, _ => 1
     }), 1.15f, 10);
 
     internal FormationPlan Normalise(Point advance)
@@ -33,6 +33,8 @@ public sealed record FormationPlan(Formation Shape = Formation.Automatic, int Wi
         {
             Facing = facing * (1 / facing.Length), Width = Math.Max(0, Width),
             Spacing = float.IsFinite(Spacing) ? Math.Clamp(Spacing, 1.15f, 10) : 2,
+            RankGap = float.IsFinite(RankGap) ? Math.Clamp(RankGap,.8f,4) : 1,
+            Arc = float.IsFinite(Arc) ? Math.Clamp(Arc,45,270) : 180,
             Separation = float.IsFinite(Separation) ? Math.Clamp(Separation, 2, 100) : 10
         };
     }
@@ -49,6 +51,27 @@ public sealed record FormationPlan(Formation Shape = Formation.Automatic, int Wi
         float ahead = (depth - 1) * .5f - row;
         switch (Shape)
         {
+            case Formation.Square:
+            case Formation.PikeSquare:
+                // Sample equal distances along the four edges, including the corners.
+                float half = Math.Max(Math.Max(1,Width-1)*.5f, MathF.Ceiling(count/4f)*.5f);
+                float perimeter = index*4f/count;
+                float offset = (perimeter%1*2-1)*half;
+                (across,ahead) = (int)perimeter switch
+                {
+                    0 => (offset,half), 1 => (half,-offset), 2 => (-offset,-half), _ => (-half,offset)
+                };
+                break;
+            case Formation.Circle:
+            case Formation.Crescent:
+                float arc = Shape==Formation.Circle ? MathF.Tau : Arc*MathF.PI/180;
+                float theta = arc*(index/(float)(Shape==Formation.Circle?count:count-1)-.5f);
+                float radius = Math.Max(Math.Max(1,Width*.5f), count/arc);
+                across = MathF.Sin(theta)*radius;
+                ahead = MathF.Cos(theta)*radius;
+                break;
+            case Formation.EchelonLeft: ahead += across*.6f; break;
+            case Formation.EchelonRight: ahead -= across*.6f; break;
             case Formation.Wedge:
                 ahead = (columns - 1) * .25f - MathF.Abs(across) + ahead * 1.35f;
                 break;
@@ -60,7 +83,7 @@ public sealed record FormationPlan(Formation Shape = Formation.Automatic, int Wi
                 ahead -= MathF.Abs(across) * .35f;
                 break;
         }
-        return (Facing * ahead + new Point(-Facing.Y, Facing.X) * across) * Interval;
+        return (Facing * (ahead*RankGap) + new Point(-Facing.Y, Facing.X) * across) * Interval;
     }
 }
 

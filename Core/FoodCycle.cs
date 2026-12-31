@@ -27,19 +27,39 @@ public sealed partial class Simulation
         }
     }
 
-    private void TickFood()
+    private IEnumerable<byte> FoodSteps()
     {
         if(Food.Drives.Count>0)MoveStockDrives();
         // These subsystems all run once per simulated second.
-        if(Tick%Rules.TickRate!=0 && Food.Plans.Count==State.Nations.Count)return;
+        if(Tick%Rules.TickRate!=0 && Food.Plans.Count==State.Nations.Count)yield break;
         var start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
         if(Food.Plans.Count<State.Nations.Count)
             foreach(var n in State.Nations)if(!Food.Plans.ContainsKey(n.Id))AddFoodPlan(n);
         _inFoodReview=true;
-        TickWild();
+        using (ProfileTicks?.Track("Food.TickWild")) TickWild();
         if(start!=0) WildlifeMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
-        TickHusbandry();
-        TickIndustry();
+        if(SliceDue)
+        {
+            if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+            yield return 0;
+            start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        }
+        using (ProfileTicks?.Track("Food.TickHusbandry")) TickHusbandry();
+        if(SliceDue)
+        {
+            if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+            yield return 0;
+            start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        }
+        long industry=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        foreach(var step in TickIndustrySteps())
+        {
+            ProfileTicks?.Detail("Food.TickIndustry",industry);
+            if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+            yield return step;
+            industry=start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        }
+        ProfileTicks?.Detail("Food.TickIndustry",industry);
         FinishFoodReview();
         if(start!=0)FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
     }
@@ -111,7 +131,7 @@ public sealed partial class Simulation
 
     private void AgeFreight()
     {
-        foreach(var c in State.Citizens.Values)
+        foreach(var c in MovementRoster())
         {
             if(c.Cargo<=0||c.CargoKind!=Resource.Food)continue;
             float decay=ClimateDecay(c.Nation);
@@ -144,7 +164,9 @@ public sealed partial class Simulation
             }
         }
     }
-    private void BeginFoodDay()
+    // Keep the morning store order stable across removals and yields.
+    private readonly List<KeyValuePair<int,FoodStore>> _morningStores = [];
+    private IEnumerable<byte> BeginFoodDay()
     {
         var start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
         foreach(var n in State.Nations)
@@ -152,8 +174,17 @@ public sealed partial class Simulation
             if(!Food.Plans.ContainsKey(n.Id))AddFoodPlan(n);
             FoodPlan(n.Id).Waste=FoodPlan(n.Id).Preserved=FoodPlan(n.Id).Service=0;
         }
-        foreach(var (id,store) in Food.Stores.ToArray())
+        int visited=0;
+        _morningStores.Clear();
+        foreach(var pair in Food.Stores)_morningStores.Add(pair);
+        foreach(var (id,store) in _morningStores)
         {
+            if(++visited%32==0 && SliceDue)
+            {
+                if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+                yield return 0;
+                start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             if(id>0)
             {
                 if(!State.Buildings.TryGetValue(id,out var site)||site.Health<=0){Food.Stores.Remove(id);continue;}
@@ -162,26 +193,65 @@ public sealed partial class Simulation
             Reconcile(store);
             Deteriorate(store);
         }
+        _morningStores.Clear();
         AgeFreight();
         AgeFoodTransport();
         var wildStart=start==0?0:System.Diagnostics.Stopwatch.GetTimestamp();
         _inFoodReview=true;
-        DayWild();
+        using (ProfileTicks?.Track("Food.DayWild")) DayWild();
         if(start!=0)WildlifeMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(wildStart).TotalMicroseconds;
-        ReviewFieldFood();
-        DayHusbandry();
-        DayIndustry();
+        using (ProfileTicks?.Track("Food.ReviewFieldFood")) ReviewFieldFood();
+        if (SliceDue)
+        {
+            if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+            yield return 0;
+            start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        }
+        using (ProfileTicks?.Track("Food.DayHusbandry")) DayHusbandry();
+        if (SliceDue)
+        {
+            if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+            yield return 0;
+            start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        }
+        long industry=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        foreach(var step in DayIndustrySteps())
+        {
+            ProfileTicks?.Detail("Food.DayIndustry",industry);
+            if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+            yield return step;
+            industry=start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        }
+        ProfileTicks?.Detail("Food.DayIndustry",industry);
         FinishFoodReview();
         if(start!=0)FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
     }
-    private void EndFoodDay()
+    private IEnumerable<byte> EndFoodDay()
     {
         _inFoodReview=true;
         var start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        // Relief may be coming from another nation. Index every current
+        // carrier once and append each successful dispatch below. Reading
+        // the live orders also honours cancellation or reassignment.
+        List<Citizen>? carriers = null;
+        List<Citizen> Carriers() => carriers ??= MovementRoster().FindAll(static c => c.Freight != null);
+        int checkedStores = 0;
         foreach(var store in Food.Stores.Values)
+        {
             if(store.Site==0||State.Buildings.ContainsKey(store.Site))Reconcile(store);
+            if (++checkedStores % 32 != 0 || !SliceDue) continue;
+            if (start != 0) FoodMicroseconds += (long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+            yield return 0;
+            start = ProfileTicks == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+        }
         foreach(var n in State.Nations)
         {
+            if (SliceDue)
+            {
+                if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+                yield return 0;
+                start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             if(n.AbsorbedBy.HasValue)continue;
             if(!Food.Plans.ContainsKey(n.Id))AddFoodPlan(n);
             var p=FoodPlan(n.Id);
@@ -212,10 +282,16 @@ public sealed partial class Simulation
             }
             ReviewFoodRisks(n,p);
             if(n.Administration.Paused||!p.Automation)continue;
+            RestoreMealAccess(n,p,days);
+            // If crops have not matured yet, pay a staffed gathering camp for
+            // an extra delivery. EmergencyHarvest removes a real wild lot.
+            if(n.Computer && p.Farm && p.Distribute && HasLocalInventories && n.Knowledge is {Age:2 or 3} &&
+                n.SeatLostDay==0 && n.Exile==null && days<4 && people>=8)
+                SupplementForaging(n,days);
             if(p.Build && p.Farm && (n.Id+Day)%3==0 && n.Amount(Resource.Wood)>40 &&
                 (days<p.ReserveDays||people>10)&&(!n.Computer||days<8)&&people>=5)
             {
-                var sites=State.Buildings.Values.Where(b=>b.Nation==n.Id).ToArray();
+                var sites=NationalSites(n.Id);
                 if(!sites.Any(b=>!b.Complete))
                 {
                     if(!sites.Any(b=>b.Kind==BuildingKind.Farmhouse))Plan(n,BuildingKind.Farmhouse,n.Capital,true);
@@ -223,11 +299,48 @@ public sealed partial class Simulation
                     else if(people>=20&&days>7&&!sites.Any(b=>b.Kind==BuildingKind.Granary))Plan(n,BuildingKind.Granary,n.Capital,true);
                 }
             }
-            if(HasLocalInventories&&p.Distribute && Day>p.LastRelief+1)RequestFoodRelief(n.Id);
-            if((n.Computer||p.Trade==FoodTrade.Import)&&days< Math.Min(10,p.ReserveDays)&&HasDiplomacy)RequestFoodImport(n.Id);
+            if(HasLocalInventories&&p.Distribute && Day>p.LastRelief+1)RequestFoodRelief(n.Id,Carriers());
+            if((n.Computer||p.Trade==FoodTrade.Import)&&days< Math.Min(10,p.ReserveDays)&&HasDiplomacy)RequestFoodImport(n.Id,Carriers());
         }
         FinishFoodReview();
         if(start!=0)FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+    }
+
+    private bool SupplementForaging(Nation n,float days)
+    {
+        const int timber=5;
+        bool cash=n.Treasury>=RoutineReserve(n)+2;
+        if(!cash && (days>=2 || n.Amount(Resource.Wood)<PayrollStockFloor(n,Resource.Wood)+timber))return false;
+        var sites=ReviewSites(n.Id);
+        var hall=sites.FirstOrDefault(s=>s.Kind==BuildingKind.TownHall && s.Nation==n.Id &&
+            s.Position.DistanceTo(n.Capital)<10 && s.Complete && SiteOpen(s) && !s.BlockAutomaticCrew);
+        if(hall==null)return false;
+        // When there is less than one meal left per person, let distinct
+        // staffed camps help. Each pays for its own trip and harvests a
+        // real patch. Stop at a day and a half or three trips, whichever
+        // comes first. Ordinary reserve building still gets one trip.
+        float target=days<1 ? (1.5f-days)*Population(n.Id)*Rules.Meal : 0;
+        float gathered=0;
+        int trips=0;
+        foreach(var camp in sites)
+        {
+            if(camp.Kind!=BuildingKind.GatheringCamp || camp.Nation!=n.Id || !camp.Complete ||
+                !SiteOpen(camp) || camp.BlockAutomaticCrew || Workers(camp.Id)<2 || !SameShore(camp.Position,hall.Position))continue;
+            cash=n.Treasury>=RoutineReserve(n)+2;
+            if(!cash && (n.Amount(Resource.Wood)<PayrollStockFloor(n,Resource.Wood)+timber ||
+                LocalStock(hall,Resource.Wood)-ReservedAt(hall.Id,Resource.Wood)<timber))break;
+            float load=EmergencyHarvest(n,hall,days<1?camp:null);
+            if(load<=0)break;
+            if(cash)n.Spend(Resource.Gold,2);
+            else
+            {
+                hall.Inventory![(int)Resource.Wood]-=timber;
+                n.Spend(Resource.Wood,timber);
+            }
+            gathered+=load;
+            if(++trips>=3 || gathered>=target)break;
+        }
+        return trips>0;
     }
 
     private int DesiredFields(Nation n,int people,float days)
@@ -253,12 +366,27 @@ public sealed partial class Simulation
         FoodNotice(n,title+" · "+help);
     }
 
-    public string RequestFoodRelief(int nation)
+    public string RequestFoodRelief(int nation) => RequestFoodRelief(nation,null);
+
+    private string RequestFoodRelief(int nation,List<Citizen>? carriers)
     {
         if(!HasFood || !HasLocalInventories)return "The national stockpile already serves all households.";
         var p=FoodPlan(nation);
         var n=State.Nations[nation];
         var porters=IdleWorkers(nation).Where(ReadyToBuild).Skip(n.Administration.FreeWorkers).ToArray();
+        // When a remote household missed a meal despite stock elsewhere,
+        // try a spare automatic hand for the same single relief delivery.
+        if(porters.Length==0 && n.Computer && n.MealCoverage<.98f && n.ConstructionAutomation &&
+            !n.Administration.Paused && p.Automation && p.Distribute && n.SeatLostDay==0 && n.Exile==null &&
+            FoodDays(n.Id,Math.Max(1,Population(n.Id)))>=2)
+            porters=ReviewRoster(nation).Where(c=>c.Nation==nation && c.Workplace!=0 &&
+                c.WorkOrder==WorkerOrder.Automatic && c.Wild==null && c.Cargo<=0 && c.Court==null &&
+                c.Activity is Activity.Working or Activity.Idle or Activity.Gathering && c.PendingTasks is not {Count:>0} &&
+                c.Supply==null && c.Resupply==null && c.Freight==null && c.PausedDelivery==null && c.HarvestShiftEnds==0 &&
+                c.Migration==null && c.IslandCamp==0 && c.AgentMission==0 && c.RescuedFrom==0 && c.StrikeUntilDay<=Day &&
+                c.Id!=n.Leader?.Citizen && n.Expedition?.Settlers.Contains(c.Id)!=true && CanOrder(c,nation) &&
+                State.Buildings.TryGetValue(c.Workplace,out var b) && b.Complete && !b.BlockAutomaticCrew &&
+                b.Priority<=0 && Workers(b.Id)>Math.Max(2,b.MinimumWorkers)).Take(6).ToArray();
         if(porters.Length==0)return "No free carrier. Release a worker or lower the workforce reserve.";
         var stores=DeliverySites(nation).Where(b=>b.Health>0 && b.Complete && DepotCapacity(b,Resource.Food)>0 &&
             SettlementOf(b)?.OccupyingNation==null).Select(b=>(Site:b,Door:BuildingEntrance(b),
@@ -266,20 +394,57 @@ public sealed partial class Simulation
         // Count residents at their meal location, including workers away at
         // their jobs. A household with several depots contributes demand once.
         var demand=new Dictionary<int,float>();
-        foreach(var home in State.Citizens.Values.Where(c=>c.Nation==nation && c.Health>0 && !EatsProvisions(c)).GroupBy(MealLocation))
+        HashSet<int>? missed=null;
+        // Aggregate just the two facts needed per home in first-seen
+        // order. Do not keep any citizen references between reviews.
+        bool needHistory=n.Computer && n.MealCoverage<.999f;
+        var counts=new Dictionary<int,(int People,bool Missed)>();
+        foreach(var c in ReviewRoster(nation))
         {
-            Point door=State.Buildings.TryGetValue(home.Key,out var b)?BuildingEntrance(b):n.Capital;
-            var nearest=stores.Where(s=>s.Door.DistanceTo(door)<=LocalReach && (s.Free>0 || s.Room>=1))
-                .OrderBy(s=>s.Door.DistanceTo(door)).ThenBy(s=>s.Site.Id)
-                .FirstOrDefault(s=>StoreReachable(nation,door,s.Door,LocalReach));
-            if(nearest.Site!=null)
-                demand[nearest.Site.Id]=demand.GetValueOrDefault(nearest.Site.Id)+home.Count()*Rules.Meal;
+            if(c.Nation!=nation || c.Health<=0 || EatsProvisions(c))continue;
+            int key=MealLocation(c);
+            var prior=counts.GetValueOrDefault(key);
+            counts[key]=(prior.People+1,prior.Missed || needHistory && c.MealDeficit>.01f);
+        }
+        foreach(var (key,home) in counts)
+        {
+            Point door=State.Buildings.TryGetValue(key,out var b)?BuildingEntrance(b):n.Capital;
+            int after=0;
+            float afterDistance=-1;
+            // Most homes can use their nearest store. Only repeat the
+            // search if a wall, water or a detour rules out that door.
+            while(true)
+            {
+                int best=0;
+                Point entrance=default;
+                float distance=float.PositiveInfinity;
+                foreach(var store in stores)
+                {
+                    if(store.Free<=0 && store.Room<1)continue;
+                    float d=store.Door.DistanceTo(door);
+                    if(d>LocalReach || d<afterDistance || d==afterDistance && store.Site.Id<=after ||
+                        d>distance || d==distance && store.Site.Id>=best)continue;
+                    best=store.Site.Id;
+                    entrance=store.Door;
+                    distance=d;
+                }
+                if(best==0)break;
+                if(StoreReachable(nation,door,entrance,LocalReach))
+                {
+                    demand[best]=demand.GetValueOrDefault(best)+home.People*Rules.Meal;
+                    if(home.Missed)(missed??=[]).Add(best);
+                    break;
+                }
+                after=best;
+                afterDistance=distance;
+            }
         }
         var routes=stores.Select(s=>(s.Site,s.Door,s.Free,s.Room,Daily:demand.GetValueOrDefault(s.Site.Id))).ToArray();
         foreach(var dest in routes.Where(r=>r.Daily>0 && r.Free<2*r.Daily && r.Room>=1 && !r.Site.BlockAutomaticCrew)
-            .OrderBy(r=>r.Free/r.Daily).ThenBy(r=>r.Site.Id))
+            .OrderByDescending(r=>missed?.Contains(r.Site.Id)==true).ThenBy(r=>r.Free/r.Daily).ThenBy(r=>r.Site.Id))
         {
-            if(State.Citizens.Values.Any(c=>c.Freight?.Destination==dest.Site.Id&&c.Freight.Material==Resource.Food))continue;
+            IEnumerable<Citizen> incoming = carriers is null ? State.Citizens.Values : carriers;
+            if(incoming.Any(c=>c.Freight?.Destination==dest.Site.Id&&c.Freight.Material==Resource.Food))continue;
             foreach(var source in routes.Where(r=>r.Free>Math.Max(3,r.Daily)*5+5 && SameShore(r.Door,dest.Door))
                 .OrderBy(r=>r.Door.DistanceTo(dest.Door)).ThenBy(r=>r.Site.Id))
             {
@@ -290,6 +455,7 @@ public sealed partial class Simulation
                 if(porter==null || AssignFreight(nation,[porter.Id],source.Site.Id,dest.Site.Id,Resource.Food,
                     Math.Max(3,source.Daily)*4,target,true)==0)continue;
                 porter.Freight!.ReliefSupply=true;
+                carriers?.Add(porter);
                 p.LastRelief=Day;
                 return $"Food dispatched to {dest.Site.Kind} #{dest.Site.Id}.";
             }

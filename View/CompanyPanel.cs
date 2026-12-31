@@ -41,6 +41,7 @@ public sealed partial class Game
         body.AddChild(scroll);
         var rows = Ui.Column(scroll, 9);
         rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        PrisonerRows(rows,ShowCompanies);
         var companies = Sim.State.Companies.Values.Where(force => force.Nation == 0 && !force.Archived).ToArray();
         var eligible = Sim.CompanyCandidates(0, Soldiers).ToArray();
         if (!Spectating) MenuButton(rows, "Service register", () => ShowServiceRegister());

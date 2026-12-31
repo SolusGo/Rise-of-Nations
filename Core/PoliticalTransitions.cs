@@ -88,13 +88,15 @@ public sealed partial class Simulation
         var nation = State.Nations[town.Nation];
         var prior = nation.Leader;
         var formerRule = Policy(nation.Id).Government;
-        if (replacement is Government government && government != nation.Profile!.Government)
+        if (!nation.Seat.Protected && !nation.Seat.Statutes.ContainsKey(200) && replacement is Government government && government != nation.Profile!.Government)
         {
             var profile = nation.Profile;
-            var traits = profile.Traits.Where(trait => Rules.Nations.Traits[trait].ExclusiveTo is null).ToArray();
+            var traits = profile.Traits.Where(trait => profile.UnrestrictedTraits || Rules.Nations.Traits[trait].ExclusiveTo is null).ToArray();
             nation.Profile = (profile with { Government = government, Traits = traits }).Clean(Rules.Nations);
             _policies[nation.Id] = new NationPolicy(Rules.Nations, nation.Profile);
             nation.Tax = Math.Min(nation.Tax, Policy(nation.Id).Government.MaxTax);
+            RegisterCharterChange(nation,formerRule,Policy(nation.Id).Government,leader);
+            ChangeSeat(nation, formerRule.Name);
         }
         var rule = Policy(nation.Id).Government;
         string result = $"{cause.TrimEnd('.')}. {leader.PersonalName} now leads the {rule.Name}.";

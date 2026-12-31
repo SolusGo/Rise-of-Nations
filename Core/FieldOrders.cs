@@ -24,7 +24,7 @@ public sealed partial class Simulation
         }
         if (!State.Citizens.TryGetValue(contact.Id, out var citizen) || citizen.Health <= 0 ||
             contact.UntilDelivery && !GuardedCargo(citizen) ||
-            citizen.Embarked != 0 || citizen.Nation != contact.Nation || !CanSeeCitizen(nation, citizen) ||
+            citizen.Field is {Captor:>=0} || citizen.Embarked != 0 || citizen.Nation != contact.Nation || !CanSeeCitizen(nation, citizen) ||
             HasDiplomacy && Demilitarised(nation, citizen.Position)) return false;
         if (order == Order.Escort ? citizen.Nation != nation : !MayFight(nation, citizen.Nation))
             return false;

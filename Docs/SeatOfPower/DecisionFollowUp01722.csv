@@ -1,0 +1,225 @@
+Number,Seed,Age,Played,DistinctIds,Fees,Automated,Waiting,CrisisDays,LaterClear,Choices,ChangedAccounts,CumulativeIds,Hostile
+12,19232,14,21,2,112,0,3,0,0,school school archive school school archive school school archive school school archive school school archive school school archive school school archive,charts course,2,True
+18,19232,14,13,1,130,0,11,0,0,fund fund fund fund fund fund fund fund fund fund fund fund fund,levies,1,True
+25,19232,14,3,1,9,0,21,0,0,writ writ writ,writ,1,True
+42,19232,14,5,1,25,0,19,0,0,panel panel panel panel panel,hearings juror0 juror1 juror2 witness,2,True
+49,19232,14,24,2,120,0,0,0,0,purse refund purse refund purse refund purse refund purse refund purse refund purse refund refund purse refund refund purse refund refund purse refund refund,purse,2,True
+50,19232,14,13,2,56,0,11,0,0,grant route grant grant grant route grant route grant route grant route grant,grants roads,2,True
+54,19232,14,24,1,0,0,0,0,0,publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish,,1,True
+58,19232,14,1,1,4,0,23,0,0,oath,allegiance oath,1,True
+99,19232,14,24,4,20,0,0,0,0,automate access restrict access toolKit automate restrict access toolKit automate restrict access toolKit automate restrict access toolKit automate restrict access toolKit restrict access toolKit,access automation kits pressure,4,True
+123,19232,14,2,2,6,0,22,0,0,indenture service2,contract days earned lord,2,True
+135,19232,14,24,5,21,0,0,0,0,elect2 diet disband elect1 diet disband arbitration elect2 diet disband elect1 diet disband arbitration elect2 diet disband elect1 diet disband arbitration elect2 diet disband,canvass extended full lord rivalry start term,5,True
+150,19232,14,4,2,8,0,20,0,0,observe neutral neutral neutral,division observer review standing,2,True
+166,19232,14,6,2,24,0,18,0,0,school school school festival festival festival,lastTrial school strain,2,True
+169,19232,14,1,1,5,0,23,0,0,chapter,chapter,1,True
+177,19232,14,7,2,4,0,17,0,0,depot stores stores stores stores stores stores,depot strain,2,True
+179,19232,14,1,1,1,0,23,0,0,charter,charter days,1,True
+180,19232,14,24,2,48,0,0,0,0,breed release breed release breed release breed release breed release breed release breed release breed release breed release breed release breed release breed release,days pen programmes reserve strain,2,True
+181,19232,14,1,1,2,0,23,0,0,tables,kits,1,True
+182,19232,14,1,1,1,0,23,0,0,liaison,liaison,1,True
+183,19232,14,3,2,9,0,21,0,0,contract steel contract,days made material orders overtime partMade,3,True
+184,19404,14,1,1,4,0,23,0,0,academy,academy,1,True
+185,19404,14,2,2,5,0,22,0,0,network aid,aid district local,2,True
+186,19404,14,1,1,3,0,23,0,0,admiralty,admiralty days,1,True
+188,19404,14,2,1,4,0,22,0,0,insignia insignia,insignia,1,True
+189,19404,14,1,1,1,0,23,0,0,liaison,liaison,1,True
+209,19404,14,6,2,31,0,18,0,0,capitalise cover capitalise capitalise capitalise capitalise,days fund insured policies,2,True
+231,19404,14,6,2,30,0,18,0,0,insure capital capital capital capital capital,health home insured people pool shored town,2,True
+249,19404,14,1,1,1,0,23,0,0,curator,curator,1,True
+252,19404,14,2,1,4,0,22,0,0,charts charts,charts,1,True
+260,19404,14,3,2,9,0,21,0,0,team practicum team,aborted guide packs proofA proofB proofDays proofMark,2,True
+271,19404,14,2,2,3,0,22,0,0,workshop course,kits prepared seats,2,True
+280,19404,14,5,4,9,0,19,1,1,adviser retrain credit displaced adviser,adviser classes clinics credit loss recognitions seats,4,True
+282,19404,14,1,1,3,0,23,0,0,register,source,2,True
+284,19404,14,3,1,6,0,21,0,0,readiness readiness readiness,chief teams,1,True
+285,19404,14,1,1,2,0,23,0,0,programme,programme,1,True
+286,19404,14,3,1,9,0,21,0,0,clinic clinic clinic,clinic visitsLeft,2,True
+311,19404,14,1,1,3,0,23,0,0,rights,clerk risk,1,True
+313,19404,14,23,2,3,0,1,0,0,grid ration ration ration ration ration ration ration ration ration ration ration ration ration ration ration ration ration ration ration ration ration ration,days grid risk,2,True
+315,19404,14,1,1,4,0,23,0,0,steel,warrants,1,True
+318,19404,14,24,2,3,0,0,0,0,line schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule,limit line,2,True
+319,19539,14,24,2,3,0,0,0,0,district priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority,district priority,2,True
+320,19539,14,1,1,3,0,23,0,0,yard,yard,1,True
+328,19539,14,1,1,4,0,23,0,0,design,design,1,True
+335,19539,14,24,2,2,0,0,0,0,licence price price price price price price price price price price price price price price price price price price price price price price price,delay permits price,2,True
+337,19539,14,24,2,3,0,0,0,0,manifest crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates,crates delay permits,2,True
+339,19539,14,24,2,24,0,0,0,0,passage retire passage retire passage retire passage retire passage retire passage retire passage retire passage retire passage retire passage retire passage retire passage retire,delay depth from permits to,2,True
+340,19539,14,1,1,3,0,23,0,0,plans,delay from guest safe span survey to,1,True
+341,19539,14,1,1,2,0,23,0,0,classify,book,1,True
+342,19539,14,1,1,3,0,23,0,0,contract,office,1,True
+343,19539,14,1,1,2,0,23,0,0,slots,office,1,True
+344,19539,14,1,1,3,0,23,0,0,caravan,permits,1,True
+345,19539,14,1,1,3,0,23,0,0,ferry,charter,1,True
+346,19539,14,1,1,2,0,23,0,0,survey,office,1,True
+348,19539,14,1,1,2,0,23,0,0,broker,office,1,True
+350,19539,14,1,1,3,0,23,0,0,timetable,office,1,True
+360,19539,14,1,1,4,0,23,0,0,stable,founded load0 member0 practice0 record0,1,True
+375,19539,14,1,1,3,0,23,0,0,beach,chart,1,True
+422,19539,14,1,1,2,0,23,0,0,troupe,office,2,True
+432,19539,14,1,1,3,0,23,0,0,agency,agency,2,True
+469,19539,14,1,1,3,0,23,0,0,licence,licence,1,True
+474,19694,14,17,2,19,0,7,0,0,flags slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway,flags,2,True
+476,19694,14,2,2,4,0,22,0,0,expedition brief,brief permits,2,True
+480,19694,14,2,2,4,0,22,0,0,contract oversight,charter days recognition risk,2,True
+483,19694,14,24,2,2,0,0,0,0,relief quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota,charter pledge,2,True
+506,19694,14,2,2,3,0,22,0,0,saddle reserve,charter reserve,2,True
+514,19694,14,2,2,2,0,22,0,0,nets reserve,charter reserve,2,True
+517,19694,14,1,1,3,0,23,0,0,privilege,book,1,True
+519,19694,14,1,1,3,0,23,0,0,theatre,book,1,True
+520,19694,14,1,1,4,0,23,0,0,office,book,1,True
+521,19694,14,1,1,3,0,23,0,0,league,book,1,True
+522,19694,14,1,1,3,0,23,0,0,federation,book,1,True
+523,19694,14,1,1,4,0,23,0,0,beacon,book,1,True
+524,19694,14,24,2,4,0,0,0,0,arsenal branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch,book branch,2,True
+525,19694,14,1,1,3,0,23,0,0,pearl,book,1,True
+526,19694,14,1,1,3,0,23,0,0,river,book,1,True
+527,19694,14,2,2,6,0,22,0,0,transition convert,book converted,2,True
+528,19694,14,1,1,2,0,23,0,0,schedule,book,1,True
+529,19694,14,1,1,3,0,23,0,0,discovery,book,1,True
+530,19694,14,1,1,2,0,23,0,0,rescue,book,1,True
+531,19694,14,24,2,2,0,0,0,0,dock priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority,book navy,2,True
+532,19752,14,1,1,2,0,23,0,0,fishing,book,1,True
+533,19752,14,1,1,3,0,23,0,0,observe,book,1,True
+534,19752,14,1,1,3,0,23,0,0,academy,book,1,True
+535,19752,14,1,1,2,0,23,0,0,services,book,1,True
+544,19752,14,1,1,3,0,23,0,0,basin,survey,1,True
+546,19752,14,1,1,4,0,23,0,0,power,survey,1,True
+548,19752,14,1,1,4,0,23,0,0,restore,fund,1,True
+554,19752,14,2,2,4,0,22,0,0,relief readiness,pledgeA pledgeB pledgeC pledgeDays pledgeEntry relief,2,True
+564,19752,14,24,2,48,0,0,0,0,devolve brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief,framework,2,True
+574,19752,14,1,1,2,0,23,0,0,support,charter,1,True
+577,19752,14,1,1,2,0,23,0,0,sanctuary,charter,1,True
+579,19752,14,1,1,2,0,23,0,0,care,charter,1,True
+596,19752,14,2,2,3,0,22,0,0,quest reserve,charter reserve,2,True
+602,19752,14,2,2,3,0,22,0,0,retreat reserve,charter reserve,2,True
+603,19752,14,3,2,3,0,21,0,0,memorial light light,hall light,2,True
+611,19752,14,1,1,2,0,23,0,0,vows,charter,1,True
+614,19752,14,1,1,2,0,23,0,0,ashes,charter,1,True
+621,19752,14,1,1,2,0,23,0,0,ancestors,charter,1,True
+623,19752,14,24,6,2,0,0,0,0,pact bond-6 change review bond-6 fieldbook change review bond-6 fieldbook change review bond-6 fieldbook change review bond-6 fieldbook change review bond-6 change review bond-7,base charter days journal keeper observed risk wild,6,True
+624,19752,14,1,1,3,0,23,0,0,lift,charter,2,True
+640,19860,14,2,2,5,0,22,0,0,centre rule1,autonomy governor open region term,2,True
+658,19860,14,2,2,7,0,22,0,0,legacy frontier,captain marker phase,2,True
+660,19860,14,9,2,10,0,15,0,0,watch reserve reserve reserve reserve reserve reserve reserve reserve,reserve responder,2,True
+674,19860,14,1,1,2,0,23,0,0,staff,founded owner,1,True
+675,19860,14,24,11,40,0,0,0,0,mission talk0 redress review talk1 redress review talk2 redress review talk3 redress review talk5 redress review talk6 redress review talk7 redress review talk8 redress,due founded owner partner peace start stress terms,11,True
+689,19860,14,1,1,2,0,23,0,0,endurance,charter,1,True
+705,19860,14,1,1,2,0,23,0,0,network,community,1,True
+711,19860,14,1,1,2,0,23,0,0,league,community,1,True
+723,19860,14,1,1,2,0,23,0,0,trail,charter,1,True
+727,19860,14,1,1,2,0,23,0,0,fish,charter,1,True
+752,19860,14,1,1,2,0,23,0,0,desk,open,1,True
+758,19860,14,1,1,2,0,23,0,0,route,target,1,True
+12,19232,1,9,2,48,0,15,0,0,school school archive school school archive school school archive,charts course,2,False
+18,19232,1,6,1,60,0,18,0,0,fund fund fund fund fund fund,levies,1,False
+25,19232,1,3,1,9,0,21,0,0,writ writ writ,writ,1,False
+42,19232,1,4,2,15,0,20,0,0,panel panel panel reject,hearings juror0 juror1 juror2 report witness,3,False
+49,19232,1,15,2,60,0,9,0,0,purse refund purse refund purse refund purse refund purse refund refund refund refund refund refund,purse,2,False
+50,19232,1,10,2,35,0,14,0,0,grant route grant grant grant route grant route route route,grants roads,2,False
+54,19232,1,24,1,0,0,0,0,0,publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish publish,,1,False
+58,19232,1,1,1,4,0,23,0,0,oath,allegiance oath,1,False
+99,19232,1,1,1,4,0,23,0,0,automate,automation,4,False
+123,19232,1,6,4,15,0,18,0,0,indenture service2 service1 substitute service2 service1,commuted contract days earned lord,4,False
+135,19232,1,3,1,9,0,21,0,0,diet diet diet,canvass rivalry,5,False
+150,19232,1,8,2,16,0,16,0,0,observe neutral neutral neutral neutral neutral neutral neutral,division observer review standing,2,False
+166,19232,1,6,2,24,0,18,0,0,school school school festival festival festival,lastTrial school strain,2,False
+169,19232,1,3,1,15,0,21,0,0,chapter chapter chapter,chapter,1,False
+177,19232,1,9,2,4,0,15,0,0,depot stores stores stores stores stores stores stores stores,depot strain,2,False
+179,19232,1,1,1,1,0,23,0,0,charter,charter days,1,False
+180,19232,1,24,2,48,0,0,0,0,breed release breed release breed release breed release breed release breed release breed release breed release breed release breed release breed release breed release,days pen programmes reserve strain,2,False
+181,19232,1,1,1,2,0,23,0,0,tables,kits,1,False
+182,19232,1,1,1,1,0,23,0,0,liaison,liaison,1,False
+183,19232,1,9,2,18,0,15,0,0,contract contract contract contract deliver contract deliver contract deliver,days filled kits made material orders overtime partMade,3,False
+184,19404,1,1,1,4,0,23,0,0,academy,academy,1,False
+185,19404,1,4,2,11,0,20,0,0,network aid aid aid,aid district local,2,False
+186,19404,1,1,1,3,0,23,0,0,admiralty,admiralty days,1,False
+188,19404,1,2,1,4,0,22,0,0,insignia insignia,insignia,1,False
+189,19404,1,1,1,1,0,23,0,0,liaison,liaison,1,False
+209,19404,1,6,2,31,0,18,0,0,capitalise cover capitalise capitalise capitalise capitalise,days fund insured policies,2,False
+231,19404,1,6,2,30,0,18,0,0,insure capital capital capital capital capital,health home insured people pool shored town,2,False
+249,19404,1,1,1,1,0,23,0,0,curator,curator,1,False
+252,19404,1,2,1,4,0,22,0,0,charts charts,charts,1,False
+260,19404,1,3,2,9,0,21,0,0,team practicum team,aborted guide packs proofA proofB proofDays proofMark,2,False
+271,19404,1,6,4,4,0,18,1,1,workshop course practice retender workshop practice,assigned classes expiry kits loss prepared seats site worker,4,False
+280,19404,1,2,2,5,0,22,0,0,adviser retrain,adviser clinics seats,4,False
+282,19404,1,1,1,3,0,23,0,0,register,source,2,False
+284,19404,1,3,1,6,0,21,0,0,readiness readiness readiness,chief teams,1,False
+285,19404,1,1,1,2,0,23,0,0,programme,programme,1,False
+286,19404,1,3,1,9,0,21,0,0,clinic clinic clinic,clinic visitsLeft,2,False
+311,19404,1,12,3,14,0,12,0,0,rights claim-180 settle claim-180 settle claim-180 settle claim-180 settle claim-180 settle claim-180,clerk days last risk shifts site trade,3,False
+313,19404,1,1,1,3,0,23,0,0,grid,grid,2,False
+315,19404,1,1,1,4,0,23,0,0,steel,warrants,1,False
+318,19404,1,24,2,3,0,0,0,0,line schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule,limit line,2,False
+319,19539,1,24,2,3,0,0,0,0,district priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority,district priority,2,False
+320,19539,1,1,1,3,0,23,0,0,yard,yard,1,False
+328,19539,1,1,1,4,0,23,0,0,design,design,1,False
+335,19539,1,24,2,2,0,0,0,0,licence price price price price price price price price price price price price price price price price price price price price price price price,delay permits price,2,False
+337,19539,1,24,2,3,0,0,0,0,manifest crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates crates,crates delay permits,2,False
+339,19539,1,24,2,24,0,0,0,0,passage retire passage retire passage retire passage retire passage retire passage retire passage retire passage retire passage retire passage retire passage retire passage retire,delay depth from permits to,2,False
+340,19539,1,1,1,3,0,23,0,0,plans,delay from guest safe span survey to,1,False
+341,19539,1,1,1,2,0,23,0,0,classify,book,1,False
+342,19539,1,1,1,3,0,23,0,0,contract,office,1,False
+343,19539,1,1,1,2,0,23,0,0,slots,office,1,False
+344,19539,1,1,1,3,0,23,0,0,caravan,permits,1,False
+345,19539,1,1,1,3,0,23,0,0,ferry,charter,1,False
+346,19539,1,1,1,2,0,23,0,0,survey,office,1,False
+348,19539,1,1,1,2,0,23,0,0,broker,office,1,False
+350,19539,1,1,1,3,0,23,0,0,timetable,office,1,False
+360,19539,1,1,1,4,0,23,0,0,stable,founded load0 member0 practice0 record0,1,False
+375,19539,1,1,1,3,0,23,0,0,beach,chart,1,False
+422,19539,1,2,2,2,0,22,0,0,troupe artist,artist office,2,False
+432,19539,1,1,1,3,0,23,0,0,agency,agency,2,False
+469,19539,1,1,1,3,0,23,0,0,licence,licence,1,False
+474,19694,1,24,2,26,0,0,0,0,flags slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway slipway,flags,2,False
+476,19694,1,2,2,4,0,22,0,0,expedition brief,brief permits,2,False
+480,19694,1,2,2,4,0,22,0,0,contract oversight,charter days recognition risk,2,False
+483,19694,1,24,2,2,0,0,0,0,relief quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota quota,charter pledge,2,False
+506,19694,1,2,2,3,0,22,0,0,saddle reserve,charter reserve,2,False
+514,19694,1,2,2,2,0,22,0,0,nets reserve,charter reserve,2,False
+517,19694,1,1,1,3,0,23,0,0,privilege,book,1,False
+519,19694,1,1,1,3,0,23,0,0,theatre,book,1,False
+520,19694,1,1,1,4,0,23,0,0,office,book,1,False
+521,19694,1,1,1,3,0,23,0,0,league,book,1,False
+522,19694,1,1,1,3,0,23,0,0,federation,book,1,False
+523,19694,1,1,1,4,0,23,0,0,beacon,book,1,False
+524,19694,1,24,2,4,0,0,0,0,arsenal branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch branch,book branch,2,False
+525,19694,1,1,1,3,0,23,0,0,pearl,book,1,False
+526,19694,1,1,1,3,0,23,0,0,river,book,1,False
+527,19694,1,2,2,6,0,22,0,0,transition convert,book converted,2,False
+528,19694,1,1,1,2,0,23,0,0,schedule,book,1,False
+529,19694,1,1,1,3,0,23,0,0,discovery,book,1,False
+530,19694,1,1,1,2,0,23,0,0,rescue,book,1,False
+531,19694,1,24,2,2,0,0,0,0,dock priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority priority,book navy,2,False
+532,19752,1,1,1,2,0,23,0,0,fishing,book,1,False
+533,19752,1,1,1,3,0,23,0,0,observe,book,1,False
+534,19752,1,1,1,3,0,23,0,0,academy,book,1,False
+535,19752,1,1,1,2,0,23,0,0,services,book,1,False
+544,19752,1,1,1,3,0,23,0,0,basin,survey,1,False
+546,19752,1,1,1,4,0,23,0,0,power,survey,1,False
+548,19752,1,1,1,4,0,23,0,0,restore,fund,1,False
+554,19752,1,2,2,4,0,22,0,0,relief readiness,pledgeA pledgeB pledgeC pledgeDays pledgeEntry relief,2,False
+564,19752,1,24,2,48,0,0,0,0,devolve brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief brief,framework,2,False
+574,19752,1,1,1,2,0,23,0,0,support,charter,1,False
+577,19752,1,1,1,2,0,23,0,0,sanctuary,charter,1,False
+579,19752,1,1,1,2,0,23,0,0,care,charter,1,False
+596,19752,1,2,2,3,0,22,0,0,quest reserve,charter reserve,2,False
+602,19752,1,2,2,3,0,22,0,0,retreat reserve,charter reserve,2,False
+603,19752,1,3,2,3,0,21,0,0,memorial light light,hall light,2,False
+611,19752,1,1,1,2,0,23,0,0,vows,charter,1,False
+614,19752,1,1,1,2,0,23,0,0,ashes,charter,1,False
+621,19752,1,1,1,2,0,23,0,0,ancestors,charter,1,False
+623,19752,1,1,1,2,0,23,0,0,pact,charter,6,False
+624,19752,1,11,4,3,0,13,0,0,lift anchor-180 release anchor-180 brace release anchor-180 brace release anchor-180 brace,brace braces charter lift yard,5,False
+640,19860,1,5,4,12,0,19,0,0,centre rule1 rule2 governor rule1,autonomy devolutions governor open region term,4,False
+658,19860,1,2,2,7,0,22,0,0,legacy frontier,captain marker phase,2,False
+660,19860,1,9,2,10,0,15,0,0,watch reserve reserve reserve reserve reserve reserve reserve reserve,reserve responder,2,False
+674,19860,1,1,1,2,0,23,0,0,staff,founded owner,1,False
+675,19860,1,1,1,2,0,23,0,0,mission,founded owner,11,False
+689,19860,1,1,1,2,0,23,0,0,endurance,charter,1,False
+705,19860,1,1,1,2,0,23,0,0,network,community,1,False
+711,19860,1,1,1,2,0,23,0,0,league,community,1,False
+723,19860,1,1,1,2,0,23,0,0,trail,charter,1,False
+727,19860,1,1,1,2,0,23,0,0,fish,charter,1,False
+752,19860,1,1,1,2,0,23,0,0,desk,open,1,False
+758,19860,1,1,1,2,0,23,0,0,route,target,1,False

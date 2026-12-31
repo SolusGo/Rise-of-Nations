@@ -38,6 +38,7 @@ public sealed partial class Game
             if (company.Id == item.Id) force.Select(force.ItemCount - 1);
         }
         force.ItemSelected += _ => CompanyDesk(Sim.State.Companies[force.GetSelectedId()]);
+        Chip(header,"Battlefield",()=>{CloseOverlay(); ChooseUnits(company.Members); OpenBattle();});
         Chip(header, "Manage", () => ManageCompany(company), "Set barracks, targets, budgets, garrisons and defensive policies");
         Chip(header, "Companies", ShowCompanies, "Open the full list of companies");
         Chip(header, "Resume", CloseOverlay);

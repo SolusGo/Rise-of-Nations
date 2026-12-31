@@ -23,14 +23,8 @@ public sealed partial class Game
     private SampleWindow? _benchmarkTicks, _benchmarkPresentation;
     private bool _benchmarkSimulationOnly;
     private double _lastFrameMilliseconds, _lastTickMilliseconds;
-    private bool MeasurePresentation => PerformanceReadout || _benchmarkTicks is not null;
+    private bool MeasurePresentation => _measuring || PerformanceReadout || _benchmarkTicks is not null;
     internal bool PerformanceReadout => _performance.Overlay;
-    internal string PerformanceSummary =>
-        $"{1000 / Math.Max(1, _lastFrameMilliseconds):0} FPS · {_lastFrameMilliseconds:0.#} ms frame · {_lastTickMilliseconds:0.#} ms tick\n" +
-        $"{(Speed < 0 ? "Uncapped" : $"{Speed}× requested")} · {SpectatorRate / Sim.Rules.TickRate:0.0}× achieved · " +
-        $"{_view.VisibleCitizens}/{Sim.State.Citizens.Count} citizens drawn · {Sim.PendingReplans} route replans\n" +
-        $"Oldest replan {Sim.OldestReplanTicks} ticks · {(int)(_accumulator / Sim.Step)} ticks due · save {_autosaveStatus.ToLowerInvariant()} · capture {_lastSaveCaptureMs:0.#} ms";
-
     private void ReadPerformanceSettings()
     {
         string path = ProjectSettings.GlobalizePath(PerformanceFile);
@@ -62,7 +56,8 @@ public sealed partial class Game
 
     private void ShowPerformance()
     {
-        var card = CampaignPanel("Performance", 310, 270);
+        var card = CampaignPanel($"Performance   ·   v{RunningVersion}", 352, 296);
+        MenuButton(card, "Frame diagnostics and recording", ShowDiagnostics);
         var body = AdministrationRows(card);
         var presets = FreightPicker(body, "Preset");
         foreach (var preset in PerformancePresets) presets.AddItem(preset.Preset);
@@ -150,6 +145,7 @@ public sealed partial class Game
     private void ApplyPerformance(PerformanceOptions settings, bool political)
     {
         _performance = settings;
+        if (!settings.Overlay) _displayLevel = 0;
         Political = political;
         ApplyInterfaceScale();
         Engine.MaxFps = settings.FrameLimit;
@@ -183,10 +179,15 @@ public sealed partial class Game
         private long _samples;
         public long Count => _samples;
         private double _worst;
+        private long _over33, _over200, _over500, _over1000;
         public void Add(double value)
         {
             _values[_samples++ % _values.Length] = value;
             _worst = Math.Max(_worst, value);
+            if (value > 33) _over33++;
+            if (value > 200) _over200++;
+            if (value > 500) _over500++;
+            if (value > 1000) _over1000++;
         }
 
         public object Summary()
@@ -198,7 +199,8 @@ public sealed partial class Game
             return new
             {
                 samples = _samples, retainedSamples = count, medianMs = Percentile(.50),
-                p95Ms = Percentile(.95), p99Ms = Percentile(.99), worstMs = _worst
+                p95Ms = Percentile(.95), p99Ms = Percentile(.99), p999Ms = Percentile(.999),
+                above33 = _over33, above200 = _over200, above500 = _over500, above1000 = _over1000, worstMs = _worst
             };
         }
 

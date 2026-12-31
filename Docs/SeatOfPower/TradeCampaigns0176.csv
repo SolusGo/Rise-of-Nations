@@ -1,0 +1,7 @@
+Build,Seed,Years,ShortPay,AllShortPay,GuildShortPay,MealGaps,GuildMeals,AllMealGaps,Sales,Mended,ShopAccess,FirstShortDay,FirstFullSet,MarketAvailable,Permits,HouseOne,HouseTwo,FirstFair,BothBacked,CompletedFairs,SoftwareRisk
+0.17.5,17263,12,50,572,5,0,0,1,60,0,182,137,211,189,0,0,0,214,240,5,0
+0.17.5,17201,12,71,462,22,0,0,13,53,0,194,49,232,173,0,0,0,185,193,17,0
+0.17.5,17232,12,71,637,30,0,0,5,57,0,190,60,219,179,0,0,0,187,194,18,0
+0.17.6,17263,12,29,210,5,0,0,1,39,0,214,193,267,180,2,1,1,62,69,16,0
+0.17.6,17201,12,47,146,4,0,0,5,50,0,198,49,232,175,2,1,1,64,72,19,0
+0.17.6,17232,12,44,249,1,0,0,5,57,0,187,60,217,187,2,1,1,56,63,17,3

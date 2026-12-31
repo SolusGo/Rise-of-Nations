@@ -61,9 +61,11 @@ public sealed partial class Game
 
     // Only visible, friendly field members contribute. Offscreen detachments
     // and troops still aboard a ship cannot create a phantom company flag.
-    private void CountCompany(Citizen c,Vector2 at,float health,bool bars,bool supply,bool danger)
+    private void CountCompany(Citizen c,Vector2 at,float health,bool bars,bool supply,bool danger, int wing=0)
     {
-        _summaries.TryGetValue(c.Company,out var group);
+        // Company and battlefield group IDs are independent positive sequences.
+        int id=wing>0?-wing:c.Company;
+        _summaries.TryGetValue(id,out var group);
         group.Count++;
         group.Centre+=at;
         group.Health+=health;
@@ -71,7 +73,7 @@ public sealed partial class Game
         group.ShowFood|=supply;
         if (Sim.HasLocalInventories && _options.Supply!=Supplies.Off) group.Days+=Sim.FieldDays(c);
         if (danger) group.Distress++;
-        _summaries[c.Company]=group;
+        _summaries[id]=group;
     }
 
     private void CompanyLabels(CommandCanvas d)
@@ -79,12 +81,23 @@ public sealed partial class Game
         _summaryBounds.Clear();
         var font=ThemeDB.FallbackFont;
         var viewport=d.GetViewportRect().Grow(-6);
+        var meter=_meterCard is {Visible:true}?_meterCard.GetGlobalRect().Grow(3):default;
         foreach(var (id,group) in _summaries)
         {
-            if (!Sim.State.Companies.TryGetValue(id,out var company) || company.Archived || company.Nation!=0) continue;
+            string title;
+            if(id<0)
+            {
+                if(!Sim.FieldArmy.Wings.TryGetValue(-id,out var wing)||wing.Nation!=0)continue;
+                title=$"{wing.Number}  {wing.Name}";
+            }
+            else
+            {
+                if(!Sim.State.Companies.TryGetValue(id,out var company)||company.Archived||company.Nation!=0)continue;
+                title=company.Name;
+            }
             var anchor=group.Centre/group.Count;
             float ratio=Math.Clamp(group.Health/group.Count,0,1);
-            string title=company.Name.Length>18?company.Name[..17]+"…":company.Name;
+            if(title.Length>18)title=title[..17]+"…";
             string line=$"{title}  ·  {group.Count}";
             if (group.ShowHealth) line+=$"  {ratio:P0}";
             if (group.ShowFood) line+=$"  {group.Days/group.Count:0.#}d";
@@ -93,13 +106,18 @@ public sealed partial class Game
             var area=font.GetStringSize(line,fontSize:size)+new Vector2(18,14);
             var top=anchor-new Vector2(area.X*.5f,area.Y+18);
             top.X=Math.Clamp(top.X,viewport.Position.X,Math.Max(viewport.Position.X,viewport.End.X-area.X));
-            for(int i=0;i<5;i++)
+            for(int i=0;i<9;i++)
             {
-                var rect=new Rect2(top+Vector2.Up*i*(area.Y+3),area);
-                if (!viewport.Encloses(rect) || _summaryBounds.Any(r=>r.Intersects(rect))) continue;
+                // Prefer the space over this rank, then either shoulder. Keep
+                // neighbouring flags and the optional frame display readable.
+                int side=i%3;
+                var pos=top+Vector2.Up*(i/3)*(area.Y+3);
+                if(side!=0)pos.X+=(side==1?-1:1)*(area.X+8);
+                var rect=new Rect2(pos,area);
+                if (!viewport.Encloses(rect) || meter.Intersects(rect) || _summaryBounds.Any(r=>r.Intersects(rect))) continue;
                 _summaryBounds.Add(rect);
                 var p=rect.Position;
-                d.DrawLine(anchor,p+new Vector2(area.X*.5f,area.Y),Ui.Gold,1.5f);
+                d.DrawLine(anchor,p+new Vector2(Math.Clamp(anchor.X-p.X,5,area.X-5),area.Y),Ui.Gold,1.5f);
                 d.DrawRect(rect,new Color(Ink,.94f));
                 d.DrawRect(rect,Ui.Gold,false,1);
                 d.DrawString(font,p+new Vector2(9,4+font.GetAscent(size)),line,HorizontalAlignment.Left,-1,size,Ui.Paper);

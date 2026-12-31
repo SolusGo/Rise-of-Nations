@@ -46,15 +46,15 @@ public sealed partial class Simulation
         var k=Studies(id);
         var n=State.Nations[id];
         int need=n.Research.Queue.Count>0?Rules.Technologies[n.Research.Queue[0]].Facility:NeededTier(k.Age);
-        var site=State.Buildings.Values.Where(b=>b.Nation==id&&b.Health>0&&b.Complete&&TeachingTier(b)>0&&
+        var site=ReviewSites(id).Where(b=>b.Nation==id&&b.Health>0&&b.Complete&&TeachingTier(b)>0&&
             (building==0||b.Id==building)&&!BlocksMovement(id,BuildingEntrance(b))).OrderByDescending(b=>TeachingTier(b)).ThenBy(b=>b.Id).FirstOrDefault();
         if(site==null||TeachingTier(site)<need&&building==0)
         {
-            var blocked=State.Buildings.Values.FirstOrDefault(b=>b.Nation==id&&b.Health>0&&b.Complete&&
+            var blocked=ReviewSites(id).FirstOrDefault(b=>b.Nation==id&&b.Health>0&&b.Complete&&
                 (building==0||building==b.Id)&&TeachingTier(b)>=need&&BlocksMovement(id,BuildingEntrance(b)));
             return blocked==null?"Build or reopen "+StudySiteName(need):$"Clear the entrance to {StudySiteName(TeachingTier(blocked))} #{blocked.Id}";
         }
-        var c=State.Citizens.Values.Where(c=>c.Nation==id&&(person==0||c.Id==person)&&CanOrder(c,id)&&
+        var c=ReviewRoster(id).Where(c=>c.Nation==id&&(person==0||c.Id==person)&&CanOrder(c,id)&&
             c.Cargo==0&&c.WorkOrder==WorkerOrder.Automatic&&c.Supply==null&&c.Freight==null&&c.Resupply==null&&
             c.Migration==null&&c.Court==null&&c.PendingTasks is not {Count:>0} &&
             (c.Workplace==0||c.Workplace==site.Id||TeachingTier(State.Buildings.GetValueOrDefault(c.Workplace)??site)>0))
@@ -85,7 +85,7 @@ public sealed partial class Simulation
     public string? AddAssistant(int id)
     {
         var lead=Studies(id).Lead;
-        var site=State.Buildings.Values.Where(b=>b.Complete&&b.Health>0&&b.Nation==id&&TeachingTier(b)>0&&
+        var site=ReviewSites(id).Where(b=>b.Complete&&b.Health>0&&b.Nation==id&&TeachingTier(b)>0&&
             Workers(b.Id)<StaffingLimit(b)&&!b.BlockAutomaticCrew).OrderByDescending(b=>TeachingTier(b)).FirstOrDefault();
         if(site==null)return "Open a teaching vacancy at a school or circle.";
         foreach(var c in IdleWorkers(id).OrderByDescending(c=>Aptitude(c.Id)))
@@ -96,19 +96,36 @@ public sealed partial class Simulation
         }
         return "Release a free worker to join the faculty.";
     }
+    // The catalogue is immutable. Completed studies, services and residents
+    // below are read live for each review, including after a staffing change.
+    private static class GateStudies
+    {
+        internal static readonly ILookup<int,Discovery> Common=
+            AgeBook.Current.Technologies.Where(d=>d.Common).ToLookup(d=>d.Age);
+    }
     public EraGate GateProgress(int id)
     {
         var n=State.Nations[id];var k=Studies(id);
-        var done=AgeBook.Current.Technologies.Where(d=>d.Common&&d.Age==k.Age&&n.Research.Completed.Contains(d.Id)).ToArray();
+        int completed=0,foundations=0;
+        uint fields=0;
+        foreach(var d in GateStudies.Common[k.Age])
+            if(n.Research.Completed.Contains(d.Id))
+            {
+                completed++;
+                if(d.Foundation)foundations++;
+                fields|=1u<<(int)d.Field;
+            }
         int pop=Population(id);
         bool seat=false;int services=0;
-        foreach(var b in State.Buildings.Values.Where(b=>b.Nation==id&&b.Complete&&b.Health>0))
+        foreach(var b in NationalSites(id))
         {
+            if(!b.Complete||b.Health<=0)continue;
             if(b.Kind==BuildingKind.TownHall||b.Id==n.SeatBuilding)seat=true;
-            if(b.Kind==BuildingKind.House&&Residents(b.Id)>0 || Workers(b.Id)>0 && OnDuty(b)) services++;
+            if(services<2 && (b.Kind==BuildingKind.House&&Residents(b.Id)>0 || Workers(b.Id)>0 && OnDuty(b))) services++;
+            if(seat&&services>=2)break;
         }
-        return new(done.Length,done.Select(d=>d.Field).Distinct().Count(),done.Count(d=>d.Foundation),
-            k.DaysLearning>=2 && (pop<5||State.Citizens.Values.Count(c=>c.Nation==id&&c.Home!=0)>=5),
+        return new(completed,System.Numerics.BitOperations.PopCount(fields),foundations,
+            k.DaysLearning>=2 && (pop<5||ReviewRoster(id).Where(c=>c.Nation==id&&c.Home!=0).Take(5).Count()==5),
             services>=2 || k.ImprovedDay>=k.Entered[k.Age],
             FoodDays(id,Math.Max(1,pop))>=3&&k.MaterialDay>=k.Entered[k.Age],seat&&k.CivicDays>=2,
             k.Age==State.World.Ages!.Ceiling);
@@ -156,7 +173,8 @@ public sealed partial class Simulation
         var n=State.Nations[id];var k=Studies(id);
         if(k.Commissioned||k.Ready)return "Already commissioned";
         if(k.Advancement==AdvancementPolicy.Hold)return "Advancement is on hold";
-        if(!GateProgress(id).Met)return GateProgress(id).Summary;
+        var gate=GateProgress(id);
+        if(!gate.Met)return gate.Summary;
         if(n.Research.Paused)return "Resume research first";
         int tier=NeededTier(k.Age);
         if(ResearchStaff(id,tier)==0)return "Staff "+StudySiteName(tier);
@@ -223,6 +241,38 @@ public sealed partial class Simulation
             priority.Insert(0,BuildingKind.GatheringCamp);
         if(n.Amount(Resource.Stone)<32&&!Has(BuildingKind.Quarry))priority.Insert(0,BuildingKind.Quarry);
         if(n.Amount(Resource.Wood)<50&&!Has(BuildingKind.LumberCamp))priority.Insert(0,BuildingKind.LumberCamp);
+        if(people>=8&&tier<=2&&n.SeatLostDay==0&&n.MealCoverage>=.99f&&(NeedsMarketIncome(n)||EarlySupplyGap(n))&&
+            !FoodPressure(n,people)&&buildings.Any(b=>b.Complete&&FoodWork(b)))
+        {
+            void First(BuildingKind kind)
+            {
+                if(Has(kind))return;
+                priority.Remove(kind);
+                priority.Insert(0,kind);
+            }
+            // Build up a saleable surplus while waiting for commercial study.
+            // The ordinary technology, payment and site checks still apply.
+            if(n.Amount(Resource.Stone)<100)First(BuildingKind.Quarry);
+            if(n.Amount(Resource.Wood)<140)First(BuildingKind.LumberCamp);
+            if(people>=12)First(BuildingKind.Marketplace);
+        }
+        if(n.SeatLostDay==0 && n.MealCoverage>=.99f &&
+            (people>=12 && LateMarketGap(n) || FoundingTrade(n,people,false)) &&
+            !Has(BuildingKind.Marketplace) && !FoodPressure(n,people) && buildings.Any(b=>b.Complete && b.Health>0 && FoodWork(b)))
+        {
+            priority.Remove(BuildingKind.Marketplace);
+            priority.Insert(0,BuildingKind.Marketplace);
+        }
+        // When cultivation is finally available, do not put another
+        // foraging camp ahead of the first field during a food emergency.
+        if(n.Computer && n.ConstructionAutomation && !n.Administration.Paused && HasFood &&
+            FoodPlan(n.Id) is { Automation:true, Farm:true, Build:true } && n.SeatLostDay==0 &&
+            vulnerable && camps>0 && !Has(BuildingKind.Farm) && FoodDays(n.Id,people)<5 &&
+            BuildLock(n.Id,BuildingKind.Farm)==null)
+        {
+            priority.Remove(BuildingKind.Farm);
+            priority.Insert(0,BuildingKind.Farm);
+        }
         priority.RemoveAll(kind=>BuildLock(n.Id,kind)!=null);
     }
     private void ReviewProgression(Nation n)
@@ -290,27 +340,30 @@ public sealed partial class Simulation
         float food=HasFood ? EmergencyHarvest(n,seat) : Add(Resource.Food,5),wood=Add(Resource.Wood,10);
         Tell(n.Id,$"Foragers brought home {food:0.#} food and {wood:0.#} wood. {3-k.ReliefDays} shifts remain.");
     }
-    private void StudyProjects()
+    private IEnumerable<byte> StudyProjects()
     {
         foreach(var n in State.Nations)
         {
+            if (SliceDue) yield return 0;
             var k=Studies(n.Id);
             ForageShift(n,k);
             if(k.Lead!=0||k.Commissioned)ReviewFacultyLead(n);
             if(Day!=k.LastReview)
             {
                 k.LastReview=Day;
-                ReviewHeritage(n);
-                ReviewLearning(n);
+                using (ProfileTicks?.Track("Age.ReviewHeritage")) ReviewHeritage(n);
+                using (ProfileTicks?.Track("Age.ReviewLearning")) ReviewLearning(n);
                 if(n.Computer&&!n.Administration.Paused&&k.Age==1&&k.ReliefDays<3&&k.ReliefSeat==0&&
                     (n.Amount(Resource.Wood)<8||FoodDays(n.Id,Math.Max(1,Population(n.Id)))<1.5f))
                 {
-                    var hearth=State.Buildings.Values.FirstOrDefault(b=>b.Nation==n.Id&&b.Kind==BuildingKind.TownHall&&b.Complete&&b.Health>0);
+                    var hearth=ReviewSites(n.Id).FirstOrDefault(b=>b.Nation==n.Id&&b.Kind==BuildingKind.TownHall&&b.Complete&&b.Health>0);
                     if(hearth!=null)StartForaging(n.Id,hearth.Id);
                 }
-                ServiceDay(n);
-                ModerniseForce(n);
-                ReviewProgression(n);
+                if(SliceDue)yield return 0;
+                using (ProfileTicks?.Track("Age.ServiceDay")) ServiceDay(n);
+                if(SliceDue)yield return 0;
+                using (ProfileTicks?.Track("Age.ModerniseForce")) ModerniseForce(n);
+                using (ProfileTicks?.Track("Age.ReviewProgression")) ReviewProgression(n);
             }
             if(k.Capstone&&k.LastAttendance!=Day&&ResearchStaff(n.Id,NeededTier(k.Age))>0&&n.MealCoverage>=.9f)
             {

@@ -2,12 +2,14 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    private void DevelopNations()
+    private IEnumerable<byte> DevelopNations()
     {
         var peopleByNation = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
         var sitesByNation = State.Buildings.Values.Where(b => b.Health > 0).ToLookup(b => b.Nation);
         foreach (var nation in State.Nations)
         {
+            if (SliceDue) yield return 0;
+            using var nationTime = ProfileTicks?.Track($"Nation {nation.Id}");
             var people = peopleByNation[nation.Id].Where(c => c.Health > 0).ToArray();
             if (people.Length == 0)
                 continue;
@@ -26,13 +28,21 @@ public sealed partial class Simulation
                 inventory[building.Kind] = inventory.GetValueOrDefault(building.Kind) + 1;
             int Count(BuildingKind kind) => inventory.GetValueOrDefault(kind);
             bool housingDue = _beds[nation.Id] <= people.Length + 2 && !buildings.Any(b => !b.Complete && b.Kind == BuildingKind.House);
+            // Before cultivation, new housing can outgrow the whole
+            // foraging reserve. Check the extra beds before expanding. Never
+            // delay shelter for people who are already homeless.
+            if (housingDue && nation.Computer && HasFood && HasLocalInventories && nation.Knowledge is { Age: <= 2 } &&
+                _beds[nation.Id]>=people.Length && !nation.Research.Completed.Contains("cultivation"))
+            {
+                int future=_beds[nation.Id]+Rules.Buildings[BuildingKind.House].Housing;
+                housingDue=FoodDays(nation.Id,future)>=12;
+            }
             if (nation.ConstructionAutomation && !nation.Computer)
                 PlanDistrictHousing(nation);
             else if (nation.ConstructionAutomation && housingDue && people.Count(c => c.Adult && c.Unit is null && !c.Reserved) >= 3)
                 Plan(nation, BuildingKind.House, nation.HousingArea?.Center ?? nation.Capital, true);
-            if (!nation.Computer)
-                continue;
-            if (ProfileTicks is not null) mark = ProfileTicks.Decision("Housing", mark);
+            if (ProfileTicks is not null) mark = ProfileTicks.Decision(nation.Computer ? "Housing" : "Player housing", mark);
+            if (!nation.Computer) continue;
             ReviewServicePay(nation, people);
             OpenServiceLane(nation, buildings, people);
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Service", mark);
@@ -109,6 +119,11 @@ public sealed partial class Simulation
                 priority.Add(BuildingKind.Barracks);
             if (Count(BuildingKind.IronMine) == 0 && Day >= 6)
                 priority.Add(BuildingKind.IronMine);
+            if (!survival && !foodPressure && !wagePressure && !housingDue && (Day+nation.Id)%6==0 &&
+                SeatFacilities.All.TryGetValue(nation.Seat.Number,out var institution) && Count(institution.Host)==0 &&
+                !priority.Contains(institution.Host) && HostGoal(institution.Host)==strategy.Goal &&
+                CivicSurplus(nation) && CanDevelopHost(nation,institution.Host))
+                priority.Add(institution.Host);
             if (!priority.Contains(BuildingKind.Warehouse) && Count(BuildingKind.Warehouse) == 0 && Day >= 10)
                 priority.Add(BuildingKind.Warehouse);
             if (!priority.Contains(BuildingKind.Watchtower) && Day >= 7 && Count(BuildingKind.Watchtower) < Math.Min(3, 1 + Day / 14))
@@ -148,14 +163,30 @@ public sealed partial class Simulation
                     or BuildingKind.LumberCamp or BuildingKind.Barracks) && !(needStone && kind == BuildingKind.Quarry));
             }
             if (HasAges) AgePriorities(nation, buildings, people.Length, priority);
-            if (buildings.Count(b => !b.Complete && b.Kind != BuildingKind.House) < 2 ||
-                survival && !buildings.Any(b => !b.Complete && b.Kind is BuildingKind.Farm or BuildingKind.Farmhouse))
+            else if (FoundingTrade(nation,people.Length,foodPressure) && Count(BuildingKind.Marketplace)==0 &&
+                buildings.Any(site=>site.Complete && site.Health>0 && FoodWork(site)))
+            {
+                priority.Remove(BuildingKind.Marketplace);
+                priority.Insert(0,BuildingKind.Marketplace);
+            }
+            bool expandMarket = wagePressure && FullMarketNeedsRelief(nation, buildings, people.Length);
+            if (expandMarket)
+            {
+                priority.Remove(BuildingKind.Marketplace);
+                priority.Insert(0, BuildingKind.Marketplace);
+            }
+            bool ordinaryPlan = buildings.Count(b => !b.Complete && b.Kind != BuildingKind.House) < 2 ||
+                survival && !buildings.Any(b => !b.Complete && b.Kind is BuildingKind.Farm or BuildingKind.Farmhouse);
+            if (ordinaryPlan || expandMarket)
                 foreach (var kind in priority)
                 {
-                    bool payday = kind == BuildingKind.Marketplace && wagePressure && Count(kind) > 0 &&
-                        !buildings.Any(b => b.Kind == kind && !b.Complete) && buildings.Count(b => !b.Complete) == 2 &&
+                    bool payday = kind == BuildingKind.Marketplace && wagePressure &&
+                        (Count(kind) > 0 || HasAges && !foodPressure && NeedsMarketIncome(nation)) &&
+                        !buildings.Any(b => b.Kind == kind && !b.Complete) && (buildings.Count(b => !b.Complete) == 2 ||
+                            expandMarket && nation.Knowledge is {Age:>6} && buildings.Count(b => !b.Complete) == 3) &&
                         people.Count(p => CanOrder(p, nation.Id) && p.WorkOrder == WorkerOrder.Automatic && p.Workplace == 0 &&
                             p.Cargo == 0 && p.Migration is null && p.StrikeUntilDay <= Day) >= Rules.Buildings[kind].Builders + 4;
+                    if (!ordinaryPlan && !payday) continue;
                     if (survival && kind is not (BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.GatheringCamp) && !payday && buildings.Count(b => !b.Complete) >= 2)
                         continue;
                     Point focus = kind switch
@@ -168,7 +199,8 @@ public sealed partial class Simulation
                     };
                     if (Plan(nation, kind, focus))
                         break;
-                    if (wagePressure && kind == BuildingKind.Marketplace && Count(kind) >= 1 &&
+                    if (wagePressure && kind == BuildingKind.Marketplace &&
+                        (Count(kind) >= 1 || HasAges && !foodPressure && NeedsMarketIncome(nation)) &&
                         PlanOutlyingMarket(nation, buildings)) break;
                 }
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Construction", mark);
@@ -310,13 +342,20 @@ public sealed partial class Simulation
             AssignImprovementCrew(hall);
     }
 
-    private bool Plan(Nation nation, BuildingKind kind, Point focus, bool autonomous = false)
+    private bool Plan(Nation nation, BuildingKind kind, Point focus, bool autonomous = false, Point? serveHome = null)
     {
-        var rule = Rules.Buildings[kind];
-        if (!nation.CanAfford(rule.Cost))
+        // A food review may request a granary in a Timeless campaign.
+        // Only the Ages catalogue contains that construction plan.
+        if (!Rules.Buildings.TryGetValue(kind, out var rule) || !nation.CanAfford(rule.Cost))
             return false;
+        // In Ages, basic work sites need no deposit. A struggling settlement
+        // should not send its founding crew to another shore for local stone.
         if (rule.Deposit is DepositKind kindOfDeposit)
-            focus = Terrain.Deposits.Where(d => d.Kind == kindOfDeposit).MinBy(d => d.Position.DistanceTo(focus)).Position;
+        {
+            var nearest = Terrain.Deposits.Where(d => d.Kind == kindOfDeposit).MinBy(d => d.Position.DistanceTo(focus)).Position;
+            if (!(nation.Knowledge is {Age:<=6} && kind is (BuildingKind.LumberCamp or BuildingKind.Quarry) && (NeedsMarketIncome(nation)||EarlySupplyGap(nation))) ||
+                nearest.DistanceTo(focus) <= 25 && SameShore(focus, nearest)) focus = nearest;
+        }
 
         Point? best = null;
         float score = float.PositiveInfinity;
@@ -330,6 +369,8 @@ public sealed partial class Simulation
                  BuildingKind.ComputingCentre or BuildingKind.Substation or BuildingKind.Hospital)).ToArray();
         var kitchens=kind==BuildingKind.PowerStation && HasFood && HasAges && FoodPlan(nation.Id).Process
             ? customers.Where(KitchenSite).ToArray() : [];
+        bool checkMeals = kind == BuildingKind.House && nation.Computer && HasLocalInventories && HasFood &&
+            !nation.Administration.Paused && FoodPlan(nation.Id) is { Automation: true, Distribute: true };
         Point? sharedGrid=null;
         float sharedScore=float.PositiveInfinity,sharedExposure=0,bestExposure=0;
         Building[] airSensitive = rule.Recipe is null && (kind != BuildingKind.House || !nation.Computer) ? [] :
@@ -364,6 +405,12 @@ public sealed partial class Simulation
             }
             if (rank >= score)
                 continue;
+            if (checkMeals || serveHome != null)
+            {
+                var door = BuildingEntrance(new Building { Nation = nation.Id, Kind = kind, Position = p, Id = State.NextId });
+                if (serveHome is Point home && !StoreReachable(nation.Id, home, door, LocalReach)) continue;
+                if (checkMeals && !MealAccess(nation.Id, door, ReviewSites(nation.Id))) continue;
+            }
             (score, best) = (rank, p);
             bestExposure=exposure;
         }
@@ -376,7 +423,8 @@ public sealed partial class Simulation
 
     private void DirectTroops(Nation nation, Building[] buildings, Citizen[] people)
     {
-        var forces = people.Where(c => c.Unit is not null && c.Embarked == 0 &&
+        var forces = people.Where(c => c.Unit is not null && c.Embarked == 0 && c.Field is not ({Captor:>=0} or {Routed:true}) &&
+            (InWing(c)?.Delegate??Delegation.Manual)==Delegation.Manual &&
             nation.Raid?.Troops.Contains(c.Id) != true).ToArray();
         var doctrine = Rules.Doctrines.GetValueOrDefault(nation.Profile!.Doctrine) ??
             new DoctrineRule(.25f, .21f, 1, 1, .5f, 3, 3, .26f);

@@ -22,7 +22,7 @@ internal sealed class Hud
     private readonly Dictionary<int, Button> _speeds = [];
     private readonly Queue<string> _messages = [];
     private readonly PanelContainer _inspector, _queue, _mapCard;
-    private ScrollContainer? _trainingScroll;
+    private ScrollContainer? _siteScroll;
     private readonly HFlowContainer _dispatch;
     private readonly VBoxContainer _details, _queueItems;
     private readonly Label _population, _calendar, _message, _tax, _title;
@@ -54,6 +54,8 @@ internal sealed class Hud
     private Label? _summary;
     private Button? _upgrade, _repair;
     private string _selection = "";
+    internal BulletinStrip? Bulletins {get;}
+    internal Control CivilDock {get;}
     public Control Root { get; }
 
     public Hud(Node parent, Game game, NationVisuals visuals)
@@ -146,6 +148,8 @@ internal sealed class Hud
         }
         _watchRate = Ui.Text(system, "", 12, Ui.Muted);
         _watchRate.Visible = game.Spectating;
+        if (!game.Spectating)
+            Hint(Ui.Button(speed, "Government", game.ShowGovernment), WorldAction.Government, "Manage your government, leaders and laws");
         var toggles = Ui.Row(system, 5);
         _mode = Ui.Button(toggles, "Political", game.TogglePolitical);
         Hint(_mode, WorldAction.Political, "Political map");
@@ -159,6 +163,7 @@ internal sealed class Hud
 
         var reports = Ui.Card(Root, 0, 0, 0, 0, 18, 115, 342, 182, true);
         reports.MouseFilter = Control.MouseFilterEnum.Ignore;
+        if(!game.Spectating) Bulletins=new(game,Root,header,reports);
         var reportsBody = Ui.Column(reports, 2);
         var dispatchHeader = Ui.Row(reportsBody);
         NationFlags.Add(dispatchHeader, new Vector2(25, 15), visuals.Flag(0));
@@ -174,8 +179,10 @@ internal sealed class Hud
         _foodMap.Visible=false;
         _message = Ui.Text(reportsBody, "", 13, Ui.Paper);
         _message.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        if(!game.Spectating)_message.MaxLinesVisible=4;
 
         var bottom = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        CivilDock=bottom;
         Root.AddChild(bottom);
         bottom.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         bottom.AddThemeConstantOverride("margin_left", 18);
@@ -238,6 +245,7 @@ internal sealed class Hud
             _patrol = Ui.Button(_dispatch, "Patrol", game.TogglePatrol, "Choose a patrol destination");
         }
         _company = Ui.Button(_dispatch, "Companies", game.ShowCompanies);
+        Ui.Button(_dispatch,"Battlefield",game.ToggleBattle,"Open battlefield command with this army");
         var orders = Ui.Button(_dispatch, "Orders", game.ShowSelectedOrders);
         orders.MouseEntered += () => orders.TooltipText = game.CommandVessel is {} ship ?
             ship.SeaBlock ?? $"Sailing orders [{game.OrdersShortcut}] · Edit numbered stops and manage the active leg" :
@@ -268,8 +276,9 @@ internal sealed class Hud
         var catalog = Ui.PanelCard(dock);
         catalog.Ornate = true;
         var catalogBody = Ui.Column(catalog, 8);
-        var catalogHeader = Ui.Row(catalogBody, 7);
+        var catalogHeader = Ui.Row(catalogBody, 5);
         NationFlags.Add(catalogHeader, new Vector2(25, 16), visuals.Flag(0));
+        Ui.Button(catalogHeader,"Battlefield",game.ToggleBattle,"Enter Battlefield Command or organise the army");
         Ui.Button(catalogHeader, "Construction", () => game.ShowBuildingList(null), "Search buildings and favourites");
         Ui.Space(catalogHeader);
         _autoHousing = Ui.Button(catalogHeader, "Auto housing: Off", game.ToggleConstructionAutomation,
@@ -502,8 +511,8 @@ internal sealed class Hud
         _foodMap.Visible=_game.ActiveFoodLayer!=null;
         if(_foodMap.Visible)_foodMap.Text=_game.ActiveFoodLayer+"   ×";
         var nation = sim.State.Nations[Math.Max(0, sim.ObservationNation)];
-        _watchRate.Visible = _game.Spectating || _game.PerformanceReadout;
-        _watchRate.Text = _game.PerformanceReadout ? _game.PerformanceSummary :
+        _watchRate.Visible = _game.Spectating;
+        _watchRate.Text =
             $"{(sim.ObservationNation < 0 ? "All nations" : nation.Name)} · {_game.SpectatorRate / sim.Rules.TickRate:0.0}× achieved";
         int idle = sim.IdleWorkers(0).Count();
         _idle.Text = $"Idle workers [{_game.Shortcut(WorldAction.Idle)}]  {idle}";
@@ -801,7 +810,7 @@ internal sealed class Hud
         sim.State.Citizens.TryGetValue(_game.Person, out var person);
         sim.State.Buildings.TryGetValue(_game.Site, out var site);
         string military = string.Join(",", _game.Soldiers.Order());
-        string key = $"{person?.Id}/{site?.Id}/{site?.Kind}/{site?.Complete}/{site?.Level}/{site?.Improvement?.Kind}/{site?.GateClosed}/{site?.Priority}/{sim.State.Nations[0].ConstructionAutomation}/{sim.State.Nations[0].StaffManualConstruction}/{military}";
+        string key = $"{person?.Id}/{site?.Id}/{site?.Nation}/{_game.Spectating}/{site?.Kind}/{site?.Complete}/{site?.Level}/{site?.Improvement?.Kind}/{site?.GateClosed}/{site?.Priority}/{sim.State.Nations[0].ConstructionAutomation}/{sim.State.Nations[0].StaffManualConstruction}/{military}";
         _inspector.Visible = person is not null || site is not null || _game.Soldiers.Count > 0 || _game.Workers.Count > 0;
         if (!_inspector.Visible)
             return;
@@ -817,13 +826,28 @@ internal sealed class Hud
             _recruit.Clear();
             _skipProvisions = null;
             _upgrade = _repair = null;
-            _trainingScroll = null;
+            _siteScroll = null;
             var controls = _details;
-            if (!_game.Spectating && site is { Nation: 0, Kind: BuildingKind.Barracks, Complete: true })
+            if (!_game.Spectating && site is { Nation: 0, Complete: true })
             {
-                _trainingScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-                _details.AddChild(_trainingScroll);
-                controls = Ui.Column(_trainingScroll, 4);
+                // Keep the site actions in reach even with long stock reports or training queues.
+                var row = Ui.Row(_details, 5);
+                if (site.Improvement is not null)
+                    Ui.Button(row, "Cancel work", () => sim.Cancel(0, site.Id));
+                else
+                {
+                    if (sim.LevelOf(site, 1) is not null)
+                        _upgrade = Ui.Button(row, "Upgrade", () => _game.ImproveBuilding(site, ImprovementKind.Upgrade));
+                    _repair = Ui.Button(row, "Repair", () => _game.ImproveBuilding(site, ImprovementKind.Repair));
+                }
+                Ui.Space(row);
+                var demolish = Ui.Button(row, "Demolish", () => _game.ShowDemolition(site),
+                    "Review the effects of permanently removing this structure.");
+                demolish.AddThemeColorOverride("font_color", Ui.Red);
+
+                _siteScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+                _details.AddChild(_siteScroll);
+                controls = Ui.Column(_siteScroll, 4);
                 controls.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             }
             _summary = Ui.Text(controls, "", 14);
@@ -838,7 +862,8 @@ internal sealed class Hud
             }
             if (!_game.Spectating && site is { Nation: 0 })
             {
-                var actions = Ui.Row(controls, 5);
+                var actions = new HFlowContainer();
+                controls.AddChild(actions);
                 Ui.Button(actions, "Staffing", () => _game.ShowStaffing(site));
                 Ui.Button(actions, "Copy type", () => _game.ChooseBuild(site.Kind));
                 Ui.Button(actions,"Batch",_game.ShowSites,"Select matching buildings, change staffing or set rally points.");
@@ -854,23 +879,11 @@ internal sealed class Hud
                 Recruitment(site, controls);
             }
             if (!_game.Spectating && site is { Nation: 0, Complete: true, Kind: BuildingKind.Gate })
-                Ui.Button(_details, site.GateClosed ? "Allow allies through" : "Lock gate", () => sim.ToggleGate(0, site.Id));
+                Ui.Button(controls, site.GateClosed ? "Allow allies through" : "Lock gate", () => sim.ToggleGate(0, site.Id));
             if (!_game.Spectating && site is { Nation: 0, Complete: true } && Simulation.IsPort(site.Kind))
-                Ui.Button(_details, "Fleet and shipbuilding", () => _game.ShowFleet(site.Id));
+                Ui.Button(controls, "Fleet and shipbuilding", () => _game.ShowFleet(site.Id));
             if (!_game.Spectating && site is { Nation: 0, Complete: true, Kind: BuildingKind.FreightStation })
-                Ui.Button(_details, $"Railways [{_game.RailwaysShortcut}]", () => _game.ShowRailways());
-            if (!_game.Spectating && site is { Nation: 0, Complete: true })
-            {
-                if (site.Improvement is not null)
-                    Ui.Button(controls, "Cancel work", () => sim.Cancel(0, site.Id));
-                else
-                {
-                    var row = Ui.Row(controls, 5);
-                    if (sim.LevelOf(site, 1) is not null)
-                        _upgrade = Ui.Button(row, "Upgrade", () => _game.ImproveBuilding(site, ImprovementKind.Upgrade));
-                    _repair = Ui.Button(row, "Repair", () => _game.ImproveBuilding(site, ImprovementKind.Repair));
-                }
-            }
+                Ui.Button(controls, $"Railways [{_game.RailwaysShortcut}]", () => _game.ShowRailways());
             if (_game.Soldiers.Count > 0 && site is null)
             {
                 var stances = Ui.Row(_details, 4);
@@ -1019,11 +1032,13 @@ internal sealed class Hud
                         $"Awaiting rations at depot #{trainee.ProvisionDepot}" : $"Training {trainee.Progress:P0}") +
                     $"\n{site.Queue.Count} / 6 in queue" : "");
             if (_skipProvisions is not null) _skipProvisions.Visible = site.Queue.FirstOrDefault() is { ProvisionDepot: > 0 };
-            if (_trainingScroll is { } trainingScroll)
+            if (_siteScroll is { } scroll)
             {
-                // Keep the queue and training controls above the minimap even with local stock details.
-                float available = _mapCard.GlobalPosition.Y - _inspector.GlobalPosition.Y - 66;
-                trainingScroll.CustomMinimumSize = new Vector2(0, Math.Clamp(available, 180, 262));
+                float available = _mapCard.GlobalPosition.Y - _inspector.GlobalPosition.Y - 105;
+                scroll.CustomMinimumSize = new Vector2(0, Math.Clamp(available, 120, 262));
+            }
+            if (_siteScroll is not null && site.Kind == BuildingKind.Barracks)
+            {
                 _summary.MouseFilter = Control.MouseFilterEnum.Pass;
                 _summary.TooltipText = _summary.Text;
                 int trainers = sim.Workers(site.Id);
@@ -1082,9 +1097,9 @@ internal sealed class Hud
         button.Disabled = issue is not null;
         var cost = game.ProjectCost(site, kind);
         string funding = cost.Count > 0 ? Ui.Cost(cost) : "";
-        button.TooltipText = string.Join("\n", new[] { issue, funding }.Where(value => !string.IsNullOrEmpty(value)));
-        if (kind == ImprovementKind.Upgrade && game.LevelOf(site, 1) is LevelRule next)
-            button.Text = $"Upgrade to {next.Name}";
+        string? target = kind == ImprovementKind.Upgrade && game.LevelOf(site, 1) is LevelRule next
+            ? $"Upgrade to {next.Name}" : null;
+        button.TooltipText = string.Join("\n", new[] { target, issue, funding }.Where(value => !string.IsNullOrEmpty(value)));
     }
 
     private static string ActivityText(Activity activity) => activity switch

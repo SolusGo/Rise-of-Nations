@@ -2,6 +2,10 @@
 
 Double-click **SOVEREIGN** or **Play SOVEREIGN.cmd** in the local installation. For a source checkout, see [Build and run](README.md#build-and-run-on-windows). Start a campaign or load an existing one. No restart of a campaign is required.
 
+## Battlefield Command in v0.15.0
+
+Select soldiers and press **F12** to switch to battlefield formation groups. Number keys select participating formations until you leave the mode. **Shift** combines groups, **Ctrl + number** changes a group and **0** selects the participating army. Existing control groups remain available after leaving. **F3 → F2** orders a shield wall, **F4 → F2** holds fire, **F4 → F3** requests a volley and **F6 → F1** takes back control. **F9** opens Army, **F10** changes the lens and **F11** repeats the last branch action. See the [full command reference, settings and verification](BATTLEFIELD_STATUS.md).
+
 ## First orders
 
 1. Drag across workers and soldiers. Choose **Military** in the selection panel. Click a portrait to isolate a role or Shift-click it to remove that role. Switch **Roles** to **People** for individuals or to **Companies**. **Restore** brings back eligible members of the original group.

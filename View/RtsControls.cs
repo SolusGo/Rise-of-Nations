@@ -51,7 +51,7 @@ public sealed partial class Game
     {
         PanLeft, PanRight, PanUp, PanDown, TurnLeft, TurnRight, Back, Pause, Stop, Political, Nations, Towns,
         Companies, Railways, Fleet, Industry, Victory, Chronicle, Research, Council, Freight, Attack,
-        Explore, Patrol, Formation, Hold, Release, Capital, Save, Idle, Slower, Faster, Housing, Overview, Orders
+        Explore, Patrol, Formation, Hold, Release, Capital, Save, Idle, Slower, Faster, Housing, Overview, Orders, Government
     }
 
     private static readonly Dictionary<WorldAction, Key> Defaults = new()
@@ -64,7 +64,8 @@ public sealed partial class Game
         [WorldAction.Chronicle] = Key.Y, [WorldAction.Research] = Key.R, [WorldAction.Council] = Key.V,
         [WorldAction.Freight] = Key.L, [WorldAction.Attack] = Key.T, [WorldAction.Explore] = Key.U,
         [WorldAction.Patrol] = Key.P, [WorldAction.Formation] = Key.F, [WorldAction.Hold] = Key.H,
-        [WorldAction.Release] = Key.X, [WorldAction.Capital] = Key.B, [WorldAction.Save] = Key.F5, [WorldAction.Idle] = Key.I
+        [WorldAction.Release] = Key.X, [WorldAction.Capital] = Key.B, [WorldAction.Save] = Key.F5, [WorldAction.Idle] = Key.I,
+        [WorldAction.Government] = Key.Home
     };
     // Number positions one through nine stay reserved for group and classic
     // speed semantics. Ordinary commands share the same remapping choices.
@@ -155,7 +156,18 @@ public sealed partial class Game
         try
         {
             var keys = System.Text.Json.JsonSerializer.Deserialize<SpeedSettings>(File.ReadAllText(path), Balance.Json);
-            if (keys is null || !ValidBindings(keys)) return;
+            if (keys is null) return;
+            if (keys.Commands?.ContainsKey(WorldAction.Government) != true)
+            {
+                var commands = new Dictionary<WorldAction, Key>(keys.Commands ?? []);
+                keys = keys with { Commands = commands };
+                foreach (var candidate in new[] { Key.Home, Key.End, Key.Backslash, Key.Apostrophe }.Concat(CommandChoices))
+                {
+                    commands[WorldAction.Government] = candidate;
+                    if (ValidBindings(keys)) break;
+                }
+            }
+            if (!ValidBindings(keys)) return;
             _legacySpeedKeys = keys.Legacy;
             _slowerKey = keys.Slower;
             _fasterKey = keys.Faster;

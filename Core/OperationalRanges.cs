@@ -5,14 +5,14 @@ namespace Sovereign.Core;
 public sealed partial class Simulation
 {
     private bool CanShoot(Citizen c) => c.Unit == UnitKind.Slinger || c.Unit == UnitKind.Archer &&
-        (!UsesFieldRations(c) && !RangedKit(c) || Arrows(c) > 0);
+        (c.Field==null && !UsesFieldRations(c) && !RangedKit(c) || Arrows(c) > 0);
 
     private float WeaponReach(UnitKind kind, bool shooting, Armament? arm) =>
         kind == UnitKind.Archer && !shooting ? Rules.Units[UnitKind.Infantry].Range :
         Rules.Units[kind].Range + (arm?.Reach ?? 0);
 
     public float AttackRange(Citizen person) => person.Health > 0 && person.Embarked == 0 &&
-        person.Unit is UnitKind kind && kind != UnitKind.FlagBearer ? WeaponReach(kind, CanShoot(person), Arm(person)) : 0;
+        person.Unit is UnitKind kind && kind != UnitKind.FlagBearer ? FieldReach(person, CanShoot(person)&&InWing(person)?.Melee!=true) : 0;
 
     public float AttackRange(Building site) => site.Kind == BuildingKind.Watchtower && site.Complete &&
         site.Health > 0 && OnDuty(site) ? Rules.Buildings[site.Kind].Range : 0;

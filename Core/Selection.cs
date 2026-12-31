@@ -14,7 +14,7 @@ public sealed class SelectionMemory(Simulation sim)
     private int[] _active = [];
     public IReadOnlyList<int> Source => _source;
     public bool Eligible(int id) => sim.State.Citizens.TryGetValue(id, out var c) && c.Nation == 0 &&
-        c.Embarked == 0 && c.Health > 0 && !c.Reserved && (c.Unit != null || sim.CanOrder(c, 0));
+        c.Embarked == 0 && c.Health > 0 && c.Field is not {Captor:>=0} && !c.Reserved && (c.Unit != null || sim.CanOrder(c, 0));
 
     public void Remember(IEnumerable<int> ids, int history = 8)
     {

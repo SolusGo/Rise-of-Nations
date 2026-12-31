@@ -77,6 +77,7 @@ internal static class CampaignSnapshot
             else
             {
                 string method = definition == typeof(List<>) ? nameof(CopyList) :
+                    definition == typeof(SortedList<,>) && Immutable(args[0]) ? nameof(CopyDense) :
                     definition == typeof(SortedDictionary<,>) && Immutable(args[0]) ? nameof(CopySorted) :
                     definition == typeof(Dictionary<,>) && Immutable(args[0]) ? nameof(CopyMap) :
                     throw new NotSupportedException($"Unsupported save collection {type}");
@@ -152,6 +153,13 @@ internal static class CampaignSnapshot
                 pool.Return(rows, clearArray: true);
             }
         });
+        return target;
+    }
+
+    private static SortedList<K,V> CopyDense<K,V>(SortedList<K,V> source,Func<V,V> copy) where K:notnull
+    {
+        var target=new SortedList<K,V>(source.Count,source.Comparer);
+        for(int i=0;i<source.Count;i++)target.Add(source.GetKeyAtIndex(i),copy(source.GetValueAtIndex(i)));
         return target;
     }
 

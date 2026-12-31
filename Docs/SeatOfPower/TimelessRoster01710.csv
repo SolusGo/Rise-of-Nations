@@ -1,0 +1,766 @@
+Seed,Number,Government,PreviousShortPay,ShortPay,PreviousGaps,MealGaps,PreviousResidents,Residents,PreviousHonours,Honours,PreviousStarts,Started,PreviousKept,Kept,Unmet,Pending,Ongoing,LastShort,Cash,Actions
+17060,1,Crowned Monarchy,6,0,0,0,16,16,1,1,1,1,0,0,0,1,False,0,128.48,14
+17060,2,Elective Kingdom,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,48.69,20
+17060,3,Grand Duchy,0,0,0,0,17,17,1,1,1,1,0,0,0,1,False,0,119.12,10
+16700,4,Patrician Oligarchy,0,0,0,0,16,15,1,1,1,1,0,0,0,1,False,0,134.46,12
+16700,5,Constitutional Monarchy,6,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,48.61,8
+16700,6,Absolute Monarchy,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,38.08,9
+16700,7,Dual Monarchy,3,0,0,0,16,15,0,0,0,0,0,0,0,0,False,0,92.3,22
+16700,8,Regency Kingdom,6,2,0,0,15,15,1,1,0,0,0,0,0,0,False,23,2.23,7
+16700,9,Imperial Dynasty,3,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,104.22,4
+16700,10,Merchant Crown,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,165.47,21
+16700,11,Warrior Monarchy,6,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,62.8,0
+16700,12,Maritime Kingdom,6,1,0,0,16,15,0,0,0,0,0,0,0,0,False,16,25.65,6
+16700,13,Sacred Kingship,8,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,96.28,11
+16700,14,Matrilineal Kingdom,3,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,9.64,12
+16700,15,Rotating Crown,3,0,0,0,16,15,1,1,0,0,0,0,0,0,False,0,37.4,19
+16700,16,Palace Aristocracy,3,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,42.41,6
+16700,17,Enlightened Despotism,8,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,19.77,6
+16800,18,Federal Monarchy,8,0,0,0,15,16,1,1,0,0,0,0,0,0,False,0,40.79,6
+16800,19,Exiled Monarchy,6,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,91.65,6
+16800,20,Royal Protectorate,6,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,26.86,6
+16800,21,Knightly Monarchy,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,81.62,5
+16800,22,Hereditary Principality,3,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,11.53,16
+16800,23,Scholar Monarchy,4,0,0,0,15,16,0,1,0,0,0,0,0,0,False,0,42.1,16
+16800,24,Ceremonial Crown,8,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,85.34,17
+16800,25,Crown of Conquest,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,3.44,1
+16800,26,City State,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,43.4,9
+16800,27,Neutral Charter,3,0,0,0,17,17,0,1,0,0,0,0,0,0,False,0,13.07,17
+16800,28,Citizen Assembly,2,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,72.74,22
+16800,29,Civic Commonwealth,3,2,0,0,19,19,1,1,0,0,0,0,0,0,False,19,6.4,14
+16800,30,Direct Democracy,12,0,0,0,15,16,1,1,0,0,0,0,0,0,False,0,10.41,15
+16800,31,Federal Republic,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,76.88,5
+16800,32,Judicial Republic,9,0,0,0,15,16,1,1,0,0,0,0,0,0,False,0,1.72,10
+16800,33,Municipal League,6,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,17.48,5
+16800,34,Parliamentary Republic,0,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,54.19,16
+16800,35,Sortition Senate,0,0,0,0,18,18,0,0,0,0,0,0,0,0,False,0,138.56,10
+16820,36,Presidential Republic,3,3,0,0,16,16,1,1,0,0,0,0,0,0,False,19,25.21,9
+16820,37,Semi-Presidential Republic,2,0,0,0,15,15,0,1,0,0,0,0,0,0,False,0,81.99,11
+16820,38,Representative Democracy,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,21.87,20
+16820,39,Participatory Democracy,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,57.68,19
+16820,40,Liquid Democracy,1,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,50.72,11
+16820,41,Consensus Democracy,1,0,0,0,16,15,1,1,0,0,0,0,0,0,False,0,155.58,10
+16820,42,Deliberative Democracy,8,0,0,0,14,15,1,1,0,0,0,0,0,0,False,0,60.63,4
+16820,43,Council Republic,3,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,1.58,8
+16820,44,Bicameral Republic,5,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,132.62,12
+16820,45,Constitutional Republic,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,190.48,3
+16820,46,Green Republic,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,19.73,8
+16820,47,Social Republic,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,110.76,16
+16820,48,Cooperative Republic,4,0,0,0,15,15,0,1,0,0,0,0,0,0,False,0,44.45,14
+16820,49,Pirate Democracy,8,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,2.85,4
+16820,50,Frontier Democracy,3,0,0,0,17,16,0,0,0,0,0,0,0,0,False,0,92.53,11
+16820,51,Digital Democracy,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,73.36,10
+16820,52,Citizens' Initiative Republic,4,0,0,0,16,15,1,1,0,0,0,0,0,0,False,0,84.23,15
+16820,53,Town Meeting Federation,5,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,55.21,16
+16820,54,Recall Democracy,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,96.98,22
+16820,55,Coalition Commonwealth,6,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,45.48,19
+16900,56,Imperial Bureaucracy,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,56.93,18
+16900,57,Military Directorate,3,0,0,0,16,15,0,1,0,0,0,0,0,0,False,0,45.43,12
+16900,58,Military Dictatorship,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,27.75,1
+16900,59,Personalist Dictatorship,4,2,0,0,15,15,1,0,0,0,0,0,0,0,False,23,15.52,5
+16900,60,One-Party State,5,0,0,0,16,15,1,1,0,0,0,0,0,0,False,0,54.79,7
+16900,61,Emergency Government,6,0,0,0,13,13,0,0,0,0,0,0,0,0,False,0,23.83,1
+16900,62,Security State,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,96.53,6
+16900,63,Centralised Autocracy,6,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,65.6,15
+16900,64,Technocratic Dictatorship,7,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,31.51,15
+16900,65,Supreme Council,4,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,54.15,9
+16900,66,Corporate Dictatorship,5,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,140.23,6
+16920,67,Revolutionary Directorate,3,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,39.85,10
+16920,68,Military Junta,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,29,19
+16920,69,Surveillance Republic,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,14.88,6
+16920,70,Authoritarian Federation,3,2,0,0,16,16,0,0,0,0,0,0,0,0,True,24,0,0
+16920,71,Emergency Protectorate,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,9.7,18
+16920,72,Bureaucratic Absolutism,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,51.89,2
+16920,73,National Unity State,4,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,49.16,10
+16920,74,Command Economy State,5,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,41.32,8
+16920,75,Executive Presidency,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,38.57,6
+16920,76,Imperial Viceroyalty,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,55.47,6
+16920,77,Managed Democracy,5,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,55.56,8
+16920,78,Strongman Republic,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,60.82,12
+16920,79,Permanent Mobilisation State,6,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,45.36,13
+16920,80,Dissolving Autocracy,3,0,0,0,15,15,1,1,1,0,0,0,0,0,False,0,84.41,7
+17000,81,Trade Union,3,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,47.55,9
+17000,82,Workers' Cooperative,7,0,0,0,14,15,0,0,0,0,0,0,0,0,False,0,32.26,10
+17000,83,Communist State,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,26.14,20
+17000,84,Socialist Republic,2,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,83.91,7
+17000,85,Syndicalist Federation,6,0,0,0,15,15,0,0,1,1,1,1,0,0,False,0,38.12,11
+17000,86,Council Communism,6,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,15.97,15
+17000,87,Agrarian Socialism,0,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,49.59,22
+17000,88,Market Socialism,4,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,27.28,13
+17000,89,Democratic Socialism,2,0,0,0,17,16,1,1,0,0,0,0,0,0,False,0,57.83,18
+17000,90,Communal Republic,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,56.24,22
+17000,91,Industrial Commune,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,42.35,1
+17000,92,Resource Distribution Council,6,1,0,0,15,15,1,1,0,0,0,0,0,0,False,21,6.16,22
+17000,93,Labour Commonwealth,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,47.4,11
+17000,94,Planned Federation,6,3,0,0,14,14,0,0,0,0,0,0,0,0,False,21,49.28,7
+17000,95,Participatory Socialism,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,94,18
+17000,96,Cooperative Confederation,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,62.19,7
+17000,97,Public Housing State,5,0,0,0,18,18,1,1,0,0,0,0,0,0,False,0,73.42,3
+17000,98,Universal Provision Republic,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,115.26,5
+17000,99,Post-Scarcity Collective,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,59.94,1
+17000,100,Mutual Aid Commune,4,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,27.12,16
+17020,101,Council of Clans,3,0,0,0,18,18,1,1,0,0,0,0,0,0,False,0,116.02,16
+17020,102,Highland Clans,3,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,74.16,21
+17020,103,Tundra Commune,6,0,0,0,13,13,1,1,0,0,0,0,0,0,False,0,135.39,1
+17020,104,Wetland Compact,3,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,44.78,16
+17020,105,Tribal Confederacy,2,0,0,0,15,15,0,0,1,1,1,1,0,0,False,0,65.11,6
+17020,106,Elder Council,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,31.4,22
+17020,107,Matriarchal Clan,1,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,65.98,18
+17020,108,Warrior Tribe,1,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,7.38,6
+17020,109,Hunter Council,5,0,0,0,14,15,1,1,0,0,0,0,0,0,False,0,56.92,9
+17020,110,Gatherer Confederation,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,65.89,8
+17020,111,River Clan Society,2,0,0,0,16,15,1,1,0,0,0,0,0,0,False,0,76.32,11
+17020,112,Ancestral Fellowship,5,3,0,0,16,16,1,1,0,0,0,0,0,0,False,16,16.53,11
+17020,113,Sacred Grove Council,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,113.81,11
+17020,114,Kinship Federation,1,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,47.84,7
+17020,115,Seasonal Council,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,55.97,7
+17020,116,Great Gathering Society,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,35.07,10
+17020,117,Mountain Clan Compact,4,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,42.36,5
+17020,118,Coastal Clan League,4,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,30.28,11
+17020,119,Oral Tradition Council,0,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,79.81,22
+17020,120,Gift Economy Society,1,0,0,0,17,16,0,0,0,0,0,0,0,0,False,0,44.31,7
+17100,121,Feudal Empire,0,0,0,0,16,16,0,0,0,1,0,0,0,1,False,0,107.7,8
+17100,122,Mountain Hold,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,34.05,4
+17100,123,Feudal Kingdom,3,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,10.78,5
+17100,124,Marcher Lordship,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,36.54,3
+17100,125,Knightly Fiefdom,5,0,0,0,15,15,0,0,1,1,1,1,0,0,False,0,18.38,7
+17100,126,Manor Confederation,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,87.45,6
+17100,127,Merchant Fiefdom,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,86.35,5
+17100,128,Ecclesiastical Principality,7,1,0,0,16,16,1,1,0,0,0,0,0,0,False,18,46.91,13
+17100,129,Castle League,5,2,0,0,15,15,0,0,0,0,0,0,0,0,False,20,22.16,6
+17100,130,Baronial Republic,4,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,53.84,4
+17100,131,Tribute Empire,1,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,49.98,2
+17100,132,Landed Aristocracy,4,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,53.16,10
+17100,133,Frontier Principality,3,0,0,0,17,17,0,1,0,0,0,0,0,0,False,0,43.2,4
+17100,134,Imperial Marches,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,71.9,8
+17100,135,Vassal Confederation,7,0,0,0,14,14,1,0,0,0,0,0,0,0,False,0,47.32,1
+17120,136,Theocracy,4,0,0,0,14,14,1,1,1,0,0,0,0,0,False,0,115.5,15
+17120,137,Archive Priesthood,2,0,0,0,17,17,1,1,1,1,0,0,0,1,False,0,333.3,17
+17120,138,Hospitaller State,0,0,0,0,18,18,0,0,0,0,0,0,0,0,False,0,16.5,18
+17120,139,Monastic Order,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,56.4,5
+17120,140,Oracle Council,3,0,0,0,15,15,0,0,1,1,1,1,0,0,False,0,99.31,12
+17120,141,Pilgrim League,4,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,64.21,9
+17120,142,Reform Synod,4,0,0,0,17,17,1,0,0,0,0,0,0,0,False,0,77.16,19
+17120,143,Sacred Dynasty,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,37.54,4
+17120,144,Shrine Federation,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,138.06,16
+17120,145,Temple City,6,1,0,0,15,15,0,0,0,0,0,0,0,0,False,18,29.09,5
+17120,146,Papal Republic,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,47.68,4
+17120,147,Missionary Order,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,51.64,7
+17120,148,Ascetic Commonwealth,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,66.36,10
+17120,149,Monastic Federation,3,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,62.3,8
+17120,150,Holy See,6,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,64.83,8
+17140,151,Cathedral State,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,68.71,7
+17140,152,Mystical Fellowship,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,16.8,10
+17140,153,Clerical Republic,3,1,0,0,16,16,1,1,0,0,0,0,0,0,True,24,0,9
+17140,154,Prophetic Movement,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,20.51,5
+17140,155,Sacred Council,3,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,43.95,16
+17140,156,Covenant Society,0,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,70.62,6
+17140,157,Temple Guardians,5,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,64.79,5
+17140,158,Religious Commonwealth,5,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,16.56,5
+17140,159,Wandering Mission,5,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,65.85,20
+17140,160,Cult of Personality,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,23.43,7
+17140,161,Apocalyptic Fellowship,6,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,52.2,16
+17140,162,Astral Priesthood,5,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,93.13,18
+17140,163,Nature Faith,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,85.38,8
+17140,164,Ancestor Veneration State,3,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,116.74,3
+17140,165,Interfaith Republic,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,5.12,11
+17160,166,Archer Brotherhood,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,12.52,3
+17160,167,Border Legion,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,61.85,1
+17160,168,Fortress Command,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,26.33,3
+17160,169,Knightly Order,6,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,58.86,3
+17160,170,Mercenary Company,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,63.48,1
+17160,171,People's Militia,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,46.57,1
+17160,172,Royal Guard,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,46.1,7
+17160,173,Siege Guild,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,8.75,6
+17160,174,Stratocracy,5,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,47.23,3
+17160,175,Ranger Compact,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,51.55,2
+17160,176,Military Academy,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,90.93,1
+17160,177,Expeditionary Force,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,39.03,5
+17160,178,Veteran Republic,4,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,26.06,1
+17180,179,Warrior Federation,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,29.46,9
+17180,180,Cavalry Dominion,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,48.77,2
+17180,181,Artillery Directorate,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,20.82,1
+17180,182,Defensive Coalition,8,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,13.48,1
+17180,183,Military Industrial State,5,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,21.88,12
+17180,184,Professional Army Republic,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,13.56,1
+17180,185,Guerrilla Council,2,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,26.22,1
+17180,186,Naval Military State,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,10.03,1
+17180,187,Strategic Command,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,81.79,2
+17180,188,Honour Guard Confederacy,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,112.95,1
+17180,189,Peacekeeping Directorate,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,39.78,1
+17180,190,Last Stand Republic,7,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,27.46,4
+17200,191,Architects' Guild,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,111.9,14
+17200,192,Car Brand,0,0,0,0,16,16,0,0,1,1,0,0,0,1,False,0,123.62,11
+17200,193,Clothing Store,0,0,0,0,17,17,0,0,1,1,0,0,0,1,False,0,121.36,21
+17200,194,Merchant Republic,0,0,0,0,15,15,0,1,1,2,1,1,0,1,False,0,227.7,11
+17200,195,Software Cooperative,6,2,0,0,15,15,1,1,0,0,0,0,0,0,False,19,30.26,14
+17200,196,Multinational Corporation,2,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,81.52,22
+17200,197,Technology Corporation,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,104.82,13
+17200,198,Retail Empire,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,159.41,15
+17200,199,Supermarket Chain,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,201.26,12
+17200,200,Furniture Company,1,0,0,0,16,17,0,0,0,0,0,0,0,0,False,0,241.49,4
+17200,201,Hotel Corporation,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,175.45,14
+17200,202,Electronics Manufacturer,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,111.17,5
+17200,203,Toy Company,3,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,39.54,22
+17200,204,Publishing Company,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,77.93,11
+17200,205,Agricultural Corporation,2,0,0,0,16,16,0,0,0,1,0,0,0,1,False,0,140.26,10
+17200,206,Pharmaceutical Corporation,2,0,0,0,16,16,0,0,0,1,0,0,0,1,False,0,143.16,8
+17200,207,Cosmetics Company,1,0,0,0,16,16,1,1,1,1,1,1,0,0,False,0,201.82,22
+17200,208,Telecommunications Company,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,141.73,22
+17200,209,Insurance Corporation,1,0,0,0,16,16,0,0,0,1,0,1,0,0,False,0,146.04,3
+17200,210,Real Estate Company,0,0,0,0,18,18,0,0,0,0,0,0,0,0,False,0,88.62,10
+17220,211,Construction Conglomerate,0,0,0,0,16,16,0,0,0,1,0,0,0,1,False,0,214.31,10
+17220,212,Space Corporation,4,0,0,0,14,14,0,0,0,1,0,0,0,1,False,0,144.65,12
+17220,213,Entertainment Conglomerate,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,143.32,16
+17220,214,Sportswear Company,2,0,0,0,16,16,0,0,0,1,0,0,0,1,False,0,194.11,22
+17220,215,Luxury Goods Company,0,0,0,0,16,16,1,1,2,1,2,1,0,0,False,0,191.55,22
+17220,216,Farming Equipment Company,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,100.75,6
+17220,217,Restaurant Franchise,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,64.99,8
+17220,218,Auction Corporation,1,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,303.09,9
+17220,219,Consulting Company,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,165.16,8
+17220,220,Recruitment Agency,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,284.12,7
+17220,221,Security Company,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,134.21,3
+17220,222,Aerospace Manufacturer,1,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,45.98,21
+17220,223,Shipping Corporation,0,0,0,0,16,16,0,0,1,1,0,0,0,1,False,0,176.15,4
+17220,224,Animation Studio,3,0,0,0,15,15,0,1,0,0,0,0,0,0,False,0,79.21,21
+17220,225,Corporate Conglomerate,5,0,0,0,15,16,1,1,1,1,0,0,0,1,False,0,206.69,10
+17220,226,Banking House,0,0,0,0,16,16,1,1,1,1,0,0,0,1,False,0,184.29,14
+17220,227,Auction Exchange,1,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,106.3,11
+17220,228,Central Bank,2,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,194.43,2
+17220,229,Investment Fund,2,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,52.33,6
+17220,230,Cooperative Bank,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,59.83,10
+17240,231,Insurance Mutual,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,84.29,2
+17240,232,Merchant Bank,4,0,0,0,15,15,0,0,0,1,0,0,0,1,False,0,219.12,2
+17240,233,Development Bank,0,0,0,0,17,17,0,0,1,0,0,0,0,0,False,0,113.37,5
+17240,234,Stock Exchange,0,0,0,0,16,16,0,0,1,1,1,1,0,0,False,0,128.73,2
+17240,235,Treasury Republic,1,0,0,0,16,16,0,0,1,2,1,2,0,0,False,0,130.23,4
+17240,236,Credit Union,0,0,0,0,19,19,1,1,0,0,0,0,0,0,False,0,56.3,15
+17240,237,Venture Capital State,4,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,165.72,9
+17240,238,Sovereign Wealth Fund,2,0,0,0,16,16,0,0,0,1,0,1,0,0,False,0,201.38,2
+17240,239,Pension Commonwealth,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,221.38,4
+17240,240,Commodity Exchange,0,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,428.49,22
+17240,241,Research Collective,5,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,42.92,22
+17240,242,Academy of Engineers,3,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,157.76,5
+17240,243,Astronomers' Circle,9,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,13.66,6
+17240,244,Botanical Society,6,1,0,0,14,14,1,1,0,0,0,0,0,0,False,22,11.73,8
+17240,245,Cartographers' Guild,9,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,45.35,18
+17240,246,Inventors' Union,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,106.72,6
+17240,247,Technocracy,7,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,29.12,4
+17240,248,Physics Institute,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,95.19,18
+17240,249,Archaeological Society,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,21.27,1
+17240,250,Geological Institute,3,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,33.9,10
+17260,251,Meteorological Bureau,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,36.16,9
+17260,252,Oceanographic Institute,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,40.04,1
+17260,253,Mathematical Academy,5,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,19.25,13
+17260,254,Robotics Institute,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,51.94,11
+17260,255,Environmental Institute,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,51,5
+17260,256,Materials Laboratory,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,59.82,19
+17260,257,Agricultural Research Institute,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,63.53,1
+17260,258,Wildlife Research Society,5,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,32.72,15
+17260,259,Myrmecological Society,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,90.71,10
+17260,260,Archaeological Expedition,7,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,19.47,2
+17260,261,Linguistic Academy,5,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,57.9,3
+17260,262,Philosophy Institute,4,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,31.96,16
+17260,263,Scientific Expeditionary State,6,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,26.46,4
+17260,264,Innovation Republic,4,0,0,0,16,15,1,1,0,0,0,0,0,0,False,0,21.24,16
+17260,265,Experimental Method Society,5,2,0,0,15,15,0,1,0,0,0,0,0,0,True,24,0,10
+17260,266,Examination State,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,68.96,3
+17260,267,University Senate,7,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,114.38,12
+17260,268,Public School District,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,54.84,2
+17260,269,Private Academy,0,0,0,0,17,16,0,0,0,0,0,0,0,0,False,0,33.71,6
+17260,270,Boarding School,1,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,53.46,7
+17280,271,Vocational College,7,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,45.06,2
+17280,272,Military Boarding Academy,1,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,47.46,22
+17280,273,Open University,3,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,125.09,5
+17280,274,Apprenticeship Guild,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,105.08,8
+17280,275,Library Commonwealth,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,134.14,7
+17280,276,Teachers' Federation,3,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,10.6,22
+17280,277,International University,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,161.93,1
+17280,278,Scholarship Foundation,0,0,0,0,18,19,0,0,0,0,0,0,0,0,False,0,52.82,5
+17280,279,Student Republic,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,50.35,7
+17280,280,Lifelong Learning Society,1,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,38.06,1
+17280,281,Medical College,0,0,0,0,18,18,0,0,0,0,0,0,0,0,False,0,33.3,6
+17280,282,Hospital Network,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,59.9,1
+17280,283,Public Health Authority,0,0,0,0,17,17,1,1,1,0,0,0,0,0,False,0,35.88,21
+17280,284,Emergency Response Service,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,19.02,2
+17280,285,Rehabilitation Institute,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,41.38,1
+17280,286,Rural Healthcare Union,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,70.31,1
+17280,287,Volunteer Ambulance State,6,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,56.77,1
+17280,288,Veterinary Council,0,1,0,0,17,17,0,0,0,0,0,0,0,0,True,24,4,19
+17280,289,Mental Wellness Foundation,3,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,25.51,1
+17280,290,Universal Healthcare Republic,1,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,36.04,5
+17300,291,Agrarian Union,0,0,0,0,19,19,0,0,0,0,0,0,0,0,False,0,96.86,4
+17300,292,Orchard League,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,110.86,3
+17300,293,Farming Commune,5,1,0,0,14,14,0,0,0,0,0,0,0,0,False,21,45.74,3
+17300,294,Pastoral Kingdom,5,0,0,0,15,15,0,0,1,1,1,1,0,0,False,0,53.3,3
+17300,295,Grain Republic,5,0,0,0,14,14,0,0,1,1,1,1,0,0,False,0,71.85,2
+17300,296,Rice Federation,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,31.3,1
+17300,297,Vineyard Confederacy,3,0,0,0,15,15,0,1,0,0,0,0,0,0,False,0,112.23,11
+17300,298,Plantation Council,0,0,0,0,17,17,0,1,0,0,0,0,0,0,False,0,23.52,7
+17300,299,Beekeepers' Commonwealth,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,99.52,5
+17300,300,Agricultural Cooperative,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,175.78,7
+17300,301,Agricultural Export State,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,91.07,14
+17300,302,Permaculture Society,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,93.86,5
+17300,303,Seed Preservation Union,3,0,0,0,16,16,0,0,1,0,0,0,0,0,False,0,47.56,7
+17300,304,Livestock Republic,6,0,0,0,14,13,0,0,0,0,0,0,0,0,False,0,42.67,5
+17300,305,Irrigation Kingdom,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,103.22,4
+17300,306,Greenhouse Federation,1,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,74.42,12
+17300,307,Mountain Farming League,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,47.99,9
+17300,308,Mushroom Cultivation Guild,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,140.29,12
+17300,309,Orchard Monastery,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,110.53,6
+17300,310,Harvest Festival Republic,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,101.82,5
+17320,311,Mining Syndicate,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,144.72,1
+17320,312,Construction Firm,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,1.48,11
+17320,313,Energy Utility,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,85.38,1
+17320,314,Glassmakers' Guild,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,102.98,18
+17320,315,Steel Consortium,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,87.97,1
+17320,316,Timber Company,1,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,47.85,10
+17320,317,Volcanic Enclave,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,139.37,15
+17320,318,Factory Republic,2,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,111.67,1
+17320,319,Industrial Federation,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,121.49,1
+17320,320,Shipbreaking Company,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,124.47,1
+17320,321,Toolmakers' Council,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,205.7,17
+17320,322,Ceramic Guild,5,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,68.2,18
+17320,323,Textile Federation,2,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,133.19,20
+17320,324,Paper Mill State,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,74.59,11
+17320,325,Machinery Works,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,115.92,5
+17320,326,Precision Engineering Guild,1,0,0,0,16,16,1,1,0,1,0,0,0,1,False,0,159.58,21
+17320,327,Recycling Commonwealth,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,59.6,1
+17320,328,Industrial Automation State,3,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,112.22,1
+17320,329,Artisan Republic,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,121.21,13
+17320,330,Megaproject Authority,5,0,0,0,16,17,0,1,0,0,0,0,0,0,False,0,45.4,13
+17340,331,Railway Company,0,0,0,0,16,16,0,0,1,1,0,0,0,1,False,0,196.74,1
+17340,332,Airline Alliance,0,0,0,0,16,16,0,0,1,1,0,0,0,1,False,0,215.49,3
+17340,333,Courier Company,2,0,0,0,14,14,1,1,0,1,0,0,0,1,False,0,166.15,8
+17340,334,Trucking Federation,1,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,135.23,1
+17340,335,Taxi Cooperative,1,0,0,0,17,17,0,0,2,2,2,2,0,0,False,0,178.5,3
+17340,336,Public Transit Authority,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,48.31,7
+17340,337,Maritime Freight Company,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,95.33,1
+17340,338,National Postal Service,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,119.29,2
+17340,339,Canal Authority,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,129.37,1
+17340,340,Bridge Builders' Union,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,84.14,1
+17340,341,Highway Authority,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,85.85,1
+17340,342,Logistics Corporation,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,199.48,1
+17340,343,Airport Administration,0,0,0,0,16,16,0,0,1,1,0,0,0,1,False,0,198.22,1
+17340,344,Caravan Company,4,0,0,0,14,14,0,0,0,1,0,0,0,1,False,0,120.89,1
+17340,345,Ferry Operator,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,68.86,1
+17340,346,Railway Engineering Guild,0,0,0,0,16,16,0,0,1,0,0,0,0,0,False,0,149.35,1
+17340,347,Bicycle Courier Republic,1,0,0,0,16,16,0,0,0,1,0,1,0,0,False,0,159.75,2
+17340,348,Freight Brokerage,4,0,0,0,16,16,0,0,0,1,0,1,0,0,False,0,171.24,1
+17340,349,International Transport Union,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,206.07,7
+17340,350,Space Transit Authority,4,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,71.56,1
+17360,351,Baseball Franchise,0,0,0,0,17,17,0,0,0,1,0,0,0,1,False,0,217.8,22
+17360,352,Basketball Club,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,109.41,22
+17360,353,Boxing Gym,4,0,0,0,15,14,0,0,0,0,0,0,0,0,False,0,19.19,10
+17360,354,Chess Federation,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,11.88,16
+17360,355,Cricket Board,8,0,0,0,15,15,0,0,1,1,1,1,0,0,False,0,36.12,22
+17360,356,Cycling Federation,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,30.48,22
+17360,357,Football Club,0,0,0,0,18,18,0,0,0,0,0,0,0,0,False,0,69.61,22
+17360,358,Ice Hockey Club,5,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,38.58,19
+17360,359,Motorsport Team,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,178.67,22
+17360,360,Racing Stable,0,0,0,0,18,18,0,0,0,0,0,0,0,0,False,0,203.43,1
+17360,361,Rugby Union,6,3,0,0,16,16,1,1,0,0,0,0,0,0,False,20,43.67,14
+17360,362,Wrestling League,1,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,58.07,22
+17360,363,Bouldering Gym,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,112.83,22
+17360,364,Sport Climbing Federation,5,2,0,0,14,14,0,0,0,0,0,0,0,0,False,18,51.25,14
+17360,365,Athletics Federation,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,91.13,22
+17360,366,Swimming Federation,8,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,17.55,17
+17360,367,Tennis Academy,6,5,0,0,15,15,0,0,0,0,0,0,0,0,False,21,7.96,11
+17360,368,Badminton Club,3,0,0,0,15,16,1,1,0,0,0,0,0,0,False,0,36.76,20
+17360,369,Volleyball Club,6,0,0,0,15,15,0,1,0,0,0,0,0,0,False,0,60.55,22
+17360,370,Table Tennis Association,4,0,0,0,15,15,1,0,0,0,0,0,0,0,False,0,32.51,16
+17380,371,Gymnastics Federation,8,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,58.36,18
+17380,372,Martial Arts Academy,6,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,45.5,20
+17380,373,Weightlifting Federation,7,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,43.06,10
+17380,374,Marathon Organisation,4,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,6.21,20
+17380,375,Surfing Association,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,118.88,1
+17380,376,Ski Resort,5,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,136.38,10
+17380,377,Skateboarding Culture,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,53.94,17
+17380,378,Golf Club,2,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,68.57,11
+17380,379,Archery Federation,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,46.62,11
+17380,380,Multi-Sport Committee,6,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,4.83,6
+17380,381,Esport Organization,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,172.54,22
+17380,382,Game Studio,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,95.5,16
+17380,383,Esports Academy,3,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,98.66,18
+17380,384,Streaming Guild,1,0,0,0,17,17,1,1,1,0,0,0,0,0,False,0,241.75,16
+17380,385,Speedrunning Community,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,36.6,8
+17380,386,Competitive Gaming League,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,67.04,19
+17380,387,Strategy Gaming Club,2,0,0,0,16,16,1,1,1,0,1,0,0,0,False,0,72.52,17
+17380,388,Arcade Nation,5,0,0,0,15,15,1,1,0,1,0,0,1,0,False,0,176.92,16
+17380,389,Gaming Hardware Company,3,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,111.97,22
+17380,390,Game Publisher,1,0,0,0,18,18,1,1,0,0,0,0,0,0,False,0,67.4,14
+17400,391,Indie Game Collective,0,0,0,0,17,17,0,0,1,0,0,0,0,0,False,0,121.06,16
+17400,392,Virtual Reality Federation,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,56.11,18
+17400,393,Tabletop Gaming Society,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,47.42,19
+17400,394,Tournament Organiser,3,0,0,0,14,14,1,1,0,1,0,0,0,1,False,0,190.01,20
+17400,395,Professional Coaching Network,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,125.69,13
+17400,396,Gaming Convention,1,0,0,0,17,17,1,0,0,1,0,1,0,0,False,0,150.31,21
+17400,397,Game Preservation Society,4,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,0.71,17
+17400,398,Sandbox Builders' Union,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,153.95,4
+17400,399,Modding Community,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,181.66,8
+17400,400,Ranked Ladder Republic,2,0,0,0,17,17,0,1,0,0,0,0,0,0,False,0,101.34,19
+17400,401,Fashion House,2,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,251.6,1
+17400,402,Film Studio,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,182.85,13
+17400,403,Museum Trust,6,0,0,0,15,15,0,1,0,0,0,0,0,0,False,0,48.82,13
+17400,404,Music Conservatory,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,118.74,14
+17400,405,Theatre Republic,2,0,0,0,17,17,0,1,0,0,0,0,0,0,False,0,27.74,16
+17400,406,Writers' Republic,3,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,102.67,11
+17400,407,Travelling Circus,9,0,0,0,13,13,0,0,0,0,0,0,0,0,False,0,45.92,1
+17400,408,Opera House,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,156.65,13
+17400,409,Artist Commune,3,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,8.75,17
+17400,410,Dance Academy,6,0,0,0,14,13,0,0,0,0,0,0,0,0,False,0,42.82,10
+17420,411,Animation Collective,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,109.24,13
+17420,412,Photography Society,2,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,20.84,17
+17420,413,Architectural Movement,6,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,121.94,9
+17420,414,Sculpture Guild,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,57.83,10
+17420,415,National Orchestra,9,0,0,0,15,15,0,0,1,1,1,1,0,0,False,0,25.13,15
+17420,416,Comedy Club,3,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,74.66,17
+17420,417,Festival Federation,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,347.57,5
+17420,418,Talent Agency,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,25,18
+17420,419,Cultural Heritage Foundation,5,3,0,0,14,14,0,0,0,0,0,0,0,0,False,23,14.39,1
+17420,420,Street Art Republic,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,189.56,5
+17420,421,Creative Advertising Agency,6,0,0,0,13,12,0,1,0,0,0,0,0,0,False,0,49.86,6
+17420,422,Puppeteers' Guild,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,133.04,1
+17420,423,Storytelling League,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,80.58,19
+17420,424,Theme Park Corporation,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,49.06,9
+17420,425,Cultural Export State,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,18.02,15
+17420,426,Newspaper Syndicate,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,55.36,19
+17420,427,Streaming Network,6,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,139.17,17
+17420,428,National Broadcaster,3,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,96.28,12
+17420,429,Radio Republic,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,88.07,5
+17420,430,Investigative Journalism Guild,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,186.53,7
+17440,431,Documentary Studio,1,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,34.94,14
+17440,432,News Agency,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,88.97,1
+17440,433,Social Media Company,2,0,0,0,17,17,1,1,1,0,0,0,0,0,False,0,111.25,20
+17440,434,Podcast Federation,0,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,86.58,20
+17440,435,Independent Press Republic,2,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,178.79,21
+17440,436,Sports Broadcasting Network,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,125.94,20
+17440,437,Educational Broadcasting Union,0,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,106.75,19
+17440,438,Local Media Cooperative,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,135.04,21
+17440,439,Public Information Bureau,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,171.85,11
+17440,440,Historical Chronicle Society,4,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,46.29,21
+17440,441,Restaurant,1,0,0,0,15,15,1,0,0,0,0,0,0,0,False,0,179.63,22
+17440,442,Bakers' Guild,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,52.16,1
+17440,443,Coffee Roasters,4,0,0,0,14,14,0,0,0,1,0,0,0,1,False,0,249.73,6
+17440,444,Culinary Academy,1,0,0,0,17,17,0,0,1,1,0,0,0,1,False,0,209.99,8
+17440,445,Dairy Cooperative,0,0,0,0,18,18,0,0,0,0,0,0,0,0,False,0,54.78,0
+17440,446,Fisherfolk Council,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,82.21,1
+17440,447,Spice Company,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,128.38,1
+17440,448,Tea House,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,102,4
+17440,449,Vineyard Republic,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,188.2,1
+17440,450,Fast Food Chain,2,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,64.69,22
+17460,451,Fine Dining Republic,3,0,0,0,14,14,0,0,0,1,0,0,0,1,False,0,124.73,5
+17460,452,Street Food Federation,2,0,0,0,14,14,0,0,1,1,0,0,0,1,False,0,369.57,10
+17460,453,Food Truck Nation,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,28.75,4
+17460,454,Community Kitchen Society,0,0,0,0,16,16,0,0,1,0,0,0,0,0,False,0,110.77,1
+17460,455,Hotel and Restaurant League,1,0,0,0,16,16,0,0,2,2,2,2,0,0,False,0,253,8
+17460,456,Seafood Restaurant State,0,0,0,0,16,16,0,0,1,0,1,0,0,0,False,0,121.38,1
+17460,457,Vegetarian Commonwealth,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,244.98,2
+17460,458,Chocolate Company,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,179.55,4
+17460,459,Ice Cream Federation,1,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,80.47,7
+17460,460,Food Preservation Guild,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,63.53,7
+17460,461,Agricultural Restaurant Commune,1,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,90.58,7
+17460,462,Culinary Competition League,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,90.82,7
+17460,463,International Cuisine Republic,0,0,0,0,16,16,0,0,1,0,0,0,0,0,False,0,85.04,1
+17460,464,Soup Kitchen Commonwealth,2,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,80.69,13
+17460,465,National Catering Company,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,116.95,11
+17460,466,Bandit Kingdom,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,22.7,7
+17460,467,Bounty Hunters,5,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,132.62,15
+17460,468,Freebooters' League,3,2,0,0,15,15,0,0,0,0,0,0,0,0,False,22,25.07,3
+17460,469,Salvage Syndicate,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,38.31,1
+17460,470,Smuggler Ring,1,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,184.72,14
+17480,471,Thieves' Guild,2,0,0,0,15,15,0,0,1,1,0,0,0,1,False,0,166.2,9
+17480,472,Outlaw Confederacy,1,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,23.68,14
+17480,473,Black Market Republic,2,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,33.65,12
+17480,474,Pirate Syndicate,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,89.89,1
+17480,475,Underground Arena,2,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,42.33,16
+17480,476,Rogue Traders,6,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,26.53,2
+17480,477,Exiled Brotherhood,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,80.72,8
+17480,478,Crime Family,4,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,64.04,4
+17480,479,Outcast Colony,1,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,36.49,2
+17480,480,Renegade Mercenaries,2,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,60.39,1
+17480,481,Fence Network,5,0,0,0,15,15,0,1,0,0,0,0,0,0,False,0,32.06,22
+17480,482,Hidden Bazaar,2,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,67.16,10
+17480,483,Rebel Traders,8,0,0,0,12,12,0,0,0,0,0,0,0,0,False,0,11.84,1
+17480,484,Disgraced Nobility,0,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,49.78,15
+17480,485,Reformed Outlaw Republic,3,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,59.9,8
+17480,486,Shadow Cabinet,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,71.62,21
+17480,487,Illuminated Council,8,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,12.78,14
+17480,488,Masked Republic,3,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,63.55,13
+17480,489,Hidden Library,1,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,24.72,11
+17480,490,Silent Brotherhood,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,124.58,6
+17500,491,Order of the Compass,8,2,0,0,15,15,1,1,0,0,0,0,0,0,True,24,0,9
+17500,492,Veiled Court,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,67.28,21
+17500,493,Philosophers' Circle,0,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,32.36,10
+17500,494,Secret Academy,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,62.91,21
+17500,495,Ancient Order,4,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,53.53,16
+17500,496,Society of Witnesses,6,0,0,0,14,15,1,1,0,0,0,0,0,0,False,0,44.9,15
+17500,497,Keeper of Seals,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,104.16,17
+17500,498,Council of Masks,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,47.09,10
+17500,499,Forgotten Brotherhood,0,0,0,0,18,18,0,0,0,0,0,0,0,0,False,0,45.42,8
+17500,500,Society of the Last Door,6,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,66.57,18
+17500,501,Arctic Expedition,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,112.74,3
+17500,502,Desert Caravan,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,56.26,3
+17500,503,Frontier Confederation,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,30.01,3
+17500,504,Nomad Confederacy,2,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,78.59,1
+17500,505,Oasis Confederacy,6,1,0,0,14,14,0,0,0,0,0,0,0,0,False,21,33.55,2
+17500,506,Steppe Khanate,2,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,37.7,1
+17500,507,Wandering Kingdom,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,38.27,1
+17500,508,Migratory Republic,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,100.5,9
+17500,509,Pastoral Confederacy,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,140.26,2
+17500,510,Travelling Merchants,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,77.63,1
+17520,511,Wandering Scholars,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,106.24,1
+17520,512,Mobile Workshop Guild,2,0,0,0,13,13,0,0,0,0,0,0,0,0,False,0,134.82,1
+17520,513,Refugee Caravan,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,56.31,1
+17520,514,Seasonal Fisherfolk,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,142.18,1
+17520,515,Pilgrim Caravan,5,0,0,0,14,14,0,0,1,1,1,1,0,0,False,0,86.67,2
+17520,516,Shipwright Guild,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,35.72,1
+17520,517,Free Port,0,0,0,0,16,16,0,0,0,1,0,1,0,0,False,0,148.01,1
+17520,518,Pirate Republic,8,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,83.82,5
+17520,519,Admiralty,5,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,65.64,1
+17520,520,Floating City,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,65.38,1
+17520,521,Hanseatic League,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,352.92,1
+17520,522,Island Federation,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,96.62,1
+17520,523,Lighthouse Compact,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,19.03,1
+17520,524,Naval Arsenal,0,0,0,0,16,16,0,0,1,1,0,0,0,1,False,0,145.91,1
+17520,525,Pearl Principality,4,0,0,0,14,14,0,0,0,1,0,0,0,1,False,0,138.29,1
+17520,526,River Republic,2,0,0,0,14,14,0,0,0,1,0,0,0,1,False,0,241.97,1
+17520,527,Whaling Fleet,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,135.58,1
+17520,528,Coastal Trading League,2,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,196.58,1
+17520,529,Oceanic Exploration State,2,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,167.62,1
+17520,530,Maritime Rescue Union,4,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,68.24,1
+17540,531,Harbour Republic,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,125.47,1
+17540,532,Fishing Fleet Federation,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,78.07,1
+17540,533,Marine Research Commonwealth,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,78.11,1
+17540,534,Naval Engineering Academy,0,0,0,0,16,16,0,0,1,1,0,0,0,1,False,0,224.68,1
+17540,535,Archipelago Commonwealth,1,0,0,0,16,16,0,0,0,1,0,1,0,0,False,0,159.99,1
+17540,536,Forest Wardens,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,90.33,7
+17540,537,Wildlife Sanctuary,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,68.26,10
+17540,538,Animal Sanctuary,2,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,171.04,16
+17540,539,Conservation Republic,2,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,68.42,5
+17540,540,National Park Authority,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,29.79,11
+17540,541,Reforestation Commonwealth,5,3,0,0,14,13,0,0,0,0,0,0,0,0,True,24,0,3
+17540,542,Climate Council,2,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,131.99,9
+17540,543,Water Conservation League,8,1,0,0,14,14,1,1,0,0,0,0,0,0,False,20,24.19,3
+17540,544,River Guardians,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,66.66,1
+17540,545,Sustainable City State,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,35.71,5
+17540,546,Renewable Energy Federation,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,32.91,1
+17540,547,Wilderness Preservation Order,6,2,0,0,16,16,1,1,0,0,0,0,0,0,False,16,48.98,9
+17540,548,Ecological Restoration Guild,1,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,107.36,1
+17540,549,Environmental Research Republic,3,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,58.5,7
+17540,550,Animal Welfare Commonwealth,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,98.91,12
+17560,551,Exiles' Council,2,0,0,0,18,18,1,1,0,0,0,0,0,0,False,0,23.45,8
+17560,552,Underground Republic,4,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,69.61,10
+17560,553,Revolutionary State,5,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,60.53,6
+17560,554,Liberation Front,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,103.49,2
+17560,555,Reformist Movement,12,8,0,0,12,13,0,0,0,0,0,0,0,0,True,24,0,8
+17560,556,Peasant Republic,4,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,26.5,6
+17560,557,Workers' Revolution,5,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,73,7
+17560,558,Student Revolution,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,37.52,4
+17560,559,Constitutional Convention,6,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,37.17,5
+17560,560,Independence Movement,3,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,83.93,9
+17560,561,Transitional Council,6,0,0,0,13,13,1,1,0,0,0,0,0,0,False,0,112.39,10
+17560,562,Restoration Movement,4,1,0,0,14,14,1,1,0,0,0,0,0,0,False,19,23.78,5
+17560,563,Anti-Corruption Republic,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,85.36,9
+17560,564,Decentralisation Movement,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,64.35,1
+17560,565,National Reconciliation Council,0,0,0,0,18,18,0,0,0,0,0,0,0,0,False,0,42.75,7
+17560,566,Utopian Commonwealth,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,127.04,5
+17560,567,Egalitarian Republic,1,0,0,0,16,16,0,1,0,1,0,1,0,0,False,0,234.11,11
+17560,568,Pacifist Federation,4,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,68.6,11
+17560,569,Scientific Utopia,6,2,0,0,15,15,0,0,0,0,0,0,0,0,False,23,0.9,1
+17560,570,Garden City,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,21.76,8
+17580,571,Happiness Republic,5,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,86.13,7
+17580,572,Post-Work Society,7,0,0,0,13,13,0,0,0,0,0,0,0,0,False,0,52.7,7
+17580,573,Universal Education State,3,0,0,0,16,17,0,0,0,0,0,0,0,0,False,0,108.45,6
+17580,574,Cooperative Paradise,1,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,167.73,1
+17580,575,Open Knowledge Society,8,0,0,0,12,13,0,0,1,1,1,1,0,0,False,0,30.95,7
+17580,576,Artistic Utopia,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,20.52,1
+17580,577,Universal Sanctuary,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,154.13,1
+17580,578,Ecological Utopia,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,58.34,7
+17580,579,Compassionate Commonwealth,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,36.92,1
+17580,580,Federation of Friendship,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,73.4,17
+17580,581,Ministry Republic,6,0,0,0,13,13,0,1,0,0,0,0,0,0,False,0,57.36,15
+17580,582,Endless Bureaucracy,6,0,0,0,13,14,0,1,0,0,0,0,0,0,False,0,38.97,21
+17580,583,Corporate Megacity,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,281.52,4
+17580,584,Algorithmic State,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,21.13,7
+17580,585,Ration Card Republic,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,16.89,17
+17580,586,Concrete Commonwealth,0,0,0,0,18,18,0,0,0,0,0,0,0,0,False,0,195.08,4
+17580,587,Perpetual Emergency State,5,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,81.32,5
+17580,588,Ministry of Happiness,5,2,0,0,15,15,0,0,0,0,0,0,0,0,False,20,8.43,9
+17580,589,Scheduled Society,5,0,0,0,13,13,0,1,0,0,0,0,0,0,False,0,24.36,9
+17580,590,Merit Ranking State,9,0,0,0,13,14,0,1,0,0,0,0,0,0,False,0,18.24,17
+17600,591,Vertical City,4,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,66.35,4
+17600,592,Consumption Republic,5,0,0,0,13,13,0,1,0,0,0,0,0,0,False,0,57.26,14
+17600,593,Debt Society,5,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,80.19,15
+17600,594,Mechanical Bureaucracy,5,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,59.44,20
+17600,595,The Perfect Plan,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,44.92,12
+17600,596,Adventurers' Guild,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,92.4,1
+17600,597,Alchemists' Lodge,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,221.26,11
+17600,598,Dragon Court,5,1,0,0,15,15,0,0,0,0,0,0,0,0,True,24,0,3
+17600,599,Dwarven Kingdom,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,132.16,13
+17600,600,Elven Court,3,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,52.56,4
+17600,601,Orc Warband,3,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,12.35,18
+17600,602,Sky Monastery,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,51.58,1
+17600,603,Undead Dominion,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,50.08,1
+17600,604,Wizard Council,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,105.91,9
+17600,605,Kingdom of Giants,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,18.76,8
+17600,606,Fairy Court,4,0,0,0,13,13,1,1,0,0,0,0,0,0,False,0,114.26,11
+17600,607,Arcane Republic,5,0,0,0,13,13,0,1,0,0,0,0,0,0,False,0,97.67,8
+17600,608,Enchanted Forest,5,0,0,0,13,13,0,0,0,0,0,0,0,0,False,0,35.79,9
+17600,609,Guild of Heroes,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,54.87,8
+17600,610,Demon Court,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,29.95,7
+17620,611,Angelic Order,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,17.08,1
+17620,612,Rune Kingdom,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,95.36,7
+17620,613,Crystal Commonwealth,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,21.63,8
+17620,614,Phoenix Dynasty,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,53.11,1
+17620,615,Kingdom of Dreams,2,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,0.72,14
+17620,616,Mirror Realm,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,25.51,7
+17620,617,Kingdom of Shadows,6,0,0,0,14,13,1,1,0,0,0,0,0,0,False,0,59.44,4
+17620,618,Eternal Winter Court,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,80.21,10
+17620,619,Sun Kingdom,4,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,54.61,8
+17620,620,Moonlit Republic,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,68.66,4
+17620,621,Realm of Spirits,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,16.78,1
+17620,622,Elemental Council,2,0,0,0,15,15,0,1,0,0,0,0,0,0,False,0,49.04,16
+17620,623,Kingdom of Beasts,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,16.25,1
+17620,624,Floating Castle Dominion,4,1,0,0,14,14,0,0,0,0,0,0,0,0,False,21,17.2,1
+17620,625,Chronomancer Assembly,5,0,0,0,13,13,0,0,0,0,0,0,0,0,False,0,50.45,7
+17620,626,Cybernetic Republic,1,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,110.29,1
+17620,627,Space Agency,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,65.75,1
+17620,628,Machine Intelligence,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,48.67,4
+17620,629,Hive Mind,7,1,0,0,16,16,1,1,0,0,0,0,0,0,True,24,0.08,15
+17620,630,Galactic Federation,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,89.45,1
+17640,631,Planetary Directorate,3,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,17.4,8
+17640,632,Generation Ship,0,0,0,0,18,18,1,1,0,0,0,0,0,0,False,0,71.67,13
+17640,633,Terraforming Authority,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,68.35,14
+17640,634,Orbital Republic,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,33.88,1
+17640,635,Stellar Monarchy,5,0,0,0,14,14,0,0,1,1,1,1,0,0,False,0,83.25,10
+17640,636,Quantum Council,2,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,26.33,18
+17640,637,Synthetic Commonwealth,4,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,51.85,5
+17640,638,Nanotechnology Cooperative,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,40.47,1
+17640,639,Interstellar Trading League,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,175.97,7
+17640,640,Galactic Empire,4,1,0,0,16,16,0,1,0,0,0,0,0,0,True,24,4,4
+17640,641,Space Explorers' Union,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,44.76,15
+17640,642,Post-Human Republic,6,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,26.71,5
+17640,643,Virtual Nation,8,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,67.89,6
+17640,644,Artificial Intelligence Council,8,0,0,0,12,12,0,1,0,0,0,0,0,0,False,0,88.96,8
+17640,645,Megastructure Collective,7,0,0,0,16,15,0,1,0,0,0,0,0,0,False,0,21.89,15
+17640,646,Dyson Initiative,4,4,0,0,14,13,0,0,0,0,0,0,0,0,True,24,0.01,6
+17640,647,Exoplanet Foundation,10,2,0,0,12,13,0,0,0,0,0,0,0,0,False,21,26.44,7
+17640,648,Galactic Archive,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,43,2
+17640,649,Astral Research Union,4,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,126.35,10
+17640,650,Time Capsule Society,6,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,6.18,3
+17660,651,Replication Directorate,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,21.64,14
+17660,652,Drone Commonwealth,5,2,0,0,14,14,1,1,0,0,0,0,0,0,True,24,0,6
+17660,653,Frontier Space Colony,4,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,54.46,1
+17660,654,Galactic Custodians,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,71.44,12
+17660,655,Singularity Assembly,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,33.16,10
+17660,656,The Protagonist,3,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,81.3,5
+17660,657,The Genius,6,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,31.42,9
+17660,658,The Conqueror,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,66.94,2
+17660,659,The Immortal,5,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,91.5,11
+17660,660,The Hero,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,130.41,1
+17660,661,The Villain,3,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,30.72,15
+17660,662,The Celebrity,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,56.78,22
+17660,663,The Strategist,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,58.57,8
+17660,664,The Mentor,3,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,190.73,22
+17660,665,The Chosen One,6,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,70.5,17
+17660,666,The Lazy Ruler,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,113.12,5
+17660,667,The Ordinary Guy,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,39.41,6
+17660,668,The Ant Keeper,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,61.53,21
+17660,669,The Speedrunner,4,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,46.82,7
+17660,670,The Philosopher,3,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,28.47,22
+17680,671,The Scientist,3,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,52.3,15
+17680,672,The Explorer,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,81.32,8
+17680,673,The Merchant,4,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,109.52,11
+17680,674,The General,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,79.71,1
+17680,675,The Pacifist,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,114.78,1
+17680,676,The Gambler,2,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,29.23,9
+17680,677,The Collector,5,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,61.38,9
+17680,678,The Perfectionist,3,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,35.82,6
+17680,679,The Comedian,4,0,0,0,14,13,1,1,0,0,0,0,0,0,False,0,90.95,15
+17680,680,The Architect,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,96.18,5
+17680,681,The Climber,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,60.81,21
+17680,682,The Gamer,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,37.07,6
+17680,683,The Underdog,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,44.18,1
+17680,684,The Rival,5,0,0,0,13,13,0,0,0,0,0,0,0,0,False,0,61.22,7
+17680,685,The Teacher,2,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,59.72,7
+17680,686,The Inventor,2,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,37.62,7
+17680,687,The Historian,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,202.87,11
+17680,688,The Dreamer,3,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,62.02,1
+17680,689,The Survivor,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,17.74,1
+17680,690,The Judge,4,0,0,0,14,13,0,0,0,0,0,0,0,0,False,0,78.72,6
+17700,691,The Diplomat,3,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,37.94,8
+17700,692,The Philanthropist,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,25.8,8
+17700,693,The Gardener,1,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,151.55,9
+17700,694,The Revolutionary,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,46.74,7
+17700,695,The Nobody,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,21.58,6
+17700,696,Meme Republic,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,148.45,21
+17700,697,Online Forum,2,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,119.69,21
+17700,698,Content Creator Nation,2,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,129.77,15
+17700,699,Viral Video Collective,3,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,184.5,21
+17700,700,Fan Community,1,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,244.54,16
+17700,701,Online Marketplace,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,307.55,16
+17700,702,Review Site Republic,5,0,0,0,14,15,1,1,0,0,0,0,0,0,False,0,164.84,21
+17700,703,Wiki Commonwealth,3,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,184.35,18
+17700,704,Livestream Republic,1,0,0,0,17,17,1,1,0,1,0,0,0,1,False,0,125.77,22
+17700,705,Virtual Community,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,329.68,1
+17700,706,Internet Café Federation,0,0,0,0,16,16,1,1,1,0,0,0,0,0,False,0,139.76,12
+17700,707,Digital Art Collective,1,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,210.11,10
+17700,708,Community Moderator Council,0,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,147.34,22
+17700,709,Subscription Society,1,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,67.7,7
+17700,710,Influencer Republic,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,242.22,10
+17720,711,Viral Challenge League,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,81.67,1
+17720,712,Recommendation Engine State,0,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,163.61,22
+17720,713,Open Source Republic,0,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,144.93,11
+17720,714,Online Education Network,0,0,0,0,17,17,1,1,0,1,0,0,0,1,False,0,144.18,14
+17720,715,Community Server,0,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,53.17,19
+17720,716,Ant Keeping Society,4,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,67.69,13
+17720,717,Rock Climbing Club,3,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,83.63,2
+17720,718,Aquarium Federation,2,0,0,0,15,15,0,1,0,0,0,0,0,0,False,0,14.35,11
+17720,719,Birdwatching Society,3,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,58.51,20
+17720,720,Gardening Club,1,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,124.63,9
+17720,721,Model Railway Society,2,0,0,0,16,16,1,1,0,0,0,0,0,0,False,0,97.38,5
+17720,722,Astronomy Club,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,7.05,19
+17720,723,Hiking Federation,3,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,27.03,4
+17720,724,Historical Reenactment Society,5,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,98.92,8
+17720,725,Collectors' Republic,5,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,51.12,11
+17720,726,Camping Commonwealth,3,0,0,0,14,13,0,0,0,0,0,0,0,0,False,0,9.52,15
+17720,727,Fishing Club,2,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,47.53,1
+17720,728,Cooking Society,0,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,125.66,21
+17720,729,Photography Club,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,141.7,22
+17720,730,Board Game Society,8,0,0,0,14,13,1,1,0,0,0,0,0,0,False,0,20.08,22
+17740,731,Book Club Republic,0,0,0,0,16,16,1,1,1,1,0,0,0,1,False,0,145.1,12
+17740,732,Cat Lovers' Republic,2,0,0,0,17,17,1,1,1,0,0,0,0,0,False,0,103.5,10
+17740,733,Dog Training Federation,0,0,0,0,18,18,0,0,0,1,0,0,0,1,False,0,103.16,6
+17740,734,Fitness Republic,0,0,0,0,17,17,1,1,0,0,0,0,0,0,False,0,147.35,7
+17740,735,Hobby Workshop Guild,6,0,0,0,14,14,0,0,1,1,1,1,0,0,False,0,20.79,8
+17740,736,The One City Republic,8,0,0,0,16,17,0,0,0,0,0,0,0,0,False,0,38.53,9
+17740,737,The Government of Yesterday,7,5,0,0,13,13,0,0,0,0,0,0,0,0,True,24,0,6
+17740,738,The Eternal Construction Site,7,0,0,0,14,14,1,1,0,0,0,0,0,0,False,0,3.14,17
+17740,739,The Nation of Procrastination,2,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,96,22
+17740,740,The Ministry of Bad Ideas,6,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,71.94,10
+17740,741,The Republic of Meetings,9,0,0,0,15,15,0,1,0,0,0,0,0,0,False,0,11.43,7
+17740,742,The Nation of Cats,4,0,0,0,15,15,1,1,0,0,0,0,0,0,False,0,18.32,15
+17740,743,The Infinite Queue,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,21.56,8
+17740,744,The Empire of One,4,0,0,0,15,15,0,1,0,0,0,0,0,0,False,0,18.11,9
+17740,745,The Republic of Luck,6,0,0,0,13,13,0,1,0,0,0,0,0,0,False,0,97.86,9
+17740,746,The Government of Opposites,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,51.22,9
+17740,747,The Nation That Never Sleeps,10,0,0,0,12,14,1,1,0,0,0,0,0,0,False,0,29.77,5
+17740,748,The World's Largest Restaurant,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,27.16,22
+17740,749,The Ministry of Happiness Surveys,2,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,76.64,14
+17740,750,The Country of Elections,4,0,0,0,14,14,0,1,0,0,0,0,0,0,False,0,61.41,10
+17760,751,The Kingdom of Paperwork,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,99.98,10
+17760,752,The Republic of Complaints,6,0,0,0,13,13,0,0,0,0,0,0,0,0,False,0,23.24,1
+17760,753,The Nation of Introverts,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,132.17,7
+17760,754,The Extrovert Commonwealth,7,0,0,0,16,16,0,1,0,0,0,0,0,0,False,0,50.3,19
+17760,755,The Competitive Queue,1,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,49.22,4
+17760,756,The Country With No Capital,0,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,88.34,2
+17760,757,The Rotating Government,5,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,149.78,7
+17760,758,The Empire of Roads,4,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,3.09,1
+17760,759,The Kingdom of Small Things,6,0,0,0,14,14,0,0,0,0,0,0,0,0,False,0,7.77,3
+17760,760,The National Waiting Room,8,0,0,0,14,15,0,0,0,0,0,0,0,0,False,0,63.12,18
+17760,761,The Republic of Side Quests,0,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,15.01,1
+17760,762,The Main Character Republic,4,0,0,0,15,15,0,0,0,0,0,0,0,0,False,0,55.42,6
+17760,763,The Tutorial Nation,2,0,0,0,17,17,0,0,0,0,0,0,0,0,False,0,29.44,5
+17760,764,The Final Boss Empire,6,3,0,0,13,13,0,0,0,0,0,0,0,0,True,24,0,8
+17760,765,The Completely Normal Country,0,0,0,0,16,16,0,0,0,0,0,0,0,0,False,0,47.42,9

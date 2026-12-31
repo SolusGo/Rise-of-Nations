@@ -153,7 +153,7 @@ public sealed partial class Simulation
 
     private IEnumerable<Building> StoresNear(int nation, Resource material, Point from, float range)
     {
-        var stores = State.Buildings.Values.Where(b => b.Nation == nation && LocalStock(b, material) > .001f &&
+        var stores = ReviewSites(nation).Where(b => b.Nation == nation && LocalStock(b, material) > .001f &&
                 DepotCapacity(b, material) > 0)
             .Select(b => (Store: b, Entry: BuildingEntrance(b))).Where(b => b.Entry.DistanceTo(from) <= range)
             .OrderBy(b => b.Entry.DistanceTo(from)).ThenBy(b => b.Store.Id);
@@ -164,20 +164,30 @@ public sealed partial class Simulation
     // The last leg and courtyard fallback can be much more expensive than
     // a cached path. Only remember access for the fixed local walking range.
     // Stock, prices and reservations must always be checked separately.
-    private readonly Dictionary<(int Nation, Point From, Point Door), bool> _localAccess = [];
+    private readonly Dictionary<(int Nation, Point From, Point Door, ulong Passage), bool> _localAccess = [];
     private int _localAccessRevision = -1;
 
-    private bool StoreReachable(int nation, Point from, Point entry, float range)
+    private bool StoreReachable(int nation, Point from, Point entry, float range, MealStores? meal = null)
     {
         if (from.DistanceTo(entry) > range) return false;
-        if (range != LocalReach || !ReuseRoutes || TravelBarrier(nation).HasRamparts)
+        if (range != LocalReach || !ReuseRoutes)
+            return MeasureStoreAccess(nation, from, entry, range);
+        // One country's serving pass has no transfers, weather or treaty
+        // changes. Keep the passage key only until that pass finishes.
+        if (meal != null && meal.Revision != State.RoadRevision)
+        {
+            meal.Passage = TravelBarrier(nation).Passage;
+            meal.Revision = State.RoadRevision;
+        }
+        if ((meal == null ? TravelBarrier(nation).Passage : meal.Passage) is not ulong passage)
             return MeasureStoreAccess(nation, from, entry, range);
         if (_localAccessRevision != State.RoadRevision)
         {
             _localAccess.Clear();
             _localAccessRevision = State.RoadRevision;
         }
-        var key = (nation, from, entry);
+        if(_recordVisits)RememberVisit(new(nation,from,entry,true));
+        var key = (nation, from, entry, passage);
         if (_localAccess.TryGetValue(key, out bool known))
         {
             if (ProfileTicks is not null) ProfileTicks.StoreAccessHits++;
@@ -221,7 +231,11 @@ public sealed partial class Simulation
 
     private IEnumerable<Citizen> ProjectCarriers()
     {
-        if (!_inLocalTick) return State.Citizens.Values;
+        return _inLocalTick ? ActiveCarriers() : State.Citizens.Values;
+    }
+
+    private List<Citizen> ActiveCarriers()
+    {
         if (!_projectCarriersCurrent)
         {
             _projectCarriers.Clear();
@@ -235,10 +249,22 @@ public sealed partial class Simulation
     private float ReservedAt(int store, Resource material, int except = 0)
     {
         double total = 0;
-        foreach (var person in ProjectCarriers())
+        // Keep the concrete enumerator on this per-purchase path. Always
+        // read live orders, including changed quantities and cancellations.
+        if (_inLocalTick)
+        {
+            foreach (var person in ActiveCarriers()) Count(person);
+        }
+        else
+        {
+            foreach (var person in State.Citizens.Values) Count(person);
+        }
+        void Count(Citizen person)
+        {
             if (person.Id != except && person.Health > 0 && person.Supply is { Collected: false } trip &&
                 trip.Source == store && trip.Material == material)
                 total += trip.Quantity;
+        }
         return (float)total;
     }
 
@@ -279,8 +305,30 @@ public sealed partial class Simulation
     private bool CanPayNearby(int nation, Dictionary<Resource, float> cost, Point here)
     {
         if (!HasLocalInventories) return State.Nations[nation].CanAfford(cost);
-        return cost.All(item => item.Key == Resource.Gold ? State.Nations[nation].Amount(item.Key) >= item.Value :
-            AvailableNearby(nation, item.Key, here) >= item.Value - .001f);
+        // FactoryStock is non-negative. Once a reachable prefix covers the
+        // bill, farther depots cannot change the answer. Use the same double
+        // accumulation and final float addition as AvailableNearby.
+        var owner = State.Nations[nation];
+        bool nearSeat = owner.Capital.DistanceTo(here) <= LocalReach;
+        foreach (var (material, amount) in cost)
+        {
+            if (material == Resource.Gold)
+            {
+                if (owner.Amount(material) < amount) return false;
+                continue;
+            }
+            float due = amount - .001f;
+            float reserve = nearSeat ? owner.LegacyReserve[(int)material] : 0;
+            if (reserve >= due) continue;
+            double stock = 0;
+            foreach (var store in StoresNear(nation, material, here, LocalReach))
+            {
+                stock += FactoryStock(store, material);
+                if ((float)stock + reserve >= due) break;
+            }
+            if ((float)stock + reserve < due) return false;
+        }
+        return true;
     }
 
     private float AvailableNearby(int nation, Resource material, Point here)
@@ -331,6 +379,49 @@ public sealed partial class Simulation
             site.SiteMaterials[index] -= used;
             State.Nations[site.Nation].UsedToday[index] += used;
         }
+    }
+
+    // One automatic builder per review. Retain the site, the order and
+    // the quantity. Stock changes hands only on a real visit to the depot.
+    private bool RecoverMarketPickup(Nation owner, List<Citizen> workers)
+    {
+        if (!HasLocalInventories || !owner.ConstructionAutomation || owner.Administration.Paused ||
+            owner.SeatLostDay != 0 || owner.AbsorbedBy != null || owner.Exile != null) return false;
+        foreach (var c in workers)
+        {
+            if (c.Supply is not { Collected: false, Source: > 0, Quantity: > 0 } trip ||
+                c.TrafficWait < 8 || c.Activity != Activity.Hauling || !c.Moving ||
+                c.WorkOrder != WorkerOrder.Automatic || c.Workplace != trip.Site || c.Cargo != 0 ||
+                c.Freight != null || c.Resupply != null || c.PausedDelivery != null ||
+                c.PendingTasks is { Count: > 0 } || c.Migration != null || c.Court != null ||
+                c.StrikeUntilDay > Day || c.AgentMission != 0 || !CanOrder(c, owner.Id)) continue;
+            if (!State.Buildings.TryGetValue(trip.Site, out var site) || site.Kind != BuildingKind.Marketplace ||
+                site.Nation != owner.Id || site.Complete || site.Health <= 0 || !site.AutoStaffConstruction ||
+                !CanAutoStaff(site) || SettlementOf(site)?.OccupyingNation != null ||
+                !State.Buildings.TryGetValue(trip.Source, out var old) ||
+                old.Nation != owner.Id || c.Position.DistanceTo(old.Position)>9 ||
+                c.Destination != Entrance(old,c.Id)) continue;
+
+            // Try the producer first. Two doors on the same congested
+            // square often share a queue, even when both hold enough stock.
+            Point work = WorkPosition(site, c);
+            var stores = ReviewSites(owner.Id).Where(b => b.Nation == owner.Id && b.Id != trip.Source &&
+                    SiteOpen(b) && LocalStock(b, trip.Material) >= trip.Quantity && DepotCapacity(b, trip.Material) > 0)
+                .OrderByDescending(b => Rules.Buildings[b.Kind].Product == trip.Material)
+                .ThenBy(b => b.Position.DistanceTo(work)).ThenBy(b => b.Id);
+            foreach (var store in stores)
+            {
+                if (LocalStock(store, trip.Material) - ReservedAt(store.Id, trip.Material) < trip.Quantity) continue;
+                Point door = Entrance(store, c.Id);
+                if (door.DistanceTo(c.Destination) < 1 || !SameShore(c.Position, door)) continue;
+                var approach = TravelRoute(c.Position, door, owner.Id);
+                if (approach.Count == 0 || TravelRoute(door, work, owner.Id).Count == 0) continue;
+                trip.Source = store.Id;
+                FollowRoute(c, door, approach);
+                return true;
+            }
+        }
+        return false;
     }
 
     private bool BringSupplies(Citizen builder, Building site)

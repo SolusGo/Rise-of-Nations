@@ -142,6 +142,16 @@ public sealed partial class Simulation
         return results;
     }
 
+    private Point WorkDestination(Citizen worker,int nation,Point destination,GatherSource? source)
+    {
+        int id=worker.Id;
+        float spread = source is null ? 2.3f : Math.Min(4, source.Value.Radius * 0.65f);
+        var target = destination + Point.Polar(id * 2.399963f, (1 + id % 7) / 7f * spread);
+        if (source is GatherSource resource && target.DistanceTo(resource.Position) > resource.Radius)
+            target = Point.Lerp(resource.Position, target, resource.Radius / target.DistanceTo(resource.Position) * 0.86f);
+        return AccessiblePoint(nation, target, source is null ? 5.5f : 2.2f, worker.Position);
+    }
+
     private int SendToWork(int nation,IEnumerable<int> ids,Point destination,GatherSource? source,bool preserveQueue,HashSet<int>? assigned)
     {
         if (HasFood && source is { WildGroup: > 0 } selected && WildById(selected.WildGroup) is { } wild)
@@ -161,11 +171,7 @@ public sealed partial class Simulation
         {
             if (!State.Citizens.TryGetValue(id, out var worker) || !CanOrder(worker, nation))
                 continue;
-            float spread = source is null ? 2.3f : Math.Min(4, source.Value.Radius * 0.65f);
-            var target = destination + Point.Polar(id * 2.399963f, (1 + id % 7) / 7f * spread);
-            if (source is GatherSource resource && target.DistanceTo(resource.Position) > resource.Radius)
-                target = Point.Lerp(resource.Position, target, resource.Radius / target.DistanceTo(resource.Position) * 0.86f);
-            target = AccessiblePoint(nation, target, source is null ? 5.5f : 2.2f, worker.Position);
+            var target = WorkDestination(worker,nation,destination,source);
             var route = TravelRoute(worker.Position, target, worker.Nation);
             if (route.Count == 0)
                 continue;
@@ -319,6 +325,16 @@ public sealed partial class Simulation
             source = current;
             worker.GatherTarget = current;
         }
+        else if (source.Resource == Resource.Wood && State.Nations[worker.Nation].Seat is { Number:113 or 259 } seat &&
+            (seat.Number==113 || seat.Read("buffer")>0) &&
+            seat.Read(seat.Number==113?"grove":"forest") is int key && key>0 && key<=Terrain.Deposits.Count &&
+            Terrain.Deposits[key-1] is {Kind:DepositKind.Forest} grove &&
+            grove.Position.DistanceTo(source.Position)<=grove.Radius+1)
+        {
+            worker.Activity=Activity.Resting;
+            worker.NextAction=Time+2;
+            return;
+        }
         else if (source.Resource == Resource.Iron && MineWorkSuspended(worker.Nation, source.Position))
         {
             worker.Activity = Activity.Resting;
@@ -356,6 +372,11 @@ public sealed partial class Simulation
         var resource = source.Resource;
         float rate = Rules.GatherLoads[resource] * (0.76f + worker.Happiness * 0.004f);
         rate *= Policy(worker.Nation).YieldFactor(resource, field is not null);
+        if(resource==Resource.Wood && source.Ruin==0)
+        {
+            rate*=ManagedTimber(worker.Nation,source.Position);
+            if(rate<=0){worker.NextAction=Time+1;worker.Worked=0;return;}
+        }
         rate *= ResearchFactor(worker.Nation, resource == Resource.Food ? NationEffect.Food : NationEffect.Materials);
         if(HasAges&&source.Ruin==0&&resource is Resource.Stone or Resource.Iron)
         {
@@ -417,7 +438,13 @@ public sealed partial class Simulation
             if (!nation.Computer) nation.HarvestToday += rate;
         }
         if (source.Ruin != 0) rate = LoadSalvage(worker, source, rate);
-        if (rate > 0) WorkedAs(worker, GatheringTrade(source, field), source.Farm);
+        if (rate > 0)
+        {
+            WorkedAs(worker, GatheringTrade(source, field), source.Farm);
+            var office=State.Nations[worker.Nation].Seat;
+            if(office.Number is 686 or 693 && worker.Workplace>0)
+                RecordFieldTrial(office,worker.Workplace,worker.Id,resource,field?.Id??0);
+        }
         worker.CargoKind = resource;
         worker.Cargo = rate;
         worker.CargoAlreadyCounted = false;

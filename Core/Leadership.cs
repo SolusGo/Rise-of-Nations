@@ -16,24 +16,73 @@ public sealed partial class Simulation
         foreach (var nation in State.Nations)
         {
             var office = nation.Leader;
-            bool stillServing = office is not null && State.Citizens.TryGetValue(office.Citizen, out var current) && current.Health > 0 && current.Nation == nation.Id;
-            if (stillServing && (office!.NextDay == 0 || Day < office.NextDay))
+            var ministry = nation.Ministry;
+            bool stillServing = office is not null && State.Citizens.TryGetValue(office.Citizen, out var current) && CanServe(current,nation.Id);
+            if (ministry.RegentFor > 0)
+            {
+                var succession=nation.Seat.Number==750&&nation.Seat.Read("calling")==1?
+                    SuccessionMode.PopularVote:Policy(nation.Id).Government.Succession;
+                if(ActiveWard(nation,succession) is {Adult:true})stillServing=false;
+            }
+            var contest = ministry.Challenge==null?null:DueChallenge(nation,stillServing);
+            if (contest==null && stillServing && (office!.NextDay == 0 || Day < office.NextDay))
                 continue;
-            var citizens = State.Citizens.Values.Where(c => c.Nation == nation.Id && c.Health > 0 && c.Adult).ToArray();
+            var citizens = State.Citizens.Values.Where(c => CanServe(c,nation.Id)).ToArray();
             if (citizens.Length == 0)
             {
                 LeaveOffice(nation, office, "Office vacant");
+                ArchiveTerm(nation,"Office vacant");
                 nation.Leader = null;
+                ReviewPersonalGoal(nation);
                 continue;
             }
             var government = Policy(nation.Id).Government;
             var candidates = citizens.Where(c => c.Id != office?.Citizen).ToArray();
             if (candidates.Length == 0) candidates = citizens;
             int sequence = (office?.Sequence ?? 0) + 1;
-            var (elect, reason) = ChooseLeader(nation, government.Succession, office, sequence, candidates, citizens);
+            var mode = nation.Seat.Number==750 && nation.Seat.Read("calling")==1 ?
+                SuccessionMode.PopularVote : government.Succession;
+            var (elect, reason) = contest!=null?ContestResult(nation,contest,citizens):
+                ChooseLeader(nation, mode, office, sequence, candidates, citizens);
+            if (mode is SuccessionMode.Hereditary or SuccessionMode.Appointment && ministry.CrownHeir > 0 &&
+                State.Citizens.TryGetValue(ministry.CrownHeir,out var chosen) && chosen.Health > 0 &&
+                chosen.Nation == nation.Id && chosen.Field is not { Captor:>=0 })
+            {
+                if (chosen.Adult)
+                {
+                    elect = chosen;
+                    reason = ministry.RegentFor > 0 ? "Came of age at the end of the regency." : "Designated by the outgoing leader.";
+                    ministry.RegentFor = 0;
+                }
+                else if (mode == SuccessionMode.Hereditary)
+                {
+                    ministry.RegentFor = chosen.Id;
+                    elect = candidates.FirstOrDefault(c => c.Id == ministry.Deputy) ?? elect;
+                    reason = $"Regent for {chosen.PersonalName} until age 16.";
+                }
+            }
+            if (office == null && ministry.History.Count == 0 && ministry.Current == null &&
+                Tick == 0 && nation.Profile?.FounderName is { Length: > 0 } founder)
+            {
+                elect.Name = $"{founder} {elect.Id}";
+                if (nation.Elections is { Length: > 0 } election && election[^1].Winner == elect.Id)
+                {
+                    var slate = election[^1].Candidates;
+                    int index = Array.FindIndex(slate,c => c.Citizen == elect.Id);
+                    if(index >= 0) slate[index] = slate[index] with { Name = elect.PersonalName };
+                }
+            }
             if (elect.Id != office?.Citizen)
-                LeaveOffice(nation, office, stillServing ? "Term ended" : "Succession");
+                LeaveOffice(nation, office, contest!=null?"Lost a confidence vote":stillServing ? "Term ended" : "Succession");
             nation.Leader = new Office(elect.Id, elect.PersonalName, Day, government.TermDays > 0 ? Day + government.TermDays : 0, sequence, reason);
+            if (ministry.Current != null)
+                ArchiveTerm(nation,contest!=null?(elect.Id==office?.Citizen?"Renewed by confidence vote":"Lost a confidence vote"):
+                    ministry.LastElectionCall == Day ? "Resigned" : stillServing ? "Term ended" :
+                    State.CitizenArchive.GetValueOrDefault(office?.Citizen ?? 0)?.Cause ?? "Succession");
+            RegisterAccession(nation,elect);
+            if(nation.Seat.Number==2)
+                ElectiveAccession(nation,contest==null&&mode==SuccessionMode.Parliament);
+            ReviewPersonalGoal(nation);
             Record(HistoricalEventKind.Office, nation.Id, elect.Id, elect.PersonalName, elect.Position, reason, office?.Citizen ?? 0);
             if (office is not null) Tell(nation.Id, $"{elect.PersonalName} takes office as {government.LeaderTitle}.");
         }
@@ -42,6 +91,8 @@ public sealed partial class Simulation
     private (Citizen, string) ChooseLeader(Nation nation, SuccessionMode mode, Office? previous, int sequence,
         Citizen[] candidates, Citizen[] citizens)
     {
+        if(nation.Seat.Number==552 && mode==SuccessionMode.Sortition && nation.Seat.Read("restoring")>0)
+            mode=SuccessionMode.PopularVote;
         switch (mode)
         {
             case SuccessionMode.Hereditary:
@@ -52,11 +103,14 @@ public sealed partial class Simulation
                     guild.Length == 0 ? citizens : guild, guild.Length == 0 ? "Founding assembly." : "Trade guild election.");
             case SuccessionMode.PopularVote:
                 return NationalBallot(nation, candidates.OrderByDescending(c => c.Happiness).Take(6), citizens, "Adult citizen election.");
+            case SuccessionMode.Parliament when nation.Seat.Number==2:
+                return ElectiveBallot(nation,candidates,citizens);
             case SuccessionMode.Parliament:
                 var delegates = citizens.GroupBy(HouseholdAccount).Select(house => house.MaxBy(c => c.Happiness)!);
                 return NationalBallot(nation, candidates.OrderByDescending(c => c.Happiness + c.Age * 0.3f).Take(6),
                     delegates, "Household delegates.");
             case SuccessionMode.Officers:
+                if (DefenceNominee(nation,candidates) is {} nominee) return (nominee,"Elected by the service delegates.");
                 return (candidates.OrderByDescending(c => c.Unit != null).ThenByDescending(c => c.ServiceDays).ThenByDescending(c => c.Age).First(),
                     candidates.Any(c => c.Unit != null) ? "Elevated by the officer corps." : "Appointed by the provisional command council.");
             case SuccessionMode.ClanRotation:
@@ -66,10 +120,24 @@ public sealed partial class Simulation
                 var elder = next.OrderByDescending(c => c.Age).ThenBy(c => c.Id).First();
                 return (elder, $"The speakership rotated to House {elder.Family} (line {next.Key}).");
             case SuccessionMode.Synod:
+                if(nation.Seat.Number==146 && SynodElect(nation,candidates) is {} pontiff)
+                    return (pontiff,"Elected by the senior conclave.");
                 return (candidates.OrderByDescending(c => c.Age * 1.5f + c.Happiness * 0.35f).First(), "Selected by the synod of elders.");
             case SuccessionMode.Patricians:
                 return (candidates.MaxBy(c => c.Wealth)!, "Selected from the wealthiest eligible property holders.");
             case SuccessionMode.Sortition:
+                if(nation.Seat.Number==488 && nation.Seat.Read("sealed")==1)
+                {
+                    var seat=nation.Seat;
+                    var successor=candidates.FirstOrDefault(c=>c.Id==seat.Read("nominee"));
+                    seat.Set("sealed",0);seat.Set("nominee",0);
+                    if(successor!=null)
+                    {
+                        seat.Add("successions",1);
+                        return (successor,seat.Read("mask")==1?"The Reed took office by sealed lot.":"The Oak took office by sealed lot.");
+                    }
+                    seat.Add("vacancies",1);
+                }
                 return (candidates[RandomInt(nation.Id * 1337 + sequence * 43391, candidates.Length)], "Drawn by lot from eligible citizens.");
             case SuccessionMode.Examination:
                 return (candidates.MaxBy(c => c.Happiness * 0.30f + c.Wealth * 0.35f + c.Age * 0.44f +
@@ -97,6 +165,15 @@ public sealed partial class Simulation
                     BuildingKind.Farmhouse or BuildingKind.Farm or BuildingKind.Pasture or BuildingKind.Windmill)
                     .ThenByDescending(c => c.Age).First(), "Selected by seniority, with priority for food workers.");
             case SuccessionMode.CorporateBoard:
+                if(nation.Seat.Number==66 && nation.Seat.Read("licences")>0)
+                {
+                    var owners=CorporateVoters(nation);
+                    if(owners.Count>0)
+                    {
+                        var slate=owners.Where(c=>c.Id!=previous?.Citizen).Take(6).ToArray();
+                        return NationalBallot(nation,slate.Length>0?slate:candidates.Take(5),owners,"Essential industry board.");
+                    }
+                }
                 return (candidates.OrderByDescending(c => LeadershipWorkplace(c) is
                     BuildingKind.Toolworks or BuildingKind.Foundry or BuildingKind.FreightStation or BuildingKind.Warehouse or
                     BuildingKind.Quarry or BuildingKind.IronMine)

@@ -1,0 +1,161 @@
+StartAge,Seed,Number,Government,Placed,OpenDay,TradingDays,OriginalStatus,MarketStatus,OriginalDays,MarketDays,OriginalMisses,MarketMisses,OriginalGaps,MarketGaps,MarketReloads
+0,42,656,The Protagonist,True,3,39,Open,Open,48,48,20,0,0,0,5
+0,42,657,The Genius,True,3,39,Open,Open,48,48,23,0,0,0,5
+0,42,658,The Conqueror,True,3,39,Open,Open,48,48,18,0,0,0,5
+0,42,659,The Immortal,True,3,10,Won,Won,16,16,0,0,0,0,3
+0,42,660,The Hero,True,3,39,Open,Open,48,48,17,0,0,0,5
+0,42,661,The Villain,True,3,7,Won,Won,13,13,0,0,0,0,3
+0,42,662,The Celebrity,True,3,6,Won,Won,12,12,0,0,0,0,3
+0,42,663,The Strategist,True,3,12,Won,Won,18,18,0,0,0,0,2
+0,42,664,The Mentor,True,3,4,Won,Won,10,10,0,0,0,0,2
+0,42,665,The Chosen One,True,3,6,Won,Won,12,12,0,0,0,0,3
+0,42,666,The Lazy Ruler,True,3,11,Won,Won,13,13,0,0,0,0,3
+0,42,667,The Ordinary Guy,True,3,46,Open,Open,48,48,15,0,0,0,5
+0,42,668,The Ant Keeper,True,3,17,Won,Won,23,23,0,0,0,0,3
+0,42,669,The Speedrunner,True,3,26,Won,Won,19,34,0,0,0,0,4
+0,42,670,The Philosopher,True,3,14,Won,Won,20,20,0,0,0,0,3
+0,42,671,The Scientist,True,3,12,Won,Won,18,18,0,0,0,0,2
+0,42,672,The Explorer,True,3,37,Open,Open,48,48,19,0,0,0,5
+0,42,673,The Merchant,True,3,10,Open,Won,48,16,16,0,0,0,3
+0,42,674,The General,True,3,39,Open,Open,48,48,16,0,0,0,5
+0,42,675,The Pacifist,True,3,39,Open,Open,48,48,16,0,0,0,5
+0,42,676,The Gambler,True,3,12,Won,Won,18,18,0,0,0,0,2
+0,42,677,The Collector,True,3,7,Open,Won,48,13,19,0,0,0,3
+0,42,678,The Perfectionist,True,4,15,Won,Won,24,22,0,0,0,0,3
+0,42,679,The Comedian,True,3,14,Won,Won,20,20,0,0,0,0,3
+0,42,680,The Architect,True,3,39,Open,Open,48,48,17,0,0,0,5
+0,42,681,The Climber,True,3,34,Won,Won,43,43,15,0,0,0,5
+0,42,682,The Gamer,True,3,39,Open,Open,48,48,17,0,0,0,5
+0,42,683,The Underdog,True,3,39,Open,Open,48,48,17,0,0,0,5
+0,42,684,The Rival,True,3,39,Open,Open,48,48,16,0,0,0,5
+0,42,685,The Teacher,True,3,39,Open,Open,48,48,19,0,0,0,5
+0,42,686,The Inventor,True,3,39,Open,Open,48,48,17,0,0,0,5
+0,42,687,The Historian,True,3,20,Won,Won,27,27,0,0,0,0,4
+0,42,688,The Dreamer,True,3,39,Open,Open,48,48,19,0,0,0,5
+0,42,689,The Survivor,True,3,39,Open,Open,48,48,16,0,0,0,5
+0,42,690,The Judge,True,3,39,Open,Open,48,48,16,0,0,0,5
+0,42,691,The Diplomat,True,3,42,Open,Open,48,48,17,0,0,0,5
+0,42,692,The Philanthropist,True,3,23,Won,Won,33,31,5,0,0,0,4
+0,42,693,The Gardener,True,3,39,Open,Open,48,48,17,0,0,0,5
+0,42,694,The Revolutionary,True,3,39,Open,Open,48,48,19,0,0,0,5
+0,42,695,The Nobody,True,3,39,Open,Open,48,48,16,0,0,0,5
+0,17232,656,The Protagonist,True,3,44,Open,Open,48,48,20,0,0,0,5
+0,17232,657,The Genius,True,3,44,Open,Open,48,48,23,0,0,0,5
+0,17232,658,The Conqueror,True,3,44,Open,Open,48,48,18,0,0,0,5
+0,17232,659,The Immortal,True,3,12,Won,Won,16,16,0,0,0,0,3
+0,17232,660,The Hero,True,3,44,Open,Open,48,48,18,0,0,0,5
+0,17232,661,The Villain,True,3,9,Won,Won,13,13,0,0,0,0,3
+0,17232,662,The Celebrity,True,3,8,Won,Won,12,12,0,0,0,0,3
+0,17232,663,The Strategist,True,3,14,Won,Won,18,18,0,0,0,0,2
+0,17232,664,The Mentor,True,3,6,Won,Won,10,10,0,0,0,0,2
+0,17232,665,The Chosen One,True,3,8,Won,Won,12,12,0,0,0,0,3
+0,17232,666,The Lazy Ruler,True,3,9,Won,Won,13,13,0,0,0,0,3
+0,17232,667,The Ordinary Guy,True,3,43,Open,Open,48,48,18,0,0,0,5
+0,17232,668,The Ant Keeper,True,3,19,Won,Won,23,23,0,0,0,0,3
+0,17232,669,The Speedrunner,True,3,25,Won,Won,19,29,0,0,0,0,4
+0,17232,670,The Philosopher,True,3,16,Won,Won,20,20,0,0,0,0,3
+0,17232,671,The Scientist,True,3,14,Won,Won,18,18,0,0,0,0,2
+0,17232,672,The Explorer,True,3,44,Open,Open,48,48,18,0,0,0,5
+0,17232,673,The Merchant,True,3,12,Open,Won,48,16,17,0,0,0,3
+0,17232,674,The General,True,3,44,Open,Open,48,48,17,0,0,0,5
+0,17232,675,The Pacifist,True,3,44,Open,Open,48,48,17,0,0,0,5
+0,17232,676,The Gambler,True,3,8,Won,Won,12,12,0,0,0,0,3
+0,17232,677,The Collector,True,3,9,Open,Won,48,13,19,0,0,0,3
+0,17232,678,The Perfectionist,True,4,17,Won,Won,22,22,0,0,0,0,3
+0,17232,679,The Comedian,True,3,17,Won,Won,17,21,0,0,0,0,3
+0,17232,680,The Architect,True,3,44,Open,Open,48,48,18,0,0,0,5
+0,17232,681,The Climber,True,3,39,Won,Won,43,43,15,0,0,0,5
+0,17232,682,The Gamer,True,3,44,Open,Open,48,48,18,0,0,0,5
+0,17232,683,The Underdog,True,3,44,Open,Open,48,48,16,0,0,0,5
+0,17232,684,The Rival,True,3,44,Open,Open,48,48,17,0,0,0,5
+0,17232,685,The Teacher,True,3,44,Open,Open,48,48,19,0,0,0,5
+0,17232,686,The Inventor,True,3,44,Open,Open,48,48,18,0,0,0,5
+0,17232,687,The Historian,True,3,23,Won,Won,27,27,0,0,0,0,4
+0,17232,688,The Dreamer,True,3,44,Open,Open,48,48,18,0,0,0,5
+0,17232,689,The Survivor,True,3,44,Open,Open,48,48,17,0,0,0,5
+0,17232,690,The Judge,True,3,44,Open,Open,48,48,17,0,0,0,5
+0,17232,691,The Diplomat,True,3,38,Open,Open,48,48,19,0,0,0,5
+0,17232,692,The Philanthropist,True,3,27,Won,Won,33,31,5,0,0,0,4
+0,17232,693,The Gardener,True,3,44,Open,Open,48,48,18,0,0,0,5
+0,17232,694,The Revolutionary,True,3,44,Open,Open,48,48,19,0,0,0,5
+0,17232,695,The Nobody,True,3,44,Open,Open,48,48,17,0,0,0,5
+14,42,656,The Protagonist,True,3,46,Open,Open,48,48,26,0,0,0,5
+14,42,657,The Genius,True,3,46,Open,Open,48,48,30,0,0,0,5
+14,42,658,The Conqueror,True,3,46,Open,Open,48,48,28,0,0,0,5
+14,42,659,The Immortal,True,3,12,Won,Won,14,14,0,0,0,0,3
+14,42,660,The Hero,True,3,46,Open,Open,48,48,27,0,0,0,5
+14,42,661,The Villain,True,3,11,Won,Won,13,13,0,0,0,0,3
+14,42,662,The Celebrity,True,3,10,Won,Won,12,12,0,0,0,0,3
+14,42,663,The Strategist,True,3,16,Won,Won,18,18,0,0,0,0,2
+14,42,664,The Mentor,True,3,8,Won,Won,10,10,0,0,0,0,2
+14,42,665,The Chosen One,True,3,10,Won,Won,12,12,0,0,0,0,3
+14,42,666,The Lazy Ruler,True,3,11,Won,Won,13,13,0,0,0,0,3
+14,42,667,The Ordinary Guy,True,3,46,Open,Open,48,48,26,0,0,0,5
+14,42,668,The Ant Keeper,True,3,21,Won,Won,23,23,5,0,0,0,3
+14,42,669,The Speedrunner,True,3,23,Won,Won,19,25,0,0,0,0,4
+14,42,670,The Philosopher,True,3,18,Won,Won,20,20,0,0,0,0,3
+14,42,671,The Scientist,True,3,14,Won,Won,16,16,0,0,0,0,3
+14,42,672,The Explorer,True,3,46,Open,Open,48,48,28,0,0,0,5
+14,42,673,The Merchant,True,3,13,Open,Won,48,15,27,0,0,0,3
+14,42,674,The General,True,3,46,Open,Open,48,48,27,0,0,0,5
+14,42,675,The Pacifist,True,3,46,Open,Open,48,48,27,0,0,0,5
+14,42,676,The Gambler,True,3,16,Won,Won,18,18,0,0,0,0,2
+14,42,677,The Collector,True,3,11,Open,Won,48,13,28,0,0,0,3
+14,42,678,The Perfectionist,True,3,20,Won,Won,22,22,1,0,0,0,3
+14,42,679,The Comedian,True,3,16,Won,Won,18,18,0,0,0,0,2
+14,42,680,The Architect,True,3,46,Open,Open,48,48,27,0,0,0,5
+14,42,681,The Climber,True,3,41,Open,Won,48,43,29,0,0,0,5
+14,42,682,The Gamer,True,3,46,Open,Open,48,48,27,0,0,0,5
+14,42,683,The Underdog,True,3,46,Open,Open,48,48,27,0,0,0,5
+14,42,684,The Rival,True,3,46,Open,Open,48,48,27,0,0,0,5
+14,42,685,The Teacher,True,3,46,Open,Open,48,48,28,0,0,0,5
+14,42,686,The Inventor,True,3,46,Open,Open,48,48,28,0,0,0,5
+14,42,687,The Historian,True,3,25,Won,Won,27,27,7,0,0,0,4
+14,42,688,The Dreamer,True,3,46,Open,Open,48,48,27,0,0,0,5
+14,42,689,The Survivor,True,3,46,Open,Open,48,48,27,0,0,0,5
+14,42,690,The Judge,True,3,46,Open,Open,48,48,27,0,0,0,5
+14,42,691,The Diplomat,True,3,41,Open,Open,48,48,26,0,0,0,5
+14,42,692,The Philanthropist,True,3,29,Won,Won,29,31,10,0,0,0,4
+14,42,693,The Gardener,True,3,46,Open,Open,48,48,28,0,0,0,5
+14,42,694,The Revolutionary,True,3,46,Open,Open,48,48,28,0,0,0,5
+14,42,695,The Nobody,True,3,46,Open,Open,48,48,27,0,0,0,5
+14,17232,656,The Protagonist,True,3,46,Open,Open,48,48,26,0,0,0,5
+14,17232,657,The Genius,True,3,46,Open,Open,48,48,28,0,0,0,5
+14,17232,658,The Conqueror,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,659,The Immortal,True,3,12,Won,Won,14,14,0,0,0,0,3
+14,17232,660,The Hero,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,661,The Villain,True,3,11,Won,Won,13,13,0,0,0,0,3
+14,17232,662,The Celebrity,True,3,10,Won,Won,12,12,0,0,0,0,3
+14,17232,663,The Strategist,True,3,16,Won,Won,18,18,0,0,0,0,2
+14,17232,664,The Mentor,True,3,8,Won,Won,10,10,0,0,0,0,2
+14,17232,665,The Chosen One,True,3,10,Won,Won,12,12,0,0,0,0,3
+14,17232,666,The Lazy Ruler,True,3,11,Won,Won,13,13,0,0,0,0,3
+14,17232,667,The Ordinary Guy,True,3,46,Open,Open,48,48,24,0,0,0,5
+14,17232,668,The Ant Keeper,True,3,21,Won,Won,23,23,2,0,0,0,3
+14,17232,669,The Speedrunner,True,3,24,Won,Won,19,26,0,0,0,0,4
+14,17232,670,The Philosopher,True,3,18,Won,Won,20,20,0,0,0,0,3
+14,17232,671,The Scientist,True,3,14,Won,Won,16,16,0,0,0,0,3
+14,17232,672,The Explorer,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,673,The Merchant,True,3,13,Open,Won,48,15,25,0,0,0,3
+14,17232,674,The General,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,675,The Pacifist,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,676,The Gambler,True,3,10,Won,Won,12,12,0,0,0,0,3
+14,17232,677,The Collector,True,3,11,Open,Won,48,13,25,0,0,0,3
+14,17232,678,The Perfectionist,True,3,20,Won,Won,22,22,0,0,0,0,3
+14,17232,679,The Comedian,True,3,17,Won,Won,17,19,0,0,0,0,3
+14,17232,680,The Architect,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,681,The Climber,True,3,41,Open,Won,48,43,26,0,0,0,5
+14,17232,682,The Gamer,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,683,The Underdog,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,684,The Rival,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,685,The Teacher,True,3,46,Open,Open,48,48,26,0,0,0,5
+14,17232,686,The Inventor,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,687,The Historian,True,3,25,Won,Won,27,27,4,0,0,0,4
+14,17232,688,The Dreamer,True,3,46,Open,Open,48,48,24,0,0,0,5
+14,17232,689,The Survivor,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,690,The Judge,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,691,The Diplomat,True,3,45,Open,Open,48,48,24,0,0,0,5
+14,17232,692,The Philanthropist,True,3,29,Open,Won,48,31,26,0,0,0,4
+14,17232,693,The Gardener,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,694,The Revolutionary,True,3,46,Open,Open,48,48,25,0,0,0,5
+14,17232,695,The Nobody,True,3,46,Open,Open,48,48,25,0,0,0,5

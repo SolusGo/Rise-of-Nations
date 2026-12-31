@@ -28,10 +28,16 @@ public sealed partial class Simulation
         sim.AddBuilding(0, BuildingKind.House, end, 1);
         if (sim.TravelRoute(start, end).Count != 0 || sim.ProfileTicks.RouteHits != 1)
             throw new InvalidOperationException("A route ended inside a new building.");
-        sim.AddBuilding(0, BuildingKind.Gate, centre + new Point(0, 10), 1);
-        sim.TravelRoute(start, end);
-        sim.TravelRoute(start, end);
-        if (sim.ProfileTicks.RouteHits != 1) throw new InvalidOperationException("Gate queries must remain dynamic.");
+        var gate=sim.AddBuilding(0, BuildingKind.Gate, centre + new Point(0, 10), 1);
+        if(sim.TravelRoute(start,end).Count!=0 || sim.ProfileTicks.RouteHits!=1 ||
+            sim.TravelRoute(start,end).Count!=0 || sim.ProfileTicks.RouteHits!=2)
+            throw new InvalidOperationException("Only identical queries after the gate edit should reuse a trip.");
+        if(sim.TravelRoute(start,gate.Position).Count==0 ||
+            sim.TravelRoute(start,gate.Position,1).Count!=0)
+            throw new InvalidOperationException("The gate must admit its owner and exclude visitors without passage.");
+        sim.ToggleGate(0,gate.Id);
+        if(sim.TravelRoute(start,gate.Position).Count!=0)
+            throw new InvalidOperationException("Closing a gate must invalidate its previous path.");
         var clean = Load(rules, sim.Save());
         if (clean._recentRoutes.Count != 0) throw new InvalidOperationException("The save retained disposable routes.");
         var paving = New(rules, 42);
@@ -50,6 +56,39 @@ public sealed partial class Simulation
                             throw new InvalidOperationException("A lower bound could reject an affordable trip.");
                     }
                 }
+        // Force a detour in clear terrain. Reuse must respect both a lost
+        // gate grant and a caller's hard limit on terrain expansions.
+        var nav = new Navigation(sim.Terrain);
+        var left = centre + new Point(-17, 8);
+        var right = centre + new Point(17, 8);
+        var passage = new RouteObstacles(_ => false, (a, b) => a == left && b == right, true)
+            { StaticRevision = 1, Passage = 1 };
+        var detour = nav.Route(left, right, passage);
+        if (detour.Count == 0 || !nav.Route(left, right, passage).SequenceEqual(detour) || nav.CorridorHits != 1)
+            throw new InvalidOperationException("Expected an exact warmed detour.");
+        if (nav.Route(left, right, passage, 0).Count != 0 || nav.CorridorHits != 1)
+            throw new InvalidOperationException("Cached path bypassed the expansion limit.");
+        var revoked = passage with { Passage = 0, CrossesBuilding = (a, b) => a.X < centre.X && b.X >= centre.X &&
+            Math.Abs(a.Y - left.Y) < 10 };
+        var reroute = nav.Route(left, right, revoked);
+        if (nav.CorridorHits != 1 || reroute.Count == 0 || reroute.SequenceEqual(detour))
+            throw new InvalidOperationException("Used a corridor after revoking passage.");
+        if (!nav.ProveFreightConnection(left, right, passage) || !nav.ProveFreightConnection(left, right, revoked))
+            throw new InvalidOperationException("Freight failed to prove an open detour.");
+        var sealedOff = revoked with { StaticRevision = 2, CrossesBuilding = (_, _) => true };
+        if (nav.ProveFreightConnection(left, right, sealedOff) || nav.Route(left, right, sealedOff).Count != 0)
+            throw new InvalidOperationException("Freight used a sealed crossing.");
+        // Revisit a stretch outside the fast town disc. The second trip
+        // changes both grant and revision. Only raw terrain may survive.
+        var outer = centre + new Point(55, 42);
+        foreach (var obstacle in new[] { passage, sealedOff, revoked })
+        {
+            var fine = obstacle with { NearDefences = (_, _) => false };
+            var reference = new Navigation(sim.Terrain);
+            if (!nav.Route(outer, right, fine).SequenceEqual(reference.Route(outer, right, obstacle)))
+                throw new InvalidOperationException("Reused ground samples changed a defended path.");
+        }
+
         var bounded = New(rules, 42);
         for (int i = 0; i < RouteCapacity + 3; i++)
             bounded.TravelRoute(new Point(i, 0), new Point(9999, 9999));
@@ -65,10 +104,45 @@ public sealed partial class Simulation
         {
             if (!ok) throw new InvalidOperationException(label);
         }
+        var rehearsal = New(rules, 42, world: new WorldSettings(Seasons: true, LocalStores: true));
+        var gateAt = rehearsal.State.Nations[0].Capital + new Point(0, 10);
+        int gateId = rehearsal.AddBuilding(0, BuildingKind.Gate, gateAt, 1).Id;
+        rehearsal.Advance();
+        string saved = rehearsal.Save();
+        var control = Load(rules, saved);
+        control.ReuseRoutes = false;
+        control.Navigation.ShareCorridors = false;
+        rehearsal.WarmDailyJobs();
+        Check(saved == rehearsal.Save(), "A detached day changed the live campaign.");
+        foreach (var candidate in new[] { rehearsal, control })
+        {
+            var origin = gateAt + new Point(10, 0);
+            Check(candidate.TravelRoute(origin, gateAt).Count != 0, "Owner could not reach open gate.");
+            candidate.ToggleGate(0, gateId);
+            Check(candidate.TravelRoute(origin, gateAt).Count == 0, "Closed gate kept rehearsed access.");
+            int day = candidate.Day;
+            while (candidate.Day == day) candidate.Advance();
+        }
+        Check(rehearsal.Save() == control.Save(), "Gate edit diverged after rehearsing a day.");
+        Console.WriteLine("Dawn rehearsal, changed gates, freight detours and defended ground verified.");
         var local = New(rules, 42, world: new WorldSettings(Seasons: true));
         local.ProfileTicks = new SimulationProfile();
         var door = local.State.Nations[0].Capital + new Point(6, 10);
         var home = door - new Point(12, 0);
+        var staged=New(rules,42,world:new WorldSettings(Seasons:true,LocalStores:true));
+        staged.State.Tick=1;
+        staged.ProfileTicks=new();
+        staged.RememberVisit(new(0,home,door,true));
+        staged.RememberVisit(new(0,home,door,true));
+        staged.RememberVisit(new(0,home,door,false));
+        string unchanged=staged.Save();
+        for(int pass=0;pass<2;pass++)staged.PrepareVisits();
+        Check(staged._dailyVisits.Count==2 && staged._nextVisit==2 && staged.Save()==unchanged &&
+            staged.StoreReachable(0,home,door,LocalReach) && staged.ProfileTicks.StoreAccessHits==1 &&
+            staged.CanShop(home,door,0),"Preparing duplicate visits changed a sale or lost a destination");
+        staged.AddBuilding(0,BuildingKind.House,door,1);
+        Check(!staged.StoreReachable(0,home,door,LocalReach),"Prepared meal access survived construction on the door");
+        Check(Load(rules,staged.Save())._dailyVisits.Count==0,"Speculative visits should never be saved");
         bool Reachable() => local.StoreReachable(0, home, door, LocalReach);
         Check(Reachable() && Reachable() && local.ProfileTicks.StoreAccessHits == 1, "A dry meal route should be reused.");
         local.ReuseRoutes = false;
@@ -84,8 +158,9 @@ public sealed partial class Simulation
         Check(!Reachable(), "New construction blocked the old path.");
         local.AddBuilding(0, BuildingKind.Gate, home + new Point(6, 0), 1);
         long beforeGate = local.ProfileTicks.StoreAccessHits;
-        Check(!Reachable() && !Reachable() && local.ProfileTicks.StoreAccessHits == beforeGate,
-            "Do not reuse permission across gate changes.");
+        Check(!Reachable() && local.ProfileTicks.StoreAccessHits==beforeGate &&
+            !Reachable() && local.ProfileTicks.StoreAccessHits==beforeGate+1,
+            "Gate changes must invalidate old access and allow new queries to share an unchanged result.");
         Check(Load(rules, local.Save())._localAccess.Count == 0, "A save must not carry old meal access.");
         foreach (bool seasons in new[] { false, true })
         {
@@ -98,7 +173,10 @@ public sealed partial class Simulation
             gate.Nation = 1;
             game.State.RoadRevision++;
             var pass = new Treaty { Kind = TreatyKind.MilitaryAccess, Id = 1, Proposer = 0, Receiver = 1, Expires = 10 };
+            game._inTick=true;
+            Check(!game.MayUseGate(0,1),"Gate access before the grant");
             game.State.Treaties.Add(pass.Id, pass);
+            Check(game.MayUseGate(0,1) && !game.MayUseGate(1,0),"Gate grant did not refresh in the current tick");
             game.ProfileTicks = new SimulationProfile();
             game.RefreshSettlementLinks();
             game.RefreshSettlementLinks();
@@ -106,8 +184,10 @@ public sealed partial class Simulation
             Check(hits > 0, "Dry days must reuse stable routes even when seasons are enabled.");
             // Expiry of the grace period changes gate access without moving a single building.
             pass.Ended = game.Day;
+            Check(game.MayUseGate(0,1),"Ending access must allow withdrawal");
             game.State.Tick += (long)(rules.TickRate * rules.SecondsPerDay * 4);
             Check(!game.MayUseGate(0, 1), "The gate pass must have expired.");
+            game._inTick=false;
             game.RefreshSettlementLinks();
             Check(game.ProfileTicks.CatchmentHits == hits, "Expired access reused a permitted route.");
             gate.GateClosed = true;

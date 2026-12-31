@@ -185,9 +185,37 @@ public sealed partial class Simulation
     private bool GatePassCurrent(Treaty pass) => pass.Kind == TreatyKind.MilitaryAccess &&
         Day < (pass.Ended ?? pass.Expires) + 4;
 
-    public bool MayUseGate(int traveller, int owner) => traveller == owner || HasDiplomacy &&
-        !MayFight(traveller, owner) && State.Treaties.Values.Any(agreement =>
-            agreement.Proposer == traveller && agreement.Receiver == owner && GatePassCurrent(agreement));
+    // A gate check is needed by every land route, including a cache hit.
+    // Retain treaty references only for the current tick. Ended agreements
+    // still matter during withdrawal, and new agreements can join mid-tick.
+    private readonly Dictionary<(int Traveller,int Owner),List<Treaty>> _gatePasses=[];
+    private long _passTick=-1;
+    private int _passCount;
+    public bool MayUseGate(int traveller, int owner)
+    {
+        if(traveller==owner)return true;
+        if(!HasDiplomacy)return false;
+        if(!_inTick)
+            return !MayFight(traveller,owner) && State.Treaties.Values.Any(agreement =>
+                agreement.Proposer==traveller && agreement.Receiver==owner && GatePassCurrent(agreement));
+        if(_passTick!=Tick || _passCount!=State.Treaties.Count)
+        {
+            _gatePasses.Clear();
+            foreach(var t in State.Treaties.Values)
+            {
+                if(t.Kind!=TreatyKind.MilitaryAccess || t.Ended is not null && !GatePassCurrent(t))continue;
+                var key=(t.Proposer,t.Receiver);
+                if(!_gatePasses.TryGetValue(key,out var passes))_gatePasses[key]=passes=[];
+                passes.Add(t);
+            }
+            _passTick=Tick;
+            _passCount=State.Treaties.Count;
+        }
+        if(!_gatePasses.TryGetValue((traveller,owner),out var permits))return false;
+        foreach(var permit in permits)
+            if(GatePassCurrent(permit))return !MayFight(traveller,owner);
+        return false;
+    }
 
     public IEnumerable<Treaty> Agreements(int nation, int with) =>
         State.Treaties.Values.Where(t => SameParties(nation, with, t.Proposer, t.Receiver));
@@ -517,6 +545,7 @@ public sealed partial class Simulation
                 Ratified(FederationVote(offer.Proposer, offer.Receiver)) && Ratified(FederationVote(offer.Receiver, offer.Proposer)) ? 100 : 0;
         var relation = Attitude(offer.Receiver, offer.Proposer);
         if (IsProtection(offer.Kind)) return ProtectionWillingness(offer, relation);
+        int preferences = PoliticalIdentity.TreatyPreference(State.Nations[offer.Receiver], State.Nations[offer.Proposer], offer.Kind);
         if (IsSupplyTreaty(offer.Kind))
         {
             bool saleable = offer.Kind == TreatyKind.IronSupply ? State.Nations[offer.Receiver].Amount(Resource.Iron) >= 6 :
@@ -526,7 +555,7 @@ public sealed partial class Simulation
             if (offer.ExtraGrainLots > 0 && (HasLocalInventories || !CanExportGrain(offer.Receiver, 6 * (1 + offer.ExtraGrainLots))))
                 return 0;
             float price = offer.NetPrice / (1 + offer.ExtraGrainLots);
-            return Math.Clamp(54 + relation.Trust * .4f - relation.Grievance * .5f + (price - 3) * 3, 0, 100);
+            return Math.Clamp(54 + relation.Trust * .4f - relation.Grievance * .5f + (price - 3) * 3 + preferences, 0, 100);
         }
         float support = 59 + relation.Trust * .56f - relation.Grievance * .38f + relation.Fear * .08f;
         if (offer.Kind is TreatyKind.NonAggression or TreatyKind.Federation &&
@@ -575,13 +604,16 @@ public sealed partial class Simulation
                 else support += 15;
             }
         }
-        return Math.Clamp(support, 0, 100);
+        return Math.Clamp(support + preferences, 0, 100);
     }
 
-    private void ReviewTreaties()
+    private void ReviewTreaties() { foreach (var _ in TreatyReviewSteps()) { } }
+
+    private IEnumerable<byte> TreatyReviewSteps()
     {
-        if (!HasDiplomacy) return;
+        if (!HasDiplomacy) yield break;
         ReviewDiplomaticMemory();
+        if (SliceDue) yield return 0;
         // Keep the original set of parties for this review. Population()
         // itself switches back to live counts if a treaty moves residents.
         var populated = _policyPopulation is null
@@ -596,6 +628,7 @@ public sealed partial class Simulation
         }
         foreach (var offer in RecentOffers.Where(o => o.Status == OfferState.Pending).ToArray())
         {
+            if (SliceDue) yield return 0;
             if (Day >= offer.UntilDay || !populated.Contains(offer.Proposer) || !populated.Contains(offer.Receiver) ||
                 offer.RenewalOf != 0 && !CurrentRenewal(offer, out _) || !CurrentFreightOffer(offer) || !CurrentProtectionOffer(offer) || !ValidWithdrawal(offer) ||
                 offer.Kind == TreatyKind.WhitePeace && !MayFight(offer.Proposer, offer.Receiver) ||
@@ -614,6 +647,7 @@ public sealed partial class Simulation
             if (treaty.Kind == TreatyKind.MilitaryAccess && Day == (treaty.Ended ?? treaty.Expires) + 4)
                 State.RoadRevision++;
             if (treaty.Ended is not null) continue;
+            if (SliceDue) yield return 0;
             bool lostParty = !populated.Contains(treaty.Proposer) || !populated.Contains(treaty.Receiver);
             if (Day >= treaty.Expires || lostParty)
             {
@@ -656,11 +690,13 @@ public sealed partial class Simulation
                 RecordDiplomacy(treaty.Proposer, treaty.Receiver, treaty.Id, $"Tribute arrears {treaty.Arrears:0.##} gold");
             }
         }
+        if (SliceDue) yield return 0;
         ReviewTradeAccess();
         ReviewWarExhaustion();
         foreach (var peace in TreatyCandidates.Where(treaty => treaty.Ended is null && Day < treaty.Expires &&
                      treaty.SettlementTerms is { Demilitarise: true }))
             EnforceDemilitarisation(peace);
+        if (SliceDue) yield return 0;
         ReviewStrategicWars();
         foreach (var successor in State.Nations.Where(nation => nation.Computer && nation.OriginNation.HasValue &&
                      nation.AbsorbedBy is null && Day % 12 == nation.Id % 12 &&
@@ -670,9 +706,13 @@ public sealed partial class Simulation
             if (ReintegrationProblem(successor.Id, parent) is null && Ratified(FederationVote(successor.Id, parent)) &&
                 Ratified(FederationVote(parent, successor.Id))) ProposeTreaty(successor.Id, parent, TreatyKind.Reintegration);
         }
+        if (SliceDue) yield return 0;
         ReviewFoodImports(State.Nations, populated);
         foreach (var nation in State.Nations.Where(n => n.Computer && populated.Contains(n.Id) && n.Demand is null && Day >= 4 && Day % 9 == n.Id % 9))
+        {
+            if (SliceDue) yield return 0;
             SeekPartnership(nation, populated);
+        }
     }
 
     private bool ValidSettlementTerms(int proposer, int receiver, SettlementPeaceTerms terms) =>

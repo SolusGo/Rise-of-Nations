@@ -21,7 +21,8 @@ public sealed partial class Game
     private Minimap _chartMap = null!;
     private Button[] _groupStrip = [];
     private int _viewSlot = 1, _followCompany;
-    private bool _tracking => _followCompany != 0 || _followCitizen != 0;
+    private int _followFormation;
+    private bool _tracking => _followFormation!=0 || _followCompany != 0 || _followCitizen != 0;
     private bool _reduceCameraMotion => _options.ReducedMotion || _visualOptions.ReduceMotion;
     private MapBookmark? ViewAt(int slot) =>
         Sim.State.Nations[0].Chart?.Views.TryGetValue(slot, out var entry) == true ? entry : null;
@@ -29,7 +30,7 @@ public sealed partial class Game
     internal void BindNavigation(Minimap map, Button[] slots, HBoxContainer heading)
     {
         _viewSlot = 1;
-        _followCompany = 0;
+        _followCompany = _followFormation = 0;
         _chartMap = map;
         _groupStrip = slots;
         Camera.Repositioned += EndTracking;
@@ -81,7 +82,7 @@ public sealed partial class Game
     private void PulseMap(Point destination) => _chartMap.MarkOrder(destination);
     private void MapAlert(Point at, string text) => _chartMap.Warn(new(at, text, new Color("#ff9c79"), "!"));
 
-    private void EndTracking() => _followCitizen = _followCompany = 0;
+    private void EndTracking() => _followFormation = _followCitizen = _followCompany = 0;
 
     private Company? SelectedForce()
     {
@@ -109,10 +110,12 @@ public sealed partial class Game
         Point? target = null;
         if (_followCitizen != 0)
         {
-            _followCompany = 0;
+            _followFormation = _followCompany = 0;
             if (Sim.State.Citizens.GetValueOrDefault(_followCitizen) is { Health: > 0 } tracked && _view.VisiblePerson(tracked))
                 target = tracked.Wild?.Boat ?? tracked.Position;
         }
+        else if (_followFormation!=0 && Sim.FieldArmy.Wings.GetValueOrDefault(_followFormation) is {Nation:0} wing)
+            target=wing.Centre;
         else if (Sim.State.Companies.GetValueOrDefault(_followCompany) is { Nation: 0, Archived: false } company)
             target = CompanyLocation(company);
         if (target is Point point) Camera.Track(point, Camera.InstantNavigation);

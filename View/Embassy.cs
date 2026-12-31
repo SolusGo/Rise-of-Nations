@@ -75,6 +75,13 @@ public sealed partial class Game
         body.AddChild(scroll);
         var records = Ui.Column(scroll, 8);
         records.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var visits=Ui.Row(records,8);
+        MenuButton(visits,"State visits",()=>VisitEmbassy(nation),other.Seat.Office?.Outgoing is {Host:0,Accepted:0});
+        if(other.Seat.Office?.Outgoing is {Host:0} incoming)
+            NationText.Paragraph(visits,(incoming.Accepted>0?"Signed   ·   ":"Reply requested   ·   ")+StateVisitRules.Name(incoming.Kind),14,Ui.Gold)
+                .SizeFlagsHorizontal=Control.SizeFlags.ExpandFill;
+        else if(Sim.State.Nations[0].Seat.Office?.Outgoing is {} outgoing && outgoing.Host==nation)
+            NationText.Paragraph(visits,"Sent   ·   "+StateVisitRules.Name(outgoing.Kind),14,Ui.Paper).SizeFlagsHorizontal=Control.SizeFlags.ExpandFill;
         foreach (var (war, town) in Sim.ReliefCalls(0, nation))
         {
             var row = Ui.Row(records, 6);

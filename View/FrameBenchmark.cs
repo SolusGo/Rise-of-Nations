@@ -8,17 +8,27 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
-    private long _firstInput;
-    private SampleWindow? _inputDelay, _hudRefresh, _dayTicks;
+    private long _firstInput, _waitingForRender, _inputForDraw;
+    private SampleWindow? _inputToDraw;
+
+    private void MeasureCommittedDraw()
+    {
+        if (_inputForDraw == 0) return;
+        _inputToDraw?.Add(Stopwatch.GetElapsedTime(_inputForDraw).TotalMilliseconds);
+        _inputForDraw = 0;
+    }
+    private SampleWindow? _benchmarkSlices, _inputDelay, _hudRefresh, _dayTicks;
 
     private async void FrameBenchmark()
     {
         try
         {
-            if (DisplayServer.GetName() == "headless") throw new InvalidOperationException("A frame benchmark needs the Windows renderer.");
+            bool replay = OS.GetCmdlineUserArgs().Contains("--input-replay");
+            if (replay != (DisplayServer.GetName() == "headless"))
+                throw new InvalidOperationException("Use the Windows renderer for frames or headless mode for --input-replay.");
             int citizens = Number("--citizens=", 5000);
             int seconds = Number("--seconds=", 15);
-            int speed = Number("--speed=", 4);
+            int speed = Number("--speed=", replay ? 1 : 4);
             if (citizens < 20 || citizens % 20 != 0 || seconds < 3 || speed is not (1 or 2 or 4 or 5 or 10 or 20 or 50))
                 throw new InvalidOperationException("Choose a positive multiple of twenty citizens, at least three seconds, and a valid speed.");
             string? checkpoint = Setting("--benchmark-save=");
@@ -28,7 +38,8 @@ public sealed partial class Game
             bool cameraPath = OS.GetCmdlineUserArgs().Contains("--benchmark-camera-path");
             bool continuous = OS.GetCmdlineUserArgs().Contains("--benchmark-continuous");
             bool exclusive = OS.GetCmdlineUserArgs().Contains("--benchmark-exclusive");
-            bool clash = OS.GetCmdlineUserArgs().Contains("--benchmark-battle");
+            int perSide=Number("--field-size=",0);
+            bool clash = perSide>0 || OS.GetCmdlineUserArgs().Contains("--benchmark-battle");
             bool probe = OS.GetCmdlineUserArgs().Contains("--benchmark-input");
             int preset = Math.Clamp(Number("--benchmark-preset=", 3), 0, PerformancePresets.Length - 1);
             if (clash && (checkpoint is not null || citizens < 1000))
@@ -38,7 +49,8 @@ public sealed partial class Game
             var rules = Balance.Read(Godot.FileAccess.GetFileAsString("res://Data/balance.json"),
                 Godot.FileAccess.GetFileAsString("res://Data/nations.json"));
             Simulation simulation;
-            if (checkpoint is null)
+            if(perSide>0)simulation=Simulation.StagedEngagement(rules,perSide);
+            else if (checkpoint is null)
             {
                 rules.StartingCitizens = citizens / 20;
                 rules.StartingStock[Resource.Food] = 84 * rules.StartingCitizens / 5f;
@@ -49,12 +61,27 @@ public sealed partial class Game
             else
             {
                 simulation = Simulation.LoadCheckpoint(rules, checkpoint);
-                simulation.State.World = simulation.State.World with { Spectator = true };
+                if (!OS.GetCmdlineUserArgs().Contains("--benchmark-player")) simulation.State.World = simulation.State.World with { Spectator = true };
             }
             Mount(simulation, true);
+            if (replay)
+            {
+                await ReplayViewportInput(seconds, speed, Setting("--output="));
+                UnmountWorld();
+                await DrainTestAudio();
+                GetTree().Quit();
+                return;
+            }
+            GD.Print($"SOVEREIGN v{RunningVersion} · {Sim.Date} · {Sim.State.Citizens.Count} citizens");
             int staged = 0, strikes = 0;
             Point battlefield = Sim.State.Nations[0].Capital + new Point(0, 15);
-            if (clash)
+            if(perSide>0)
+            {
+                battlefield=Sim.State.Nations[0].Capital+new Point(0,18);
+                Sim.Strike+=_=>strikes++;
+                Camera.Focus(battlefield,true);
+            }
+            else if (clash)
             {
                 for (int nation = 0; nation < 2; nation++)
                 {
@@ -76,7 +103,7 @@ public sealed partial class Game
                 Sim.Strike += _ => strikes++;
                 Camera.Focus(battlefield, true);
             }
-            if (cameraPath) _autosaves = new AutosaveOptions(true, 1, 2);
+            if (cameraPath || OS.GetCmdlineUserArgs().Contains("--benchmark-autosave")) _autosaves = new AutosaveOptions(true, 1, 2);
             if (exclusive)
             {
                 GetWindow().Mode = Window.ModeEnum.ExclusiveFullscreen;
@@ -84,6 +111,7 @@ public sealed partial class Game
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             }
             _performance = PerformancePresets[preset];
+            if (OS.GetCmdlineUserArgs().Contains("--benchmark-diagnostics")) { _displayLevel = 4; _showGraph = true; }
             SetSpeed(mode == "render-only" || clash ? 0 : speed);
             _benchmarkSimulationOnly = mode == "simulation-only";
             if(OS.GetCmdlineUserArgs().Contains("--benchmark-food-panel"))
@@ -100,6 +128,10 @@ public sealed partial class Game
             // Start immediately before _Process, not partway through the
             // final warm-up frame. Sample only completed presentation work.
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            // Starting a timed window in the middle of a daily close would
+            // charge the entire tick to a partial sample.
+            for (int i = 0; Sim.TickInProgress && i < 180; i++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             _peakDueTicks = (int)(_accumulator / Sim.Step);
             _throttledSeconds = 0;
             if (clash && mode != "render-only") SetSpeed(speed);
@@ -114,10 +146,17 @@ public sealed partial class Game
             _hud!.ProfileMap(minimap.Add);
             long uploadBytes = 0;
             long visible = 0, fullDetail = 0, simplified = 0, distant = 0;
+            _benchmarkSlices = new SampleWindow();
             _benchmarkTicks = new SampleWindow();
             _dayTicks = new SampleWindow();
             _benchmarkPresentation = new SampleWindow();
             _inputDelay = new SampleWindow();
+            _firstInput = _waitingForRender = _inputForDraw = 0;
+            if (!_benchmarkSimulationOnly)
+            {
+                _inputToDraw = new SampleWindow();
+                RenderingServer.FramePostDraw += MeasureCommittedDraw;
+            }
             _hudRefresh = new SampleWindow();
             _captures = new SampleWindow();
             _thumbnailTimes = new SampleWindow();
@@ -136,7 +175,7 @@ public sealed partial class Game
             var boundaryFrames = new SampleWindow();
             var ordinaryFrames = new SampleWindow();
             var saveFrames = new SampleWindow();
-            long priorDays = 0, priorCaptures = 0;
+            long priorDays = 0, priorCaptures = 0, priorDraws = 0, priorThumbnails = 0;
             int aboveBudget = 0, above50 = 0, above100 = 0, peakSaveBacklog = 0;
             int Backlog() => _pendingAutosaves.Count + (_autosaveWrite is null ? 0 : 1);
             var memory = new List<(double Seconds, long ProcessBytes, long ManagedBytes)>();
@@ -144,12 +183,18 @@ public sealed partial class Game
                 memory.Add((time, System.Environment.WorkingSet, GC.GetTotalMemory(false)));
             SampleMemory(0);
             double? housingOpenedAt = null;
+            var initialPause = GC.GetTotalPauseDuration();
             long allocations = GC.GetTotalAllocatedBytes();
             int[] collections = [GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2)];
             Point capital = Sim.State.Nations[0].Capital;
             Point battle = clash ? battlefield : Sim.State.Battles.Values.LastOrDefault()?.Position ?? capital;
             Sim.ProfileTicks = new SimulationProfile();
-            while (Stopwatch.GetElapsedTime(start).TotalSeconds < seconds)
+            // ProcessFrame precedes both the update and draw. Never inject
+            // another probe on the cutoff signal. Retain complete frames
+            // through the final in-flight probe and report the actual time.
+            bool InputPending() => _inputForDraw != 0 || _firstInput != 0 || _waitingForRender != 0;
+            double cutoff = 0;
+            while (cutoff == 0 || (probe && InputPending() && Stopwatch.GetElapsedTime(start).TotalSeconds < cutoff + 3))
             {
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 long now = Stopwatch.GetTimestamp();
@@ -158,7 +203,8 @@ public sealed partial class Game
                 // Between consecutive ProcessFrame signals, group slow frames by
                 // the work that ran on that interval. The groups can overlap.
                 (_dayTicks.Count != priorDays ? boundaryFrames : ordinaryFrames).Add(frameTime);
-                if (_captures.Count != priorCaptures) saveFrames.Add(frameTime);
+                if (_captures.Count != priorCaptures || _thumbnailTimes.Count != priorThumbnails) saveFrames.Add(frameTime);
+                priorThumbnails = _thumbnailTimes.Count;
                 priorDays = _dayTicks.Count;
                 priorCaptures = _captures.Count;
                 if (frameTime > 1000.0 / 60) aboveBudget++;
@@ -170,7 +216,8 @@ public sealed partial class Game
                 worstFrame = Math.Max(worstFrame, frameTime);
                 frames++;
                 phases[Math.Max(0, phase)].Add(frameTime);
-                if (probe && frames % 10 == 1)
+                if (time >= seconds && cutoff == 0) cutoff = time;
+                if (probe && cutoff == 0 && frames % 10 == 1)
                 {
                     // The viewport can retain the event after PushInput returns.
                     // Let Godot release the reference when dispatch finishes.
@@ -186,8 +233,11 @@ public sealed partial class Game
                 peakDrawCalls = Math.Max(peakDrawCalls, (long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame));
                 peakVisible = Math.Max(peakVisible, _view.VisibleCitizens);
                 peakBatchedBuildings = Math.Max(peakBatchedBuildings, _view.BatchedBuildings);
-                if (!_benchmarkSimulationOnly)
+                // The renderer can present an unchanged world while a tick is
+                // in progress. A repeated frame does not upload another pose.
+                if (!_benchmarkSimulationOnly && priorDraws!=_benchmarkPresentation.Count)
                 {
+                    priorDraws=_benchmarkPresentation.Count;
                     poses.Add(_view.Units.PoseMilliseconds);
                     uploads.Add(_view.Units.UploadMilliseconds);
                     int bytes = _view.Units.UploadedBytes;
@@ -247,8 +297,12 @@ public sealed partial class Game
             var canvas = GetViewport().GetVisibleRect().Size;
             var stats = new
             {
+                version = RunningVersion, player = !Spectating, gcPauseMs=(GC.GetTotalPauseDuration()-initialPause).TotalMilliseconds,
+                details=Sim.ProfileTicks.Details, decisions=Sim.ProfileTicks.Decisions,
+                routeHits=Sim.ProfileTicks.RouteHits, storeHits=Sim.ProfileTicks.StoreAccessHits,
+                longSearches=Sim.Navigation.LongSearches, isolated=Sim.Navigation.IsolatedTargets,
                 Sim.State.Seed, ages=Sim.HasAges, researchOverlay, requestedSpeed = speed, measuredSpeed = (Sim.Tick - ticks) / (rules.TickRate * elapsed),
-                preset = _performance.Preset, stagedCompanies = staged, strikes, syntheticPointerEvents = probes, peakBatchedBuildings,
+                preset = _performance.Preset, stagedCompanies = staged, stagedWings=Sim.FieldArmy.Wings.Count, perSide, strikes, syntheticPointerEvents = probes, peakBatchedBuildings,
                 foodUs=Sim.FoodMicroseconds, wildlifeUs=Sim.WildlifeMicroseconds, groups=Sim.HasFood?Sim.Food.Wildlife.Count:0,
                 phaseTiming = phases.Select(p => p.Summary()).ToArray(), phaseUploadBytes,
                 continuous, housingPauseSeconds = elapsed - activeSeconds,
@@ -268,8 +322,10 @@ public sealed partial class Game
                 viewportWidth, viewportHeight, renderScale = GetViewport().Scaling3DScale,
                 sceneNodes = GetTree().GetNodeCount(),
                 logicalWidth = canvas.X, logicalHeight = canvas.Y,
-                frameTiming = samples.Summary(), tickTiming = _benchmarkTicks.Summary(), presentationTiming = _benchmarkPresentation.Summary(),
+                sliceTiming = _benchmarkSlices.Summary(), frameTiming = samples.Summary(), tickTiming = _benchmarkTicks.Summary(), presentationTiming = _benchmarkPresentation.Summary(),
                 selectionSize, inputToUpdate = _inputDelay.Summary(), hudRefresh = _hudRefresh.Summary(),
+                inputToCommittedDraw = _inputToDraw?.Summary(),
+                inputPendingAtEnd = InputPending(), inputDrainMs = (elapsed - cutoff) * 1000,
                 minimapDraw = minimap.Summary(), viewPhases = _view.Phases,
                 poses = poses.Summary(), uploads = uploads.Summary(), uploadBytes, lastAutosaveCaptureMs = _lastSaveCaptureMs,
                 citizenFrames = new { visible, fullDetail, simplified, distant },
@@ -288,10 +344,22 @@ public sealed partial class Game
                 ?? ProjectSettings.GlobalizePath("user://frame-benchmark.json");
             File.WriteAllText(output, JsonSerializer.Serialize(stats, Balance.Json));
             GD.Print($"Frame benchmark: {stats.frames} frames at {stats.fps:0.#} fps, {stats.measuredSpeed:0.00}× of requested {speed}×.");
+            if (OS.GetCmdlineUserArgs().Contains("--benchmark-diagnostics"))
+            {
+                if (_meterCard?.Visible != true || _reading?.Text.Contains(RunningVersion)!=true || _frames.Count==0)
+                    throw new InvalidOperationException("Diagnostic overlay missing");
+                using (var shot=GetViewport().GetTexture().GetImage()) shot.SaveJpg(output+".jpg",.91f);
+                GD.Print($"Overlay verified · {_reading.Text} · {_spikes.Count} spikes");
+            }
             // Do this only after recording the samples. Give the engine time
             // to free the scene and retire managed wrappers before it exits.
             SetProcessInput(false);
             SetProcessUnhandledInput(false);
+            if (OS.GetCmdlineUserArgs().Contains("--benchmark-demolition"))
+            {
+                _displayLevel = 0;
+                await VerifyDemolitionInput(output + ".demolition");
+            }
             UnmountWorld();
             await DrainTestAudio();
             GC.Collect();
@@ -303,6 +371,12 @@ public sealed partial class Game
         {
             GD.PushError(error.ToString());
             GetTree().Quit(1);
+        }
+
+        finally
+        {
+            if (_inputToDraw != null) RenderingServer.FramePostDraw -= MeasureCommittedDraw;
+            _inputToDraw = null;
         }
 
         static int Number(string prefix, int fallback) => OS.GetCmdlineUserArgs()

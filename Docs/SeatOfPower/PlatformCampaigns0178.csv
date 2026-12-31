@@ -1,0 +1,36 @@
+Seed,Number,Government,Platform,Started,SponsoredLaws,Kept,Unmet,Pending,BenefitDays,ShortPay,MealGaps,Honours,Unpaid,Upkeep,LongestShortRun,LastShort,Ongoing,Actions,Cash,Residents,Issued,Repaid,Debt
+77701,1,Crowned Monarchy,Endow the royal archives,2,1,2,0,0,12,0,0,1,0,0,0,0,False,15,397.45,64,0,0,0
+77701,26,City State,Publish the public accounts,1,1,1,0,0,6,0,0,1,0,0,0,0,False,16,933.04,62,0,0,0
+77701,56,Imperial Bureaucracy,Review the chain of command,4,4,3,0,1,18,0,0,1,0,0,0,0,False,45,140.29,56,0,0,0
+77701,81,Trade Union,A wage for every shift,6,4,5,0,1,30,0,0,1,0,0,0,0,False,44,333.01,61,0,0,0
+77701,101,Council of Clans,Protect the common pastures,5,3,4,1,0,19,0,0,1,0,0,0,0,False,60,193.47,70,0,0,0
+77701,121,Feudal Empire,Keep the manors supplied,6,3,6,0,0,32,0,0,0,0,0,0,0,False,25,600.45,62,0,0,0
+77701,136,Theocracy,Open the parish kitchens,4,3,4,0,0,21,6,0,1,51.25,0,5,39,False,32,571.29,50,0,0,0
+77701,166,Archer Brotherhood,Bring the veterans home,2,2,2,0,0,12,1,0,0,0.78,0,1,44,False,26,152.32,54,0,0,0
+77701,191,Architects' Guild,Secure the weekly payroll,5,3,5,0,0,29,0,0,1,0,0,0,0,False,53,990.93,58,26,26,0
+77701,226,Banking House,Cover the public debt,6,4,6,0,0,36,0,0,1,0,0,0,0,False,39,1069.8,60,0,0,0
+77701,241,Research Collective,Keep the laboratories funded,5,3,4,1,0,24,0,0,1,0,0,0,0,False,94,705.17,59,0,0,0
+77701,266,Examination State,Open the classrooms,6,1,6,0,0,36,0,0,1,0,0,0,0,False,15,126.78,65,0,0,0
+77701,281,Medical College,Extend district care,6,2,5,0,1,30,0,0,1,0,0,0,0,False,32,400.89,82,0,0,0
+77701,291,Agrarian Union,Protect the seed harvest,5,3,4,0,1,24,0,0,1,0,0,0,0,False,12,210.71,71,0,0,0
+77701,311,Mining Syndicate,Supply the workshops,3,3,3,0,0,18,0,0,0,0,0,0,0,False,33,427.49,60,7,7,0
+77701,331,Railway Company,Maintain the freight network,7,4,6,0,1,36,0,0,0,0,0,0,0,False,1,1015.2,59,0,0,0
+77701,351,Baseball Franchise,Open the training grounds,6,5,6,0,0,31,0,0,0,0,0,0,0,False,92,554.88,66,0,0,0
+77701,381,Esport Organization,Host a ranked season,6,2,6,0,0,32,0,0,1,0,0,0,0,False,94,412.51,61,0,0,0
+77701,401,Fashion House,Fund the public arts,6,3,6,0,0,33,0,0,0,0,0,0,0,False,1,562.81,48,0,0,0
+77701,426,Newspaper Syndicate,Defend independent reporting,2,2,2,0,0,12,0,0,1,0,0,0,0,False,72,197.57,58,0,0,0
+78141,441,Restaurant,Keep civilian tables supplied,7,1,6,0,1,36,0,0,1,0,0,0,0,False,57,1012.57,58,0,0,0
+78141,466,Bandit Kingdom,Protect the caravan trade,6,2,5,0,1,30,0,0,1,0,0,0,0,False,28,658.35,52,0,0,0
+78141,486,Shadow Cabinet,Maintain a trusted inner circle,7,5,6,0,1,36,0,0,1,0,0,0,0,False,80,349.29,58,0,0,0
+78141,501,Arctic Expedition,Maintain mobile supply camps,5,3,4,0,1,24,0,0,0,0,0,0,0,False,6,336.64,53,0,0,0
+78141,516,Shipwright Guild,Protect the pilot stations,6,3,6,0,0,36,0,0,0,0,0,0,0,False,1,67.19,51,0,0,0
+78141,536,Forest Wardens,Restore the watersheds,6,2,6,0,0,32,0,0,1,0,0,0,0,False,22,260.4,60,0,0,0
+78141,551,Exiles' Council,Give the districts a voice,6,3,6,0,0,33,0,0,1,0,0,0,0,False,35,462.53,72,0,0,0
+78141,566,Utopian Commonwealth,Guarantee civic housing,5,3,5,0,0,28,0,0,1,0,0,0,0,False,14,265.29,68,0,0,0
+78141,581,Ministry Republic,Enforce the production quota,3,3,3,0,0,18,0,0,1,0,0,0,0,False,48,637.99,52,0,0,0
+78141,596,Adventurers' Guild,Preserve the ancestral orders,2,2,2,0,0,12,13,0,0,122.9,0,10,50,False,1,486.79,44,0,0,0
+78141,626,Cybernetic Republic,Fund frontier science,3,2,3,0,0,18,0,0,1,0,0,0,0,False,12,522.03,51,0,0,0
+78141,656,The Protagonist,Win a personal mandate,2,2,2,0,0,12,0,0,1,0,0,0,0,False,51,259.15,68,0,0,0
+78141,696,Meme Republic,Open the information commons,7,2,5,1,1,30,0,0,1,0,0,0,0,False,81,984.73,60,0,0,0
+78141,716,Ant Keeping Society,Provide community meeting space,4,2,3,0,1,18,11,0,1,59.4,0,5,41,False,45,176.23,49,0,0,0
+78141,736,The One City Republic,Put the experiment to a vote,3,3,3,0,0,18,0,0,1,0,0,0,0,False,22,518.29,68,0,0,0

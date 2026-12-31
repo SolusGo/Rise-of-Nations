@@ -1,0 +1,8 @@
+Seed,Number,Government,Day,Age,Coverage,Food,Residents,Affected,Soldiers,HousedCivilians,OtherCivilians,Houses,Unpaid
+17232,203,Toy Company,378,9,97.723,853,196,7,7,0,0,0,False
+17263,200,Furniture Company,460,10,96.819,896.93,255,18,0,18,0,2,False
+17263,210,Real Estate Company,332,6,96.929,498.04,127,8,8,0,0,0,False
+17263,210,Real Estate Company,333,6,95.276,520.49,127,6,6,0,0,0,False
+17263,210,Real Estate Company,334,6,96.063,524.16,127,5,5,0,0,0,False
+17263,210,Real Estate Company,335,6,96.85,505.09,127,4,4,0,0,0,False
+17263,210,Real Estate Company,336,6,97.638,510.29,127,3,2,1,0,1,False

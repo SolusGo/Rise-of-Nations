@@ -18,7 +18,7 @@ public sealed partial class Simulation
 {
     private bool ServingIn(Company force,int id)=>State.Citizens.TryGetValue(id,out var c)&&
         c.Nation==force.Nation&&c.Company==force.Id&&c.Unit is not null and not UnitKind.FlagBearer&&
-        c.Embarked==0&&c.Health>0&&!c.Reserved&&c.Kit?.Seconds is not >0;
+        c.Embarked==0&&c.Health>0&&c.Field is not {Captor:>=0}&&!c.Reserved&&c.Kit?.Seconds is not >0;
     public bool Crewed(Company force)=>force.Armour is {Integrity:>0} a&&
         ServingIn(force,a.Driver)&&ServingIn(force,a.Gunner)&&
         State.Citizens[a.Driver].Position.DistanceTo(a.At)<6&&State.Citizens[a.Gunner].Position.DistanceTo(a.At)<9;
@@ -102,7 +102,7 @@ public sealed partial class Simulation
             if(enemy.Health<=0)enemy.DeathCause="Combat";
             AddExperience(gunner,1);
             AddFieldEffort(gunner,Rules.Service.MealPerAttack);
-            RecordCombat(force.Nation,gunner,a.At,enemy.Nation,enemy.Position,enemy,false);
+            RecordCombat(force.Nation,gunner,a.At,enemy.Nation,enemy.Position,enemy,false,missile:true,directShots:1);
             Strike?.Invoke(new CombatStrike(gunner.Id,enemy.Id,a.At,enemy.Position,force.Nation,true,1.5f));
             Sound?.Invoke(GameCue.Hammer,a.At,force.Nation);
         }

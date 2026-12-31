@@ -41,7 +41,7 @@ public sealed partial class Simulation
         return Math.Clamp(CropWeather(b.Position),.65f,1);
     }
     private bool WorkCrew(Building b) => OnDuty(b)||UnstaffedProgramme(b)||
-        b.Kind==BuildingKind.CivicOffice&&State.Buildings.Values.Any(h=>h.Nation==b.Nation&&
+        b.Kind==BuildingKind.CivicOffice&&ReviewSites(b.Nation).Any(h=>h.Nation==b.Nation&&
             h.Kind==BuildingKind.ComputingCentre&&h.Health>0&&h.Complete&&h.Design is {Paused:false} d&&
             d.ToolUntil>Day&&Connected(h)&&OnDuty(h))||
         b.Kind is BuildingKind.Quarry or BuildingKind.IronMine && _people.Around(b.Position,16).Any(c=>
@@ -83,12 +83,12 @@ public sealed partial class Simulation
     private IEnumerable<Building> Audience(Building b,string key)
     {
         var homes=key is "broadcasting" or "digital-media" or "television"?
-            State.Buildings.Values.Where(s=>s.Nation==b.Nation&&s.Health>0&&s.Complete).OrderBy(s=>s.Id):District(b);
+            ReviewSites(b.Nation).Where(s=>s.Nation==b.Nation&&s.Health>0&&s.Complete).OrderBy(s=>s.Id):District(b);
         return homes.Where(h=>h.Kind==BuildingKind.House&&(key!="digital-media"||Connected(h)));
     }
     private IEnumerable<Citizen> Candidates(Building b,string key)
     {
-        var people=key=="remote-teaching"?State.Citizens.Values.Where(c=>c.Health>0&&c.Nation==b.Nation&&c.Embarked==0&&
+        var people=key=="remote-teaching"?ReviewRoster(b.Nation).Where(c=>c.Health>0&&c.Nation==b.Nation&&c.Embarked==0&&
             c.Position.DistanceTo(b.Position)>26).OrderBy(c=>c.Id):Neighbours(b,26);
         return key switch
         {
@@ -114,7 +114,7 @@ public sealed partial class Simulation
         if(key=="standards-of-measure"&&d.IndexedBins)return "Already indexed";
         if(key=="boroughs"&&!District(b).Any(s=>s.Health<MaxStructureHealth(s)))return "No damaged buildings within 26 m";
         if(key=="telegraph"&&!District(b,46).Any(s=>s.Kind==BuildingKind.CivicOffice))return "Build a Civic Office within 46 m";
-        if(key=="telephone"&&!State.Buildings.Values.Any(s=>s.Nation==n.Id&&s.Kind==BuildingKind.House&&s.Complete&&s.Health>0))
+        if(key=="telephone"&&!ReviewSites(n.Id).Any(s=>s.Nation==n.Id&&s.Kind==BuildingKind.House&&s.Complete&&s.Health>0))
             return "No homes to receive calls";
         if(key=="networking"&&n.Knowledge!.ComputeUntil>Day)return "Network study already active";
         if(key=="mapmaking"&&n.Knowledge!.MappingUntil>Day)return "Survey in progress";
@@ -318,7 +318,7 @@ public sealed partial class Simulation
     private void DistrictShift(Nation n,Building b,DesignHistory d)
     {
         if(b.Kind==BuildingKind.CivicOffice&&d.ToolUntil>Day&&Connected(b)&&OnDuty(b))
-            foreach(var home in State.Buildings.Values.Where(s=>s.Nation==n.Id&&s.Kind==BuildingKind.House&&s.Complete&&s.Health>0))
+            foreach(var home in ReviewSites(n.Id).Where(s=>s.Nation==n.Id&&s.Kind==BuildingKind.House&&s.Complete&&s.Health>0))
                 home.Design!.NewsUntil=Math.Max(home.Design.NewsUntil,Day+2);
         if(d.RestorationUntil>Day&&OnDuty(b))
             foreach(var s in District(b))
@@ -338,7 +338,7 @@ public sealed partial class Simulation
             BuildingKind.CivicOffice when n.Amount(Resource.Stone)>14&&District(b).Any(s=>s.Health+40<MaxStructureHealth(s))=>"boroughs",
             BuildingKind.Toolworks when d.ToolUntil<=Day&&b.Factory?.Working==true=>"reckoning",
             BuildingKind.Foundry when d.ToolUntil<=Day&&n.Amount(Resource.Fuel)>14&&b.Factory?.Working==true=>"blast-furnaces",
-            BuildingKind.TownHall when d.ToolUntil<=Day&&State.Buildings.Values.Any(s=>s.Nation==n.Id&&!s.Complete&&b.Position.DistanceTo(s.Position)<=26)=>"stone-tools",
+            BuildingKind.TownHall when d.ToolUntil<=Day&&ReviewSites(n.Id).Any(s=>s.Nation==n.Id&&!s.Complete&&b.Position.DistanceTo(s.Position)<=26)=>"stone-tools",
             BuildingKind.HuntingCamp when d.ToolUntil<=Day&&State.World.Seasons=>"hideworking",
             BuildingKind.Quarry when d.ToolUntil<=Day&&n.Amount(Resource.Stone)<35=>"quarry-tools",
             BuildingKind.IronMine when d.ToolUntil<=Day&&n.Amount(Resource.Tools)>4&&State.World.Seasons=>"mine-pumps",

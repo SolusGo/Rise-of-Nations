@@ -6,6 +6,7 @@ namespace Sovereign.View;
 internal sealed partial class NationDesigner
 {
     private readonly NationCatalog _catalog;
+    private readonly bool? _historicInstitutions;
     private readonly NationProfile[] _drafts;
     private readonly Texture2D[] _textures;
     private readonly Guid?[] _boundPresets = new Guid?[WorldSettings.MaximumNations];
@@ -16,6 +17,7 @@ internal sealed partial class NationDesigner
     private readonly Label _matches, _pair, _traitPreview;
     private readonly GridContainer _signatures, _traditions;
     private readonly Button _randomGovernment;
+    private readonly Button _rollPair,_matchTraditions;
     private readonly (Government Id, string Name, string Search)[] _governmentIndex;
     private Government? _shownTraits;
     private readonly OptionButton _style, _governmentGroup, _government, _doctrine, _presetSelect;
@@ -41,7 +43,7 @@ internal sealed partial class NationDesigner
     private bool _updating;
     private readonly OptionButton _mapSize, _victory, _geography;
     private readonly SpinBox _nationCount, _endurance;
-    private readonly CheckButton _spectator, _stores, _fog, _diplomacy, _seasons, _calmWeather, _money, _communities;
+    private readonly CheckButton _charters, _legacy, _spectator, _stores, _fog, _diplomacy, _seasons, _calmWeather, _money, _communities;
     private readonly Button _start;
     private int SeatCount => (int)_nationCount.Value;
     private static readonly WorldSettings[] MapChoices = (from expanded in new[] { true, false }
@@ -51,7 +53,7 @@ internal sealed partial class NationDesigner
         LocalStores: _stores.ButtonPressed, Diplomacy: _diplomacy.ButtonPressed, Spectator: _spectator.ButtonPressed,
         Victory: (VictoryMode)_victory.Selected, EnduranceDay: (int)_endurance.Value, Geography: (Geography)_geography.Selected,
         Seasons: _seasons.ButtonPressed, CalmWeather: _calmWeather.ButtonPressed, MonetaryEconomy: _money.ButtonPressed,
-        LivingPopulation: _communities.ButtonPressed, Ages: _progression,
+        LivingPopulation: _communities.ButtonPressed, Ages: _progression, RoyalLegacy: _legacy.ButtonPressed, CharterVictories: _charters.ButtonPressed,
         Food: _foodRules.Complexity==FoodComplexity.Classic?null:_foodRules);
     internal LineEdit Seed { get; }
     private NationProfile Draft => _drafts[_seat];
@@ -60,10 +62,12 @@ internal sealed partial class NationDesigner
     private static readonly MilitaryDoctrine[] Doctrines = Enum.GetValues<MilitaryDoctrine>();
 
     public NationDesigner(Control overlay, NationCatalog catalog, string presetPath, int seed,
-        Action<string, IReadOnlyList<NationProfile>, WorldSettings> start, Action back)
+        Action<string, IReadOnlyList<NationProfile>, WorldSettings> start, Action back, bool historicInstitutions=true, bool overrideFounderPresentation=false)
     {
         _catalog = catalog;
+        _historicInstitutions = overrideFounderPresentation ? historicInstitutions : null;
         _host = overlay;
+        LoadBookmarks(presetPath);
         _drafts = catalog.CampaignProfiles(WorldSettings.MaximumNations, seed);
         for(int i=0;i<_catalog.Defaults.Length;i++)
             if(ReferenceEquals(_drafts[i],_catalog.Defaults[i])) _drafts[i]=_drafts[i] with {OriginId=AgeBook.Origins[i]};
@@ -79,7 +83,7 @@ internal sealed partial class NationDesigner
         var body = Ui.Column(panel, compact ? 6 : 12);
         var header = Ui.Row(body, 10);
         Heraldry.Mark(header,"crown",35);
-        Ui.Text(header, "Nation designer", 36, Ui.Gold, true);
+        Ui.Text(header, "Nation designer", 32, Ui.Gold, true);
         Ui.Space(header);
         Ui.Text(header, "World seed", 14, Ui.Muted);
         Seed = Entry(header, 42, "Enter an integer or text seed");
@@ -96,6 +100,12 @@ internal sealed partial class NationDesigner
         _ageSummary=Ui.Text(eraBar,"",14,Ui.Gold);
         _ageSummary.ClipText=true;
         _ageSummary.SizeFlagsHorizontal=Control.SizeFlags.ExpandFill;
+        _legacy=new CheckButton { Name="RoyalLegacy",Text="Dynastic victories",
+            TooltipText="Optional goals for Crowned Monarchy, Elective Kingdom and Imperial Dynasty. The normal victory and continued play remain available." };
+        eraBar.AddChild(_legacy);
+        _charters=new CheckButton { Name="CharterVictories",Text="Charter victories",
+            TooltipText="Long-term goals for 23 governments. Includes all feudal charters, Fortress, Merchant Republic, Research Collective, Football Club, Bouldering Gym, Esport Organization, Restaurant and One City. The campaign continues after a win. Enable diplomacy for international goals and food inventories for Restaurant." };
+        eraBar.AddChild(_charters);
         AgeSummary();
         var configuration = Ui.Row(body, 8);
         Ui.Text(configuration, "Map size", 14, Ui.Muted);
@@ -203,6 +213,7 @@ internal sealed partial class NationDesigner
         _governmentSearch.Name = "GovernmentSearch";
         _governmentSearch.ClearButtonEnabled = true;
         _governmentSearch.TooltipText = "Search by government, leader title, succession, trait or effect. Enter picks the first match.";
+        PrepareCatalogue();
         _governmentIndex = catalog.Governments.OrderBy(p => p.Value.Name, StringComparer.OrdinalIgnoreCase)
             .Select(p => (p.Key, p.Value.Name, IndexGovernment(p.Value))).ToArray();
         var governmentRow = Ui.Row(rules, 7);
@@ -225,26 +236,38 @@ internal sealed partial class NationDesigner
         _governmentSearch.TextChanged += _ => { if (!_updating) RefreshGovernmentPicker(); };
         _governmentSearch.TextSubmitted += _ => ChooseGovernment(0);
         _government.ItemSelected += index => ChooseGovernment((int)index);
-        _governmentInfo = NationText.Paragraph(rules, "");
+        var browse = Ui.Row(rules);
+        DeskButton(browse, "Browse & compare", BrowseGovernments).Name = "OpenGovernmentBrowser";
+        DeskButton(browse, "Leadership", ConfigureOffice).Name = "OpenLeadership";
+        DeskButton(browse, "All traits", BrowseTraits).Name = "OpenTraitBrowser";
+        var choices = DeskScroll(rules, out _);
+        _governmentInfo = NationText.Paragraph(choices, "", 14, Ui.Paper);
         _governmentInfo.CustomMinimumSize = new Vector2(0, 39);
-        _succession = NationText.Paragraph(rules, "", 13, Ui.Gold);
-        var military = Ui.Row(rules, 6);
+        _succession = NationText.Paragraph(choices, "", 13, Ui.Gold);
+        var military = Ui.Row(choices, 6);
         Ui.Text(military, "Military doctrine", 13, Ui.Gold);
         _doctrine = Picker(military, Doctrines.Select(Simulation.DoctrineName));
         _doctrine.ItemSelected += index =>
         {
             if (!_updating) Edit(Draft with { Doctrine = Doctrines[index] });
         };
-        var traitHeading = Ui.Row(rules, 6);
+        var traitHeading = Ui.Row(choices, 6);
         _traitsHeading = Ui.Text(traitHeading, "", 18, Ui.Paper, true);
         Ui.Space(traitHeading);
-        Ui.Button(traitHeading, "Roll pair", RollPair, "Pick two different signature traits for this government");
+        _rollPair = Ui.Button(traitHeading, "Roll pair", RollPair, "Pick two compatible signature traits for this government");
         Ui.Button(traitHeading, "Clear", () => { Edit(Draft with { Traits = [] }); Notice(""); });
-        _pair = Ui.Text(rules, "", 13, Ui.Gold);
+        _pair = NationText.Paragraph(choices, "", 13, Ui.Gold);
+        _matchTraditions = Ui.Button(choices, "Complete with traditions", () =>
+        {
+            if(_catalog.RecommendTraditions(Draft.Government,Draft.Traits) is not {} match)return;
+            Edit(Draft with {Traits=[..Draft.Traits,match.First,match.Second]});
+            Notice(SynergyText(match));
+        });
+        _matchTraditions.Name = "CompleteTraditions";
         _pair.Name = "SignaturePair";
-        _signatures = TraitGrid(rules);
-        Ui.Text(rules, "Shared traditions", 13, Ui.Muted);
-        _traditions = TraitGrid(rules);
+        _signatures = TraitGrid(choices);
+        Ui.Text(choices, "Suggested traditions and other selected traits", 13, Ui.Muted);
+        _traditions = TraitGrid(choices);
         _traitPreview = NationText.Paragraph(rules, "", 13);
         _traitPreview.CustomMinimumSize = new Vector2(0, 38);
 
@@ -353,8 +376,13 @@ internal sealed partial class NationDesigner
         _library = new NationPresets(presetPath, catalog);
         try
         {
-            _library.LoadSaved(catalog);
+            _library.LoadSaved();
             _canSave = true;
+            if (_library.Shared)
+            {
+                _mine.TooltipText = "Show your personal nations shared across development builds. Campaigns stay separate.";
+                _presetCount.TooltipText = "Nations and custom flags are shared across development builds.";
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
@@ -362,6 +390,8 @@ internal sealed partial class NationDesigner
         }
         Randomize(false);
         UpdateConfiguration();
+        if (_library.SkippedLibraries > 0)
+            Notice($"Could not read {_library.SkippedLibraries} older nation libraries. The original files are unchanged.", true);
     }
 
     private void Select(int seat, bool clearNotice = true)
@@ -396,13 +426,16 @@ internal sealed partial class NationDesigner
 
     private string IndexGovernment(GovernmentRule rule)
     {
-        var words = new List<string> { rule.Name, rule.Group.ToString(), rule.LeaderTitle,
+        var words = new List<string> { rule.Name, rule.Group.ToString(), rule.LeaderTitle, rule.Description,
+            rule.Category, rule.Mechanic, rule.Succession.ToString(), rule.Focus.ToString(),
+            rule.CatalogueNumber.ToString("000"), string.Join(' ', _styles[rule.CatalogueNumber]),
             Simulation.SuccessionSummary(rule), NationText.Summary(rule), NationText.Pair(rule) };
         foreach (var id in rule.Traits)
         {
             var trait = _catalog.Traits[id];
             words.Add(trait.Name);
-            words.Add(NationText.Summary(trait));
+            words.Add(trait.Description);
+            words.Add(_traitText[id]);
         }
         return string.Join(' ', words);
     }
@@ -430,7 +463,7 @@ internal sealed partial class NationDesigner
 
     private void ShowGovernmentInfo(GovernmentRule rule)
     {
-        _governmentInfo.Text = _government.Selected >= 0 ? rule.Description :
+        _governmentInfo.Text = _government.Selected >= 0 ? $"{rule.Category}  ·  {Complexity(rule)}\n{MechanicLabel(rule)}" :
             $"Current government · {rule.Name}\n" + (_government.ItemCount == 0
                 ? "Try another search or choose All types."
                 : "Select a result or press Enter to use the first match.");
@@ -441,10 +474,7 @@ internal sealed partial class NationDesigner
         if (_updating || index < 0 || index >= _government.ItemCount) return;
         _government.Select(index);
         var government = (Government)_government.GetItemId(index);
-        if (government != Draft.Government)
-            Edit(Draft with { Government = government, Traits = Draft.Traits.Where(
-                _catalog.Governments[government].Traits.Contains).ToArray() });
-        Notice("");
+        ApplyGovernment(government);
     }
 
     private static GridContainer TraitGrid(Control parent)
@@ -458,11 +488,8 @@ internal sealed partial class NationDesigner
 
     private void RollPair()
     {
-        var choices = _catalog.Governments[Draft.Government].Traits;
-        int first = Random.Shared.Next(GovernmentRule.SignatureCount);
-        int second = Random.Shared.Next(GovernmentRule.SignatureCount - 1);
-        if (second >= first) second++;
-        Edit(Draft with { Traits = [choices[first], choices[second]] });
+        var choices = _catalog.Governments[Draft.Government].SignatureTraits;
+        Edit(Draft with { Traits = CompatibleSet(choices.OrderBy(_ => Random.Shared.Next()), 2) });
         Notice("");
     }
 
@@ -481,8 +508,8 @@ internal sealed partial class NationDesigner
             {
                 var trait = _catalog.Traits[id];
                 bool own = trait.ExclusiveTo == Draft.Government;
-                var details = NationText.Summary(trait);
-                string source = own ? rule.Name + " signature" : trait.ExclusiveTo.HasValue ? "Legacy trait" : "Shared tradition";
+                var details = _traitText[id];
+                string source = own ? rule.Name + " signature" : TraitOrigin(id);
                 var button = Ui.Button(own ? _signatures : _traditions, trait.Name, () => ToggleTrait(id),
                     $"{source}\n{trait.Description}\n{details}");
                 button.ToggleMode = true;
@@ -495,13 +522,25 @@ internal sealed partial class NationDesigner
             TraitHint();
         }
         _traitsHeading.Text = $"National traits  ·  {Draft.Traits.Length}/{NationProfile.TraitLimit}";
-        _pair.Text = $"{(policy.SignaturePair ? "Pair active" : "Two signatures")}  ·  {NationText.Pair(rule)}";
+        _rollPair.Disabled = rule.SignatureTraits.Length < 2;
+        var fit = _catalog.RecommendTraditions(Draft.Government,Draft.Traits);
+        _matchTraditions.Visible = fit!=null;
+        if(fit!=null)
+        {
+            _matchTraditions.Text = "Fill last two slots · "+fit.Name;
+            var proposal=new NationPolicy(_catalog,Draft with {Traits=[..Draft.Traits,fit.First,fit.Second]});
+            _matchTraditions.TooltipText = _catalog.Traits[fit.First].Name+" + "+_catalog.Traits[fit.Second].Name+
+                "\n"+SynergyText(fit)+"\nKeeps both current traits. Changes to starting rates\n"+
+                NationText.DraftChange(policy,proposal);
+        }
+        _pair.Text = _rollPair.Disabled ? "Signatures pending · Choose shared traditions in All traits." :
+            $"{(policy.SignaturePair ? "Pair active" : "Two signatures")}  ·  {NationText.Pair(rule)}";
         _pair.AddThemeColorOverride("font_color", policy.SignaturePair ? Ui.Green : Ui.Gold);
         foreach (var (trait, button) in _traitButtons)
             button.SetPressedNoSignal(Draft.Traits.Contains(trait));
     }
 
-    private void TraitHint() => _traitPreview.Text = "Hover to see effects. Pick two signatures for the bonus, or mix in shared traditions.";
+    private void TraitHint() => _traitPreview.Text = "Two signatures earn the bonus. Open All traits to search, compare and build a four-trait set.";
 
     private void Refresh()
     {
@@ -525,10 +564,18 @@ internal sealed partial class NationDesigner
         RefreshTraits(policy);
         ShowGovernmentInfo(policy.Government);
         _government.TooltipText = $"{policy.Government.Name}\n{policy.Government.Description}\n{NationText.Summary(policy.Government)}";
-        _succession.Text = $"{policy.Government.LeaderTitle}\n{Simulation.SuccessionSummary(policy.Government)}";
+        _succession.Text = $"{policy.Government.LeaderTitle}" +
+            (Draft.FounderName is null ? "" : $" {Draft.FounderName}") +
+            (Draft.FounderPersonality is null ? "" : $" · {Draft.FounderPersonality}") +
+            $"\n{Simulation.SuccessionSummary(policy.Government)}";
         Ui.Clear(_effects);
         NationText.EffectList(_effects, policy);
         Ui.Text(_effects, $"Wage tax ceiling  {policy.Government.MaxTax:0%}", 14, Ui.Gold);
+        if (Draft.Tendencies != null) NationText.Paragraph(_effects, PoliticalIdentity.Summary(Draft), 13);
+        foreach (var synergy in policy.ActiveSynergies)
+            NationText.Paragraph(_effects, SynergyText(synergy), 13, Ui.Green);
+        foreach (var id in Draft.Traits)
+            NationText.Paragraph(_effects, $"{_catalog.Traits[id].Name} · {_traitText[id]}", 13, Ui.Paper);
     }
 
     internal void PreviewFullRoster()
@@ -647,14 +694,14 @@ internal sealed partial class NationDesigner
         var selected = Draft.Traits;
         if (selected.Contains(trait))
             Edit(Draft with { Traits = selected.Where(t => t != trait).ToArray() });
-        else if (selected.Length < NationProfile.TraitLimit)
-            Edit(Draft with { Traits = [..selected, trait] });
-        else
+        else if (TraitProblem(selected, trait, Draft.UnrestrictedTraits) is string issue)
         {
             _traitButtons[trait].SetPressedNoSignal(false);
-            Notice("Remove a selected trait before adding another.", true);
+            Notice(issue, true);
             return;
         }
+        else
+            Edit(Draft with { Traits = [..selected, trait] });
         Notice("");
     }
 
@@ -705,7 +752,7 @@ internal sealed partial class NationDesigner
             Guid? overwrite = saveNew ? null : _boundPresets[_seat];
             Guid saved = _library.Save(overwrite, profile);
             _boundPresets[_seat] = saved;
-            _presetFlags.Remove(saved);
+            _presetFlags.Clear();
             _presetSearch.Text = "";
             RefreshPresets(saved);
             Notice(overwrite.HasValue ? $"Updated {profile.Name}." : $"Saved {profile.Name} as a nation preset.");
@@ -740,7 +787,9 @@ internal sealed partial class NationDesigner
         var preset = SelectedPreset();
         if (preset is null || preset.BuiltIn) return;
         _pendingDelete = preset;
-        _confirm.DialogText = $"Delete the saved nation “{preset.Profile.Name}”?";
+        _confirm.DialogText = _library.Shared
+            ? $"Delete “{preset.Profile.Name}” from the shared nation library for all linked builds?"
+            : $"Delete the saved nation “{preset.Profile.Name}”?";
         _confirm.GetOkButton().Text = "Delete preset";
         _confirm.PopupCentered();
     }
@@ -750,13 +799,13 @@ internal sealed partial class NationDesigner
         try
         {
             _library.Remove(preset.Id);
-            _presetFlags.Remove(preset.Id);
+            _presetFlags.Clear();
             for (int i = 0; i < _boundPresets.Length; i++)
                 if (_boundPresets[i] == preset.Id) _boundPresets[i] = null;
             RefreshPresets();
             Notice($"Deleted the {preset.Profile.Name} preset.");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Notice(ex.Message, true);
         }
@@ -809,7 +858,7 @@ internal sealed partial class NationDesigner
         var preset = SelectedPreset();
         _presetSelect.TooltipText = preset is null ? "" : _presetSelect.GetItemTooltip(_presetSelect.Selected);
         _use.Disabled = preset is null;
-        _remove.Disabled = preset is null or { BuiltIn: true };
+        _remove.Disabled = !_canSave || preset is null or { BuiltIn: true };
         _save.Disabled = !_canSave;
         _saveNew.Visible = _boundPresets[_seat].HasValue;
         _save.Text = _boundPresets[_seat].HasValue ? "Update loaded preset" : "Save as preset";

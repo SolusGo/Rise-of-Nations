@@ -11,8 +11,8 @@ public sealed partial class Simulation
     // at a time, so crossing the limit cannot flush a whole town at once.
     internal bool ReuseRoutes { get; set; } = true;
     private const int RouteCapacity = 16384;
-    private readonly Dictionary<(Point From, Point To, int Nation), Point[]> _recentRoutes = [];
-    private readonly Queue<(Point From, Point To, int Nation)> _routeOrder = [];
+    private readonly Dictionary<(Point From, Point To, int Nation, ulong Passage), Point[]> _recentRoutes = [];
+    private readonly Queue<(Point From, Point To, int Nation, ulong Passage)> _routeOrder = [];
     private int _recentRouteRevision = -1;
 
     private float PavingReach => Rules.Buildings.Values.Max(b => b.Radius) +
@@ -196,14 +196,14 @@ public sealed partial class Simulation
 
     internal void PrepareMarchRoute(Point from, Point to, int nation)
     {
-        if (_recentRouteRevision!=State.RoadRevision || !_recentRoutes.ContainsKey((from,to,nation)))
+        if (_recentRouteRevision!=State.RoadRevision || !_recentRoutes.ContainsKey((from,to,nation,0UL)))
             TravelRoute(from,to,nation);
     }
 
     private List<Point> FindTravelRoute(Point from, Point to, int nation)
     {
         var obstacles = TravelBarrier(nation);
-        if (ReuseRoutes && !obstacles.HasRamparts)
+        if (ReuseRoutes && obstacles.Passage is ulong passage)
         {
             if (_recentRouteRevision != State.RoadRevision)
             {
@@ -211,13 +211,13 @@ public sealed partial class Simulation
                 _routeOrder.Clear();
                 _recentRouteRevision = State.RoadRevision;
             }
-            var key = (from, to, nation);
+            var key = (from, to, nation, passage);
             if (_recentRoutes.TryGetValue(key, out var path))
             {
                 if (ProfileTicks is not null) ProfileTicks.RouteHits++;
                 return [..path];
             }
-            var computed = LandRoute(from, to, obstacles);
+            var computed = RouteViaGates(from, to, nation, obstacles);
             if (computed.Count <= 32)
             {
                 if (_routeOrder.Count == RouteCapacity) _recentRoutes.Remove(_routeOrder.Dequeue());
@@ -226,6 +226,11 @@ public sealed partial class Simulation
             }
             return computed;
         }
+        return RouteViaGates(from, to, nation, obstacles);
+    }
+
+    private List<Point> RouteViaGates(Point from, Point to, int nation, RouteObstacles obstacles)
+    {
         var route = LandRoute(from, to, obstacles);
         if (route.Count == 1 || !obstacles.HasRamparts || obstacles.Blocks(to))
             return route;

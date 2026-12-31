@@ -3,6 +3,11 @@ namespace Sovereign.Core;
 public sealed partial class Navigation
 {
     private const float RampRadius = 6.1f;
+    // Like the terrain search, road searches are serial. Keep the workspace
+    // private to this navigation instance and mark entries by search number.
+    private readonly PriorityQueue<int, (float Estimate, int Node)> _roadFront = new();
+    private (uint Search, float Score, int Parent)[] _roadNodes = [];
+    private uint _roadSearch;
 
     internal List<Point> Route(Point from, Point target, RoadNetwork roads, RouteObstacles? blocked)
     {
@@ -82,22 +87,28 @@ public sealed partial class Navigation
         Point At(int id) => id == start ? from : id == finish ? target : id < terrainNodes
             ? Position(id) : roads.Position(id - terrainNodes);
 
-        var open = new PriorityQueue<int, (float Estimate, int Node)>();
-        var scores = new Dictionary<int, float> { [start] = 0 };
-        var parent = new Dictionary<int, int>();
+        if (_roadNodes.Length <= finish) _roadNodes = new (uint, float, int)[finish + 256];
+        if (++_roadSearch == 0)
+        {
+            Array.Clear(_roadNodes);
+            _roadSearch = 1;
+        }
+        var open = _roadFront;
+        open.Clear();
+        _roadNodes[start] = (_roadSearch, 0, -1);
         open.Enqueue(start, (from.DistanceTo(target) / roads.Speed, start));
         while (open.TryDequeue(out int current, out var best))
         {
             if (best.Estimate >= threshold)
                 break;
             Point point = At(current);
-            float walked = scores[current];
+            float walked = _roadNodes[current].Score;
             if (best.Estimate > walked + point.DistanceTo(target) / roads.Speed + 0.0001f)
                 continue;
             if (current == finish)
             {
                 var path = new List<Point>();
-                for (int next = current; next != start; next = parent[next])
+                for (int next = current; next != start; next = _roadNodes[next].Parent)
                     path.Add(At(next));
                 path.Reverse();
                 return path;
@@ -108,9 +119,12 @@ public sealed partial class Navigation
             if (current < terrainNodes)
             {
                 int x = current % Size, y = current / Size;
-                foreach (var (dx, dy) in Offsets)
+                for (int direction = 0; direction < Offsets.Length; direction++)
+                {
+                    var (dx, dy) = Offsets[direction];
                     if (Open(x + dx, y + dy) && Open(x + dx, y) && Open(x, y + dy))
-                        Offer((y + dy) * Size + x + dx, false);
+                        Offer((y + dy) * Size + x + dx, false, direction);
+                }
             }
             else
             {
@@ -125,21 +139,24 @@ public sealed partial class Navigation
                     if (roads.Position(entry).DistanceTo(point) <= RampRadius)
                         Offer(terrainNodes + entry, false);
 
-            void Offer(int next, bool pavedLink)
+            void Offer(int next, bool pavedLink, int direction = -1)
             {
                 var at = At(next);
                 float remaining = at.DistanceTo(target) / roads.Speed;
                 float length = point.DistanceTo(at);
                 float lowerBound = walked + length / roads.Speed;
+                ref var known = ref _roadNodes[next];
                 if (lowerBound + remaining >= threshold ||
-                    scores.TryGetValue(next, out float known) && lowerBound >= known ||
-                    (!pavedLink || blocked is not null) && !Clear(point, at, blocked))
+                    known.Search == _roadSearch && lowerBound >= known.Score)
                     return;
-                float cost = walked + roads.SegmentCost(point, at);
-                if (cost + remaining >= threshold || scores.TryGetValue(next, out known) && cost >= known)
+                if (direction >= 0 ? !GridEdge(current, direction, next, blocked)
+                    : (!pavedLink || blocked is not null) && !Clear(point, at, blocked))
                     return;
-                scores[next] = cost;
-                parent[next] = current;
+                float cost = walked + (ShareCorridors && current < start && next < start
+                    ? roads.FixedCost(current, next, point, at) : roads.SegmentCost(point, at));
+                if (cost + remaining >= threshold || known.Search == _roadSearch && cost >= known.Score)
+                    return;
+                known = (_roadSearch, cost, current);
                 open.Enqueue(next, (cost + remaining, next));
             }
         }

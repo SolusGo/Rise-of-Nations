@@ -1,0 +1,197 @@
+namespace Sovereign.Core;
+
+public enum Portfolio
+{
+    Defence, Agriculture, Finance, ForeignAffairs, Research, Education, Health, Infrastructure,
+    Labour, InternalAffairs, Logistics, Trade, Industry, Housing, Environment, Culture, Justice,
+    Transport, Energy, Intelligence, MaritimeAffairs, RegionalDevelopment, PublicWelfare,
+    EmergencyManagement, GovernmentAffairs
+}
+
+public enum LeadershipSkill
+{
+    Administration, Diplomacy, Intelligence, Strategy, Command, Charisma, Economics, Integrity,
+    Ambition, Compassion, Creativity, Adaptability, Courage, Discipline, Foresight, Speaking,
+    Negotiation, Loyalty, Organisation, Resilience
+}
+
+public enum CabinetPreference
+{
+    Experience, Scholars, Service, Loyalists, Workers, Wealth, Popularity, Youth, Elders, Reform,
+    Family, Outsiders, Austerity, Specialists, Endurance
+}
+
+public sealed record SeatPersonality(string Name, LeadershipSkill Skill, Portfolio Priority, CabinetPreference Preference)
+{
+    public string Description => $"+12 {Skill} · prioritises {SeatPersonalities.Label(Priority)} · favours {Preference} in appointments";
+}
+
+public static class SeatPersonalities
+{
+    public static string Label(Portfolio p) => p switch
+    {
+        Portfolio.ForeignAffairs => "Foreign Affairs", Portfolio.InternalAffairs => "Internal Affairs",
+        Portfolio.MaritimeAffairs => "Maritime Affairs", Portfolio.RegionalDevelopment => "Regional Development",
+        Portfolio.PublicWelfare => "Public Welfare", Portfolio.EmergencyManagement => "Emergency Management",
+        Portfolio.GovernmentAffairs => "Government-Specific Affairs", _ => p.ToString()
+    };
+
+    // Each disposition has an aptitude, a policy concern and a constituency
+    // it trusts in a divided cabinet. These are persisted by name, never index.
+    public static readonly SeatPersonality[] All =
+    [
+        new("Ambitious", LeadershipSkill.Ambition, Portfolio.GovernmentAffairs, CabinetPreference.Youth),
+        new("Calculating", LeadershipSkill.Foresight, Portfolio.Finance, CabinetPreference.Specialists),
+        new("Compassionate", LeadershipSkill.Compassion, Portfolio.PublicWelfare, CabinetPreference.Workers),
+        new("Ruthless", LeadershipSkill.Command, Portfolio.Intelligence, CabinetPreference.Loyalists),
+        new("Diplomatic", LeadershipSkill.Diplomacy, Portfolio.ForeignAffairs, CabinetPreference.Experience),
+        new("Aggressive", LeadershipSkill.Command, Portfolio.Defence, CabinetPreference.Service),
+        new("Defensive", LeadershipSkill.Strategy, Portfolio.Defence, CabinetPreference.Endurance),
+        new("Patient", LeadershipSkill.Resilience, Portfolio.Education, CabinetPreference.Elders),
+        new("Impulsive", LeadershipSkill.Ambition, Portfolio.Trade, CabinetPreference.Youth),
+        new("Charismatic", LeadershipSkill.Charisma, Portfolio.Culture, CabinetPreference.Popularity),
+        new("Introverted", LeadershipSkill.Intelligence, Portfolio.Research, CabinetPreference.Specialists),
+        new("Extroverted", LeadershipSkill.Speaking, Portfolio.Culture, CabinetPreference.Outsiders),
+        new("Visionary", LeadershipSkill.Foresight, Portfolio.Research, CabinetPreference.Reform),
+        new("Pragmatic", LeadershipSkill.Administration, Portfolio.Infrastructure, CabinetPreference.Experience),
+        new("Idealistic", LeadershipSkill.Integrity, Portfolio.Justice, CabinetPreference.Reform),
+        new("Traditionalist", LeadershipSkill.Loyalty, Portfolio.Culture, CabinetPreference.Elders),
+        new("Reformist", LeadershipSkill.Adaptability, Portfolio.InternalAffairs, CabinetPreference.Reform),
+        new("Revolutionary", LeadershipSkill.Courage, Portfolio.Labour, CabinetPreference.Outsiders),
+        new("Conservative", LeadershipSkill.Discipline, Portfolio.Finance, CabinetPreference.Elders),
+        new("Progressive", LeadershipSkill.Creativity, Portfolio.Education, CabinetPreference.Youth),
+        new("Merciful", LeadershipSkill.Compassion, Portfolio.Justice, CabinetPreference.Workers),
+        new("Unforgiving", LeadershipSkill.Discipline, Portfolio.Justice, CabinetPreference.Loyalists),
+        new("Intelligent", LeadershipSkill.Intelligence, Portfolio.Education, CabinetPreference.Scholars),
+        new("Cunning", LeadershipSkill.Strategy, Portfolio.Intelligence, CabinetPreference.Outsiders),
+        new("Honest", LeadershipSkill.Integrity, Portfolio.Finance, CabinetPreference.Workers),
+        new("Deceptive", LeadershipSkill.Negotiation, Portfolio.Intelligence, CabinetPreference.Loyalists),
+        new("Loyal", LeadershipSkill.Loyalty, Portfolio.GovernmentAffairs, CabinetPreference.Service),
+        new("Opportunistic", LeadershipSkill.Negotiation, Portfolio.Trade, CabinetPreference.Wealth),
+        new("Suspicious", LeadershipSkill.Foresight, Portfolio.Intelligence, CabinetPreference.Family),
+        new("Trusting", LeadershipSkill.Diplomacy, Portfolio.PublicWelfare, CabinetPreference.Outsiders),
+        new("Brave", LeadershipSkill.Courage, Portfolio.Defence, CabinetPreference.Youth),
+        new("Cautious", LeadershipSkill.Foresight, Portfolio.EmergencyManagement, CabinetPreference.Experience),
+        new("Fearful", LeadershipSkill.Resilience, Portfolio.InternalAffairs, CabinetPreference.Loyalists),
+        new("Reckless", LeadershipSkill.Courage, Portfolio.MaritimeAffairs, CabinetPreference.Youth),
+        new("Disciplined", LeadershipSkill.Discipline, Portfolio.Defence, CabinetPreference.Service),
+        new("Lazy", LeadershipSkill.Charisma, Portfolio.GovernmentAffairs, CabinetPreference.Specialists),
+        new("Industrious", LeadershipSkill.Organisation, Portfolio.Industry, CabinetPreference.Workers),
+        new("Perfectionist", LeadershipSkill.Discipline, Portfolio.Industry, CabinetPreference.Specialists),
+        new("Creative", LeadershipSkill.Creativity, Portfolio.Culture, CabinetPreference.Reform),
+        new("Eccentric", LeadershipSkill.Creativity, Portfolio.Research, CabinetPreference.Outsiders),
+        new("Humble", LeadershipSkill.Integrity, Portfolio.PublicWelfare, CabinetPreference.Austerity),
+        new("Arrogant", LeadershipSkill.Ambition, Portfolio.ForeignAffairs, CabinetPreference.Wealth),
+        new("Proud", LeadershipSkill.Charisma, Portfolio.Defence, CabinetPreference.Service),
+        new("Modest", LeadershipSkill.Loyalty, Portfolio.Education, CabinetPreference.Workers),
+        new("Generous", LeadershipSkill.Compassion, Portfolio.Finance, CabinetPreference.Popularity),
+        new("Greedy", LeadershipSkill.Economics, Portfolio.Finance, CabinetPreference.Wealth),
+        new("Frugal", LeadershipSkill.Economics, Portfolio.Finance, CabinetPreference.Austerity),
+        new("Extravagant", LeadershipSkill.Charisma, Portfolio.Culture, CabinetPreference.Wealth),
+        new("Curious", LeadershipSkill.Intelligence, Portfolio.Research, CabinetPreference.Youth),
+        new("Scholarly", LeadershipSkill.Intelligence, Portfolio.Research, CabinetPreference.Scholars),
+        new("Analytical", LeadershipSkill.Strategy, Portfolio.Logistics, CabinetPreference.Specialists),
+        new("Emotional", LeadershipSkill.Compassion, Portfolio.Culture, CabinetPreference.Family),
+        new("Stoic", LeadershipSkill.Resilience, Portfolio.EmergencyManagement, CabinetPreference.Service),
+        new("Optimistic", LeadershipSkill.Charisma, Portfolio.Housing, CabinetPreference.Reform),
+        new("Pessimistic", LeadershipSkill.Foresight, Portfolio.Agriculture, CabinetPreference.Austerity),
+        new("Resilient", LeadershipSkill.Resilience, Portfolio.Health, CabinetPreference.Endurance),
+        new("Stubborn", LeadershipSkill.Discipline, Portfolio.GovernmentAffairs, CabinetPreference.Loyalists),
+        new("Flexible", LeadershipSkill.Adaptability, Portfolio.Trade, CabinetPreference.Outsiders),
+        new("Organised", LeadershipSkill.Organisation, Portfolio.Logistics, CabinetPreference.Experience),
+        new("Disorganised", LeadershipSkill.Creativity, Portfolio.InternalAffairs, CabinetPreference.Specialists),
+        new("Authoritarian", LeadershipSkill.Command, Portfolio.InternalAffairs, CabinetPreference.Loyalists),
+        new("Egalitarian", LeadershipSkill.Integrity, Portfolio.Labour, CabinetPreference.Workers),
+        new("Militaristic", LeadershipSkill.Command, Portfolio.Defence, CabinetPreference.Loyalists),
+        new("Pacifist", LeadershipSkill.Diplomacy, Portfolio.ForeignAffairs, CabinetPreference.Reform),
+        new("Expansionist", LeadershipSkill.Ambition, Portfolio.RegionalDevelopment, CabinetPreference.Service),
+        new("Isolationist", LeadershipSkill.Loyalty, Portfolio.InternalAffairs, CabinetPreference.Elders),
+        new("Internationalist", LeadershipSkill.Diplomacy, Portfolio.Trade, CabinetPreference.Outsiders),
+        new("Religious", LeadershipSkill.Loyalty, Portfolio.Culture, CabinetPreference.Family),
+        new("Secular", LeadershipSkill.Integrity, Portfolio.Education, CabinetPreference.Scholars),
+        new("Philosophical", LeadershipSkill.Intelligence, Portfolio.Justice, CabinetPreference.Scholars),
+        new("Competitive", LeadershipSkill.Ambition, Portfolio.Industry, CabinetPreference.Youth),
+        new("Cooperative", LeadershipSkill.Negotiation, Portfolio.Labour, CabinetPreference.Workers),
+        new("Manipulative", LeadershipSkill.Charisma, Portfolio.Intelligence, CabinetPreference.Loyalists),
+        new("Transparent", LeadershipSkill.Integrity, Portfolio.InternalAffairs, CabinetPreference.Reform),
+        new("Reserved", LeadershipSkill.Discipline, Portfolio.ForeignAffairs, CabinetPreference.Specialists),
+        new("Dramatic", LeadershipSkill.Speaking, Portfolio.Culture, CabinetPreference.Popularity),
+        new("Humorous", LeadershipSkill.Charisma, Portfolio.PublicWelfare, CabinetPreference.Popularity),
+        new("Serious", LeadershipSkill.Discipline, Portfolio.Education, CabinetPreference.Experience),
+        new("Adventurous", LeadershipSkill.Courage, Portfolio.MaritimeAffairs, CabinetPreference.Outsiders),
+        new("Homebound", LeadershipSkill.Loyalty, Portfolio.Housing, CabinetPreference.Family),
+        new("Natural Teacher", LeadershipSkill.Speaking, Portfolio.Education, CabinetPreference.Youth),
+        new("Mentor", LeadershipSkill.Organisation, Portfolio.Education, CabinetPreference.Experience),
+        new("Builder", LeadershipSkill.Organisation, Portfolio.Infrastructure, CabinetPreference.Workers),
+        new("Explorer", LeadershipSkill.Foresight, Portfolio.MaritimeAffairs, CabinetPreference.Outsiders),
+        new("Merchant", LeadershipSkill.Economics, Portfolio.Trade, CabinetPreference.Wealth),
+        new("Inventor", LeadershipSkill.Creativity, Portfolio.Industry, CabinetPreference.Scholars),
+        new("Commander", LeadershipSkill.Command, Portfolio.Defence, CabinetPreference.Experience),
+        new("Administrator", LeadershipSkill.Administration, Portfolio.InternalAffairs, CabinetPreference.Specialists),
+        new("Negotiator", LeadershipSkill.Negotiation, Portfolio.ForeignAffairs, CabinetPreference.Outsiders),
+        new("Orator", LeadershipSkill.Speaking, Portfolio.GovernmentAffairs, CabinetPreference.Popularity),
+        new("Strategist", LeadershipSkill.Strategy, Portfolio.Defence, CabinetPreference.Scholars),
+        new("Tactician", LeadershipSkill.Adaptability, Portfolio.Defence, CabinetPreference.Service),
+        new("Logistician", LeadershipSkill.Organisation, Portfolio.Logistics, CabinetPreference.Specialists),
+        new("Industrialist", LeadershipSkill.Economics, Portfolio.Industry, CabinetPreference.Wealth),
+        new("Environmentalist", LeadershipSkill.Foresight, Portfolio.Environment, CabinetPreference.Reform),
+        new("Humanitarian", LeadershipSkill.Compassion, Portfolio.EmergencyManagement, CabinetPreference.Workers),
+        new("Nationalist", LeadershipSkill.Loyalty, Portfolio.Defence, CabinetPreference.Loyalists),
+        new("Cosmopolitan", LeadershipSkill.Diplomacy, Portfolio.Culture, CabinetPreference.Outsiders),
+        new("Populist", LeadershipSkill.Speaking, Portfolio.Labour, CabinetPreference.Popularity),
+        new("Elitist", LeadershipSkill.Administration, Portfolio.GovernmentAffairs, CabinetPreference.Wealth),
+        new("Perceptive", LeadershipSkill.Intelligence, Portfolio.Intelligence, CabinetPreference.Experience),
+        new("Absent-Minded", LeadershipSkill.Creativity, Portfolio.Logistics, CabinetPreference.Specialists),
+        new("Quick Learner", LeadershipSkill.Adaptability, Portfolio.Research, CabinetPreference.Youth),
+        new("Slow and Steady", LeadershipSkill.Discipline, Portfolio.Infrastructure, CabinetPreference.Experience),
+        new("Risk Taker", LeadershipSkill.Courage, Portfolio.Trade, CabinetPreference.Youth),
+        new("Risk Averse", LeadershipSkill.Foresight, Portfolio.Finance, CabinetPreference.Austerity),
+        new("Methodical", LeadershipSkill.Discipline, Portfolio.Transport, CabinetPreference.Specialists),
+        new("Spontaneous", LeadershipSkill.Adaptability, Portfolio.Culture, CabinetPreference.Youth),
+        new("Accessible", LeadershipSkill.Charisma, Portfolio.InternalAffairs, CabinetPreference.Workers),
+        new("Aloof", LeadershipSkill.Strategy, Portfolio.GovernmentAffairs, CabinetPreference.Elders),
+        new("Protective", LeadershipSkill.Compassion, Portfolio.Health, CabinetPreference.Family),
+        new("Vengeful", LeadershipSkill.Courage, Portfolio.Justice, CabinetPreference.Service),
+        new("Forgiving", LeadershipSkill.Compassion, Portfolio.Justice, CabinetPreference.Outsiders),
+        new("Honourable", LeadershipSkill.Integrity, Portfolio.Defence, CabinetPreference.Service),
+        new("Scheming", LeadershipSkill.Strategy, Portfolio.InternalAffairs, CabinetPreference.Family),
+        new("Traditional Scholar", LeadershipSkill.Intelligence, Portfolio.Education, CabinetPreference.Elders),
+        new("Experimental Thinker", LeadershipSkill.Creativity, Portfolio.Research, CabinetPreference.Reform),
+        new("Family Oriented", LeadershipSkill.Loyalty, Portfolio.Housing, CabinetPreference.Elders),
+        new("Independent", LeadershipSkill.Courage, Portfolio.GovernmentAffairs, CabinetPreference.Outsiders),
+        new("Team Player", LeadershipSkill.Negotiation, Portfolio.Logistics, CabinetPreference.Workers),
+        new("Inspiring", LeadershipSkill.Charisma, Portfolio.Labour, CabinetPreference.Youth),
+        new("Intimidating", LeadershipSkill.Command, Portfolio.Justice, CabinetPreference.Service),
+        new("Charming", LeadershipSkill.Charisma, Portfolio.ForeignAffairs, CabinetPreference.Popularity),
+        new("Awkward", LeadershipSkill.Intelligence, Portfolio.Industry, CabinetPreference.Scholars),
+        new("Obsessive", LeadershipSkill.Discipline, Portfolio.Research, CabinetPreference.Specialists),
+        new("Easily Distracted", LeadershipSkill.Adaptability, Portfolio.Culture, CabinetPreference.Outsiders),
+        new("Resourceful", LeadershipSkill.Adaptability, Portfolio.Agriculture, CabinetPreference.Austerity),
+        new("Wasteful", LeadershipSkill.Ambition, Portfolio.Infrastructure, CabinetPreference.Wealth),
+        new("Adaptable", LeadershipSkill.Adaptability, Portfolio.EmergencyManagement, CabinetPreference.Reform),
+        new("Inflexible", LeadershipSkill.Discipline, Portfolio.Justice, CabinetPreference.Elders),
+        new("Crisis Manager", LeadershipSkill.Organisation, Portfolio.EmergencyManagement, CabinetPreference.Specialists),
+        new("Peacetime Specialist", LeadershipSkill.Diplomacy, Portfolio.Housing, CabinetPreference.Workers),
+        new("Wartime Specialist", LeadershipSkill.Strategy, Portfolio.Logistics, CabinetPreference.Service),
+        new("Underdog", LeadershipSkill.Resilience, Portfolio.Labour, CabinetPreference.Austerity),
+        new("Reluctant Leader", LeadershipSkill.Integrity, Portfolio.GovernmentAffairs, CabinetPreference.Experience),
+        new("Born Leader", LeadershipSkill.Command, Portfolio.GovernmentAffairs, CabinetPreference.Popularity),
+        new("Fame Seeker", LeadershipSkill.Ambition, Portfolio.Culture, CabinetPreference.Popularity),
+        new("Legacy Builder", LeadershipSkill.Foresight, Portfolio.Infrastructure, CabinetPreference.Family),
+        new("Animal Lover", LeadershipSkill.Compassion, Portfolio.Agriculture, CabinetPreference.Specialists),
+        new("Nature Enthusiast", LeadershipSkill.Resilience, Portfolio.Environment, CabinetPreference.Workers),
+        new("Athlete", LeadershipSkill.Resilience, Portfolio.Health, CabinetPreference.Youth),
+        new("Gamer", LeadershipSkill.Strategy, Portfolio.Culture, CabinetPreference.Youth),
+        new("Artist", LeadershipSkill.Creativity, Portfolio.Culture, CabinetPreference.Workers),
+        new("Dreamer", LeadershipSkill.Foresight, Portfolio.Housing, CabinetPreference.Youth),
+        new("Rivalry Driven", LeadershipSkill.Ambition, Portfolio.ForeignAffairs, CabinetPreference.Outsiders),
+        new("Unpredictable", LeadershipSkill.Adaptability, Portfolio.Intelligence, CabinetPreference.Reform),
+        new("Secretive", LeadershipSkill.Intelligence, Portfolio.Intelligence, CabinetPreference.Family),
+        new("Relentless", LeadershipSkill.Resilience, Portfolio.Industry, CabinetPreference.Endurance),
+        new("Entirely Ordinary", LeadershipSkill.Administration, Portfolio.Housing, CabinetPreference.Workers),
+        new("Accidentally Brilliant", LeadershipSkill.Creativity, Portfolio.Energy, CabinetPreference.Outsiders),
+    ];
+
+    public static readonly IReadOnlyDictionary<string,SeatPersonality> ByName =
+        All.ToDictionary(p => p.Name, StringComparer.Ordinal);
+}

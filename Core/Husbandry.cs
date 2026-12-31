@@ -164,17 +164,31 @@ public sealed partial class Simulation
             if (!plan.Automation || country.Administration.Paused || !plan.Build || !plan.Herd ||
                 !KnowsFood(n, 2, "domestication") || country.AbsorbedBy.HasValue || Day % 4 != n % 4) continue;
             int population = Population(n);
-            if (population < (plan.Focus==FoodFocus.Livestock?6:9) || FoodDays(n, population) < 3 ||
-                State.Buildings.Values.Count(b => b.Nation == n && b.Kind == BuildingKind.Pasture) >= Math.Min(6, 1 + population / 65) ||
-                !State.Buildings.Values.Any(b => b.Nation == n && b.Kind == BuildingKind.Farm && b.Complete)) continue;
+            if (population < (plan.Focus==FoodFocus.Livestock?6:9) || FoodDays(n, population) < 3) continue;
+            int pastureLimit = Math.Min(6, 1 + population / 65), pastures = 0;
+            bool farms = false;
+            foreach (var b in ReviewSites(n))
+            {
+                if (b.Nation != n) continue;
+                if (b.Kind == BuildingKind.Farm && b.Complete) farms = true;
+                if (b.Kind == BuildingKind.Pasture && ++pastures >= pastureLimit) break;
+            }
+            if (!farms || pastures >= pastureLimit) continue;
             Plan(country, BuildingKind.Pasture, country.Capital, true);
         }
     }
 
-    private int FieldCrew(Building site) => _people.Around(site.Position, 7).Count(c =>
-        c.Nation == site.Nation && c.Health > 0 && c.Embarked == 0 && c.Unit is null && c.StrikeUntilDay <= Day &&
-        (c.Workplace == site.Id || c.GatherTarget?.Farm == site.Id) && c.Position.DistanceTo(site.Position) <= 7 &&
-        c.Activity is Activity.Gathering or Activity.Working);
+    private int FieldCrew(Building site)
+    {
+        int count = 0;
+        foreach (var cell in _people.NearbyCells(site.Position, 7))
+        foreach (var c in cell)
+            if ((c.Workplace == site.Id || c.GatherTarget?.Farm == site.Id) &&
+                c.Nation == site.Nation && c.Health > 0 && c.Embarked == 0 && c.Unit is null && c.StrikeUntilDay <= Day &&
+                c.Activity is Activity.Gathering or Activity.Working && c.Position.DistanceTo(site.Position) <= 7)
+                count++;
+        return count;
+    }
 
     private int FieldStore(Building site)
     {
@@ -188,13 +202,27 @@ public sealed partial class Simulation
 
     // The unload point, travel and queue are the ordinary civilian haul.
     // Keep separate lots for wool, eggs, meat and the other animal products.
+    // A booked cooperative round changes only which product the next
+    // ordinary carrier picks up. Preview and loading must select the same lot.
+    private KeyValuePair<FoodKind,float> NextHerdLoad(Building pen,Herd herd)
+    {
+        var board=State.Nations[pen.Nation].Seat;
+        if(board.Number==445 && board.Read("routePen")==pen.Id && board.Read("due")>Day &&
+            board.Read("milk")==0 && herd.Products.TryGetValue(FoodKind.Milk,out float milk) && milk>=.001f)
+            return new(FoodKind.Milk,milk);
+        if (board.Number == 445 && board.Read("milkPen") == pen.Id &&
+            herd.Products.TryGetValue(FoodKind.Butter, out float butter) && butter >= .001f)
+            return new(FoodKind.Butter, butter);
+        return herd.Products.First();
+    }
+
     private float HarvestLot(Building field, float rate)
     {
         if (field.Kind == BuildingKind.Farm)
             return Food.Fields.TryGetValue(field.Id, out var plot) && plot.Stage == CropStage.Harvest ? rate : 0;
         if (field.Kind != BuildingKind.Pasture) return rate;
         if (!Food.Herds.TryGetValue(field.Id, out var herd) || herd.Products.Count == 0) return 0;
-        return Math.Min(rate, herd.Products.First().Value);
+        return Math.Min(rate, NextHerdLoad(field,herd).Value);
     }
 
     private void LoadHarvest(Citizen worker, Building site, float amount)
@@ -203,7 +231,7 @@ public sealed partial class Simulation
             worker.FoodLoad = plot.Crop;
         else if (Food.Herds.TryGetValue(site.Id, out var herd))
         {
-            var (kind, available) = herd.Products.First();
+            var (kind, available) = NextHerdLoad(site,herd);
             worker.FoodLoad = kind;
             if (available - amount < .001f) herd.Products.Remove(kind);
             else herd.Products[kind] = available - amount;
